@@ -187,3 +187,44 @@ re-apply errors: 0
 | 158 | `supabase/migrations/0410_security_definer_rpc_grants.sql` | 200 ok | 201 ok |
 
 schema applied
+
+## Task 2: catalog checks, buckets, anon probes
+
+Buckets (read 2026-12-04T18:24Z): `rag-originals` private (from the setup file); `3d-models`, `backgrounds`, `chat-images`, `chat-videos` public (setup file, unchanged). `eval-artifacts` was absent and was created private by one logged write (`insert ... on conflict (id) do nothing`, 18:24Z). No other bucket created and no other row changed.
+
+Registered query `catalog` (18:24Z):
+
+| Reading | Value |
+|---|---|
+| rag_functions | 587 |
+| rag_functions_without_empty_search_path | 0 |
+| public_tables | 123 |
+| public_tables_without_rls | 0 |
+| vector_schema | public |
+| private_buckets | 2 |
+
+Registered query `client-executable` (18:24Z), compared by `grants` with the allow-list of `tests/helpers/security-definer-allow-list.ts` at the schema commit, `anon` flag included:
+- authenticated only: `create_organization_safe(text,text,uuid,boolean)`, `delete_folder(uuid,boolean)`, `get_nango_stats(uuid)`, `is_admin(uuid)`, `is_subscribed(uuid)`, `move_chats_to_folder(uuid[],uuid)`, `rag_caller_reads_access_sets(text,jsonb)`, `rag_ingest_realtime_topic_allowed(text)`, `rag_is_domain_expert(text)`, `share_personal_organization(uuid)`
+- anon and authenticated: `check_admin_status()`, `is_org_admin(uuid)`, `is_org_member(uuid,uuid)`, `is_org_owner(uuid)`, `rag_access_enforced()`, `rag_caller_access_keys()`
+
+client-executable functions: 16
+unexpected client-executable functions: 0
+
+Anon probes (`eval-finance/anon_probes.py`; anon key read from the Management API into the process for the run only, never printed or stored). The six targets were confirmed by a read at 18:24Z: the three functions not executable by `anon` or `authenticated`; the three tables with RLS on and no policy. A first run at 18:25:11Z called the functions with an empty body; PostgREST answered 404 `PGRST202` (no function with those argument names), so those three calls reached no function and decide nothing; their lines are kept in `anon-probes.earlier.jsonl`. The run at 18:25:36Z sent the functions' own argument names:
+
+| Probe | Kind | Result |
+|---|---|---|
+| `rag_assert_tenant_key` | function | 401, 42501 |
+| `rag_tenant_language_shares` | function | 401, 42501 |
+| `rag_purge_retrieval_log` | function | 401, 42501 |
+| `rag_semantic_cache` | table | 401, 42501 |
+| `rag_security_events` | table | 401, 42501 |
+| `rag_purge_audit` | table | 401, 42501 |
+| storage bucket list (not counted) | storage | 200, [] |
+| object list rag-originals (not counted) | storage | 200, [] |
+| object list eval-artifacts (not counted) | storage | 200, [] |
+
+anon probes refused: 6 of 6
+No user was created.
+
+catalog verified

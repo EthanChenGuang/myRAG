@@ -358,3 +358,15 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:24 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1 re-apply: `0410_security_definer_rpc_grants.sql` | 201 |
 | 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1: registered query `migrations` (first send had an empty query body, answered 400, nothing read) | 400 |
 | 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 1: registered query `migrations` | 201 |
+| 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 2: bucket rows | 201 |
+| 2026-12-04T18:24 | POST (write) | Supabase Management API: database/query (finance reference) | plan 11-04 task 2: create bucket `eval-artifacts` private (on conflict do nothing) | 201 |
+| 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 2: registered query `catalog` | 201 |
+| 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 2: registered query `client-executable` | 201 |
+| 2026-12-04T18:24 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 2: probe targets (privileges, RLS, policies) | 201 |
+| 2026-12-04T18:25 | git push | GitHub: ops/orchestrator-briefs eval-finance/anon_probes.py | plan 11-04 task 2: probe script registered before its first call | ok |
+| 2026-12-04T18:25 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 2: anon key into the probe process (answer not saved) | 200 |
+| 2026-12-04T18:25 | POST/GET | finance project REST (anon key) x9 | plan 11-04 task 2: first probe run (function calls with empty body: 404 PGRST202 x3; tables 401 x3; storage 200 x3) | mixed |
+| 2026-12-04T18:25 | POST (read) | Supabase Management API: database/query (finance reference) | plan 11-04 task 2: argument names of the three probe functions | 201 |
+| 2026-12-04T18:25 | git push | GitHub: ops/orchestrator-briefs eval-finance/anon_probes.py | plan 11-04 task 2: script takes the function argument body | ok |
+| 2026-12-04T18:25 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 task 2: anon key into the probe process (answer not saved) | 200 |
+| 2026-12-04T18:25 | POST/GET | finance project REST (anon key) x9 | plan 11-04 task 2: probe run (6 refused 401/42501; storage 200 empty x3) | 401 x6, 200 x3 |
