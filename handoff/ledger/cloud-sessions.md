@@ -1462,3 +1462,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:28Z rag-leg: Vercel refuses Production Branch legal-site-release unless it exists. DECISION on owner's behalf (owner grant for rag-leg setup; deviation from 10-01 'branch must not exist'): set rag-leg Ignored Build Step to 'exit 0' (skip ALL builds), then pushed legal-site-release = main 20c6b1f8. 10-04 must restore build rule (build only legal-site-release) before its first deploy. Owner now saves Production Branch.
 - 00:31Z 10-01 DONE exec/10-01 01950df7 (vercel verified; D-01..D-03) -> train 60. Handoff to 10-04: replace rag-leg build rule `exit 0`, legal-site-release is placeholder, check stray 00:18-00:28Z builds not public. Archived session_01Jf64a1rJtdjQ8chfrjYhUK.
 - 00:32Z SPAWN 10-02 corpus session_01Jf64a5UPsoLs5Mtqu15xkf exec/10-02 from exec/10-01 + merge exec/10-08 (opus).
+- 00:34Z MERGED PR #181 (review-export marker) -> main 035d893d. Told glue session 3dKbm to merge main into fix/ios-send-button (#179) to clear the red shard.
+- 00:35Z Archived 2K7CG (team-workspace, PR #184) and 3roi5 (debug medical re-import, PR #186); unpushed_work false, CI running.
