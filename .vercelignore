@@ -9,9 +9,12 @@ scripts/init-env.js
 .env.local.example
 .env.example
 
-# Test files
-test/
-tests/
+# Test files (anchored: an unanchored test/ also drops App Router routes such as src/app/api/whatsapp/test)
+/test/
+/tests/
+/eval/tests/
+/rag-sidecar/tests/
+/voice-agent/test/
 *.test.ts
 *.test.tsx
 *.test.js

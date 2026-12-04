@@ -104,6 +104,17 @@ function resolveTarget(root, fromFile, specifier) {
   return { path: existing ?? base, exists: Boolean(existing) };
 }
 
+function listAllFiles(dir) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listAllFiles(full));
+    else out.push(full);
+  }
+  return out;
+}
+
 function listSourceFiles(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
@@ -117,9 +128,11 @@ function listSourceFiles(dir) {
 
 export function checkVercelIgnoreImports(root = ROOT) {
   const ignoreFile = path.join(root, '.vercelignore');
-  if (!fs.existsSync(ignoreFile)) return { ok: true, violations: [], scanned: 0 };
+  if (!fs.existsSync(ignoreFile)) return { ok: true, violations: [], ignoredAppFiles: [], scanned: 0 };
   const rules = parseIgnore(fs.readFileSync(ignoreFile, 'utf8'));
   const rel = (p) => toPosix(path.relative(root, p));
+  // An ignored file under src/app is a route, page or asset missing from the deployment (no build error, a 404/405 at runtime).
+  const ignoredAppFiles = listAllFiles(path.join(root, 'src', 'app')).map(rel).filter((f) => isIgnored(rules, f)).sort();
   const queue = listSourceFiles(path.join(root, 'src')).filter((f) => !isIgnored(rules, rel(f)));
   const seen = new Set(queue);
   const violations = [];
@@ -140,7 +153,7 @@ export function checkVercelIgnoreImports(root = ROOT) {
       }
     }
   }
-  return { ok: violations.length === 0, violations, scanned: seen.size };
+  return { ok: violations.length === 0 && ignoredAppFiles.length === 0, violations, ignoredAppFiles, scanned: seen.size };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -149,11 +162,18 @@ if (isMain) {
   const root = rootArg >= 0 ? path.resolve(process.argv[rootArg + 1]) : ROOT;
   const result = checkVercelIgnoreImports(root);
   if (result.ok) {
-    console.log(`[Vercel Ignore] ok: ${result.scanned} files reachable from src/, none imports a .vercelignore path`);
+    console.log(`[Vercel Ignore] ok: ${result.scanned} files reachable from src/, none imports a .vercelignore path; no src/app file is ignored`);
   } else {
-    console.error('[Vercel Ignore] files shipped to Vercel import paths that .vercelignore removes:');
-    for (const v of result.violations) console.error(`  ${v.file}: '${v.specifier}' -> ${v.target}`);
-    console.error('Move the shared module out of the ignored path (for example into config/ or src/).');
+    if (result.violations.length > 0) {
+      console.error('[Vercel Ignore] files shipped to Vercel import paths that .vercelignore removes:');
+      for (const v of result.violations) console.error(`  ${v.file}: '${v.specifier}' -> ${v.target}`);
+      console.error('Move the shared module out of the ignored path (for example into config/ or src/).');
+    }
+    if (result.ignoredAppFiles.length > 0) {
+      console.error('[Vercel Ignore] .vercelignore removes App Router files from the upload:');
+      for (const f of result.ignoredAppFiles) console.error(`  ${f}`);
+      console.error('Anchor the matching .vercelignore pattern (a leading / matches from the repository root only).');
+    }
     process.exit(1);
   }
 }
