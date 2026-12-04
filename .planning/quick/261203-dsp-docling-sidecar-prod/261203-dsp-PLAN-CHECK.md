@@ -14,3 +14,6 @@
 - Iteration-1 fixes verified consistent everywhere (no leftover Preview, runbooks and Appendix E match).
 - W1 traceability: the new plan 01 row reused T-261203-dsp-10 (taken in plan 02). Fixed: renumbered to T-261203-dsp-18; CONTEXT A7 updated.
 - I1 nyquist `<fails_when>`: accepted as is.
+- Iteration 3 input: `<fails_when>` siblings added to every `<automated>` block (6 blocks) to clear the last info item.
+
+## Iteration 3 (gsd-plan-checker, opus) — 0 blockers, 0 warnings, 1 info (`<fails_when>`), then fixed as above
