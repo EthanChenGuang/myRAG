@@ -16,5 +16,14 @@ Append-only. One line per Management API or Vercel call made by a session for Ph
 | 2026-11-30T10:31:30Z | GET | Vercel connector: get_project `rag-leg` | framework, git link, production branch, protection | 200 |
 | 2026-11-30T10:31:30Z | GET | Vercel connector: filter_project_envs `rag-leg` (names only, no decrypt) | environment variable names | 200 |
 | 2026-11-30T10:33:20Z | GET | Vercel connector: filter_project_envs `rag-leg` (names only, no decrypt) | re-read after the owner answers: still no variables | 200 |
+| 2026-12-04T00:13:49Z | POST (write) | Vercel: create env NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY on `rag-leg` (plain; production, preview, development) | made by the orchestrator session at the owner's request ("你帮我做…我给你所有的权限"); source: orchestrator ledger; times from the variables' createdAt | not recorded (variables present on re-read) |
+| 2026-12-04T00:15:50Z | owner action | Vercel dashboard: create env SUPABASE_SERVICE_ROLE_KEY on `rag-leg` (sensitive; production, preview) | added by the owner in person; source: orchestrator ledger; time from createdAt | n/a |
+| before 2026-12-04T00:18:50Z | owner action | Vercel dashboard: Git link to `EthanChenGuang/myRAG`, Production Branch | set by the owner in person; source: orchestrator ledger | n/a |
+| 2026-12-04T00:16Z | GET | Vercel connector: project and env names `rag-leg` (no decrypt) | orchestrator read-only check; source: orchestrator ledger | 200 |
+| 2026-12-04T00:19Z | GET | Vercel connector: get_project `rag-leg` | framework, domains, protection, latest deployment | 200 |
+| 2026-12-04T00:19Z | GET | Vercel connector: filter_project_envs `rag-leg` (decrypt false) | variable names and targets; values not recorded | 200 |
+| 2026-12-04T00:19Z | GET | Vercel connector: list_deployments `rag-leg` | which builds exist (two git-triggered, none started by a session) | 200 |
+| 2026-12-04T00:19Z | GET | Vercel connector: get_git_deployment_context (team) | git link of `rag-leg` | 200 |
+| 2026-12-04T00:19Z | GET | Vercel connector: get_deployment `dpl_J5cnFo4vE5byqm5TU9QgsNXZukp7` (git info) | target and branch of the production build | 200 |
 
-No write call was made.
+No write call was made by an executor session. The two write rows above are the orchestrator's (env variables) and the owner's, copied from the orchestrator ledger. The two git-triggered builds of 2026-12-04 00:18Z to 00:19Z were started by Vercel on push, not by a session; none was cancelled.

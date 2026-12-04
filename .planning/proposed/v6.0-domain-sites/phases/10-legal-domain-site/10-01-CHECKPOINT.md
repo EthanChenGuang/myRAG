@@ -3,7 +3,7 @@ phase: 10-legal-domain-site
 plan: 01
 checkpoint: human-action
 task: 3
-blocker: vercel_supabase_variables_missing
+blocker: vercel_production_branch_not_legal_site_release
 status: waiting
 ---
 
@@ -59,6 +59,18 @@ Owner in person in the orchestrator chat, 2026-11-30 12:24 Europe/Berlin (11:24Z
 - Owner decisions: decision 25 final USD 67 and decision 27 deferred are already in `eval/reports/phase-10-live/README.md` at commit `b8b53e110`; no new owner input required.
 - **10-01-SUMMARY.md:** not written (blocker open; rule V-14).
 - Executor session: `bc-8ff541ee-8339-50c8-bbbf-777462df0c35` (https://cursor.com/agents/bc-8ff541ee-8339-50c8-bbbf-777462df0c35).
+
+## Update 2026-12-04T00:25Z (Claude Code cloud executor, after "rag-leg 好了")
+
+- Read-only re-read of `rag-leg` through the Vercel connector (five GETs, logged in operations.md; env names without decrypt). Orchestrator and owner writes of 2026-12-04 copied into operations.md from the orchestrator ledger.
+- Checklist 1 (variables): done. `supabase variables present: ...` written. SUPABASE_SERVICE_ROLE_KEY has production and preview only: Vercel refuses sensitive variables on Development. Recorded as deviation D-02; recommendation: keep it sensitive, local runs use their own `.env.local`.
+- Checklist 2 (git): done, `EthanChenGuang/myRAG`.
+- Checklist 3 (Production Branch = `legal-site-release`): NOT met. Production build `dpl_J5cnFo4vE5byqm5TU9QgsNXZukp7` (00:18:50Z) has target production and branch `ops/orchestrator-briefs`, so the production branch was `ops/orchestrator-briefs` (or another non-`legal-site-release` value) at that time. README: `waiting for the owner: production branch legal-site-release`. Task 3 verify fails by design (no Vercel verification line).
+- Side effect of the git link: every push to any branch now builds `rag-leg` (a preview from `exec/08-python-retrieval` was queued at 00:19:08Z), and those builds get the legal Supabase URL, anon key and (preview) service role key. SSO protection is on for all non-custom domains. Not cancelled and nothing changed by this session. Recommendation for the owner: set Production Branch to `legal-site-release`, and consider Settings → Git → Ignored Build Step (e.g. build only `legal-site-release`) or remove the service role key from Preview until 10-02 needs it.
+- Checklist 4: SSO protection still on. Checklist 5: done (connector works).
+- 10-01-SUMMARY.md: not written (rule V-14; one owner item open).
+
+Owner checklist now: only item 3 (Production Branch = `legal-site-release`), plus the optional Ignored Build Step recommendation.
 
 ## Resume
 

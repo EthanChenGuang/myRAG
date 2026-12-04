@@ -1,8 +1,8 @@
 # Phase 10 (Legal domain site): live record
 
-Plan 10-01 status: checkpoint (tasks 1 and 2 done; task 3 waits for the three Supabase variables on `rag-leg`).
+Plan 10-01 status: checkpoint (tasks 1 and 2 done; task 3: the three Supabase variables and the git link are verified on 2026-12-04; the production branch is not `legal-site-release`, so task 3 waits for the owner).
 
-Session status 2026-11-30T13:55Z: still waiting for `rag-leg` (owner checklist in `10-01-CHECKPOINT.md`). Live Vercel re-read not performed this session (no token; Vercel MCP needsAuth). Do not treat 10-01 as complete until the owner signals "rag-leg 好了" and a session with Vercel read access confirms the three variable names, git link, and production branch `legal-site-release`.
+Session status 2026-12-04T00:25Z: `rag-leg` re-read after "rag-leg 好了": variables and git link present; production branch waits for the owner (see task 3). the Vercel verification line of task 3 is written only once the production branch is `legal-site-release`.
 
 ## Projects
 
@@ -24,17 +24,23 @@ access verified
 
 ## Vercel project facts (task 3)
 
+Re-read 2026-12-04T00:19Z (read-only, Vercel connector; env names only, no decrypt), after the owner said "rag-leg 好了" in the orchestrator session.
+
 - framework: nextjs
 - node version: 22.x
-- linked repository: none returned by the connector (no git link on the project)
-- production branch: not set (no git link); step 3.6 of OWNER-STEPS Part 1 not yet applicable
-- deployments: none; domains: none
+- linked repository: github `EthanChenGuang/myRAG` (from the team's linked-project list; `get_project` returns no git fields)
+- production branch: not readable through the connector. Evidence: deployment `dpl_J5cnFo4vE5byqm5TU9QgsNXZukp7` (created 2026-12-04T00:18:50Z, source git) has target `production` and was built from branch `ops/orchestrator-briefs` (commit 69cc94aa); Vercel builds for the production target only from the production branch, so at 00:18:50Z the production branch was not `legal-site-release`. Not `main` either (step 3.6 does not apply).
+- deployments: two git-triggered builds that no session started: production from `ops/orchestrator-briefs` (BUILDING at 00:19Z) and preview from `exec/08-python-retrieval` (QUEUED). Not cancelled, not touched (this plan makes no deployment call).
+- domains: the default `rag-leg-*.vercel.app` aliases only; no custom domain
 - Vercel Authentication (SSO protection): on, all deployments except custom domains
-- environment variable names: none (the project has no variables)
+- environment variable names: NEXT_PUBLIC_SUPABASE_URL (plain; production, preview, development), NEXT_PUBLIC_SUPABASE_ANON_KEY (plain; production, preview, development), SUPABASE_SERVICE_ROLE_KEY (sensitive; production, preview)
+- the URL variable names the legal project (its reference matches the sha256 prefix `aa0159ea`; checked by the session, not written here)
 
-waiting for the owner: Vercel variable NEXT_PUBLIC_SUPABASE_URL
-waiting for the owner: Vercel variable NEXT_PUBLIC_SUPABASE_ANON_KEY
-waiting for the owner: Vercel variable SUPABASE_SERVICE_ROLE_KEY
+supabase variables present: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+
+Deviation D-02: SUPABASE_SERVICE_ROLE_KEY has no Development target. Vercel does not allow a sensitive variable on Development. Task 3 asks for the three names on the project, and they are there, so the check is met; the owner checklist line "Production, Preview and Development" is not met for this one name. Recommendation: keep it so. A local run reads the key from its own `.env.local` (`vercel env pull` will not bring it); do not store the service role key as a non-sensitive variable to reach Development.
+
+waiting for the owner: production branch legal-site-release (Settings → Git → Production Branch; the 00:18:50Z production build came from `ops/orchestrator-briefs`)
 
 ## Decisions
 
