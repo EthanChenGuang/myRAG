@@ -29,7 +29,7 @@ import {
 import { queueConfigFromProcessEnv, type QueueConfig } from '../queue-config';
 import { loadRoutingConfig } from '../routing/config';
 import { inventory, type BackfillBatchRef } from './inventory';
-import { buildReport, embeddingLowerBoundUsd, formatReport, sampleJobFromRow, type ProjectionProfile, type ProjectionSnapshot, type SampleJob } from './report';
+import { buildReport, embeddingLowerBoundUsd, formatReport, projectionKnown, sampleJobFromRow, type ProjectionProfile, type ProjectionSnapshot, type SampleJob } from './report';
 import { deferredJobs, endReport, enqueueRun, monitor, openJobs, releaseStagedOriginals, type BackfillEndReport, type BatchBudgetState, type BatchProgress, type RunEntry } from './run';
 import { startRunner as defaultStartRunner, type RunnerHandle, type RunnerIo, type RunnerName } from './runners';
 import { selectSample } from './sample';
@@ -141,6 +141,10 @@ function numberOf(value: unknown): number | null {
 
 function money(value: number): string {
   return value.toFixed(6);
+}
+
+function closedLine(batchId: string): string {
+  return `[Backfill] batch ${batchId} is closed (cancelled) and keeps its report; it cannot be resumed`;
 }
 
 function rpcOf(deps: Pick<OrchestrateDeps, 'rpc'>): RpcClient {
@@ -756,7 +760,8 @@ export async function runBackfill(request: BackfillRequest, deps: OrchestrateDep
         io.err(
           `[Backfill] refused: the projected embedding cost alone (at least ${money(floor)} USD) exceeds the budget of ${money(row.budgetUsd as number)} USD`,
         );
-        await updateBatch(rpc, row.id, signal, { status: 'pending' });
+        await updateBatch(rpc, row.id, signal, { status: 'cancelled' });
+        io.err(closedLine(row.id));
         return { exitCode: EXIT.overBudget, batchId: row.id, report: null, end: null };
       }
     }
@@ -773,11 +778,13 @@ export async function runBackfill(request: BackfillRequest, deps: OrchestrateDep
       io.out('[Backfill] note: routing is fixed, so the run parses through the Phase 3 chain; the tiers above are what tiered routing would choose');
     }
 
-    // D-33 step 4: run only with a budget the projection fits.
+    // D-33 step 4: run only with a budget the projection fits. A batch keeps its budget for life and a resume reuses its sample, so a
+    // batch stopped here could never run: it is closed, with its report, instead of being left pending.
     const stop = async (exitCode: number, message: string): Promise<BackfillOutcome> => {
       io.err(message);
       await releaseStagedOriginals(batch, { rpc, signal });
-      await updateBatch(rpc, row.id, signal, { status: 'pending' });
+      await updateBatch(rpc, row.id, signal, { status: 'cancelled' });
+      io.err(closedLine(row.id));
       return { exitCode, batchId: row.id, report, end: null };
     };
     if (!willRun) {
@@ -785,7 +792,14 @@ export async function runBackfill(request: BackfillRequest, deps: OrchestrateDep
         EXIT.reportOnly,
         request.dryRun
           ? `[Backfill] --dry-run: stopped after the report; batch ${row.id}`
-          : `[Backfill] no --budget: stopped after the report; run again with --budget <USD> to ingest`,
+          : `[Backfill] no --budget: stopped after the report; start a new batch with --budget <USD> to ingest`,
+      );
+    }
+    if (!projectionKnown(report)) {
+      const failed = sampleJobs.filter((job) => job.status === 'failed' || job.status === 'quarantined').length;
+      return stop(
+        EXIT.failed,
+        `[Backfill] refused: no sample job finished usable (${sampleJobs.length} sampled, ${failed} failed), so the projection is unknown; this is not a $0 projection. Fix the cause of the failed sample jobs, then start a new batch`,
       );
     }
     const budget = row.budgetUsd as number;

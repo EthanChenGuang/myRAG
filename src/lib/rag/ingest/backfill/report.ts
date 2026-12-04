@@ -304,6 +304,14 @@ export function buildReport(
   });
 }
 
+/**
+ * Whether the report projects anything: an inventory with files needs at least one usable sample job, and the class shares are built from
+ * those jobs only. An unknown projection prints as $0 and never fits; it is not a $0 projection.
+ */
+export function projectionKnown(report: BackfillDryRunReport): boolean {
+  return report.inventory.files === 0 || Object.keys(report.class_shares).length > 0;
+}
+
 function money(value: number): string {
   return value >= 1 ? value.toFixed(2) : value.toFixed(6);
 }
@@ -338,6 +346,8 @@ export function formatReport(report: BackfillDryRunReport): string[] {
     `projected cost: premium parse ${money(cost.premium_parse_usd)} USD, L3 ${money(cost.vlm_usd)} USD, embeddings ${money(cost.embeddings_usd)} USD, total ${money(cost.total_usd)} USD`,
     `embedding cost by profile: ${profiles || 'none'}`,
     `projected wall time: ${duration(report.projected_wall_time_s)}`,
-    `budget: ${report.budget_usd === null ? 'none' : `${money(report.budget_usd)} USD`}, fits: ${report.fits_budget ? 'yes' : 'no'}`,
+    `budget: ${report.budget_usd === null ? 'none' : `${money(report.budget_usd)} USD`}, fits: ${
+      report.fits_budget ? 'yes' : projectionKnown(report) ? 'no' : 'no (projection unknown: no usable sample job)'
+    }`,
   ];
 }
