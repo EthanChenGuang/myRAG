@@ -296,12 +296,183 @@ END
 $$;
 
 
+-- The class of a version as the usage report and the stale purge both read it: current, or the first match of failed, deleted, held,
+-- in_flight, superseded, other. Reads no table.
+CREATE OR REPLACE FUNCTION public.rag_chunking_version_class(p_status text, p_is_current boolean, p_superseded_by uuid, p_metadata jsonb)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT CASE
+    WHEN p_is_current THEN 'current'
+    WHEN p_status = 'failed' THEN 'failed'
+    WHEN p_status = 'deleted' THEN 'deleted'
+    WHEN p_status IN ('pending_review', 'quarantined') OR COALESCE(p_metadata ? 'publish_hold', false) THEN 'held'
+    WHEN p_status = 'processing' THEN 'in_flight'
+    WHEN p_status = 'ready' AND p_superseded_by IS NOT NULL THEN 'superseded'
+    ELSE 'other'
+  END
+$$;
+
+-- The tenant keys that have a document row, after a strict cursor, in key order. It lists keys, so it takes none; service role only, as
+-- rag_chunking_coverage is.
+CREATE OR REPLACE FUNCTION public.rag_chunking_tenants(p_after text DEFAULT NULL, p_limit integer DEFAULT 200)
+RETURNS TABLE (tenant_key text)
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+#variable_conflict use_column
+DECLARE
+  v_after text := COALESCE(p_after, '');
+BEGIN
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 1000 THEN
+    RAISE EXCEPTION 'invalid_limit: 1 to 1000' USING ERRCODE = '22023';
+  END IF;
+  RETURN QUERY
+    SELECT DISTINCT d.tenant_key
+      FROM public.documents d
+     WHERE d.tenant_key > v_after
+     ORDER BY d.tenant_key
+     LIMIT p_limit;
+END
+$$;
+
+-- One page of the usage report of one tenant: the next p_limit documents after a strict cursor, grouped by (profile, doc type, version
+-- class). The doc type of a chunk is its own, or its document's when its own is NULL; parents take their document's doc type. Counts only.
+CREATE OR REPLACE FUNCTION public.rag_chunking_usage_page(p_tenant_key text, p_after uuid, p_limit integer)
+RETURNS TABLE (documents integer, groups jsonb, next_after uuid, has_more boolean)
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+#variable_conflict use_column
+DECLARE
+  v_after uuid := COALESCE(p_after, '00000000-0000-0000-0000-000000000000'::uuid);
+  v_docs uuid[];
+  v_last uuid;
+  v_groups jsonb;
+  v_more boolean;
+BEGIN
+  PERFORM public.rag_assert_tenant_key(p_tenant_key);
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 500 THEN
+    RAISE EXCEPTION 'invalid_limit: 1 to 500' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT pg_catalog.array_agg(x.id ORDER BY x.id) INTO v_docs
+    FROM (SELECT d.id FROM public.documents d
+           WHERE d.tenant_key = p_tenant_key AND d.id > v_after
+           ORDER BY d.id LIMIT p_limit) x;
+  v_docs := COALESCE(v_docs, ARRAY[]::uuid[]);
+  v_last := v_docs[pg_catalog.cardinality(v_docs)];
+
+  WITH page AS (
+    SELECT d.id, d.doc_type, d.created_at,
+           public.rag_chunking_version_class(d.status, d.is_current, d.superseded_by, d.metadata) AS cls
+      FROM public.documents d
+     WHERE d.tenant_key = p_tenant_key AND d.id = ANY (v_docs)
+  ),
+  ch AS (
+    SELECT c.chunking_profile_id AS profile_id, COALESCE(c.doc_type, p.doc_type) AS doc_type, p.cls, p.id AS document_id,
+           p.created_at, c.id AS chunk_id, (c.embedding IS NOT NULL) AS has_vector
+      FROM page p
+      JOIN public.document_chunks c ON c.document_id = p.id AND c.tenant_key = p_tenant_key
+  ),
+  ch_agg AS (
+    SELECT ch.profile_id, ch.doc_type, ch.cls,
+           pg_catalog.count(DISTINCT ch.document_id)::bigint AS docs,
+           pg_catalog.count(*)::bigint AS chunks,
+           pg_catalog.count(*) FILTER (WHERE ch.has_vector)::bigint AS with_vector,
+           (SELECT pg_catalog.count(*) FROM public.chunk_embeddings e
+             WHERE e.chunk_id IN (SELECT c2.chunk_id FROM ch c2
+                                   WHERE c2.profile_id = ch.profile_id AND c2.doc_type = ch.doc_type AND c2.cls = ch.cls))::bigint AS embeddings,
+           pg_catalog.min(ch.created_at) AS oldest,
+           pg_catalog.array_agg(DISTINCT ch.document_id) AS doc_ids
+      FROM ch
+     GROUP BY ch.profile_id, ch.doc_type, ch.cls
+  ),
+  par AS (
+    SELECT dp.chunking_profile_id AS profile_id, p.doc_type, p.cls,
+           pg_catalog.count(*)::bigint AS parents,
+           pg_catalog.min(p.created_at) AS oldest,
+           pg_catalog.array_agg(DISTINCT p.id) AS doc_ids
+      FROM page p
+      JOIN public.document_parents dp ON dp.document_id = p.id AND dp.tenant_key = p_tenant_key
+     GROUP BY dp.chunking_profile_id, p.doc_type, p.cls
+  ),
+  merged AS (
+    SELECT COALESCE(c.profile_id, r.profile_id) AS profile_id,
+           COALESCE(c.doc_type, r.doc_type) AS doc_type,
+           COALESCE(c.cls, r.cls) AS cls,
+           (SELECT pg_catalog.count(DISTINCT u) FROM pg_catalog.unnest(COALESCE(c.doc_ids, ARRAY[]::uuid[]) || COALESCE(r.doc_ids, ARRAY[]::uuid[])) AS u)::bigint AS docs,
+           COALESCE(c.chunks, 0) AS chunks,
+           COALESCE(c.with_vector, 0) AS with_vector,
+           COALESCE(c.embeddings, 0) AS embeddings,
+           COALESCE(r.parents, 0) AS parents,
+           LEAST(c.oldest, r.oldest) AS oldest
+      FROM ch_agg c
+      FULL JOIN par r ON r.profile_id = c.profile_id AND r.doc_type = c.doc_type AND r.cls = c.cls
+  )
+  SELECT COALESCE(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+           'profile_id', m.profile_id, 'doc_type', m.doc_type, 'version_class', m.cls,
+           'documents', m.docs, 'chunks', m.chunks, 'chunks_with_vector', m.with_vector,
+           'chunk_embeddings', m.embeddings, 'parents', m.parents, 'oldest_created_at', m.oldest)
+           ORDER BY m.profile_id, m.doc_type, m.cls), '[]'::jsonb)
+    INTO v_groups
+    FROM merged m;
+
+  v_more := v_last IS NOT NULL AND EXISTS (SELECT 1 FROM public.documents d WHERE d.tenant_key = p_tenant_key AND d.id > v_last);
+  RETURN QUERY SELECT pg_catalog.cardinality(v_docs), v_groups, v_last, v_more;
+END
+$$;
+
+-- Storage facts for the usage report: the HNSW indexes on document_chunks and chunk_embeddings, four table sizes, the database size, and
+-- three counts (enabled sync targets, tenants with lexical statistics, duplicate clusters). Catalog reads and counts only.
+CREATE OR REPLACE FUNCTION public.rag_chunking_storage()
+RETURNS TABLE (name text, kind text, value bigint)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT i.relname::text, 'hnsw_index', pg_catalog.pg_relation_size(i.oid)
+    FROM pg_catalog.pg_index x
+    JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid
+    JOIN pg_catalog.pg_am am ON am.oid = i.relam
+   WHERE am.amname = 'hnsw'
+     AND x.indrelid IN ('public.document_chunks'::regclass, 'public.chunk_embeddings'::regclass)
+  UNION ALL
+  SELECT t.name, 'table', pg_catalog.pg_table_size(('public.' || t.name)::regclass)
+    FROM (VALUES ('document_chunks'), ('document_parents'), ('chunk_embeddings'), ('rag_table_rows')) AS t(name)
+  UNION ALL
+  SELECT 'database', 'database', pg_catalog.pg_database_size(pg_catalog.current_database())
+  UNION ALL
+  SELECT 'sync_targets_enabled', 'sync_targets_enabled', (SELECT pg_catalog.count(*) FROM public.rag_vector_sync_targets t WHERE t.enabled)
+  UNION ALL
+  SELECT 'lexical_stats_tenants', 'lexical_stats_tenants', (SELECT pg_catalog.count(*) FROM public.rag_lexical_stats_state s)
+  UNION ALL
+  SELECT 'dup_clusters', 'dup_clusters', (SELECT pg_catalog.count(*) FROM public.rag_dup_clusters c)
+$$;
+
 REVOKE ALL ON FUNCTION public.rag_chunking_retire_check(text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rag_chunking_retire_check(text, text) TO service_role;
 REVOKE ALL ON FUNCTION public.rag_retire_chunking_profile(text, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rag_retire_chunking_profile(text, text, text) TO service_role;
 REVOKE ALL ON FUNCTION public.rag_chunking_set_hold(text, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rag_chunking_set_hold(text, text, text) TO service_role;
+
+REVOKE ALL ON FUNCTION public.rag_chunking_version_class(text, boolean, uuid, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_chunking_version_class(text, boolean, uuid, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.rag_chunking_tenants(text, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_chunking_tenants(text, integer) TO service_role;
+REVOKE ALL ON FUNCTION public.rag_chunking_usage_page(text, uuid, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_chunking_usage_page(text, uuid, integer) TO service_role;
+REVOKE ALL ON FUNCTION public.rag_chunking_storage() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_chunking_storage() TO service_role;
 
 NOTIFY pgrst, 'reload schema';
 
