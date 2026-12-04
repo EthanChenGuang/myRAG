@@ -1,0 +1,11 @@
+{
+  "env": {
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_LEXICAL_BM25_B": "0.75",
+    "RAG_LEXICAL_BM25_K1": "1.2",
+    "RAG_LEXICAL_SCORING": "bm25"
+  },
+  "name": "c-bm25",
+  "overrides": {}
+}

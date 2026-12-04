@@ -1,0 +1,9 @@
+{
+  "name": "v2-rules",
+  "overrides": {
+    "chunking_profile_by_doc_type": {
+      "general": "site-rules-a"
+    },
+    "rerank_model": "rerank-3"
+  }
+}

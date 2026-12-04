@@ -1,0 +1,323 @@
+{
+ "h1": [
+  {
+   "label": "default",
+   "recall_at_50": 0.883,
+   "recall_at_100": 0.908
+  },
+  {
+   "label": "M10",
+   "recall_at_50": 0.908,
+   "recall_at_100": 0.936,
+   "diff_recall_at_50_vs_default": 0.024,
+   "ci95_low": 0.004,
+   "ci95_high": 0.047,
+   "reading": "shown better"
+  },
+  {
+   "label": "M2",
+   "recall_at_50": 0.898,
+   "recall_at_100": 0.919,
+   "diff_recall_at_50_vs_default": 0.015,
+   "ci95_low": 0.0,
+   "ci95_high": 0.034,
+   "reading": "no difference shown"
+  },
+  {
+   "label": "M1",
+   "recall_at_50": 0.887,
+   "recall_at_100": 0.904,
+   "diff_recall_at_50_vs_default": 0.004,
+   "ci95_low": -0.015,
+   "ci95_high": 0.023,
+   "reading": "no difference shown"
+  }
+ ],
+ "h1_method": {
+  "items": 266,
+  "unmatched_spans": 3,
+  "seed": 20261128,
+  "resamples": 10000,
+  "rrf_k": 60,
+  "depth_per_leg": 200,
+  "interval": "95 percent, paired bootstrap of the mean difference in recall at 50"
+ },
+ "h1_not_run": {
+  "M4": "owner decision"
+ },
+ "h1_formal": [
+  {
+   "label": "default",
+   "recall_at_50": 0.883,
+   "recall_at_100": 0.897
+  },
+  {
+   "label": "M10",
+   "recall_at_50": 0.908,
+   "recall_at_100": 0.921,
+   "diff_recall_at_50_vs_default": 0.024,
+   "ci95_low": 0.004,
+   "ci95_high": 0.047,
+   "reading": "shown better"
+  },
+  {
+   "label": "M2",
+   "recall_at_50": 0.898,
+   "recall_at_100": 0.915,
+   "diff_recall_at_50_vs_default": 0.015,
+   "ci95_low": 0.0,
+   "ci95_high": 0.034,
+   "reading": "no difference shown"
+  },
+  {
+   "label": "M1",
+   "recall_at_50": 0.887,
+   "recall_at_100": 0.897,
+   "diff_recall_at_50_vs_default": 0.004,
+   "ci95_low": -0.015,
+   "ci95_high": 0.023,
+   "reading": "no difference shown"
+  }
+ ],
+ "h1_formal_method": {
+  "export_chunks": 32524,
+  "items": 266,
+  "seed": 20261128,
+  "resamples": 10000,
+  "rrf_k": 60,
+  "depth_per_leg": 200
+ },
+ "h1_formal_not_run": {
+  "M4": "owner decision"
+ },
+ "h2": {
+  "run": false,
+  "reason": "owner decision",
+  "rows": {
+   "M13": "not run (owner decision)",
+   "M14": "not run (owner decision)",
+   "M15": "not run (owner decision)"
+  },
+  "hosted_lists": "not available",
+  "local_weights": "none",
+  "hosted_calls": "none",
+  "rented_host": "none"
+ },
+ "h3": {
+  "recall_at_10": 0.878,
+  "baseline_recall_at_10": 0.766,
+  "diff": 0.113,
+  "ci95_low": 0.073,
+  "ci95_high": 0.154,
+  "reading": "shown better",
+  "texts": 32524,
+  "export": "formal",
+  "metric": "recall_at_10",
+  "seed": 20261128,
+  "resamples": 10000
+ },
+ "h4": {
+  "recall_at_10": 0.764,
+  "baseline_recall_at_10": 0.766,
+  "diff": -0.002,
+  "ci95_low": -0.019,
+  "ci95_high": 0.015,
+  "reading": "no difference shown",
+  "answerable_items_expanded": 111,
+  "no_answer_items": 54,
+  "no_answer_items_expanded": 23,
+  "no_answer_expansion_only_top10": 23,
+  "entries": 450,
+  "caps": {
+   "matches": 8,
+   "added_tokens": 24,
+   "hops": 1
+  },
+  "export": "formal",
+  "metric": "recall_at_10",
+  "seed": 20261128,
+  "resamples": 10000,
+  "no_answer_count_on": "lexical leg top 10"
+ },
+ "screen": [
+  {
+   "label": "default",
+   "recall_at_10": 0.875,
+   "mrr_at_10": 0.691,
+   "doc_at_1": 0.598,
+   "pool_recall_at_50": 0.883,
+   "latency": {
+    "p50_ms": 378,
+    "p95_ms": 515,
+    "host": "E3 (through the router of row E4)"
+   },
+   "read_by_rule": true
+  },
+  {
+   "label": "M10",
+   "recall_at_10": 0.89,
+   "mrr_at_10": 0.697,
+   "doc_at_1": 0.602,
+   "diff_recall_at_10": 0.015,
+   "ci95_recall_at_10": [
+    -0.004,
+    0.036
+   ],
+   "diff_mrr_at_10": 0.006,
+   "ci95_mrr_at_10": [
+    -0.003,
+    0.017
+   ],
+   "diff_doc_at_1": 0.004,
+   "ci95_doc_at_1": [
+    -0.008,
+    0.019
+   ],
+   "pool_recall_at_50": 0.908,
+   "latency": {
+    "p50_ms": 232,
+    "p95_ms": 271,
+    "host": "E1"
+   },
+   "read_by_rule": true
+  },
+  {
+   "label": "M2",
+   "recall_at_10": 0.884,
+   "mrr_at_10": 0.69,
+   "doc_at_1": 0.594,
+   "diff_recall_at_10": 0.009,
+   "ci95_recall_at_10": [
+    -0.006,
+    0.026
+   ],
+   "diff_mrr_at_10": -0.0,
+   "ci95_mrr_at_10": [
+    -0.006,
+    0.004
+   ],
+   "diff_doc_at_1": -0.004,
+   "ci95_doc_at_1": [
+    -0.011,
+    0.0
+   ],
+   "pool_recall_at_50": 0.898,
+   "latency": {
+    "p50_ms": 385,
+    "p95_ms": 1028,
+    "host": "E5"
+   },
+   "read_by_rule": true
+  },
+  {
+   "label": "FT",
+   "recall_at_10": 0.878,
+   "mrr_at_10": 0.691,
+   "doc_at_1": 0.602,
+   "diff_recall_at_10": 0.004,
+   "ci95_recall_at_10": [
+    -0.015,
+    0.023
+   ],
+   "diff_mrr_at_10": 0.0,
+   "ci95_mrr_at_10": [
+    -0.01,
+    0.011
+   ],
+   "diff_doc_at_1": 0.004,
+   "ci95_doc_at_1": [
+    -0.008,
+    0.015
+   ],
+   "pool_recall_at_50": 0.891,
+   "latency": {
+    "p50_ms": 135,
+    "p95_ms": 180,
+    "host": "local (no endpoint)"
+   },
+   "read_by_rule": false
+  },
+  {
+   "label": "M1",
+   "recall_at_10": 0.875,
+   "mrr_at_10": 0.69,
+   "doc_at_1": 0.598,
+   "diff_recall_at_10": 0.0,
+   "ci95_recall_at_10": [
+    -0.019,
+    0.019
+   ],
+   "diff_mrr_at_10": -0.0,
+   "ci95_mrr_at_10": [
+    -0.005,
+    0.004
+   ],
+   "diff_doc_at_1": 0.0,
+   "ci95_doc_at_1": [
+    0.0,
+    0.0
+   ],
+   "pool_recall_at_50": 0.887,
+   "read_by_rule": false
+  }
+ ],
+ "backbone": [
+  {
+   "label": "lite",
+   "recall_at_10": 0.873,
+   "mrr_at_10": 0.682,
+   "doc_at_1": 0.605,
+   "diff_recall_at_10": -0.002,
+   "ci95_recall_at_10": [
+    -0.006,
+    0.0
+   ],
+   "diff_mrr_at_10": -0.009,
+   "ci95_mrr_at_10": [
+    -0.031,
+    0.014
+   ],
+   "diff_doc_at_1": 0.008,
+   "ci95_doc_at_1": [
+    -0.034,
+    0.049
+   ]
+  },
+  {
+   "label": "K75",
+   "recall_at_10": 0.873,
+   "mrr_at_10": 0.69,
+   "doc_at_1": 0.598,
+   "diff_recall_at_10": -0.002,
+   "ci95_recall_at_10": [
+    -0.006,
+    0.0
+   ],
+   "diff_mrr_at_10": -0.0,
+   "ci95_mrr_at_10": [
+    -0.001,
+    0.0
+   ],
+   "diff_doc_at_1": 0.0,
+   "ci95_doc_at_1": [
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "screen_method": {
+  "items": 266,
+  "depth": 10,
+  "rerank_input": 50,
+  "reranker": "rerank-3",
+  "seed": 20261128,
+  "resamples": 10000,
+  "export": "formal",
+  "latency_limit_ms": 515,
+  "latency_limit_rule": "default model p95, factor 1.00 (gates paragraph 36)",
+  "challenger": "none",
+  "challenger_200ms_rule": "none",
+  "runner_up": "none",
+  "fine_tuned_entry": "made"
+ }
+}

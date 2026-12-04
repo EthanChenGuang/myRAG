@@ -1,0 +1,6 @@
+{
+  "name": "ref-b",
+  "overrides": {
+    "rerank_model": "rerank-3"
+  }
+}

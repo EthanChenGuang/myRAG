@@ -1,0 +1,8 @@
+{
+  "name": "l3-rules-header",
+  "overrides": {
+    "chunking_profile_by_doc_type": {
+      "general": "site-rules-header-a"
+    }
+  }
+}
