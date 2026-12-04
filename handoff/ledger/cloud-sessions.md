@@ -1606,3 +1606,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:42Z OWNER approved (this session): after #196 merges, deploy production together with rag-med.
 - 12:45Z Legal corpus regen: owner filled storage credential form; session confirmed legal Storage reachable, private bucket eval-artifacts (plan 10-05) exists; downloads started.
 - 12:50Z OWNER approved (this session): legal site rag-leg also deploys with prod + rag-med after #196 merges ("legal 也一起").
+- 12:53Z OWNER STANDING RULE (this session, verbatim): 「之后都是这样：如果改动涉及到三个站的话，就一起都要更新。」 -> Every deploy of shared code covers all affected sites together (myrag prod, rag-med, rag-leg via legal-site-release; Finance when it exists). Per-deploy owner consent still required; one consent covers all sites.
