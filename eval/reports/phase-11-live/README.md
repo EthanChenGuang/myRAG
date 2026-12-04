@@ -15,7 +15,16 @@ finance reference sha256 prefix: aac7c337
 
 ## Access check
 
-Not run (no finance project yet).
+Read 2026-12-04T17:44 with the proxy-injected token (three reads, no write).
+
+project status: ACTIVE_HEALTHY
+region: eu-west-1
+organisation plan: pro
+Postgres version: 17.12.0.002
+
+The token lists exactly three projects: medical, legal and finance; the production project is not listed.
+
+access verified
 
 ## Vercel facts
 
