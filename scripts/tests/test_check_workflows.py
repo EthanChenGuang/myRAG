@@ -655,6 +655,13 @@ class TsJobsTest(unittest.TestCase):
         jobs["ts-db"].pop("timeout-minutes")
         self.assertTrue(any("ts-db must set timeout-minutes" in e for e in self.errors_for(jobs)))
 
+    def test_ts_tsx_may_take_up_to_its_own_cap_but_not_more(self):
+        jobs = self.jobs()
+        jobs["ts-tsx"]["timeout-minutes"] = 30
+        self.assertFalse(any("ts-tsx must set timeout-minutes" in e for e in self.errors_for(jobs)))
+        jobs["ts-tsx"]["timeout-minutes"] = 31
+        self.assertTrue(any("ts-tsx must set timeout-minutes <= 30" in e for e in self.errors_for(jobs)))
+
     def test_the_ts_db_cap_does_not_raise_the_other_jobs(self):
         jobs = self.jobs()
         jobs["ts-vitest"]["timeout-minutes"] = 40
