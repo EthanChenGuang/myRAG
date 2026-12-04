@@ -13,3 +13,16 @@ Prices read on the vendors' own price pages on 2026-12-04, in USD per unit. Pric
 Local arms (BM25 with Italian stemming, `dlicari/distil-ita-legal-bert` on CPU) call no provider and have no price line.
 
 ## Estimates
+
+### Step OS-03-1 (provider check and question generation)
+
+- `estimate OS-03-1 OpenRouter openai/gpt-4.1-mini input_tokens: 225000` (150 questions x 1500 tokens, limits set in exp1.py: the prompt is cut to under 1500 tokens per call)
+- `estimate OS-03-1 OpenRouter openai/gpt-4.1-mini output_tokens: 33000` (150 questions x 220 tokens, limits set in exp1.py: `max_tokens` 220)
+- `estimate OS-03-1 OpenRouter openai/gpt-4.1-mini input_tokens: 20` (provider check: one request, input reserved at 20 tokens in exp1.py)
+- `estimate OS-03-1 OpenRouter openai/gpt-4.1-mini output_tokens: 1` (provider check: `max_tokens` 1)
+- `estimate OS-03-1 OpenAI openai/text-embedding-3-small tokens: 10` (provider check: one one-token request, reserved at 10 tokens)
+- `estimate OS-03-1 DeepInfra BAAI/bge-m3 tokens: 10` (provider check, reserved at 10 tokens)
+- `estimate OS-03-1 DeepInfra Qwen/Qwen3-Embedding-8B tokens: 10` (provider check, reserved at 10 tokens)
+- `estimate OS-03-1 Voyage voyage-law-2 tokens: 10` (provider check, reserved at 10 tokens)
+- `estimate OS-03-1 Voyage voyage-4-large tokens: 10` (provider check, reserved at 10 tokens)
+- `estimate total OS-03-1: $0.14`

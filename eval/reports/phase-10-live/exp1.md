@@ -22,3 +22,8 @@ egress E-03: allowed
 egress E-04: allowed
 
 Each row reads verified in `egress.md` (read 2026-12-04) and its README line `decision 32 (i) <row id>` reads `yes`. Only public legal text and drafted questions are sent.
+
+subset groups: 96
+subset chunks: 5950 (cap 6,000; plain splitter at the Markdown headings, windows of at most 400 cl100k tokens inside a unit)
+subset tokens (cl100k): 1923769
+subset by tier: A 6 groups (3034 chunks: every TRAIN Tier A act, largest first, all fit), B 40 (1501), C 10 (162), D 40 (1253); seed 20261128
