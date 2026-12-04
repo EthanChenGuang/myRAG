@@ -1114,11 +1114,8 @@ class TerminologyPanel {
       onSelect: (id) => this.onTab(id),
     });
     for (const id of Object.keys(this.tabs.panels)) this.tabs.panels[id].appendChild(this.hosts[id]);
-    // Five labels do not fit a phone width: the tab row scrolls inside its own strip instead of wrapping or widening the page.
-    this.tabs.tablist.classList.remove('flex-wrap');
-    this.tabs.tablist.classList.add('flex-nowrap', 'w-max', 'min-w-full', 'mb-0');
-    for (const tab of Array.from(this.tabs.tablist.querySelectorAll('button'))) tab.classList.add('whitespace-nowrap');
-    const strip = this.el('div', { className: 'overflow-x-auto overscroll-x-contain mb-4 min-w-0' }, [this.tabs.tablist]);
+    // Five labels do not fit a phone width: the shared tab row wraps to a second line, so every tab stays visible.
+    const strip = this.tabs.tablist;
     const content = this.root.querySelector('[data-terminology-content]');
     if (content) content.replaceChildren(this.hosts.layer, strip, ...Object.values(this.tabs.panels));
     this.bindWorkspace();
@@ -1190,11 +1187,13 @@ class TerminologyPanel {
   }
 
   /** Sign-in, workspace and unavailable answers become the panel alert; returns the mapped message. */
-  failed(result) {
+  failed(result, options) {
     const ui = this.ui();
-    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('panel.unavailable') });
+    const list = Boolean(options && options.list);
+    const mapped = ui.ragUiMapError(result, this.locale, { unavailable: this.t('panel.unavailable'), list });
     const reload = () => this.refresh();
     if (mapped.kind === 'signIn') this.setAlert(ui.ragUiSignInAlert(this.doc, this.locale, reload));
+    else if (list) this.setAlert(ui.ragUiLoadAlert(this.doc, this.locale, mapped, reload));
     else if (mapped.kind === 'workspace') this.setAlert(ui.ragUiAlert(this.doc, { tone: 'warning', icon: 'person-lock', body: [mapped.message], actions: [ui.ragUiReloadButton(this.doc, this.locale, reload)] }));
     else if (mapped.kind === 'unavailable' || mapped.kind === 'network') this.setAlert(ui.ragUiUnavailableAlert(this.doc, this.locale, mapped.message, reload));
     return mapped;
@@ -1223,7 +1222,7 @@ class TerminologyPanel {
     if (!(versions && versions.ok)) {
       ui.ragUiListBusy(this.hosts.entries, false);
       if (!hadContent) this.hosts.entries.replaceChildren();
-      const mapped = this.failed(versions);
+      const mapped = this.failed(versions, { list: true });
       this.announce(mapped.message, true);
       return;
     }
@@ -1257,7 +1256,7 @@ class TerminologyPanel {
     ui.ragUiListBusy(this.hosts.entries, false);
     if (!(result && result.ok)) {
       if (!this.list) this.hosts.entries.replaceChildren();
-      const mapped = this.failed(result);
+      const mapped = this.failed(result, { list: true });
       this.announce(mapped.message, true);
       return;
     }
@@ -1407,7 +1406,7 @@ class TerminologyPanel {
         this.el('p', { className: 'text-sm text-base-content/70', text: this.t('list.emptyBody') }),
       ]);
     }
-    const th = (key) => this.el('th', { className: 'font-semibold whitespace-normal align-bottom', text: this.t(key), attrs: { scope: 'col' } });
+    const th = (key) => this.el('th', { className: 'font-semibold whitespace-normal align-bottom' + (key === 'col.status' ? ' hidden md:table-cell' : ''), text: this.t(key), attrs: { scope: 'col' } });
     const rows = items.map((item) => this.renderRow(item));
     const table = this.el('table', { className: 'table table-sm' }, [
       this.el('thead', {}, [this.el('tr', {}, ['col.term', 'col.actions', 'col.variants', 'col.kind', 'col.language', 'col.mode', 'col.status'].map(th))]),
@@ -1447,15 +1446,18 @@ class TerminologyPanel {
       actions.push(this.btn(this.t('action.show'), { className: 'btn btn-ghost md:btn-sm', attrs: { 'aria-label': this.t('action.showAria', { term }) } }, (event) => this.setSuppression(view.suppressesEntryId, false, term, event)));
     } else {
       actions.push(this.btn(this.t('action.edit'), { className: 'btn btn-ghost md:btn-sm', attrs: { 'aria-label': this.t('action.editAria', { term }), 'data-terminology-edit': view.id } }, () => this.openEditor({ mode: 'edit', id: view.id, draft: terminologyDraftFromEntry(item) })));
-      actions.push(this.btn(this.t('action.delete'), { className: 'btn btn-ghost md:btn-sm', attrs: { 'aria-label': this.t('action.deleteAria', { term }) } }, (event) => this.confirmDelete(view, event)));
+      actions.push(this.btn(this.t('action.delete'), { className: 'btn btn-outline btn-error md:btn-sm', attrs: { 'aria-label': this.t('action.deleteAria', { term }) } }, (event) => this.confirmDelete(view, event)));
       if (this.layer === 'shared' && !this.singleTenant) {
         actions.push(this.btn(this.t('action.hide'), { className: 'btn btn-ghost md:btn-sm', attrs: { 'aria-label': this.t('action.hideAria', { term }) } }, (event) => this.setSuppression(view.id, true, term, event)));
       }
     }
     const mono = 'font-mono text-xs break-words';
+    const statusBadge = () =>
+      this.el('span', { className: 'badge badge-sm badge-outline whitespace-nowrap' + (view.suppression ? ' border-warning' : view.enabled ? '' : ' opacity-70'), text: view.status });
     const termCell = this.el('td', { className: 'min-w-32' }, [
       this.el('span', { className: mono, text: term, attrs: { translate: 'no' } }),
       view.note ? this.el('p', { className: 'text-xs text-base-content/70 mt-1 break-words max-w-xs', text: view.note }) : null,
+      this.el('div', { className: 'md:hidden mt-1', attrs: { 'data-terminology-stacked': '' } }, [statusBadge()]),
     ]);
     return this.el('tr', {}, [
       termCell,
@@ -1464,9 +1466,7 @@ class TerminologyPanel {
       this.el('td', { text: view.kind }),
       this.el('td', { text: view.language }),
       this.el('td', { text: view.suppression ? '' : view.mode }),
-      this.el('td', {}, [
-        this.el('span', { className: 'badge badge-sm badge-outline whitespace-nowrap' + (view.suppression ? ' border-warning' : view.enabled ? '' : ' opacity-70'), text: view.status }),
-      ]),
+      this.el('td', { className: 'hidden md:table-cell' }, [statusBadge()]),
     ]);
   }
 
@@ -2144,7 +2144,7 @@ class TerminologyPanel {
     const result = await this.request('/candidates', { limit: TERMINOLOGY_PAGE, offset });
     if (!(result && result.ok)) {
       host.replaceChildren();
-      const mapped = this.failed(result);
+      const mapped = this.failed(result, { list: true });
       this.announce(mapped.message, true);
       return;
     }
@@ -2239,7 +2239,7 @@ class TerminologyPanel {
     const result = await this.request('/audit', { layer: this.layer, limit: TERMINOLOGY_AUDIT_PAGE, offset });
     if (!(result && result.ok)) {
       this.hosts.history.replaceChildren();
-      const mapped = this.failed(result);
+      const mapped = this.failed(result, { list: true });
       this.announce(mapped.message, true);
       return;
     }
