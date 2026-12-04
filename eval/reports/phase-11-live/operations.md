@@ -375,3 +375,5 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T18:26 | GET | Vercel REST: /v10/projects/rag-fin/env (no decrypt) | plan 11-04 task 3: names-only read before setting (owner keys present) | 200 |
 | 2026-12-04T18:26 | POST (write) | Vercel REST: /v10/projects/rag-fin/env upsert (13 plain names of plan 11-04, Production and Preview) | plan 11-04 task 3 step 2 | 201 |
 | 2026-12-04T18:26 | GET | Vercel REST: /v10/projects/rag-fin/env (no decrypt) | plan 11-04 task 3 step 4: names-only read, 21 names, saved | 200 |
+| 2026-12-04T18:27 | GET | Vercel REST: /v9/projects/rag-fin | plan 11-04 task 3 step 6: project before the link (saved) | 200 |
+| 2026-12-04T18:27 | GET | Vercel REST: /v6/deployments (rag-fin) | plan 11-04 task 3 step 6: 0 deployments before the link (saved) | 200 |

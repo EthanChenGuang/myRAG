@@ -238,3 +238,9 @@ deploy commit: 036062be6bbbf8c6f58f8753f9850c65e8b3e78c
 (the same commit as `schema commit`: the site runs the commit its schema came from.)
 
 vercel.json ignoreCommand at the deploy commit: script keyed on SITE_RELEASE_BRANCH
+
+Saved before the link (2026-12-04T18:27Z, `GET /v9/projects/rag-fin`, `GET /v6/deployments`): no git link, `previewDeploymentsDisabled` true, Ignored Build Step keyed on `finance-site-release`, Node 22.x; 0 deployments. Checks without an owner line (18:27Z): `pushed --registered`, `schema-pair --stage before-push`, `legal-finished` (10-04-SUMMARY.md on origin/main), `env-names --stage 11-04`, `vercel-state --stage created`, `ignore-command`: all ok. `origin/finance-site-release` is 036062be, the deploy commit itself, so the release push is a fast-forward of zero commits onto the same hash.
+
+ready for the release: 2026-12-04T18:28Z (orchestrator asked to hold every other push)
+
+waiting for the owner: git link and production branch
