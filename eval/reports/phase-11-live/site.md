@@ -364,5 +364,11 @@ smoke answer (en): information not available (shipped English text) ["Informatio
 smoke answer (it): information not available (strict refusal in the question language) ["Informazione non disponibile … Non ho trovato questa informazione nella base di conoscenza …"; sent by the session as the operator account, 21:00Z]
 smoke answer (out of domain): information not available (shipped English text) ["Information Not Available …"; sent by the session as the operator account, 21:00Z]
 
-waiting for the owner: OS-04-2 (the smoke)
+owner started OS-04-2: 2026-12-04T23:09
+owner word OS-04-2: smoke done
+(The owner typed `smoke done` in this session at 2026-12-04T23:09Z, after the 21:00Z preflight and after the results above were shown; it accepts the smoke the session ran at the owner's request.)
+
+not on Anthropic (OS-04-2): the deployed site runs the product's own model path; on the empty knowledge base the strict refusal is produced before generation
+
+site smoke passed
 
