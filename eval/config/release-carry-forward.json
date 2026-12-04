@@ -17,6 +17,10 @@
       "reason": "RAG configuration read by the app, the sidecar and the eval"
     },
     {
+      "pattern": "deploy/**",
+      "reason": "deployment scripts, including the Vercel ignore-build step named by vercel.json"
+    },
+    {
       "pattern": "eval/**",
       "reason": "eval harness, gates, fixtures, golden sets and their configs"
     },
