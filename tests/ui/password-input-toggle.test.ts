@@ -95,3 +95,99 @@ describe('auth pages use the toggle', () => {
     expect(src).not.toMatch(/type="password"/);
   });
 });
+
+type FakeInput = {
+  value: string;
+  selectionStart: number | null;
+  selectionEnd: number | null;
+  setSelectionRange: (s: number, e: number) => void;
+};
+
+function fakeInput(value: string, start: number, end = start): FakeInput {
+  const el: FakeInput = {
+    value,
+    selectionStart: start,
+    selectionEnd: end,
+    setSelectionRange: vi.fn((s: number, e: number) => {
+      el.selectionStart = s;
+      el.selectionEnd = e;
+    }),
+  };
+  return el;
+}
+
+describe('password eye layout (owner report: eye below the field, second native eye in Edge)', () => {
+  it('the toggle stays absolutely positioned against the global button:not([disabled]) { position: relative } rule', () => {
+    const css = read('src/app/globals.css');
+    expect(css).toMatch(/button:not\(\[disabled\]\)\s*\{[^}]*position:\s*relative/);
+    const { button } = renderView(false);
+    const cls = String(button.props.className);
+    expect(cls).toMatch(/(^|\s)!absolute(\s|$)/);
+    expect(cls).toMatch(/(^|\s)inset-y-0(\s|$)/);
+    expect(cls).toMatch(/(^|\s)right-0(\s|$)/);
+    expect(cls).toMatch(/\bw-11\b/);
+  });
+
+  it('hides the native Edge/IE reveal and clear buttons so only one eye shows', () => {
+    const { input } = renderView(false);
+    const cls = String(input.props.className);
+    expect(cls).toContain('[&::-ms-reveal]:hidden');
+    expect(cls).toContain('[&::-ms-clear]:hidden');
+  });
+});
+
+describe('password caret (owner report: caret at the start after returning to the field)', () => {
+  it('focusing the field moves a collapsed caret to the end, after the browser placed it', () => {
+    vi.useFakeTimers();
+    try {
+      const onFocus = vi.fn();
+      const render = (PasswordInputView as unknown as { render: (p: AnyProps, r: null) => ReactElement }).render;
+      const tree = render({ id: 'pw', visible: false, onToggleVisible: vi.fn(), onFocus }, null);
+      const input = ((tree.props as AnyProps).children as ReactElement[]).find(
+        (c) => isValidElement(c) && c.type === 'input',
+      ) as ReactElement<AnyProps>;
+      const el = fakeInput('abcdef', 0);
+      (input.props.onFocus as (e: unknown) => void)({ currentTarget: el });
+      expect(onFocus).toHaveBeenCalledTimes(1);
+      vi.runAllTimers();
+      expect([el.selectionStart, el.selectionEnd]).toEqual([6, 6]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a non-collapsed selection on focus', () => {
+    vi.useFakeTimers();
+    try {
+      const { input } = renderView(false);
+      const el = fakeInput('abcdef', 0, 6);
+      (input.props.onFocus as (e: unknown) => void)({ currentTarget: el });
+      vi.runAllTimers();
+      expect([el.selectionStart, el.selectionEnd]).toEqual([0, 6]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('toggling visibility restores the selection the input had before the type change', () => {
+    const { button, onToggleVisible } = renderView(false);
+    const el = fakeInput('abcdef', 2, 4);
+    const raf = vi.fn((cb: () => void) => {
+      el.selectionStart = 0;
+      el.selectionEnd = 0;
+      cb();
+      return 1;
+    });
+    vi.stubGlobal('requestAnimationFrame', raf);
+    vi.stubGlobal('document', { activeElement: el });
+    try {
+      const wrapper = { querySelector: () => el };
+      (button.props.onClick as (e: unknown) => void)({ currentTarget: { parentElement: wrapper } });
+      expect(onToggleVisible).toHaveBeenCalledTimes(1);
+      expect(raf).toHaveBeenCalled();
+      expect([el.selectionStart, el.selectionEnd]).toEqual([2, 4]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
