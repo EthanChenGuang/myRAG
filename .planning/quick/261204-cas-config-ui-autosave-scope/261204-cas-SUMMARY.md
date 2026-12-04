@@ -63,7 +63,7 @@ ids passed it and were appended to `.env.local`.
 - Every vitest file that imports `config-server.js` or loads `config-ui/index.html` or `configManager` (63 files, 1404 tests): all pass
 - `node scripts/check-config.mjs`, `check-rag-boundary`, `check-language-literals`, `check-settings-classification`: ok
 - `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors
-- `npm run typecheck:new`: see the final report
+- `npm run typecheck:new`: ok (no type errors, 0 legacy diagnostics ignored; it ran in the background after the 2-minute foreground limit)
 
 ## Owner item: `.env.local` may already hold junk keys
 
