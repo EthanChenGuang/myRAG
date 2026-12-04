@@ -3523,6 +3523,19 @@
       "provider": "webhook"
     },
     {
+      "name": "RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "description": "Multi-tenant only: lets the judge calibration export hand tenant text to the calibration tool, which sends it to the judge models.",
+      "group": "evaluation",
+      "label": "Multi-tenant judge calibration acknowledgement",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "⚠️ Tick this only after the judge models' data-retention terms were recorded. Without it, multi-tenant deployments refuse the judge calibration export."
+    },
+    {
       "name": "RAG_REPRESENTATIVE_SAMPLE",
       "status": "managed",
       "knownGaps": [],

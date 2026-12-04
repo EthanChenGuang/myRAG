@@ -47,6 +47,7 @@ const FILTERED_COMMON = [
   'rag_attribute_documents',
   'rag_tenant_doc_types',
   'rag_voice_keyword_candidates',
+  'rag_source_recheck',
 ];
 
 const FILTERED: Record<DeploymentMode, string[]> = {
@@ -259,11 +260,6 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
   {
     reason: 'Query-time helper: version labels of documents a filtered leg already returned; it takes only those ids and returns no content.',
     functions: ['rag_document_versions'],
-  },
-  {
-    reason:
-      'Source recheck (0723, 06.3-07): returns the subset of the chunk ids a filtered leg already returned that are still current and ready; it takes only those ids, returns ids only and cannot widen the result.',
-    functions: ['rag_source_recheck'],
   },
   {
     reason:

@@ -159,18 +159,26 @@ describe('deliverAlerts webhook channel', () => {
     expect(call.init.method).toBe('POST');
   });
 
-  it('sends no signature header with a 31-character secret', async () => {
-    const { fetch, calls } = fakeFetch(204);
-    await deliverAlerts([alert()], {
-      settings: settings({ webhookSecret: SECRET_31 }),
-      fetch,
-      lookupHost: publicLookup,
-      now: NOW,
-      langfuse: LANGFUSE_OFF,
-    });
-    const headers = new Headers(webhookCalls(calls)[0]!.init.headers);
-    expect(headers.get(WEBHOOK_SIGNATURE_HEADER)).toBeNull();
-    expect(headers.get(WEBHOOK_TIMESTAMP_HEADER)).not.toBeNull();
+  it('sends nothing, never an unsigned request, with a secret that is unset or under 32 characters; one [Monitor] warning', async () => {
+    for (const webhookSecret of [SECRET_31, null]) {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { fetch, calls } = fakeFetch(204);
+      const [first, second] = await deliverAlerts([alert(), alert({ id: '00000000-0000-4000-8000-0000000000b2' })], {
+        settings: settings({ webhookSecret }),
+        fetch,
+        lookupHost: publicLookup,
+        now: NOW,
+        langfuse: LANGFUSE_OFF,
+      });
+      expect(webhookCalls(calls)).toHaveLength(0);
+      expect(first!.delivered.webhook).toEqual({ state: 'disabled', attempts: 0, last_attempt_at: NOW.toISOString() });
+      expect(second!.delivered.webhook!.state).toBe('disabled');
+      const monitorWarnings = warn.mock.calls.filter((call) => String(call[0]).startsWith('[Monitor]'));
+      expect(monitorWarnings).toHaveLength(1);
+      expect(JSON.stringify(monitorWarnings)).not.toContain(SECRET_31);
+      expect(JSON.stringify(monitorWarnings)).not.toContain(URL_OK);
+      warn.mockRestore();
+    }
   });
 
   it('posts the contract alert as the body; no string in it is free text', async () => {

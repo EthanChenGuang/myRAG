@@ -263,6 +263,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_EVAL_ALLOWED_SCOPES` | Evaluation allowed scopes | string | (empty) | - | `RAG_EVAL_ENDPOINT_ENABLED=true` |
 | `RAG_EVAL_ENDPOINT_ENABLED` | Evaluation endpoint | bool | `false` | - | - |
 | `RAG_EVAL_SECRET` | Evaluation endpoint secret | secret | (secret) | - | `RAG_EVAL_ENDPOINT_ENABLED=true` |
+| `RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK` | Multi-tenant judge calibration acknowledgement | bool | `false` | - | - |
 | `RAG_REPRESENTATIVE_SAMPLE` | Representative sample | bool | `false` | - | `RAG_RETRIEVAL_LOG=masked_query`, `RAG_DOMAIN_EXPERT_REVIEW=true` |
 
 ### Vector backends (`backends`)

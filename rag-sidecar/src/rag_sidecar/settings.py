@@ -1,4 +1,7 @@
+import hashlib
 import os
+import re
+from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version as _package_version
 from pathlib import Path
 from typing import Self
@@ -6,6 +9,10 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
 
 SECRET_ENV_VAR = "RAG_SIDECAR_SECRET"
+SITE_SECRET_PREFIX = SECRET_ENV_VAR + "_"
+DEFAULT_CREDENTIAL_LABEL = "default"
+_SITE_SUFFIX = re.compile(r"[A-Z0-9][A-Z0-9_]{0,31}")
+_RESERVED_SUFFIX = "DEFAULT"
 PARSE_WORKERS_ENV_VAR = "RAG_SIDECAR_PARSE_WORKERS"
 PARSE_QUEUE_ENV_VAR = "RAG_SIDECAR_PARSE_QUEUE"
 PARSE_TTL_ENV_VAR = "RAG_SIDECAR_PARSE_TTL_SECONDS"
@@ -33,6 +40,16 @@ DEFAULT_VECTARA_BASE_URL = "https://api.vectara.io"
 DEFAULT_HHEM_MODEL_REVISION = "de9a5e6ba9ba49531a022dba17e35ffeb2a6fad8"
 
 
+@dataclass(frozen=True)
+class Credential:
+    label: str
+    digest: bytes
+
+
+def _secret_digest(value: SecretStr) -> bytes:
+    return hashlib.sha256(value.get_secret_value().encode("utf-8")).digest()
+
+
 def _package_version_or_fallback() -> str:
     try:
         return _package_version("rag-sidecar")
@@ -46,6 +63,7 @@ class SidecarSettings(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     secret: SecretStr | None = None
+    site_secrets: tuple[tuple[str, SecretStr], ...] = ()
     min_secret_length: int = 32
     version: str = ""
     parse_workers: int = Field(default=1, ge=1, le=8)
@@ -81,6 +99,63 @@ class SidecarSettings(BaseModel):
     @property
     def secret_configured(self) -> bool:
         return self.secret is not None and len(self.secret.get_secret_value()) >= self.min_secret_length
+
+    def _assessed(self) -> tuple[tuple[Credential, ...], tuple[tuple[str, str], ...]]:
+        present: list[tuple[str, SecretStr]] = []
+        if self.secret is not None:
+            present.append((SECRET_ENV_VAR, self.secret))
+        present.extend(self.site_secrets)
+        counts: dict[bytes, int] = {}
+        for _, value in present:
+            digest = _secret_digest(value)
+            counts[digest] = counts.get(digest, 0) + 1
+        accepted: list[Credential] = []
+        problems: list[tuple[str, str]] = []
+        for name, value in present:
+            digest = _secret_digest(value)
+            if name == SECRET_ENV_VAR:
+                label = DEFAULT_CREDENTIAL_LABEL
+                code = None
+            else:
+                suffix = name[len(SITE_SECRET_PREFIX) :]
+                label = suffix.lower()
+                if suffix == _RESERVED_SUFFIX:
+                    code = "reserved_name"
+                elif not _SITE_SUFFIX.fullmatch(suffix):
+                    code = "bad_name"
+                else:
+                    code = None
+            if code is None and len(value.get_secret_value()) < self.min_secret_length:
+                code = "too_short"
+            if code is None and counts[digest] > 1:
+                code = "duplicate"
+            if code is None:
+                accepted.append(Credential(label=label, digest=digest))
+            else:
+                problems.append((name, code))
+        return tuple(accepted), tuple(sorted(problems))
+
+    def credentials(self) -> tuple[Credential, ...]:
+        return self._assessed()[0]
+
+    def credential_problems(self) -> tuple[tuple[str, str], ...]:
+        return self._assessed()[1]
+
+    @property
+    def credentials_configured(self) -> bool:
+        return len(self.credentials()) > 0
+
+    @property
+    def site_secrets_present(self) -> bool:
+        return len(self.site_secrets) > 0
+
+    @property
+    def shared_cache_conflict(self) -> bool:
+        return (
+            self.site_secrets_present
+            and self.redis_url is not None
+            and bool(self.redis_url.get_secret_value().strip())
+        )
 
     @property
     def vectara_configured(self) -> bool:
@@ -163,6 +238,11 @@ def _usable_float(raw: str | None) -> float | None:
 def load_settings() -> SidecarSettings:
     raw = os.environ.get(SECRET_ENV_VAR)
     values: dict[str, object] = {"secret": SecretStr(raw) if raw else None}
+    values["site_secrets"] = tuple(
+        (name, SecretStr(value))
+        for name, value in sorted(os.environ.items())
+        if name.startswith(SITE_SECRET_PREFIX) and value
+    )
     for field, variable in _INT_VARIABLES.items():
         value = _usable_int(field, os.environ.get(variable))
         if value is not None:

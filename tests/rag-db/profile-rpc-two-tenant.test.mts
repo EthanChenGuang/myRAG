@@ -178,8 +178,10 @@ describe('match_chunks_by_profile on the two-tenant fixture', () => {
       `INSERT INTO embedding_profiles (id, provider, model, dims, storage, status) VALUES ($1, 'openai', 'test-model', 8, 'halfvec', 'available')`,
       [SMALL_PROFILE],
     );
+    await db.query('SELECT setseed(0.42)');
     await db.query(
-      `CREATE INDEX test_8_hnsw ON chunk_embeddings USING hnsw ((embedding::halfvec(8)) halfvec_cosine_ops) WHERE profile_id = '${SMALL_PROFILE}'`,
+      `CREATE INDEX test_8_hnsw ON chunk_embeddings USING hnsw ((embedding::halfvec(8)) halfvec_cosine_ops)
+       WITH (m = 64, ef_construction = 200) WHERE profile_id = '${SMALL_PROFILE}'`,
     );
     await db.query(
       `INSERT INTO document_chunks (id, document_id, content, chunk_index, metadata)
@@ -209,6 +211,13 @@ describe('match_chunks_by_profile on the two-tenant fixture', () => {
          ORDER BY (e.embedding::halfvec(8)) <=> $3::halfvec(8) LIMIT 15`,
         [SMALL_PROFILE, tenantA, query],
       );
+      await db.exec('SET LOCAL hnsw.iterative_scan = relaxed_order');
+      const reachable = await db.query(
+        `SELECT e.chunk_id FROM chunk_embeddings e WHERE e.profile_id = $1 AND e.tenant_key = $2
+         ORDER BY (e.embedding::halfvec(8)) <=> $3::halfvec(8) LIMIT 1000`,
+        [SMALL_PROFILE, tenantA, '[0.5,0.9,0,0,0,0,0,0]'],
+      );
+      assert.equal(reachable.rows.length, 20, 'fixture: every tenant A node must be reachable in the HNSW graph');
       await db.exec('RESET hnsw.iterative_scan');
       assert.ok(control.rows.length < 15, `control must under-fill without iterative scan, returned ${control.rows.length}`);
 

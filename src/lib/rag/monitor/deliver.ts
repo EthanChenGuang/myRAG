@@ -92,12 +92,11 @@ function settled(state: DeliveryState, attempts: number, at: string): ChannelDel
   return { state, attempts, last_attempt_at: at };
 }
 
-async function sendWebhook(alert: MonitorAlert, settings: MonitorSettings, deps: DeliverDeps, now: Date, timeoutMs: number): Promise<'delivered' | 'failed'> {
+async function sendWebhook(alert: MonitorAlert, settings: MonitorSettings, secret: string, deps: DeliverDeps, now: Date, timeoutMs: number): Promise<'delivered' | 'failed'> {
   const body = JSON.stringify(alert);
   const timestamp = String(Math.floor(now.getTime() / 1000));
   const headers: Record<string, string> = { 'content-type': 'application/json', [WEBHOOK_TIMESTAMP_HEADER]: timestamp };
-  const secret = settings.webhookSecret;
-  if (secret && secret.length >= MIN_WEBHOOK_SECRET_LENGTH) headers[WEBHOOK_SIGNATURE_HEADER] = signWebhookBody(secret, timestamp, body);
+  headers[WEBHOOK_SIGNATURE_HEADER] = signWebhookBody(secret, timestamp, body);
   const signal = AbortSignal.timeout(timeoutMs);
   try {
     const url = new URL(settings.webhookUrl as string);
@@ -131,7 +130,7 @@ async function sendLangfuse(alert: MonitorAlert, langfuse: LangfuseConfig, deps:
 /**
  * D-26: delivers each alert to the banner (stored), the admin webhook and Langfuse. A channel that is delivered or disabled,
  * or that failed MAX_DELIVERY_ATTEMPTS times, is not tried again; a pending, failed or never-tried channel is. The webhook
- * runs only for an https URL that passes the outbound guard on every delivery, with redirects refused; Langfuse only when
+ * runs only with a secret of at least 32 characters (never unsigned) and for an https URL that passes the outbound guard on every delivery, with redirects refused; Langfuse only when
  * it is usable and the alert has sample traces. Never throws. Logs carry the alert id, channel and state only.
  */
 export async function deliverAlerts(alerts: readonly MonitorAlert[], deps: DeliverDeps = {}): Promise<DeliveryReport[]> {
@@ -142,6 +141,8 @@ export async function deliverAlerts(alerts: readonly MonitorAlert[], deps: Deliv
   const at = now.toISOString();
   const timeoutMs = deps.timeoutMs !== undefined && deps.timeoutMs > 0 ? deps.timeoutMs : DELIVERY_TIMEOUT_MS;
   const reports: DeliveryReport[] = [];
+  const secret = settings.webhookSecret && settings.webhookSecret.length >= MIN_WEBHOOK_SECRET_LENGTH ? settings.webhookSecret : null;
+  let unsignedWarned = false;
 
   for (const alert of alerts) {
     const delivered: DeliveredMap = { ...(alert.delivered ?? {}) };
@@ -154,9 +155,15 @@ export async function deliverAlerts(alerts: readonly MonitorAlert[], deps: Deliv
       if (channel === 'webhook') {
         if (!settings.webhookUrl) {
           next = settled('disabled', attempts, at);
+        } else if (!secret) {
+          if (!unsignedWarned) {
+            console.warn('[Monitor] RAG_MONITOR_WEBHOOK_SECRET is unset or shorter than 32 characters; the webhook is not sent');
+            unsignedWarned = true;
+          }
+          next = settled('disabled', attempts, at);
         } else {
           attempted.push(channel);
-          next = settled(await sendWebhook(alert, settings, deps, now, timeoutMs), attempts + 1, at);
+          next = settled(await sendWebhook(alert, settings, secret, deps, now, timeoutMs), attempts + 1, at);
         }
       } else if (!langfuseUsable || (alert.sample_trace_ids ?? []).length === 0) {
         next = settled('disabled', attempts, at);

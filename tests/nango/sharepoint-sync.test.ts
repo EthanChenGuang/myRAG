@@ -169,6 +169,25 @@ describe('SharePoint delta apply (D-21, D-22, D-40)', () => {
     expect(result.committedDrives).toEqual([DRIVE]);
   });
 
+  it('drops the stored links of a drive that left the selection; the selected drive keeps its link (D-06.3-12)', async () => {
+    graph = await startFakeGraph();
+    graph.respondOnce(STORED, deltaBody([item('item-new', 'item-root', 'a1')]));
+    const otherConnection = { ...token(`/v1.0/drives/drive-other/root/delta?token=x`), connection_id: '00000000-0000-4000-8000-00000000e099', feed_key: 'drive-left' };
+    const memory = createNangoMemoryAdmin(
+      {
+        nango_connections: [connectionRow({ drives: [{ id: DRIVE, name: 'Library A' }] })],
+        rag_source_delta_tokens: [token(STORED), { ...token('/v1.0/drives/drive-left/root/delta?token=old'), feed_key: 'drive-left' }, otherConnection],
+      },
+      { storeWrites: true },
+    );
+    await syncSharePointConnection(CONNECTION, memory.admin as never, hooks(), { transport: graph.transport() });
+    const rows = memory.tables.rag_source_delta_tokens.map((row) => [row.connection_id, row.feed_key]);
+    expect(rows).toEqual([
+      [ROW_ID, DRIVE],
+      [otherConnection.connection_id, 'drive-left'],
+    ]);
+  });
+
   it('skips an admin-purged item (D-35): no sync record, no download, no ingest, counted withdrawn, link committed', async () => {
     graph = await startFakeGraph();
     graph.respondOnce(STORED, deltaBody([item('item-purged', 'item-root', 'c1'), item('item-new', 'item-root', 'a1')]));

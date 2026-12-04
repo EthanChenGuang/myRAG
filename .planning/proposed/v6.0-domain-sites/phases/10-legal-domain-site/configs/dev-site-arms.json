@@ -1,0 +1,218 @@
+{
+  "schema_version": 3,
+  "phase": "10",
+  "noise": "eval/config/noise.json",
+  "live_checks": "10-12",
+  "item_groups": {
+    "rule_lookup": "^lg1-rl-",
+    "norm_reference": "^lg1-nr-",
+    "multi_unit": "^lg1-mu-",
+    "point_in_time": "^lg1-pt-",
+    "definition": "^lg1-df-",
+    "decision": "^lg1-dc-",
+    "paraphrase": "^lg1-pp-",
+    "refusal_near": "^lg1-n[23]-",
+    "reviewed": "^lg1-[a-z0-9]+-h-"
+  },
+  "arms": [
+    {
+      "name": "lexical",
+      "switch": "RAG_LEXICAL_SEARCH",
+      "off": "false",
+      "on": "true",
+      "side": "query",
+      "judged": [
+        "overall",
+        "norm_reference:"
+      ],
+      "optional": false,
+      "description": "l3-lexical against l2-v2-dense on organisation R"
+    },
+    {
+      "name": "bm25",
+      "switch": "RAG_LEXICAL_SCORING",
+      "off": "ts_rank_cd",
+      "on": "bm25",
+      "side": "query",
+      "judged": [
+        "overall"
+      ],
+      "optional": true,
+      "description": "l4-bm25 against l3-lexical on organisation R"
+    },
+    {
+      "name": "rerank_local",
+      "switch": "RAG_RERANKER",
+      "off": "none",
+      "on": "local_bm25",
+      "side": "query",
+      "judged": [
+        "overall"
+      ],
+      "optional": true,
+      "description": "l5l against its base rung on organisation R; no third party"
+    },
+    {
+      "name": "rerank_voyage",
+      "switch": "RAG_RERANKER",
+      "off": "none",
+      "on": "voyage",
+      "side": "query",
+      "judged": [
+        "overall"
+      ],
+      "optional": true,
+      "description": "l5v against its base rung on organisation R; question and chunk text go to the reranker vendor"
+    },
+    {
+      "name": "production_like",
+      "switch": "RAG_RERANKER",
+      "off": "none",
+      "on": "voyage",
+      "side": "query",
+      "judged": [
+        "overall"
+      ],
+      "optional": true,
+      "description": "l5v-voyage-rerank-ts against l2-v2-dense (lexical search and the reranker both differ): the relayed shape of general production, a DEV preview and not Reference B"
+    },
+    {
+      "name": "identifier_index",
+      "switch": "RAG_IDENTIFIER_INDEX",
+      "off": "false",
+      "on": "true",
+      "side": "ingestion",
+      "judged": [
+        "overall",
+        "norm_reference:"
+      ],
+      "optional": true,
+      "description": "l6i against the leader on organisation L; RAG_DOC_ATTRIBUTES=true and the tenant patterns are part of the on side"
+    },
+    {
+      "name": "identifier_filter",
+      "switch": "RAG_IDENTIFIER_FILTER",
+      "off": "false",
+      "on": "true",
+      "side": "query",
+      "judged": [
+        "norm_reference:",
+        "overall"
+      ],
+      "optional": true,
+      "description": "l6f against l6i on organisation L; read under the false-refusal gate G9-6"
+    },
+    {
+      "name": "terminology_s1",
+      "switch": "RAG_TERMINOLOGY",
+      "off": "false",
+      "on": "true",
+      "side": "query",
+      "judged": [
+        "overall",
+        "paraphrase:"
+      ],
+      "optional": true,
+      "description": "source 1 alone in the tenant layer, against the terminology base on organisation L"
+    },
+    {
+      "name": "terminology_s2",
+      "switch": "RAG_TERMINOLOGY",
+      "off": "false",
+      "on": "true",
+      "side": "query",
+      "judged": [
+        "overall",
+        "paraphrase:"
+      ],
+      "optional": true,
+      "description": "source 2 alone in the tenant layer, against the terminology base on organisation L"
+    },
+    {
+      "name": "terminology_s3",
+      "switch": "RAG_TERMINOLOGY",
+      "off": "false",
+      "on": "true",
+      "side": "query",
+      "judged": [
+        "overall",
+        "paraphrase:",
+        "norm_reference:"
+      ],
+      "optional": true,
+      "description": "the reviewer's abbreviation table alone, against the terminology base on organisation L"
+    },
+    {
+      "name": "terminology_union",
+      "switch": "RAG_TERMINOLOGY",
+      "off": "false",
+      "on": "true",
+      "side": "query",
+      "judged": [
+        "overall",
+        "paraphrase:"
+      ],
+      "optional": true,
+      "description": "the union of the kept sources, against the terminology base on organisation L"
+    },
+    {
+      "name": "terminology_dense",
+      "switch": "RAG_TERMINOLOGY_DENSE",
+      "off": "false",
+      "on": "true",
+      "side": "query",
+      "judged": [
+        "overall",
+        "paraphrase:"
+      ],
+      "optional": true,
+      "description": "the dense variant on the union built without workaround rows, against terminology_union"
+    },
+    {
+      "name": "section_rules",
+      "switch": "RAG_SECTION_RULES",
+      "off": "off",
+      "on": "on",
+      "side": "ingestion",
+      "judged": [
+        "overall",
+        "multi_unit:",
+        "rule_lookup:"
+      ],
+      "optional": true,
+      "description": "the rule-set chunking profile with the attribute header, served by the chunking-profile override, against the default cut on organisation L"
+    },
+    {
+      "name": "stem_it",
+      "switch": "RAG_LEXICAL_STEM_IT",
+      "off": "false",
+      "on": "true",
+      "side": "ingestion",
+      "judged": [
+        "overall",
+        "paraphrase:"
+      ],
+      "optional": true,
+      "description": "organisation L after rag:relex with stemming, against its report before the relex"
+    },
+    {
+      "name": "lexical_dictionary",
+      "switch": "RAG_LEXICAL_DICTIONARY",
+      "off": "false",
+      "on": "true",
+      "side": "ingestion",
+      "judged": [
+        "overall",
+        "paraphrase:",
+        "definition:"
+      ],
+      "optional": true,
+      "description": "organisation L after rag:relex --stale-dictionary with the selected union, against its report before that relex"
+    }
+  ],
+  "notes": [
+    "Every arm is two harness reports on the same golden v1 DEV file; the --runs file with the report paths is private.",
+    "Item groups read the item id written at the golden v1 freeze (rule G3-7): lg1-<type>-<h|m>-<serial>-<salt>; h marks an item the lawyer reviewer approved.",
+    "An arm whose runs do not exist is reported not_run; a tenant-data arm names its leading switch and the record names the data."
+  ]
+}

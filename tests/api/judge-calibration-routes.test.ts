@@ -257,9 +257,10 @@ async function judgeLabel(itemId: string, tenantKey: string, expert: string, ver
   );
 }
 
-function enable() {
+function enable(ack = true) {
   vi.stubEnv('MYRAG_DEPLOYMENT_MODE', 'multi-tenant');
   vi.stubEnv('NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE', 'multi-tenant');
+  vi.stubEnv('RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK', ack ? 'true' : 'false');
 }
 
 beforeAll(async () => {
@@ -336,6 +337,28 @@ describe('GET /api/rag/admin/judge-calibration/export (D-31)', () => {
     guard.lookupFails = true;
     expect((await exportRoute.GET(exportGet(`?tenant=${TENANT_A}`))).status).toBe(503);
     expect(calls).toEqual([]);
+  });
+
+  it('refuses in multi-tenant mode without RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK, after the admin guard and before any read', async () => {
+    for (const ack of [undefined, 'false', 'yes']) {
+      vi.stubEnv('MYRAG_DEPLOYMENT_MODE', 'multi-tenant');
+      vi.stubEnv('NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE', 'multi-tenant');
+      if (ack !== undefined) vi.stubEnv('RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK', ack);
+      else vi.stubEnv('RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK', '');
+      guard.session = { id: OWNER_B };
+      let { exportRoute } = await load();
+      expect((await exportRoute.GET(exportGet(`?tenant=${TENANT_A}`))).status).toBe(403);
+      guard.session = { id: ADMIN };
+      ({ exportRoute } = await load());
+      calls.length = 0;
+      const res = await exportRoute.GET(exportGet(`?tenant=${TENANT_A}`));
+      expect(res.status, String(ack)).toBe(403);
+      const body = await res.json();
+      expect(body.code).toBe('judge_calibration_multi_tenant_ack_required');
+      expect(JSON.stringify(body)).not.toContain(ANSWER_A);
+      expect(calls.filter((call) => !call.startsWith('admin:from:admin_users'))).toEqual([]);
+      vi.unstubAllEnvs();
+    }
   });
 
   it('answers 400 for a missing or malformed tenant or an extra parameter, and 403 for a tenant the admin does not administer', async () => {
