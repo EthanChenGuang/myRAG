@@ -80,3 +80,4 @@ public-ids.json path: `eval/golden/private/legal/public/public-ids.json` (git-ig
 benchmark text kept: none
 ops commit: `007db0d6` on `ops/orchestrator-briefs` (`eval-legal/public_ids.py`, `eval-legal/public-ids.json`, the same file as the private copy)
 public identifier lists recorded
+registers recorded
