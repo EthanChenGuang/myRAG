@@ -1603,3 +1603,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:35Z DRIVE test: folder "myRAG 语料 (corpora)" 1mExHRMZCA1KlNNjn_C2FVwNcTX3oAYzD created; file uploads refused "Drive storage quota exceeded". Owner to free space or buy storage; corpus masters stay in Supabase private storage meanwhile.
 - 12:36Z OWNER said regenerate legal corpus. SPAWN session_01Jf64a1QW7EmJKijhzXoQB9 exec/quick-legal-corpus-regen (opus, base main b7742282): rebuild 699-row 10-02 corpus, verify sha vs manifest-public, upload archive to legal Supabase private bucket (credential via form; owner fills). Corpus never committed (public repo).
 - 12:40Z OWNER confirmed eye fix on phone/Edge OK, said merge. Train 67 PR #196 head 047f9bf3: CI 7/31 done, 24 running; merge on all green (background watcher b1jalpbz4).
+- 12:42Z OWNER approved (this session): after #196 merges, deploy production together with rag-med.
