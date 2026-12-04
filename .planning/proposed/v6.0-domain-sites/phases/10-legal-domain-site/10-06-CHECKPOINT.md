@@ -21,7 +21,7 @@ status: waiting
 2. **Reviewer** (Italian-reading lawyer; recorded by role only): for each row fill `mark` with `approve` or `reject` and, for a reject, a short `note` (what is wrong). Do not edit the other columns; `review_key` identifies the item. At least 150 rows must be marked; marking all 210 is best (every point_in_time and every kind-2 and kind-3 refusal row is needed for the freeze: an unapproved one of these kinds is not frozen).
 3. **Return** the marked file unedited to the same bucket as `legal-golden/review/returned.csv` (Storage → Upload), then tell the orchestrator. The session downloads it, saves it as `eval/golden/private/legal/golden/review/returned.csv`, applies the marks exactly, and sends rejected-and-fixed items back in one follow-up round. A type with more than 10% rejections gets its review extended to all its items.
 
-## Owner decision: point_in_time TEST shortfall
+## Owner decision: point_in_time TEST shortfall — answered (a) accept, 2026-12-04T15:22Z
 
 `point_in_time` TEST holds 24 checked items for a floor of 30 (the TEST split has only three acts with past versions; the type's one redraft is used). Rule G3-3 forbids padding. Options:
 - **(a) accept** (recommended): freeze as it is; G3-3 reads `FAIL (point_in_time test: <n> of 30)` and the slice rules of G4 and G8 do not read that slice (a registered reading, not a stop).
@@ -29,4 +29,4 @@ status: waiting
 
 `norm_reference` TEST is exactly 30: any reject there makes that slice short too, under the same rule.
 
-Resume signal: the returned file in the bucket (at least 150 marked items) and the owner's answer on the shortfall.
+Resume signal: the returned file in the bucket (at least 150 marked items). The shortfall is answered (a).

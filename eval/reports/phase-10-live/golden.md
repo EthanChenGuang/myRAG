@@ -114,4 +114,4 @@ Delivery (route (a), orchestrator decision under the owner's standing rule, 2026
 Return path: the marked file goes back unedited to `eval-artifacts/legal-golden/review/returned.csv`; the session saves it as `eval/golden/private/legal/golden/review/returned.csv`.
 
 waiting for the reviewer's marks: `eval/golden/private/legal/golden/review/returned.csv` (columns `review_key`, `mark` = `approve` or `reject`, `note`), at least 150 marked items
-waiting for the owner: point_in_time TEST shortfall (24 of 30): accept the G3-3 slice FAIL at the freeze, or another route
+owner answer, point_in_time TEST shortfall: (a) accept [owner 2026-12-04T15:22Z in the executor session, words "a, accept the point_in_time shortfall"]: the set is frozen as it is, G3-3 reads FAIL for that slice and the slice rules of G4 and G8 do not read it; no extra draft
