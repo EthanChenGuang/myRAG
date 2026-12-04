@@ -39,6 +39,7 @@ egress E-02: allowed
 | `RAG_SIDECAR_SECRET` | generated locally on first use (64 hex characters), private file of the scratch directory, never committed |
 | `OPENAI_API_KEY` | `placeholder-not-used` (the application refuses to start without a value; no request goes to api.openai.com) |
 | `NODE_USE_ENV_PROXY` | `1` (Node's fetch goes through the session's agent proxy) |
+| `NODE_OPTIONS` | `--require <scratch>/proxy-agent-preload.cjs` (environment preload, sha256 `5304fb5c912f6ccd70d12930bf6ba0dd5a717ffc7c7ea8094bef6d084c7d3555`, copy in `eval/golden/private/legal/baseline/`: requests that carry their own `https.Agent`, as the openai SDK's keep-alive agent does, are sent through the agent proxy too; added after the first rank-1 attempt, see task 2) |
 | unset | `RAG_PRE_CONTEXT`, `RAG_POST_CONTEXT`, `RAG_SYSTEM_PROMPT`, `RAG_EMBEDDING_PROFILES` (default `off`: the active default profile `openai-3-small-1536`), `RAG_PARSER`, `OPENAI_BASE_URL` |
 
 Ingest as the plan's first must-have: `npm run rag:backfill` from a manifest, `doc_type` `contract_legal` on every row, no rule set, no attributes, no cleaning switch.
@@ -46,7 +47,7 @@ Ingest as the plan's first must-have: `npm run rag:backfill` from a manifest, `d
 Keys (deviation from the task text, recorded): the session's permission policy refused the Management API read of the project's API keys. `env.sh` therefore reads only the project URL (`GET /v1/projects/<ref>`, compared with the reference) and the tenant keys through the Management API, and sets `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `OPENROUTER_API_KEY` to the placeholder `proxy-injected`: the session's agent proxy injects the legal project's secret key on every request to the project host and the OpenRouter key on every request to `openrouter.ai`. No key value is on disk or in a process environment. The session's own environment held `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` of the medical project; `env.sh` overrides both and its target check refuses any other reference.
 
 export NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE=multi-tenant (the line of `env.sh`)
-env.sh sha256: 75596cc09bccbe8c9048c15a3ff71aef66e484f061ff697028bad0b0c6a18baf
+env.sh sha256: 096cf977f11abd904c42cb9821da5a15ea9351399367f7d35221291dfdd194db
 
 The copy is `eval/golden/private/legal/baseline/env.sh` (private, not committed). `stack.sh start` refuses a checkout with a `.env*` file and a missing passed preflight of OS-05-1 or OS-05-2, starts the sidecar (`RAG_INGEST_WORKER=on`, uvicorn on 127.0.0.1:8000) and the application (`npx next dev`, never `npm run dev`) detached with `setsid`, one pid file each under `eval/golden/private/legal/baseline/stack/`; `stop` ends both by pid file. Both print `env files in the checkout: <n>`.
 
