@@ -45,6 +45,8 @@ const APPLY_ORDER: Step[] = [
   { stem: '0989_chats_shared_rls', pendingFrom: 'origin/fix/nf1-shared-chats-rls' },
   // From origin/exec/quick-review-items-hardening.
   { stem: '0990_review_items_hardening', pendingFrom: 'origin/exec/quick-review-items-hardening' },
+  // G6 / NF-3 residual: review items follow a narrowing relabel.
+  { stem: '0993_review_items_relabel_access_sets' },
 ];
 const RERUN_LAST = '0410_security_definer_rpc_grants';
 

@@ -174,7 +174,14 @@ for (const mode of MODES) {
       const otherId = await enqueue({ chunk_ids: [other.chunkId] });
       const before = await setsOf(otherId);
       await db.query('UPDATE public.rag_access_group_settings SET enforced = false WHERE id');
-      const nullId = await enqueue({ chunk_ids: [other.chunkId] });
+      const nullId = (
+        await rows<{ id: string }>(
+          db,
+          `INSERT INTO rag_review_items (tenant_key, query_masked, query_fingerprint, channel, reasons, status, mined_at, candidates)
+           VALUES ($1, 'Another synthetic question', $2, 'chat', ARRAY['zero_results'], 'open', now(), $3::jsonb) RETURNING id`,
+          [tenantKey, 'e'.repeat(64), JSON.stringify([{ chunk_id: other.chunkId, document_id: other.documentId, rank: 1 }])],
+        )
+      )[0]!.id;
       assert.equal(await setsOf(nullId), null);
 
       await relabel(documentId, [`g:${groupA}`]);
