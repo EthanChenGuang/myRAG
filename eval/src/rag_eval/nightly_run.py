@@ -1,6 +1,7 @@
 """Shared nightly runner (Phase 5.3 D-33, D-19): harness, score, judge tier and absolute gate on one golden set.
 
 Each child failure becomes a ReleaseGatePart; skipped (keys missing) is kept apart from passed and never folded into it.
+A run config names the tier's switches (D-61); with require_rerank a run whose reranker did not run fails before the judge (D-62).
 """
 
 import json
@@ -22,10 +23,14 @@ LIVE_HARNESS = REPO_ROOT / "eval" / "harness" / "run-smoke.mts"
 
 EXIT_JUDGE_KEY = 3
 EXIT_GENERATOR_KEY = 4
+EXIT_RERANKER_KEY = 5
 EXIT_ABSOLUTE = 11
 EXIT_COMPOSITION = 12
 
 JUDGE_KEYS_MISSING = "judge_keys_missing"
+RERANKER_KEY_MISSING = "reranker_key_missing"
+RERANKER_SKIPPED = "reranker_skipped"
+RERANK_SKIPPED_MAX = 0.0
 INTERNAL_ERROR = "internal_error"
 HARNESS_FAILED = "harness_failed"
 JUDGE_FAILED = "judge_failed"
@@ -111,6 +116,20 @@ def _item_count(report_json: Path) -> int | None:
     return len(items) if isinstance(items, list) else None
 
 
+def _rerank_ran(report_json: Path) -> bool:
+    data = _read_json(report_json)
+    metric = data.get("rerank_skipped_rate") if isinstance(data, dict) else None
+    if not isinstance(metric, dict):
+        return False
+    n = metric.get("n")
+    value = metric.get("value")
+    if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+        return False
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    return value <= RERANK_SKIPPED_MAX
+
+
 def _absolute_parts(
     code: int, absolute_json: Path, mode: str = "enforce"
 ) -> tuple[tuple[ReleaseGatePart, ...], tuple[str, ...], tuple[str, ...]]:
@@ -172,10 +191,14 @@ def run_nightly_tier(
     fingerprint: Callable[[], str | None] = running_fingerprint,
     python: str = sys.executable,
     absolute_mode: str = "enforce",
+    run_config: Path | str | None = None,
+    require_rerank: bool = False,
 ) -> NightlyOutcome:
     """Runs the nightly tier on one golden set; never raises on a child failure (D-33)."""
     if absolute_mode not in ABSOLUTE_MODES:
         raise ValueError(f"absolute_mode must be one of {sorted(ABSOLUTE_MODES)}")
+    if run_config is not None and base_url:
+        raise ValueError("run_config applies to in-process runs only")
     golden_path = Path(golden).resolve()
     out = Path(out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -240,7 +263,11 @@ def run_nightly_tier(
             "--out",
             str(out),
         ]
+        if run_config is not None:
+            harness += ["--run-config", str(Path(run_config).resolve())]
     code = call(harness)
+    if code == EXIT_RERANKER_KEY:
+        return finish(_both("skipped", RERANKER_KEY_MISSING))
     if code == EXIT_GENERATOR_KEY:
         return finish(_both("skipped", JUDGE_KEYS_MISSING))
     if code != 0:
@@ -255,6 +282,8 @@ def run_nightly_tier(
             return finish(_both("failed", INTERNAL_ERROR), (INTERNAL_ERROR,))
     if not paths["report"].exists():
         return finish(_both("failed", INTERNAL_ERROR), (INTERNAL_ERROR,))
+    if require_rerank and not _rerank_ran(paths["report"]):
+        return finish(_both("failed", RERANKER_SKIPPED), (RERANKER_SKIPPED,))
 
     judge = [
         python, "-m", "rag_eval.judge.run",
