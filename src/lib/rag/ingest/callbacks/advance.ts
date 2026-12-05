@@ -31,14 +31,14 @@ import { ingestStateFromRecord } from '../status';
 import { createIngestWriter } from '../writer';
 import { workerHiddenTextReport } from '../../security/hidden-text';
 import { INGEST_SOURCES, IngestStageError, type ChunkDraft, type IngestInput, type IngestResult, type IngestSource, type StageContext, type StageName, type StageSpec } from '../types';
-import { isTerminal, isWriterRefusal, leaseHolds, mapError, refuse, writerErrorOf, type CallbackResult } from './common';
+import { REHYDRATE_WRITE_REFUSED, isTerminal, isWriterRefusal, leaseHolds, mapError, refuse, writerErrorOf, type CallbackResult } from './common';
 
 /** One advance call runs stages for at most this long (D-07); the worker calls again with the cursor it was given. */
 export const ADVANCE_SLICE_MS = 40_000;
 /** The wait the worker is asked to keep when the stage inputs of a resumed slice are not readable yet. */
 const REHYDRATE_RETRY_MS = 1_000;
 /** The failure reason of a job whose resumed slice got a writer refusal while rebuilding its stage inputs. */
-export const REHYDRATE_WRITE_REFUSED = 'rehydrate_write_refused';
+export { REHYDRATE_WRITE_REFUSED };
 
 type Reply = CallbackResult<AdvanceResponse>;
 

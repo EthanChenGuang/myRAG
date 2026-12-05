@@ -47,6 +47,9 @@ export function writerErrorOf(error: unknown): { name: string; rpc: string; code
   };
 }
 
+/** The job and version reason when a writer refusal stops the rebuild of a resumed slice's stage inputs. */
+export const REHYDRATE_WRITE_REFUSED = 'rehydrate_write_refused';
+
 /** True for a writer failure that cannot pass on a later attempt (a tenant, field, status or state check); see isWriterRefusalCode. */
 export function isWriterRefusal(writer: { code: string | null }): boolean {
   return isWriterRefusalCode(writer.code);
