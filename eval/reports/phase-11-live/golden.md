@@ -50,6 +50,8 @@ Review pack (`golden_draft.py pack`, no model called), built from the checked dr
 
 owner on the review (2026-12-05T21:43, typed in this session): no human reviewer is available, the owner cannot review the pack, and the owner chose option 1: replace the human review of rule G3-5 with a machine read of every item by `claude-opus-5-5`. This needs an amendment of `11-GATES.md` (rule G3-5) registered by the orchestrator; no session edits the gates.
 
+owner on the machine review (2026-12-05T21:46, typed in this session): the reader is `claude-fable-5-2` instead of `claude-opus-5-5`, and the cap of that step is raised to $35.00 (option A). The owner also asked that every Claude call use the owner's own free API credit (the key of `MYRAG_EVAL_ANTHROPIC_KEY` is the owner's; which account it bills is checked by the owner in the Claude Console). Relayed to the orchestrator for the amendment.
+
 waiting for the owner: review marks (gates amendment for a machine-only review requested from the orchestrator 2026-12-05T21:43)
 
 ## Task 1, part B
