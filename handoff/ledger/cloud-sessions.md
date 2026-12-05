@@ -1767,3 +1767,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:51Z SPAWN owner desk LEGAL session_01Jf64a4TyoAaa36P7jCWaoB (TyoAa): read-only preflight now; applies train75-live.sql only on owner phrase 「法律库 1028 可以执行」, re-queues 21 jobs only on 「重新排队 21 个任务」 typed in that session.
 - 00:51Z SPAWN quick-batch ingest gaps session_01Jf64a1nfMtUhU979k398Cd (1nfMt) on exec/quick-ingest-gaps from 6e57e246.
 - MIGRATION MAP: 1029 exec/quick-ingest-gaps. Next free 1030.
+- 00:51Z TyoAa preflight (read-only): preconditions true x4; 1028 not live on legal; batch 0dd25ee0 has exactly 21 failed dead-lettered jobs (20 images, 1 chunk; 5 with chunks up to 1837). Waiting for owner phrases in that session.
