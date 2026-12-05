@@ -40,8 +40,8 @@ Plan 10-06 stopped at task 2, waiting for a lawyer's marked review file (`eval-a
 2. `check_pushed`: plain `--run-head` files read against the last non-amendment gates commit (keeps the OS-06-1 checks of task 1 and `spend` passing); new `--step-head OS-06-2=<file>` reads against the amendment.
 3. `preflight_head(dir, step)`: reads against `gates_commit(step)` (OS-06-1's saved preflight keeps passing; OS-06-2's must hold the amendment).
 4. `STEP_CAPS['OS-06-2'] = ['47']`.
-5. `golden-review --machine-reads <file>`: one final verdict per draft key (highest round), none outside the draft, verdict in `ok|error|unread`, model `claude-opus-5-5`, record lines recomputed (`machine-read items`, `machine errors`, `unread items`, `items approved by a reader: 0`, `G3-5 machine errors: ...`).
-6. `golden-freeze --machine-reads <file>`: every frozen item `ok`, marker `m`, no `native_review`; all hash, half, split, count and provenance checks kept; `--returned` mode unchanged; exactly one of the two modes.
+5. `golden-review --machine-read <file>`: one final verdict per draft key (highest round), none outside the draft, verdict in `ok|error|unread`, model `claude-opus-5-5`, record lines recomputed (`machine-read items`, `machine errors`, `unread items`, `items approved by a reader: 0`, `G3-5 machine errors: ...`).
+6. `golden-freeze --machine-read <file>`: every frozen item `ok`, marker `m`, no `native_review`; all hash, half, split, count and provenance checks kept; `--returned` mode unchanged; exactly one of the two modes.
 7. Tests in `checks/test_phase10_checks.py` (new), RED before each change.
 
 ## Order of work
