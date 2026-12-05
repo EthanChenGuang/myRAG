@@ -94,7 +94,9 @@ def test_cmd_runs_venv_uvicorn_without_uv_at_runtime():
 def test_default_target_is_the_slim_last_stage_without_docling():
     stages = _stages()
     assert list(stages)[-1] == "runtime"
-    assert not any("--extra docling" in line or "docling-tools" in line for line in stages["runtime"])
+    assert not any(
+        "--extra docling" in line or "docling-tools" in line or "model_prefetch" in line for line in stages["runtime"]
+    )
 
 
 def test_docling_stage_installs_the_extra_locked():
@@ -114,17 +116,19 @@ def test_docling_stage_bakes_models_into_fixed_directories():
         assert path.startswith("/opt/"), path
     assert len({artifacts, hf_home, tiktoken_dir}) == 3
 
-    downloads = [line for line in lines if "docling-tools models download" in line]
+    downloads = [line for line in lines if "model_prefetch download" in line]
     assert len(downloads) == 1
+    assert not any("docling-tools models download" in line for line in lines), "download through model_prefetch only"
     target = rf"""["']?({re.escape(artifacts)}|\$\{{?RAG_SIDECAR_DOCLING_ARTIFACTS\}}?)["']?(\s|$)"""
-    assert re.search(rf"(-o|--output-dir) {target}", downloads[0]), downloads[0]
+    assert re.search(rf"model_prefetch download {target}", downloads[0]), downloads[0]
+    assert re.search(rf"model_prefetch verify {target}", downloads[0]), "verify the baked models offline in the same RUN"
     warm = [line for line in lines if "cl100k_base" in line]
     assert warm and warm[0].startswith("RUN ")
 
 
 def test_docling_stage_downloads_before_dropping_privileges():
     lines = _stages()["docling"]
-    download_at = next(i for i, line in enumerate(lines) if "docling-tools models download" in line)
+    download_at = next(i for i, line in enumerate(lines) if "model_prefetch download" in line)
     warm_at = next(i for i, line in enumerate(lines) if "cl100k_base" in line)
     user_at = next(i for i, line in enumerate(lines) if line.startswith("USER "))
     assert download_at < user_at and warm_at < user_at

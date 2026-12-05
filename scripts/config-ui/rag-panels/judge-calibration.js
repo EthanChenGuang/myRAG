@@ -508,7 +508,7 @@ class JudgeCalPanel {
     const { gatesUiIcon } = JUDGE_CAL_GATES;
     const td = this.el('td', { className: 'align-top text-sm text-right tabular-nums whitespace-nowrap' + (extraClass ? ' ' + extraClass : '') });
     if (view.flagged && view.text) {
-      td.appendChild(gatesUiIcon('bi-exclamation-triangle', 'text-warning mr-1'));
+      td.appendChild(gatesUiIcon('bi-exclamation-triangle', 'bg-warning text-warning-content rounded px-1 mr-1'));
       td.appendChild(this.el('span', { className: 'sr-only', text: this.t('cell.belowFloor') + ': ' }));
     }
     td.appendChild(document.createTextNode(view.text || '—'));
@@ -561,7 +561,7 @@ class JudgeCalPanel {
       const narrowScore = (key, view) => {
         const line = this.el('div', { className: 'tabular-nums' }, [this.t(key) + ': ']);
         if (view.flagged && view.text) {
-          line.appendChild(gatesUiIcon('bi-exclamation-triangle', 'text-warning mr-1'));
+          line.appendChild(gatesUiIcon('bi-exclamation-triangle', 'bg-warning text-warning-content rounded px-1 mr-1'));
           line.appendChild(this.el('span', { className: 'sr-only', text: this.t('cell.belowFloor') + ': ' }));
         }
         line.appendChild(document.createTextNode(view.text || '—'));
@@ -607,7 +607,7 @@ class JudgeCalPanel {
       }
       const probes = this.el('td', { className: 'align-top text-sm tabular-nums max-xl:hidden' });
       if (row.probes.flagged && row.probes.text) {
-        probes.appendChild(gatesUiIcon('bi-exclamation-triangle', 'text-warning mr-1'));
+        probes.appendChild(gatesUiIcon('bi-exclamation-triangle', 'bg-warning text-warning-content rounded px-1 mr-1'));
         probes.appendChild(this.el('span', { className: 'sr-only', text: this.t('cell.belowFloor') + ': ' }));
       }
       probes.appendChild(document.createTextNode(row.probes.text || '—'));

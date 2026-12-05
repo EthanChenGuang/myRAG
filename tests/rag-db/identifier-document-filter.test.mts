@@ -385,11 +385,12 @@ for (const mode of MODES) {
       await assert.rejects(db.exec(sql), (error: unknown) => (error as { code?: string }).code === '55000');
       await db.exec('ROLLBACK').catch(() => undefined);
       assert.deepEqual(await src(), before, 'a stopped run leaves the functions as they were');
-      // The documented re-run order: 0932, then 0936 (twice: idempotent), then 0938.
+      // The documented re-run order: 0932, then 0936 (twice: idempotent), then 0938, then 1026 (the live-profile test on both).
       await db.exec(read('0932_access_bm25_search'));
       await db.exec(sql);
       await db.exec(sql);
       await db.exec(read('0938_bm25_search_df_mode'));
+      await db.exec(read('1026_medical_lexical_latency'));
       assert.deepEqual(await src(), before);
       assert.deepEqual(await hybridIds(db, tenantA, { ids: [X] }), ids);
       assert.deepEqual(await bm25Ids(db, tenantA, { ids: [X] }), bm25Before);

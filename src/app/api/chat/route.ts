@@ -69,6 +69,7 @@ import {
   kbUnavailableText,
   noInformationLanguage,
   noInformationText,
+  legacyRefusalLanguage,
   refusalTextTurn,
   readAnswerConfig,
   identifierSuggestionMessage,
@@ -835,12 +836,6 @@ const getLastUserText = (messages: APIMessage[]): string => {
   return '';
 };
 
-const isSpanishText = (text: string): boolean => {
-  if (!text) return false;
-  const normalized = text.toLowerCase();
-  if (/[¿¡]/.test(text)) return true;
-  return /\b(qué|como|cómo|cuándo|dónde|por qué|porque|quién|cuál|cuánto|para qué|el|la|los|las|un|una|es|son|está|están|puede|puedo|hacer|tiene|tengo|hay|sobre|con|sin|desde|hasta|después|antes|mientras|aunque|entonces|también|además|ahora|hoy|ayer|mañana|aquí|allí|muy|más|menos|todo|nada|algo|alguien|nadie)\b/.test(normalized);
-};
 
 
 // Helper function to create a proper AI message for errors
@@ -1620,10 +1615,7 @@ export async function POST(req: Request) {
     const ragMode = data?.ragMode || (env.RAG_BEHAVIOR_MODE as 'strict' | 'balanced' | 'flexible' | 'bypass') || 'strict';
     const effectiveDisableRAG = disableRAG || ragMode === 'bypass';
     const userLanguage = data?.settings?.language || 'en';
-    const fallbackLanguage =
-      userLanguage === 'en' && isSpanishText(getLastUserText(rawMessages))
-        ? 'es'
-        : userLanguage;
+    const fallbackLanguage = legacyRefusalLanguage(getLastUserText(rawMessages), userLanguage);
     // Phase 5.2 D-09, D-10: one answer language and one text source per request; no detection while every 5.2 switch is off
     const answerTurn = createAnswerTurn({
       config: readAnswerConfig(),

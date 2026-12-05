@@ -72,7 +72,7 @@ afterEach(() => {
   holder.document = previousDocument;
 });
 
-function setup(opts: { mode?: string; start?: Answer[]; polls?: Answer[]; locale?: string } = {}) {
+function setup(opts: { mode?: string | (() => string); start?: Answer[]; polls?: Answer[]; locale?: string } = {}) {
   const calls: Call[] = [];
   const toasts: Array<[string, string]> = [];
   const start = [...(opts.start ?? [])];
@@ -95,7 +95,7 @@ function setup(opts: { mode?: string; start?: Answer[]; polls?: Answer[]; locale
   opener.focus();
   const guard = load().settingCheckCreateGuard({
     fetch,
-    savedConfig: () => ({ RAG_CONFIG_GATE: opts.mode ?? 'enforce' }),
+    savedConfig: () => ({ RAG_CONFIG_GATE: (typeof opts.mode === 'function' ? opts.mode() : opts.mode) ?? 'enforce' }),
     locale: opts.locale ?? 'en',
     showToast: (message: string, type: string) => toasts.push([message, type]),
     labelFor: (name: string) => (name === 'RAG_EXAMPLE_SETTING' ? 'Example setting' : null),
@@ -210,6 +210,27 @@ describe('waiting (UI-SPEC 6.3.3)', () => {
     expect(text(dialog())).toContain('Checking these settings');
     await advance(2000);
     expect(text(dialog())).toContain('The check gave no result');
+  });
+
+  it('a poll 404 while the gate is still on says the check expired, not that the server did not answer', async () => {
+    const { guard } = setup({ start: [{ status: 202, body: { check_id: CHECK_ID } }], polls: [{ status: 404, body: { error: 'not_found' } }] });
+    void guard.beforeSave(request);
+    await flush();
+    await advance(2000);
+    expect(text(dialog())).toContain('The check gave no result');
+    expect(text(dialog())).toContain('The config server no longer has this check');
+    expect(text(dialog())).not.toContain('The config server did not answer');
+  });
+
+  it('a poll 404 after the gate was switched off says so', async () => {
+    let mode = 'enforce';
+    const { guard } = setup({ mode: () => mode, start: [{ status: 202, body: { check_id: CHECK_ID } }], polls: [{ status: 404, body: { error: 'not_found' } }] });
+    void guard.beforeSave(request);
+    await flush();
+    mode = 'off';
+    await advance(2000);
+    expect(text(dialog())).toContain('The setting check was switched off while it ran');
+    expect(text(dialog())).not.toContain('The config server did not answer');
   });
 
   it('a cached 200 opens on the result with checking.cached', async () => {

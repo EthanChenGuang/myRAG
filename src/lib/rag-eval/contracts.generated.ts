@@ -1116,13 +1116,48 @@ ctx.addIssue({
 }).optional() }).strict()).min(1), "created_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$")), "gated_slice_prefixes": z.array(z.string()).min(1), "incumbent_config": z.string().regex(new RegExp("^[a-z0-9][a-z0-9_.:-]{0,127}$")), "min_gate_n": z.number().int().gte(1).default(10), "primary_metric": z.string().regex(new RegExp("^[a-z][a-z0-9_@.+]{0,127}$")), "schema_version": z.literal(1).default(1), "split": z.enum(["dev","test"]), "stage": z.enum(["a","b"]), "test_split_budget": z.number().int().gte(0) }).strict().describe("A-10 pre-registration, written before the first test-split run; its canonical hash is the record's plan_sha256.")
 export type RegressionPlan = z.infer<typeof RegressionPlanSchema>
 
+export const ReleaseCarryForwardConfigSchema = z.object({ "always_affecting": z.array(z.object({ "pattern": z.string().regex(new RegExp("^(?:\\*\\.[A-Za-z0-9]+|[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*/\\*\\*|[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)$")).max(200), "reason": z.string().regex(new RegExp("^[A-Za-z0-9 ,.;:()'/_-]{10,200}$")) }).strict()).min(1), "fingerprint_files": z.array(z.object({ "name": z.string().regex(new RegExp("^[a-z0-9_]+$")), "path": z.string().regex(new RegExp("^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$")).max(200) }).strict()).min(1), "fingerprint_recorded": z.array(z.string().regex(new RegExp("^[a-z0-9_]+$"))).optional(), "max_age_days": z.union([z.number().int().gte(1).lte(30), z.null()]).default(null), "non_affecting": z.array(z.object({ "pattern": z.string().regex(new RegExp("^(?:\\*\\.[A-Za-z0-9]+|[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*/\\*\\*|[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)$")).max(200), "reason": z.string().regex(new RegExp("^[A-Za-z0-9 ,.;:()'/_-]{10,200}$")) }).strict()).optional(), "provenance": z.object({ "source": z.enum(["defaults","owner_decision"]) }).strict(), "schema_version": z.literal(1).default(1) }).strict()
+export type ReleaseCarryForwardConfig = z.infer<typeof ReleaseCarryForwardConfigSchema>
+
 export const ReleaseGateConfigSchema = z.object({ "config_hash": z.union([z.string().regex(new RegExp("^[a-f0-9]{64}$")), z.null()]).default(null), "provenance": z.object({ "source": z.enum(["defaults","sweep","calibration","fixture","live"]) }).strict(), "required_parts": z.array(z.enum(["nightly_absolute","judge_floors","ship_check","pr_smoke"])).min(1), "schema_version": z.literal(1).default(1), "status_context": z.literal("rag-release-gate") }).strict()
 export type ReleaseGateConfig = z.infer<typeof ReleaseGateConfigSchema>
 
 export const ReleaseGatePartSchema = z.object({ "part": z.enum(["nightly_absolute","judge_floors","ship_check","pr_smoke"]), "reason": z.union([z.string().regex(new RegExp("^[a-z0-9_]+$")), z.null()]).default(null), "result": z.enum(["passed","failed","skipped","not_applicable"]) }).strict()
 export type ReleaseGatePart = z.infer<typeof ReleaseGatePartSchema>
 
-export const ReleaseGateResultSchema = z.object({ "actor": z.union([z.string().regex(new RegExp("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(\\[bot\\])?$")), z.null()]).default(null), "changed_gate_files": z.array(z.enum(["quality_gates","release_gate","noise"])).optional(), "created_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$")), "gate_file_hashes": z.record(z.string(), z.string().regex(new RegExp("^[a-f0-9]{64}$"))).optional(), "override_reason": z.union([z.string().min(10).max(500), z.null()]).default(null), "parts": z.array(z.object({ "part": z.enum(["nightly_absolute","judge_floors","ship_check","pr_smoke"]), "reason": z.union([z.string().regex(new RegExp("^[a-z0-9_]+$")), z.null()]).default(null), "result": z.enum(["passed","failed","skipped","not_applicable"]) }).strict()).min(1), "report_hashes": z.record(z.string(), z.string().regex(new RegExp("^[a-f0-9]{64}$"))).superRefine((value, ctx) => {
+export const ReleaseGateResultSchema = z.object({ "actor": z.union([z.string().regex(new RegExp("^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(\\[bot\\])?$")), z.null()]).default(null), "carried_from": z.union([z.object({ "anchor_created_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$")), "anchor_parts": z.array(z.object({ "part": z.enum(["nightly_absolute","judge_floors","ship_check","pr_smoke"]), "reason": z.union([z.string().regex(new RegExp("^[a-z0-9_]+$")), z.null()]).default(null), "result": z.enum(["passed","failed","skipped","not_applicable"]) }).strict()).min(1), "anchor_result_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "anchor_run_id": z.number().int().gte(1), "anchor_sha": z.string().regex(new RegExp("^[a-f0-9]{40}$")), "differing_paths": z.number().int().gte(0), "max_age_days": z.number().int().gte(1).lte(30), "rule_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")) }).strict(), z.null()]).default(null), "changed_gate_files": z.array(z.enum(["quality_gates","release_gate","noise"])).optional(), "created_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:\\d{2})?)?$")), "gate_file_hashes": z.record(z.string(), z.string().regex(new RegExp("^[a-f0-9]{64}$"))).optional(), "gate_input_fingerprint": z.union([z.object({ "files": z.record(z.string(), z.string().regex(new RegExp("^[a-f0-9]{64}$"))).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[a-z0-9_]+$"))) {
+const result = z.string().regex(new RegExp("^[a-f0-9]{64}$")).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), "golden_set_version": z.union([z.number().int().gte(1), z.null()]).default(null), "recorded": z.record(z.string(), z.string().regex(new RegExp("^[a-f0-9]{64}$"))).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[a-z0-9_]+$"))) {
+const result = z.string().regex(new RegExp("^[a-f0-9]{64}$")).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}).optional() }).strict(), z.null()]).default(null), "override_reason": z.union([z.string().min(10).max(500), z.null()]).default(null), "parts": z.array(z.object({ "part": z.enum(["nightly_absolute","judge_floors","ship_check","pr_smoke"]), "reason": z.union([z.string().regex(new RegExp("^[a-z0-9_]+$")), z.null()]).default(null), "result": z.enum(["passed","failed","skipped","not_applicable"]) }).strict()).min(1), "report_hashes": z.record(z.string(), z.string().regex(new RegExp("^[a-f0-9]{64}$"))).superRefine((value, ctx) => {
 for (const key in value) {
 if (key.match(new RegExp("^[a-z0-9_]+$"))) {
 const result = z.string().regex(new RegExp("^[a-f0-9]{64}$")).safeParse(value[key])

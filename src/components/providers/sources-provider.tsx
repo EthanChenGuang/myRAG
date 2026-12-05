@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { pickAnswerMetadata } from '@/lib/chat/answer-metadata';
 import { citationDisplayEntries, type CitationAlsoIn } from '@/lib/citations/display';
+import { useAnswerRecordsStore } from '@/lib/stores/answer-records-store';
+import type { AnswerRecord } from '@/lib/rag-eval/contracts.generated';
 
 /** D-13, D-21: optional provenance of a document source; absent for web and tool sources and for sources saved before Phase 4.2. */
 export interface SourceProvenance {
@@ -22,6 +24,8 @@ export interface SourceCitation extends SourceProvenance {
   unavailable: boolean;
   withdrawn?: boolean;
   withdrawnAt?: string | null;
+  /** The cited document, kept so a later withdrawal can scrub a cached quote (D-06.3-06); never a link. */
+  documentId?: string;
   messageId?: string;
   /** Phase 5.2 (D-50): present only while the version labels produced them. */
   versionLabel?: string;
@@ -109,6 +113,7 @@ export function citationSourcesFor(
         unavailable,
         withdrawn: entry.withdrawn,
         withdrawnAt: entry.withdrawnAt,
+        documentId: sorted[index].documentId,
         ...(messageId ? { messageId } : {}),
         ...(entry.version !== undefined ? { version: entry.version } : {}),
         ...(entry.isCurrent !== undefined ? { isCurrent: entry.isCurrent } : {}),
@@ -142,6 +147,69 @@ function withdrawnDocumentSource(source: Source, cited: boolean): Source {
   return { ...rest, ...(cited || source.cited ? { cited: true } : {}), withdrawn: true };
 }
 
+/** Documents withdrawn in any loaded answer record: the availability map and the withdrawn citations (D-06.3-06). */
+export function withdrawnDocumentIds(records: Readonly<Record<string, AnswerRecord>>): Set<string> {
+  const ids = new Set<string>();
+  for (const record of Object.values(records)) {
+    for (const [id, status] of Object.entries(record.documents ?? {})) if (status === 'withdrawn') ids.add(id);
+    for (const citation of record.citations ?? []) if (citation.withdrawn === true) ids.add(citation.documentId);
+  }
+  return ids;
+}
+
+function citedDocumentId(source: Source): string | undefined {
+  return source.documentId ?? source.citation?.documentId;
+}
+
+/**
+ * Replaces the quote, text and link of every withdrawn document entry with the withdrawn marker (D-06.3-06): an entry of
+ * a document in `withdrawnIds`, or one already marked withdrawn. Other entries are returned as they are.
+ */
+export function scrubWithdrawnSources(sources: Source[], withdrawnIds: ReadonlySet<string>): Source[] {
+  let changed = false;
+  const next = sources.map((source) => {
+    if (source.type !== 'document') return source;
+    const id = citedDocumentId(source);
+    const withdrawn = (id !== undefined && withdrawnIds.has(id)) || source.withdrawn === true || source.citation?.withdrawn === true;
+    if (!withdrawn) return source;
+    const scrubbed = withdrawnDocumentSource(source, source.cited === true);
+    delete scrubbed.documentId;
+    const result: Source = source.citation
+      ? { ...scrubbed, citation: { ...source.citation, quote: '', withdrawn: true, withdrawnAt: source.citation.withdrawnAt ?? null } }
+      : scrubbed;
+    if (JSON.stringify(result) !== JSON.stringify(source)) changed = true;
+    return result;
+  });
+  return changed ? next : sources;
+}
+
+interface SourcesStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** Scrubs a chat's cached sources in place; returns the new list, or null when nothing was cached or changed. */
+export function scrubStoredSources(storage: SourcesStorage, key: string, withdrawnIds: ReadonlySet<string>): Source[] | null {
+  let parsed: unknown;
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return null;
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) return null;
+  const current = parsed as Source[];
+  const next = scrubWithdrawnSources(current, withdrawnIds);
+  if (next === current) return null;
+  try {
+    storage.setItem(key, JSON.stringify(next));
+  } catch {
+    return null;
+  }
+  return next;
+}
+
 interface SourcesContextType {
   sources: Source[];
   setSources: (sources: Source[]) => void;
@@ -169,9 +237,27 @@ export function SourcesProvider({ children }: { children: React.ReactNode }) {
   
   // Debugging counter for useEffect dependencies
   const stateUpdateCountRef = useRef(0);
+
+  // D-06.3-06: withdrawn documents never keep their quote in state or in localStorage.
+  const answerRecords = useAnswerRecordsStore((s) => s.records);
+  const withdrawnKey = useMemo(() => [...withdrawnDocumentIds(answerRecords)].sort().join('\n'), [answerRecords]);
+  const withdrawnIds = useMemo(() => new Set(withdrawnKey === '' ? [] : withdrawnKey.split('\n')), [withdrawnKey]);
+  const withdrawnIdsRef = useRef(withdrawnIds);
+  withdrawnIdsRef.current = withdrawnIds;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      scrubStoredSources(localStorage, sourcesStorageKey, withdrawnIds);
+    } catch {
+      // storage unavailable
+    }
+    setSources((current) => scrubWithdrawnSources(current, withdrawnIds));
+  }, [withdrawnIds, sourcesStorageKey]);
   
   // Enhanced setSources with better logging
-  const enhancedSetSources = useCallback((newSources: Source[]) => {
+  const enhancedSetSources = useCallback((incoming: Source[]) => {
+    const newSources = scrubWithdrawnSources(incoming, withdrawnIdsRef.current);
     // Debug: Setting sources with count
     console.log('[SourcesProvider] Received sources:', newSources.map(s => ({
       title: s.title,
@@ -310,8 +396,10 @@ export function SourcesProvider({ children }: { children: React.ReactNode }) {
           setHasAvailableSources(true);
         }
         
+        const scrubbed = scrubWithdrawnSources(validatedSources, withdrawnIdsRef.current);
+        if (scrubbed !== validatedSources) localStorage.setItem(sourcesStorageKey, JSON.stringify(scrubbed));
         // Set the sources state without triggering the enhancedSetSources
-        setSources(validatedSources);
+        setSources(scrubbed);
       } else {
         // Debug: No sources found in localStorage
       }
@@ -341,8 +429,9 @@ export function SourcesProvider({ children }: { children: React.ReactNode }) {
       if (e.detail && e.detail.sources && Array.isArray(e.detail.sources)) {
         // Debug: Direct source update received
         
+        const forced = scrubWithdrawnSources(e.detail.sources as Source[], withdrawnIdsRef.current);
         // Directly update sources state with the provided sources
-        setSources(e.detail.sources);
+        setSources(forced);
         
         // REMOVED: No longer force sidebar open on source updates
         // Instead only update the hasAvailableSources flag
@@ -356,7 +445,7 @@ export function SourcesProvider({ children }: { children: React.ReactNode }) {
         
         // Store in localStorage for persistence
         try {
-          localStorage.setItem(sourcesStorageKey, JSON.stringify(e.detail.sources));
+          localStorage.setItem(sourcesStorageKey, JSON.stringify(forced));
           // Debug: Updated sources in localStorage
         } catch (err) {
           console.error('[SOURCES_PROVIDER] Failed to save sources to localStorage:', err);

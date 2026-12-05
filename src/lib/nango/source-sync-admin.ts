@@ -76,8 +76,14 @@ async function callRpc(
     }
 }
 
-async function decide(runId: string, actorUserId: string, decision: 'confirm' | 'dismiss', signal: AbortSignal | undefined) {
-    const client = adminClient();
+async function decide(
+    runId: string,
+    actorUserId: string,
+    decision: 'confirm' | 'dismiss',
+    signal: AbortSignal | undefined,
+    admin?: SupabaseAdmin
+) {
+    const client = admin ?? adminClient();
     if (!client) return { client: null, result: { ok: false as const, reason: 'unavailable' as const } };
     const result = await callRpc(client, 'rag_source_reconcile_run_decide', { p_actor: actorUserId, p_run_id: runId, p_decision: decision }, signal);
     return { client, result };
@@ -113,22 +119,27 @@ export async function confirmReconcileRun(input: {
     runId: string;
     actorUserId: string;
     signal?: AbortSignal;
+    admin?: SupabaseAdmin;
 }): Promise<SourceSyncResult<{ runId: string; removed: number; failed: number }>> {
-    const { client, result } = await decide(input.runId, input.actorUserId, 'confirm', input.signal);
+    const { client, result } = await decide(input.runId, input.actorUserId, 'confirm', input.signal, input.admin);
     if (!result.ok || !client) return result.ok ? { ok: false, reason: 'unavailable' } : result;
     const row = firstRow(result.data);
     if (!row || row.status !== 'confirmed' || typeof row.connection_id !== 'string' || typeof row.owner_user_id !== 'string') {
         return { ok: false, reason: 'unavailable' };
     }
-    const connection = await loadRunConnection(client, row.connection_id, row.owner_user_id);
-    if (!connection || connectionTenantKey(connection) !== row.tenant_key) {
-        logger.error(SOURCE_SYNC, 'Confirmed run left without removal: connection not usable', { runId: input.runId });
-        return { ok: false, reason: 'unavailable' };
-    }
-
     const candidates = Array.isArray(row.candidate_file_ids)
         ? (row.candidate_file_ids as unknown[]).filter((id): id is string => typeof id === 'string' && id !== '')
         : [];
+    const connection = await loadRunConnection(client, row.connection_id, row.owner_user_id);
+    if (!connection || connectionTenantKey(connection) !== row.tenant_key) {
+        logger.error(SOURCE_SYNC, 'Confirmed run left without removal: connection not usable', { runId: input.runId });
+        // The run is already confirmed: store the outcome so it does not stay confirmed without counts, and never as a clean run.
+        const failedCount = Math.max(candidates.length, 1);
+        const finish = await callRpc(client, 'rag_source_reconcile_run_finish', { p_run_id: input.runId, p_removed: 0, p_failed: failedCount }, undefined);
+        if (!finish.ok) logger.error(SOURCE_SYNC, 'Counts of a confirmed run not stored', { runId: input.runId, reason: finish.reason });
+        return { ok: false, reason: 'unavailable' };
+    }
+
     let removed = 0;
     let failed = 0;
     for (let start = 0; start < candidates.length; start += DELETION_BATCH_SIZE) {
@@ -153,8 +164,9 @@ export async function dismissReconcileRun(input: {
     runId: string;
     actorUserId: string;
     signal?: AbortSignal;
+    admin?: SupabaseAdmin;
 }): Promise<SourceSyncResult<{ runId: string; status: string }>> {
-    const { result } = await decide(input.runId, input.actorUserId, 'dismiss', input.signal);
+    const { result } = await decide(input.runId, input.actorUserId, 'dismiss', input.signal, input.admin);
     if (!result.ok) return result;
     const row = firstRow(result.data);
     const status = row?.status === 'expired' ? 'expired' : row?.status === 'dismissed' ? 'dismissed' : null;
@@ -490,13 +502,6 @@ async function pausedRunView(
     return view;
 }
 
-function groupOf(states: readonly ReconcileState[]): number {
-    if (states.includes('paused')) return 0;
-    if (states.includes('overdue')) return 1;
-    if (states.includes('failed') || states.includes('incomplete')) return 2;
-    return 3;
-}
-
 function numberOf(value: unknown): number | null {
     const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
     return Number.isFinite(parsed) ? parsed : null;
@@ -508,8 +513,8 @@ function textOf(value: unknown): string | null {
 
 /**
  * D-10, D-39, D-41: the connections of the tenants the verified admin administers (resolved in SQL), with the reconcile state,
- * days without a completed reconcile, the deletion mode and the open paused run. Rows of the page are ordered paused, overdue,
- * failed or incomplete, then the rest, each group by provider name and owner label.
+ * days without a completed reconcile, the deletion mode and the open paused run. The page keeps the SQL order of
+ * rag_source_sync_admin_connections, newest connection first with the id as tiebreak, so the order holds across pages (D-06.3-16).
  */
 export async function listSourceSyncConnections(input: {
     actorUserId: string;
@@ -618,14 +623,6 @@ export async function listSourceSyncConnections(input: {
                 paused_runs: pausedRuns,
             };
         })
-    );
-
-    items.sort(
-        (a, b) =>
-            groupOf(a.states) - groupOf(b.states) ||
-            a.provider_name.localeCompare(b.provider_name) ||
-            a.owner.label.localeCompare(b.owner.label) ||
-            a.id.localeCompare(b.id)
     );
 
     return {

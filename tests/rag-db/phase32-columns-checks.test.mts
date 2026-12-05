@@ -9,6 +9,7 @@ import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { createFixtureDatabase, type DeploymentMode, type FixtureDatabase } from '../../eval/harness/pglite-supabase.mts';
 import { TWO_TENANT_IDS, createTwoTenantDatabase } from '../../eval/harness/two-tenant.mts';
 import { applyMigrationFiles, migrationFiles } from '../../eval/harness/migrations.mts';
+import { writerProconfig } from '../helpers/large-version-writers.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CORPUS = path.join(REPO_ROOT, 'eval/fixtures/corpus');
@@ -238,14 +239,21 @@ for (const mode of MODES) {
       const visible = await retrievalHits(ctx, text, token);
       for (const [fn, ids] of Object.entries(visible)) assert.ok(ids.includes(chunkId), `${fn} returns the published chunk`);
 
-      await rows(ctx.db, SET_SQL, [id, ctx.a.key, JSON.stringify({ status: 'pending_review' })]);
+      // 1029: the setter no longer moves a published version to pending_review or back to processing (holds and approvals have their
+      // own functions), so the fixture moves the version and its chunks directly.
+      const move = async (status: string) => {
+        await ctx.db.query('UPDATE documents SET status = $2 WHERE id = $1', [id, status]);
+        await ctx.db.query('UPDATE document_chunks SET status = $2 WHERE document_id = $1', [id, status]);
+      };
+      await move('pending_review');
+      assert.match((await failure(ctx.db, SET_SQL, [id, ctx.a.key, JSON.stringify({ status: 'processing' })]))?.message ?? '', /invalid_status_transition/);
       const chunk = (await rows(ctx.db, 'SELECT status FROM document_chunks WHERE id = $1', [chunkId]))[0];
-      assert.equal(chunk?.status, 'pending_review', 'the setter carries the status to the chunks');
+      assert.equal(chunk?.status, 'pending_review');
       const hidden = await retrievalHits(ctx, text, token);
       for (const [fn, ids] of Object.entries(hidden)) assert.ok(!ids.includes(chunkId), `${fn} returns no pending_review chunk`);
 
       assert.equal(await publish(ctx, id), 'pending_review', 'the 0803 guard refuses to publish a pending_review document');
-      await rows(ctx.db, SET_SQL, [id, ctx.a.key, JSON.stringify({ status: 'processing' })]);
+      await move('processing');
       assert.equal(await publish(ctx, id), 'published');
       const back = await retrievalHits(ctx, text, token);
       for (const [fn, ids] of Object.entries(back)) assert.ok(ids.includes(chunkId), `${fn} returns the chunk after publish`);
@@ -259,9 +267,13 @@ for (const mode of MODES) {
       // 0856 drops rag_exact_id_documents by catalog lookup; the 0930 block (Phase 4.3) defines it last, so it runs again too (its operator rule).
       // 0933 (04.3-11) is the last definition of the 0810, 0858, 0861 and 0862 legs, so it runs again after them (train 38); 0936 (04.2-40) then redefines the four identifier-filtered search functions.
       // rag_bm25_search_chunks follows the 04.4-17 order 0932 -> 0936 -> 0938. 0986 redefines 0933's rag_access_readiness, so it runs again after 0933 (train 40).
+      // 1026 rebuilds hybrid_search_chunks and rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938.
+      // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0801.
+      // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them; 1031 puts back the writer
+      // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 08xx writers it covers.
       const later = migrationFiles(ctx.mode).filter((relpath) => {
         const name = path.basename(relpath);
-        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_'].some((prefix) => name.startsWith(prefix)));
+        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_', '1032_'].some((prefix) => name.startsWith(prefix)));
       });
       await applyMigrationFiles(ctx.db, later);
       const second = await catalog(ctx.db);
@@ -482,7 +494,7 @@ for (const mode of MODES) {
           )
         )[0];
         assert.ok(row, `${signature} exists`);
-        assert.deepEqual(row.proconfig, ['search_path=""'], `${signature} search_path`);
+        assert.deepEqual(row.proconfig, writerProconfig(signature), `${signature} search_path`);
         assert.equal(row.prosecdef, true, `${signature} stays SECURITY DEFINER`);
         assert.deepEqual([row.anon, row.authenticated, row.service], [false, false, true], `${signature} grants`);
       }
@@ -647,7 +659,7 @@ for (const mode of MODES) {
           )
         )[0];
         assert.ok(row, `${signature} exists`);
-        assert.deepEqual(row.proconfig, ['search_path=""'], `${signature} search_path`);
+        assert.deepEqual(row.proconfig, writerProconfig(signature), `${signature} search_path`);
         assert.deepEqual([row.anon, row.authenticated, row.service], [false, false, true], `${signature} grants`);
       }
     });

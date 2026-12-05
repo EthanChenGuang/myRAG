@@ -51,7 +51,7 @@ export const PHASE53_SERVICE_ROLE_FUNCTIONS: ReadonlyArray<{ signature: string; 
   { signature: 'rag_purge_hook_golden_items(text,uuid,uuid[])', kind: 'invoker' },
 ];
 
-/** Functions a 0960 to 0979 file may re-create but does not own, with the reason; left out of the phase sweep and definer check. */
+/** Functions from another phase that a 0960 to 0979 file re-creates (0976) or a later file extends (1013), with the reason; left out of the phase sweep and definer check. */
 const NOT_PHASE_OWNED_FUNCTIONS = new Map<string, string>([
   ['rag_purge_store_inventory()', 'Phase 6.3 function re-created by 0976'],
   ['rag_monitor_stale_index_drop(date)', 'Phase 6.3 function created by 1013 (quick-63-gaps), which extends 0963 and is left out with it'],

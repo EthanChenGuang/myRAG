@@ -6,6 +6,7 @@ import { lookupParseCache, putParseResult } from '../parse-cache';
 import { buildQueuedContext } from '../queued-context';
 import { createLedgerStateStore } from '../state-store';
 import { parseToResult } from '../stages/parse';
+import { settleParseFromVersion } from './advance';
 import { handleNativeMode } from './native';
 import { handlePremiumMode } from './premium';
 import { isTerminal, leaseHolds, mapError, refuse, type CallbackResult } from './common';
@@ -76,7 +77,13 @@ export async function handleParseExternal(
         withOriginal: false,
         store,
       });
-      if (!built.ok) return refuse(built.reason === 'document_not_processing' ? 409 : 404, built.reason);
+      if (!built.ok) {
+        if (built.reason === 'document_not_processing' && (await settleParseFromVersion(job, body.worker_id, scope, signal))) {
+          console.warn('[RAG Ingest] parse settled a job from its published version', { mode: body.mode });
+          return refuse(409, 'job_settled');
+        }
+        return refuse(built.reason === 'document_not_processing' ? 409 : 404, built.reason);
+      }
       const premium = await handlePremiumMode(job, body, scope, { signal, now: deps.now, state: built.ctx.state });
       if (premium.status === 200 && 'status' in premium.body && premium.body.status === 'done') {
         await advanceJob(
@@ -105,6 +112,10 @@ export async function handleParseExternal(
     });
     if (!built.ok) {
       if (built.reason === 'original_unavailable') return failed(body.worker_id, 'original_unavailable');
+      if (built.reason === 'document_not_processing' && (await settleParseFromVersion(job, body.worker_id, scope, signal))) {
+        console.warn('[RAG Ingest] parse settled a job from its published version', { mode: body.mode });
+        return refuse(409, 'job_settled');
+      }
       return refuse(built.reason === 'document_not_processing' ? 409 : 404, built.reason);
     }
     const { ctx } = built;

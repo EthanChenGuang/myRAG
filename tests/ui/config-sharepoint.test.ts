@@ -239,13 +239,49 @@ describe('Connectors tab provider cards (UI-SPEC 6.7)', () => {
     expect(list.textContent).not.toContain('Choose sites');
   });
 
-  it('switch off: loading the configuration makes no connections request; on: the operator connection is attached', async () => {
-    const off = fakeFetch((url) => (url === '/api/config/connectors' ? { body: { providers: [spProvider('google-drive', undefined)] } } : { body: { connections: [] } }));
-    const loadedOff = loadContext(off.fn);
-    const managerOff = loadConnectorsManager(loadedOff);
-    Object.assign(managerOff, { renderConfiguration() {}, showLoading() {}, showError() {} });
-    await managerOff.loadConfiguration();
-    expect(off.calls.map((c) => c.url)).toEqual(['/api/config/connectors']);
+  it('Drive, Notion and Dropbox cards read the operator connection and show Connected (D-06.3-17)', async () => {
+    const rows = [
+      { provider: 'google-drive', status: 'connected', connection_id: 'g1', sync_folder_id: 'f1', sync_folder_name: 'Folder A', sync_file_ids: [], last_sync_at: null },
+      { provider: 'notion', status: 'connected', connection_id: 'n1', sync_folder_id: null, sync_file_ids: ['p1', 'p2'], last_sync_at: null },
+      { provider: 'dropbox', status: 'error', connection_id: 'd1', sync_folder_id: null, sync_file_ids: [] },
+    ];
+    const net = fakeFetch((url) =>
+      url === '/api/config/connectors'
+        ? { body: { providers: [spProvider('google-drive', undefined), spProvider('notion', undefined), spProvider('dropbox', undefined), spProvider('box', undefined)] } }
+        : { body: { connections: rows } },
+    );
+    const loaded = loadContext(net.fn);
+    const manager = loadConnectorsManager(loaded);
+    Object.assign(manager, { renderConfiguration() {}, showLoading() {}, showError() {} });
+    await manager.loadConfiguration();
+    expect(net.calls.map((c) => c.url)).toEqual(['/api/config/connectors', '/api/nango/connections']);
+    const providers = (manager.config as unknown as { providers: Array<{ provider: string; user_connection: Record<string, unknown> | null }> }).providers;
+    const byName = Object.fromEntries(providers.map((p) => [p.provider, p.user_connection]));
+    expect(byName['google-drive']).toMatchObject({ connected: true, connection_id: 'g1', sync_folder_id: 'f1', sync_folder_name: 'Folder A' });
+    expect(byName.notion).toMatchObject({ connected: true, connection_id: 'n1', sync_file_ids: ['p1', 'p2'] });
+    expect(byName.dropbox).toMatchObject({ connected: false, connection_id: 'd1' });
+    expect(byName.box).toBeNull();
+
+    const list = loaded.doc.createElement('div');
+    list.id = 'providers-list';
+    loaded.doc.body.appendChild(list);
+    manager.renderProvidersList();
+    const badges = list.querySelectorAll('.badge').map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+    expect(badges.filter((text) => text === 'Connected')).toHaveLength(2);
+    expect(list.textContent).toContain('Folder A');
+  });
+
+  it('a failed connections read leaves every card as the connectors route sent it', async () => {
+    const net = fakeFetch((url) => (url === '/api/config/connectors' ? { body: { providers: [spProvider('google-drive', undefined)] } } : { status: 500 }));
+    const loaded = loadContext(net.fn);
+    const manager = loadConnectorsManager(loaded);
+    Object.assign(manager, { renderConfiguration() {}, showLoading() {}, showError() {} });
+    await manager.loadConfiguration();
+    const providers = (manager.config as unknown as { providers: Array<{ user_connection: unknown }> }).providers;
+    expect(providers[0]!.user_connection).toBeUndefined();
+  });
+
+  it('switch on: the SharePoint operator connection is attached', async () => {
 
     const on = fakeFetch((url) =>
       url === '/api/config/connectors'
@@ -589,5 +625,23 @@ describe('UI review 06.3 fixes: SharePoint picker at 360px', () => {
     expect(row.querySelector('label')!.className).toContain('max-md:min-h-12');
     const open = buttonByLabel(modal, 'Open site Site A');
     expect(open.className).toContain('max-md:min-h-12');
+    const box = row.querySelector('input')!.className.split(/\s+/);
+    expect(box).toContain('checkbox-md');
+    expect(box).toContain('md:checkbox-sm');
+    expect(box).not.toContain('checkbox-sm');
+  });
+
+  it('the Show selection Remove button is a 48px target below 768px and btn-xs from md up', async () => {
+    const loaded = loadContext(standardFetch().fn);
+    void newPicker(loaded, 'sharepoint-online', { modeLabel: 'Soft delete' }).openPicker();
+    await flush();
+    const modal = modalOf(loaded);
+    buttonByLabel(modal, 'Open site Site A').click();
+    await flush();
+    check(checkboxFor(modal, 'Library 2'));
+    const remove = buttonByLabel(modal, 'Remove Library 2 from the selection').className.split(/\s+/);
+    expect(remove).toContain('max-md:min-h-12');
+    expect(remove).toContain('md:btn-xs');
+    expect(remove).not.toContain('btn-xs');
   });
 });

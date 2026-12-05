@@ -8,6 +8,17 @@ RAILWAY_DOCKERFILE = SIDECAR_DIR / "Dockerfile.railway"
 RAILWAY_JSON = SIDECAR_DIR / "railway.json"
 COPY_MANIFESTS = "COPY pyproject.toml uv.lock ./"
 SYNC_FLAGS = ("--locked", "--no-dev", "--no-cache", "--extra docling", "--extra hidden-text")
+# Railway watch paths are gitignore-style and rooted at the repository, not the Root Directory.
+# Only the build inputs of Dockerfile.railway trigger a rebuild; tests, schemas and docs do not.
+WATCH_PATTERNS = (
+    "/rag-sidecar/src/**",
+    "/rag-sidecar/config/**",
+    "/rag-sidecar/pyproject.toml",
+    "/rag-sidecar/uv.lock",
+    "/rag-sidecar/Dockerfile.railway",
+    "/rag-sidecar/railway.json",
+    "/rag-sidecar/.dockerignore",
+)
 UVICORN = "exec /app/.venv/bin/uvicorn rag_sidecar.main:app --host 0.0.0.0 --port ${PORT:-8000}"
 
 
@@ -117,7 +128,7 @@ def test_railway_json_pins_the_dockerfile_healthcheck_and_one_replica_in_eu_west
     assert build["builder"] == "DOCKERFILE"
     assert build["dockerfilePath"] == "Dockerfile.railway"
     assert (RAILWAY_JSON.parent / build["dockerfilePath"]).is_file()
-    assert build["watchPatterns"] == ["/rag-sidecar/**"]
+    assert build["watchPatterns"] == list(WATCH_PATTERNS)
     assert deploy["healthcheckPath"] == "/ready"
     assert deploy["healthcheckTimeout"] == 300
     assert deploy["restartPolicyType"] == "ON_FAILURE"
@@ -125,3 +136,14 @@ def test_railway_json_pins_the_dockerfile_healthcheck_and_one_replica_in_eu_west
     assert deploy["multiRegionConfig"] == {"europe-west4-drams3a": {"numReplicas": 1}}
     assert "numReplicas" not in deploy
     assert "startCommand" not in deploy
+
+
+def test_watch_patterns_cover_every_build_input_of_the_railway_dockerfile():
+    copied = set()
+    for line in _railway():
+        if line.startswith("COPY ") and "--from=" not in line:
+            copied.update(line.split()[1:-1])
+    watched = {pattern.removeprefix("/rag-sidecar/").removesuffix("/**") for pattern in WATCH_PATTERNS}
+    assert copied <= watched, copied - watched
+    assert {"Dockerfile.railway", "railway.json", ".dockerignore"} <= watched
+    assert not any(part in pattern for pattern in WATCH_PATTERNS for part in ("tests", "schemas", ".md"))

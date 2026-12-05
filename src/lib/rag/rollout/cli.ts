@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
 import { rpcRows, type RpcClient } from '@/lib/rag/backend/supabase-rpc';
 import type { PromoteDeps } from './promote';
+import { drainRolloutRebuildSync } from './sync-pages';
 
 /** `npm run rag:rollout` (plan 07-47, LANG-11): start, list, include, exclude and rollback per-tenant rollouts. Ids, keys and codes only. */
 export interface CliIo {
@@ -176,6 +177,7 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
           p_tenants: parsed.tenants,
           p_actor: parsed.actor,
         });
+        if (parsed.kind === 'rebuild_run' && typeof id === 'string') await drainRolloutRebuildSync((fn, args) => call(rpc, fn, args), id);
         io.out(`[RAG Rollout] started ${String(id)} kind=${parsed.kind} ${parsed.share === null ? `tenants=${parsed.tenants!.length}` : `share=${parsed.share}`}`);
         return 0;
       }
@@ -187,11 +189,13 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
           p_membership: parsed.command,
           p_actor: parsed.actor,
         });
+        await drainRolloutRebuildSync((fn, args) => call(rpc, fn, args), parsed.rolloutId);
         io.out(`[RAG Rollout] ${parsed.rolloutId} ${parsed.command} ${parsed.tenant}`);
         return 0;
       }
       case 'rollback': {
         await call(rpc, 'rag_rollout_rollback', { p_rollout_id: parsed.rolloutId, p_actor: parsed.actor });
+        await drainRolloutRebuildSync((fn, args) => call(rpc, fn, args), parsed.rolloutId);
         io.out(`[RAG Rollout] ${parsed.rolloutId} rolled_back`);
         return 0;
       }

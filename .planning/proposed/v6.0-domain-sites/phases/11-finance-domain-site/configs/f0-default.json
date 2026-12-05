@@ -1,0 +1,26 @@
+{
+  "env": {
+    "RAG_BEHAVIOR_MODE": "strict",
+    "RAG_CITATIONS": "false",
+    "RAG_CONTEXT_COMPRESSION": "false",
+    "RAG_CONTEXT_EDGE_ORDER": "false",
+    "RAG_CONTEXT_TAGGING": "false",
+    "RAG_EMBEDDING_PROFILES": "off",
+    "RAG_GROUNDEDNESS": "false",
+    "RAG_HNSW_ITERATIVE_SCAN": "off",
+    "RAG_INGEST_PIPELINE": "legacy",
+    "RAG_INJECTION_CHECK": "off",
+    "RAG_LEXICAL_SEARCH": "false",
+    "RAG_LEXICAL_TRANSLATION": "false",
+    "RAG_PARENT_CHILD": "false",
+    "RAG_PIPELINE": "legacy",
+    "RAG_QUERY_FRAMEWORK": "llamaindex",
+    "RAG_QUERY_HYDE": "false",
+    "RAG_QUERY_LAYER": "false",
+    "RAG_REFUSAL_FLOOR": "similarity",
+    "RAG_REFUSAL_THRESHOLD": "false",
+    "RAG_RERANKER": "none"
+  },
+  "name": "f0-default",
+  "overrides": {}
+}

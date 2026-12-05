@@ -666,7 +666,7 @@ function settingCheckEvidenceTableEl(rows, locale) {
 function settingCheckNoticeEl(heading, body, items) {
   const g = settingCheckGates();
   return settingCheckEl('div', { className: 'alert alert-warning items-start justify-items-start text-left mt-4' }, [
-    g.gatesUiIcon('bi-exclamation-triangle', 'mt-0.5'),
+    g.gatesUiIcon('bi-exclamation-triangle', 'mt-1'),
     settingCheckEl('div', { className: 'flex flex-col gap-1 min-w-0 max-w-prose' }, [
       settingCheckEl('p', { className: 'text-sm font-semibold', text: heading }),
       settingCheckMessageEl('p', 'text-sm', body),
@@ -1052,7 +1052,7 @@ function settingCheckCreateGuard(deps) {
         announce(settingCheckLabel('checking.stage', run.locale, { layer: g().gatesUiLabel('layer.' + answer.body.stage, run.locale) }));
       }
     } else if (answer.status === 404) {
-      return giveUp('no_answer');
+      return giveUp(settingCheckConfiguredMode(savedConfig()) === 'off' ? 'gate_off' : 'check_expired');
     } else {
       run.pollFailures += 1;
       if (run.pollFailures >= SETTING_CHECK_MAX_POLL_FAILURES) return giveUp('no_answer');
