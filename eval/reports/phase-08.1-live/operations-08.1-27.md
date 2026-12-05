@@ -1444,3 +1444,5 @@ Task 3 machine adjudication (2026-12-05), free reads of the private bucket:
 - 2026-12-05T23:13:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/lists/ (read call, nothing written), status 200
 - 2026-12-05T23:13:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/ (read call, nothing written), status 200
 | 2026-12-05T23:13:27Z | GET | eval-artifacts/medical/phase-08.1/review/run-v1/run-v1-20261203.tar.gz | 0687cf6ccda09dba552e8992c4f253725c0f7a0440487b1a926630163e12cb5e | 200 |
+| 2026-12-05T23:20:15Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.jsonl | a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f | 200 |
+| 2026-12-05T23:20:15Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.goldenitem.jsonl | a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 | 200 |
