@@ -1919,3 +1919,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:52Z 10-06 OS-06-2 prepared exec/10-06 325906e5: counted 2,568,892 input tokens, round-1 bound $21.11 + $3 = $24.11, cap rec $35. Waiting owner phrase in W7Ebo. Helper bug (per-type G3-5 ignores type: tag) -> quick fix/10-24-type-tag spawned; 10-06 must merge it before golden-review.
 - 22:53Z quick type-tag DONE fix/10-24-type-tag 2ee12b15 (50 tests OK). 10-06 told to merge it. Archived jv2Y5.
 - 23:01Z TRAIN 88 MERGED PR #217 -> main f9ac3e26 (head 576af2c7, 32/32 green): exec/10-09 + fix/document-sources-all-models. No migrations, no live SQL. Builder 5SbUc archived. Release gate rec on f9ac3e26 (owner).
+- 23:03Z OWNER typed "start golden machine review" + $35 cap in 11-06 session (22:53/22:54Z). 11-06 DONE exec/11-06 ae539c89: golden v1 frozen 741 (DEV 357, TEST 384), OS-06-2 actual $12.12 of $35 (plan total $16.62). G3-3 FAIL (registered reading, no padding), G3-4 FAIL (tv, xt), others PASS. -> train 90.
+- 23:03Z SPAWN exec 11-07 opus from exec/11-06, to owner stop OS-07-1 (word `start exp2 exp3`, caps exp2 $5 + exp3 $5).
