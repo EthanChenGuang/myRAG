@@ -133,4 +133,5 @@ upper bound OS-06-2 round 1: $21.11
 recommended cap machine-review: $35.00
 start phrase: `start OS-06-2 machine review cap $<amount>`
 
-waiting for the owner: OS-06-2
+owner started OS-06-2: 2026-12-05T23:02
+cap machine-review: $35

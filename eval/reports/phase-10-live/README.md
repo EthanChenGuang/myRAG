@@ -101,3 +101,4 @@ Note: with `ft-pilot`, `ft-stage1` and `gpu` not approved, the fine-tune arms ar
 ## Asked later
 
 At the plan named in the Blocks column of OWNER-STEPS Part 3: 20, 21, 22, 23, 30, 31, 33, 37, 39, 40, 42, 44; 46 only after a plan has stopped (rule V-14); 32 part (i) row E-07 at plan 10-18; 32 part (ii) at plan 10-20.
+decision 47: approved $35 [owner 2026-12-05T23:02 in the 10-06 session, words "start OS-06-2 machine review cap $35"]
