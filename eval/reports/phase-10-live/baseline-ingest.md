@@ -275,4 +275,15 @@ G2-5 probes on R: 5 of 5 answered with sources (sources from the app log: 1, 6, 
 G2-5 probes on E: 5 of 5 information not available
 G2-5: PASS (rows: one tenant key; probes: R answered with sources, E strict refusal with no source, no `kb_unavailable`; source counts from the app log, deviation recorded)
 
-waiting for the owner: OS-05-2 provider usage report (OpenRouter activity of the key the stack used, 21:27:14Z to 21:28:23Z)
+Provider report (owner, relayed as a screenshot of the OpenRouter keys list, saved as `eval/golden/private/legal/corpus/backfill/provider-usage/openrouter-key-d63-2026-12-05.webp`, sha256 `989537c8364eb36d561fffec8dd5670e3d1d3a751cb7b26ddba6701f5555f659`): key label `rag-legal-new-20261205 (d63)`, last used "9 minutes ago" when the owner read it, usage $0.013 (columns $0.013 / $0.000 / $0.013). The key was made on 2026-12-05 for the local step and the owner's other work used other keys, so its whole usage is read as the step's.
+actual OS-05-2: $0.013 (provider report, the key's total; estimate was $0.13)
+Deviation (recorded): the report is a key total in USD, not quantities per model and unit, so `usage.jsonl` carries no `provider_report` line for OS-05-2 (a usage line needs a quantity in a unit that has a price line, rule V-11); the amount stands here with the report file and its hash.
+embedding spend: $2.29 (OS-05-1 upper bound $2.28, the highest of its registered readings, plus OS-05-2 $0.013)
+G2-2: PASS ($2.29 against the $3.00 cap)
+G2-1: PASS (dry-run projection $0.27, at most $3.00)
+G2-4: PASS (699 of 699 stored hashes equal the manifest `sha256_md`)
+G2-6: recorded (chunk tokens median 163, 4.07% above 700, article headings 86.7%)
+
+Verify of task 3, read honestly: the checks that need the probe file's `sources` above 0 for R (`isolation`) and a `provider_report` line per model for OS-05-2 (`spend --need OS-05-2:provider_report`, `owner-started`) do not pass on the saved files, for the two deviations above, both decided or accepted by the owner; `owner-started` also finds no `preflight-OS-05-2.txt` here, because the owner's preflight (`ok preflight` at head `902688d7`, relayed) was saved on the owner's machine. Every other G2 reading passes.
+
+baseline ingest recorded
