@@ -9,6 +9,7 @@ import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { createFixtureDatabase, type DeploymentMode, type FixtureDatabase } from '../../eval/harness/pglite-supabase.mts';
 import { TWO_TENANT_IDS, createTwoTenantDatabase } from '../../eval/harness/two-tenant.mts';
 import { applyMigrationFiles, migrationFiles } from '../../eval/harness/migrations.mts';
+import { writerProconfig } from '../helpers/large-version-writers.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CORPUS = path.join(REPO_ROOT, 'eval/fixtures/corpus');
@@ -268,10 +269,11 @@ for (const mode of MODES) {
       // rag_bm25_search_chunks follows the 04.4-17 order 0932 -> 0936 -> 0938. 0986 redefines 0933's rag_access_readiness, so it runs again after 0933 (train 40).
       // 1026 rebuilds hybrid_search_chunks and rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938.
       // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0801.
-      // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them.
+      // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them; 1031 puts back the writer
+      // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 08xx writers it covers.
       const later = migrationFiles(ctx.mode).filter((relpath) => {
         const name = path.basename(relpath);
-        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_'].some((prefix) => name.startsWith(prefix)));
+        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_', '1032_'].some((prefix) => name.startsWith(prefix)));
       });
       await applyMigrationFiles(ctx.db, later);
       const second = await catalog(ctx.db);
@@ -492,7 +494,7 @@ for (const mode of MODES) {
           )
         )[0];
         assert.ok(row, `${signature} exists`);
-        assert.deepEqual(row.proconfig, ['search_path=""'], `${signature} search_path`);
+        assert.deepEqual(row.proconfig, writerProconfig(signature), `${signature} search_path`);
         assert.equal(row.prosecdef, true, `${signature} stays SECURITY DEFINER`);
         assert.deepEqual([row.anon, row.authenticated, row.service], [false, false, true], `${signature} grants`);
       }
@@ -657,7 +659,7 @@ for (const mode of MODES) {
           )
         )[0];
         assert.ok(row, `${signature} exists`);
-        assert.deepEqual(row.proconfig, ['search_path=""'], `${signature} search_path`);
+        assert.deepEqual(row.proconfig, writerProconfig(signature), `${signature} search_path`);
         assert.deepEqual([row.anon, row.authenticated, row.service], [false, false, true], `${signature} grants`);
       }
     });

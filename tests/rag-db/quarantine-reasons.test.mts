@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge } from '../../eval/harness/fake-edge.mts';
 import { TWO_TENANT_IDS, createTwoTenantDatabase, type TwoTenantDatabase } from '../../eval/harness/two-tenant.mts';
 import type { FakeObjectStore } from '../helpers/fake-object-store';
+import { writerProconfig } from '../helpers/large-version-writers.ts';
 
 type Row = Record<string, unknown>;
 
@@ -382,7 +383,7 @@ describe('quarantine reasons: zero-width check, admin list, release and the not-
       assert.equal(row.authenticated, false, name);
       assert.equal(row.public_exec, false, name);
       assert.equal(row.service_role, true, name);
-      assert.deepEqual(row.proconfig, ['search_path=""'], name);
+      assert.deepEqual(row.proconfig, writerProconfig(name), name);
     }
   });
 });

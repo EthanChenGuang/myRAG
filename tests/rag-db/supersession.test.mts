@@ -8,6 +8,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { createFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import { TWO_TENANT_IDS, createTwoTenantDatabase } from '../../eval/harness/two-tenant.mts';
+import { writerProconfig } from '../helpers/large-version-writers.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CORPUS = path.join(REPO_ROOT, 'eval/fixtures/corpus');
@@ -365,7 +366,7 @@ for (const mode of MODES) {
         assert.equal(row.anon, false, `${row.sig}: anon cannot execute`);
         assert.equal(row.authenticated, false, `${row.sig}: authenticated cannot execute`);
         assert.equal(row.service, true, `${row.sig}: service_role executes`);
-        assert.equal(row.config, 'search_path=""', `${row.sig}: empty search_path`);
+        assert.equal(row.config, writerProconfig(String(row.sig)).join(','), `${row.sig}: empty search_path`);
       }
     });
   });
@@ -779,6 +780,10 @@ for (const mode of MODES) {
       ];
       const before = await snapshot();
       await ctx.db.exec(fs.readFileSync(path.join(REPO_ROOT, MIGRATION), 'utf8'));
+      // 1031's operator rule: re-running a file that defines the publish puts back its statement_timeout afterwards.
+      await ctx.db.exec(fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations/1031_large_version_writer_timeouts.sql'), 'utf8'));
+      // 1032's rule: 0806 also defines supersession confirm and undo, whose statement_timeout 1032 sets.
+      await ctx.db.exec(fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations/1032_whole_version_writer_timeouts.sql'), 'utf8'));
       assert.deepEqual(await snapshot(), before);
     });
 

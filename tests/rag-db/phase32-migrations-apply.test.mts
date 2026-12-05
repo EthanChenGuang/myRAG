@@ -7,6 +7,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import { applyMigrationFiles, migrationFiles } from '../../eval/harness/migrations.mts';
 import { allowListEntryFor } from '../helpers/security-definer-allow-list';
+import { LARGE_VERSION_WRITER_SIGNATURES, WHOLE_VERSION_WRITER_SIGNATURES, writerProconfig } from '../helpers/large-version-writers.ts';
 
 /**
  * Phase 3.2 migration block 0801-0810 (plan 03.2-65, D-48). Later live Phase 3.2 files (0812-0820) redefine a few block functions
@@ -226,10 +227,15 @@ for (const mode of MODES) {
         // follows the 04.4-17 order 0932 -> 0936 -> 0938 (0936 stops with 55000 while the 0938 signature is in place).
         const restoreSet = new Set([
           ...laterFiles(mode),
-          ...migrationFiles(mode).filter((file) => [930, 932, 933, 938, 986].includes(numberOf(file))),
+          // 1031 and 1032 put back the writer statement_timeout every redefinition drops (their operator rule); 1032 also redefines the
+          // 0809 activation and rollback with its page budget.
+          ...migrationFiles(mode).filter((file) => [930, 932, 933, 938, 986, 1031, 1032].includes(numberOf(file))),
         ]);
         const restore = migrationFiles(mode).filter((file) => restoreSet.has(file));
-        const laterNames = namesCreated(restore, 'FUNCTION');
+        const laterNames = new Set([
+          ...namesCreated(restore, 'FUNCTION'),
+          ...[...LARGE_VERSION_WRITER_SIGNATURES, ...WHOLE_VERSION_WRITER_SIGNATURES].map((sig) => sig.slice(0, sig.indexOf('('))),
+        ]);
         const changed = changedFunctionNames(final, reapplied);
         assert.deepEqual(changed.filter((name) => !laterNames.has(name)), [], 'only functions a later 08xx, the 0930, 0933 or 0986 file redefines change');
         await applyMigrationFiles(db, restore);
@@ -304,7 +310,7 @@ for (const mode of MODES) {
         const present = new Set(fns.rows.map((row) => row.proname));
         assert.deepEqual(functionNames.filter((name) => !present.has(name)), [], 'every 08xx function exists');
         assert.deepEqual(
-          fns.rows.filter((row) => JSON.stringify(row.config) !== JSON.stringify(['search_path=""'])).map((row) => `${row.signature} ${JSON.stringify(row.config)}`),
+          fns.rows.filter((row) => JSON.stringify(row.config) !== JSON.stringify(writerProconfig(row.proname))).map((row) => `${row.signature} ${JSON.stringify(row.config)}`),
           [],
           'search_path is empty',
         );

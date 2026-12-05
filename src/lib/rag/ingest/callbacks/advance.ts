@@ -399,6 +399,49 @@ function emitFailureTrace(
   finishQueueIngestTrace({ scope, job, status: 'failed', errorClass: reason });
 }
 
+/**
+ * Closes a job from the status of its own version when that version was already settled by a publish whose slice did not record it: ready,
+ * quarantined or pending_review, and (only at the publish cursor) a batch-held version still processing. Null when the version is not
+ * settled (failed, deleted, or still processing), so the caller keeps its refusal.
+ */
+async function settleFromVersion(
+  job: IngestionJob,
+  jobId: string,
+  workerId: string,
+  scope: Scope,
+  db: RpcClient,
+  provisionalRun: boolean,
+  atPublish: boolean,
+  signal: AbortSignal,
+): Promise<Reply | null> {
+  const row = job.document_id ? await createIngestWriter({ db, scope, signal }).getDocument(job.document_id) : null;
+  if (provisionalRun && row?.status === 'ready') return await completeProvisional(jobId, workerId, signal);
+  const batchHeld = atPublish && row?.status === 'processing' && job.settings.hold_publish === true && Boolean(job.batch_id);
+  if (!row || !(row.status === 'ready' || row.status === 'quarantined' || row.status === 'pending_review' || batchHeld)) return null;
+  const settled = batchHeld ? 'ready' : (row.status as 'ready' | 'quarantined' | 'pending_review');
+  const ledgerStatus = job.needs_review_reason && settled !== 'pending_review' ? 'needs_review' : settled;
+  await advanceJob({
+    jobId,
+    worker: workerId,
+    stage: ledgerStatus,
+    status: ledgerStatus,
+    ...(job.needs_review_reason ? { fields: { needs_review_reason: job.needs_review_reason } } : {}),
+  }, { signal });
+  finishQueueIngestTrace({ scope, job: { ...job, status: ledgerStatus }, status: ledgerStatus });
+  return reply(workerId, { stage: ledgerStatus, done: true, status: ledgerStatus });
+}
+
+/**
+ * A job re-run from parse (a retried job, or a reclaimed one whose cursor was never saved) whose version a previous slice already
+ * settled: the job is closed from the version's own status, as advance does. True when the job was closed; false leaves the refusal.
+ */
+export async function settleParseFromVersion(job: IngestionJob, workerId: string, scope: Scope, signal: AbortSignal): Promise<boolean> {
+  const db = getIngestDeps().db();
+  if (!db) return false;
+  const settled = await settleFromVersion(job, job.id, workerId, scope, db, false, false, signal);
+  return settled !== null;
+}
+
 /** The ledger stage a backfill job is at once begin has given it its document: parsing proceeds from preflight. */
 const BEGIN_STAGE = 'preflight';
 
@@ -525,22 +568,8 @@ export async function handleAdvance(jobId: string, body: AdvanceBody, options: {
 
     // A slice that published but could not write the terminal state is closed here from the version's own status.
     if (position === 'publish') {
-      const row = job.document_id ? await createIngestWriter({ db, scope, signal }).getDocument(job.document_id) : null;
-      if (provisionalRun && row?.status === 'ready') return await completeProvisional(jobId, body.worker_id, signal);
-      const batchHeld = row?.status === 'processing' && job.settings.hold_publish === true && Boolean(job.batch_id);
-      if (row && (row.status === 'ready' || row.status === 'quarantined' || row.status === 'pending_review' || batchHeld)) {
-        const settled = batchHeld ? 'ready' : (row.status as 'ready' | 'quarantined' | 'pending_review');
-        const ledgerStatus = job.needs_review_reason && settled !== 'pending_review' ? 'needs_review' : settled;
-        await advanceJob({
-          jobId,
-          worker: body.worker_id,
-          stage: ledgerStatus,
-          status: ledgerStatus,
-          ...(job.needs_review_reason ? { fields: { needs_review_reason: job.needs_review_reason } } : {}),
-        }, { signal });
-        finishQueueIngestTrace({ scope, job: { ...job, status: ledgerStatus }, status: ledgerStatus });
-        return reply(body.worker_id, { stage: ledgerStatus, done: true, status: ledgerStatus });
-      }
+      const settled = await settleFromVersion(job, jobId, body.worker_id, scope, db, provisionalRun, true, signal);
+      if (settled) return settled;
     }
 
     if (position === null && !provisionalRun && job.provisional_published_at) {
@@ -557,7 +586,18 @@ export async function handleAdvance(jobId: string, body: AdvanceBody, options: {
       withOriginal: false,
       store: createLedgerStateStore({ jobId, worker: body.worker_id, signal, now: deps.now }),
     });
-    if (!built.ok) return refuse(built.reason === 'document_not_processing' ? 409 : 404, built.reason);
+    if (!built.ok) {
+      // A slice whose caller gave up (read timeout, platform limit) while its publish still committed left the cursor before publish:
+      // the retry finds the version settled and closes the job from it instead of refusing it into a dead letter.
+      if (built.reason === 'document_not_processing') {
+        const settled = await settleFromVersion(job, jobId, body.worker_id, scope, db, provisionalRun, false, signal);
+        if (settled) {
+          console.warn('[RAG Ingest] advance settled a job from its published version', { stage: position ?? 'parse' });
+          return settled;
+        }
+      }
+      return refuse(built.reason === 'document_not_processing' ? 409 : 404, built.reason);
+    }
     const { ctx } = built;
     applySnapshotDecisions(ctx, job);
     applyWorkerHiddenText(ctx, job, body.hidden_text_report);

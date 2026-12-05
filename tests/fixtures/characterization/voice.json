@@ -31,9 +31,9 @@
     "query": "how long do I have to send back a yearly plan?",
     "results": [
       {
-        "chunk_id": "8f96baf3-e07c-4c12-ad34-7e7ff8921a67",
-        "document_id": "0fadc825-204f-4cdb-9d45-19e7013a9482",
-        "content": "Document: dup-passage-18.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "chunk_id": "53106af1-9772-4ab4-b215-fff4d0d4c276",
+        "document_id": "4b45ad86-c334-4667-9a9d-a987a0a93953",
+        "content": "Document: dup-passage-15.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.13340683777908025,
         "metadata": {
           "scoreBreakdown": {
@@ -50,9 +50,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "147d9958-c264-40f1-a555-b036a67dcc4e",
-        "document_id": "0fcab9b7-ad65-410c-bdf0-c256af5998c2",
-        "content": "Document: dup-passage-30.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "chunk_id": "d5dfbdf8-3882-4a9e-b3c3-95fb4a1f459a",
+        "document_id": "358422d6-1f9d-4658-81b8-f8e8e3d4fea1",
+        "content": "Document: dup-passage-12.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.13340683777908025,
         "metadata": {
           "scoreBreakdown": {
@@ -69,28 +69,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "9a44bc65-819e-4ba3-ad32-80fefe971a7e",
-        "document_id": "e6570454-d17d-4c3b-9457-ffb4eae92093",
-        "content": "Document: dup-passage-09.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
-        "similarity": 0.13340683777908025,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.1667585472238503,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.13340683777908025,
-        "image_url": null
-      },
-      {
-        "chunk_id": "18ea527f-e674-443b-8733-056d57229d6b",
-        "document_id": "02bd0679-fff6-4c83-8b92-8740fbdeec07",
-        "content": "Document: dup-passage-21.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "chunk_id": "8ba12306-e6a4-4df3-8b0e-f3d4fcda471e",
+        "document_id": "f5dc9ee9-537f-4058-8833-1b89375e007b",
+        "content": "Document: dup-passage-03.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.13340683777908025,
         "metadata": {
           "scoreBreakdown": {
@@ -110,6 +91,25 @@
         "chunk_id": "b233f9c4-5391-403d-989d-160410041b49",
         "document_id": "657f9ab6-5eb2-4e6d-95e3-de55641a7532",
         "content": "Document: dup-passage-27.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "similarity": 0.13340683777908025,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.1667585472238503,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.13340683777908025,
+        "image_url": null
+      },
+      {
+        "chunk_id": "8d27019d-30e2-44a1-b36c-5f42eeccfa0d",
+        "document_id": "4ab6af85-099e-4f94-a75e-22cb2299608e",
+        "content": "Document: dup-passage-06.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.13340683777908025,
         "metadata": {
           "scoreBreakdown": {
@@ -1156,17 +1156,17 @@
         "image_url": null
       },
       {
-        "chunk_id": "2acf1719-55f7-4206-ae92-9acd7cfa23a2",
-        "document_id": "de041432-d2f0-4b82-81e0-97d670973f59",
-        "content": "Document: dup-passage-24.zh.md. Chunk 4 of 4. Content: dup-zh-24\n[Metadata:   ]",
+        "chunk_id": "95d7ee86-3401-45a0-9bd3-2ded9f39f342",
+        "document_id": "d890f1fa-6fd8-4b3f-ba16-df4d093826f8",
+        "content": "Document: dup-passage-24.en.md. Chunk 4 of 4. Content: dup-en-24\n[Metadata:   ]",
         "similarity": 0.22716886077298393,
         "metadata": {},
         "image_url": null
       },
       {
-        "chunk_id": "95d7ee86-3401-45a0-9bd3-2ded9f39f342",
-        "document_id": "d890f1fa-6fd8-4b3f-ba16-df4d093826f8",
-        "content": "Document: dup-passage-24.en.md. Chunk 4 of 4. Content: dup-en-24\n[Metadata:   ]",
+        "chunk_id": "2acf1719-55f7-4206-ae92-9acd7cfa23a2",
+        "document_id": "de041432-d2f0-4b82-81e0-97d670973f59",
+        "content": "Document: dup-passage-24.zh.md. Chunk 4 of 4. Content: dup-zh-24\n[Metadata:   ]",
         "similarity": 0.22716886077298393,
         "metadata": {},
         "image_url": null
@@ -3068,9 +3068,9 @@
     "query": "Chi ha vinto i mondiali di calcio del 2018?",
     "results": [
       {
-        "chunk_id": "90984cc9-ab75-4e58-9454-f724b8495549",
-        "document_id": "30639787-420b-4f5b-94b3-4c82cb15344a",
-        "content": "Document: dup-passage-05.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
+        "chunk_id": "52e8b2b6-08e2-4203-89a5-f85910d9f6d1",
+        "document_id": "e8cd7b6c-33ab-4c15-9854-df0e9635c3a4",
+        "content": "Document: dup-passage-08.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
         "similarity": 0.20155805358636736,
         "metadata": {
           "scoreBreakdown": {
@@ -3087,9 +3087,28 @@
         "image_url": null
       },
       {
-        "chunk_id": "8835247b-8184-46f1-877e-06af3d0ec2cb",
-        "document_id": "4059c790-d87f-4afa-b226-8f621f138a40",
-        "content": "Document: dup-passage-14.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
+        "chunk_id": "48e1dfdd-380e-448d-9523-49a72cfbb639",
+        "document_id": "adc872a4-22b2-402a-98bd-cc46df3ee981",
+        "content": "Document: dup-passage-02.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
+        "similarity": 0.20155805358636736,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.25194756698295917,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.20155805358636736,
+        "image_url": null
+      },
+      {
+        "chunk_id": "fbe121f6-616c-4080-a0a3-1116656b1e34",
+        "document_id": "e0c68458-a194-4aa6-96d7-f6407bf26933",
+        "content": "Document: dup-passage-29.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
         "similarity": 0.20155805358636736,
         "metadata": {
           "scoreBreakdown": {
@@ -3125,28 +3144,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "3402e692-a09e-4e57-aa38-8485dc651068",
-        "document_id": "b73059b5-d79b-4387-8277-85242d501410",
-        "content": "Document: dup-passage-17.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
-        "similarity": 0.20155805358636736,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.25194756698295917,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.20155805358636736,
-        "image_url": null
-      },
-      {
-        "chunk_id": "3b063277-6db0-468d-a88b-a442e871cedc",
-        "document_id": "9ba4f014-186f-4b88-8214-9e4eb97a6752",
-        "content": "Document: dup-passage-20.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
+        "chunk_id": "e6c1aef5-50e5-4c04-8378-3b1e0246351c",
+        "document_id": "595cbdd0-b916-48e6-b7aa-a36cfeb077b2",
+        "content": "Document: dup-passage-11.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode corvento li ripone al tramonto.\n[Metadata:   ]",
         "similarity": 0.20155805358636736,
         "metadata": {
           "scoreBreakdown": {
@@ -3813,9 +3813,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "76548723-2096-4fc9-8488-a2c0b69ade7f",
-        "document_id": "ed6ab216-63e0-4386-9e06-8063aa56e034",
-        "content": "Document: dup-passage-22.it.md. Chunk 4 of 4. Content: dup-it-22\n[Metadata:   ]",
+        "chunk_id": "cb83cbde-9125-4c4e-aae5-a10dde0aeba6",
+        "document_id": "2d82b73d-84f3-4909-9594-c48df6baf185",
+        "content": "Document: dup-passage-13.it.md. Chunk 4 of 4. Content: dup-it-13\n[Metadata:   ]",
         "similarity": 0.23765450232191407,
         "metadata": {
           "scoreBreakdown": {
@@ -3832,9 +3832,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "cb83cbde-9125-4c4e-aae5-a10dde0aeba6",
-        "document_id": "2d82b73d-84f3-4909-9594-c48df6baf185",
-        "content": "Document: dup-passage-13.it.md. Chunk 4 of 4. Content: dup-it-13\n[Metadata:   ]",
+        "chunk_id": "76548723-2096-4fc9-8488-a2c0b69ade7f",
+        "document_id": "ed6ab216-63e0-4386-9e06-8063aa56e034",
+        "content": "Document: dup-passage-22.it.md. Chunk 4 of 4. Content: dup-it-22\n[Metadata:   ]",
         "similarity": 0.23765450232191407,
         "metadata": {
           "scoreBreakdown": {
@@ -4042,17 +4042,17 @@
         "image_url": null
       },
       {
-        "chunk_id": "2acf1719-55f7-4206-ae92-9acd7cfa23a2",
-        "document_id": "de041432-d2f0-4b82-81e0-97d670973f59",
-        "content": "Document: dup-passage-24.zh.md. Chunk 4 of 4. Content: dup-zh-24\n[Metadata:   ]",
+        "chunk_id": "95d7ee86-3401-45a0-9bd3-2ded9f39f342",
+        "document_id": "d890f1fa-6fd8-4b3f-ba16-df4d093826f8",
+        "content": "Document: dup-passage-24.en.md. Chunk 4 of 4. Content: dup-en-24\n[Metadata:   ]",
         "similarity": 0.15440117962346322,
         "metadata": {},
         "image_url": null
       },
       {
-        "chunk_id": "95d7ee86-3401-45a0-9bd3-2ded9f39f342",
-        "document_id": "d890f1fa-6fd8-4b3f-ba16-df4d093826f8",
-        "content": "Document: dup-passage-24.en.md. Chunk 4 of 4. Content: dup-en-24\n[Metadata:   ]",
+        "chunk_id": "2acf1719-55f7-4206-ae92-9acd7cfa23a2",
+        "document_id": "de041432-d2f0-4b82-81e0-97d670973f59",
+        "content": "Document: dup-passage-24.zh.md. Chunk 4 of 4. Content: dup-zh-24\n[Metadata:   ]",
         "similarity": 0.15440117962346322,
         "metadata": {},
         "image_url": null
@@ -4405,9 +4405,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "76548723-2096-4fc9-8488-a2c0b69ade7f",
-        "document_id": "ed6ab216-63e0-4386-9e06-8063aa56e034",
-        "content": "Document: dup-passage-22.it.md. Chunk 4 of 4. Content: dup-it-22\n[Metadata:   ]",
+        "chunk_id": "cb83cbde-9125-4c4e-aae5-a10dde0aeba6",
+        "document_id": "2d82b73d-84f3-4909-9594-c48df6baf185",
+        "content": "Document: dup-passage-13.it.md. Chunk 4 of 4. Content: dup-it-13\n[Metadata:   ]",
         "similarity": 0.1855910079966787,
         "metadata": {
           "scoreBreakdown": {
@@ -4424,9 +4424,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "cb83cbde-9125-4c4e-aae5-a10dde0aeba6",
-        "document_id": "2d82b73d-84f3-4909-9594-c48df6baf185",
-        "content": "Document: dup-passage-13.it.md. Chunk 4 of 4. Content: dup-it-13\n[Metadata:   ]",
+        "chunk_id": "76548723-2096-4fc9-8488-a2c0b69ade7f",
+        "document_id": "ed6ab216-63e0-4386-9e06-8063aa56e034",
+        "content": "Document: dup-passage-22.it.md. Chunk 4 of 4. Content: dup-it-22\n[Metadata:   ]",
         "similarity": 0.1855910079966787,
         "metadata": {
           "scoreBreakdown": {
@@ -4852,17 +4852,17 @@
         "image_url": null
       },
       {
-        "chunk_id": "0bc9e002-b958-4752-a269-0f884fafdd53",
-        "document_id": "9ba4f014-186f-4b88-8214-9e4eb97a6752",
-        "content": "Document: dup-passage-20.it.md. Chunk 4 of 4. Content: dup-it-20\n[Metadata:   ]",
+        "chunk_id": "3c81c5cf-8217-4461-8fb3-ac893bf6854a",
+        "document_id": "12363e20-37f1-42d5-89ce-0df81de3c186",
+        "content": "Document: dup-passage-10.it.md. Chunk 4 of 4. Content: dup-it-10\n[Metadata:   ]",
         "similarity": 0.15353252451218746,
         "metadata": {},
         "image_url": null
       },
       {
-        "chunk_id": "3c81c5cf-8217-4461-8fb3-ac893bf6854a",
-        "document_id": "12363e20-37f1-42d5-89ce-0df81de3c186",
-        "content": "Document: dup-passage-10.it.md. Chunk 4 of 4. Content: dup-it-10\n[Metadata:   ]",
+        "chunk_id": "0bc9e002-b958-4752-a269-0f884fafdd53",
+        "document_id": "9ba4f014-186f-4b88-8214-9e4eb97a6752",
+        "content": "Document: dup-passage-20.it.md. Chunk 4 of 4. Content: dup-it-20\n[Metadata:   ]",
         "similarity": 0.15353252451218746,
         "metadata": {},
         "image_url": null
@@ -7147,17 +7147,17 @@
         "image_url": null
       },
       {
-        "chunk_id": "2acf1719-55f7-4206-ae92-9acd7cfa23a2",
-        "document_id": "de041432-d2f0-4b82-81e0-97d670973f59",
-        "content": "Document: dup-passage-24.zh.md. Chunk 4 of 4. Content: dup-zh-24\n[Metadata:   ]",
+        "chunk_id": "95d7ee86-3401-45a0-9bd3-2ded9f39f342",
+        "document_id": "d890f1fa-6fd8-4b3f-ba16-df4d093826f8",
+        "content": "Document: dup-passage-24.en.md. Chunk 4 of 4. Content: dup-en-24\n[Metadata:   ]",
         "similarity": 0.17768080963606803,
         "metadata": {},
         "image_url": null
       },
       {
-        "chunk_id": "95d7ee86-3401-45a0-9bd3-2ded9f39f342",
-        "document_id": "d890f1fa-6fd8-4b3f-ba16-df4d093826f8",
-        "content": "Document: dup-passage-24.en.md. Chunk 4 of 4. Content: dup-en-24\n[Metadata:   ]",
+        "chunk_id": "2acf1719-55f7-4206-ae92-9acd7cfa23a2",
+        "document_id": "de041432-d2f0-4b82-81e0-97d670973f59",
+        "content": "Document: dup-passage-24.zh.md. Chunk 4 of 4. Content: dup-zh-24\n[Metadata:   ]",
         "similarity": 0.17768080963606803,
         "metadata": {},
         "image_url": null
@@ -8688,9 +8688,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "dfa02acc-4810-4b35-b1d7-dfe7f0d3fb10",
-        "document_id": "2ca03bbd-28af-4fb1-b3f0-41b71ecba6b2",
-        "content": "Document: dup-passage-14.zh.md. Chunk 4 of 4. Content: dup-zh-14\n[Metadata:   ]",
+        "chunk_id": "86973d21-859b-400c-b97d-00d5e24b1367",
+        "document_id": "0a38339e-e359-4628-97d7-18f694e09561",
+        "content": "Document: dup-passage-14.en.md. Chunk 4 of 4. Content: dup-en-14\n[Metadata:   ]",
         "similarity": 0.14655328115503333,
         "metadata": {
           "scoreBreakdown": {
@@ -11378,25 +11378,6 @@
         "image_url": null
       },
       {
-        "chunk_id": "3c81c5cf-8217-4461-8fb3-ac893bf6854a",
-        "document_id": "12363e20-37f1-42d5-89ce-0df81de3c186",
-        "content": "Document: dup-passage-10.it.md. Chunk 4 of 4. Content: dup-it-10\n[Metadata:   ]",
-        "similarity": 0.18791884183883667,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.23489855229854584,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.18791884183883667,
-        "image_url": null
-      },
-      {
         "chunk_id": "728b0ea8-a897-4c0c-a0c6-25fb147e1f98",
         "document_id": "4b45ad86-c334-4667-9a9d-a987a0a93953",
         "content": "Document: dup-passage-15.it.md. Chunk 4 of 4. Content: dup-it-15\n[Metadata:   ]",
@@ -11416,9 +11397,28 @@
         "image_url": null
       },
       {
-        "chunk_id": "31b1645b-31cd-4e45-9c2f-903113a4bbd0",
-        "document_id": "033e6497-8643-4693-b539-76f1c68cc6f9",
-        "content": "Document: dup-passage-15.en.md. Chunk 4 of 4. Content: dup-en-15\n[Metadata:   ]",
+        "chunk_id": "3c81c5cf-8217-4461-8fb3-ac893bf6854a",
+        "document_id": "12363e20-37f1-42d5-89ce-0df81de3c186",
+        "content": "Document: dup-passage-10.it.md. Chunk 4 of 4. Content: dup-it-10\n[Metadata:   ]",
+        "similarity": 0.18791884183883667,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.23489855229854584,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.18791884183883667,
+        "image_url": null
+      },
+      {
+        "chunk_id": "667e258b-899c-4b64-a0db-c1a7065d3d41",
+        "document_id": "8df9551f-dbcd-49e0-98fa-e19044c18e74",
+        "content": "Document: dup-passage-10.en.md. Chunk 4 of 4. Content: dup-en-10\n[Metadata:   ]",
         "similarity": 0.15438321828842164,
         "metadata": {
           "scoreBreakdown": {
@@ -11435,9 +11435,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "667e258b-899c-4b64-a0db-c1a7065d3d41",
-        "document_id": "8df9551f-dbcd-49e0-98fa-e19044c18e74",
-        "content": "Document: dup-passage-10.en.md. Chunk 4 of 4. Content: dup-en-10\n[Metadata:   ]",
+        "chunk_id": "31b1645b-31cd-4e45-9c2f-903113a4bbd0",
+        "document_id": "033e6497-8643-4693-b539-76f1c68cc6f9",
+        "content": "Document: dup-passage-15.en.md. Chunk 4 of 4. Content: dup-en-15\n[Metadata:   ]",
         "similarity": 0.15438321828842164,
         "metadata": {
           "scoreBreakdown": {
@@ -11995,9 +11995,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "d9a00fbe-aa1f-49c2-ac05-15114d218241",
-        "document_id": "a7021a0d-fa30-43e4-af93-d30570272342",
-        "content": "Document: dup-passage-08.en.md. Chunk 1 of 4. Content: ## Quorrel tides\n\nThe quorrel tides of the vintermark rise beyond zorvic plinths. A corrowind keeper logs all zelbic crests.\n[Metadata:   ]",
+        "chunk_id": "73373bdc-7d06-43c3-8cbe-7eff13f1cccf",
+        "document_id": "df269b0c-39ad-4664-b90f-a1d612fa714a",
+        "content": "Document: dup-passage-05.en.md. Chunk 1 of 4. Content: ## Quorrel tides\n\nThe quorrel tides of the vintermark rise beyond zorvic plinths. A corrowind keeper logs all zelbic crests.\n[Metadata:   ]",
         "similarity": 0.4456589433158462,
         "metadata": {
           "scoreBreakdown": {
@@ -12014,28 +12014,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "d9a8caae-f25a-47e1-9db8-734acbc98e6c",
-        "document_id": "75612a97-4875-4e21-9582-b2679aa3114a",
-        "content": "Document: dup-passage-17.en.md. Chunk 1 of 4. Content: ## Quorrel tides\n\nThe quorrel tides of the vintermark rise beyond zorvic plinths. A corrowind keeper logs all zelbic crests.\n[Metadata:   ]",
-        "similarity": 0.4456589433158462,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.5570736791448078,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.4456589433158462,
-        "image_url": null
-      },
-      {
-        "chunk_id": "d513053d-8947-4bc3-82d9-2f35455fd7ab",
-        "document_id": "04f7f73c-1380-4146-9944-d163ad8ec75a",
-        "content": "Document: dup-passage-02.en.md. Chunk 1 of 4. Content: ## Quorrel tides\n\nThe quorrel tides of the vintermark rise beyond zorvic plinths. A corrowind keeper logs all zelbic crests.\n[Metadata:   ]",
+        "chunk_id": "2a179e02-dc50-4fc2-817f-f049540d48f1",
+        "document_id": "f6507d90-02d3-460c-aec2-885c33d65a9d",
+        "content": "Document: dup-passage-26.en.md. Chunk 1 of 4. Content: ## Quorrel tides\n\nThe quorrel tides of the vintermark rise beyond zorvic plinths. A corrowind keeper logs all zelbic crests.\n[Metadata:   ]",
         "similarity": 0.4456589433158462,
         "metadata": {
           "scoreBreakdown": {
@@ -12069,6 +12050,25 @@
         },
         "rerankScore": 0.4456589433158462,
         "image_url": null
+      },
+      {
+        "chunk_id": "d9a00fbe-aa1f-49c2-ac05-15114d218241",
+        "document_id": "a7021a0d-fa30-43e4-af93-d30570272342",
+        "content": "Document: dup-passage-08.en.md. Chunk 1 of 4. Content: ## Quorrel tides\n\nThe quorrel tides of the vintermark rise beyond zorvic plinths. A corrowind keeper logs all zelbic crests.\n[Metadata:   ]",
+        "similarity": 0.4456589433158462,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.5570736791448078,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.4456589433158462,
+        "image_url": null
       }
     ],
     "source_images": []
@@ -12077,9 +12077,66 @@
     "query": "What colour do the ostrel banners of the vintermark fade to, and what do the hemlark ferries haul?",
     "results": [
       {
+        "chunk_id": "f96669cb-6cd1-4d53-8c7e-dc4ac5ab6b61",
+        "document_id": "0a38339e-e359-4628-97d7-18f694e09561",
+        "content": "Document: dup-passage-14.en.md. Chunk 2 of 4. Content: ## Ostrel banners\n\nThe ostrel banners of the vintermark fade to grulish amber. A corrowind keeper furls them at dusk.\n[Metadata:   ]",
+        "similarity": 0.4273694547855235,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.5342118184819044,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.4273694547855235,
+        "image_url": null
+      },
+      {
         "chunk_id": "b96993eb-56b9-4eda-9996-4409c464ad82",
         "document_id": "461ad3d6-2ef0-4d00-a775-a7dda5a5511f",
         "content": "Document: dup-passage-20.en.md. Chunk 2 of 4. Content: ## Ostrel banners\n\nThe ostrel banners of the vintermark fade to grulish amber. A corrowind keeper furls them at dusk.\n[Metadata:   ]",
+        "similarity": 0.4273694547855235,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.5342118184819044,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.4273694547855235,
+        "image_url": null
+      },
+      {
+        "chunk_id": "2a565bcd-79ee-40c8-8d5d-ee184733e948",
+        "document_id": "f6507d90-02d3-460c-aec2-885c33d65a9d",
+        "content": "Document: dup-passage-26.en.md. Chunk 2 of 4. Content: ## Ostrel banners\n\nThe ostrel banners of the vintermark fade to grulish amber. A corrowind keeper furls them at dusk.\n[Metadata:   ]",
+        "similarity": 0.4273694547855235,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.5342118184819044,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.4273694547855235,
+        "image_url": null
+      },
+      {
+        "chunk_id": "22413e4b-9a61-4dd0-9006-88264bc6d7dc",
+        "document_id": "fb7f6426-541e-4cd7-b77d-00107a37fb85",
+        "content": "Document: dup-passage-23.en.md. Chunk 2 of 4. Content: ## Ostrel banners\n\nThe ostrel banners of the vintermark fade to grulish amber. A corrowind keeper furls them at dusk.\n[Metadata:   ]",
         "similarity": 0.4273694547855235,
         "metadata": {
           "scoreBreakdown": {
@@ -12113,63 +12170,6 @@
         },
         "rerankScore": 0.4273694547855235,
         "image_url": null
-      },
-      {
-        "chunk_id": "c91b0b7c-14e9-4708-8297-cb6de0d101d0",
-        "document_id": "a7021a0d-fa30-43e4-af93-d30570272342",
-        "content": "Document: dup-passage-08.en.md. Chunk 2 of 4. Content: ## Ostrel banners\n\nThe ostrel banners of the vintermark fade to grulish amber. A corrowind keeper furls them at dusk.\n[Metadata:   ]",
-        "similarity": 0.4273694547855235,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.5342118184819044,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.4273694547855235,
-        "image_url": null
-      },
-      {
-        "chunk_id": "f96669cb-6cd1-4d53-8c7e-dc4ac5ab6b61",
-        "document_id": "0a38339e-e359-4628-97d7-18f694e09561",
-        "content": "Document: dup-passage-14.en.md. Chunk 2 of 4. Content: ## Ostrel banners\n\nThe ostrel banners of the vintermark fade to grulish amber. A corrowind keeper furls them at dusk.\n[Metadata:   ]",
-        "similarity": 0.4273694547855235,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.5342118184819044,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.4273694547855235,
-        "image_url": null
-      },
-      {
-        "chunk_id": "eddf84bf-2ca0-40f7-817e-e72a4fdf8cf1",
-        "document_id": "8c0abb27-5e1f-44a0-bb20-6a53060361e2",
-        "content": "Document: dup-passage-29.en.md. Chunk 2 of 4. Content: ## Ostrel banners\n\nThe ostrel banners of the vintermark fade to grulish amber. A corrowind keeper furls them at dusk.\n[Metadata:   ]",
-        "similarity": 0.4273694547855235,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.5342118184819044,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.4273694547855235,
-        "image_url": null
       }
     ],
     "source_images": []
@@ -12178,9 +12178,9 @@
     "query": "In what sequences do the thrennic bells of the vintermark ring, and what do the hemlark orchards yield?",
     "results": [
       {
-        "chunk_id": "8f2f8262-953c-472e-b13b-c12f4e4bfdd0",
-        "document_id": "df269b0c-39ad-4664-b90f-a1d612fa714a",
-        "content": "Document: dup-passage-05.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "chunk_id": "951bda85-0ddc-4289-9938-10f7f3ee7989",
+        "document_id": "75612a97-4875-4e21-9582-b2679aa3114a",
+        "content": "Document: dup-passage-17.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
         "similarity": 0.504138072564761,
         "metadata": {
           "scoreBreakdown": {
@@ -12197,47 +12197,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "c9811434-614a-4d2d-b38a-2f74fff25117",
-        "document_id": "8c0abb27-5e1f-44a0-bb20-6a53060361e2",
-        "content": "Document: dup-passage-29.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
-        "similarity": 0.504138072564761,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.6301725907059511,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.504138072564761,
-        "image_url": null
-      },
-      {
-        "chunk_id": "87d40bde-4c94-46c8-88d6-d44db6bfb16c",
-        "document_id": "3f265111-1954-4946-876a-2e01fc22f410",
-        "content": "Document: dup-passage-11.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
-        "similarity": 0.504138072564761,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.6301725907059511,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.504138072564761,
-        "image_url": null
-      },
-      {
-        "chunk_id": "59a864af-34d2-4a00-930c-84636d920f7e",
-        "document_id": "fb7f6426-541e-4cd7-b77d-00107a37fb85",
-        "content": "Document: dup-passage-23.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "chunk_id": "c0374344-db9b-4439-a5a9-17b9296c1b62",
+        "document_id": "0a38339e-e359-4628-97d7-18f694e09561",
+        "content": "Document: dup-passage-14.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
         "similarity": 0.504138072564761,
         "metadata": {
           "scoreBreakdown": {
@@ -12257,6 +12219,44 @@
         "chunk_id": "49b4dfcb-cff6-4d7e-8c1c-a076b43b437d",
         "document_id": "f6507d90-02d3-460c-aec2-885c33d65a9d",
         "content": "Document: dup-passage-26.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "similarity": 0.504138072564761,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.6301725907059511,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.504138072564761,
+        "image_url": null
+      },
+      {
+        "chunk_id": "15ec4c93-4a61-4212-bba0-853dd6ec2054",
+        "document_id": "461ad3d6-2ef0-4d00-a775-a7dda5a5511f",
+        "content": "Document: dup-passage-20.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "similarity": 0.504138072564761,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.6301725907059511,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.504138072564761,
+        "image_url": null
+      },
+      {
+        "chunk_id": "8f2f8262-953c-472e-b13b-c12f4e4bfdd0",
+        "document_id": "df269b0c-39ad-4664-b90f-a1d612fa714a",
+        "content": "Document: dup-passage-05.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
         "similarity": 0.504138072564761,
         "metadata": {
           "scoreBreakdown": {
@@ -12932,6 +12932,44 @@
         "image_url": null
       },
       {
+        "chunk_id": "09097eba-ce43-4acd-9cc3-2a2b475f8b90",
+        "document_id": "1d1a2bdf-ce4b-4fd5-80fc-12cba5bfc672",
+        "content": "Document: dup-passage-04.zh.md. Chunk 1 of 4. Content: ## 澜溪潮汐\n\n澜溪潮汐逢鹭鸥鸣叫便涨溢。 琥珀戍卒誊抄诸般浪脊。\n[Metadata:   ]",
+        "similarity": 0.26689557231717437,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.3336194653964679,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.26689557231717437,
+        "image_url": null
+      },
+      {
+        "chunk_id": "2b4c987a-bdaf-47f6-8dff-b355c03e9cd8",
+        "document_id": "1f343cc0-7ae7-4670-b8c0-6d379577c315",
+        "content": "Document: dup-passage-07.zh.md. Chunk 1 of 4. Content: ## 澜溪潮汐\n\n澜溪潮汐逢鹭鸥鸣叫便涨溢。 琥珀戍卒誊抄诸般浪脊。\n[Metadata:   ]",
+        "similarity": 0.26689557231717437,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.3336194653964679,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.26689557231717437,
+        "image_url": null
+      },
+      {
         "chunk_id": "e56969dd-5d74-4223-ad34-b51e02883f96",
         "document_id": "ce8f263a-c24b-4f1d-9e08-174ca955f8b1",
         "content": "Document: dup-passage-10.zh.md. Chunk 1 of 4. Content: ## 澜溪潮汐\n\n澜溪潮汐逢鹭鸥鸣叫便涨溢。 琥珀戍卒誊抄诸般浪脊。\n[Metadata:   ]",
@@ -12951,47 +12989,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "dcccbe37-3a1a-45e9-9c6a-ba8cb60ccf3e",
-        "document_id": "de041432-d2f0-4b82-81e0-97d670973f59",
-        "content": "Document: dup-passage-24.zh.md. Chunk 1 of 4. Content: ## 澜溪潮汐\n\n澜溪潮汐逢鹭鸥鸣叫便涨溢。 琉璃戍卒誊抄诸般浪脊。\n[Metadata:   ]",
-        "similarity": 0.26689557231717437,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.3336194653964679,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.26689557231717437,
-        "image_url": null
-      },
-      {
         "chunk_id": "f0ae6ff0-a563-4cbc-bae1-8b898cc492af",
         "document_id": "8e09505a-e98f-4a6d-8a45-b3f6e7ee5c5d",
         "content": "Document: dup-passage-28.zh.md. Chunk 1 of 4. Content: ## 澜溪潮汐\n\n澜溪潮汐逢鹭鸥鸣叫便涨溢。 琥珀戍卒誊抄诸般浪脊。\n[Metadata:   ]",
-        "similarity": 0.26689557231717437,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.3336194653964679,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.26689557231717437,
-        "image_url": null
-      },
-      {
-        "chunk_id": "f786d2d4-1662-4f8d-9453-aa792dccd5bc",
-        "document_id": "a3687d7d-cdf3-4dab-9b0c-0ee0d73612e7",
-        "content": "Document: dup-passage-13.zh.md. Chunk 1 of 4. Content: ## 澜溪潮汐\n\n澜溪潮汐逢鹭鸥鸣叫便涨溢。 琥珀戍卒誊抄诸般浪脊。\n[Metadata:   ]",
         "similarity": 0.26689557231717437,
         "metadata": {
           "scoreBreakdown": {
@@ -13033,9 +13033,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "dd65a3be-b782-4c2f-84eb-1091cf4909ad",
-        "document_id": "a434cf85-7d32-47be-bf31-b6bfbd0ea9eb",
-        "content": "Document: dup-passage-11.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 翡翠戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
+        "chunk_id": "dd071096-4d5c-4b77-a4ba-d9747389f3c4",
+        "document_id": "c96dd300-8a1a-424b-bae3-ecd0223233af",
+        "content": "Document: dup-passage-02.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 翡翠戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
         "similarity": 0.4009809733021847,
         "metadata": {
           "scoreBreakdown": {
@@ -13052,9 +13052,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "ee0b7a68-92c8-4e79-a629-a1c0391a4300",
-        "document_id": "af675182-514c-4b32-af5b-817b3c16bfe4",
-        "content": "Document: dup-passage-12.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 琉璃戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
+        "chunk_id": "752db1fc-23fe-40fb-9e6e-62bf764ab5b7",
+        "document_id": "1d1a2bdf-ce4b-4fd5-80fc-12cba5bfc672",
+        "content": "Document: dup-passage-04.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 琥珀戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
         "similarity": 0.4009809733021847,
         "metadata": {
           "scoreBreakdown": {
@@ -13071,9 +13071,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "c8c05f7e-f82d-4fde-9eb4-955042638115",
-        "document_id": "0f250324-58cf-40e4-9271-00f86ecaeb20",
-        "content": "Document: dup-passage-16.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 琥珀戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
+        "chunk_id": "01c4f92f-3308-4336-9fdf-70fd38f1165b",
+        "document_id": "06e31012-38e4-4530-9356-937ec9650dce",
+        "content": "Document: dup-passage-05.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 翡翠戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
         "similarity": 0.4009809733021847,
         "metadata": {
           "scoreBreakdown": {
@@ -13090,9 +13090,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "f1278bdd-ad24-491c-a725-71d533277d7f",
-        "document_id": "aca2d1f1-6287-47c1-9180-0749441ec8c4",
-        "content": "Document: dup-passage-18.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 琉璃戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
+        "chunk_id": "502ad80b-c416-423e-9dc3-64dba83e2aeb",
+        "document_id": "39537a98-7c3c-465a-ad16-b44e8e74b2f8",
+        "content": "Document: dup-passage-06.zh.md. Chunk 2 of 4. Content: ## 霁霞旌旗\n\n霁霞旌旗褪为蔷薇绯红。 琉璃戍卒黄昏卷敛旌旗。\n[Metadata:   ]",
         "similarity": 0.4009809733021847,
         "metadata": {
           "scoreBreakdown": {
@@ -13134,6 +13134,25 @@
         "image_url": null
       },
       {
+        "chunk_id": "c604e1c1-9e99-4f36-adc7-60bdc81df274",
+        "document_id": "1d1a2bdf-ce4b-4fd5-80fc-12cba5bfc672",
+        "content": "Document: dup-passage-04.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琥珀戍卒凭耳校音。\n[Metadata:   ]",
+        "similarity": 0.42752068206791255,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.5344008525848907,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.42752068206791255,
+        "image_url": null
+      },
+      {
         "chunk_id": "dbb2b4e9-808d-4cde-9232-e48ec5840ac5",
         "document_id": "86589b31-4738-4e38-8fda-1a2578ea1a11",
         "content": "Document: dup-passage-03.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琉璃戍卒凭耳校音。\n[Metadata:   ]",
@@ -13153,9 +13172,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "dd2f45a8-71f4-4f0e-af64-a24dc5d7b2b2",
-        "document_id": "c96dd300-8a1a-424b-bae3-ecd0223233af",
-        "content": "Document: dup-passage-02.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 翡翠戍卒凭耳校音。\n[Metadata:   ]",
+        "chunk_id": "667c2d87-104a-459c-87f9-d8f25b1b979c",
+        "document_id": "06e31012-38e4-4530-9356-937ec9650dce",
+        "content": "Document: dup-passage-05.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 翡翠戍卒凭耳校音。\n[Metadata:   ]",
         "similarity": 0.42752068206791255,
         "metadata": {
           "scoreBreakdown": {
@@ -13175,25 +13194,6 @@
         "chunk_id": "d4068f9a-bf40-47da-81a1-3359bb9a1c5f",
         "document_id": "39537a98-7c3c-465a-ad16-b44e8e74b2f8",
         "content": "Document: dup-passage-06.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琉璃戍卒凭耳校音。\n[Metadata:   ]",
-        "similarity": 0.42752068206791255,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.5344008525848907,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.42752068206791255,
-        "image_url": null
-      },
-      {
-        "chunk_id": "ef6bc332-06a4-44b0-bb7f-2522a4ed979d",
-        "document_id": "72be4aa6-82ea-46af-9a18-b82b71721ebf",
-        "content": "Document: dup-passage-15.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琉璃戍卒凭耳校音。\n[Metadata:   ]",
         "similarity": 0.42752068206791255,
         "metadata": {
           "scoreBreakdown": {
@@ -13320,9 +13320,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "2ecf5f5b-88ec-495e-9a8d-d7be7e46f9b0",
-        "document_id": "53941b71-2305-4112-8469-0102059e0c83",
-        "content": "Document: coded-list-b.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIL\n\n篇目 WX-YEM-GIL 铭刻洼泽盆塘。\n[Metadata:   ]",
+        "chunk_id": "45974c54-83e4-4359-8066-bb1990588f81",
+        "document_id": "774713eb-9cec-4d3e-97d7-0e7640ceef3e",
+        "content": "Document: coded-list-a.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIT\n\n篇目 WX-YEM-GIT 铭刻砾石矿坑。\n[Metadata:   ]",
         "similarity": 0.19793406712616213,
         "metadata": {
           "scoreBreakdown": {
@@ -13383,9 +13383,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "2ecf5f5b-88ec-495e-9a8d-d7be7e46f9b0",
+        "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
         "document_id": "53941b71-2305-4112-8469-0102059e0c83",
-        "content": "Document: coded-list-b.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIL\n\n篇目 WX-YEM-GIL 铭刻洼泽盆塘。\n[Metadata:   ]",
+        "content": "Document: coded-list-b.zh.md. Chunk 1 of 4. Content: ## WX-6235-HB\n\n篇目 WX-6235-HB 铭刻碣石冢丘。\n[Metadata:   ]",
         "similarity": 0.20044850716410734,
         "metadata": {
           "scoreBreakdown": {
@@ -13402,9 +13402,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
+        "chunk_id": "2ecf5f5b-88ec-495e-9a8d-d7be7e46f9b0",
         "document_id": "53941b71-2305-4112-8469-0102059e0c83",
-        "content": "Document: coded-list-b.zh.md. Chunk 1 of 4. Content: ## WX-6235-HB\n\n篇目 WX-6235-HB 铭刻碣石冢丘。\n[Metadata:   ]",
+        "content": "Document: coded-list-b.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIL\n\n篇目 WX-YEM-GIL 铭刻洼泽盆塘。\n[Metadata:   ]",
         "similarity": 0.20044850716410734,
         "metadata": {
           "scoreBreakdown": {
@@ -13484,9 +13484,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "45974c54-83e4-4359-8066-bb1990588f81",
-        "document_id": "774713eb-9cec-4d3e-97d7-0e7640ceef3e",
-        "content": "Document: coded-list-a.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIT\n\n篇目 WX-YEM-GIT 铭刻砾石矿坑。\n[Metadata:   ]",
+        "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
+        "document_id": "53941b71-2305-4112-8469-0102059e0c83",
+        "content": "Document: coded-list-b.zh.md. Chunk 1 of 4. Content: ## WX-6235-HB\n\n篇目 WX-6235-HB 铭刻碣石冢丘。\n[Metadata:   ]",
         "similarity": 0.28041512253375045,
         "metadata": {
           "scoreBreakdown": {
@@ -13503,9 +13503,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
-        "document_id": "53941b71-2305-4112-8469-0102059e0c83",
-        "content": "Document: coded-list-b.zh.md. Chunk 1 of 4. Content: ## WX-6235-HB\n\n篇目 WX-6235-HB 铭刻碣石冢丘。\n[Metadata:   ]",
+        "chunk_id": "45974c54-83e4-4359-8066-bb1990588f81",
+        "document_id": "774713eb-9cec-4d3e-97d7-0e7640ceef3e",
+        "content": "Document: coded-list-a.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIT\n\n篇目 WX-YEM-GIT 铭刻砾石矿坑。\n[Metadata:   ]",
         "similarity": 0.28041512253375045,
         "metadata": {
           "scoreBreakdown": {
@@ -13787,9 +13787,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "2ecf5f5b-88ec-495e-9a8d-d7be7e46f9b0",
+        "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
         "document_id": "53941b71-2305-4112-8469-0102059e0c83",
-        "content": "Document: coded-list-b.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIL\n\n篇目 WX-YEM-GIL 铭刻洼泽盆塘。\n[Metadata:   ]",
+        "content": "Document: coded-list-b.zh.md. Chunk 1 of 4. Content: ## WX-6235-HB\n\n篇目 WX-6235-HB 铭刻碣石冢丘。\n[Metadata:   ]",
         "similarity": 0.20044850716410734,
         "metadata": {
           "scoreBreakdown": {
@@ -13806,9 +13806,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
+        "chunk_id": "2ecf5f5b-88ec-495e-9a8d-d7be7e46f9b0",
         "document_id": "53941b71-2305-4112-8469-0102059e0c83",
-        "content": "Document: coded-list-b.zh.md. Chunk 1 of 4. Content: ## WX-6235-HB\n\n篇目 WX-6235-HB 铭刻碣石冢丘。\n[Metadata:   ]",
+        "content": "Document: coded-list-b.zh.md. Chunk 4 of 4. Content: ## WX-YEM-GIL\n\n篇目 WX-YEM-GIL 铭刻洼泽盆塘。\n[Metadata:   ]",
         "similarity": 0.20044850716410734,
         "metadata": {
           "scoreBreakdown": {
@@ -13888,9 +13888,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "186f0352-9868-41cc-9d37-e843fcd988ce",
-        "document_id": "358422d6-1f9d-4658-81b8-f8e8e3d4fea1",
-        "content": "Document: dup-passage-12.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.\n[Metadata:   ]",
+        "chunk_id": "89222e75-781f-4710-9fab-8b4c22a6df48",
+        "document_id": "0fcab9b7-ad65-410c-bdf0-c256af5998c2",
+        "content": "Document: dup-passage-30.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.\n[Metadata:   ]",
         "similarity": 0.4000005722045472,
         "metadata": {
           "scoreBreakdown": {
@@ -13907,9 +13907,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "93940487-d350-4ea7-92bc-9734c8639fa9",
-        "document_id": "6e6246a0-c372-4192-b00c-82c6f64da30d",
-        "content": "Document: dup-passage-24.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.\n[Metadata:   ]",
+        "chunk_id": "55c0db06-3ff9-4850-8be2-db3626b16012",
+        "document_id": "02bd0679-fff6-4c83-8b92-8740fbdeec07",
+        "content": "Document: dup-passage-21.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.\n[Metadata:   ]",
         "similarity": 0.4000005722045472,
         "metadata": {
           "scoreBreakdown": {
@@ -13926,9 +13926,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "fe99e531-9cab-4c1d-a1d2-888abbbc88ff",
-        "document_id": "e6570454-d17d-4c3b-9457-ffb4eae92093",
-        "content": "Document: dup-passage-09.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.\n[Metadata:   ]",
+        "chunk_id": "4b4daf91-cc16-4108-ad6e-bf99ec4c1730",
+        "document_id": "4b45ad86-c334-4667-9a9d-a987a0a93953",
+        "content": "Document: dup-passage-15.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.\n[Metadata:   ]",
         "similarity": 0.4000005722045472,
         "metadata": {
           "scoreBreakdown": {
@@ -13951,47 +13951,28 @@
     "query": "In che tinta sbiadiscono gli stendardi ostrelli del vintermarco e cosa recano i traghetti emlarchi?",
     "results": [
       {
-        "chunk_id": "7058f22d-f858-4a08-9261-517ec40edb35",
-        "document_id": "e6570454-d17d-4c3b-9457-ffb4eae92093",
-        "content": "Document: dup-passage-09.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode sturlana li ripone al tramonto.\n[Metadata:   ]",
-        "similarity": 0.4568198543387252,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.5710248179234064,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.4568198543387252,
-        "image_url": null
-      },
-      {
-        "chunk_id": "a16d3c4c-8a38-4e2b-96b6-5a9f70fe3c31",
-        "document_id": "657f9ab6-5eb2-4e6d-95e3-de55641a7532",
-        "content": "Document: dup-passage-27.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode sturlana li ripone al tramonto.\n[Metadata:   ]",
-        "similarity": 0.4568198543387252,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.5710248179234064,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.4568198543387252,
-        "image_url": null
-      },
-      {
         "chunk_id": "c70590c9-d525-414c-b5ce-6024888c6e7c",
         "document_id": "0fcab9b7-ad65-410c-bdf0-c256af5998c2",
         "content": "Document: dup-passage-30.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode sturlana li ripone al tramonto.\n[Metadata:   ]",
+        "similarity": 0.4568198543387252,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.5710248179234064,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.4568198543387252,
+        "image_url": null
+      },
+      {
+        "chunk_id": "fb375eb9-1c2b-437c-ae34-f1937344b6f2",
+        "document_id": "0fadc825-204f-4cdb-9d45-19e7013a9482",
+        "content": "Document: dup-passage-18.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode sturlana li ripone al tramonto.\n[Metadata:   ]",
         "similarity": 0.4568198543387252,
         "metadata": {
           "scoreBreakdown": {
@@ -14027,9 +14008,28 @@
         "image_url": null
       },
       {
-        "chunk_id": "d61efb78-782f-4454-b068-6d9793c20ca1",
-        "document_id": "358422d6-1f9d-4658-81b8-f8e8e3d4fea1",
-        "content": "Document: dup-passage-12.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode sturlana li ripone al tramonto.\n[Metadata:   ]",
+        "chunk_id": "a16d3c4c-8a38-4e2b-96b6-5a9f70fe3c31",
+        "document_id": "657f9ab6-5eb2-4e6d-95e3-de55641a7532",
+        "content": "Document: dup-passage-27.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode sturlana li ripone al tramonto.\n[Metadata:   ]",
+        "similarity": 0.4568198543387252,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.5710248179234064,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.4568198543387252,
+        "image_url": null
+      },
+      {
+        "chunk_id": "dcd8f862-db77-4b0b-87bb-bc7530ff53d4",
+        "document_id": "4ab6af85-099e-4f94-a75e-22cb2299608e",
+        "content": "Document: dup-passage-06.it.md. Chunk 2 of 4. Content: ## Stendardi ostrelli\n\nGli stendardi ostrelli del vintermarco sbiadiscono in ambra grulina. Un custode sturlana li ripone al tramonto.\n[Metadata:   ]",
         "similarity": 0.4568198543387252,
         "metadata": {
           "scoreBreakdown": {
@@ -14052,9 +14052,47 @@
     "query": "In che sequenze suonano le campane trenniche del vintermarco e cosa recano i frutteti emlarchi?",
     "results": [
       {
-        "chunk_id": "8ba12306-e6a4-4df3-8b0e-f3d4fcda471e",
-        "document_id": "f5dc9ee9-537f-4058-8833-1b89375e007b",
-        "content": "Document: dup-passage-03.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "chunk_id": "b233f9c4-5391-403d-989d-160410041b49",
+        "document_id": "657f9ab6-5eb2-4e6d-95e3-de55641a7532",
+        "content": "Document: dup-passage-27.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "similarity": 0.5215356681900419,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.6519195852375524,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.5215356681900419,
+        "image_url": null
+      },
+      {
+        "chunk_id": "53106af1-9772-4ab4-b215-fff4d0d4c276",
+        "document_id": "4b45ad86-c334-4667-9a9d-a987a0a93953",
+        "content": "Document: dup-passage-15.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "similarity": 0.5215356681900419,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.6519195852375524,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.5215356681900419,
+        "image_url": null
+      },
+      {
+        "chunk_id": "d5dfbdf8-3882-4a9e-b3c3-95fb4a1f459a",
+        "document_id": "358422d6-1f9d-4658-81b8-f8e8e3d4fea1",
+        "content": "Document: dup-passage-12.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.5215356681900419,
         "metadata": {
           "scoreBreakdown": {
@@ -14093,44 +14131,6 @@
         "chunk_id": "8f96baf3-e07c-4c12-ad34-7e7ff8921a67",
         "document_id": "0fadc825-204f-4cdb-9d45-19e7013a9482",
         "content": "Document: dup-passage-18.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
-        "similarity": 0.5215356681900419,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.6519195852375524,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.5215356681900419,
-        "image_url": null
-      },
-      {
-        "chunk_id": "9a44bc65-819e-4ba3-ad32-80fefe971a7e",
-        "document_id": "e6570454-d17d-4c3b-9457-ffb4eae92093",
-        "content": "Document: dup-passage-09.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
-        "similarity": 0.5215356681900419,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.6519195852375524,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.5215356681900419,
-        "image_url": null
-      },
-      {
-        "chunk_id": "147d9958-c264-40f1-a555-b036a67dcc4e",
-        "document_id": "0fcab9b7-ad65-410c-bdf0-c256af5998c2",
-        "content": "Document: dup-passage-30.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.5215356681900419,
         "metadata": {
           "scoreBreakdown": {
@@ -14718,9 +14718,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "a02d2035-bc1c-4086-8953-6fb1b5b2ac29",
-        "document_id": "0ead7a7d-52d8-4b37-ae2a-806d90184b54",
-        "content": "Document: coded-list-b.it.md. Chunk 3 of 4. Content: ## KZ-41-72-LT\n\nLa voce KZ-41-72-LT segna la torre wendella.\n[Metadata:   ]",
+        "chunk_id": "556d3508-6a99-477c-ab30-d1d68775f27d",
+        "document_id": "dc1c1aa3-8a91-45d2-b0e9-448388801574",
+        "content": "Document: coded-list-a.it.md. Chunk 3 of 4. Content: ## KZ-41-72-LS\n\nLa voce KZ-41-72-LS segna la guglia dorrica.\n[Metadata:   ]",
         "similarity": 0.3277281761169527,
         "metadata": {
           "scoreBreakdown": {
@@ -14737,9 +14737,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "556d3508-6a99-477c-ab30-d1d68775f27d",
-        "document_id": "dc1c1aa3-8a91-45d2-b0e9-448388801574",
-        "content": "Document: coded-list-a.it.md. Chunk 3 of 4. Content: ## KZ-41-72-LS\n\nLa voce KZ-41-72-LS segna la guglia dorrica.\n[Metadata:   ]",
+        "chunk_id": "a02d2035-bc1c-4086-8953-6fb1b5b2ac29",
+        "document_id": "0ead7a7d-52d8-4b37-ae2a-806d90184b54",
+        "content": "Document: coded-list-b.it.md. Chunk 3 of 4. Content: ## KZ-41-72-LT\n\nLa voce KZ-41-72-LT segna la torre wendella.\n[Metadata:   ]",
         "similarity": 0.3277281761169527,
         "metadata": {
           "scoreBreakdown": {
@@ -16510,9 +16510,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "fd7844c0-f29a-430c-8aaa-db8f9260913f",
-        "document_id": "77941d1e-d74a-4edc-9297-1980c01c9ca2",
-        "content": "Document: dup-passage-25.zh.md. Chunk 4 of 4. Content: dup-zh-25\n[Metadata:   ]",
+        "chunk_id": "733d9b6c-ee58-4ee6-9e8c-2fb8e4366813",
+        "document_id": "1d1a2bdf-ce4b-4fd5-80fc-12cba5bfc672",
+        "content": "Document: dup-passage-04.zh.md. Chunk 4 of 4. Content: dup-zh-04\n[Metadata:   ]",
         "similarity": 0.1743127242140341,
         "metadata": {
           "scoreBreakdown": {
@@ -17623,9 +17623,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "147d9958-c264-40f1-a555-b036a67dcc4e",
-        "document_id": "0fcab9b7-ad65-410c-bdf0-c256af5998c2",
-        "content": "Document: dup-passage-30.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "chunk_id": "c03a6259-9023-4ef8-982c-f01c8bc26775",
+        "document_id": "6e6246a0-c372-4192-b00c-82c6f64da30d",
+        "content": "Document: dup-passage-24.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.13864465220507202,
         "metadata": {
           "scoreBreakdown": {
@@ -18877,9 +18877,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "1d4edd7f-f9a1-4299-b8cf-307d91331826",
-        "document_id": "6bc9a538-f46e-40f1-81b4-2ddf9cfcc383",
-        "content": "Document: p52-rules-v2.zh.md. Chunk 3 of 6. Content: ## 船体长度\n\n参加鹤原遥控帆船俱乐部比赛的帆船，船体总长不得超过 1.6 米。\n[Metadata:   ]",
+        "chunk_id": "95b8c47f-2a1d-47b0-8480-5b74b830367d",
+        "document_id": "d186052b-1cd0-4454-b919-4c63cca69c93",
+        "content": "Document: p52-rules-v1.zh.md. Chunk 3 of 6. Content: ## 船体长度\n\n参加鹤原遥控帆船俱乐部比赛的帆船，船体总长不得超过 1.2 米。\n[Metadata:   ]",
         "similarity": 0.37377352558217203,
         "metadata": {
           "scoreBreakdown": {
@@ -19951,9 +19951,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "147d9958-c264-40f1-a555-b036a67dcc4e",
-        "document_id": "0fcab9b7-ad65-410c-bdf0-c256af5998c2",
-        "content": "Document: dup-passage-30.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "chunk_id": "9a44bc65-819e-4ba3-ad32-80fefe971a7e",
+        "document_id": "e6570454-d17d-4c3b-9457-ffb4eae92093",
+        "content": "Document: dup-passage-09.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.1380987299349581,
         "metadata": {
           "scoreBreakdown": {
@@ -19970,9 +19970,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "8d27019d-30e2-44a1-b36c-5f42eeccfa0d",
-        "document_id": "4ab6af85-099e-4f94-a75e-22cb2299608e",
-        "content": "Document: dup-passage-06.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
+        "chunk_id": "c03a6259-9023-4ef8-982c-f01c8bc26775",
+        "document_id": "6e6246a0-c372-4192-b00c-82c6f64da30d",
+        "content": "Document: dup-passage-24.it.md. Chunk 3 of 4. Content: ## Campane trenniche\n\nLe campane trenniche del vintermarco suonano in sequenze di vosco. Un custode sturlana le accorda a orecchio.\n[Metadata:   ]",
         "similarity": 0.1380987299349581,
         "metadata": {
           "scoreBreakdown": {
@@ -20123,17 +20123,17 @@
         "image_url": null
       },
       {
-        "chunk_id": "0439c037-8e77-4107-8522-16401cd9536b",
-        "document_id": "d1e1aed8-171b-4dbf-bcdd-3e2d8cc7e82f",
-        "content": "Document: dup-passage-28.it.md. Chunk 4 of 4. Content: dup-it-28\n[Metadata:   ]",
+        "chunk_id": "587792b5-fe29-4aa4-b867-fc2946c4004d",
+        "document_id": "f5dc9ee9-537f-4058-8833-1b89375e007b",
+        "content": "Document: dup-passage-03.it.md. Chunk 4 of 4. Content: dup-it-03\n[Metadata:   ]",
         "similarity": 0.16087965615507938,
         "metadata": {},
         "image_url": null
       },
       {
-        "chunk_id": "587792b5-fe29-4aa4-b867-fc2946c4004d",
-        "document_id": "f5dc9ee9-537f-4058-8833-1b89375e007b",
-        "content": "Document: dup-passage-03.it.md. Chunk 4 of 4. Content: dup-it-03\n[Metadata:   ]",
+        "chunk_id": "0439c037-8e77-4107-8522-16401cd9536b",
+        "document_id": "d1e1aed8-171b-4dbf-bcdd-3e2d8cc7e82f",
+        "content": "Document: dup-passage-28.it.md. Chunk 4 of 4. Content: dup-it-28\n[Metadata:   ]",
         "similarity": 0.16087965615507938,
         "metadata": {},
         "image_url": null
@@ -24996,85 +24996,85 @@
     "query": "what does the logo look like",
     "results": [
       {
-        "chunk_id": "8f2f8262-953c-472e-b13b-c12f4e4bfdd0",
-        "document_id": "df269b0c-39ad-4664-b90f-a1d612fa714a",
-        "content": "Document: dup-passage-05.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
-        "similarity": 0.17324238218140345,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.2165529777267543,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.17324238218140345,
-        "image_url": null
-      },
-      {
-        "chunk_id": "c9811434-614a-4d2d-b38a-2f74fff25117",
-        "document_id": "8c0abb27-5e1f-44a0-bb20-6a53060361e2",
-        "content": "Document: dup-passage-29.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
-        "similarity": 0.17324238218140345,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.2165529777267543,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.17324238218140345,
-        "image_url": null
-      },
-      {
-        "chunk_id": "87d40bde-4c94-46c8-88d6-d44db6bfb16c",
-        "document_id": "3f265111-1954-4946-876a-2e01fc22f410",
-        "content": "Document: dup-passage-11.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
-        "similarity": 0.17324238218140345,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.2165529777267543,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.17324238218140345,
-        "image_url": null
-      },
-      {
-        "chunk_id": "59a864af-34d2-4a00-930c-84636d920f7e",
-        "document_id": "fb7f6426-541e-4cd7-b77d-00107a37fb85",
-        "content": "Document: dup-passage-23.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
-        "similarity": 0.17324238218140345,
-        "metadata": {
-          "scoreBreakdown": {
-            "semantic": 0.2165529777267543,
-            "bm25": 0,
-            "keyword": 0,
-            "weights": {
-              "semantic": 0.8,
-              "keyword": 0.2
-            }
-          }
-        },
-        "rerankScore": 0.17324238218140345,
-        "image_url": null
-      },
-      {
         "chunk_id": "49b4dfcb-cff6-4d7e-8c1c-a076b43b437d",
         "document_id": "f6507d90-02d3-460c-aec2-885c33d65a9d",
         "content": "Document: dup-passage-26.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "similarity": 0.17324238218140345,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.2165529777267543,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.17324238218140345,
+        "image_url": null
+      },
+      {
+        "chunk_id": "c0374344-db9b-4439-a5a9-17b9296c1b62",
+        "document_id": "0a38339e-e359-4628-97d7-18f694e09561",
+        "content": "Document: dup-passage-14.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "similarity": 0.17324238218140345,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.2165529777267543,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.17324238218140345,
+        "image_url": null
+      },
+      {
+        "chunk_id": "951bda85-0ddc-4289-9938-10f7f3ee7989",
+        "document_id": "75612a97-4875-4e21-9582-b2679aa3114a",
+        "content": "Document: dup-passage-17.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "similarity": 0.17324238218140345,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.2165529777267543,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.17324238218140345,
+        "image_url": null
+      },
+      {
+        "chunk_id": "15ec4c93-4a61-4212-bba0-853dd6ec2054",
+        "document_id": "461ad3d6-2ef0-4d00-a775-a7dda5a5511f",
+        "content": "Document: dup-passage-20.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
+        "similarity": 0.17324238218140345,
+        "metadata": {
+          "scoreBreakdown": {
+            "semantic": 0.2165529777267543,
+            "bm25": 0,
+            "keyword": 0,
+            "weights": {
+              "semantic": 0.8,
+              "keyword": 0.2
+            }
+          }
+        },
+        "rerankScore": 0.17324238218140345,
+        "image_url": null
+      },
+      {
+        "chunk_id": "8f2f8262-953c-472e-b13b-c12f4e4bfdd0",
+        "document_id": "df269b0c-39ad-4664-b90f-a1d612fa714a",
+        "content": "Document: dup-passage-05.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.\n[Metadata:   ]",
         "similarity": 0.17324238218140345,
         "metadata": {
           "scoreBreakdown": {
@@ -25097,9 +25097,9 @@
     "query": "who created this",
     "results": [
       {
-        "chunk_id": "ff365b48-bcda-43ab-a1c1-dfe66d99c59c",
-        "document_id": "a3687d7d-cdf3-4dab-9b0c-0ee0d73612e7",
-        "content": "Document: dup-passage-13.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琥珀戍卒凭耳校音。\n[Metadata:   ]",
+        "chunk_id": "9aeaefe3-2e45-45f8-8b4f-af1379903060",
+        "document_id": "c3ad3bef-35f2-46d3-b150-a3a95151780d",
+        "content": "Document: dup-passage-01.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琥珀戍卒凭耳校音。\n[Metadata:   ]",
         "similarity": 0.19133361577987673,
         "metadata": {
           "scoreBreakdown": {
@@ -25116,9 +25116,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "c060b232-0d93-4945-9ee0-91fe60d02ee6",
-        "document_id": "8e09505a-e98f-4a6d-8a45-b3f6e7ee5c5d",
-        "content": "Document: dup-passage-28.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琥珀戍卒凭耳校音。\n[Metadata:   ]",
+        "chunk_id": "c604e1c1-9e99-4f36-adc7-60bdc81df274",
+        "document_id": "1d1a2bdf-ce4b-4fd5-80fc-12cba5bfc672",
+        "content": "Document: dup-passage-04.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琥珀戍卒凭耳校音。\n[Metadata:   ]",
         "similarity": 0.19133361577987673,
         "metadata": {
           "scoreBreakdown": {
@@ -25135,9 +25135,9 @@
         "image_url": null
       },
       {
-        "chunk_id": "02e2a9e8-d42c-4921-995b-046ed5534bb6",
-        "document_id": "6bc59215-1fb8-411e-a38f-feadab4787c0",
-        "content": "Document: dup-passage-22.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琥珀戍卒凭耳校音。\n[Metadata:   ]",
+        "chunk_id": "e224e3f7-fdcb-4203-9509-c0322788f7a5",
+        "document_id": "1f343cc0-7ae7-4670-b8c0-6d379577c315",
+        "content": "Document: dup-passage-07.zh.md. Chunk 3 of 4. Content: ## 磬钹铙鸣\n\n磬钹铙鸣循鼙鼓韵拍奏鸣。 琥珀戍卒凭耳校音。\n[Metadata:   ]",
         "similarity": 0.19133361577987673,
         "metadata": {
           "scoreBreakdown": {
