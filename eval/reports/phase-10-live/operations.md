@@ -426,3 +426,7 @@ prompt and eval variables: not set
 | 2026-12-05T18:38Z | local | stack worktree moved to `main` `e1c31e7f`, `stack.sh start` (`RAG_SECTION_PATH_FIT=true`) | B117 close-out | app 200, sidecar 200 |
 | 2026-12-05T18:38:38Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(87c04256, operator admin)` | 201, queued; job ready 18:38:59Z |
 | 2026-12-05T18:39Z | local | `stack.sh stop` | end | processes running: 0 |
+| 2026-12-05T19:03Z | local | `stack.sh start` in the `main` `e1c31e7f` worktree (`RAG_SECTION_PATH_FIT=true`) | owner: 「补跑 B161」 | app 200, sidecar 200 |
+| 2026-12-05T19:03:07Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(96f41d1b, operator admin)` | 201, queued; job ready 19:03:49Z |
+| 2026-12-05T19:04Z | local | `stack.sh stop` | end | processes running: 0 |
+| 2026-12-05T19:0xZ | POST (read-only query) x4 | Supabase Management API: /database/query (legal reference) | counts, `embed-bytes` again, jobs not ready | 201 |

@@ -181,8 +181,8 @@ Read queries written by the session (not registered queries; rule V-12 as carrie
 | Rule | Reading | Source | Verdict |
 |---|---|---|---|
 | G2-1 sample first | dry-run projection $0.27 (2026-12-04), at most $3.00 | task 2 | PASS |
-| G2-2 spend | final OS-05-1 bound $2.28 (rule V-11 upper bound); OS-05-2 not yet run | `usage.jsonl` | PASS so far (OS-05-2 adds about $0.13) |
-| G2-3 completeness | 697 of 699 manifest files `ready` (99.6%); failures: `embed_failed` 1 (B161), `publish_failed` 1 (A02 version 3) | q1, q2 | PASS |
+| G2-2 spend | OS-05-1 bound: registered reading $1.83 (19:0xZ), earlier reading $2.28 (17:3xZ; the higher one is the safer bound); OS-05-2 not yet run | `usage.jsonl` | PASS so far (OS-05-2 adds about $0.13) |
+| G2-3 completeness | 698 of 699 manifest files `ready` (99.9%, after the B161 retry); failure: `publish_failed` 1 (A02 version 3) | q1, q2 (17:3xZ run) and the 19:04Z count | PASS |
 | G2-4 identity | 699 of 699 stored versions: `file_sha256` equals the manifest `sha256_md` of the same `source_key` and rank; 0 differ | q3 | PASS |
 | G2-5 rows | `documents` 699, `document_chunks` 62,761 and `ingestion_jobs` 748 rows of the project carry one tenant key, sha256 `7ff7555a…6228` (organisation R) | q4 | PASS (rows); probes wait for OS-05-2 |
 | G2-6 record only | see below | q7, q8 | recorded |
@@ -212,14 +212,14 @@ Stack from the `main` worktree with `RAG_SECTION_PATH_FIT=true` (preflight OS-05
 - A09 rank 1: `ready` at 17:17Z; the embed plan was rebuilt (33,488 to 548 chunks), 548 chunks stored. A09 rank 2 (batch prefix `6bc62d99`, concurrency 4) and rank 3 (batch prefix `42a1a699`, concurrency 4): 1 `ready` each (372 and 381 chunks). The three A09 versions carry ingest fingerprint prefix `56d8c313`, the others the earlier one (the owner's switch).
 - B117: the job failed again (`callback_transient`, dead letter): the retried job calls `parse-external` first, which still answers 409 for a version that is no longer processing; the fix of `80fec8dc` covers `advance` only. The document stays `ready` and current. A residual defect for the trunk; not retried again.
 
-ready: 697 of 699 manifest files (99.6%)
-G2-3: PASS (697 of 699 ready; not ready: B161 `embed_failed`, A02 version 3 `publish_failed`)
+earlier attempt (2026-12-05T17:3x): ready: 697 of 699 manifest files (99.6%)
+earlier attempt (2026-12-05T17:3x): G2-3: PASS (697 of 699 ready; not ready: B161 `embed_failed`, A02 version 3 `publish_failed`)
 Usage, run again (rule V-11): `embed-bytes` answer sha256 `a8a3b13de6cb5dcf589bb9c2bc4e0df135e2429d70b09fe20467fcc76cbc118c`: 62,761 chunks, bound 97,357,139, `jobs_not_ready` 3 (B117's job, B161, A02 version 3); `file_bytes` 4 x 4,192,976.
-actual OS-05-1: $2.28
+earlier attempt (2026-12-05T17:3x): actual OS-05-1: $2.28
 Stack stopped 2026-12-05T17:24Z: processes running: 0
 env files in the checkout: 0
 
-backfill complete
+earlier attempt (2026-12-05T17:3x): backfill complete
 
 
 ## B117 close-out on main e1c31e7f
@@ -227,9 +227,22 @@ backfill complete
 Train 85 (`main` `e1c31e7f`, no SQL) makes `parse-external` settle a retried job from its published version. Stack worktree moved to `e1c31e7f` (lockfiles equal), `RAG_SECTION_PATH_FIT=true` kept. Covered by the owner's 「收尾 B117」.
 step OS-05-1 B117 close-out started by the session: 2026-12-05T18:37
 Retry 2026-12-05T18:38:38Z (`rag_retry_ingestion_job`, operator admin actor): B117's job closed `ready` at 18:38:59Z from its published version; the document is unchanged (`ready`, current); no chunk written. Jobs not ready now: B161 (`embed_failed`) and A02 version 3 (`publish_failed`, waits for migrations 1032 and 1033 on the legal database). B161 not retried: waits for the owner's word.
-ready: 697 of 699 manifest files (99.6%), unchanged (B117's document was already counted)
+earlier attempt (2026-12-05T18:39): ready: 697 of 699 manifest files (99.6%), unchanged (B117's document was already counted)
 Stack stopped 2026-12-05T18:39Z: processes running: 0
 
 
 owner decision (B161, 2026-12-05T19:02, typed in the executor session): 「补跑 B161」.
 step OS-05-1 B161 retry started by the session: 2026-12-05T19:02
+B161 (`96f41d1b`): retried 19:03:07Z (operator admin actor) on `main` `e1c31e7f` with `RAG_SECTION_PATH_FIT=true`: `ready` at 19:03:49Z, 36 chunks. Its earlier `embed_failed` came with the unfitted section path (no status code was logged); with the fit it embeds.
+
+ready: 698 of 699 manifest files (99.9%)
+G2-3: PASS (698 of 699 ready; not ready: A02 version 3 `publish_failed`, waits for migrations 1032 and 1033 on the legal database)
+Usage, run again (rule V-11): `embed-bytes` answer sha256 `3eead295f9201155d8a205a7707e7e48bf74e2ed037526f9a32a563401b363e1`: 62,797 chunks, bound 85,284,906, `jobs_not_ready` 1; `file_bytes` 4 x 1,592,785 (A02 version 3).
+actual OS-05-1: $1.83
+(The registered query multiplies each document's bytes by 1 plus its job's retry counter, and `rag_retry_ingestion_job` resets that counter to 0, so this reading is lower than the 17:3xZ reading of $2.28 although more was embedded since. The higher reading, $2.28, is the safer upper bound of the step; both are under the $3.00 cap.)
+Stack stopped 2026-12-05T19:04Z: processes running: 0
+env files in the checkout: 0
+
+backfill complete
+
+waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)
