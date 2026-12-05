@@ -46,6 +46,8 @@ status: issues_found
 
 ### HR-01: `rag_mark_document_failed` still moves a terminal (deleted) version to failed, and the 1028 retry then resurrects it
 
+**Status: FIXED** in quick 261205-24a, commit `823be652` (SQL guard in 1029 and its `1029-live.sql` mirror): `deleted` and `failed` are a silent no-op that writes nothing and returns the version's own status; `ready` and `pending_review` raise `invalid_status_transition` (SQLSTATE 22023); `processing` and `quarantined` are marked failed as before. DB tests in `4b620ffb` (both modes, including "a retried job never revives a soft-deleted version"); caller logs carry rpc, code and reason in `dc51e25b`.
+
 **File:** `supabase/migrations/1029_ingest_writer_guards.sql:175-201`. Callers: `src/lib/rag/ingest/runner.ts:124` and `src/lib/rag/ingest/callbacks/advance.ts:595`.
 
 **Issue:** 1029 rewrites `rag_mark_document_failed` but leaves it without a status guard. It only refuses `is_current` versions. As a result, a non-current `deleted`, `quarantined` or `pending_review` version is flipped to `failed`.
@@ -136,6 +138,8 @@ Separately, a 409 skips `_call_with_retries`' in-loop retries, which happen only
 **Fix:** Consider dropping `pending_review` from the processing row of the guard. The only users are the tests in ingest-writer-guards.test.mts.
 
 ### IN-02: The grants assertion passes trivially when the role or function rows are missing
+
+**Status: FIXED** in quick 261205-24a, commit `4b620ffb` (`assert.equal(grants.length, 6)`).
 
 **File:** `tests/rag-db/ingest-writer-guards.test.mts:222`
 
