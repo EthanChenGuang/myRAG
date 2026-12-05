@@ -1894,3 +1894,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:06Z OWNER said (in orchestrator session): 「同意 10-09 上传术语文件」. Relayed to 10-09 executor 1xCbc.
 - 22:08Z VERIFIED: VOYAGE_API_KEY on rag-med production + preview (created 22:02Z by owner). 08.1 blocker 2 cleared.
 - 22:08Z PROD RELEASE: owner started in desk 2LFuV (22:00Z); desk at step 0c, waiting on owner approval of a read-only Execute SQL on prod. Nothing applied yet.
+- 22:09Z DEBUG documentSources DONE fix/document-sources-all-models 95920a4b (resolved; route dropped isClaudeSonnet4 gate; Sonnet-4 stream byte-identical; 437/437 route importers). -> train 88. Deferred: dead onStepFinish pushes; double '...'.
+- 22:09Z 10-09 upload refused by the executor's own classifier (nothing sent). Told it to commit build_terms.py on exec/10-09; upload waits for the owner typing approval in session 1xCbc.
