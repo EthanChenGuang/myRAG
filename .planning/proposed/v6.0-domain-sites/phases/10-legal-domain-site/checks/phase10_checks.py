@@ -1143,7 +1143,96 @@ def question_key(question):
     return hashlib.sha256(str(question).encode('utf-8')).hexdigest()[:16]
 
 
+MACHINE_READER = 'claude-fable-5-2'
+MACHINE_VERDICTS = ('ok', 'error', 'unread')
+
+
+def machine_reads(path):
+    """Rule G3-5 (Amendment 1): the final verdict per question key (the line of the highest round) and the models named.
+    A round is 1 or 2; one line per key and round; a round-2 line only over a round-1 `unread` (a technical resend)."""
+    by_round = {}
+    for line in rows(path):
+        key, round_ = line.get('question_key'), line.get('round')
+        if not isinstance(key, str) or not key:
+            fail(f'{path}: a line without question_key (G3-5)')
+            continue
+        if round_ not in (1, 2) or isinstance(round_, bool):
+            fail(f'{path}: question {key}: round {round_!r} is not 1 or 2 (G3-5, Amendment 1)')
+            continue
+        if (key, round_) in by_round:
+            fail(f'{path}: question {key}: two lines in round {round_} (G3-5, Amendment 1)')
+        by_round[(key, round_)] = line
+    final = {}
+    for (key, round_), line in sorted(by_round.items(), key=lambda pair: pair[0][1]):
+        if round_ == 2 and (by_round.get((key, 1)) or {}).get('verdict') != 'unread':
+            fail(f'{path}: question {key}: a round-2 line stands over a round-1 verdict other than unread (G3-5, Amendment 1)')
+        final[key] = line
+    return final, {line.get('model') for line in by_round.values()}
+
+
+def check_machine_review(args):
+    if not args.record:
+        fail('--machine-read needs --record (G3-5, Amendment 1)')
+        return {}
+    final, models = machine_reads(args.machine_read)
+    draft = [item for path in args.draft for item in rows(path)]
+    types = {}
+    for item in draft:
+        types.setdefault(question_key(item.get('question', '')), item.get('type'))
+    missing = [key for key in types if key not in final]
+    outside = [key for key in final if key not in types]
+    if missing:
+        fail(f'{len(missing)} items of the draft have no machine verdict, e.g. {missing[0]} (G3-5, Amendment 1)')
+    if outside:
+        fail(f'{len(outside)} machine verdicts belong to no item of the draft, e.g. {outside[0]} (G3-5, Amendment 1)')
+    words = sorted({str(line.get('verdict')) for line in final.values()} - set(MACHINE_VERDICTS))
+    if words:
+        fail(f'a final machine verdict is not ok, error or unread: {", ".join(words)} (G3-5, Amendment 1)')
+    others = sorted(str(model) for model in models - {MACHINE_READER})
+    if others:
+        fail(f'a machine-read line names a model other than {MACHINE_READER}: {", ".join(others)} (G3-5, Amendment 1)')
+    read = [(types[key], line.get('verdict')) for key, line in final.items() if key in types]
+    order = list(dict.fromkeys(types.values()))
+    high = []
+    for kind in order:
+        verdicts = [verdict for of, verdict in read if of == kind]
+        if len(verdicts) >= 10 and verdicts.count('error') / len(verdicts) > 0.10:
+            high.append(str(kind))
+    expected = {
+        'machine-read items': f'{len(read)} of {len(types)}',
+        'machine errors': str(sum(1 for _, verdict in read if verdict == 'error')),
+        'unread items': str(sum(1 for _, verdict in read if verdict == 'unread')),
+        'items approved by a reader': '0',
+        'G3-5 machine errors': f'high ({", ".join(high)})' if high else 'none above 10%',
+    }
+    for label, wanted in expected.items():
+        said = value(args.record, label)
+        if said is not None and said.strip() != wanted:
+            fail(f'{args.record}: "{label}: {said}" differs from the machine-read file ({wanted}) (G3-5, Amendment 1)')
+    return {key: line.get('verdict') for key, line in final.items()}
+
+
+def one_mode(args):
+    if bool(args.returned) == bool(args.machine_read):
+        fail('give exactly one of --returned (reviewer, G3-5 before Amendment 1) and --machine-read (Amendment 1)')
+        return False
+    return True
+
+
 def cmd_golden_review(args):
+    if not one_mode(args):
+        return None
+    if args.machine_read:
+        verdicts = check_machine_review(args)
+    else:
+        golden_review_returned(args)
+        verdicts = None
+    if args.draft_sha_record and value(args.draft_sha_record, args.draft_sha_label) != sha(args.draft[0]):
+        fail(f'the draft file is not the one recorded as "{args.draft_sha_label}"')
+    return verdicts
+
+
+def golden_review_returned(args):
     try:
         marks = review_marks(args.returned)
     except OSError:
@@ -1154,8 +1243,6 @@ def cmd_golden_review(args):
     hits = sum(1 for key in marks if key in drafted)
     if hits < args.min:
         fail(f'{hits} of the returned marks belong to an item of the draft, at least {args.min} needed (G3-5): the marks are not of this draft')
-    if args.draft_sha_record and value(args.draft_sha_record, args.draft_sha_label) != sha(args.draft[0]):
-        fail(f'the draft file is not the one recorded as "{args.draft_sha_label}"')
 
 
 def split_of(item_id):
@@ -1163,11 +1250,15 @@ def split_of(item_id):
 
 
 def cmd_golden_freeze(args):
-    cmd_golden_review(args)
-    try:
-        marks = review_marks(args.returned)
-    except OSError:
-        marks = {}
+    if not one_mode(args):
+        return
+    verdicts = cmd_golden_review(args)
+    marks = {}
+    if not args.machine_read:
+        try:
+            marks = review_marks(args.returned)
+        except OSError:
+            marks = {}
     items, dev, test = rows(args.all), rows(args.dev), rows(args.test)
     if not dev or not test or len(dev) + len(test) != len(items):
         fail('a half file is empty or the halves do not add up to the whole file')
@@ -1181,14 +1272,21 @@ def cmd_golden_freeze(args):
         review = item.get('native_review') or {}
         if not match or split_of(item['id']) != item.get('split'):
             fail(f'item {item.get("id")}: id shape or hash split does not agree with its split (G3-7)')
+        elif args.machine_read:
+            if (verdicts or {}).get(key) != 'ok':
+                fail(f'item {item["id"]}: frozen without the final machine verdict ok (G3-5, Amendment 1)')
+            if match.group(2) != 'm':
+                fail(f'item {item["id"]}: marker {match.group(2)}, every item of golden v1 carries m (G3-7, Amendment 1)')
         elif (match.group(2) == 'h') != by_reviewer or (review.get('status') == 'approved') != by_reviewer:
             fail(f'item {item["id"]}: marker or native_review does not follow the reviewer\'s returned mark (D-20)')
         elif match.group(1) in ('pt', 'n2', 'n3') and not by_reviewer:
             fail(f'item {item["id"]}: a point_in_time item or a refusal of kind 2 or 3 is frozen without the reviewer\'s approval (G3-5)')
+        if args.machine_read and 'native_review' in item:
+            fail(f'item {item.get("id")}: carries native_review; golden v1 has no reviewer (G3-5, Amendment 1)')
         if item.get('provenance') not in ('claude_draft', 'paraphrased') or item.get('review_status') != 'approved':
             fail(f'item {item.get("id")}: provenance changed or item not approved (D-49)')
         approved += 1 if by_reviewer else 0
-    if not approved:
+    if not approved and not args.machine_read:
         fail('no item carries the reviewer\'s approval')
     for label, path, count in (('sha256', args.all, None), ('dev file sha256', args.dev, len(dev)), ('test file sha256', args.test, len(test))):
         if value(args.record, label) != sha(path):
@@ -3215,9 +3313,10 @@ def main():
             path('--moved-record'), path('--moved-label', default='removed by the cross-set rule'))
     command('overlap', cmd_overlap, path('--manifest', required=True), path('--public', required=True), path('--overlap', required=True))
     draft = (path('--draft', action='append', required=True), path('--draft-sha-record'), path('--draft-sha-label', default='draft file sha256'))
-    command('golden-review', cmd_golden_review, path('--returned', required=True), path('--min', type=int, default=150), *draft)
+    command('golden-review', cmd_golden_review, path('--returned'), path('--machine-read'), path('--record'),
+            path('--min', type=int, default=150), *draft)
     command('golden-freeze', cmd_golden_freeze, path('--all', required=True), path('--dev', required=True), path('--test', required=True),
-            path('--returned', required=True), path('--record', required=True), path('--min', type=int, default=150), *draft)
+            path('--returned'), path('--machine-read'), path('--record', required=True), path('--min', type=int, default=150), *draft)
     command('real-freeze', cmd_real_freeze, path('--golden', required=True), path('--split-manifest', required=True), path('--record', required=True),
             path('--writable'), path('--manifest'), path('--documents-request'), path('--documents-response'),
             path('--check-item-request'), path('--check-item-response'), path('--import-outputs', nargs='*'),
