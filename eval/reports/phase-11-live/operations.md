@@ -556,6 +556,19 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-05T18:39 | GET | rest:ingestion_jobs | 11-05 two retried jobs | 200 |
 | 2026-12-05T18:40 | GET | rest:ingestion_jobs | 11-05 two retried jobs | 200 |
 | 2026-12-05T18:40 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 tenant-documents.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 org-counts-R.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 org-counts-E.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 org-counts-L.request.json | 201 |
+| 2026-12-05T18:42 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:42 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:43 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 columns.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 chunk-kinds.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 token-columns.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 measure-languages.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 db-size.request.json | 201 |
+| 2026-12-05T18:45 | POST | finance project storage (eval-artifacts), object | 11-05 upload backup/11-05/backup-11-05.tar.gz | 200 |
 
 ## Write runs
 

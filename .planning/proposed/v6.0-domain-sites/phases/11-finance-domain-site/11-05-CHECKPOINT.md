@@ -20,3 +20,7 @@ No session answers decision 16 on its own. Relayed words are recorded as relayed
 - Private state: eval-artifacts `backup/11-05/priv-11-05-20261205T114008Z.tar.gz` (env.sh, stack.sh, rank manifests, preflight, calls log, saved queries). Corpus: `finance-corpus/2026-12-05/` (carry archive only is needed).
 - The two cancelled dry-run batches remain in the ledger (sha256 prefixes in the record). Delete no rows.
 - Re-push the corrected `env.sh` (it sets `OPENAI_API_KEY` to the proxy placeholder; `src/lib/env.ts` requires it in development).
+
+## Resolved (2026-12-05)
+
+Decision 16 (11-05): (a), 12:00Z (owner, orchestrator session, relayed). The plan resumed and closed with `baseline ingest recorded`; see `11-05-SUMMARY.md`.

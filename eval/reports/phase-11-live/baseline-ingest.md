@@ -152,3 +152,51 @@ G2-6: PASS
 chunks: 42994
 documents stored: 212
 Organisations E and L: 0 documents, 0 chunks each (their answers see the 212 documents and 42994 chunks of R as elsewhere).
+Questions: 5 probe questions (en 2, zh 1, it 2) and 3 answer questions (zh, en, it), each written from one Markdown file of R; texts kept in `PRIV/baseline/g2-5-questions.jsonl` (not committed).
+Preflight OS-05-2: `preflight-OS-05-2.txt` ends `ok preflight` (head f5f4e699, 18:42Z).
+step OS-05-2 started by the session: 2026-12-05T18:42
+probe route: local eval route, retrieval only
+G2-5 probes on R: 5 of 5 ok with a source
+G2-5 probes on E: 5 of 5 empty
+G2-5: PASS
+not on Anthropic (OS-05-2): the eval route of the product builds its answer model with the OpenRouter provider; the direct Claude path is the Phase 5 switch RAG_CLAUDE_CITATIONS, which the baseline does not set
+answer check (zh): answered, sources 2, first source document 995e0493-3a32-41a3-af9d-02ca1ed034e0
+answer check (en): answered, sources 1, first source document 50e408c6-fe64-4583-89ca-f358722ad138
+answer check (it): answered, sources 2, first source document 738ec9f7-d0db-449b-9c6c-184efa5a7fd0
+answered questions with a source: 3
+Answer usage: the eval route at e1c31e7f returns `usage` only with `RAG_PROMPT_BUDGET` on, which the baseline does not set, so no answer carried token counts. The usage file holds, per answered request, the estimate's per-request upper bound (12000 input and 8192 output tokens) as `response` lines marked `"bound": true` with a note; the actual cost of the answers is at or below it. `source_in_r` of `g2-answers.jsonl` was recomputed from the saved document ids after the run (the script first read the field `id`; the answer names it `document_id`).
+Usage OS-05-2: one `computed` line, basis `jsonl_bytes` over the field `query` of `g2-5-requests.jsonl` (13 requests, 935 bytes), and six `response` bound lines (above).
+Stack stopped 18:43Z (`stack-stop.jsonl`: running 0, env_files 0).
+actual OS-05-2: $0.05
+embedding spend: $1.86
+G2-2: PASS ($1.86)
+
+### Measurements (rule G2-7, record only)
+
+Queries saved with their unedited answers under `PRIV/baseline/g2-queries/`: `measure-languages` (current, ready documents of R by document language, rollup), `chunk-kinds`, `db-size`. Sizes are in characters and bytes: the schema stores no per-chunk token count (`token-columns`: none), so "chunk tokens" reads `not stored`.
+
+| Language | Stored documents (current, ready) | Share of documents | Chunks | Chunk bytes | p10 / p50 / p90 / max chars | Table chunks | Chunks `und` |
+|---|---|---|---|---|---|---|---|
+| all | 211 | 1.00 | 42167 | 63356916 | 503 / 1517 / 2436 / 5535 | 0.1926 | 0.0000 |
+| en | 68 | 0.32 | 22122 | 35514559 | 508 / 1591 / 2621 / 5535 | 0.2801 | 0.0000 |
+| it | 59 | 0.28 | 19136 | 26848822 | 735 / 1514 / 1796 / 4563 | 0.1005 | 0.0000 |
+| zh | 84 | 0.40 | 909 | 993535 | 250 / 402 / 468 / 619 | 0.0033 | 0.0000 |
+
+(`measure-languages`; 211 current documents: the rank-1 version of the amended filing is superseded; 42994 chunks in all versions, 42167 current.)
+languages at or below 20% of the stored documents: none
+chunk tokens: not stored (sizes in characters above)
+database size MB: 1007 (pg_database_size 1006769843 bytes; `db-size`; Micro disk 8 GB)
+ingest duration minutes: 266 (task 2: rank-1 12:23Z to 16:45Z with interruptions, rank-2 16:47Z to 16:48Z; the two retries on e1c31e7f 18:38Z to 18:40Z not included)
+
+### Backup (rule G2-8)
+
+Archive `PRIV/baseline/backup-11-05.tar.gz`: corpus Markdown (`md/`), `meta/`, `work/` (plan 11-02 working and verify inputs this container holds), `manifest.csv`, `manifest-public.csv`, `licences.md`, the rank manifests and backfill outputs (`backfill/`), this plan's `PRIV/baseline/` without the archive, and `PRIV/preflight/preflight-OS-05-*.txt`.
+backup sha256: d6a92313424d502ea6e4a06056994eb8179f6a09d3f2169476fcb900a3b58861
+Uploaded to eval-artifacts `backup/11-05/backup-11-05.tar.gz`: 1 part, 23352826 bytes, status 200 (`upload.jsonl`). The earlier private-state archive of the stopped attempt stays at `backup/11-05/priv-11-05-20261205T114008Z.tar.gz`.
+backup of the plan 11-03 inputs: not held by this container
+
+### Close
+
+Stack stopped (18:43Z); the stack worktree was removed.
+local processes after the end: none running
+baseline ingest recorded
