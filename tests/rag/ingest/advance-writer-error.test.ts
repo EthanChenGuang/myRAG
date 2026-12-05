@@ -50,6 +50,20 @@ describe('advance callback: a writer error names its RPC and code', () => {
     expect(spy).toHaveBeenCalledWith('[RAG Ingest] callback failed', expect.objectContaining({ rpc: 'rag_set_document_fields', code: '55P03' }));
   });
 
+  test('a transient writer code stays a retryable 500', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    for (const code of ['57014', '55P03', '40001', '']) {
+      expect(mapError('advance', new IngestWriterError('rag_set_document_fields', code))).toEqual({ status: 500, body: { error: 'callback_failed' } });
+    }
+  });
+
+  test('a writer refusal answers 409 writer_refused, typed like the other refusals', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(mapError('advance', new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'))).toEqual({ status: 409, body: { error: 'writer_refused' } });
+    const foreign = Object.assign(new Error('x'), { name: 'IngestWriterError', rpc: 'rag_write_chunks', code: 'P0001', reason: 'tenant_mismatch' });
+    expect(mapError('parse-external', foreign)).toEqual({ status: 409, body: { error: 'writer_refused' } });
+  });
+
   test('the logged fields never carry the database message', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mapError('advance', new IngestWriterError('rag_set_document_fields', 'P0001', 'document_not_writable'));
@@ -86,5 +100,16 @@ describe('writer: document field writes survive a statement or lock timeout', ()
     const writer = createIngestWriter({ db, scope, signal: new AbortController().signal });
     await expect(writer.setFields(DOCUMENT_ID, { language: 'it' })).rejects.toBeInstanceOf(IngestWriterError);
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('writer: a status-transition refusal is named', () => {
+  test('the reason word invalid_status_transition is read from the database message, the rest is not kept', async () => {
+    const db = {
+      rpc: () => response({ data: null, error: { code: '22023', message: 'invalid_status_transition: failed -> processing' } }),
+    } as unknown as RpcClient;
+    const writer = createIngestWriter({ db, scope: mintScope('single', null, null), signal: new AbortController().signal });
+    const error = await writer.setFields(DOCUMENT_ID, { status: 'processing' }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ name: 'IngestWriterError', rpc: 'rag_set_document_fields', code: '22023', reason: 'invalid_status_transition' });
   });
 });
