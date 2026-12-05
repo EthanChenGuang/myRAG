@@ -9,6 +9,7 @@ import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { migrationFiles } from '../../eval/harness/migrations.mts';
 import { createFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import { TWO_TENANT_IDS, createTwoTenantDatabase } from '../../eval/harness/two-tenant.mts';
+import { writerProconfig } from '../helpers/large-version-writers.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CORPUS = path.join(REPO_ROOT, 'eval/fixtures/corpus');
@@ -318,7 +319,7 @@ for (const mode of MODES) {
         assert.equal(row.anon, false, `${row.name}: anon cannot execute`);
         assert.equal(row.authenticated, false, `${row.name}: authenticated cannot execute`);
         assert.equal(row.service, true, `${row.name}: service_role executes`);
-        assert.equal(row.config, 'search_path=""', `${row.name}: empty search_path`);
+        assert.equal(row.config, writerProconfig(String(row.name)).join(','), `${row.name}: empty search_path`);
       }
       assert.deepEqual(
         Object.fromEntries(grants.map((row) => [row.name, row.definer])),
@@ -562,7 +563,7 @@ for (const mode of MODES) {
           )
         )[0];
         assert.equal(meta?.ok, true, `service_role executes ${sig}`);
-        assert.equal(meta?.config, 'search_path=""', `${sig} has an empty search_path`);
+        assert.equal(meta?.config, writerProconfig(sig).join(','), `${sig} has an empty search_path`);
       }
       const table = (await rows(ctx.db, "SELECT relrowsecurity AS rls, (SELECT count(*)::int FROM pg_policy WHERE polrelid = 'public.rag_upload_approval_exemptions'::regclass) AS policies FROM pg_class WHERE oid = 'public.rag_upload_approval_exemptions'::regclass"))[0];
       assert.equal(table?.rls, true);
