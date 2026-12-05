@@ -93,7 +93,7 @@ No rule assumes IATE in a way that (b) does not cover. G6-6 revision 5 and G6-8 
 
 ## Operator actions
 
-- Orchestrator: answer the upload question. On `upload ok`, a run uploads and logs each POST in `operations-10-09.md`.
+- Orchestrator answered `no upload for now` (2026-12-05T22:02Z) and is asking the owner. If the owner allows it, a later session uploads and logs each POST in `operations-10-09.md`; it needs `build_terms.py`, which lives only in this session's scratchpad.
 
 ## Deferred
 
