@@ -103,3 +103,9 @@ decision 16 (11-05): (a) 2026-12-05T12:00 [owner, typed in the orchestrator sess
 ## Task 2 again (after decision 16 (a))
 
 Fix chosen with the answer: the sidecar is installed with `uv sync --locked --extra chunking` (repository lockfile; pins docling-core[chunking-openai]==2.107.1, huggingface_hub, tiktoken; no torch). Deviation from the install line of task 1, recorded here.
+Preflight again: `preflight-OS-05-1.txt` ends `ok preflight` (head 0cdf2150, 12:02Z).
+step OS-05-1 started by the session: 2026-12-05T12:03
+Dry run 3 (batch b8f319725c1b), sidecar with `--extra chunking` only: 3 sample jobs `worker_error` (`g2-queries/dryrun3-failures`). Dry run 4 (batch daf67b1c31a4), same, under the logging wrapper: `ModuleNotFoundError` (module `pypdfium2`, imported by `rag_sidecar/preflight/l1.py` on the tiered chain). `pypdfium2` is in the extra `hidden-text`, which the default runtime image installs. Deviation: the sidecar is installed with `uv sync --locked --extra chunking --extra hidden-text`, the default runtime image's extra plus the extra of decision 16 (a); lockfile pins only.
+Dry run 5 (batch 41093f01fef5): exit 2; 11 sample jobs ready; report `projected cost: premium parse 0.000000 USD, L3 0.000000 USD, embeddings 0.295349 USD, total 0.295349 USD`; R holds 0 chunks after it (`g2-queries/embed-bytes-after-dryrun`).
+dry-run projection: $0.30 [unscaled $0.295349 for rank-1 (59069572 bytes), factor 1.0194 to all rank files (60217059 bytes)]
+G2-1: PASS ($0.30)
