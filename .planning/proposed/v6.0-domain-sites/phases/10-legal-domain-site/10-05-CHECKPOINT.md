@@ -20,3 +20,7 @@ Rule V-13: the ten probe requests (five answers in R through the answer model) a
 - (3) End the plan's isolation check differently: an owner decision (the gates then need an amendment).
 
 Cost of the step: about $0.13 (10 question embeddings, 5 short answers), inside the $3.00 of G2-2 ($2.28 used).
+
+## Route chosen (2026-12-05, relayed): remote attach, fallback local WSL
+
+The owner chose the remote attach route; no folder of the owner's machine is listed for this session yet (`list_computer_folders` empty at 19:1xZ). Fallback written: `10-05-OS-05-2-RUNBOOK.md` (owner's WSL Ubuntu, local app only, `probe_g25.py` embedded; start phrase 「OS-05-2 我来跑」 in the executor session). The runbook is an addition outside the plan's `files_modified`, written on the orchestrator's request; it holds no key and no corpus or question text.
