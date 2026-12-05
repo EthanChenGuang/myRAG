@@ -1,23 +1,21 @@
-# 10-05 checkpoint: stopped again (product defect), waiting for owner decision 46
+# 10-05 checkpoint: OS-05-2 (isolation probes) waits for the owner
 
-plan 10-05 stopped: G2-3 FAIL (publish statement timeout, product defect)
-waiting for the owner: decision 46 for plan 10-05
+waiting for the owner: OS-05-2 (owner-started step, rule V-13)
 
-Branch `exec/10-05-resume` (main `20cafc39` + `exec/10-05` `b13d25e4`). Record: `eval/reports/phase-10-live/baseline-ingest.md` ("Task 2 again"); operations in `eval/reports/phase-10-live/operations.md`.
+Branch `exec/10-05-resume`. Record: `eval/reports/phase-10-live/baseline-ingest.md` (tasks 2 and 3), operations in `eval/reports/phase-10-live/operations.md`.
 
-## What happened (2026-12-05)
+## Done
 
-- The trunk fixes 1028–1030 work: the 21 re-queued jobs resumed, 15 published.
-- Rank 1 now: 677 jobs, 671 `ready`, 6 `failed`. Ready share 671/699 = 96.0% < 99% (G2-3 FAIL). Ranks 2 and 3 (22 files) not started.
-- 4 of 6: `rag_publish_document_version` SQLSTATE 57014 (statement timeout) for versions of 2,376–3,247 chunks. The service role inherits `statement_timeout=8s` from `authenticator`; the largest ready document has 1,744 chunks. 1 `embed_failed`, 1 `callback_transient` (advance from `enrich` aborted at 118 s, then 409; dead letter).
-- Spend: embeddings of the 21 files (≤ $0.19 by V-11); total plan bound $1.23 stays under the $3 cap.
-- Stack stopped, no process running, no env file in the checkout. The scratch (`$S` = `/tmp/claude-0/s/587152956257/scratchpad/s1005`, env.sh, stack.sh, preload; corpus and manifests under `eval/golden/private/legal/`) is in this container only.
+- Task 2 (OS-05-1) complete, verify passes: G2-3 PASS (694 of 699 ready), version route PASS, `actual OS-05-1: $2.31` (V-11 upper bound), stack stopped.
+- Task 3 without paid calls: G2-1 PASS, G2-2 PASS so far, G2-4 PASS (697/697 hashes), G2-5 rows PASS (one tenant key), G2-6 recorded (chunk tokens median 163, 4.15% above 700, headings 86.6%), database 1.29 GB, backup of the corpus archive and the full manifest in `eval-artifacts`.
+- Not ingested or not ready: A09 x3 (owner's exclusion: chunk explosion, 33,488 chunks from 480 KB), B161 (`embed_failed` three times), A02 version 3 (`publish_failed`: publish with two superseded versions exceeds 1031's 60 s). Three product defects for the trunk.
 
-## Defect
+## OS-05-2: what is missing
 
-Publish (and `rag_set_document_effective_dates`, `rag_mark_document_failed`) of a large version cannot finish within the 8 s PostgREST statement timeout. Repair options: make the publish batched or cheaper for large versions, or give the writer RPCs a longer timeout (`SET statement_timeout` on the function or a role setting for `service_role`). Choosing the setting change on the live database is an owner decision.
+Rule V-13: the ten probe requests (five answers in R through the answer model) are started by the owner, in the owner's own terminal; a session-started result is not accepted (`owner-start breach OS-05-2`). This session runs in a cloud container the owner cannot type into, and the scratch (`env.sh`, `stack.sh`, the corpus) lives only here. The plan's route is a terminal on the prepared checkout with the Management API access and the model keys. Before `probe_g25.py` is written and the commands are printed, the owner picks one:
 
-## Owner decision 46 (again)
+- (1) The owner's own machine: check out `exec/10-05-resume`, `npm ci`, `rag-sidecar` `uv sync --frozen --extra chunking --extra hidden-text`, `SUPABASE_ACCESS_TOKEN` and `OPENROUTER_API_KEY` in the environment (`P10_KEYS_FROM_API=1`). The session then writes `env.sh`, `stack.sh` and `probe_g25.py` for that machine, and prints the preflight and the four commands.
+- (2) A remote-control attach of a folder on the owner's machine to this session, so the owner's own terminal command starts the step.
+- (3) End the plan's isolation check differently: an owner decision (the gates then need an amendment).
 
-- (a) Repair, then re-queue the 5 non-dead-letter failed jobs and the dead-lettered one with `rag_retry_ingestion_job`, run the worker, check G2-3, then rank-2-probe, rank-2 and rank-3, then task 3.
-- (b) End of the phase: `legal scorecard: not built (plan 10-05 stopped: G2-3 FAIL; owner decision 46)`.
+Cost of the step: about $0.13 (10 question embeddings, 5 short answers), inside the $3.00 of G2-2 ($2.31 used).

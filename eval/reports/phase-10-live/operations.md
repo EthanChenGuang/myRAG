@@ -416,3 +416,5 @@ prompt and eval variables: not set
 | 2026-12-05T15:4xZ | POST (read-only query) | Supabase Management API: /database/query (legal reference) | registered query `embed-bytes`, request and response saved under `eval/golden/private/legal/corpus/backfill/` | 201 |
 | 2026-12-05T13:5xZ to 15:4xZ | POST (read-only query) x~120 | Supabase Management API: /database/query (legal reference) | job states, version route check, document counts, jobs not ready | 201 (some 502, retried) |
 | 2026-12-05T15:43Z | local | `stack.sh stop` | end of OS-05-1 | processes running: 0 |
+| 2026-12-05T15:4xZ to 15:5xZ | POST (read-only query) x27 | Supabase Management API: /database/query (legal reference) | 10-05 task 3: G2 read queries q1 to q8 (q8 in 20 pages of chunk text), pairs saved under `eval/golden/private/legal/baseline/g2-queries/` | 201 |
+| 2026-12-05T15:5xZ | POST (write) + GET | Supabase Storage (legal project), private bucket `eval-artifacts` | 10-05 task 3 backup: `legal-corpus/2026-12-04/manifest.csv` uploaded (no upsert) and read back, sha256 equal | 200 |

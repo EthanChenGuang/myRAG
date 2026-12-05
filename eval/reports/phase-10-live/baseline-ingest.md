@@ -173,3 +173,28 @@ Stack stopped 2026-12-05T15:43Z: processes running: 0
 env files in the checkout: 0
 
 backfill complete
+
+## Task 3: checks G2, measurements, backup (2026-12-05)
+
+Read queries written by the session (not registered queries; rule V-12 as carried): each query text and its unedited answer are saved as a pair under `eval/golden/private/legal/baseline/g2-queries/` (private): `q1-docs-by-status`, `q2-jobs-not-ready`, `q3-doc-hashes`, `q4-tenant-keys`, `q5-lineages`, `q6-db-size`, `q7-article-headings`, `q8-chunk-text-p000` to `p019`. The numbers below are computed from those answers and the private manifest and side files by `g2calc.py` (scratch).
+
+| Rule | Reading | Source | Verdict |
+|---|---|---|---|
+| G2-1 sample first | dry-run projection $0.27 (2026-12-04), at most $3.00 | task 2 | PASS |
+| G2-2 spend | actual OS-05-1: $2.31 (rule V-11 upper bound); OS-05-2 not yet run | `usage.jsonl` | PASS so far (OS-05-2 adds about $0.13) |
+| G2-3 completeness | 694 of 699 manifest files `ready` (99.3%); failures: `operator_excluded` 1 job + 2 files not submitted (A09, owner), `embed_failed` 1 (B161), `publish_failed` 1 (A02 version 3) | q1, q2 | PASS |
+| G2-4 identity | 697 of 697 stored versions: `file_sha256` equals the manifest `sha256_md` of the same `source_key` and rank; 0 differ | q3 | PASS |
+| G2-5 rows | `documents` 697, `document_chunks` 61,634 and `ingestion_jobs` 744 rows of the project carry one tenant key, sha256 `7ff7555a…6228` (organisation R) | q4 | PASS (rows); probes wait for OS-05-2 |
+| G2-6 record only | see below | q7, q8 | recorded |
+
+Versions per lineage against ranks ingested for the `source_key`: 676 of 677 equal; A09 has 1 version against 3 manifest ranks (owner's exclusion). Current versions per lineage: one for 675 lineages, none for A09 and B161 (their only version failed); A02 keeps version 2 current (version 3 failed).
+
+Documents 697 (694 `ready`, 3 `failed`), lineages 677, chunks 61,634 stored (58,176 of `ready` versions).
+Chunk tokens (`cl100k_base`, the tokenizer of `text-embedding-3-small`, over the 58,176 chunks of `ready` versions): min 1, p10 12, p25 44, median 163, p75 468, p90 654, p99 733, max 754, mean 256.7, total 14,934,171.
+Share of chunks above 700 tokens: 4.15%
+Article headings (G2-6): for 314 current documents whose side file lists articles, the count of distinct article numbers among the chunks' section headings equals the side file's count for 272: 86.6%.
+Database size: 1.29 GB (`pg_database_size`, 1,289,483,955 bytes; q6)
+
+Backup (private bucket `eval-artifacts` of the legal project): `legal-corpus/2026-12-04/legal-corpus-md-meta-2026-12-04.tar.gz` (present, sha256 `b47b9b046764ab754c7d62a2d2ff691513e6e62d5b56e346318e8d16f795523e`, with `.sha256` and `SHA256SUMS-contents.txt`), and `legal-corpus/2026-12-04/manifest.csv` uploaded 2026-12-05T15:5xZ (full manifest with `split`, sha256 `b6a07e21b1a569115da3dacf3c956eeb780efb911f733a769091f8c8b259ab44`, read back equal).
+
+waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)
