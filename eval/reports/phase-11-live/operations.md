@@ -438,6 +438,18 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download corpus carry archive | 200 |
 | 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download plan 11-04 private archive (latest | 200 |
 | 2026-12-05T11:16 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:19 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:29 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:30 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:30 | local process | backfill command (dry-run) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T11:34 | local process | backfill command (dry-run) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T11:34 | POST | Supabase Management API: database/query (read only) | 11-05 dryrun-failures.request.json | 201 |
+| 2026-12-05T11:34 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:35 | local process | backfill command (dry-run-2) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T11:39 | local process | backfill command (dry-run-2) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T11:39 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
+| 2026-12-05T11:40 | POST | finance project storage (eval-artifacts), object | 11-05 upload backup/11-05/priv-11-05-20261205T114008Z.tar.gz | 200 |
 
 ## Write runs
 

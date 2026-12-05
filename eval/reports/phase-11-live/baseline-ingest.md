@@ -57,12 +57,12 @@ Install in the detached worktree of the stack commit, from the repository's own 
 | NODE_USE_ENV_PROXY | 1 | Node uses the session proxy |
 | NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY | read through the Management API when sourced | not written |
 | RAG_SIDECAR_SECRET | derived (labelled SHA-256 of the service role key) when sourced | not written |
-| OPENROUTER_API_KEY | the placeholder `proxy-injected`, by command; the session proxy replaces it on openrouter.ai | not a key |
+| OPENROUTER_API_KEY, OPENAI_API_KEY | the placeholder `proxy-injected`, by command; the session proxy replaces it on openrouter.ai | not a key |
 | RAG_EVAL_ENDPOINT_ENABLED, RAG_EVAL_SECRET (derived), RAG_EVAL_ALLOWED_SCOPES (org R, org E) | set only with `P11_STEP=OS-05-2` | rule V-13 |
 
 Not set, so the code defaults stand: RAG_PRE_CONTEXT, RAG_POST_CONTEXT, RAG_SYSTEM_PROMPT, RAG_QUERY_TRANSLATE, RAG_DOC_TRANSLATION, RAG_EMBEDDING_PROFILES, RAG_REGISTRY_TEXTS, RAG_DOMAIN_EXPERT_REVIEW, the table and quantity switches.
 
-env.sh sha256: ad5ebc013afbd968377db94f7ea04b1918461ccbcd50c205ee364163616988f3
+env.sh sha256: 56e7dcde8e07c37af4af801d09b8112f29f1ed2338d9a6f6f6e6297fa7b64e60
 
 ### Backfill manifests
 
@@ -77,3 +77,24 @@ rank manifests: 2
 Scripts on `ops/orchestrator-briefs` under `eval-finance/`: `backfill_manifests.py`, `stack.sh`, `probe_g25.py` (commit 1f71e1ba). `env.sh` is not published.
 
 stack ready
+
+## Task 2: step OS-05-1 (sample dry run)
+
+step OS-05-1 started by the session: 2026-12-05T11:21
+Preflight: `preflight-OS-05-1.txt` ends `ok preflight` (head e77cc69c, 11:19Z). Estimate: 81293030 tokens, $1.63 (price file).
+
+Stack start 1 (11:21Z): the application answered 500 on every request: `src/lib/env.ts` requires `OPENAI_API_KEY` on the server in development; `env.sh` now sets it to the proxy placeholder by command, as for `OPENROUTER_API_KEY` (env.sh sha256 above is the corrected copy). No job ran. Stack start 2 (11:29Z): application and sidecar ready (`stack-start.jsonl`, env_files 0).
+
+Dry run 1 (batch sha256 prefix fd42bca477d1): exit 2; inventory 211 files, 59069572 bytes; sample round 1: 3 jobs, all `failed` with error class `worker_error` (saved query `g2-queries/dryrun-failures`: 3 jobs); report: `projected cost ... total 0.000000 USD`, `fits: no (projection unknown: no usable sample job)`.
+Dry run 2 (batch sha256 prefix 39402500e517), same command, with the sidecar started under a local wrapper that only logs the exception type of `classify_ingest_error` (no product file changed): the same report; exception class `ModuleNotFoundError` (module `docling_core`), raised in `rag_sidecar/ingest/process_job.py` when a job's routing is `tiered` (`from rag_sidecar.ingest.tiered import run_tiered`; `tiered.py` imports `docling_core`). `docling-core` is only in the sidecar extras `chunking` and `docling`; the plan installs the sidecar with `uv sync --locked` (no extra), and the default runtime image of `rag-sidecar/Dockerfile` installs `--extra hidden-text` only, so the sample jobs of the dry run cannot run on the default sidecar. Nothing was embedded (no job reached the embed stage; reserved 0.000000 USD).
+
+G2-1: FAIL (dry run did not give a projection: sample jobs worker_error, ModuleNotFoundError docling_core)
+plan 11-05 stopped: G2-1 FAIL
+actual OS-05-1: $0.00
+Stack stopped 11:39Z (`stack-stop.jsonl`: running 0, env_files 0).
+local processes after the end: none running
+Usage OS-05-1: registered query `embed-bytes` for R (saved request and answer): chunks 0, embedding_bytes_bound 0, jobs_not_ready 0; usage line `computed`, basis `sql_bytes`, quantity 0.
+embedding spend: $0.00
+Private outputs of this attempt (baseline/, preflight/, rank manifests): eval-artifacts `backup/11-05/priv-11-05-20261205T114008Z.tar.gz`, 1 part, sha256 b67301dd7ccf0b2101d211ece8358c66250dc01bc69d19f853fd5f0981bf5951 (not the G2-8 backup; that one is built in task 3).
+
+waiting for the owner: decision 16 (11-05) for plan 11-05 stopped: G2-1 FAIL
