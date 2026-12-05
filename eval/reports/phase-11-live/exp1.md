@@ -49,3 +49,41 @@ subset tokens (cl100k_base): 1273989
 subset groups outside (no-answer pool): 18
 
 subset recorded
+
+## Questions (step OS-03-1, rules G1-1, V-16)
+
+anthropic route (OS-03-1): direct API, claude-haiku-5-5
+step OS-03-1 started by the session: 2026-12-05T11:23
+actual OS-03-1: $0.40
+
+Provider check (`providers.json`): model, row, answered, dimensions.
+
+| model | row | answered | dimensions |
+|---|---|---|---|
+| claude-haiku-5-5 | E-06 | yes | n/a |
+| openai/text-embedding-3-small | E-02 | yes | 1536 |
+| BAAI/bge-m3 | E-03 | yes | 1024 |
+| Qwen/Qwen3-Embedding-8B | E-03 | yes | 1024 |
+| Qwen/Qwen3-Embedding-4B | E-03 | yes | 1024 |
+| voyage-4-large | E-04 | yes | 1024 |
+| voyage-finance-2 | E-04 | yes | 1024 |
+| rerank-3 | E-04 | yes | n/a |
+
+questions asked: 1020
+cell zh->zh: asked 100, kept 99
+cell en->en: asked 100, kept 98
+cell it->it: asked 100, kept 91
+cell zh->en: asked 100, kept 94
+cell zh->it: asked 100, kept 88
+cell en->zh: asked 100, kept 99
+cell en->it: asked 100, kept 98
+cell it->zh: asked 100, kept 88
+cell it->en: asked 100, kept 96
+no-answer zh: asked 40, kept 33
+no-answer en: asked 40, kept 40
+no-answer it: asked 40, kept 36
+questions dropped by reason: cut 42, language 14, quote 4, refusal 0, format 0
+
+No cell is below its floor (50 kept answerable, 25 kept no-answer), so no `underpowered` or `not read` line stands.
+
+questions recorded
