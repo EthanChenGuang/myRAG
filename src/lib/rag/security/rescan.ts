@@ -52,7 +52,10 @@ export interface RescanReport {
   dryRun: boolean;
   /** Current, ready documents read. */
   checked: number;
-  /** Recorded clean for the current rules, or a version whose own quarantine for this check an admin reviewed and released. */
+  /**
+   * Recorded clean for the current rules, a version whose own quarantine for this check an admin reviewed and released, or a version
+   * that changed after its page was read (deleted, purged or moved meanwhile: the setter refused the write).
+   */
   skipped: number;
   /** Documents the check found something in, in id order. */
   affectedIds: string[];
@@ -99,8 +102,15 @@ const DEFAULT_PAGE = 50;
 const MAX_CHECK_MS = 65_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Reason words of the setter that mean the candidate changed after its page was read (deleted, purged or moved meanwhile). */
+const CHANGED_MEANWHILE = new Set(['invalid_status_transition', 'tenant_mismatch']);
+
 class RescanRpcError extends Error {
-  constructor(readonly rpc: string) {
+  constructor(
+    readonly rpc: string,
+    readonly code: string | null = null,
+    readonly reason: string | null = null,
+  ) {
     super(`${rpc} failed`);
   }
 }
@@ -108,8 +118,17 @@ class RescanRpcError extends Error {
 async function rpc(db: RpcClient, name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<Row[]> {
   signal.throwIfAborted();
   const response = await db.rpc(name, args).abortSignal(signal);
-  if (response.error) throw new RescanRpcError(name);
+  if (response.error) {
+    // Only the leading reason word is kept: the rest of a database message can echo row content.
+    const word = /^[a-z_]+/.exec(response.error.message ?? '')?.[0];
+    throw new RescanRpcError(name, response.error.code ?? null, word !== undefined && CHANGED_MEANWHILE.has(word) ? word : null);
+  }
   return (Array.isArray(response.data) ? response.data : []) as Row[];
+}
+
+/** True when the setter refused a candidate because it changed after the page was read; the run skips it and goes on. */
+function changedMeanwhile(error: unknown): error is RescanRpcError {
+  return error instanceof RescanRpcError && error.rpc === 'rag_set_document_fields' && error.reason !== null && (error.code === '22023' || error.code === 'P0001');
 }
 
 const str = (row: Row, key: string): string | null => (typeof row[key] === 'string' ? (row[key] as string) : null);
@@ -473,9 +492,19 @@ export async function rescanDocuments(input: RescanInput, deps: RescanDeps = {})
           console.warn(`${TAG} check could not run on a document`, { check: input.check, documentId: candidate.id });
           continue;
         }
+        if (dryRun || evaluation.fields === null) {
+          if (evaluation.found) report.affectedIds.push(candidate.id);
+          continue;
+        }
+        try {
+          await rpc(db, 'rag_set_document_fields', { p_document_id: candidate.id, p_tenant_key: candidate.tenantKey, p_fields: evaluation.fields }, signal);
+        } catch (error) {
+          if (signal.aborted || !changedMeanwhile(error)) throw error;
+          report.skipped += 1;
+          console.warn(`${TAG} document changed during the run, skipped`, { check: input.check, documentId: candidate.id, reason: error.reason });
+          continue;
+        }
         if (evaluation.found) report.affectedIds.push(candidate.id);
-        if (dryRun || evaluation.fields === null) continue;
-        await rpc(db, 'rag_set_document_fields', { p_document_id: candidate.id, p_tenant_key: candidate.tenantKey, p_fields: evaluation.fields }, signal);
         if (evaluation.quarantine) report.quarantined += 1;
         else if (evaluation.found) report.flagged += 1;
         if (evaluation.sanitized) {

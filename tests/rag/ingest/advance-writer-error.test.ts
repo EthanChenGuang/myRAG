@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { mapError } from '@/lib/rag/ingest/callbacks/common';
 import { IngestWriterError, createIngestWriter, setWriterRetryDelaysForTests } from '@/lib/rag/ingest/writer';
@@ -57,6 +59,13 @@ describe('advance callback: a writer error names its RPC and code', () => {
     }
   });
 
+  test('failover, connection, I/O, JWT and unknown codes are not refusals: they stay a retryable 500', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    for (const code of ['57P01', '57P02', '57P03', '08001', '08004', '08P01', '53200', '53400', '58000', '58030', 'XX000', 'PGRST300', 'PGRST301', 'db_unavailable']) {
+      expect(mapError('advance', new IngestWriterError('rag_set_document_fields', code))).toEqual({ status: 500, body: { error: 'callback_failed' } });
+    }
+  });
+
   test('a writer refusal answers 409 writer_refused, typed like the other refusals', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(mapError('advance', new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'))).toEqual({ status: 409, body: { error: 'writer_refused' } });
@@ -94,6 +103,15 @@ describe('writer: document field writes survive a statement or lock timeout', ()
     expect(calls).toHaveLength(4);
   });
 
+  test.each(['57P01', '57P03', '08001', '08P01', '53200'])('rag_set_document_fields is sent again after a failover or connection code (%s)', async (code) => {
+    setWriterRetryDelaysForTests([0, 0, 0]);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { db, calls } = scriptedDb([code]);
+    const writer = createIngestWriter({ db, scope, signal: new AbortController().signal });
+    await writer.setFields(DOCUMENT_ID, { language: 'it' });
+    expect(calls).toHaveLength(2);
+  });
+
   test('a refusal that is not transient is not sent again', async () => {
     setWriterRetryDelaysForTests([0, 0, 0]);
     const { db, calls } = scriptedDb(['P0001']);
@@ -111,5 +129,16 @@ describe('writer: a status-transition refusal is named', () => {
     const writer = createIngestWriter({ db, scope: mintScope('single', null, null), signal: new AbortController().signal });
     const error = await writer.setFields(DOCUMENT_ID, { status: 'processing' }).catch((e: unknown) => e);
     expect(error).toMatchObject({ name: 'IngestWriterError', rpc: 'rag_set_document_fields', code: '22023', reason: 'invalid_status_transition' });
+  });
+});
+
+describe('409 writer_refused: the app answer and the sidecar reading stay one contract (LR-01)', () => {
+  test('the sidecar treats a 409 whose body is writer_refused as a permanent refusal with that error class', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const answer = mapError('advance', new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'));
+    expect(answer).toEqual({ status: 409, body: { error: 'writer_refused' } });
+    const client = readFileSync(path.join(process.cwd(), 'rag-sidecar/src/rag_sidecar/ingest/app_client.py'), 'utf8');
+    expect(client).toContain(`error_class = "${answer.body.error}"`);
+    expect(client).toMatch(/if response\.status_code != 409:/);
   });
 });

@@ -74,6 +74,8 @@ Alternatively, make `deleted` a silent no-op that returns `(p_document_id, doc.s
 
 ### MR-01: The rehydrate path treats every code outside a short transient allowlist as a permanent refusal, so the job and its version fail for good
 
+**Status: FIXED** in quick 261205-igf (branch exec/quick-ingest-guard-followups), commits `a1f9827c` (red) and `60644f3f`: refusals are classified positively (`isWriterRefusalCode`: P0001, P0002, 42501, 55000, classes 22/23/54, writer-local refusals); everything else stays a retryable 500, on the rehydrate path and in `mapError`. The failover and connection codes were also added to the in-call write retry.
+
 **File:** `src/lib/rag/ingest/callbacks/advance.ts:581-588`, `src/lib/rag/ingest/writer.ts:341`
 
 **Issue:** Any writer error during `rehydrateFromStore` whose code is not in `TRANSIENT_CODES` now marks the version failed and calls `failJob(..., retryable=false)`. That includes the reads `getDocument` and `getOrigin` inside the stages, not only the writes. Before this change, every such error was rethrown, returned as 500, and retried by the worker.
@@ -91,6 +93,8 @@ The allowlist leaves out several codes that PostgREST passes through during infr
 
 ### MR-02: The security rescan aborts the whole multi-tenant run when one candidate changes status mid-run
 
+**Status: FIXED** in quick 261205-igf (branch exec/quick-ingest-guard-followups), commits `5a97fc90` (red, DB test both modes) and `889b2b2f`: `invalid_status_transition` or `tenant_mismatch` from the setter counts the candidate as skipped and the run continues; other failures still stop it.
+
 **File:** `src/lib/rag/security/rescan.ts:478` (and `rpc()` at :108-113)
 
 **Issue:** Candidates are read a page at a time and written later. If a candidate is soft-deleted (`deleted`) between the page read and its write, the guard refuses `deleted -> quarantined`. `rpc()` throws `RescanRpcError`, the outer catch returns `{ ok: false, reason: 'unavailable' }`, and the run ends there. The remaining candidates of every tenant are never checked, and the report of what was already quarantined is thrown away. Before 1029 this race wrongly quarantined a deleted version; now it stops the whole operator command. The run starts no writes on the next pages, but an operator has to notice and re-run it.
@@ -100,6 +104,8 @@ The allowlist leaves out several codes that PostgREST passes through during infr
 ## LOW
 
 ### LR-01: The new 409 `writer_refused` code is lost before it reaches the ledger; permanent refusals still loop until dead-letter
+
+**Status: FIXED** in quick 261205-igf (branch exec/quick-ingest-guard-followups), commit `1d435842`: the sidecar raises `AppRefusedError` on a 409 whose body is `writer_refused` (advance, parse-external, translate, detect-vlm) and fails the job with error class `writer_refused`, retryable=False. Other 4xx unchanged. Tests on both sides.
 
 **File:** `src/lib/rag/ingest/callbacks/common.ts:76`; `rag-sidecar/src/rag_sidecar/ingest/app_client.py:211-213`; `process_job.py:349`
 
@@ -111,6 +117,8 @@ Separately, a 409 skips `_call_with_retries`' in-loop retries, which happen only
 
 ### LR-02: The re-run rule is incomplete and not documented in AGENTS.md
 
+**Status: FIXED** in quick 261205-igf (branch exec/quick-ingest-guard-followups), commit `a11fe4c5`: header lists of 1028 and 1029 (and the 1029-live.sql mirror) complete; AGENTS.md entry added at the owner's request.
+
 **File:** `supabase/migrations/1029_ingest_writer_guards.sql:19-20`
 
 **Issue:** 0314 and 0319 also redefine `rag_set_document_fields` with older bodies that lack the 08xx columns and the guard, but the rule lists only 0310, 0425, 0801 and 1028. Re-running either of them silently drops the guard. 1028 has the same gap. AGENTS.md also has no entry for 1028 or 1029, although every other unfolded migration's re-run order is documented there.
@@ -118,6 +126,8 @@ Separately, a 409 skips `_call_with_retries`' in-loop retries, which happen only
 **Fix:** Change the header to "after re-running 0310, 0314, 0319, 0425, 0801, 1028 or a setup file". Ask the owner whether to add the 1028→1029 rule to AGENTS.md §6; documentation edits there need an explicit request.
 
 ### LR-03: The fix covers only one of the two rehydrate callers
+
+**Status: FIXED** in quick 261205-igf (branch exec/quick-ingest-guard-followups), commits `d41954f6` (red) and `683dd0d5`.
 
 **File:** `src/lib/rag/ingest/status.ts:476-482`
 
@@ -128,6 +138,8 @@ Separately, a 409 skips `_call_with_retries`' in-loop retries, which happen only
 ## INFO
 
 ### IN-01: `processing -> pending_review` is allowed through the setter, but no caller uses it
+
+**Status: DEFERRED** in quick 261205-igf (branch exec/quick-ingest-guard-followups): narrowing the guard needs a full redefinition of `rag_set_document_fields` in a new migration (1030) and one more link in the re-run chain, for a service-role-only function with no caller sending the move. Left for an owner or orchestrator decision.
 
 **File:** `supabase/migrations/1029_ingest_writer_guards.sql:63`
 
@@ -148,6 +160,8 @@ Separately, a 409 skips `_call_with_retries`' in-loop retries, which happen only
 **Fix:** Add `assert.equal(grants.length, 6)`.
 
 ### IN-03: The phase32 fixture no longer asserts the setter's status mirror for `pending_review`
+
+**Status: FIXED** in quick 261205-igf (branch exec/quick-ingest-guard-followups), commit `2ed7b7f3`.
 
 **File:** `tests/rag-db/phase32-columns-checks.test.mts:241-249`
 

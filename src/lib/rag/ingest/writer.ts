@@ -336,9 +336,19 @@ function reasonOf(message: string | undefined): string | null {
 /**
  * Codes after which an idempotent write can be sent again: PostgREST could not reach the database or its schema cache (PGRST000-003), the
  * statement was cancelled by statement_timeout (57014), a lock wait ran past lock_timeout (55P03), a serialization failure or deadlock, a
- * dropped connection, too many connections, and a transport failure that carries no code at all (fetch failed, a gateway page).
+ * dropped or rejected connection, a server shutting down or not yet accepting connections (restart, failover), too many connections,
+ * out of memory or disk, an I/O error, and a transport failure that carries no code at all (fetch failed, a gateway page).
  */
-const TRANSIENT_CODES = new Set(['', 'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014', '55P03', '40001', '40P01', '08000', '08003', '08006', '53300']);
+const TRANSIENT_CODES = new Set([
+  '', 'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014', '55P03', '40001', '40P01',
+  '08000', '08001', '08003', '08004', '08006', '08P01', '57P01', '57P02', '57P03', '53100', '53200', '53300', '53400', '58000', '58030',
+]);
+
+/** Codes the writer itself raises for an answer that cannot change on a later attempt. */
+const LOCAL_REFUSAL_CODES = new Set(['no_row', 'bad_response', 'invalid_tenant_key']);
+
+/** SQLSTATEs the writer functions raise on purpose (tenant, field, status or state checks) or that a constraint raises for the row. */
+const REFUSAL_SQLSTATES = new Set(['P0001', 'P0002', '42501', '55000']);
 
 /**
  * The chunk writers (row ids follow from the document, profile and index, so a repeated call rewrites the same rows) and the document
@@ -355,6 +365,17 @@ export function setWriterRetryDelaysForTests(delays: readonly number[] | null): 
 
 export function isTransientWriterCode(code: string | null | undefined): boolean {
   return TRANSIENT_CODES.has(code ?? '');
+}
+
+/**
+ * True only for a code that is positively a refusal: a check raised by the function (P0001, P0002, 42501, 55000), a data exception
+ * (class 22, e.g. 22023 invalid_status_transition), an integrity violation (class 23), a program limit (class 54) or a writer-local
+ * refusal. Everything else (failover, connection, I/O, JWT or unknown codes) is not a refusal and stays retryable.
+ */
+export function isWriterRefusalCode(code: string | null | undefined): boolean {
+  if (!code) return false;
+  if (LOCAL_REFUSAL_CODES.has(code) || REFUSAL_SQLSTATES.has(code)) return true;
+  return /^(22|23|54)[0-9A-Z]{3}$/.test(code);
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

@@ -15,7 +15,7 @@ from rag_sidecar.contracts.queue import (
     ParseExternalRequest,
     ParseExternalResponse,
 )
-from rag_sidecar.ingest.app_client import AppAuthError, AppTransientError
+from rag_sidecar.ingest.app_client import AppAuthError, AppRefusedError, AppTransientError
 from rag_sidecar.ingest.ledger_client import LeaseLost
 from rag_sidecar.ingest.process_job import TERMINAL_SUCCESS, JobOutcome, WorkerDeps, process_job
 
@@ -241,6 +241,14 @@ def test_a_transient_callback_error_requeues_the_job():
     outcome = asyncio.run(process_job(job, _deps(ledger, RaisingApp(AppTransientError("callback timeout")))))
     assert outcome == JobOutcome(status="queued", error_class="callback_transient")
     assert ledger.jobs[_JOB_ID].status == "queued"
+
+
+def test_a_writer_refusal_fails_the_job_without_retry():
+    ledger = FakeLedger()
+    job = _claimed(ledger)
+    outcome = asyncio.run(process_job(job, _deps(ledger, RaisingApp(AppRefusedError("writer_refused")))))
+    assert outcome == JobOutcome(status="failed", error_class="writer_refused")
+    assert ledger.jobs[_JOB_ID].status == "failed"
 
 
 def test_a_rejected_secret_fails_the_job_without_retry():

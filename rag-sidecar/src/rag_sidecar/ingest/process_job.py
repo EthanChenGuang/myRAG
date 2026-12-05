@@ -27,7 +27,11 @@ from rag_sidecar.contracts.queue import (
     TranslateCallbackRequest,
     TranslateCallbackResponse,
 )
-from rag_sidecar.ingest.app_client import AppAuthError, AppTransientError
+from rag_sidecar.ingest.app_client import (
+    AppAuthError,
+    AppRefusedError,
+    AppTransientError,
+)
 from rag_sidecar.ingest.cache_keys import options_hash
 from rag_sidecar.ingest.ledger_client import (
     FAIL_LEASE_LOST,
@@ -345,6 +349,8 @@ async def process_job(job: IngestionJob, deps: WorkerDeps) -> JobOutcome:
         return JobOutcome(status="lease_lost")
     except AppAuthError:
         return await _fail(deps, job, "callback_unauthorized", retryable=False)
+    except AppRefusedError:
+        return await _fail(deps, job, AppRefusedError.error_class, retryable=False)
     except (AppTransientError, Transient):
         return await _fail(deps, job, "callback_transient", retryable=True)
     except LedgerError:

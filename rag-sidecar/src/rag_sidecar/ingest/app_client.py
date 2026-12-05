@@ -68,6 +68,24 @@ class AppTransientError(Exception):
     """Exhausted retries for a transient callback failure."""
 
 
+class AppRefusedError(Exception):
+    """The app answered 409 writer_refused: a writer check refused the slice; the same call cannot pass on a later attempt."""
+
+    error_class = "writer_refused"
+
+
+def _raise_if_writer_refused(response: httpx.Response) -> None:
+    """Only a 409 whose body names writer_refused is permanent; every other 4xx keeps the transient handling."""
+    if response.status_code != 409:
+        return
+    try:
+        body = response.json()
+    except ValueError:
+        return
+    if isinstance(body, dict) and body.get("error") == AppRefusedError.error_class:
+        raise AppRefusedError(AppRefusedError.error_class)
+
+
 class Clock(Protocol):
     def __call__(self) -> float: ...
 
@@ -180,6 +198,7 @@ class AppClient:
             f"/api/internal/rag/ingest/jobs/{job_id}/detect-vlm",
             body,
         )
+        _raise_if_writer_refused(response)
         if response.status_code >= 400:
             raise AppTransientError(f"detect-vlm returned {response.status_code}")
         return DetectVlmResponse.model_validate(response.json())
@@ -192,6 +211,7 @@ class AppClient:
             body,
             read_timeout=self._slice_read_timeout,
         )
+        _raise_if_writer_refused(response)
         if response.status_code >= 400 and response.status_code != 401:
             if response.status_code < 500:
                 raise AppTransientError(f"parse-external returned {response.status_code}")
@@ -209,6 +229,7 @@ class AppClient:
         )
         if response.status_code == 401:
             raise AppAuthError("callback unauthorized")
+        _raise_if_writer_refused(response)
         if response.status_code >= 400:
             raise AppTransientError(f"advance returned {response.status_code}")
         return AdvanceResponse.model_validate(response.json())
@@ -223,6 +244,7 @@ class AppClient:
         )
         if response.status_code == 401:
             raise AppAuthError("callback unauthorized")
+        _raise_if_writer_refused(response)
         if response.status_code >= 400:
             raise AppTransientError(f"translate returned {response.status_code}")
         return TranslateCallbackResponse.model_validate(response.json())
