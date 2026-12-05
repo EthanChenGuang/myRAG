@@ -46,6 +46,10 @@ reviewer named: yes [owner 2026-12-05T12:05, relayed by the orchestrator]
 
 Reviewer role: the owner (decision 6 (a): reads Italian and English). No name is written in any file.
 
+Review pack (`golden_draft.py pack`, no model called), built from the checked draft whose hash is recorded above: `pack-reviewer.csv`, 330 rows (decision 8 plus one tenth), with `pack-README.txt` beside it, in the private bucket `eval-artifacts`, folder `review`. Rows per type: cv 61, tv 54, xf 44, fl 35, n2 32, xt 29, n3 26, n1 25, n4 24. Every computed-value item and every refusal of kinds 2 and 3 that the reviewer can read is in the pack. Decision 7 (b): 342 draft items with a Chinese side have no human reader and stay machine-checked only (marker `m`); 555 items are readable by the reviewer. Shown to the owner with the pack: `G3-4: FAIL (tv, xt)`.
+
+waiting for the owner: review marks
+
 ## Task 1, part B
 
 owner started OS-06-1: 2026-12-05T12:13
@@ -53,4 +57,61 @@ owner word OS-06-1: start golden draft
 
 Preflight: `ok preflight` at 2026-12-05T12:13 (head 1b04417893d5bd63374c99f5d39a48d827ac4ae9), saved privately and in the bucket. Provider check: both models answered (HTTP 200).
 
-batch in progress (OS-06-1): draft, submitted 2026-12-05T12:14
+Batches (all on the direct API, Message Batches; every request succeeded, none errored, expired or was cancelled): draft 956 requests on `claude-sonnet-5-5` (submitted 12:14, ended and read by 12:17); spot check round 1, 95 reads on `claude-opus-5-5` (12:18); redraft 564 requests on `claude-sonnet-5-5` (12:22); spot check round 2, 50 reads on `claude-opus-5-5` (12:25). Batch ids, request files and replies are private (`PRIV/golden`) and in the bucket under `golden/11-06/`.
+
+Redraft (one pass, `redraft --types cv,fl,n3,tv,xt,xf,n4`): whole types `cv`, `fl`, `n3`, `tv`, `xt` (spot-check error rate above 10% in round 1: `tv` 4 of 10, `xt` 4 of 10, `cv` 3 of 10, `fl` 3 of 10, `n3` 2 of 10); missing items only for `xf` (cell it->zh) and `n4`. Before the redraft, three driver faults the round-1 reasons showed were fixed (see the summary, "Deviations"): the number reader joined numbers across spaces, so a computed operand could take the wrong decimal mark; the spot-check reader's source window could be cut before the quote; and refusal kinds 2 and 3 now require a year at least four years outside the group's fiscal years, since annual reports restate prior years. The redraft prompts also ask table questions to name the table, the measure, the period and the unit.
+
+actual OS-06-1: $4.50
+golden spend: $4.50
+
+draft items: 897
+draft file sha256: cabf1b30d3680f5c67c2f5cf59eab6447ef646dda43eae81cf389aabe0bcc405
+
+Kept items of the checked draft per type, cell and half:
+
+| type | cell | DEV | TEST |
+|---|---|---|---|
+| fl | enen | 18 | 18 |
+| fl | itit | 18 | 18 |
+| fl | zhzh | 18 | 18 |
+| tv | enen | 36 | 35 |
+| tv | itit | 30 | 34 |
+| cv | enen | 16 | 15 |
+| cv | itit | 15 | 15 |
+| xf | enit | 22 | 22 |
+| xf | enzh | 21 | 22 |
+| xf | iten | 22 | 22 |
+| xf | itzh | 18 | 19 |
+| xf | zhen | 22 | 22 |
+| xf | zhit | 22 | 21 |
+| xt | enit | 22 | 21 |
+| xt | iten | 21 | 22 |
+| xt | zhen | 20 | 20 |
+| xt | zhit | 18 | 22 |
+| n1 | en | 7 | 7 |
+| n1 | it | 7 | 8 |
+| n1 | zh | 8 | 7 |
+| n2 | en | 8 | 8 |
+| n2 | it | 8 | 8 |
+| n2 | zh | 8 | 8 |
+| n3 | en | 7 | 8 |
+| n3 | it | 7 | 4 |
+| n3 | zh | 6 | 6 |
+| n4 | en | 8 | 6 |
+| n4 | it | 6 | 6 |
+| n4 | zh | 8 | 8 |
+
+Kept per type: fl 108, tv 135, cv 61, xf 255, xt 166, n1 44, n2 48, n3 38, n4 42; DEV 447, TEST 450.
+
+Dropped, by reason kind (items the checked draft does not hold): at build, draft: operand 24, value 13; redraft: value 11, format 7, operand 3. At the checks: duplicate 18, quote 12, language 11, refusal 9, value 4. The first-draft items of the five redrafted types were replaced, not counted here. No request was dropped as `refusal`, `cut`, `errored`, `expired` or `canceled`.
+
+G3-1: PASS
+G3-2: PASS
+G3-8: PASS
+G3-3 draft: FAIL (dev cell zh->zh: 18 of 30; dev cell en->zh: 21 of 30; dev cell it->zh: 18 of 30; test cell zh->zh: 18 of 30; test cell en->zh: 22 of 30; test cell it->zh: 19 of 30)
+G3-4: FAIL (tv, xt)
+
+Spot check, last round per type (errors of reads): `fl` 0 of 10 (round 2), `tv` 2 of 10 (round 2), `cv` 0 of 10 (round 2), `xf` 0 of 15, `xt` 6 of 10 (round 2), `n1` 0 of 10, `n2` 1 of 10, `n3` 1 of 10 (round 2), `n4` 0 of 10. The `xt` and `tv` errors are mostly table questions that do not name one table among several alike, and answers that read a unit or a sign the table does not state. No second redraft follows (rule G3-4); the line is shown to the owner with the review pack.
+
+draft complete
+machine checks recorded

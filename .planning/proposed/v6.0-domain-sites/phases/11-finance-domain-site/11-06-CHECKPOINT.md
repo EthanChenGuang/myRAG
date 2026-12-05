@@ -1,4 +1,15 @@
-# Plan 11-06 checkpoint (2026-12-05)
+# Plan 11-06 checkpoint (updated 2026-12-05T12:30)
+
+## Current state: waiting for the review marks (task 2)
+
+- Task 1 is done. The owner typed `start golden draft` at 12:13 UTC. Preflight, provider check, draft, spot check, one redraft and the round-2 spot check all ran. Spend: $4.50 of the $30.00 cap.
+- Checked draft: 897 items (sha256 recorded in `golden.md`). G3-1, G3-2 and G3-8 read PASS. `G3-3 draft: FAIL` because the Chinese-evidence cells are short, as known before the draft. `G3-4: FAIL (tv, xt)`: in the last spot-check round, 2 of 10 table-value reads and 6 of 10 cross-lingual table reads were judged wrong, mostly questions that do not name one table among several alike. That reading does not stop the plan. Your review decides which of those items stay: every rejected item is dropped at the freeze.
+- The reviewer is recorded as named (you).
+- The pack is ready: `review/pack-reviewer.csv` (330 rows) and `review/pack-README.txt` in the finance project's bucket `eval-artifacts`.
+- Next owner action: Step 3 below. After the file comes back, the session counts the marks and freezes v1 (Step 4).
+
+## Earlier state
+
 
 Branch `exec/11-06`, tip after this file is pushed. The plan stopped at its first owner step: task 1 part A is done; nothing has been sent to a model and nothing was spent.
 
@@ -22,7 +33,7 @@ Tell the orchestrator, and nobody else, who the finance reviewer is (decision 6,
 
 Decisions in force: 6 (a), so the reviewer reads Italian and English; 7 (b), so items with a Chinese side get no human reader and stay machine-checked; 8 = 300 marks.
 
-1. Get the pack. Either download `review/pack-reviewer.csv` from the Supabase dashboard (finance project, Storage, bucket `eval-artifacts`, folder `review`), or take it from the session. The `pack-README.txt` beside it holds the instructions. The pack has about 330 rows. Every question and its evidence is in Italian or English.
+1. Get the pack. Either download `review/pack-reviewer.csv` from the Supabase dashboard (finance project, Storage, bucket `eval-artifacts`, folder `review`), or take it from the session. The `pack-README.txt` beside it holds the instructions. The pack has 330 rows: 61 computed-value rows, 58 refusal rows of kinds 2 and 3, and the rest a spread over all types. Every question and its evidence is in Italian or English.
 2. For each row, read the question, the expected answer and the quoted evidence (document, heading, quote). For a computed-value row, also read the operation and operands; a script computed the value. For a refusal row, read the kind and the reason.
 3. In the `mark` column, write `approve` when the question is clear and the expected answer is right and supported by the quote (for a refusal: the named documents cannot answer it, for the stated reason). Write `reject` otherwise. `note` is optional. Do not edit any other column.
 4. Mark every computed-value row (`cv`) and every refusal row of kinds 2 and 3 (`n2`, `n3`); an unapproved one of these is dropped at the freeze. Then keep marking until at least 300 rows carry a mark. The reviewer may stop there.
