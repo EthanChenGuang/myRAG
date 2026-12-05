@@ -68,7 +68,10 @@ Route check (`env-present MYRAG_EVAL_ANTHROPIC_KEY`): ok. `MYRAG_EVAL_ANTHROPIC_
 
 What the read decides: only an item judged `ok` is frozen; an item judged `error` or left without a verdict is dropped; nothing is rewritten or added; a cell below 30 items is not read by plan 11-07. Known before the read: `G3-4: FAIL (tv, xt)`. No person will have read the set (`no human review`).
 
-waiting for the owner: OS-06-2 (the word)
+## Task 2, part B
+
+owner started OS-06-2: 2026-12-05T22:53
+owner word OS-06-2: start golden machine review
 
 ## Task 1, part B
 
