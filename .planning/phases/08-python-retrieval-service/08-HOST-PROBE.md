@@ -14,7 +14,7 @@ The owner typed in the executor session: 「探测：azure、aws、vercel, 有�
 
 The owner also asked for a deeper search for cheaper hosts. That research is in progress, and its results will be added to `08-HOST-CANDIDATES.md`.
 
-Revised on 2026-12-05. The owner asked to prefer free options during development and agreed (「同意。」) to probe three free items: AWS Lambda on demand with a Function URL (eu-west-1), Azure Container Apps scaled to zero (northeurope), and the Vercel probe project (dub1). Fargate and Lightsail are dropped from the probe. The owner also agreed (「同意连接我的电脑，你来执行。」) that AWS and Azure run from the owner's computer through Remote Control. That is pending: no folder was shared yet.
+Revised on 2026-12-05. The owner asked to prefer free options during development and agreed (「同意。」) to probe three free items: AWS Lambda on demand with a Function URL (eu-west-1), Azure Container Apps scaled to zero (northeurope), and the Vercel probe project (dub1). Fargate and Lightsail are dropped from the probe. The owner also agreed (「同意连接我的电脑，你来执行。」) that AWS and Azure run from the owner's computer through Remote Control. The desktop app refused the WSL folder ("Folders on network locations can't be added"), so the owner runs `probe/aws.sh` and `probe/azure.sh` in WSL and pastes the output. The Azure CLI is not installed there.
 
 ## Task 2: measurements
 
@@ -41,7 +41,16 @@ The Vercel row is also the baseline for the app itself: the app's functions run 
 
 ### Vercel dub1 to candidate
 
-Pending: AWS and Azure are not deployed yet. The probe project stays up for this direction and is deleted afterwards.
+Measured from the Vercel probe project (dub1) against the candidate's public `/health` (n = 100, sequential).
+
+| Candidate | Region | Reuse | n | p50 ms | p95 ms | Errors | Date |
+|---|---|---|---|---|---|---|---|
+| AWS Lambda Function URL | eu-west-1 | on | 100 | 12.39 | 16.56 | 0 | 2026-12-05 |
+| AWS Lambda Function URL | eu-west-1 | off | 100 | 18.36 | 21.51 | 0 | 2026-12-05 |
+
+Cold starts: the function had been called a few minutes earlier, so these rows are warm. A cold start was not measured separately. On-demand Lambda scales to zero, so the first request after an idle period pays a start-up cost that these numbers do not show.
+
+Function URL access: the owner's AWS CLI 2.24.20 did not support `--invoked-via-function-url`, so the URL answered 403 (`AccessDeniedException`: both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` are required). After upgrading to 2.43.3 the owner added the permission, and `/health` answered 200. `probe/aws.sh` still adds this permission with a silent fallback; a deploy descriptor in stage 4 must fail loudly instead.
 
 ## Resources created
 
