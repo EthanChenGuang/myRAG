@@ -194,10 +194,112 @@ for (const mode of MODES) {
       assert.deepEqual(after1.slice(0, 3), before.slice(0, 3), 'chunks already failed are left as they are');
       assert.ok(after1.slice(3).every((version, index) => version !== before[index + 3]), 'the other chunks are marked');
       assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'failed' }]);
-      await rows(ctx.db, 'SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed_again']);
+      const docVersion = async () => String((await rows(ctx.db, 'SELECT xmin::text AS v FROM documents WHERE id = $1', [id]))[0]?.v);
+      const docBefore = await docVersion();
+      const again = (await rows(ctx.db, 'SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed_again']))[0];
+      assert.deepEqual(again, { document_id: id, status: 'failed' }, 'a failed version answers as before');
       assert.deepEqual(await chunkVersions(ctx, id), after1, 'a second call rewrites no chunk');
+      assert.equal(await docVersion(), docBefore, 'a second call writes nothing on the document row');
       const doc = (await rows(ctx.db, "SELECT status, processing_status, processing_state->>'failure_reason' AS reason FROM documents WHERE id = $1", [id]))[0];
-      assert.deepEqual(doc, { status: 'failed', processing_status: 'failed', reason: 'stage_failed_again' });
+      assert.deepEqual(doc, { status: 'failed', processing_status: 'failed', reason: 'stage_failed' }, 'the first failure reason is kept');
+    });
+
+    async function lineageOf(id: string): Promise<string> {
+      return String((await rows(ctx.db, 'SELECT lineage_id FROM documents WHERE id = $1', [id]))[0]?.lineage_id);
+    }
+
+    async function documentRow(id: string): Promise<Row | undefined> {
+      return (
+        await rows(ctx.db, 'SELECT xmin::text AS v, status, processing_status, processing_state, is_current FROM documents WHERE id = $1', [id])
+      )[0];
+    }
+
+    it('marking a soft-deleted version failed is a no-op: the version stays deleted and its chunks are untouched', async () => {
+      const id = await begin(ctx, next('mark-deleted'));
+      await writeChunks(ctx, id, 3);
+      const deleted = (await rows(ctx.db, "SELECT outcome FROM rag_soft_delete_document($1, $2::uuid, 'config_upload')", [ctx.key, await lineageOf(id)]))[0];
+      assert.equal(deleted?.outcome, 'deleted');
+      assert.equal(await statusOf(id), 'deleted');
+      const docBefore = await documentRow(id);
+      const chunksBefore = await chunkVersions(ctx, id);
+      assert.equal(chunksBefore.length, 3);
+
+      const row = (await rows(ctx.db, 'SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed']))[0];
+      assert.deepEqual(row, { document_id: id, status: 'deleted' }, 'the call succeeds and reports the status the version keeps');
+      assert.deepEqual(await documentRow(id), docBefore, 'the document row is not written');
+      assert.deepEqual(await chunkVersions(ctx, id), chunksBefore, 'no chunk is written');
+      assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'deleted' }]);
+    });
+
+    it('a retried job never revives a soft-deleted version that a failing slice tried to mark failed', async () => {
+      const id = await begin(ctx, next('retry-deleted'));
+      await writeChunks(ctx, id, 2);
+      await rows(ctx.db, "SELECT outcome FROM rag_soft_delete_document($1, $2::uuid, 'config_upload')", [ctx.key, await lineageOf(id)]);
+      await rows(ctx.db, 'SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed']);
+      const jobId = crypto.randomUUID();
+      await ctx.db.query(
+        `INSERT INTO ingestion_jobs (id, tenant_key, kind, source_key, status, stage, document_id, retries, max_retries, error_class, error, stage_state)
+         VALUES ($1, $2, 'ingest', $3, 'failed', 'images', $4, 4, 4, 'stage_failed', 'stage_failed', '{"cursor":"images","lastCompleted":"images"}'::jsonb)`,
+        [jobId, ctx.key, next('retry-deleted-source'), id],
+      );
+      await rows(ctx.db, 'SELECT id FROM rag_retry_ingestion_job($1, $2)', [jobId, ADMIN]);
+      assert.equal(await statusOf(id), 'deleted');
+      assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'deleted' }]);
+    });
+
+    it('marking a superseded ready version failed is refused and changes nothing', async () => {
+      const label = next('mark-ready');
+      const first = await begin(ctx, label);
+      await writeChunks(ctx, first, 2);
+      await publish(first);
+      const second = (
+        await rows(
+          ctx.db,
+          `SELECT document_id, lineage_id FROM rag_begin_document_version($1, $2::uuid, NULL::uuid, 'config_upload', $3, $4, $5, 'general', 'fallback', 'general-1', 1)`,
+          [ctx.key, ctx.userId, `guards/${label}.md`, `${label}.md`, crypto.createHash('sha256').update(`${label}-v2`).digest('hex')],
+        )
+      )[0];
+      assert.ok(second?.document_id);
+      assert.equal(String(second.lineage_id), await lineageOf(first), 'the second upload is a new version of the same lineage');
+      await writeChunks(ctx, String(second.document_id), 1);
+      await publish(String(second.document_id));
+      const superseded = await documentRow(first);
+      assert.equal(superseded?.status, 'ready');
+      assert.equal(superseded?.is_current, false, 'the first version is no longer current');
+      const chunksBefore = await chunkVersions(ctx, first);
+
+      const refused = await failure('SELECT * FROM rag_mark_document_failed($1, $2, $3)', [first, ctx.key, 'stage_failed']);
+      assert.match(refused?.message ?? '', /^invalid_status_transition: ready -> failed/);
+      assert.equal(refused?.code, '22023');
+      assert.deepEqual(await documentRow(first), superseded, 'the document row is not written');
+      assert.deepEqual(await chunkVersions(ctx, first), chunksBefore, 'no chunk is written');
+    });
+
+    it('marking a pending_review version failed is refused and changes nothing', async () => {
+      const id = await begin(ctx, next('mark-held'));
+      await writeChunks(ctx, id, 2);
+      assert.equal(await setStatus(id, 'pending_review'), null);
+      const docBefore = await documentRow(id);
+      const chunksBefore = await chunkVersions(ctx, id);
+      const refused = await failure('SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed']);
+      assert.match(refused?.message ?? '', /^invalid_status_transition: pending_review -> failed/);
+      assert.equal(refused?.code, '22023');
+      assert.deepEqual(await documentRow(id), docBefore);
+      assert.deepEqual(await chunkVersions(ctx, id), chunksBefore);
+      assert.equal(await statusOf(id), 'pending_review');
+    });
+
+    it('a processing or quarantined version is still marked failed, chunks included', async () => {
+      for (const start of ['processing', 'quarantined']) {
+        const id = await begin(ctx, next(`mark-${start}`));
+        await writeChunks(ctx, id, 2);
+        if (start !== 'processing') assert.equal(await setStatus(id, start), null);
+        const row = (await rows(ctx.db, 'SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed']))[0];
+        assert.deepEqual(row, { document_id: id, status: 'failed' }, start);
+        const doc = (await rows(ctx.db, "SELECT status, processing_status, processing_state->>'failure_reason' AS reason FROM documents WHERE id = $1", [id]))[0];
+        assert.deepEqual(doc, { status: 'failed', processing_status: 'failed', reason: 'stage_failed' }, start);
+        assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'failed' }], start);
+      }
     });
 
     it('marking a version failed still refuses a current version and another tenant', async () => {
@@ -219,6 +321,7 @@ for (const mode of MODES) {
           WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('rag_set_document_fields', 'rag_mark_document_failed')
             AND r.rolname IN ('anon', 'authenticated', 'service_role') ORDER BY 1, 2`,
       );
+      assert.equal(grants.length, 6, 'two functions times three roles');
       for (const grant of grants) assert.equal(grant.can, grant.rolname === 'service_role', `${String(grant.proname)} ${String(grant.rolname)}`);
     });
   });
