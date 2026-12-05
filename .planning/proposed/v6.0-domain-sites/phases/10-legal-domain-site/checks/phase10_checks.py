@@ -1143,6 +1143,16 @@ def question_key(question):
     return hashlib.sha256(str(question).encode('utf-8')).hexdigest()[:16]
 
 
+def item_type(item):
+    """An item's type: its `type` field, else the name of its first `type:<name>` tag (draft items carry only the tag)."""
+    if item.get('type') is not None:
+        return item.get('type')
+    for tag in item.get('tags') or []:
+        if isinstance(tag, str) and tag.startswith('type:'):
+            return tag[len('type:'):]
+    return None
+
+
 MACHINE_READER = 'claude-fable-5-2'
 MACHINE_VERDICTS = ('ok', 'error', 'unread')
 
@@ -1178,7 +1188,7 @@ def check_machine_review(args):
     draft = [item for path in args.draft for item in rows(path)]
     types = {}
     for item in draft:
-        types.setdefault(question_key(item.get('question', '')), item.get('type'))
+        types.setdefault(question_key(item.get('question', '')), item_type(item))
     missing = [key for key in types if key not in final]
     outside = [key for key in final if key not in types]
     if missing:
