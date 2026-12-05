@@ -434,3 +434,5 @@ prompt and eval variables: not set
 | 2026-12-05T21:11:48Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(28775901, operator admin)` | 201, queued; job ready 21:12:52Z |
 | 2026-12-05T21:13Z | local | `stack.sh stop` | end | processes running: 0 |
 | 2026-12-05T21:0xZ to 21:1xZ | POST (read-only query) x~12 | Supabase Management API: /database/query (legal reference) | 1033 read-back (indexes, function configs), job state, counts, `embed-bytes` again | 201 |
+| 2026-12-05T21:27Z to 21:28Z | POST (write, by the owner's probe script) | legal project (owner's machine): Auth admin API and `organization_members` | OS-05-2: 2 throwaway users and 2 membership rows created and removed (`g2-5-members.log`) | 200/201, removals 204/200 |
+| 2026-12-05T21:3xZ | POST (read-only query) x2 | Supabase Management API: /database/query (legal reference) | probe users left (0) and orphan membership rows (0) | 201 |

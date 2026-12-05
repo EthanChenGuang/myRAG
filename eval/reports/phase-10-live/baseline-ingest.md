@@ -263,4 +263,16 @@ env files in the checkout: 0
 
 backfill complete
 
-waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md` and `10-05-OS-05-2-RUNBOOK.md`)
+
+## OS-05-2 isolation probes (owner-started)
+
+The owner typed 「OS-05-2 我来跑」 in the executor session before the run, and ran the step on the owner's own machine (WSL Ubuntu) with `10-05-OS-05-2-RUNBOOK.md`: preflight `ok preflight` at head `902688d7`, then app start, `probe_g25.py`, app stop.
+owner started OS-05-2: 2026-12-05T21:27
+Window: 2026-12-05T21:27:14Z (start of the app) to 2026-12-05T21:28:23Z (end of the stop: processes running: 0, env files in the checkout: 0).
+Probe file (relayed, saved as `eval/golden/private/legal/baseline/g2-5-probes.jsonl`): R 5 of 5 `answered`, E 5 of 5 `information_not_available` with 0 sources. Members (`g2-5-members.log`): one member each in R and E, both resolved to their own organisation (hash check ok), both membership rows and both auth users removed at 21:28:21Z; read-back by this session: 0 probe users and 0 orphan membership rows.
+Deviation (owner decision, executor session): the probe file's `sources` column reads 0 for R because `probe_g25.py` counted sources only from the stream's `documentSources` metadata, which the chat route writes only for Claude Sonnet 4 models (`src/app/api/chat/route.ts`, the `isClaudeSonnet4` condition); the answer model here was `openai/gpt-4.1-mini`. A defect of the probe script, not of retrieval. The source counts are taken from the local app's `[Document Search] Retrieval finished` lines, relayed by the owner's session and saved as `g2-5-app-log-counts.txt`: R1 to R5 status `ok` with 1, 6, 3, 2 and 7 documents; E1 to E5 status `empty` with 0 documents.
+G2-5 probes on R: 5 of 5 answered with sources (sources from the app log: 1, 6, 3, 2, 7)
+G2-5 probes on E: 5 of 5 information not available
+G2-5: PASS (rows: one tenant key; probes: R answered with sources, E strict refusal with no source, no `kb_unavailable`; source counts from the app log, deviation recorded)
+
+waiting for the owner: OS-05-2 provider usage report (OpenRouter activity of the key the stack used, 21:27:14Z to 21:28:23Z)
