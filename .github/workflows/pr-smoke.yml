@@ -87,7 +87,8 @@ jobs:
         run: |
           set -euo pipefail
           files=$(node scripts/ci/test-shards.mjs --shard=${{ matrix.shard }} tests/rag-db/*.test.mts)
-          node --import tsx --test $files
+          # A hung test fails by name after 15 min instead of the whole shard hitting the job limit with no log (train 77).
+          node --import tsx --test --test-timeout=900000 $files
 
   ts-tsx:
     runs-on: ubuntu-latest
@@ -124,7 +125,8 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           files=$(node scripts/ci/test-shards.mjs --shard=${{ matrix.shard }} tests/*.test.mts tests/rag-e2e/*.test.mts)
-          node --import tsx --test $files
+          # A hung test fails by name after 15 min instead of the whole shard hitting the job limit with no log (train 77).
+          node --import tsx --test --test-timeout=900000 $files
 
   ts-checks:
     runs-on: ubuntu-latest
