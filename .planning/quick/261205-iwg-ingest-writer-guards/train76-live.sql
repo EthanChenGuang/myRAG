@@ -1,0 +1,18 @@
+-- train76-live.sql: owner desk guidance for merge train 76 (PR "Merge train 76", carries exec/quick-ingest-gaps, migration 1029).
+-- NOTHING here was run live. Apply only after the train PR is merged to main. The statements to run are in 1029-live.sql
+-- in this folder (precondition check, 1029 verbatim, read-only checks); this file only sets the order per project.
+--
+-- Precondition everywhere: migration 1028 is live (1029-live.sql step 1 checks it). 1029 rebuilds on 1028's
+-- rag_set_document_fields; re-running 1028 alone later drops the guard, so re-run 1029 after 1028, 0310, 0425, 0801 or a setup file.
+--
+-- Order per project:
+--   legal   (qxtrsysycjypvnamozzt, multi-tenant): right after train75-live.sql (1028), same desk session.
+--   medical (fsgaeysipkukqoocgzbx): together with its 1028 apply at the next desk session; 1028 first, then 1029.
+--   finance: before the queued bulk ingest (unified pipeline, RAG_INGEST_ASYNC=on), together with 1028 (1028 first).
+--   production: next prod desk batch after 1028 (not urgent while prod writes with the legacy pipeline / RAG_INGEST_ASYNC=off).
+--
+-- SQL-first is safe: every status move the deployed app makes through rag_set_document_fields stays allowed. The app half
+-- (callbacks/advance.ts, callbacks/common.ts, writer.ts: rehydrate refusals fail the job, writer refusals answer 409 writer_refused)
+-- ships with the deploy of main.
+--
+-- Run:  \i .planning/quick/261205-iwg-ingest-writer-guards/1029-live.sql   (or paste its steps 1-3 in the SQL editor)
