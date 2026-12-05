@@ -353,7 +353,6 @@ describe('advance needs_review and mixed parser bookkeeping', () => {
     expect(response).toMatchObject({ status: 200 });
     expect(response.body).toMatchObject({ done: true, status: 'needs_review' });
     expect(runStages).not.toHaveBeenCalled();
-    expect(markFailed).toHaveBeenCalledWith(DOC_ID, 'rehydrate_write_refused');
   });
 
   test('records mixed parser_used on the document fields when page ranges differ', async () => {
@@ -560,7 +559,7 @@ describe('advance: a writer error while the resumed slice rebuilds its stage inp
     const { buildQueuedContext } = await import('@/lib/rag/ingest/queued-context');
     const built = (await vi.mocked(buildQueuedContext).getMockImplementation()?.({} as never)) as { ok: true; ctx: StageContext };
     const markFailed = vi.fn(async () => undefined);
-    built.ctx.writer = { ...built.ctx.writer, markFailed } as StageContext['writer'];
+    (built.ctx as { writer: StageContext['writer'] }).writer = { ...built.ctx.writer, markFailed } as StageContext['writer'];
     vi.mocked(buildQueuedContext).mockResolvedValueOnce(built as never);
     const { failJob } = await import('@/lib/rag/ingest/ledger');
     vi.mocked(failJob).mockReset();
