@@ -105,6 +105,7 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_advance_ingestion_job',
       'rag_enqueue_ingestion_job',
       'rag_fail_ingestion_job',
+      'rag_retry_ingestion_job',
       'rag_delete_ingestion_job',
       'rag_defer_ingestion_embed',
       'rag_publish_deferred_ingestion_job',
