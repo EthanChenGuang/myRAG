@@ -1868,3 +1868,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:24Z TRAIN 86 MERGED: PR #215 head 84d8a30f (32/32) -> main 496b390e. No SQL. Builder 4v2hb archived.
 - 19:24Z 10-05 OS-05-2 runbook on exec/10-05-resume @29261421 (WSL route; start phrase 「OS-05-2 我来跑」 in 10-05 session). Relayed to owner.
 - 19:24Z PLAN prod release update session_01Jf64a5HoQEUZC2SqxFteUa (fable) on ops/prod-release-plan: target main 496b390e, adds 1033.
+- 20:01Z PROD PLAN updated: ops/prod-release-plan @076b6bf8, handoff/prod-release-496b390e.md + step0c.sql (87 markers 0900-1025). Target main 496b390e; order 1026 idx CONC -> 1026,1028-1033. Prod has 19 chunks/1 doc; 1022 index absent -> step 0c added. Orchestrator validated step0c read-only on finance: 0 rows (syntax ok). Planner 5HoQE archived.
+- RULE SLIP (planner 5HoQE): one read-only SELECT on PROD via Supabase connector execute_sql (Management API read-only refused for prod). No writes. Stopped on orchestrator message. Reported to owner.
