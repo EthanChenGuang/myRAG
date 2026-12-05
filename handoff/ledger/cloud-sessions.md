@@ -1886,3 +1886,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:57Z OWNER said (in orchestrator session): cannot find a lawyer or a medical reviewer; speed up. -> machine-only review route as in finance Amendment 2.
 - 21:57Z SPAWN planner phase 10 machine-review amendment session_01Jf64a2ifY2bHVjbreoz5c5 (fable) plan/10-machine-review (unblocks 10-06 and downstream).
 - 21:57Z SPAWN planner 08.1 machine-review amendment session_01Jf64a3axiLmtYaXwb56aLM (fable) plan/08.1-machine-review (unblocks 08.1-05/16 chain).
+- 21:58Z 08.1-07 BLOCKED (exec/08.1-07 @32d7177b, CHECKPOINT): registration FAIL (gates ec13860a vs 88 product-path changes in trains 84-86); VOYAGE_API_KEY missing on rag-med (owner); prod runs 036062be not main; control dep-site-recorded stale (RAG_CITATIONS on); plan 07 writes prod (D-58 -> preview); est $2.85 vs cap $3.00. Planning items handed to planner 3axiL. Executor 5QL3q idle; archive after check.
