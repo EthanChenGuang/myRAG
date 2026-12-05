@@ -75,10 +75,25 @@ Failure, read from the application log (ids only): in each of the 21 jobs the si
 
 Retry (2026-12-04T18:53Z, logged in `operations.md`): `rag_retry_ingestion_job` re-queued the 21 jobs; within 7 minutes all 21 were `failed` again. Every re-run was refused at once by `POST /api/internal/rag/ingest/jobs/<id>/parse-external` with HTTP 409 (146 refusals), and each job's document row is `failed`, so the retried jobs cannot resume (the refusal reason is not logged; `document_not_processing` in `src/lib/rag/ingest/callbacks/advance.ts` line 558 matches a document in `failed`). No row was deleted. The private list of the 21 jobs (job id, source key, stage, reason, document state, chunk count) is `eval/golden/private/legal/baseline/rank-1-failed-jobs.json`.
 
-ready: 656 of 699 manifest files (93.8%), below the 99% of G2-3; the 22 later versions (ranks 2 and 3) wait on rank 1.
+earlier attempt (2026-12-04T18:5x): ready: 656 of 699 manifest files (93.8%), below the 99% of G2-3; the 22 later versions (ranks 2 and 3) wait on rank 1.
 
 Stack stopped at 2026-12-04T19:0xZ: processes running: 0
 env files in the checkout: 0
 
-plan 10-05 stopped: product defect
-waiting for the owner: decision 46 for plan 10-05 (a: a repair on trunk, then task 2 runs again with `--resume`; b: the end of the phase)
+decision 46 (10-05): (a) 2026-12-05T08:10 (the owner's answer recorded in `10-05-CHECKPOINT.md`; trunk repair applied live at the owner desk, branch `ops/legal-desk-1028`, `.planning/debug/legal-ingest-advance-500/owner-desk-2026-12-05.md`)
+plan 10-05 resumed after: product defect (owner decision 46 (a))
+
+## Task 2 again (continuation run, 2026-12-05)
+
+Branch `exec/10-05-resume` from `main` @ `20cafc39` (train 77, the trunk fixes 1028, 1029 and 1030) with `exec/10-05` @ `b13d25e4` merged. On the legal database the owner desk applied 1028, 1029 and 1030 at 08:10Z to 08:11Z and re-queued the 21 failed jobs with `rag_retry_ingestion_job` at 08:11Z to 08:12Z (logged in the desk record; not repeated here).
+
+Read-back 2026-12-05T08:1xZ (read-only): batch sha256 prefix `0c0c1fb8` holds 677 ingest jobs, 656 `ready` and 21 `queued` (20 at stage `images`, 1 at stage `chunk`), none dead-lettered, retries 0; 20 sample jobs `ready`; no other non-ready job in the project. The batch row reads `completed` (budget $3, concurrency 1): `--resume` of a `completed` batch only prints its end report (`runBackfill`), so the 21 jobs are drained by the sidecar worker (`rag_batch_has_room` lets a non-running batch claim up to its concurrency), and the resume command then reports the end state.
+
+Scratch rebuilt (the earlier container is gone): the corpus archive `legal-corpus/2026-12-04/legal-corpus-md-meta-2026-12-04.tar.gz` was read from the private bucket `eval-artifacts` of the legal project, archive sha256 equal to its `.sha256` file, every file equal to `SHA256SUMS` and `SHA256SUMS-contents.txt`. Manifests written again from `manifest.csv` with the same rule: `rank-1.jsonl` 677 rows (37,133,092 bytes, equal to the batch inventory), `rank-2-probe.jsonl` 1 row (first rank-2 row in manifest order), `rank-2.jsonl` 10 rows, `rank-3.jsonl` 11 rows; every Markdown hash equals `sha256_md`. `env.sh`, `stack.sh` and the proxy preload written again with the switch table above (same values); the preload is a new file, sha256 `d32bf9a6d5bfd2ae774f02ef710b6fdfae9a1687859caa29cd17fb7ae9209b40`.
+
+corpus bytes (continuation): 53314736
+remaining bytes: 24362679 (21 re-queued rank-1 files 8,181,035; ranks 2 and 3, 22 files, 16,181,644)
+remaining projection (tool rate): $0.12 (the rank-1 dry run's own figure $0.185673 for 37,133,092 bytes, scaled by bytes; no new paid dry run: `--resume` takes no `--dry-run`, and a dry run of the rank-2 manifests would ingest sample files ahead of the version-route probe)
+remaining upper bound (rule V-11): $0.56 (1.15 x 24,362,679 bytes at $0.00000002 per token); all ranks $1.23, the committed estimate of OS-05-1
+
+waiting for the owner: OS-05-1 resume (start phrase 「10-05 开始续跑」 in the executor session)
