@@ -266,6 +266,37 @@ class MachineReview(GoldenFixture):
         passed, fails = self.review()
         self.assertTrue(passed, fails)
 
+    def test_type_from_tag_only_counts_per_type(self):
+        for item in self.draft_items:
+            item['tags'] = ['source:synthetic', f'type:{item.pop("type")}']
+        jsonl(self.draft, self.draft_items)
+        self.record_lines['draft file sha256'] = file_sha(self.draft)
+        self.lines[7]['verdict'] = 'error'
+        self.record_lines['machine errors'] = '2'
+        self.record_lines['G3-5 machine errors'] = 'high (rule_lookup)'
+        passed, fails = self.review()
+        self.assertTrue(passed, fails)
+
+    def test_type_from_tag_only_wrong_reading_fails(self):
+        for item in self.draft_items:
+            item['tags'] = [f'type:{item.pop("type")}']
+        jsonl(self.draft, self.draft_items)
+        self.record_lines['draft file sha256'] = file_sha(self.draft)
+        self.lines[7]['verdict'] = 'error'
+        self.record_lines['machine errors'] = '2'
+        self.assert_fails('G3-5 machine errors')
+
+    def test_type_field_wins_over_tag(self):
+        for item in self.draft_items:
+            item['tags'] = ['type:other']
+        jsonl(self.draft, self.draft_items)
+        self.record_lines['draft file sha256'] = file_sha(self.draft)
+        self.lines[7]['verdict'] = 'error'
+        self.record_lines['machine errors'] = '2'
+        self.record_lines['G3-5 machine errors'] = 'high (rule_lookup)'
+        passed, fails = self.review()
+        self.assertTrue(passed, fails)
+
     def test_type_below_ten_reads_not_named(self):
         self.lines[10]['verdict'] = 'error'
         self.lines[11]['verdict'] = 'error'
