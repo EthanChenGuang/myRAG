@@ -97,6 +97,10 @@ PUBLIC_OPTIONAL = {('tatqa', 'dev'), ('tatqa', 'test'), ('vidore-fin', 'test')}
 RESERVE = ('reserve', 'reserve')
 PUBLIC_KEY = re.compile(r'^[A-Z0-9][A-Z0-9.&-]*/(19|20)[0-9]{2}$')
 UNANSWERED = re.compile(r'^(|\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a|\?+|-+)\b.*|\?+|-+)$', re.I)
+# A placeholder standing alone (`none`, `none yet`, `TBD.`, `(open)`): never an answer, even where a `line --match`
+# pattern would admit it. A longer value that matches the line's own pattern is a registered answer form (Amendment 2).
+PLACEHOLDER = re.compile(r'^\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a)'
+                         r'( yet)?\)?[.!]?$|^(|\?+|-+)$', re.IGNORECASE)
 # Rule V-5: owner decision 4 is recorded once per cap, `decision 4 (<cap id>): approved` or `not approved`.
 CAP_USD = {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00}
 # The cap decisions each paid step spends under; the preflight of the step requires each to read `approved`.
@@ -1999,7 +2003,9 @@ def plain(raw):
 def cmd_line(args):
     """One record line read by its registered form: a bare closing line (`--bare`; provenance in square brackets may follow it), or `<label>: <value>` with the value
     checked (`--equals`, `--one-of`, `--match`, `--min`, `--max` for a whole number, `--min-usd`, `--max-usd` for an amount
-    written `$<n>.<nn>`). A value's provenance in square brackets is not compared."""
+    written `$<n>.<nn>`). A value's provenance in square brackets is not compared. A value that reads as unanswered
+    (`none ...`, `open`, `TBD`) fails unless `--allow-open` is given or the value matches the line's own `--match` pattern
+    and is more than a placeholder standing alone (Amendment 2)."""
     if args.bare:
         if not has_line(text(args.record), re.escape(args.label) + r'(?: \[[^\n]*\])?`?\s*$'):
             fail(f'{args.record}: no line "{args.label}"')
@@ -2008,7 +2014,8 @@ def cmd_line(args):
     if raw is None:
         return
     said = plain(raw)
-    if UNANSWERED.match(said) and not args.allow_open:
+    registered = bool(args.match) and re.search(args.match, said) is not None and not PLACEHOLDER.match(said)
+    if UNANSWERED.match(said) and not args.allow_open and not registered:
         fail(f'{args.record}: "{args.label}" reads "{said}", which is no value')
     if args.equals is not None and said != args.equals:
         fail(f'{args.record}: "{args.label}: {said[:60]}" is not "{args.equals}"')

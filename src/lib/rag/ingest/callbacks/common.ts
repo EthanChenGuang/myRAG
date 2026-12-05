@@ -1,6 +1,7 @@
 import type { IngestionJob } from '@/lib/rag-eval/contracts.generated';
 import { IngestLedgerError } from '../ledger';
 import { ParseCacheError } from '../parse-cache';
+import { IngestWriterError } from '../writer';
 
 /** What a callback handler hands the route: a status and a JSON body, so the route stays a thin wrapper. */
 export interface CallbackResult<T> {
@@ -29,6 +30,23 @@ export function errorName(error: unknown): string {
   return error instanceof Error ? error.name : 'unknown';
 }
 
+/**
+ * A failed writer RPC, also when the class identity differs (a second copy of the writer module in a dev bundle): the name and the
+ * rpc field identify it. Only the function name, the code and the known reason word are read, never the database message.
+ */
+function writerErrorOf(error: unknown): { name: string; rpc: string; code: string | null; reason: string | null } | null {
+  if (error instanceof IngestWriterError) return { name: error.name, rpc: error.rpc, code: error.code, reason: error.reason };
+  if (!(error instanceof Error) || error.name !== 'IngestWriterError') return null;
+  const fields = error as Error & { rpc?: unknown; code?: unknown; reason?: unknown };
+  if (typeof fields.rpc !== 'string') return null;
+  return {
+    name: error.name,
+    rpc: fields.rpc,
+    code: typeof fields.code === 'string' ? fields.code : null,
+    reason: typeof fields.reason === 'string' ? fields.reason : null,
+  };
+}
+
 /** Maps a failure to a response. Only the error name and the stable codes are logged: never document text or keys. */
 export function mapError(action: string, error: unknown): CallbackResult<never> {
   if (error instanceof IngestLedgerError) {
@@ -42,6 +60,11 @@ export function mapError(action: string, error: unknown): CallbackResult<never> 
     if (error.code === 'document_not_linked') return refuse(409, 'document_not_linked');
     if (error.code === 'no_db' || error.code === 'rpc_failed') return refuse(500, 'cache_error');
     return refuse(404, 'cache_not_found');
+  }
+  const writer = writerErrorOf(error);
+  if (writer) {
+    console.error('[RAG Ingest] callback failed', { action, error: writer.name, rpc: writer.rpc, code: writer.code, ...(writer.reason ? { reason: writer.reason } : {}) });
+    return refuse(500, 'callback_failed');
   }
   console.error('[RAG Ingest] callback failed', { action, error: errorName(error) });
   return refuse(500, 'callback_failed');

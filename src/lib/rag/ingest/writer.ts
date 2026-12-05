@@ -334,13 +334,16 @@ function reasonOf(message: string | undefined): string | null {
 
 /**
  * Codes after which an idempotent write can be sent again: PostgREST could not reach the database or its schema cache (PGRST000-003), the
- * statement was cancelled by statement_timeout (57014), a serialization failure or deadlock, a dropped connection, too many connections, and a
- * transport failure that carries no code at all (fetch failed, a gateway page).
+ * statement was cancelled by statement_timeout (57014), a lock wait ran past lock_timeout (55P03), a serialization failure or deadlock, a
+ * dropped connection, too many connections, and a transport failure that carries no code at all (fetch failed, a gateway page).
  */
-const TRANSIENT_CODES = new Set(['', 'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014', '40001', '40P01', '08000', '08003', '08006', '53300']);
+const TRANSIENT_CODES = new Set(['', 'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014', '55P03', '40001', '40P01', '08000', '08003', '08006', '53300']);
 
-/** The chunk writers only: their row ids follow from the document, profile and index, so a repeated call rewrites the same rows. */
-const RETRYABLE_RPCS = new Set(['rag_write_chunks', 'rag_write_profile_chunks']);
+/**
+ * The chunk writers (row ids follow from the document, profile and index, so a repeated call rewrites the same rows) and the document
+ * field setter (the same fields set twice give the same row; a resumed slice sends them again for a version that may hold many chunks).
+ */
+const RETRYABLE_RPCS = new Set(['rag_write_chunks', 'rag_write_profile_chunks', 'rag_set_document_fields']);
 
 let retryDelaysMs: readonly number[] = [500, 1500, 3000];
 
