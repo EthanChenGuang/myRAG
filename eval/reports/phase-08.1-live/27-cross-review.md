@@ -323,3 +323,24 @@ owner page: sha256 0ab4ad79bf1b1bcf1873906ab39f8f9728c68d79fbeaa8b4daa69ec4f1fd5
 Task 2's `<automated>` verify, run as written on this record at 22:42Z: exit 1. Its outputs in order: `ok registration 6258ae5e…`, `ok egress E1 E3 E4 E11 E13 (no customer data: E11, E13)`, `ok one (1 patterns)`, then the stop branch fails as it should (no `mismatch` or `not verifiable` line) and the run branch prints `ok one (3 patterns)`, `ok order (2 patterns)`, `ok start XREV-A XREV-R XREV-V`, and stops at `FAIL: XREV-V: a step numbered above 3, or a step listed twice`, the known refusal of paragraph 40 (b) (the label has six steps, paragraph 41). The calls after it, run with the readings the gates register (paragraphs 40, 41 and 43): `step XREV-V 1 2 --of 6` ok, `step XREV-V 3 4 5 6 --of 6` ok; `step XREV-A 1 2 3 4 --of 6 --before 'owner page: .+'` as written `FAIL: XREV-A step 1: no estimate line` (the case paragraph 43 registers), read as `step XREV-A 2 3 4 --of 6 --before 'owner page: .+'` ok (2, 3 and 4 owner steps); `step XREV-R 1 2 --of 4 --before 'judge agreement: .+'` ok; `one` on the pair and correlation lines ok; `calc` ok (274 + 5 + 28 + 0 + 13 = 320); `uploads` ok (16 rows, 16 objects); `guards` ok. Golden v1 still hashes to `a98e513b…`; no item labelled `test` has a packet, a verdict, a translation or a place on the page.
 
 Task 2 stops here, after the upload of the page; task 3 waits for the owner's decisions on the page (the audit items first: at least 30 of the 40 keep-audit items and all 5 drop-audit items need a choice other than skip for the audits to be read), the decisions file `decisions-ee6a7241.json` uploaded to `eval-artifacts/medical/phase-08.1/review/decisions/` or its text pasted, and later the owner's console figure with 「Claude 后台显示本次花费 __ 美元」.
+
+## Task 3: registration after amendment paragraph 50 (2026-12-05)
+
+Amendment paragraph 50 (cell G28-2 names the credential route of amended G24-5; no rule of this plan changed) and the sequence paragraphs 44 to 49 of branch `plan/medical-chunking` reached main through merge trains 73 and 78 (main `448c7d13`). By R0-3 the record of the plan in progress takes the commit that last changed the gates file or `configs/` before task 3 takes any further step; that commit is the merge `ec13860a` that brought paragraph 50 in. `SHA256SUMS` changed with paragraph 44 (sequence files added); `configs/golden-review.medical.json` is unchanged (sha256 `5a793c9e…`).
+
+gates commit: ec13860ab377a32e1cbcfcaba1bfb2875e7da4b0
+gates file sha256: cf0ca798389e2f74f53ab0bede00a939ba3dc016214b3e830869fce8f80785c1
+SHA256SUMS sha256: 80a4c8b649e9da08688572ca718145763121c030eb1420a5d58a9da31dae5837
+
+## Task 3: resume of 2026-12-05, stopped before the import
+
+Free reads only, $0.00. The run directory was restored from the private bucket (`review/run-v1/run-v1-20261203.tar.gz`, sha256 `0687cf6c…` equal to its upload row; one download row in `operations-08.1-27.md`); the restored page hashes to `0ab4ad79…`, equal to the record. The listing of `review/` at 10:04Z holds no folder `decisions/` and no `decisions-ee6a7241.json`, so LIVE-27 step 2 (`decisions-read`) and `decide` are not run, and no audit, fix round, assemble, spend or go/no-go line is written. The free credential check of the tool (`credential-check`, 10:04:44Z, run with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `FT_ANTHROPIC_API_KEY` removed; `ANTHROPIC_BASE_URL` is `https://api.anthropic.com`) printed an organization ending in the same six characters as the check of 2026-12-03 and 14 models; the owner put in a new key on 2026-12-05, so no allowing credential line is written until the owner confirms the tail in the executing session, and no paid step is made before it.
+
+The record's registration and `guards` checks fail on this branch, which is based on main `448c7d13`: product paths changed on main after the gates commit `ec13860a` (merge trains 75 to 78: `src/lib/rag/ingest/`, `src/lib/rag/security/rescan.ts`, `rag-sidecar/`, `supabase/migrations/1028`–`1030`, tests); `eval/src` and `eval/config` are unchanged, so the review tool is the one the gates registered. Main `cab2650f` (after train 74) still equals the gates commit on every product path. How the plan continues under R0-9 (a branch on `cab2650f`, or a gates paragraph that names the product change) is the orchestrator's decision; this session made none.
+
+## Task 3: registration after amendment paragraph 51 (2026-12-05)
+
+Amendment paragraph 51 (decided by the orchestrator on 2026-12-05; no rule changed; configs and `SHA256SUMS` unchanged) names the product change on main between `ec13860a` and `448c7d13` (merge trains 75 to 78) and states that the review tool reads none of the changed files. The plan continues on main.
+
+gates commit: d77cf72ad6ef769e867614ce4d59b3ef3c9c310d
+gates file sha256: 33cf87ec6f109a1489c82d0f3cc5db3840143959eaaa911b72b3dc365cee4d7a
