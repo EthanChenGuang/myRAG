@@ -390,4 +390,19 @@ project calls: none
 
 Limits of this result: the questions were written by `claude-haiku-5-5` from one TRAIN passage each and kept only by the quote and language checks, so they lean toward facts a model reads off one passage; the index is a subset (at most 100 chunks per document, 94 documents, 4,472 chunks), not the corpus; the no-answer questions come from 18 TRAIN groups left out of the subset and are few per language (33 to 40); `intfloat/multilingual-e5-large` cuts inputs at 512 tokens; the rerank pool is fixed by the RRF of BM25 and the reference, so the rerank readings say nothing about chunks outside it. The expectation written in advance in section G1 holds: differences of a few points read "no difference shown" in a cell, and the pooled sets carry the readings. BM25 is near zero on the cross-lingual cells, as section G1-7 expected.
 
+## Upload of the private run outputs (after the run)
+
+The lines `database calls: none` and `project calls: none` describe the experiment: `exp1.py` opened no database connection and called no Supabase endpoint. After the record was complete, the session made one storage call pair to the finance project on the orchestrator's instruction (put every private run output a later plan names into the private bucket, with an upload row): plan 11-05 (rule G2-8) backs up the verify inputs of plan 11-03. Storage REST through the proxy credential for the finance storage host, as plan 11-02 did; no key was read, printed or written; no bucket was created or changed; no database row was written. This is reported to the orchestrator for the ledger.
+
+| UTC time | Method | Endpoint kind | Purpose | HTTP status |
+|---|---|---|---|---|
+| 2026-12-05T12:58 | POST | storage object | upload of the 11-03 verify inputs | 200 |
+| 2026-12-05T12:58 | GET | storage object | round-trip check of the same object | 200 |
+
+| path | bytes | sha256 | status |
+|---|---|---|---|
+| eval-artifacts/exp1/11-03/2026-12-05/exp1-inputs-11-03.tar.gz | 2776670 | 9b00a17f9b5e874743f93d7c0a90f4e01fa634fe9d3a063fe3eac1c935e42af5 | stored; round-trip match |
+
+What the archive holds (paths under `eval/golden/private/finance/`): `exp1/` subset, question files (raw and checked), providers, usage, results, per-question scores, rerank pool and orders, the four run-head files, the script copy and the two count files; `preflight/preflight-OS-03-1.txt` to `-3.txt`. No vector file.
+
 exp1 recorded
