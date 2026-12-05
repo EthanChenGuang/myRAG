@@ -147,3 +147,29 @@ Stack stopped 2026-12-05T13:2xZ to stop the A09 job (no row deleted, no job canc
 Interim (rank 1 only): 675 of 699 current documents `ready` (96.6%); jobs 674 `ready`, 2 `queued` (A09, B161), 1 `failed` (B117, document ready). Ranks 2 and 3 not started.
 
 owner decision (A09, 2026-12-05T13:5x, asked in the executor session): exclude A09, go on with the rest. A09's rank-1 job (`7379ebcf`) was claimed and failed with the application's own functions (`rag_claim_ingestion_job`, then `rag_fail_ingestion_job`, error class `operator_excluded`, not retryable) at 13:56:54Z; no row deleted, its 174 written chunks stay with the failed version. Its rank-2 and rank-3 rows were taken out of `rank-2.jsonl` (now 9 rows) and `rank-3.jsonl` (now 10 rows); the full files are kept as `rank-2.full.jsonl` and `rank-3.full.jsonl` (private). Deviation from the manifest rule, recorded: 3 manifest files of A09 are not ingested and count as not ready under G2-3. The chunk explosion (33,488 chunks from 480,234 bytes) is a product defect for the trunk.
+
+B161 rank 1 (`96f41d1b`) ran again at 13:58Z after the A09 exclusion: `embed_failed` a third time (`provider_failed`; the OpenRouter key read at 13:59Z showed credit left, so not a 402). Left failed.
+
+Rank-2 probe. Two probe batches (sha256 prefixes `406e00c4`, `d85a3392`) were refused by the backfill's own gate and closed (cancelled) with nothing ingested: their one sample job failed with `worker_error`. A scratch wrapper around the sidecar (`sidecar_trace.py`, scratch only, it logs the traceback of worker exceptions and changes nothing else) showed `ModuleNotFoundError: docling_core`: the rebuilt sidecar environment had only the base dependencies, while the dry-run route imports `docling_core`. Environment fix, recorded: `uv sync --frozen --extra chunking --extra hidden-text` in `rag-sidecar` (locked versions; no product file changed). The third probe batch (`33f0903f`): sample ready, 1 ingest job ready.
+version route: PASS (the probed lineage has versions 1 and 2, version 2 current, version 1 superseded and ready, one lineage; not skipped as a duplicate)
+
+Rank 2 (batch `48117cd6`, 9 rows without A09, projection $0.028521, budget $1.60): 9 `ready`.
+Rank 3 (batch `bcccdfc3`, 10 rows without A09, projection $0.040704, budget $1.50): 9 `ready`, 1 `failed`: A02 version 3, `publish_failed`, `rag_publish_document_version` SQLSTATE 57014 again: the publish of a third version also supersedes the two before it (A02, about 3,000 chunks each) and does not finish within the 60 s of 1031. A02's current version stays version 2. A product defect for the trunk; not patched here.
+Deviation (scratch, recorded): `env.sh` retries the Management API reads of the project URL and the tenant keys up to 6 times (intermittent HTTP 502 at 14:1xZ); the target check and its refusal are unchanged. `env.sh sha256` now `37cdfec092f940066553b2bc1eb047af018644d4f15ebfcbbf58d7633efab3da`.
+The console capture of the rank-3 start was lost to the slice timeout; its report is on the batch row. `dry-run.txt` and `rank-1.txt` of 2026-12-04 were lost with the earlier container and were rebuilt from the batch row's stored dry-run report and the resume's end report (private).
+
+Read-back 2026-12-05T15:4xZ (organisation R): 694 document versions `ready` (675 current, 19 superseded), 3 `failed` (A09 version 1, B161 version 1, A02 version 3), 677 lineages, 675 with a current version; A09 versions 2 and 3 not ingested (owner's exclusion).
+ready: 694 of 699 manifest files (99.3%)
+G2-3: PASS (694 of 699 ready; not ready: A09 x3 excluded by the owner, B161 `embed_failed`, A02 version 3 `publish_failed`)
+Failures by reason kind: `operator_excluded` 1 job (plus 2 files not submitted), `embed_failed` 1, `publish_failed` 1. B117's job reads `failed` (`callback_transient`) while its document is `ready` and current (publish committed after the callback timeout); counted ready.
+
+Usage (rule V-11): registered query `embed-bytes` saved as `embed-bytes.request.json` and its unedited answer `embed-bytes.response.json` (sha256 `92053dad0583d0d176edae610aa9821e11799c8ad82a0c80c2eca240ef1688a8`): 61,634 chunks, `embedding_bytes_bound` 96,575,524, `jobs_not_ready` 4. `usage.jsonl`: `sql_bytes` 96,575,524 tokens and `file_bytes` 18,692,840 tokens (4 x 4,673,210 bytes of the 4 files whose jobs did not end ready).
+actual OS-05-1: $2.31
+(Upper bound of rule V-11 at $0.00000002 per token, not the billed amount; under the $3.00 cap. The OpenRouter key's own usage counter read 2.23 at 13:59Z for everything on that key.)
+Duration: 2026-12-04T13:24Z to 2026-12-05T15:43Z with stops; worker time 12-04 13:29Z to 18:52Z, 12-05 09:56Z to 10:21Z, 12:54Z to 13:25Z, 13:58Z to 15:42Z.
+Concurrency: the owner asked for more parallelism during rank 3 (15:0xZ); the batch concurrency is fixed when a batch is created (`--resume` refuses a change, no application function changes it), so rank 3 stayed at 1. Later ingests start their batches with `--concurrency 4` (owner rule of 2026-12-01).
+
+Stack stopped 2026-12-05T15:43Z: processes running: 0
+env files in the checkout: 0
+
+backfill complete

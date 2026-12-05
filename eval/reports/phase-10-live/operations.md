@@ -409,3 +409,10 @@ prompt and eval variables: not set
 | 2026-12-05T13:2xZ | local | `stack.sh stop` | A09 embed target 33,488 chunks at ~30 per slice; stop and ask | processes running: 0 |
 | 2026-12-05T12:5xZ to 13:2xZ | POST (read-only query) x~50 | Supabase Management API: /database/query (legal reference) | job states, function configs, audit actor, chunk counts | 201 |
 | 2026-12-05T13:56:54Z | POST (write) | Supabase Management API: /database/query (legal reference) | owner decision: exclude A09; `rag_claim_ingestion_job` then `rag_fail_ingestion_job(..., 'operator_excluded', false)` on job `7379ebcf` (no row deleted) | 201, failed |
+| 2026-12-05T13:58Z | local | `stack.sh start` | after the A09 exclusion | app 200, sidecar 200 |
+| 2026-12-05T13:59Z to 14:12Z | POST (write, by the application) | legal project through `rag:backfill` and the worker | rank-2 probe: two batches created and closed (cancelled) by the backfill's gate (sample `worker_error`), third batch ingested 1 file | - |
+| 2026-12-05T13:59Z | GET | OpenRouter key status (proxy-injected key) | 402 check: credit left | 200 |
+| 2026-12-05T14:1xZ to 15:42Z | POST (write, by the application) | legal project through `rag:backfill` and the worker | rank 2 (9 ready) and rank 3 (9 ready, 1 failed) | - |
+| 2026-12-05T15:4xZ | POST (read-only query) | Supabase Management API: /database/query (legal reference) | registered query `embed-bytes`, request and response saved under `eval/golden/private/legal/corpus/backfill/` | 201 |
+| 2026-12-05T13:5xZ to 15:4xZ | POST (read-only query) x~120 | Supabase Management API: /database/query (legal reference) | job states, version route check, document counts, jobs not ready | 201 (some 502, retried) |
+| 2026-12-05T15:43Z | local | `stack.sh stop` | end of OS-05-1 | processes running: 0 |
