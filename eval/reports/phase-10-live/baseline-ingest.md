@@ -221,4 +221,8 @@ env files in the checkout: 0
 
 backfill complete
 
-waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)
+
+## B117 close-out on main e1c31e7f
+
+Train 85 (`main` `e1c31e7f`, no SQL) makes `parse-external` settle a retried job from its published version. Stack worktree moved to `e1c31e7f` (lockfiles equal), `RAG_SECTION_PATH_FIT=true` kept. Covered by the owner's 「收尾 B117」.
+step OS-05-1 B117 close-out started by the session: 2026-12-05T18:37
