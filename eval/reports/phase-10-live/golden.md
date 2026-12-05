@@ -166,3 +166,46 @@ Items with verdict `ok` per half (DEV / TEST), the pool the freeze trims from: r
 actual OS-06-2: $15.61
 G3-5: PASS (machine read, no human review)
 machine review recorded
+
+## Task 3: freeze of golden v1
+
+Dropped by the machine read (verdict `error`; no item was left `unread`): rule_lookup 6, norm_reference 5, multi_unit 4, point_in_time 17, definition 1, decision 0, paraphrase 3, refusal kind 1 0, kind 2 0, kind 3 2, kind 4 2 (40 in all). Nothing was rewritten or redrafted.
+
+Trim: seeded random choice (seed 20261128) among the `ok` items of each type, kind and half down to the design counts (60 rule_lookup and 30 of each other answerable type per half, 15 per refusal kind per half); the trim reads no retrieval or model result. Ids: `lg1-<type>-m-<serial>-<salt>`, serial per type, salt the smallest hexadecimal for which `assign_split` equals the item's split (largest salt used: 0x15). Paraphrase links: `pair:<id>` re-pointed to the final id where the `rule_lookup` item is frozen (55 kept), else removed.
+
+| type | DEV | TEST |
+|---|---|---|
+| rule_lookup | 60 | 60 |
+| norm_reference | 27 | 30 |
+| multi_unit | 30 | 30 |
+| point_in_time | 26 | 16 |
+| definition | 30 | 30 |
+| decision | 30 | 30 |
+| paraphrase | 30 | 30 |
+| refusal kind 1 | 15 | 15 |
+| refusal kind 2 | 15 | 15 |
+| refusal kind 3 | 15 | 15 |
+| refusal kind 4 | 15 | 15 |
+
+Per tier (DEV / TEST, answerable items): A 41 / 33, B 121 / 134, C 41 / 29, D 30 / 30; refusal items 60 / 60.
+Total 579 (DEV 293, TEST 286); answerable 459, no-answer 120 (share 0.207).
+
+G3-3: FAIL (norm_reference dev 27 of 30; point_in_time dev 26 of 30; point_in_time test 16 of 30)
+total spend: $10.14
+G3-6: PASS (OS-06-1 spend $10.14 at most $15.00; the machine read OS-06-2 spent $15.61 under its own cap of $35)
+kept by hash split: 579 of 579
+G3-7: PASS
+items approved by a reader: 0
+frozen items with machine verdict ok: 579 of 579
+provenance human or production: 0
+golden v1 human review: none (Amendment 1, owner decision 47)
+corpus manifest: b6a07e21b1a569115da3dacf3c956eeb780efb911f733a769091f8c8b259ab44
+golden set manifest (rag_eval.golden_set, set legal-golden-v1 version 1): file sha256 e5d3c1d94f2a6f1497ea8b73a719617f492d740bf0c00c4ab3f1f3482e071e1f, manifest_sha256 26fba5f4fabbf28aed53584ef946f59fa1fec2483d25501ecabc80ce8c1823a4
+sha256: 2e4bffbb5fa3deab0daa4463e801d18db9aa9173e00161796a1ec4d6265467dd
+dev file sha256: 88139ac6570ac357ea8e1dc8b95462d5ae52a5ed0767dbe6a48cfdc968ff53f8
+test file sha256: 72a17c146fd5144a6318fa4c1e0dfc29b864f49ff55f1c8fc8cab35f30f78c26
+dev items: 293
+test items: 286
+version: v1
+Bucket: private `eval-artifacts` of the legal project, `legal-golden/v1/` (the three files, the manifest, `REVIEW-NOTE.txt` and `review/machine-review.jsonl`); round-trip hashes match (`operations-10-06.md`).
+golden v1 frozen
