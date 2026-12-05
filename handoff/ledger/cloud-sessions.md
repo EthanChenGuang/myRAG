@@ -1936,3 +1936,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:22Z OWNER said (this session): going to rest, run autonomously. Owner-only items (paid phrases, release gate, prod deploy) wait for the owner.
 - 23:24Z SELF-CHECK: PR #218 head 2f9df0d5: 4 success, 27 running/queued. 1JyUo (11-06) archived (unpushed false). W7Ebo blocked on its own AskUserQuestion (push golden_draft.py to ops) -> owner answers in the morning (rec: Yes). Next self-check trig_01GQrcCcbokfMWUo1QahRUG8 23:43Z.
 - 23:24Z W7Ebo: owner answered in its session; golden_draft.py pushed to ops cbec5955. exec/10-06 unchanged c5aa33f4. Archive W7Ebo when idle.
+- 23:25Z 08.1-05 plan text DONE plan/08.1-05-mrev-text 68673a03 (checker PASS, GATES/configs unchanged, cap $60/bound $55.10 unchanged) -> train 90. Spawned exec 2mMGP (exec/08.1-05-mrev, opus) to owner stop. Archive 1QwetK when idle. Optional script fix (top-up vs drafter limit) not taken; plan stops and reports.
