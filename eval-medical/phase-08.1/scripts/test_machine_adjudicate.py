@@ -310,11 +310,11 @@ def test_estimate_line_uses_the_registered_basis():
 def test_pin_refuses_another_last_gates_commit(run, capsys):
     run["record"].write_text(f"gates commit: {ma.PINNED_GATES_COMMIT}\ngates commit: {'a' * 40}\n", encoding="utf-8")
     assert ma.main(_args(run, "--dry-run")) == ma.EXIT_PIN
-    assert "this script pins 79851af78c74" in capsys.readouterr().out
+    assert "this script pins f694c327aa75" in capsys.readouterr().out
 
 
 def test_pin_refuses_a_short_or_missing_line(run):
-    run["record"].write_text("gates commit: 79851af7\n", encoding="utf-8")
+    run["record"].write_text("gates commit: f694c327\n", encoding="utf-8")
     assert ma.main(_args(run, "--dry-run")) == ma.EXIT_PIN
     run["record"].write_text("no line\n", encoding="utf-8")
     assert ma.main(_args(run, "--dry-run")) == ma.EXIT_PIN
@@ -328,7 +328,7 @@ def test_unknown_adjudicator_price_is_refused(run):
 
 
 def test_pin_constant_is_the_paragraph_54_commit():
-    assert ma.PINNED_GATES_COMMIT == "79851af78c74b6dc9a55efba4f97c3f3023fae93"
+    assert ma.PINNED_GATES_COMMIT == "f694c327aa750b1f118217f548e5732d0b9e2dd0"
 
 
 @pytest.mark.parametrize("name", ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "FT_ANTHROPIC_API_KEY"])

@@ -75,9 +75,9 @@ from rag_eval.golden_review.store import read_json
 
 PREFIX = "[Machine Adjudication]"
 
-# Gates commit that holds paragraph 54 (`79851af7`). Update together with a new gates paragraph that changes a rule of
+# Gates commit f694c327 (note under paragraph 51 after the merge of paragraphs 52-54). Update together with a new gates paragraph that changes a rule of
 # this script; the record names the script commit before the step it governs.
-PINNED_GATES_COMMIT = "79851af78c74b6dc9a55efba4f97c3f3023fae93"
+PINNED_GATES_COMMIT = "f694c327aa750b1f118217f548e5732d0b9e2dd0"
 
 MODEL = "claude-fable-5-2"
 EFFORT = "medium"
