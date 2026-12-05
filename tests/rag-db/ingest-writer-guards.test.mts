@@ -247,7 +247,7 @@ for (const mode of MODES) {
       assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'deleted' }]);
     });
 
-    it('marking a superseded ready version failed is refused and changes nothing', async () => {
+    it('a superseded ready version is still withdrawn as failed (needs_review_empty path)', async () => {
       const label = next('mark-ready');
       const first = await begin(ctx, label);
       await writeChunks(ctx, first, 2);
@@ -266,27 +266,21 @@ for (const mode of MODES) {
       const superseded = await documentRow(first);
       assert.equal(superseded?.status, 'ready');
       assert.equal(superseded?.is_current, false, 'the first version is no longer current');
-      const chunksBefore = await chunkVersions(ctx, first);
 
-      const refused = await failure('SELECT * FROM rag_mark_document_failed($1, $2, $3)', [first, ctx.key, 'stage_failed']);
-      assert.match(refused?.message ?? '', /^invalid_status_transition: ready -> failed/);
-      assert.equal(refused?.code, '22023');
-      assert.deepEqual(await documentRow(first), superseded, 'the document row is not written');
-      assert.deepEqual(await chunkVersions(ctx, first), chunksBefore, 'no chunk is written');
+      const row = (await rows(ctx.db, 'SELECT * FROM rag_mark_document_failed($1, $2, $3)', [first, ctx.key, 'stage_failed']))[0];
+      assert.deepEqual(row, { document_id: first, status: 'failed' });
+      assert.equal(await statusOf(first), 'failed');
+      assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [first]), [{ status: 'failed' }]);
+      assert.equal(await statusOf(String(second.document_id)), 'ready', 'the current version is untouched');
     });
 
-    it('marking a pending_review version failed is refused and changes nothing', async () => {
+    it('a pending_review version is still marked failed, as before 1029', async () => {
       const id = await begin(ctx, next('mark-held'));
       await writeChunks(ctx, id, 2);
       assert.equal(await setStatus(id, 'pending_review'), null);
-      const docBefore = await documentRow(id);
-      const chunksBefore = await chunkVersions(ctx, id);
-      const refused = await failure('SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed']);
-      assert.match(refused?.message ?? '', /^invalid_status_transition: pending_review -> failed/);
-      assert.equal(refused?.code, '22023');
-      assert.deepEqual(await documentRow(id), docBefore);
-      assert.deepEqual(await chunkVersions(ctx, id), chunksBefore);
-      assert.equal(await statusOf(id), 'pending_review');
+      const row = (await rows(ctx.db, 'SELECT * FROM rag_mark_document_failed($1, $2, $3)', [id, ctx.key, 'stage_failed']))[0];
+      assert.deepEqual(row, { document_id: id, status: 'failed' });
+      assert.equal(await statusOf(id), 'failed');
     });
 
     it('a processing or quarantined version is still marked failed, chunks included', async () => {

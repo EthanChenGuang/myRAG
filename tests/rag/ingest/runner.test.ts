@@ -362,9 +362,9 @@ describe('runner: ordered stages, deadline, state and resume', () => {
       },
     });
 
-  test('a version that left processing meanwhile (published or held) refuses mark-failed: the run still fails with its own reason', async () => {
+  test('a version made current meanwhile refuses mark-failed: the run still fails with its own reason', async () => {
     const { db, calls } = fakeIngestDb({
-      failures: { rag_mark_document_failed: { code: '22023', message: 'invalid_status_transition: ready -> failed' } },
+      failures: { rag_mark_document_failed: { code: 'P0001', message: 'document_is_current' } },
     });
     installIngestDeps({ db });
 
@@ -374,9 +374,8 @@ describe('runner: ordered stages, deadline, state and resume', () => {
     expect(callsOf(calls, 'rag_mark_document_failed')).toHaveLength(1);
     expect(console.error).toHaveBeenCalledWith(
       '[Ingest] could not mark the version failed',
-      expect.objectContaining({ rpc: 'rag_mark_document_failed', code: '22023', reason: 'invalid_status_transition' }),
+      expect.objectContaining({ rpc: 'rag_mark_document_failed', code: 'P0001', reason: 'document_is_current' }),
     );
-    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('ready -> failed');
   });
 
   test('a version deleted at the source meanwhile is left deleted by mark-failed (no-op) and the run fails quietly', async () => {

@@ -16,9 +16,9 @@
 -- triggers), which on large versions can run past the API role's statement timeout. It also gets a status guard, after the
 -- current-version refusal: before, a non-current deleted version (soft-deleted at the source while a slice ran) was moved to failed,
 -- and rag_retry_ingestion_job (1028) then put it back to processing, so it could be published again.
---   processing, quarantined -> failed           (as before; chunks only where not already failed)
---   deleted, failed         -> no-op            (writes nothing on the row or its chunks; returns the version's own status)
---   ready, pending_review   -> invalid_status_transition (SQLSTATE 22023), writes nothing
+--   deleted, failed                            -> no-op   (writes nothing on the row or its chunks; returns the version's own status)
+--   processing, quarantined, ready, pending_review -> failed (as before; chunks only where not already failed). A non-current
+--     ready version is still withdrawn here: the queued needs_review_empty path fails the empty version its own job published.
 --
 -- Common file only (no tenancy difference), service role only, idempotent, not folded into the setup files.
 -- Re-run this file after re-running 0310, 0425, 0801, 1028 or a setup file (each of them redefines one of these two functions).
@@ -194,13 +194,10 @@ BEGIN
   IF doc.is_current THEN
     RAISE EXCEPTION 'document_is_current' USING DETAIL = 'a current version is not marked failed';
   END IF;
-  -- 1029: a deleted or already failed version is left as it is; a published or held version is never failed from here.
+  -- 1029: a deleted or already failed version is left as it is (a source-deleted version is never revived through failed).
   IF doc.status IN ('deleted', 'failed') THEN
     RETURN QUERY SELECT p_document_id, doc.status;
     RETURN;
-  END IF;
-  IF doc.status IN ('ready', 'pending_review') THEN
-    RAISE EXCEPTION 'invalid_status_transition: % -> failed', doc.status USING ERRCODE = '22023';
   END IF;
   UPDATE public.documents d
   SET status = 'failed',
