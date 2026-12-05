@@ -3,7 +3,15 @@
   "build": {
     "builder": "DOCKERFILE",
     "dockerfilePath": "Dockerfile.railway",
-    "watchPatterns": ["/rag-sidecar/**"]
+    "watchPatterns": [
+      "/rag-sidecar/src/**",
+      "/rag-sidecar/config/**",
+      "/rag-sidecar/pyproject.toml",
+      "/rag-sidecar/uv.lock",
+      "/rag-sidecar/Dockerfile.railway",
+      "/rag-sidecar/railway.json",
+      "/rag-sidecar/.dockerignore"
+    ]
   },
   "deploy": {
     "healthcheckPath": "/ready",
