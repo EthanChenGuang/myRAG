@@ -884,3 +884,15 @@ describe('AGENTS.md describes release-gate carry-forward (Phase 5.3 D-82)', () =
     expect(bullet).not.toMatch(/max_age_days`?\s*(=|:|is)\s*`?\d/);
   });
 });
+
+describe('AGENTS.md names the chunking profile retire and purge command (plan 09-01)', () => {
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+
+  test.each(['npm run rag:chunking -- purge', 'chunking_profile_retire_purge', '--database-host'])('mentions %s', (fragment) => {
+    expect(AGENTS).toContain(fragment);
+  });
+
+  test('section 16 holds the npm run rag:chunking row', () => {
+    expect(section16).toContain('| `npm run rag:chunking` |');
+  });
+});
