@@ -5009,7 +5009,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
           };
         }
 
-        if (isClaudeSonnet4 && usedDocuments && usedDocuments.length > 0) {
+        // The synthetic query_documents result of onStepFinish never reaches the wire, so every model carries its sources here
+        if (usedDocuments && usedDocuments.length > 0) {
           metadata.documentSources = buildDocumentSources(usedDocuments);
         }
 
