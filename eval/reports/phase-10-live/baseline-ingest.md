@@ -159,12 +159,12 @@ Deviation (scratch, recorded): `env.sh` retries the Management API reads of the 
 The console capture of the rank-3 start was lost to the slice timeout; its report is on the batch row. `dry-run.txt` and `rank-1.txt` of 2026-12-04 were lost with the earlier container and were rebuilt from the batch row's stored dry-run report and the resume's end report (private).
 
 Read-back 2026-12-05T15:4xZ (organisation R): 694 document versions `ready` (675 current, 19 superseded), 3 `failed` (A09 version 1, B161 version 1, A02 version 3), 677 lineages, 675 with a current version; A09 versions 2 and 3 not ingested (owner's exclusion).
-ready: 694 of 699 manifest files (99.3%)
-G2-3: PASS (694 of 699 ready; not ready: A09 x3 excluded by the owner, B161 `embed_failed`, A02 version 3 `publish_failed`)
+earlier attempt (2026-12-05T15:4x): ready: 694 of 699 manifest files (99.3%)
+earlier attempt (2026-12-05T15:4x): G2-3: PASS (694 of 699 ready; not ready: A09 x3 excluded by the owner, B161 `embed_failed`, A02 version 3 `publish_failed`)
 Failures by reason kind: `operator_excluded` 1 job (plus 2 files not submitted), `embed_failed` 1, `publish_failed` 1. B117's job reads `failed` (`callback_transient`) while its document is `ready` and current (publish committed after the callback timeout); counted ready.
 
 Usage (rule V-11): registered query `embed-bytes` saved as `embed-bytes.request.json` and its unedited answer `embed-bytes.response.json` (sha256 `92053dad0583d0d176edae610aa9821e11799c8ad82a0c80c2eca240ef1688a8`): 61,634 chunks, `embedding_bytes_bound` 96,575,524, `jobs_not_ready` 4. `usage.jsonl`: `sql_bytes` 96,575,524 tokens and `file_bytes` 18,692,840 tokens (4 x 4,673,210 bytes of the 4 files whose jobs did not end ready).
-actual OS-05-1: $2.31
+earlier attempt (2026-12-05T15:4x): actual OS-05-1: $2.31
 (Upper bound of rule V-11 at $0.00000002 per token, not the billed amount; under the $3.00 cap. The OpenRouter key's own usage counter read 2.23 at 13:59Z for everything on that key.)
 Duration: 2026-12-04T13:24Z to 2026-12-05T15:43Z with stops; worker time 12-04 13:29Z to 18:52Z, 12-05 09:56Z to 10:21Z, 12:54Z to 13:25Z, 13:58Z to 15:42Z.
 Concurrency: the owner asked for more parallelism during rank 3 (15:0xZ); the batch concurrency is fixed when a batch is created (`--resume` refuses a change, no application function changes it), so rank 3 stayed at 1. Later ingests start their batches with `--concurrency 4` (owner rule of 2026-12-01).
@@ -172,28 +172,28 @@ Concurrency: the owner asked for more parallelism during rank 3 (15:0xZ); the ba
 Stack stopped 2026-12-05T15:43Z: processes running: 0
 env files in the checkout: 0
 
-backfill complete
+earlier attempt (2026-12-05T15:4x): backfill complete
 
 ## Task 3: checks G2, measurements, backup (2026-12-05)
 
-Read queries written by the session (not registered queries; rule V-12 as carried): each query text and its unedited answer are saved as a pair under `eval/golden/private/legal/baseline/g2-queries/` (private): `q1-docs-by-status`, `q2-jobs-not-ready`, `q3-doc-hashes`, `q4-tenant-keys`, `q5-lineages`, `q6-db-size`, `q7-article-headings`, `q8-chunk-text-p000` to `p019`. The numbers below are computed from those answers and the private manifest and side files by `g2calc.py` (scratch).
+Read queries written by the session (not registered queries; rule V-12 as carried; run again at 2026-12-05T17:3xZ after A09, the numbers below are that run): each query text and its unedited answer are saved as a pair under `eval/golden/private/legal/baseline/g2-queries/` (private): `q1-docs-by-status`, `q2-jobs-not-ready`, `q3-doc-hashes`, `q4-tenant-keys`, `q5-lineages`, `q6-db-size`, `q7-article-headings`, `q8-chunk-text-p000` to `p019`. The numbers below are computed from those answers and the private manifest and side files by `g2calc.py` (scratch).
 
 | Rule | Reading | Source | Verdict |
 |---|---|---|---|
 | G2-1 sample first | dry-run projection $0.27 (2026-12-04), at most $3.00 | task 2 | PASS |
-| G2-2 spend | actual OS-05-1: $2.31 (rule V-11 upper bound); OS-05-2 not yet run | `usage.jsonl` | PASS so far (OS-05-2 adds about $0.13) |
-| G2-3 completeness | 694 of 699 manifest files `ready` (99.3%); failures: `operator_excluded` 1 job + 2 files not submitted (A09, owner), `embed_failed` 1 (B161), `publish_failed` 1 (A02 version 3) | q1, q2 | PASS |
-| G2-4 identity | 697 of 697 stored versions: `file_sha256` equals the manifest `sha256_md` of the same `source_key` and rank; 0 differ | q3 | PASS |
-| G2-5 rows | `documents` 697, `document_chunks` 61,634 and `ingestion_jobs` 744 rows of the project carry one tenant key, sha256 `7ff7555a…6228` (organisation R) | q4 | PASS (rows); probes wait for OS-05-2 |
+| G2-2 spend | final OS-05-1 bound $2.28 (rule V-11 upper bound); OS-05-2 not yet run | `usage.jsonl` | PASS so far (OS-05-2 adds about $0.13) |
+| G2-3 completeness | 697 of 699 manifest files `ready` (99.6%); failures: `embed_failed` 1 (B161), `publish_failed` 1 (A02 version 3) | q1, q2 | PASS |
+| G2-4 identity | 699 of 699 stored versions: `file_sha256` equals the manifest `sha256_md` of the same `source_key` and rank; 0 differ | q3 | PASS |
+| G2-5 rows | `documents` 699, `document_chunks` 62,761 and `ingestion_jobs` 748 rows of the project carry one tenant key, sha256 `7ff7555a…6228` (organisation R) | q4 | PASS (rows); probes wait for OS-05-2 |
 | G2-6 record only | see below | q7, q8 | recorded |
 
-Versions per lineage against ranks ingested for the `source_key`: 676 of 677 equal; A09 has 1 version against 3 manifest ranks (owner's exclusion). Current versions per lineage: one for 675 lineages, none for A09 and B161 (their only version failed); A02 keeps version 2 current (version 3 failed).
+Versions per lineage against ranks ingested for the `source_key`: 677 of 677 equal. Current versions per lineage: one for 676 lineages, none for B161 (its only version failed); A02 keeps version 2 current (version 3 failed).
 
-Documents 697 (694 `ready`, 3 `failed`), lineages 677, chunks 61,634 stored (58,176 of `ready` versions).
-Chunk tokens (`cl100k_base`, the tokenizer of `text-embedding-3-small`, over the 58,176 chunks of `ready` versions): min 1, p10 12, p25 44, median 163, p75 468, p90 654, p99 733, max 754, mean 256.7, total 14,934,171.
-Share of chunks above 700 tokens: 4.15%
-Article headings (G2-6): for 314 current documents whose side file lists articles, the count of distinct article numbers among the chunks' section headings equals the side file's count for 272: 86.6%.
-Database size: 1.29 GB (`pg_database_size`, 1,289,483,955 bytes; q6)
+Documents 699 (697 `ready`, 2 `failed`), lineages 677, chunks 62,761 stored (59,477 of `ready` versions).
+Chunk tokens (`cl100k_base`, the tokenizer of `text-embedding-3-small`, over the 59,477 chunks of `ready` versions): min 1, p10 12, p25 44, median 163, p75 465, p90 653, p99 733, max 754, mean 256.0, total 15,228,130.
+Share of chunks above 700 tokens: 4.07%
+Article headings (G2-6): for 315 current documents whose side file lists articles, the count of distinct article numbers among the chunks' section headings equals the side file's count for 273: 86.7%.
+Database size: 1.29 GB (`pg_database_size`, 1,294,972,595 bytes; q6)
 
 Backup (private bucket `eval-artifacts` of the legal project): `legal-corpus/2026-12-04/legal-corpus-md-meta-2026-12-04.tar.gz` (present, sha256 `b47b9b046764ab754c7d62a2d2ff691513e6e62d5b56e346318e8d16f795523e`, with `.sha256` and `SHA256SUMS-contents.txt`), and `legal-corpus/2026-12-04/manifest.csv` uploaded 2026-12-05T15:5xZ (full manifest with `split`, sha256 `b6a07e21b1a569115da3dacf3c956eeb780efb911f733a769091f8c8b259ab44`, read back equal).
 
@@ -205,3 +205,20 @@ Trunk fix in `main` `80fec8dc` (train 82, debug record `.planning/debug/legal-ch
 Switch change (ingestion-side, owner decision): `env.sh` exports `RAG_SECTION_PATH_FIT=true` (default `false`; mechanism `rechunk`): documents ingested from now on carry another `ingest_fingerprint` than the 694 before. `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=300` removed (110 s default). `env.sh sha256` now `c0ebaf3b5185b1116d48684da6af234359b7bc51721e4e8281155555dfed4f4c`.
 A09 manifests: `rank-2-a09.jsonl` and `rank-3-a09.jsonl` (1 row each, from the full rank files).
 step OS-05-1 A09 resume started by the session: 2026-12-05T17:14
+
+## Task 2 close (A09 and B117, 2026-12-05T17:15Z to 17:24Z)
+
+Stack from the `main` worktree with `RAG_SECTION_PATH_FIT=true` (preflight OS-05-1 `ok preflight` at head `a65c6564`). `rag_retry_ingestion_job` on B117 (`87c04256`) and A09 rank 1 (`7379ebcf`) at 17:15:26Z and 17:15:28Z (operator admin actor).
+- A09 rank 1: `ready` at 17:17Z; the embed plan was rebuilt (33,488 to 548 chunks), 548 chunks stored. A09 rank 2 (batch prefix `6bc62d99`, concurrency 4) and rank 3 (batch prefix `42a1a699`, concurrency 4): 1 `ready` each (372 and 381 chunks). The three A09 versions carry ingest fingerprint prefix `56d8c313`, the others the earlier one (the owner's switch).
+- B117: the job failed again (`callback_transient`, dead letter): the retried job calls `parse-external` first, which still answers 409 for a version that is no longer processing; the fix of `80fec8dc` covers `advance` only. The document stays `ready` and current. A residual defect for the trunk; not retried again.
+
+ready: 697 of 699 manifest files (99.6%)
+G2-3: PASS (697 of 699 ready; not ready: B161 `embed_failed`, A02 version 3 `publish_failed`)
+Usage, run again (rule V-11): `embed-bytes` answer sha256 `a8a3b13de6cb5dcf589bb9c2bc4e0df135e2429d70b09fe20467fcc76cbc118c`: 62,761 chunks, bound 97,357,139, `jobs_not_ready` 3 (B117's job, B161, A02 version 3); `file_bytes` 4 x 4,192,976.
+actual OS-05-1: $2.28
+Stack stopped 2026-12-05T17:24Z: processes running: 0
+env files in the checkout: 0
+
+backfill complete
+
+waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)

@@ -418,3 +418,8 @@ prompt and eval variables: not set
 | 2026-12-05T15:43Z | local | `stack.sh stop` | end of OS-05-1 | processes running: 0 |
 | 2026-12-05T15:4xZ to 15:5xZ | POST (read-only query) x27 | Supabase Management API: /database/query (legal reference) | 10-05 task 3: G2 read queries q1 to q8 (q8 in 20 pages of chunk text), pairs saved under `eval/golden/private/legal/baseline/g2-queries/` | 201 |
 | 2026-12-05T15:5xZ | POST (write) + GET | Supabase Storage (legal project), private bucket `eval-artifacts` | 10-05 task 3 backup: `legal-corpus/2026-12-04/manifest.csv` uploaded (no upsert) and read back, sha256 equal | 200 |
+| 2026-12-05T17:1xZ | local | `git worktree add` of `main` `cbe81ee7` at `/home/user/myRAG-main` (deps hard-linked / `uv sync`), `stack.sh start` there with `RAG_SECTION_PATH_FIT=true` | owner decision: A09 and B117 | app 200, sidecar 200 |
+| 2026-12-05T17:15:26Z to 17:15:28Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(job, operator admin)` on B117 (`87c04256`) and A09 rank 1 (`7379ebcf`) | 201 x2, queued |
+| 2026-12-05T17:17Z to 17:23Z | POST (write, by the application) | legal project through `rag:backfill` and the worker | A09 rank 1 ready; A09 rank 2 and rank 3 batches (concurrency 4), 1 ready each; B117 job failed again (409 at parse-external) | - |
+| 2026-12-05T17:24Z | local | `stack.sh stop` | end | processes running: 0 |
+| 2026-12-05T17:2xZ to 17:3xZ | POST (read-only query) x~60 | Supabase Management API: /database/query (legal reference) | job states, `embed-bytes` again, G2 read queries q1 to q8 again | 201 |
