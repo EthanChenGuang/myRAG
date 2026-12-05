@@ -352,6 +352,45 @@ describe('runner: ordered stages, deadline, state and resume', () => {
     expect(JSON.stringify(result)).not.toContain('heliotrope');
     expect(callsOf(calls, 'rag_mark_document_failed').map((call) => call.args.p_reason)).toEqual(['chunk_failed']);
   });
+
+  const throwingChunk = (order: string[]) =>
+    allRecordingStages(order, {
+      chunk: {
+        run: () => {
+          throw new Error('stage failure');
+        },
+      },
+    });
+
+  test('a version that left processing meanwhile (published or held) refuses mark-failed: the run still fails with its own reason', async () => {
+    const { db, calls } = fakeIngestDb({
+      failures: { rag_mark_document_failed: { code: '22023', message: 'invalid_status_transition: ready -> failed' } },
+    });
+    installIngestDeps({ db });
+
+    const result = await runIngestStages(makeCtx(), throwingChunk([]));
+
+    expect(result).toMatchObject({ status: 'failed', reason: 'chunk_failed', documentId: FAKE_DOCUMENT_ID });
+    expect(callsOf(calls, 'rag_mark_document_failed')).toHaveLength(1);
+    expect(console.error).toHaveBeenCalledWith(
+      '[Ingest] could not mark the version failed',
+      expect.objectContaining({ rpc: 'rag_mark_document_failed', code: '22023', reason: 'invalid_status_transition' }),
+    );
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('ready -> failed');
+  });
+
+  test('a version deleted at the source meanwhile is left deleted by mark-failed (no-op) and the run fails quietly', async () => {
+    const { db, calls } = fakeIngestDb({
+      answers: { rag_mark_document_failed: (args) => [{ document_id: args.p_document_id, status: 'deleted' }] },
+    });
+    installIngestDeps({ db });
+
+    const result = await runIngestStages(makeCtx(), throwingChunk([]));
+
+    expect(result).toMatchObject({ status: 'failed', reason: 'chunk_failed' });
+    expect(callsOf(calls, 'rag_mark_document_failed')).toHaveLength(1);
+    expect(console.error).not.toHaveBeenCalledWith('[Ingest] could not mark the version failed', expect.anything());
+  });
 });
 
 describe('registered stages and their switched-off behaviour', () => {
