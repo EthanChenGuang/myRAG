@@ -299,6 +299,121 @@ class StepCaps(unittest.TestCase):
         self.assertTrue(amendment_1 <= set(amendments))
 
 
+OWNER_LISTS = """# Steps
+
+**List 1. Automatic steps:**
+
+- OS-07-1: automatic step.
+
+**List 2. Owner-started steps:**
+
+- OS-13-1: owner step.
+- OS-16-1: owner step.
+- OS-16-2: owner step.
+
+Steps in run order.
+"""
+NO_REVIEWER = 'prompt arm: not run (no reviewer)'
+
+
+class NoReviewer(unittest.TestCase):
+    """Plan 10-25, task 2: `prompt arm: not run (no reviewer)` counts only beside decision 48 (b); owner-started reads
+    --prices and --usage only for started steps."""
+
+    def setUp(self):
+        self.cwd = os.getcwd()
+        self.tmp = tempfile.TemporaryDirectory()
+        os.chdir(self.tmp.name)
+        os.makedirs(K.REC)
+        self.owner_steps = os.path.join(self.tmp.name, 'owner-steps.md')
+        with open(self.owner_steps, 'w') as handle:
+            handle.write(OWNER_LISTS)
+        K.FAILS.clear()
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        K.FAILS.clear()
+        self.tmp.cleanup()
+
+    def readme(self, *lines):
+        with open(os.path.join(K.REC, 'README.md'), 'w') as handle:
+            handle.write('# Records\n\n' + ''.join(line + '\n' for line in lines))
+
+    def record(self, *lines):
+        path = os.path.join(self.tmp.name, 'record.md')
+        with open(path, 'w') as handle:
+            handle.write('# A record\n\n' + ''.join(line + '\n' for line in lines))
+        return path
+
+    def owner_started(self, record, *steps, extra=()):
+        return run_cli('owner-started', '--record', record, '--owner-steps', self.owner_steps, *extra, *steps)
+
+    def test_reading_counts_beside_decision_48_b(self):
+        self.readme('decision 48: (b) [owner, synthetic fixture]')
+        body = K.text(self.record(NO_REVIEWER))
+        self.assertEqual(K.not_run(body, 'OS-16-1'), r'prompt arm: not run \((owner decision 32|cap not approved|no reviewer)\)')
+        self.assertIsNotNone(K.not_run(body, 'OS-16-2'))
+        self.assertTrue(K.reviewer_declined())
+        passed, fails = self.owner_started(self.record(NO_REVIEWER), 'OS-16-1', 'OS-16-2')
+        self.assertTrue(passed, fails)
+
+    def test_reading_needs_decision_48_b(self):
+        for lines in (('decision 48: (a) [owner, synthetic fixture]',), ('decision 48: open',), ('decision 47: (b)',), ()):
+            self.readme(*lines)
+            body = K.text(self.record(NO_REVIEWER))
+            self.assertIsNone(K.not_run(body, 'OS-16-1'), lines)
+            self.assertIsNone(K.not_run(body, 'OS-16-2'), lines)
+            passed, fails = self.owner_started(self.record(NO_REVIEWER), 'OS-16-1', 'OS-16-2')
+            self.assertFalse(passed, lines)
+            self.assertTrue(any('owner started OS-16-1' in line for line in fails), fails)
+
+    def test_reading_with_start_line_fails(self):
+        self.readme('decision 48: (b) [owner, synthetic fixture]')
+        passed, fails = self.owner_started(self.record(NO_REVIEWER, 'owner started OS-16-1: 2026-12-06T10:00'), 'OS-16-1', 'OS-16-2')
+        self.assertFalse(passed)
+        self.assertTrue(any('recorded as not run' in line for line in fails), fails)
+
+    def test_reading_only_for_the_prompt_arm(self):
+        self.readme('decision 48: (b) [owner, synthetic fixture]')
+        body = K.text(self.record(NO_REVIEWER))
+        self.assertIsNone(K.not_run(body, 'OS-17-1'))
+        self.assertIsNone(K.not_run(body, 'OS-11-1'))
+
+    def test_not_run_step_needs_no_price_file(self):
+        self.readme('decision 48: (b) [owner, synthetic fixture]')
+        missing = os.path.join(self.tmp.name, 'no-such-prices.md')
+        usage = os.path.join(self.tmp.name, 'no-such-usage.jsonl')
+        preflights = os.path.join(self.tmp.name, 'preflight')
+        record = self.record('G14: not met: no real set', 'review station: not started')
+        passed, fails = self.owner_started(record, 'OS-13-1', extra=('--preflight-dir', preflights, '--usage', usage, '--prices', missing))
+        self.assertTrue(passed, fails)
+        passed, fails = self.owner_started(self.record(NO_REVIEWER), 'OS-16-1', 'OS-16-2', extra=('--usage', usage, '--prices', missing))
+        self.assertTrue(passed, fails)
+
+    def test_started_step_still_needs_price_file(self):
+        missing = os.path.join(self.tmp.name, 'no-such-prices.md')
+        record = self.record('owner started OS-13-1: 2026-12-06T10:00')
+        passed, fails = self.owner_started(record, 'OS-13-1', extra=('--usage', os.path.join(self.tmp.name, 'u.jsonl'), '--prices', missing))
+        self.assertFalse(passed)
+        self.assertTrue(any('missing file: ' + missing in line for line in fails), fails)
+
+    def test_owner_decision_32_unchanged(self):
+        for lines in (('decision 48: (a) [owner]',), ()):
+            self.readme(*lines)
+            body = K.text(self.record('prompt arm: not run (owner decision 32)'))
+            self.assertIsNotNone(K.not_run(body, 'OS-16-1'))
+            self.assertIsNotNone(K.not_run(body, 'OS-16-2'))
+
+    def test_cap_not_approved_unchanged(self):
+        body = K.text(self.record('prompt arm: not run (cap not approved)'))
+        self.readme('decision 25 (prompt): not approved')
+        self.assertIsNotNone(K.not_run(body, 'OS-16-1'))
+        self.readme('decision 25 (prompt): approved')
+        self.assertIsNone(K.not_run(body, 'OS-16-1'))
+        self.readme('decision 25 (prompt): not approved', 'decision 48: (b) [owner]')
+        self.assertIsNotNone(K.not_run(body, 'OS-16-1'))
+
+
 MODEL = 'claude-fable-5-2'
 
 
