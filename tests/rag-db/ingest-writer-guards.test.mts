@@ -101,6 +101,15 @@ for (const mode of MODES) {
       }
     });
 
+    it('an allowed move from processing carries the status to every chunk (pending_review, deleted)', async () => {
+      for (const target of ['pending_review', 'deleted']) {
+        const id = await begin(ctx, next(`mirror-${target}`));
+        await writeChunks(ctx, id, 3);
+        assert.equal(await setStatus(id, target), null, target);
+        assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: target }], target);
+      }
+    });
+
     it('sending the status the version already has is accepted and changes nothing', async () => {
       const id = await begin(ctx, next('same-status'));
       assert.equal(await setStatus(id, 'processing'), null);

@@ -1,7 +1,7 @@
 import type { IngestionJob } from '@/lib/rag-eval/contracts.generated';
 import { IngestLedgerError } from '../ledger';
 import { ParseCacheError } from '../parse-cache';
-import { IngestWriterError, isTransientWriterCode } from '../writer';
+import { IngestWriterError, isWriterRefusalCode } from '../writer';
 
 /** What a callback handler hands the route: a status and a JSON body, so the route stays a thin wrapper. */
 export interface CallbackResult<T> {
@@ -47,15 +47,18 @@ export function writerErrorOf(error: unknown): { name: string; rpc: string; code
   };
 }
 
-/** True for a writer failure that the same call can get past later (a statement or lock timeout, a dropped connection). */
-export function isTransientWriterFailure(writer: { code: string | null }): boolean {
-  return isTransientWriterCode(writer.code);
+/** The job and version reason when a writer refusal stops the rebuild of a resumed slice's stage inputs. */
+export const REHYDRATE_WRITE_REFUSED = 'rehydrate_write_refused';
+
+/** True for a writer failure that cannot pass on a later attempt (a tenant, field, status or state check); see isWriterRefusalCode. */
+export function isWriterRefusal(writer: { code: string | null }): boolean {
+  return isWriterRefusalCode(writer.code);
 }
 
 /**
  * Maps a failure to a response. Only the error name and the stable codes are logged: never document text or keys. A writer refusal
- * (tenant, field, status or state check) answers 409 writer_refused; a transient writer code stays 500 callback_failed, which the worker
- * retries.
+ * (tenant, field, status or state check) answers 409 writer_refused; every other writer code (transient, failover, unknown) stays 500
+ * callback_failed, which the worker retries. The sidecar fails the job without retry on 409 writer_refused (error class writer_refused).
  */
 export function mapError(action: string, error: unknown): CallbackResult<never> {
   if (error instanceof IngestLedgerError) {
@@ -73,7 +76,7 @@ export function mapError(action: string, error: unknown): CallbackResult<never> 
   const writer = writerErrorOf(error);
   if (writer) {
     console.error('[RAG Ingest] callback failed', { action, error: writer.name, rpc: writer.rpc, code: writer.code, ...(writer.reason ? { reason: writer.reason } : {}) });
-    return isTransientWriterFailure(writer) ? refuse(500, 'callback_failed') : refuse(409, 'writer_refused');
+    return isWriterRefusal(writer) ? refuse(409, 'writer_refused') : refuse(500, 'callback_failed');
   }
   console.error('[RAG Ingest] callback failed', { action, error: errorName(error) });
   return refuse(500, 'callback_failed');

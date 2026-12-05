@@ -477,6 +477,67 @@ for (const mode of MODES) {
 }
 
 
+/** Delegates to the admin client; before the setter call for `victim` it runs `before` (once), as a concurrent writer would. */
+function interceptSetter(admin: RpcClient, victim: () => string, before: () => Promise<unknown>, answer?: { code: string; message: string }): RpcClient {
+  let done = false;
+  return {
+    rpc(name: string, args: Record<string, unknown>) {
+      if (done || name !== 'rag_set_document_fields' || args.p_document_id !== victim()) return admin.rpc(name, args as never);
+      done = true;
+      return {
+        abortSignal: (signal: AbortSignal) => ({
+          then: (ok: (v: unknown) => unknown, bad?: (r: unknown) => unknown) =>
+            before()
+              .then(() => (answer ? { data: null, error: answer } : admin.rpc(name, args as never).abortSignal(signal)))
+              .then(ok, bad),
+        }),
+      };
+    },
+  } as unknown as RpcClient;
+}
+
+for (const mode of MODES) {
+  describe(`injection-rules rescan: a candidate that changes during the run, ${mode} (MR-02)`, () => {
+    let world: PurgeWorld;
+    let admin: RpcClient;
+    const ids: string[] = [];
+
+    before(async () => {
+      world = await createWorld(mode);
+      admin = createPgliteAdmin(world.db) as unknown as RpcClient;
+      for (const name of ['m1', 'm2', 'm3']) ids.push((await seedDocument(world, world.tenantA, { name, content: `${NEUTRAL} ${TOKEN_A}.` })).id);
+      ids.sort();
+    });
+
+    after(async () => {
+      await world?.db.close();
+    });
+
+    test('a candidate soft-deleted between the page read and its write is skipped; the run goes on and quarantines the rest', async () => {
+      const victim = ids[1] as string;
+      const db = interceptSetter(admin, () => victim, () => world.db.query(`UPDATE documents SET status = 'deleted', is_current = false WHERE id = $1`, [victim]));
+      const logs: string[] = [];
+      const result = await quiet(() => rescan.rescanDocuments({ check: 'injection_rules', tenantKey: world.tenantA.key }, { db, env: envOf({}) }), logs);
+      assert.ok(result.ok, `rescan ran: ${JSON.stringify(result)}`);
+      assert.equal(result.report.checked, 3);
+      assert.equal(result.report.quarantined, 2);
+      assert.equal(result.report.skipped, 1);
+      assert.deepEqual(result.report.affectedIds, [ids[0], ids[2]], 'the skipped candidate is not reported as affected');
+      assert.equal((await documentOf(world.db, victim)).status, 'deleted', 'the deleted version stays deleted');
+      for (const id of [ids[0], ids[2]]) assert.equal((await documentOf(world.db, id as string)).status, 'quarantined');
+      assert.ok(logs.some((line) => line.includes('changed during the run') && line.includes(victim) && line.includes('invalid_status_transition')));
+      for (const line of logs) assert.ok(!LEAKS.test(line), `a log line leaked text: ${line.slice(0, 40)}`);
+    });
+
+    test('any other setter failure still stops the run as unavailable', async () => {
+      const db = interceptSetter(admin, () => ids[0] as string, async () => undefined, { code: '22023', message: 'invalid_field: x' });
+      await world.db.query(`UPDATE documents SET status = 'ready', metadata = '{}'::jsonb WHERE id = $1`, [ids[0]]);
+      const result = await quiet(() => rescan.rescanDocuments({ check: 'injection_rules', tenantKey: world.tenantA.key }, { db, env: envOf({}) }));
+      assert.deepEqual(result, { ok: false, reason: 'unavailable' });
+    });
+  });
+}
+
 /** The rescan rows of an impact answer, per doc type, without the zero rows. */
 function rescanCounts(answer: { by_mechanism: Array<{ mechanism: string; doc_type: string; affected: number }> }): Record<string, number> {
   const counts: Record<string, number> = {};

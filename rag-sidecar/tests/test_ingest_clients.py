@@ -22,7 +22,7 @@ from rag_sidecar.contracts.queue import (
     ParseExternalResponse,
 )
 from rag_sidecar.contracts.routing import ParseAttemptPages, QualityCheckResult
-from rag_sidecar.ingest.app_client import AppAuthError, AppClient, TokenBucket
+from rag_sidecar.ingest.app_client import AppAuthError, AppClient, AppRefusedError, AppTransientError, TokenBucket
 from rag_sidecar.ingest.ledger_client import LeaseLost, LedgerClient, Refused, Transient
 from rag_sidecar.ingest.storage_client import StorageClient, StoragePathError
 from rag_sidecar.ingest.supabase_headers import supabase_headers
@@ -552,3 +552,58 @@ def test_an_invalid_callback_read_timeout_keeps_the_default(monkeypatch: pytest.
 
 def test_an_explicit_callback_read_timeout_wins_over_the_environment(monkeypatch: pytest.MonkeyPatch):
     assert _callback_reads(monkeypatch, "90", callback_read_timeout=30.0) == {"advance": 30.0, "parse-external": 30.0, "translate": 30.0}
+
+
+def _app_answering(status: int, body: object, calls: list[str]) -> AppClient:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(status, json=body)
+
+    return AppClient(
+        app_base_url=_APP_URL,
+        secret=SecretStr("x" * 32),
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url=_APP_URL),
+        rate_per_second=100,
+    )
+
+
+def test_app_advance_409_writer_refused_is_permanent_and_not_retried():
+    calls: list[str] = []
+
+    async def run() -> None:
+        app = _app_answering(409, {"error": "writer_refused"}, calls)
+        req = AdvanceRequest(worker_id="worker-1", attempt_no=1, phase="begin", deadline_ms=1000)
+        with pytest.raises(AppRefusedError):
+            await app.advance(_JOB_ID, req)
+        await app.aclose()
+
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("body", [{"error": "lease_lost"}, {"error": "job_refused"}, {"error": "cursor_invalid"}, ["writer_refused"], "writer_refused"])
+def test_app_advance_other_409_answers_stay_transient(body: object):
+    calls: list[str] = []
+
+    async def run() -> None:
+        app = _app_answering(409, body, calls)
+        req = AdvanceRequest(worker_id="worker-1", attempt_no=1, phase="begin", deadline_ms=1000)
+        with pytest.raises(AppTransientError):
+            await app.advance(_JOB_ID, req)
+        await app.aclose()
+
+    asyncio.run(run())
+
+
+def test_app_advance_500_callback_failed_stays_transient():
+    calls: list[str] = []
+
+    async def run() -> None:
+        app = _app_answering(500, {"error": "callback_failed"}, calls)
+        req = AdvanceRequest(worker_id="worker-1", attempt_no=1, phase="begin", deadline_ms=1000)
+        with pytest.raises(AppTransientError):
+            await app.advance(_JOB_ID, req)
+        await app.aclose()
+
+    asyncio.run(run())
+    assert len(calls) > 1, "a 500 is retried in the loop"
