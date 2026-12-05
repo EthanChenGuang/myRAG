@@ -353,6 +353,7 @@ describe('advance needs_review and mixed parser bookkeeping', () => {
     expect(response).toMatchObject({ status: 200 });
     expect(response.body).toMatchObject({ done: true, status: 'needs_review' });
     expect(runStages).not.toHaveBeenCalled();
+    expect(markFailed).toHaveBeenCalledWith(DOC_ID, 'rehydrate_write_refused');
   });
 
   test('records mixed parser_used on the document fields when page ranges differ', async () => {
@@ -556,20 +557,27 @@ describe('advance: a writer error while the resumed slice rebuilds its stage inp
   async function resumeWith(error: unknown) {
     const { rehydrateFromStore } = await import('@/lib/rag/ingest/runner');
     vi.mocked(rehydrateFromStore).mockRejectedValueOnce(error);
+    const { buildQueuedContext } = await import('@/lib/rag/ingest/queued-context');
+    const built = (await vi.mocked(buildQueuedContext).getMockImplementation()?.({} as never)) as { ok: true; ctx: StageContext };
+    const markFailed = vi.fn(async () => undefined);
+    built.ctx.writer = { ...built.ctx.writer, markFailed } as StageContext['writer'];
+    vi.mocked(buildQueuedContext).mockResolvedValueOnce(built as never);
     const { failJob } = await import('@/lib/rag/ingest/ledger');
-    vi.mocked(failJob).mockClear();
+    vi.mocked(failJob).mockReset();
+    vi.mocked(failJob).mockImplementation(async (_id, _w, errorClass: string) => ({ ...(ledger.job as IngestionJob), status: 'failed' as const, error_class: errorClass }));
     ledger.job = { ...SAMPLE, stage_state: { cursor: 'images' }, status: 'chunking', stage: 'images' };
     const response = await handleAdvance(JOB_ID, ADVANCE_BODY, { signal: new AbortController().signal });
-    return { response, failJob: vi.mocked(failJob) };
+    return { response, failJob: vi.mocked(failJob), markFailed };
   }
 
   test('a writer refusal fails the job with a typed reason instead of answering 500', async () => {
     const { IngestWriterError } = await import('@/lib/rag/ingest/writer');
-    const { response, failJob } = await resumeWith(new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'));
+    const { response, failJob, markFailed } = await resumeWith(new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'));
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({ stage: 'failed', done: true, status: 'failed', reason: 'rehydrate_write_refused' });
     expect(failJob).toHaveBeenCalledWith(JOB_ID, WORKER, 'rehydrate_write_refused', false, expect.anything());
     expect(runStages).not.toHaveBeenCalled();
+    expect(markFailed).toHaveBeenCalledWith(DOC_ID, 'rehydrate_write_refused');
     expect(console.error).toHaveBeenCalledWith('[RAG Ingest] advance could not rebuild the stage inputs', expect.objectContaining({ rpc: 'rag_set_document_fields', code: '22023', reason: 'invalid_status_transition' }));
   });
 
