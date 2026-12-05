@@ -63,6 +63,7 @@ FIXED_CHAIN_PARSER = "chain"
 FIXED_CHAIN_PARSER_VERSION = "phase3-chain"
 
 PERMANENT_PARSE_ERRORS = frozenset({"no_parser_available", "not_an_image", "image_url_invalid"})
+_CHUNKING_EXTRA_MODULES = frozenset({"docling_core", "tiktoken", "huggingface_hub"})
 # pending_review (D-36): processing finished and the document is held for an admin; a success for the worker (research F-15).
 TERMINAL_SUCCESS = frozenset({"ready", "quarantined", "needs_review", "skipped_duplicate", "pending_review"})
 
@@ -336,7 +337,16 @@ async def process_job(job: IngestionJob, deps: WorkerDeps) -> JobOutcome:
             report = await _resume_hidden_text(deps, job)
             return await _advance_until_done(deps, job, resume_cache, attempt_no, hidden_text_report=report)
         if job.settings.routing == "tiered":
-            from rag_sidecar.ingest.tiered import run_tiered
+            try:
+                from rag_sidecar.ingest.tiered import run_tiered
+            except ModuleNotFoundError as missing:
+                if (missing.name or "").split(".")[0] not in _CHUNKING_EXTRA_MODULES:
+                    raise
+                logger.error(
+                    "[RAG Ingest] tiered routing needs the sidecar extra chunking or docling",
+                    extra={"job_id": job.id, "missing_module": missing.name},
+                )
+                return await _fail(deps, job, "no_parser_available", retryable=False)
 
             return await run_tiered(job, deps)
         cache_id, attempt_no, elapsed_ms = await _parse(deps, job)
