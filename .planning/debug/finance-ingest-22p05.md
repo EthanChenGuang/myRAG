@@ -66,7 +66,7 @@ migration: none (no SQL changed; 1034 not claimed)
   PostgreSQL), `tests/rag/ingest/parse-nul-text.test.ts` (1 of 2), `tests/rag/ingest/parse-external-settle-from-version.test.ts`
   (3 of 4; the failed/deleted/missing regression passes on both). `tests/rag/ingest/nul-text.test.ts` covers the helper.
 - Gates: `npx next typegen && npx tsc --noEmit -p tsconfig.json` 0 errors; `npm run typecheck:new` clean; `vitest run
-  tests/rag/ingest` (see report); `node scripts/check-config.mjs` and every `scripts/ci/check-*.mjs` exit 0.
+  tests/rag/ingest tests/rag/eval-contracts` 102 files, 1747 passed, 1 skipped; `node scripts/check-config.mjs` and every `scripts/ci/check-*.mjs` exit 0.
 - DB tests: none; no SQL function changed (no migration, nothing to apply on the owner desk).
 
 ## Owner desk (live)
