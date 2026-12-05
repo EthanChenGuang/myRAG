@@ -669,6 +669,37 @@ describe('resume from the object store', () => {
     expect(store.calls.slice(before).filter((call) => call.key === foreign)).toEqual([]);
   });
 
+  test('a writer refusal while the stage inputs are rebuilt fails the version with rehydrate_write_refused instead of looping (LR-03)', async () => {
+    const { db, calls } = fakeIngestDb({ document: documentRow('chunk'), origin });
+    installIngestDeps({ db });
+    const { IngestWriterError } = await import('@/lib/rag/ingest/writer');
+    const { setIngestDepsForTests } = await import('@/lib/rag/ingest/deps');
+    setIngestDepsForTests({ rehydrate: async () => Promise.reject(new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition')) });
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { resumeIngest } = await import('@/lib/rag/ingest');
+    const result = await resumeIngest(scope, FAKE_DOCUMENT_ID);
+
+    expect(result).toMatchObject({ status: 'failed', documentId: FAKE_DOCUMENT_ID, reason: 'rehydrate_write_refused' });
+    expect(callsOf(calls, 'rag_mark_document_failed').map((call) => call.args.p_reason)).toEqual(['rehydrate_write_refused']);
+    expect(errors).toHaveBeenCalledWith('[Ingest] could not rebuild the stage inputs', expect.objectContaining({ rpc: 'rag_set_document_fields', code: '22023', reason: 'invalid_status_transition' }));
+  });
+
+  test.each(['57P01', '55P03', 'db_unavailable'])('a writer code that is not a refusal (%s) keeps the version processing for the next poll', async (code) => {
+    const { db, calls } = fakeIngestDb({ document: documentRow('chunk'), origin });
+    installIngestDeps({ db });
+    const { IngestWriterError } = await import('@/lib/rag/ingest/writer');
+    const { setIngestDepsForTests } = await import('@/lib/rag/ingest/deps');
+    setIngestDepsForTests({ rehydrate: async () => Promise.reject(new IngestWriterError('rag_get_document', code)) });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { resumeIngest } = await import('@/lib/rag/ingest');
+    const result = await resumeIngest(scope, FAKE_DOCUMENT_ID);
+
+    expect(result).toMatchObject({ status: 'processing', reason: 'resume_input_unavailable' });
+    expect(callsOf(calls, 'rag_mark_document_failed')).toHaveLength(0);
+  });
+
   test('a document that stopped before store_original has nothing to rebuild from and stays processing', async () => {
     const { db, calls } = fakeIngestDb({ document: documentRow('file_hash_dedup'), origin: { ...origin, original_path: null as unknown as string } });
     const store = installIngestDeps({ db });
