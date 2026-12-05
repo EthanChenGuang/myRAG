@@ -230,4 +230,6 @@ Retry 2026-12-05T18:38:38Z (`rag_retry_ingestion_job`, operator admin actor): B1
 ready: 697 of 699 manifest files (99.6%), unchanged (B117's document was already counted)
 Stack stopped 2026-12-05T18:39Z: processes running: 0
 
-waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)
+
+owner decision (B161, 2026-12-05T19:02, typed in the executor session): 「补跑 B161」.
+step OS-05-1 B161 retry started by the session: 2026-12-05T19:02
