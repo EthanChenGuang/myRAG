@@ -35,7 +35,12 @@ SELECT position('IS DISTINCT FROM (d.doc_type, d.doc_date, d.language, d.parser_
 --
 -- rag_mark_document_failed (body from 0425, unchanged otherwise): the chunk statement updates only the chunks not already failed;
 -- before, it rewrote every chunk of the version (each row update re-indexes the vector and lexical indexes and fires the chunk
--- triggers), which on large versions can run past the API role's statement timeout. The outcome of every call is the same.
+-- triggers), which on large versions can run past the API role's statement timeout. It also gets a status guard, after the
+-- current-version refusal: before, a non-current deleted version (soft-deleted at the source while a slice ran) was moved to failed,
+-- and rag_retry_ingestion_job (1028) then put it back to processing, so it could be published again.
+--   processing, quarantined -> failed           (as before; chunks only where not already failed)
+--   deleted, failed         -> no-op            (writes nothing on the row or its chunks; returns the version's own status)
+--   ready, pending_review   -> invalid_status_transition (SQLSTATE 22023), writes nothing
 --
 -- Common file only (no tenancy difference), service role only, idempotent, not folded into the setup files.
 -- Re-run this file after re-running 0310, 0425, 0801, 1028 or a setup file (each of them redefines one of these two functions).
@@ -211,6 +216,14 @@ BEGIN
   IF doc.is_current THEN
     RAISE EXCEPTION 'document_is_current' USING DETAIL = 'a current version is not marked failed';
   END IF;
+  -- 1029: a deleted or already failed version is left as it is; a published or held version is never failed from here.
+  IF doc.status IN ('deleted', 'failed') THEN
+    RETURN QUERY SELECT p_document_id, doc.status;
+    RETURN;
+  END IF;
+  IF doc.status IN ('ready', 'pending_review') THEN
+    RAISE EXCEPTION 'invalid_status_transition: % -> failed', doc.status USING ERRCODE = '22023';
+  END IF;
   UPDATE public.documents d
   SET status = 'failed',
       processing_status = 'failed',
@@ -236,9 +249,11 @@ SELECT position('invalid_status_transition' IN pg_get_functiondef('public.rag_se
        position('IS DISTINCT FROM (d.doc_type, d.doc_date, d.language, d.parser_used, d.status)'
                 IN pg_get_functiondef('public.rag_set_document_fields(uuid,text,jsonb)'::regprocedure)) > 0 AS setter_keeps_1028_mirror,
        position('c.status IS DISTINCT FROM ''failed'''
-                IN pg_get_functiondef('public.rag_mark_document_failed(uuid,text,text)'::regprocedure)) > 0 AS mark_failed_skips_failed_chunks;
+                IN pg_get_functiondef('public.rag_mark_document_failed(uuid,text,text)'::regprocedure)) > 0 AS mark_failed_skips_failed_chunks,
+       position('invalid_status_transition'
+                IN pg_get_functiondef('public.rag_mark_document_failed(uuid,text,text)'::regprocedure)) > 0 AS mark_failed_has_status_guard;
 SELECT r.rolname,
        has_function_privilege(r.rolname, 'public.rag_set_document_fields(uuid,text,jsonb)', 'EXECUTE') AS setter,
        has_function_privilege(r.rolname, 'public.rag_mark_document_failed(uuid,text,text)', 'EXECUTE') AS mark_failed
   FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated', 'service_role');
--- expected: true, true, true; anon and authenticated false/false, service_role true/true.
+-- expected: true, true, true, true; anon and authenticated false/false, service_role true/true.
