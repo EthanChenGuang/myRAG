@@ -1,5 +1,5 @@
 ---
-status: investigating
+status: resolved
 trigger: "Train 80 REVIEW of debug large-version-publish-timeout (migration 1031): HR-01, other whole-version chunk writers have no statement_timeout; HR-02, rebuild activate/rollback (0809) and rollout publishes (0744) publish many versions in one statement under the 8 s role timeout."
 created: 2026-12-05
 updated: 2026-12-05
@@ -13,8 +13,8 @@ updated: 2026-12-05
 
 ## Current Focus
 
-- hypothesis: confirmed by reading the bodies; fix in migration 1032.
-- next_action: gates, then resolve.
+- hypothesis: resolved.
+- next_action: owner desk applies `.planning/debug/whole-version-writer-timeouts/train-live.sql` (SQL first, then the app of the same merge).
 
 ## Evidence
 
@@ -31,7 +31,7 @@ updated: 2026-12-05
   - `rag_rebuild_activate` and `rag_rebuild_rollback` (0809) loop over every item of a run in one statement. Each item does a vector copy plus a publish (2N non-HOT rows), or a restore. They are called from `rebuild/run.ts`, which serves the CLI, the admin routes `ingest-fingerprint/rebuild/[id]/activate|rollback` (Vercel, maxDuration 60) and rollout promotion.
   - `rag_rollout_start`, `rag_rollout_set_tenant`, `rag_rollout_rollback` and `rag_rollout_finish` (0744) reach `rag_rollout_rebuild_publish_tenant` and `_restore_tenant` through `rag_rollout_rebuild_sync`, the same per-item work. They are called from the admin rollouts route (Vercel) and the rollout CLI.
 - Catalog check (new test): on main, the only SQL callers of `rag_publish_document_version` without a timeout of their own were `rag_rebuild_activate` and `rag_rollout_rebuild_publish_tenant`.
-- Red run on 2bdeee5f (placeholder 1032), both modes: 6 of 7 new DB tests fail. Catalog: `rag_confirm_supersession(uuid,uuid,uuid): ["search_path=\"\""]`. Publish callers: the two above. Paging: no `more` row, and `rag_rollout_rebuild_sync_page` does not exist. The default-budget test passes, as it must, since it is the back-compat guard.
+- Red run on 69a25081 (placeholder 1032), both modes: 6 of 7 new DB tests fail. Catalog: `rag_confirm_supersession(uuid,uuid,uuid): ["search_path=\"\""]`. Publish callers: the two above. Paging: no `more` row, and `rag_rollout_rebuild_sync_page` does not exist. The default-budget test passes, as it must, since it is the back-compat guard.
 
 ## Eliminated
 
@@ -58,5 +58,11 @@ updated: 2026-12-05
   - The import and access-group setters take up to 500 documents a call. 60 s bounds a call near 17,000 chunk rows; a larger batch needs smaller calls (not changed here).
   - The 60 s applies through PostgREST 12.2 or later only (legal 17.1).
   - Deploy order: SQL first, then the app of the same merge (train-live.sql header).
-- verification: (filled by the gates below)
-- files_changed: `supabase/migrations/1032_whole_version_writer_timeouts.sql`, `tests/rag-db/whole-version-writer-timeouts.test.mts`, `tests/helpers/large-version-writers.ts`, `src/lib/rag/rollout/sync-pages.ts`, `src/lib/rag/ingest/rebuild/run.ts`, `src/lib/rag/rollout/cli.ts`, `src/app/api/rag/admin/rollouts/route.ts`, `src/lib/rag/index.ts`, `tests/rag/rollout/sync-pages.test.ts`, `tests/rag/rebuild-routes.test.ts`, `AGENTS.md`, `.planning/debug/whole-version-writer-timeouts/train-live.sql`.
+- verification (2026-12-05, foreground, PGlite, both tenancy modes):
+  - New test `tests/rag-db/whole-version-writer-timeouts.test.mts`: red on 69a25081 (6 of 7 per mode), green with 1032 (14/14).
+  - DB tests: every `tests/rag-db` and `tests/rag-e2e` file that names a touched function, re-applies a file 1032 covers, or checks proconfig or search_path (147 test files) passes after 5 tests learned the 1032 re-run rule: `document-attributes` (1005), `ingestion-schema` (0351 chain), `phase32-columns-checks` and `phase32-migrations-apply` (08xx), `supersession` (0806), plus `scope-tags`, whose exact proconfig now comes from `writerProconfig`.
+  - Sidecar: `tests/rag-e2e/progressive.test.mts` (rag_mark_provisional, rag_clear_provisional) needed the sidecar synced as CI does it (`uv sync --extra chunking --extra preflight`, tiktoken cache filled); then 11/11.
+  - vitest: rebuild routes (new paging case), rollout sync pages (new), rollouts route, access, scope, supersession, attribute CLI, search-rpc grants and security-definer search_path suites 539/539. Full vitest: see report.
+  - Static gates: `tsc --noEmit` 0 errors (after `next typegen`); `npm run typecheck:new` clean; scripts/ci (migration numbers, rag boundary, zod isolation, language literals, settings classification, identifier words, vercel ignore, node runtime, workflows) and `scripts/check-config.mjs` all pass.
+  - `train-live.sql` dry run on a multi-tenant fixture (migrations up to 1031): precondition true/true/true/false; checks 21/4/0/0; idempotent on a second apply.
+- files_changed: `supabase/migrations/1032_whole_version_writer_timeouts.sql`, `tests/rag-db/whole-version-writer-timeouts.test.mts`, `tests/helpers/large-version-writers.ts`, `src/lib/rag/rollout/sync-pages.ts`, `src/lib/rag/ingest/rebuild/run.ts`, `src/lib/rag/rollout/cli.ts`, `src/app/api/rag/admin/rollouts/route.ts`, `src/lib/rag/index.ts`, `tests/rag/rollout/sync-pages.test.ts`, `tests/rag/rebuild-routes.test.ts`, 6 existing `tests/rag-db` files (1032 re-run rule), `AGENTS.md`, `.planning/debug/whole-version-writer-timeouts/train-live.sql`.
