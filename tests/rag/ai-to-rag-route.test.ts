@@ -217,6 +217,34 @@ describe('ai-to-rag route', () => {
     expect(writesOf('document_chunks')[0]).toMatchObject({ organization_id: ORG_X });
   });
 
+  it('strips U+0000 from the title, content, chunks and metadata before insert (22P05) and logs nul_removed with counts only', async () => {
+    const NUL = String.fromCharCode(0);
+    state.session = { id: USER_A };
+    state.title = 'unavailable';
+    const POST = await loadPost();
+    const warn = vi.mocked(console.warn);
+    const response = await POST(request({ content: `First${NUL} placeholder paragraph.\n\nSecond${NUL.repeat(5)} placeholder paragraph.`, messageId: `message${NUL}-1` }));
+    expect(response.status).toBe(200);
+    for (const insert of state.inserts) expect(JSON.stringify(insert.rows)).not.toContain('\\u0000');
+    expect(writesOf('documents')[0]).toMatchObject({ content: CONTENT, metadata: { messageId: 'message-1' } });
+    expect(String(writesOf('documents')[0].filename)).toMatch(/^First placeholder paragraph\. - /);
+    expect(writesOf('document_chunks')[0]).toMatchObject({ content: CONTENT });
+    const logged = warn.mock.calls.find((call) => String(call[0]).includes('nul_removed'));
+    expect(logged).toBeDefined();
+    expect(JSON.stringify(logged)).not.toContain('placeholder');
+  });
+
+  it('writes rows without U+0000 exactly as before and logs no nul_removed', async () => {
+    state.session = { id: USER_A };
+    const POST = await loadPost();
+    const warn = vi.mocked(console.warn);
+    const response = await POST(request({}));
+    expect(response.status).toBe(200);
+    expect(writesOf('documents')[0]).toMatchObject({ content: CONTENT, metadata: { source: 'ai_response', messageId: 'message-1', chatId: 'chat-1' } });
+    expect(writesOf('document_chunks')[0]).toMatchObject({ content: CONTENT });
+    expect(warn.mock.calls.some((call) => String(call[0]).includes('nul_removed'))).toBe(false);
+  });
+
   it('keeps the single-tenant write shape', async () => {
     state.mode = 'single-tenant';
     state.session = { id: USER_A };

@@ -15,6 +15,8 @@ import {
   legacyLlamaparseLanguages,
   currentLegacyUploadRoute,
   embedText,
+  countNul,
+  stripNul,
   ingest,
   submitIngest,
   scheduleIngestWake,
@@ -416,6 +418,13 @@ async function storeDocument(
   organizationId?: string | null,
   accessGroups?: string[]
 ) {
+  const removedNul = countNul(filename) + countNul(content) + chunks.reduce((sum, chunk) => sum + countNul(chunk), 0);
+  if (removedNul > 0) {
+    filename = stripNul(filename);
+    content = stripNul(content);
+    chunks = chunks.map((chunk) => stripNul(chunk));
+    console.warn('[Ingest] nul_removed', { writer: 'process_document', removed: removedNul });
+  }
   console.log('Storing document in Supabase:', filename);
   console.log('Deployment mode:', isSingleTenant() ? 'single-tenant' : 'multi-tenant');
   console.log('User ID:', userId || 'N/A (single-tenant)');
