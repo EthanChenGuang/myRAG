@@ -8,6 +8,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { createEmptyFixtureDatabase } from '../../eval/harness/pglite-supabase.mts';
 import { TWO_TENANT_IDS, createTwoTenantDatabase } from '../../eval/harness/two-tenant.mts';
+import { writerProconfig } from '../helpers/large-version-writers.ts';
 
 /**
  * DATA-18 (D-38): a per-tenant scope vocabulary and the transactional tag setter. Two organizations: O's admin (not a deployment admin)
@@ -242,7 +243,7 @@ describe('scope tags across two tenants (multi-tenant)', () => {
       assert.ok(names.includes(expected), `${expected} missing`);
     }
     for (const row of found) {
-      assert.deepEqual(row.config, ['search_path=""'], String(row.sig));
+      assert.deepEqual(row.config, writerProconfig(String(row.sig)), String(row.sig));
       assert.equal(row.anon, false, String(row.sig));
       assert.equal(row.authed, false, String(row.sig));
       assert.equal(row.public_exec, false, String(row.sig));

@@ -782,6 +782,8 @@ for (const mode of MODES) {
       await ctx.db.exec(fs.readFileSync(path.join(REPO_ROOT, MIGRATION), 'utf8'));
       // 1031's operator rule: re-running a file that defines the publish puts back its statement_timeout afterwards.
       await ctx.db.exec(fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations/1031_large_version_writer_timeouts.sql'), 'utf8'));
+      // 1032's rule: 0806 also defines supersession confirm and undo, whose statement_timeout 1032 sets.
+      await ctx.db.exec(fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations/1032_whole_version_writer_timeouts.sql'), 'utf8'));
       assert.deepEqual(await snapshot(), before);
     });
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod/v3';
 import { adminDenied, checkAdmin, requireAdminOrDeny } from '@/lib/admin-route-auth';
 import {
+  drainRolloutRebuildSync,
   listRollouts,
   promoteRollout,
   RolloutRefusedError,
@@ -161,17 +162,20 @@ export async function POST(request: Request): Promise<Response> {
           p_tenants: body.mode === 'tenants' ? [...new Set(body.tenants)] : null,
           p_actor: actor,
         });
+        if (body.kind === 'rebuild_run' && typeof id === 'string') await drainRolloutRebuildSync((fn, args) => rolloutRpc(client, fn, args), id);
         console.log('[RAG Rollout] started', { kind: body.kind, mode: body.mode });
         return json({ id: typeof id === 'string' ? id : null, kind: body.kind }, 201);
       }
       case 'include':
       case 'exclude': {
         await rolloutRpc(client, 'rag_rollout_set_tenant', { p_rollout_id: body.rolloutId, p_tenant_key: body.tenant, p_membership: body.action, p_actor: actor });
+        await drainRolloutRebuildSync((fn, args) => rolloutRpc(client, fn, args), body.rolloutId);
         console.log('[RAG Rollout] membership changed', { rolloutId: body.rolloutId, membership: body.action });
         return json({ id: body.rolloutId, tenant: body.tenant, membership: body.action });
       }
       case 'rollback': {
         await rolloutRpc(client, 'rag_rollout_rollback', { p_rollout_id: body.rolloutId, p_actor: actor });
+        await drainRolloutRebuildSync((fn, args) => rolloutRpc(client, fn, args), body.rolloutId);
         console.log('[RAG Rollout] rolled back', { rolloutId: body.rolloutId });
         return json({ id: body.rolloutId, state: 'rolled_back' });
       }

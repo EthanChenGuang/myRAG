@@ -554,13 +554,27 @@ async function runHooks(rows: Row[], outcome: string): Promise<string[]> {
   return ids;
 }
 
+/** 1032: activation and rollback work in pages; a page that stops at its budget returns one row with outcome 'more'. */
+const REBUILD_MAX_PAGES = 10_000;
+
+/** Calls a paged rebuild writer until no page reports more; each page's hooks run before the next page, so a cut-off request keeps them. */
+async function pagedHooks(deps: RebuildDeps, fn: string, runId: string, actor: string | null, outcome: string): Promise<{ ids: string[]; superseded: number }> {
+  const signal = deps.signal ?? new AbortController().signal;
+  const ids: string[] = [];
+  let superseded = 0;
+  for (let page = 1; page <= REBUILD_MAX_PAGES; page += 1) {
+    const rows = await call(dbOf(deps), fn, { p_run_id: runId.toLowerCase(), p_actor: actor }, signal);
+    ids.push(...(await runHooks(rows, outcome)));
+    superseded += rows.filter((row) => text(row, 'outcome') === 'superseded').length;
+    if (!rows.some((row) => text(row, 'outcome') === 'more')) return { ids, superseded };
+  }
+  throw new Error('rebuild_pages_unfinished');
+}
+
 /** D-12: publishes the held versions of a complete reparse run with passing evidence, then runs the post-publish hooks for each. */
 export async function activateRebuild(runId: string, actor: string | null, deps: RebuildDeps = {}): Promise<{ published: string[]; superseded: number }> {
   if (!UUID.test(runId)) throw new RebuildNotFound();
-  const signal = deps.signal ?? new AbortController().signal;
-  const rows = await call(dbOf(deps), 'rag_rebuild_activate', { p_run_id: runId.toLowerCase(), p_actor: actor }, signal);
-  const published = await runHooks(rows, 'published');
-  const superseded = rows.filter((row) => text(row, 'outcome') === 'superseded').length;
+  const { ids: published, superseded } = await pagedHooks(deps, 'rag_rebuild_activate', runId, actor, 'published');
   console.log('[Rebuild] run activated', { runId, published: published.length, superseded });
   return { published, superseded };
 }
@@ -568,10 +582,7 @@ export async function activateRebuild(runId: string, actor: string | null, deps:
 /** D-12: makes the replaced versions of an activated run current again, with their vectors, and runs the post-publish hooks for each. */
 export async function rollbackRebuild(runId: string, actor: string | null, deps: RebuildDeps = {}): Promise<{ restored: string[]; superseded: number }> {
   if (!UUID.test(runId)) throw new RebuildNotFound();
-  const signal = deps.signal ?? new AbortController().signal;
-  const rows = await call(dbOf(deps), 'rag_rebuild_rollback', { p_run_id: runId.toLowerCase(), p_actor: actor }, signal);
-  const restored = await runHooks(rows, 'restored');
-  const superseded = rows.filter((row) => text(row, 'outcome') === 'superseded').length;
+  const { ids: restored, superseded } = await pagedHooks(deps, 'rag_rebuild_rollback', runId, actor, 'restored');
   console.log('[Rebuild] run rolled back', { runId, restored: restored.length, superseded });
   return { restored, superseded };
 }
