@@ -181,8 +181,8 @@ Read queries written by the session (not registered queries; rule V-12 as carrie
 | Rule | Reading | Source | Verdict |
 |---|---|---|---|
 | G2-1 sample first | dry-run projection $0.27 (2026-12-04), at most $3.00 | task 2 | PASS |
-| G2-2 spend | OS-05-1 bound: registered reading $1.83 (19:0xZ), earlier reading $2.28 (17:3xZ; the higher one is the safer bound); OS-05-2 not yet run | `usage.jsonl` | PASS so far (OS-05-2 adds about $0.13) |
-| G2-3 completeness | 698 of 699 manifest files `ready` (99.9%, after the B161 retry); failure: `publish_failed` 1 (A02 version 3) | q1, q2 (17:3xZ run) and the 19:04Z count | PASS |
+| G2-2 spend | OS-05-1 bound: registered reading $1.67 (21:1xZ), earlier readings $1.83 and $2.28 (the highest, $2.28, is the safer bound); OS-05-2 not yet run | `usage.jsonl` | PASS so far (OS-05-2 adds about $0.13) |
+| G2-3 completeness | 699 of 699 manifest files `ready` (100%, after the A02 version 3 retry at 21:12Z); no failure left | q1, q2 (17:3xZ run) and the 21:13Z count | PASS |
 | G2-4 identity | 699 of 699 stored versions: `file_sha256` equals the manifest `sha256_md` of the same `source_key` and rank; 0 differ | q3 | PASS |
 | G2-5 rows | `documents` 699, `document_chunks` 62,761 and `ingestion_jobs` 748 rows of the project carry one tenant key, sha256 `7ff7555a…6228` (organisation R) | q4 | PASS (rows); probes wait for OS-05-2 |
 | G2-6 record only | see below | q7, q8 | recorded |
@@ -235,15 +235,15 @@ owner decision (B161, 2026-12-05T19:02, typed in the executor session): 「补�
 step OS-05-1 B161 retry started by the session: 2026-12-05T19:02
 B161 (`96f41d1b`): retried 19:03:07Z (operator admin actor) on `main` `e1c31e7f` with `RAG_SECTION_PATH_FIT=true`: `ready` at 19:03:49Z, 36 chunks. Its earlier `embed_failed` came with the unfitted section path (no status code was logged); with the fit it embeds.
 
-ready: 698 of 699 manifest files (99.9%)
-G2-3: PASS (698 of 699 ready; not ready: A02 version 3 `publish_failed`, waits for migrations 1032 and 1033 on the legal database)
+earlier attempt (2026-12-05T19:0x): ready: 698 of 699 manifest files (99.9%)
+earlier attempt (2026-12-05T19:0x): G2-3: PASS (698 of 699 ready; not ready: A02 version 3 `publish_failed`, waits for migrations 1032 and 1033 on the legal database)
 Usage, run again (rule V-11): `embed-bytes` answer sha256 `3eead295f9201155d8a205a7707e7e48bf74e2ed037526f9a32a563401b363e1`: 62,797 chunks, bound 85,284,906, `jobs_not_ready` 1; `file_bytes` 4 x 1,592,785 (A02 version 3).
-actual OS-05-1: $1.83
+earlier attempt (2026-12-05T19:0x): actual OS-05-1: $1.83
 (The registered query multiplies each document's bytes by 1 plus its job's retry counter, and `rag_retry_ingestion_job` resets that counter to 0, so this reading is lower than the 17:3xZ reading of $2.28 although more was embedded since. The higher reading, $2.28, is the safer upper bound of the step; both are under the $3.00 cap.)
 Stack stopped 2026-12-05T19:04Z: processes running: 0
 env files in the checkout: 0
 
-backfill complete
+earlier attempt (2026-12-05T19:0x): backfill complete
 
 
 ## A02 version 3 after 1032 and 1033
@@ -251,3 +251,16 @@ backfill complete
 Migrations 1032 and 1033 applied on the legal database by the owner desk (1033 at 19:17Z, relayed); read-back by this session: no index on `document_chunks` names `is_current` or `status`, writer functions keep `statement_timeout=60s`.
 owner decision (A02 version 3, 2026-12-05T21:10, asked in the executor session): retry job `28775901` now.
 step OS-05-1 A02 version 3 retry started by the session: 2026-12-05T21:10
+Retry 2026-12-05T21:11:48Z (`rag_retry_ingestion_job`, operator admin actor) on `main` `e1c31e7f`, `RAG_SECTION_PATH_FIT=true`: A02 version 3 published at 21:12Z (about 40 s from queue to `ready`); the lineage now reads version 1 and 2 `ready` superseded, version 3 `ready` current.
+
+ready: 699 of 699 manifest files (100%)
+G2-3: PASS (699 of 699 ready; no failure left; 677 lineages, one current version each)
+Usage, run again (rule V-11): `embed-bytes` answer sha256 `7e91d20deabec836e273b921b6375d986bbf8fdc19b55abb08baadb3771e938c`: 62,797 chunks, bound 83,407,047, `jobs_not_ready` 0 (no `file_bytes` line).
+actual OS-05-1: $1.67
+(Lower than the earlier readings for the reason stated at the 19:0xZ reading: the query multiplies by retry counters that each retry resets. The highest reading, $2.28, stays the safer upper bound; all under the $3.00 cap.)
+Stack stopped 2026-12-05T21:13Z: processes running: 0
+env files in the checkout: 0
+
+backfill complete
+
+waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md` and `10-05-OS-05-2-RUNBOOK.md`)

@@ -430,3 +430,7 @@ prompt and eval variables: not set
 | 2026-12-05T19:03:07Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(96f41d1b, operator admin)` | 201, queued; job ready 19:03:49Z |
 | 2026-12-05T19:04Z | local | `stack.sh stop` | end | processes running: 0 |
 | 2026-12-05T19:0xZ | POST (read-only query) x4 | Supabase Management API: /database/query (legal reference) | counts, `embed-bytes` again, jobs not ready | 201 |
+| 2026-12-05T21:11Z | local | `stack.sh start` in the `main` `e1c31e7f` worktree (`RAG_SECTION_PATH_FIT=true`) | owner: retry A02 version 3 after 1033 | app 200, sidecar 200 |
+| 2026-12-05T21:11:48Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(28775901, operator admin)` | 201, queued; job ready 21:12:52Z |
+| 2026-12-05T21:13Z | local | `stack.sh stop` | end | processes running: 0 |
+| 2026-12-05T21:0xZ to 21:1xZ | POST (read-only query) x~12 | Supabase Management API: /database/query (legal reference) | 1033 read-back (indexes, function configs), job state, counts, `embed-bytes` again | 201 |

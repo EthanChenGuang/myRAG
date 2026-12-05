@@ -6,10 +6,10 @@ Branch `exec/10-05-resume`. Record: `eval/reports/phase-10-live/baseline-ingest.
 
 ## Done
 
-- Task 2 (OS-05-1) complete, verify passes: G2-3 PASS (698 of 699 ready, 99.9%), version route PASS, `actual OS-05-1: $2.28` (V-11 upper bound), stack stopped.
+- Task 2 (OS-05-1) complete, verify passes: G2-3 PASS (699 of 699 ready, 100%), version route PASS, `actual OS-05-1: $2.28` (V-11 upper bound), stack stopped.
 - A09 ingested after the trunk fix (`main` `80fec8dc`) with `RAG_SECTION_PATH_FIT=true` (owner decision): 548 / 372 / 381 chunks for its three versions. The stack ran from a worktree of `main` `cbe81ee7`; this branch took no further merge.
 - Task 3 without paid calls: G2-1 PASS, G2-2 PASS so far, G2-4 PASS (699/699 hashes), G2-5 rows PASS (one tenant key), G2-6 recorded (chunk tokens median 163, 4.07% above 700, headings 86.7%), database 1.29 GB, backup of the corpus archive and the full manifest in `eval-artifacts`.
-- Not ready: A02 version 3 (`publish_failed`: a publish that supersedes two ~3,000-chunk versions exceeds 1031's 60 s). B117's document is ready and current but its job stays failed: a retried job is refused 409 at `parse-external`, which `80fec8dc` did not cover. Three residual defects for the trunk.
+- Not ready: none (A02 version 3 published after 1032 and 1033, 21:12Z).
 
 ## OS-05-2: what is missing
 
