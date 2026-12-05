@@ -1857,3 +1857,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 18:39Z 10-05: B117 closed (ready from published version, 18:38:59Z). G2-3 697/699. B161 not retried: needs owner words in 10-05 session. Pushed 983bd0b1.
 - 18:40Z 11-05: finance retries 0d5b88d9 + 035222b5 ready on e1c31e7f -> 212/212. OS-05-1 bound $1.81. Tip 711a2899. Deviation recorded (2 docs on e1c31e7f).
 - 18:41Z DECISION on owner's behalf: 11-05 task 3 runs on main e1c31e7f (not reset to 036062be) (owner may overturn).
+- 18:48Z 11-05 DONE exec/11-05 98ee8faf (SUMMARY). G2-1..G2-6 PASS; 212/212; spend $1.86/$3.00. Owner deviations to confirm: sidecar extras chunking+hidden-text; env.sh OPENAI_API_KEY placeholder + NODE_OPTIONS global-agent; 30 retry calls; 2 docs + task 3 on e1c31e7f. Session still RUNNING at 18:48 -> archive after idle; then exec/11-05 -> train 86.
