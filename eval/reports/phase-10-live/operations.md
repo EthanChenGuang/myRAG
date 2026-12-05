@@ -408,3 +408,4 @@ prompt and eval variables: not set
 | 2026-12-05T13:05:42Z to 13:05:43Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(job, operator admin)` on A09 rank 1 (`7379ebcf`) and B161 rank 1 (`96f41d1b`) | 201 x2, queued |
 | 2026-12-05T13:2xZ | local | `stack.sh stop` | A09 embed target 33,488 chunks at ~30 per slice; stop and ask | processes running: 0 |
 | 2026-12-05T12:5xZ to 13:2xZ | POST (read-only query) x~50 | Supabase Management API: /database/query (legal reference) | job states, function configs, audit actor, chunk counts | 201 |
+| 2026-12-05T13:56:54Z | POST (write) | Supabase Management API: /database/query (legal reference) | owner decision: exclude A09; `rag_claim_ingestion_job` then `rag_fail_ingestion_job(..., 'operator_excluded', false)` on job `7379ebcf` (no row deleted) | 201, failed |
