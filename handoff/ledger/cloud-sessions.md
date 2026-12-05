@@ -1829,3 +1829,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-05 13:49Z TRAIN 82 PR #211 opened head 69e2538e (main 805ea270 + fix/legal-chunk-explosion 4da9f976); local gates green; CI running. Sidecar redeploy needed after merge (callback timeout default 110s). 23nhq archived.
 - 2026-12-05 13:54Z SELF-CHECK: train 82 CI 4 ok / 17 running / 10 queued. Asa72 in DB tests (last update 13:26). Next self-check 14:14Z.
 - 2026-12-05 14:10Z 11-05 gV31r progress: sidecar extras chunking+hidden-text (deviation); G2-1 PASS projection $0.30; embed 401 via node-fetch bypassing proxy fixed in env.sh (global-agent); rank-1 33/211 ready, 26 failed, 151 queued; C-02 (~1940 chunks) publish 57014 = 1031 class, finance lacks 1028-1031. Asked owner for owner-desk apply on finance.
+- 2026-12-05 14:15Z OWNER said (this session): 「同意财务库装 1028–1031」. Owner-desk session started for finance muqcvcufvtfwhmrhqdjc; it waits for the owner's own go typed there.
