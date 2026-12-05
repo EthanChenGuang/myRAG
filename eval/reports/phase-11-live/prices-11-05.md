@@ -17,3 +17,10 @@ The answer model of the answer check is `openai/gpt-4.1-mini` through OpenRouter
 
 estimate OS-05-1 OpenAI openai/text-embedding-3-small tokens: 81293030 (1.35 x 60217059 bytes of 212 files, bytes counted as tokens, rule G2-1)
 estimate total OS-05-1: $1.63
+
+### Step OS-05-2 (isolation probes and answer check through the local eval route)
+
+estimate OS-05-2 OpenAI openai/text-embedding-3-small tokens: 2624 (377 bytes of the 5 probe questions x 6, for two organisations and two replacement rounds, plus 181 bytes of the 3 answer questions x 2)
+estimate OS-05-2 OpenRouter openai/gpt-4.1-mini input_tokens: 72000 (at most six answered requests x 12000 tokens)
+estimate OS-05-2 OpenRouter openai/gpt-4.1-mini output_tokens: 49152 (six x the route's output limit 8192 for gpt-4.1-mini, `maxOutputTokensForModel` in src/lib/rag-eval/answer.ts at e1c31e7f)
+estimate total OS-05-2: $0.11

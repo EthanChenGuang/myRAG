@@ -132,3 +132,23 @@ Stack stopped 18:41Z (`stack-stop.jsonl`: running 0, env_files 0).
 actual OS-05-1: $1.81
 embedding spend: $1.81
 backfill complete
+
+## Task 3 (checks G2, step OS-05-2, measurements, backup)
+
+Stack for task 3: main e1c31e7f (orchestrator decision 18:40Z under standing authority, relayed; the owner may overturn it). The ingest of 210 documents ran at the stack commit 036062be, the two retried ones at e1c31e7f.
+
+Reads (18:4xZ, saved requests and unedited answers under `PRIV/baseline/`): `tenant-documents` for R; `org-counts` for R, E and L.
+manifest files: 212
+files ready: 212
+stored documents outside the manifest: 0
+files stored twice as current: 0
+version lineages: 1
+version lineages with two current versions: 0
+G2-3: PASS
+G2-4: PASS
+failures by reason kind: none (every job of both batches ended `ready`; the earlier failures are listed under task 2)
+Second mode of `backfill_manifests.py` on the saved `tenant-documents` answer: 212 stored documents matched by hash; version lineages 1, with two current versions 0 (the same two numbers).
+G2-6: PASS
+chunks: 42994
+documents stored: 212
+Organisations E and L: 0 documents, 0 chunks each (their answers see the 212 documents and 42994 chunks of R as elsewhere).
