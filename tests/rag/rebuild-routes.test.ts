@@ -248,6 +248,25 @@ describe('rebuild admin routes', () => {
     expect(state.rpcCalls).toHaveLength(0);
   });
 
+  it('1032: activation and rollback call again while a page answers more, and count only document rows', async () => {
+    const doc = (n: number, outcome: string) => ({ document_id: `00000000-0000-4000-8000-00000000000${n}`, tenant_key: 's:default', outcome });
+    const more = { document_id: null, tenant_key: null, outcome: 'more' };
+    const pages = [[doc(1, 'published'), more], [doc(2, 'superseded'), doc(3, 'published'), more], [doc(4, 'published')]];
+    state.handlers.rag_rebuild_activate = () => ({ data: pages.shift() ?? [], error: null });
+    state.rpcCalls = [];
+    let response = await loaded.activate.POST(post('/x'), params(RUN_ID));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, published: 3, superseded: 1 });
+    expect(state.rpcCalls.filter((call) => call.fn === 'rag_rebuild_activate')).toHaveLength(3);
+
+    const back = [[doc(1, 'restored'), more], [doc(3, 'restored')]];
+    state.handlers.rag_rebuild_rollback = () => ({ data: back.shift() ?? [], error: null });
+    state.rpcCalls = [];
+    response = await loaded.rollback.POST(post('/x'), params(RUN_ID));
+    expect(await response.json()).toEqual({ success: true, restored: 2, superseded: 0 });
+    expect(state.rpcCalls.filter((call) => call.fn === 'rag_rebuild_rollback')).toHaveLength(2);
+  });
+
   it('GET ingest-fingerprint lists the rebuild rows with their UI state and activation', async () => {
     state.handlers.rag_fingerprint_groups = () => ({ data: [], error: null });
     state.handlers.rag_rebuild_list = () => ({

@@ -270,10 +270,10 @@ for (const mode of MODES) {
       // 1026 rebuilds hybrid_search_chunks and rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938.
       // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0801.
       // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them; 1031 puts back the writer
-      // statement_timeout that every CREATE OR REPLACE before it dropped.
+      // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 08xx writers it covers.
       const later = migrationFiles(ctx.mode).filter((relpath) => {
         const name = path.basename(relpath);
-        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_'].some((prefix) => name.startsWith(prefix)));
+        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_', '1032_'].some((prefix) => name.startsWith(prefix)));
       });
       await applyMigrationFiles(ctx.db, later);
       const second = await catalog(ctx.db);
