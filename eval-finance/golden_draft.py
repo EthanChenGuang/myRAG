@@ -448,12 +448,12 @@ def reserve(requests, model, prices):
     return total
 
 
-def usage_lines(model, usage, batch):
+def usage_lines(model, usage, batch, step='OS-06-1'):
     pre = 'batch_' if batch else ''
     out = []
     for unit in ('input_tokens', 'output_tokens'):
         qty = int(getattr(usage, unit, 0) or 0)
-        out.append({'step': 'OS-06-1', 'provider': 'Anthropic', 'model': model, 'unit': pre + unit, 'quantity': qty,
+        out.append({'step': step, 'provider': 'Anthropic', 'model': model, 'unit': pre + unit, 'quantity': qty,
                     'reported_by': 'response'})
     extra = int(getattr(usage, 'cache_creation_input_tokens', 0) or 0) + int(getattr(usage, 'cache_read_input_tokens', 0) or 0)
     if extra:
@@ -514,7 +514,7 @@ def read_reply(message, model):
         return None, 'format'
 
 
-def submit_and_collect(G, part, model, entries, client, poll):
+def submit_and_collect(G, part, model, entries, client, poll, usage_file='usage.jsonl', label=None):
     """entries: [(custom_id, params, meta)]; writes the request file, submits one batch, records it, waits, reads."""
     req_path = os.path.join(G, f'requests-{part}.jsonl')
     write_jsonl(req_path, [{'custom_id': cid, 'params': params, 'meta': meta} for cid, params, meta in entries])
@@ -526,8 +526,9 @@ def submit_and_collect(G, part, model, entries, client, poll):
         raise SystemExit(3)
     batches_path = os.path.join(G, 'batches.json')
     state = json.load(open(batches_path)) if os.path.exists(batches_path) else []
-    state.append({'batch_id': batch.id, 'part': part, 'model': model, 'requests': len(entries), 'submitted': now_minute(),
-                  'collected': False})
+    state.append({'batch_id': batch.id, 'part': label or part, 'file_part': part, 'model': model, 'requests': len(entries),
+                  'submitted': now_minute(), 'collected': False, 'usage': usage_file,
+                  'step': 'OS-06-2' if usage_file == 'usage-machine-read.jsonl' else 'OS-06-1'})
     with open(batches_path, 'w') as handle:
         json.dump(state, handle, indent=1)
     say(f'submitted part {part}: {len(entries)} requests at {state[-1]["submitted"]}; back up batches.json and {os.path.basename(req_path)} now')
@@ -537,7 +538,7 @@ def submit_and_collect(G, part, model, entries, client, poll):
 def collect_part(G, part, client, poll):
     batches_path = os.path.join(G, 'batches.json')
     state = json.load(open(batches_path))
-    open_ones = [one for one in state if one['part'] == part and not one['collected']]
+    open_ones = [one for one in state if one.get('file_part', one['part']) == part and not one['collected']]
     if not open_ones:
         raise SystemExit(f'no open batch for part {part}')
     entry = open_ones[-1]
@@ -546,7 +547,8 @@ def collect_part(G, part, client, poll):
         if status == 'ended':
             break
         if not poll:
-            print(f"batch in progress (OS-06-1): {part}, submitted {entry['submitted']}")
+            step = 'OS-06-2' if entry.get('usage') == 'usage-machine-read.jsonl' else 'OS-06-1'
+            print(f"batch in progress ({step}): {entry['part']}, submitted {entry['submitted']}")
             raise SystemExit(4)
         time.sleep(60)
     results = {}
@@ -561,14 +563,15 @@ def collect_part(G, part, client, poll):
             dropped.append({'custom_id': cid, 'part': part, 'reason': kind if kind in ('errored', 'expired', 'canceled') else 'errored'})
             continue
         message = result.message
-        usage += usage_lines(entry['model'], message.usage, batch=True)
+        usage += usage_lines(entry['model'], message.usage, batch=True, step=entry.get('step', 'OS-06-1'))
         reply, why = read_reply(message, entry['model'])
         if why:
             dropped.append({'custom_id': cid, 'part': part, 'reason': why})
             continue
         replies.append({'custom_id': cid, 'reply': reply, 'meta': row['meta']})
-    write_jsonl(os.path.join(G, 'usage.jsonl'), usage, mode='a')
-    write_jsonl(os.path.join(G, 'dropped.jsonl'), dropped, mode='a')
+    write_jsonl(os.path.join(G, entry.get('usage', 'usage.jsonl')), usage, mode='a')
+    write_jsonl(os.path.join(G, 'dropped.jsonl' if part not in MR_PARTS else f'pending-{part}.jsonl'), dropped,
+                mode='a' if part not in MR_PARTS else 'w')
     write_jsonl(os.path.join(G, f'replies-{part}.jsonl'), replies)
     entry['collected'] = True
     entry['collected_at'] = now_minute()
@@ -851,8 +854,11 @@ def materialize(G, part, rows_by_path):
 def cmd_collect(a):
     _, rows_by_path = common_inputs(a)
     client = client_or_wait()
-    collect_part(a.golden, a.part, client, poll=not a.no_wait)
-    if a.part in ('draft', 'redraft'):
+    part = {'machine read': 'mr1', 'second pass': 'mr2'}.get(a.part, a.part)
+    collect_part(a.golden, part, client, poll=not a.no_wait)
+    if part in MR_PARTS:
+        mr_states(a.golden)
+    elif a.part in ('draft', 'redraft'):
         materialize(a.golden, a.part, rows_by_path)
     elif a.part.startswith('spot'):
         spot_lines(a.golden, a.part)
@@ -1169,26 +1175,29 @@ def cmd_redraft(a):
 
 def cmd_providers(a):
     preflight_ok(a.preflight)
+    models = a.models.split(',') if a.models else [DRAFT_MODEL, SPOT_MODEL]
+    step2 = models == [MR_MODEL]
     head = os.popen('git -C ' + json.dumps(a.repo) + ' rev-parse HEAD').read().strip()
-    with open(os.path.join(a.golden, 'run-head.txt'), 'w') as handle:
+    with open(os.path.join(a.golden, 'run-head-OS-06-2.txt' if step2 else 'run-head.txt'), 'w') as handle:
         handle.write(head + '\n')
     client = client_or_wait()
     out, usage = [], []
-    for model in (DRAFT_MODEL, SPOT_MODEL):
+    for model in models:
         try:
             message = client.messages.create(model=model, max_tokens=PROVIDER_MAX_TOKENS, system='Reply with one word.',
                                              messages=[{'role': 'user', 'content': 'Say: ready'}])
             out.append({'model': model, 'answered': True, 'http_status': 200})
-            usage += usage_lines(model, message.usage, batch=False)
+            usage += usage_lines(model, message.usage, batch=False, step='OS-06-2' if step2 else 'OS-06-1')
         except Exception as error:  # noqa: BLE001
             out.append({'model': model, 'answered': False, 'http_status': http_status(error)})
             say(f'{model}: {type(error).__name__}')
-    write_jsonl(os.path.join(a.golden, 'usage.jsonl'), usage, mode='a')
+    write_jsonl(os.path.join(a.golden, 'usage-machine-read.jsonl' if step2 else 'usage.jsonl'), usage, mode='a')
+    prior = json.load(open(os.path.join(a.golden, 'providers.json'))) if os.path.exists(os.path.join(a.golden, 'providers.json')) else []
     with open(os.path.join(a.golden, 'providers.json'), 'w') as handle:
-        json.dump(out, handle, indent=1)
+        json.dump(prior + out if step2 else out, handle, indent=1)
     bad = [one for one in out if not one['answered']]
     if bad:
-        print(f"waiting for the owner: OS-06-1 (Anthropic route: host not reached, HTTP {bad[0]['http_status']})")
+        print(f"waiting for the owner: {'OS-06-2' if step2 else 'OS-06-1'} (Anthropic route: host not reached, HTTP {bad[0]['http_status']})")
         raise SystemExit(3)
     say('providers answered')
 
@@ -1270,6 +1279,122 @@ def cmd_pack(a):
     say(f'readable items: {len(readable)}; items no reader can read: {unread}; pack target {target}')
 
 
+MR_MODEL, MR_MAX_TOKENS, MR_SECOND_MAX_TOKENS, MR_CAP = 'claude-fable-5-2', 800, 2000, Decimal('35.00')
+MR_PARTS = ('mr1', 'mr2')
+MR_USAGE = 'usage-machine-read.jsonl'
+
+
+def mr_entries(a, rows_by_path):
+    """One request per item of the checked draft, in file order, by the spotcheck code path (round 2 shape)."""
+    items = read_jsonl(os.path.join(a.golden, 'draft-checked.jsonl'))
+    checks = {line['question_key']: line for line in read_jsonl(os.path.join(a.golden, 'checks.jsonl'))}
+    entries = []
+    for cid, params, meta in spot_entries(items, checks, rows_by_path, a, round_no=2):
+        params = dict(params, model=MR_MODEL, max_tokens=MR_MAX_TOKENS,
+                      output_config=dict(params['output_config'], effort='medium'))
+        meta = {'question_key': meta['question_key'], 'type': meta['type']}
+        entries.append((meta['question_key'], params, meta))
+    return entries
+
+
+def cmd_machine_read(a):
+    _, rows_by_path = common_inputs(a)
+    prices = load_prices(a.prices)
+    usage_path = os.path.join(a.golden, MR_USAGE)
+    if a.second_pass:
+        return mr_second_pass(a, rows_by_path, prices, usage_path)
+    entries = mr_entries(a, rows_by_path)
+    hold = reserve([p for _, p, _ in entries], MR_MODEL, prices)
+    twice = sum(2 * request_tokens(p) for _, p, _ in entries)
+    spot = [line['quantity'] for line in read_jsonl(os.path.join(a.golden, 'usage.jsonl'))
+            if line['model'] == SPOT_MODEL and line['unit'] == 'batch_output_tokens']
+    if a.prepare:
+        write_jsonl(os.path.join(a.golden, 'requests-mr1.jsonl'),
+                    [{'custom_id': c, 'params': p, 'meta': m} for c, p, m in entries])
+        print(f'machine-read requests: {len(entries)}')
+        print(f'estimate batch_input_tokens (twice the local count): {twice}')
+        print(f'reservation of the first batch: ${hold:.2f}')
+        print(f'spot-check reads: largest batch_output_tokens {max(spot) if spot else 0}; above {MR_MAX_TOKENS}: {sum(1 for x in spot if x > MR_MAX_TOKENS)} of {len(spot)}')
+        return
+    preflight_ok(a.preflight)
+    if hold + spent(usage_path, prices) > MR_CAP:
+        print('waiting for the owner: OS-06-2 (estimate above the cap golden-machine-review)')
+        raise SystemExit(3)
+    client = client_or_wait()
+    submit_and_collect(a.golden, 'mr1', MR_MODEL, entries, client, poll=not a.no_wait, usage_file=MR_USAGE,
+                       label='machine read')
+    mr_states(a.golden)
+
+
+def mr_states(G):
+    """Verdict state per question key from the replies and pending files of both passes; writes machine-read.jsonl
+    when no request is pending."""
+    items = read_jsonl(os.path.join(G, 'draft-checked.jsonl'))
+    checks = {line['question_key']: line for line in read_jsonl(os.path.join(G, 'checks.jsonl'))}
+    state = {}
+    for part in MR_PARTS:
+        for row in read_jsonl(os.path.join(G, f'replies-{part}.jsonl')):
+            reply = row['reply']
+            verdict = reply.get('verdict') if isinstance(reply, dict) else None
+            state[row['custom_id']] = ((verdict, 'read') if verdict in ('ok', 'error') else ('none', 'format'))
+        for row in read_jsonl(os.path.join(G, f'pending-{part}.jsonl')):
+            kind = row['reason']
+            final = part == 'mr2' or kind in ('refusal', 'format')
+            state[row['custom_id']] = ('none', kind) if final else ('pending', kind)
+        if part == 'mr2':
+            for row in read_jsonl(os.path.join(G, 'not-sent-mr2.jsonl')):
+                state[row['custom_id']] = ('none', 'not sent (cap)')
+    pending = [k for k, v in state.items() if v[0] == 'pending']
+    replies = []
+    for part in MR_PARTS:
+        replies += read_jsonl(os.path.join(G, f'replies-{part}.jsonl'))
+    write_jsonl(os.path.join(G, 'machine-read-replies.jsonl'), replies)
+    say(f'machine read: {sum(1 for v in state.values() if v[0] == "ok")} ok, '
+        f'{sum(1 for v in state.values() if v[0] == "error")} error, {sum(1 for v in state.values() if v[0] == "none")} none, '
+        f'{len(pending)} pending, {len(items) - len(state)} without a result')
+    if pending or len(state) < len(items):
+        return pending
+    lines = []
+    for item in items:
+        key = question_key(item['question'])
+        verdict, basis = state[key]
+        lines.append({'question_key': key, 'type': checks[key]['type'], 'verdict': verdict, 'basis': basis})
+    write_jsonl(os.path.join(G, 'machine-read.jsonl'), lines)
+    say('machine-read.jsonl written')
+    return []
+
+
+def mr_second_pass(a, rows_by_path, prices, usage_path):
+    pending = mr_states(a.golden)
+    if not pending:
+        say('no pending request: no second pass')
+        return
+    first = {row['custom_id']: row for row in read_jsonl(os.path.join(a.golden, 'requests-mr1.jsonl'))}
+    cand = []
+    for key in pending:
+        params = dict(first[key]['params'], max_tokens=MR_SECOND_MAX_TOKENS)
+        cost = reserve([params], MR_MODEL, prices)
+        cand.append((cost, key, params, first[key]['meta']))
+    cand.sort(key=lambda one: (one[0], one[1]))
+    held, take, left = spent(usage_path, prices), [], []
+    for cost, key, params, meta in cand:
+        if held + cost <= MR_CAP:
+            take.append((key, params, meta))
+            held += cost
+        else:
+            left.append({'custom_id': key})
+    say(f'second pass: {len(take)} requests, {len(left)} not sent (cap); reservation with spend so far: ${held:.2f}')
+    if a.dry_run:
+        return
+    preflight_ok(a.preflight)
+    write_jsonl(os.path.join(a.golden, 'not-sent-mr2.jsonl'), left)
+    if take:
+        client = client_or_wait()
+        submit_and_collect(a.golden, 'mr2', MR_MODEL, take, client, poll=not a.no_wait, usage_file=MR_USAGE,
+                           label='second pass')
+    mr_states(a.golden)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -1287,6 +1412,7 @@ def main():
     sp = sub.add_parser('sources'); common(sp); sp.add_argument('--out', required=True)
     sp.set_defaults(fn=cmd_sources)
     sp = sub.add_parser('providers'); sp.add_argument('--golden', required=True); sp.add_argument('--preflight', required=True)
+    sp.add_argument('--models', default='')
     sp.add_argument('--repo', required=True); sp.set_defaults(fn=cmd_providers)
     sp = sub.add_parser('draft'); common(sp, paid=True); sp.set_defaults(fn=cmd_draft)
     sp = sub.add_parser('checks'); common(sp); sp.add_argument('--packs', required=True)
@@ -1297,6 +1423,8 @@ def main():
     sp = sub.add_parser('redraft'); common(sp, paid=True); sp.add_argument('--types', required=True); sp.set_defaults(fn=cmd_redraft)
     sp = sub.add_parser('collect'); common(sp); sp.add_argument('--part', required=True); sp.add_argument('--no-wait', action='store_true')
     sp.set_defaults(fn=cmd_collect)
+    sp = sub.add_parser('machine-read'); common(sp, paid=True); sp.add_argument('--prepare', action='store_true')
+    sp.add_argument('--second-pass', action='store_true'); sp.set_defaults(fn=cmd_machine_read)
     sp = sub.add_parser('pack'); sp.add_argument('--golden', required=True); sp.add_argument('--reviewer-langs', required=True)
     sp.add_argument('--decision7', required=True, choices=['a', 'b', 'none']); sp.add_argument('--decision8', type=int, required=True)
     sp.set_defaults(fn=cmd_pack)
