@@ -29,3 +29,93 @@ IATE: not used (owner decision 34)
 Continuation run (2026-12-05, fresh container): the private copy of the EuroVoc file did not survive the first session's container, so the same Cellar item was taken again at 2026-12-05T22:00:04Z by the same anonymous route (8,769,552 bytes); its SHA-256 equals the recorded line above. Register row R-06 re-checked `admitted` before the file was opened (`phase10_checks.py register R-06` ok, 2026-12-05T22:01Z).
 
 sources recorded
+
+## Build (task 2, 2026-12-05)
+
+Script: `build_terms.py` (standard library; ElementTree with no DTD or external entity loading; run with `python3 -I`), in the session's scratch directory. Inputs: the EuroVoc file recorded above (sha256 `26288b34…dd82057`), the private manifest of plan 10-02 (from the corpus archive `legal-corpus/2026-12-04`, checksums OK), the Italian `lexical` stopwords of `config/rag/language-packs.json`. Sources used: source 1 (EuroVoc 4.24). Not used: source 2 (IATE, owner decision 34 (b)); source 3 (the lawyer's abbreviation table) does not exist yet: it is written in plan 10-22. Two runs gave byte-identical files.
+
+G6-5 codes found: 20 of 20
+
+Code comparison saved as `build/g65-codes.json` (found 20, no code missing). Stratum of a concept: the first registered code, in the order of rule G6-5, among the microthesauri it belongs to.
+
+TRAIN documents read: 401
+documents outside TRAIN read: 0
+golden or result files read: 0
+
+(The three lines above are printed by the script's per-file assertions: every opened path must be a manifest row with `split` = `train` and outside the golden directory.)
+
+### Counts per rule, source 1 (EuroVoc)
+
+| Rule | Count |
+|---|---|
+| G6-3 (2) shape: terms dropped | 52 |
+| concepts in the registered microthesauri with an Italian preferred label | 1172 |
+| Italian labels of those concepts | 3069 |
+| G6-2 / G6-3 (2) abbreviation candidates (not in any import file) | 38 |
+| G6-3 (3) occurrence: sets kept | 262 |
+| G6-3 (3) occurrence: sets dropped (fewer than two members, or no member with TRAIN df >= 3) | 910 |
+| G6-3 (4) canonical changed from the preferred label to a more frequent member | 124 |
+| G6-3 (5) general-language guard: single-word variants dropped | 2 |
+| G6-3 (5) sets dropped (one member left) | 0 |
+| G6-3 (6) homonyms: terms removed from all their sets | 5 |
+| G6-3 (6) sets dropped (one member left) | 3 |
+| G6-3 (7) chains: canonicals found as a variant of another set | 0 |
+| G6-3 (8) caps: variants dropped above 16 per set | 0 |
+| G6-3 (8) caps: sets dropped above 5,000 | 0 |
+| source 1 sets written | 259 |
+| union: homonym terms removed across sources | 0 |
+
+Source 2 (IATE): not built (owner decision 34). The union holds the same 259 sets as source 1 (no cross-source homonym); the dense-arm union is the union, since no row is flagged `workaround` (that flag comes only from the reviewer's table, plan 10-22).
+
+### Entries per kind and mode
+
+| File | kind | mode | Entries |
+|---|---|---|---|
+| s1-eurovoc.csv | synonym | one_way | 259 |
+| union.csv | synonym | one_way | 259 |
+| union-dense.csv | synonym | one_way | 259 |
+| s3-abbreviation-candidates.csv (reviewer's list, not for import) | abbreviation (proposed) | equivalent (proposed) | 38 |
+
+### Sets per stratum (EuroVoc microthesaurus)
+
+| Code | Sets |
+|---|---|
+| 1206 | 10 |
+| 1211 | 22 |
+| 1216 | 26 |
+| 1221 | 16 |
+| 1226 | 18 |
+| 1231 | 14 |
+| 1236 | 18 |
+| 0421 | 9 |
+| 0426 | 6 |
+| 0431 | 19 |
+| 0436 | 28 |
+| 1011 | 13 |
+| 2436 | 5 |
+| 2446 | 13 |
+| 2811 | 2 |
+| 2836 | 6 |
+| 4006 | 13 |
+| 4016 | 7 |
+| 4031 | 4 |
+| 4426 | 10 |
+
+### File hashes
+
+| File (under `eval/golden/private/legal/terminology/build/`) | SHA-256 |
+|---|---|
+| s1-eurovoc.csv | `50e1f614c93776b08623255c24fca90162d62da08241ddc2e3c9a8ff6c809868` |
+| union.csv | `50e1f614c93776b08623255c24fca90162d62da08241ddc2e3c9a8ff6c809868` |
+| union-dense.csv | `50e1f614c93776b08623255c24fca90162d62da08241ddc2e3c9a8ff6c809868` |
+| s3-abbreviation-candidates.csv | `9dbea0ac35193680442116787f7c8e7802b7946de1ab2f2a67136bded335a683` |
+| train-df.json | `47e43b6f4eca46a0121a3450a2b4f65fda87f83a3919967043b36349ec2169c2` |
+| g65-codes.json | `724a28438d24213bee28f808f4bfe8593452047cca657b7cf93af923c9e1e0a3` |
+
+build file sha256: s1-eurovoc.csv 50e1f614c93776b08623255c24fca90162d62da08241ddc2e3c9a8ff6c809868
+build strata sha256: aa638ba9a2bc17ff3192736391ed06931f6ac511dfd12491a88b9c4205803831
+TRAIN frequency table sha256: 47e43b6f4eca46a0121a3450a2b4f65fda87f83a3919967043b36349ec2169c2
+
+Private bucket copy: not made in this run. The plan stores the source files, `build/`, `build-before-review/` and `build_terms.py` under `terminology/` in `eval-artifacts`; this run's brief allows the legal project read-only, so the upload waits for the orchestrator's go (asked 2026-12-05T22:05Z). The build is deterministic from the two pinned inputs.
+
+build recorded
