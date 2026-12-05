@@ -9,6 +9,7 @@
 - 已知副作用：1033 之后，分数完全相同的结果之间先后顺序可能变；答案和分数不变。
 - SQL 全部通过后，由你手动跑 **rag-release-gate**（sha 填上面那个完整值，完整跑），成功后再跑 **promote-production**。
 - 上线前照旧核对三件事：Railway 侧车的回调超时（不要留 55）、myrag 项目上 `SITE_RELEASE_BRANCH` 未设置、侧车版本不早于 `80fec8dc`。
+- **新增预检（步骤 0c）**：生产库上 1022 的索引不存在，说明 1026 之前可能还有别的迁移没装。桌面会话先跑一条只读核对（0900–1025 每个迁移查一个标记）；只要有缺的就停下，先按编号顺序补装（见 3a 节），再继续。
 - 说明：本文件是只读准备，没有对生产做任何写入，也没有跑发布闸门。
 
 ---
@@ -65,11 +66,13 @@ Added for 1033, one catalog and count SELECT on prod (through the Supabase conne
 - No index on `document_chunks` names `is_current` or `status` today, so 1033's final check will pass; step 1 below adds the 1026 index, which does name them, and step 8 redefines it.
 - `rag_publish_document_version(uuid, text)` exists, so 1033's precheck passes.
 
-Consequence of the missing 1022 index: 1033 creates `idx_document_chunks_tenant_current_id` itself, in its new definition. If 1022 is applied on prod later, its `CREATE INDEX IF NOT EXISTS` finds the name and keeps the 1033 definition; no 1033 re-run is needed in that case. Whether 1018/1020/1022 (fine-tune export, `RAG_FINETUNE=off` on prod) should be applied is outside this release; check at the desk preflight (step 0b).
+**The plan no longer assumes prod is current up to 1025.** `list_migrations` on prod ends at 0927 (later files were run with `execute_sql` and leave no row), and the missing 1022 index shows at least one pre-1026 migration is not there. Which of 0900–1025 are live is unknown until the desk runs step 0c (section 3); nothing in this file should be read as a statement that they are. Known from the same-day reads only: the 0936 chain and 0938 are live (`hybrid_search_chunks` has `p_identifiers_norm` and `p_access_keys`, `rag_bm25_search_chunks` has `p_df_mode`), and train 68's record covers 1025.
+
+Consequence of the missing 1022 index: 1033 creates `idx_document_chunks_tenant_current_id` itself, in its new definition. If 1022 is applied on prod later, its `CREATE INDEX IF NOT EXISTS` finds the name and keeps the 1033 definition; no 1033 re-run is needed in that case. Step 0c decides whether 1018/1020/1022 and anything else below 1026 must be applied first (section 3a).
 
 ## 3. Apply script (owner desk, prod, one step at a time)
 
-Rules: prod `ppvywaxrycaxrtrrditl` only; each file is read from `origin/main` at `496b390e` and sent as **one batch** (the files carry their own BEGIN/COMMIT); check the blob id first (`git rev-parse 496b390e:supabase/migrations/<file>`); owner approves each write; stop on any error. No row goes to `supabase_migrations.schema_migrations` (same as train 68). Steps 1 and 8a must not be wrapped in a transaction (CONCURRENTLY).
+Rules: steps 0, 0b and 0c come first and are read-only; **if step 0c returns any row the desk stops and section 3a applies before step 1**. Prod `ppvywaxrycaxrtrrditl` only; each file is read from `origin/main` at `496b390e` and sent as **one batch** (the files carry their own BEGIN/COMMIT); check the blob id first (`git rev-parse 496b390e:supabase/migrations/<file>`); owner approves each write; stop on any error. No row goes to `supabase_migrations.schema_migrations` (same as train 68). Steps 1 and 8a must not be wrapped in a transaction (CONCURRENTLY).
 
 ```sql
 -- ===== Step 0: pre-check (read-only). Expect: lpf false x2, idx 0, timeouts 0, sync_page false.
@@ -91,6 +94,10 @@ SELECT (SELECT reloptions FROM pg_class WHERE oid = 'public.document_chunks'::re
        (SELECT count(*) FROM pg_index i WHERE i.indrelid = 'public.document_chunks'::regclass
           AND pg_get_indexdef(i.indexrelid) ~ '\m(is_current|status)\M') AS blocking_indexes,
        to_regprocedure('public.rag_publish_document_version(uuid, text)') IS NOT NULL AS publish_fn;
+
+-- ===== Step 0c: migrations 0900-1025 present? (read-only, catalog only). Paste handoff/prod-release-496b390e-step0c.sql as one statement.
+--        Expect ZERO rows. Any row = that migration's marker is missing: STOP here, apply nothing below, go to section 3a.
+--        The query was not executed anywhere when this plan was written; if it errors, fix the query, do not skip the step.
 
 -- ===== Step 1: 1026 index, without blocking writes (own statement, no BEGIN)
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_document_chunks_live_profile
@@ -183,6 +190,143 @@ SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AN
 
 Note on steps 6–7: before the apply, prod has 7 functions with `statement_timeout=120s` (profile and binding activate/rollback, `rag_finetune_clear_slot`); none overlaps the 1031/1032 list and they stay as they are.
 
+### 3a. If step 0c reports missing migrations
+
+Step 0c returns one row per migration from 0900 to 1025 whose marker object is absent (query: `handoff/prod-release-496b390e-step0c.sql`; markers below). None of these files is folded into the setup files, so on prod each one exists only if someone applied it.
+
+What the desk does when rows come back:
+1. Stop. Do not run steps 1–10. Report the list to the owner.
+2. Apply every reported migration **in number order**, each file read from `origin/main` at `496b390e` and sent as one batch: the common file first, then its `.multi-tenant.sql` file where one exists (0920, 0926, 0927, 0930, 0989; never a `.single-tenant.sql` file on prod). Owner approves each write; stop on any error (most files carry a 55000 precheck that names the file they need first).
+3. After each applied file, apply the re-run rule it triggers (table below), still in number order, before going on to the next missing number.
+4. Re-run 0410 (`0410_security_definer_rpc_grants.sql`) once at the end if anything from the 092x–099x or 10xx blocks was applied or re-run.
+5. Run step 0c again: zero rows. Then run step 0 and 0b again and continue with step 1.
+
+Re-run rules that an out-of-order apply can trigger (from AGENTS.md; "after X" means X was applied or re-run now, on a database where the later file was already live):
+
+| After applying or re-running | Re-run, in this order |
+|---|---|
+| 0901, 0902 or 0903 | 0905; after 0902 or 0905 also 1014 |
+| 0904 | every later file that redefines `rag_bm25_search_chunks`: 0932, 0936, 0938, then 1026 if it is live |
+| any older file that defines a function the 0920–0934 block replaces | the 0920–0934 block in order, then 0410 |
+| 0923 | 0927 (then 0410), and 1032 if it is live |
+| 0926 | 0927's mode file |
+| 0920 or 0925 | 1012; after 0925 also 1032 if it is live |
+| 0930, 0932 or 0933 (or 0856, 0861) | 0932, 0936, then 0938, in that order (0936 alone stops with 55000 once 0938 is live); then 1026 if it is live |
+| 0810, 0858, 0861 or 0862 | 0933 |
+| 0501, 0531 or 0534 | 0934 |
+| 0944 | 0950, 0984, 0988, 0990, 0410 |
+| 0950 | 0984, 0988, 0990, 0410 |
+| 0967 or 0974 | 0988, 0990, 0410 |
+| 0984 or 0988 | 0990, 0410 |
+| 0963 | 1013 |
+| 0981 | 0986 |
+| 0983 | 0987 |
+| 0472 | 0980 |
+| 0652 or 0654 | 1018 |
+| 0653 | 1020, then 1022 |
+| 0723 | 1023, then 0410 |
+| 0747 | 1015, and 1021 |
+| 0728 | 1021 |
+| 1024, or anything that recreates the functions it names | 0410 |
+| 1022 applied **after** 1033 on a database where the index was dropped | 1033 again (not needed when 1022 simply finds the index name) |
+
+Order against this release: a missing pre-1026 migration is applied before step 1. If the desk finds that 0936 or 0938 had to be re-run, 1026 (step 2) comes after them as planned. 1028–1032 name functions from 0801–0927 and 1005; their 55000 prechecks stop the batch if one is absent.
+
+Markers used by step 0c (multi-tenant; each is the migration's first own object, or for a migration that only redefines things, a signature, body text, constraint text or grant that only it produces):
+
+| Migration | Marker |
+|---|---|
+| 0900 | table `rag_lexical_stats_state` |
+| 0901 | function `rag_lexstats_chunks_insert` |
+| 0902 | function `rag_lexstats_enable` |
+| 0903 | function `rag_purge_hook_lexical_stats` |
+| 0904 | function `rag_bm25_search_chunks` |
+| 0905 | table `rag_lexical_cluster_dirty` |
+| 0906 | function `rag_lexical_rerank_stats` |
+| 0920 | table `rag_access_groups` |
+| 0921 | function `rag_access_keys_valid` |
+| 0922 | function `rag_access_enforced` |
+| 0923 | function `rag_access_groups_propagate` |
+| 0924 | function `rag_access_like_pattern` |
+| 0925 | table `rag_connector_document_access` |
+| 0926 | function `rag_caller_access_keys` |
+| 0927 | policy `documents.rag_access_groups_restrict_update` |
+| 0930 | hybrid_search_chunks and match_documents_by_workspace take p_access_keys |
+| 0931 | function `rag_semantic_cache_on_access_update` |
+| 0932 | rag_bm25_search_chunks takes p_access_keys |
+| 0933 | function `rag_access_readiness` |
+| 0934 | function `rag_caller_reads_access_sets` |
+| 0935 | (empty placeholder, nothing to check) |
+| 0936 | hybrid_search_chunks body has identifier-document-filter |
+| 0937 | trigger `documents.rag_guard_phase32_columns` |
+| 0938 | rag_bm25_search_chunks takes p_df_mode |
+| 0940 | column `rag_answer_records.checks` |
+| 0941 | function `rag_set_document_version_label` |
+| 0942 | table `rag_security_events` |
+| 0943 | table `rag_security_alerts` |
+| 0944 | rag_review_items reasons check lists version_conflict |
+| 0945 | function `rag_security_admin_keys` |
+| 0950 | rag_answer_records review-reason check lists calc_mismatch |
+| 0960 | table `rag_config_change_records` |
+| 0961 | table `rag_eval_run_requests` |
+| 0962 | table `rag_monitor_daily` |
+| 0963 | table `rag_monitor_alerts` |
+| 0964 | table `rag_online_judge_scores` |
+| 0965 | table `rag_judge_labels` |
+| 0966 | table `rag_query_cluster_sets` |
+| 0967 | table `rag_review_item_strata` |
+| 0968 | table `rag_drift_weekly` |
+| 0969 | table `rag_golden_evidence_index` |
+| 0970 | table `rag_pilot_users` |
+| 0971 | function `rag_monitor_aggregate` |
+| 0972 | function `rag_monitor_alert_evidence` |
+| 0973 | function `rag_monitor_cluster_shares` |
+| 0974 | function `rag_review_items_enqueue_re_review` |
+| 0975 | table `rag_monitor_runs` |
+| 0976 | function `rag_purge_hook_golden_items` |
+| 0977 | function `rag_pilot_user_resolve` |
+| 0978 | column `rag_monitor_alerts.cluster_ids` |
+| 0980 | rag_term_list_entries 8-argument form |
+| 0981 | function `rag_tenant_doc_types` |
+| 0982 | table `rag_scope_centroids` |
+| 0983 | function `rag_scope_lock_key` |
+| 0984 | function `rag_review_access_sets` |
+| 0985 | chunk_translation_gaps reason check lists glossary_term_lost |
+| 0986 | rag_tenant_doc_types(text, text[], boolean) |
+| 0987 | function `rag_scope_centroids_on_access_settings_change` |
+| 0988 | rag_review_items_enqueue_re_review body writes access_sets |
+| 0989 | no public shared-chats policy; "Users can view chats" has no shared branch |
+| 0990 | function `rag_review_items_fill_owner` |
+| 0991 | trigger rag_guard_direct_insert on documents; no client INSERT policy |
+| 0992 | function `rag_purge_hook_finetune` |
+| 0993 | function `rag_access_groups_propagate_review_items` |
+| 1001 | table `rag_section_rule_sets` |
+| 1002 | function `rag_section_rule_sets_list` |
+| 1003 | function `rag_attribute_definitions_list` |
+| 1004 | function `rag_flag_document_review` |
+| 1005 | function `rag_attribute_trim` |
+| 1006 | function `rag_attribute_header_template_get` |
+| 1007 | function `rag_attribute_identifier_documents` |
+| 1008 | function `rag_attribute_filter_values` |
+| 1009 | function `rag_purge_hook_doc_attributes` |
+| 1010 | rag_attribute_documents(text, jsonb, integer, text[], boolean) |
+| 1011 | function `rag_chunk_attribute_header_stamp_insert_guard` |
+| 1012 | rag_connector_group_map provider check lists sharepoint-online |
+| 1013 | function `rag_monitor_stale_index_drop` |
+| 1014 | rag_lexstats_compact_tenant calls rag_assert_tenant_key |
+| 1015 | function `rag_purge_audit_recent` |
+| 1016 | function `rag_voice_keyword_deadline` |
+| 1017 | function `rag_document_chunk_counts` |
+| 1018 | rag_finetune_version_taint_guard body rolls rollouts back |
+| 1020 | rag_finetune_export_vectors is VOLATILE |
+| 1021 | table `rag_injection_verdicts` |
+| 1022 | rag_finetune_export_vectors body uses v_after (the index is no marker once 1033 has run) |
+| 1023 | rag_source_recheck(text, uuid[], text[], boolean) |
+| 1024 | anon cannot execute set_last_updated_timestamp() |
+| 1025 | rag_source_reconcile_run_record body excludes purge_daily_cap |
+
+Limits of the check: it is one marker per migration, so a partly applied file can pass; 0989, 0991 and 1024 are judged by the absence of what they remove; the 1022 row reads the function body because 1033 creates the 1022 index name itself. It says nothing about migrations below 0900.
+
 ### 1033 on prod: locks, duration, side effects
 
 - **Size.** 19 chunk rows, 1,576 kB with indexes (section 2). Every build in step 8a is a few milliseconds.
@@ -221,7 +365,7 @@ Behaviour changes on prod with defaults (after SQL + app):
 
 ## 5. Release flow (AGENTS.md, Phase 5.3)
 
-1. Owner desk applies section 3 on prod, with the read-backs, and records `handoff/prod-496b390e-live-applied.md`.
+1. Owner desk runs the read-only preflight (steps 0, 0b, 0c); on any missing migration it stops and section 3a is done first. Then it applies section 3 on prod, with the read-backs, and records `handoff/prod-496b390e-live-applied.md`.
 2. Owner runs **rag-release-gate** by hand: GitHub → Actions → rag-release-gate → Run workflow, `sha = 496b390e0de7fbee0ee8c96591c726417c78a79d`, `override_reason` empty, **full run** (carry-forward is off while `max_age_days` is null; set `full_run` to make it explicit; expect model cost). It must post commit status `rag-release-gate = success`; `skipped` or `failed` both block.
 3. Owner runs **promote-production**: Actions → promote-production → Run workflow, `sha` = the same full sha. Precondition: a production deployment of 496b390e exists in Vercel and is staged (not yet assigned to myrag.laoxiang.app); if Vercel has none, create it first (earlier trains used the Vercel connector `create_deployment` with gitSource ref main, sha).
 4. After promote: site 200, a chat smoke (one strict-mode knowledge question, one out-of-scope question → "information not available"), and Vercel runtime errors empty for 10 minutes.
@@ -229,7 +373,7 @@ Behaviour changes on prod with defaults (after SQL + app):
 ## 6. 业主步骤（中文）
 
 1. 上线前先核对三件事：Railway 侧车没有把 `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS` 设成 55（是的话改成 110 或删掉）；Vercel myrag 项目没有设置 `SITE_RELEASE_BRANCH`；侧车部署版本不早于 `80fec8dc`。
-2. 在业主桌面会话里说「生产库应用 1026、1028–1033」；会话按第 3 节逐步执行，每一步写入前都等你确认。顺序：1026 索引 → 1026 → 1028 → 1029 → 1030 → 1031 → 1032 → 1033（先 8a 并发建索引，再 8b 粘贴 1033 文件）。1027 不装，要装时另说「生产库装 1027」。
+2. 在业主桌面会话里说「生产库应用 1026、1028–1033」；会话先跑只读预检（步骤 0、0b、0c）。0c 如果列出缺失的迁移，会话停下并告诉你缺哪些，先按 3a 节补装，再继续。之后按第 3 节逐步执行，每一步写入前都等你确认。顺序：1026 索引 → 1026 → 1028 → 1029 → 1030 → 1031 → 1032 → 1033（先 8a 并发建索引，再 8b 粘贴 1033 文件）。1027 不装，要装时另说「生产库装 1027」。
 3. 每步都有只读核对；任何一步报错就停下，不继续。法务库那几条"空更新挪行"的语句不要在生产库跑。
 4. SQL 全部通过后，打开 GitHub → Actions → **rag-release-gate** → Run workflow，sha 填 `496b390e0de7fbee0ee8c96591c726417c78a79d`，override 留空，完整跑。等状态变成 success（skipped 也算失败）。
 5. 再打开 Actions → **promote-production** → Run workflow，填同一个 sha。前提：Vercel 里已有这个 sha 的生产部署（未上线状态）；没有的话先让我们建一个。
