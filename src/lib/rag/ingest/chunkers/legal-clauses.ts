@@ -2,7 +2,7 @@ import { buildEmbeddingText } from '../text/embedding-text';
 import { legacyBlockSplitter, type SentenceSplitter } from '@/lib/rag/lang/sentences';
 import { countTokens, truncateToTokens } from '../text/tokens';
 import type { ChunkDraft, ChunkResult } from '../types';
-import { FENCE, HEADING, chunkSection, type MarkdownChunkOptions } from './markdown-sections';
+import { FENCE, HEADING, chunkSection, fitSectionPath, type MarkdownChunkOptions } from './markdown-sections';
 
 export interface LegalChunkOptions extends MarkdownChunkOptions {
   /** Clause heading patterns from the profile data; applied to the start of each line. */
@@ -227,7 +227,8 @@ function toUnits(
 
 function chunkClause(span: ClauseSpan, options: LegalChunkOptions, patterns: readonly RegExp[], phrases: readonly string[]): ChunkDraft[] {
   const { label, firstLine } = span;
-  const path = [...span.outer, label];
+  const fullPath = [...span.outer, label];
+  const path = options.sectionPathFit === true ? fitSectionPath(fullPath, options.maxTokens) : fullPath;
   const headingInUnits = label !== firstLine;
   const isItemStart = (line: string): boolean => ITEM.test(line) || matchClause(line, patterns) !== null;
   const isLead = (line: string): boolean => {
