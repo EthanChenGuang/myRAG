@@ -251,9 +251,80 @@ for (const mode of MODES) {
          VALUES ($1, $2, 'ingest', $3, 'failed', 'images', $4, 4, 4, 'stage_failed', 'stage_failed', '{"cursor":"images","lastCompleted":"images"}'::jsonb)`,
         [jobId, ctx.key, next('retry-deleted-source'), id],
       );
-      await rows(ctx.db, 'SELECT id FROM rag_retry_ingestion_job($1, $2)', [jobId, ADMIN]);
+      const refused = await failure('SELECT id FROM rag_retry_ingestion_job($1, $2)', [jobId, ADMIN]);
+      assert.match(refused?.message ?? '', /^ingest_refused: document_deleted/);
+      assert.equal(refused?.code, '22023');
+      assert.equal(await jobStatus(jobId), 'failed', 'the refused retry leaves the job failed');
       assert.equal(await statusOf(id), 'deleted');
       assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'deleted' }]);
+    });
+
+    async function jobStatus(jobId: string): Promise<string> {
+      return String((await rows(ctx.db, 'SELECT status FROM ingestion_jobs WHERE id = $1', [jobId]))[0]?.status);
+    }
+
+    /** Enqueue the version's job and claim it, as the sidecar worker does before running a slice. */
+    async function queuedJob(documentId: string, sourceKey: string, worker: string): Promise<string> {
+      const job = (
+        await rows(
+          ctx.db,
+          `SELECT id FROM rag_enqueue_ingestion_job($1, 'ingest', 'config_upload', $2, NULL, NULL, NULL, NULL, '{}'::jsonb, 100, $3, NULL, 'queued')`,
+          [ctx.key, sourceKey, documentId],
+        )
+      )[0];
+      assert.ok(job?.id);
+      const claimed = (await rows(ctx.db, 'SELECT id FROM rag_claim_ingestion_job($1, $2)', [job.id, worker]))[0];
+      assert.equal(String(claimed?.id), String(job.id), 'the worker holds the lease');
+      return String(job.id);
+    }
+
+    async function retryAudits(id: string): Promise<number> {
+      return Number((await rows(ctx.db, "SELECT count(*)::int AS n FROM rag_admin_audit WHERE action = 'retry_ingestion_job' AND document_id = $1", [id]))[0]?.n);
+    }
+
+    it('a terminal ledger fail leaves a soft-deleted version deleted, and the retry refuses it without writing', async () => {
+      const label = next('fail-deleted');
+      const worker = next('worker-fail-deleted');
+      const id = await begin(ctx, label);
+      await writeChunks(ctx, id, 2);
+      const jobId = await queuedJob(id, `guards/${label}.md`, worker);
+      await rows(ctx.db, "SELECT outcome FROM rag_soft_delete_document($1, $2::uuid, 'config_upload')", [ctx.key, await lineageOf(id)]);
+      const docBefore = await documentRow(id);
+      assert.equal(docBefore?.status, 'deleted');
+      const chunksBefore = await chunkVersions(ctx, id);
+
+      const failed = (
+        await rows(ctx.db, "SELECT status, error_class, locked_by FROM rag_fail_ingestion_job($1, $2, 'writer_refused', false, 'writer_refused')", [jobId, worker])
+      )[0];
+      assert.deepEqual(failed, { status: 'failed', error_class: 'writer_refused', locked_by: null });
+      assert.deepEqual(await documentRow(id), docBefore, 'the document row is not written');
+      assert.deepEqual(await chunkVersions(ctx, id), chunksBefore, 'no chunk is written');
+      assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'deleted' }]);
+
+      const refused = await failure('SELECT id FROM rag_retry_ingestion_job($1, $2)', [jobId, ADMIN]);
+      assert.match(refused?.message ?? '', /^ingest_refused: document_deleted/);
+      assert.equal(refused?.code, '22023');
+      assert.equal(await jobStatus(jobId), 'failed');
+      assert.deepEqual(await documentRow(id), docBefore, 'the refused retry writes nothing on the document');
+      assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'deleted' }]);
+      assert.equal(await retryAudits(id), 0, 'no audit row for a refused retry');
+    });
+
+    it('a terminal ledger fail still marks a version that is not deleted failed, and the retry resumes it (1028)', async () => {
+      const label = next('fail-control');
+      const worker = next('worker-fail-control');
+      const id = await begin(ctx, label);
+      await writeChunks(ctx, id, 2);
+      const jobId = await queuedJob(id, `guards/${label}.md`, worker);
+      await rows(ctx.db, "SELECT id FROM rag_fail_ingestion_job($1, $2, 'writer_refused', false, 'writer_refused')", [jobId, worker]);
+      const failedDoc = await documentRow(id);
+      assert.equal(failedDoc?.status, 'failed');
+      assert.equal(failedDoc?.processing_status, 'failed');
+
+      await rows(ctx.db, 'SELECT id FROM rag_retry_ingestion_job($1, $2)', [jobId, ADMIN]);
+      assert.equal(await jobStatus(jobId), 'queued');
+      assert.equal(await statusOf(id), 'processing');
+      assert.equal(await retryAudits(id), 1);
     });
 
     it('a superseded ready version is still withdrawn as failed (needs_review_empty path)', async () => {

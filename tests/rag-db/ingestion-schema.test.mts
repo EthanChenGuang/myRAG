@@ -263,7 +263,7 @@ for (const mode of MODES) {
     // files (08xx) replace the ledger functions and rag_set_document_fields again, and 0706 (Phase 7) replaces 0425's
     // rag_activate_embedding_profile, so a re-run of 0351 is followed by 0425, 0426, 0427, 0440, 0442, 0706 and the 08xx files, as in
     // migration order. 0930 (Phase 4.3) redefines hybrid_search_chunks after 0802 and 0856, so it follows the 08xx files.
-    test('applying 0351 twice (then 0314, 0425, 0426, 0427, 0428, 0440, 0442, 0706, 08xx, 0930, 0936, 1028 and 1029, which supersede its functions) leaves the catalog unchanged', async () => {
+    test('applying 0351 twice (then 0314, 0425, 0426, 0427, 0428, 0440, 0442, 0706, 08xx, 0930, 0936, 1028, 1029 and 1030, which supersede its functions) leaves the catalog unchanged', async () => {
       const once = await createFixtureDatabase({ deploymentMode: mode, corpusDir: REAL_CORPUS, migrations: true, supabaseGrants: true });
       const before = await catalogDump(once.db);
       const fs = await import('node:fs');
@@ -275,7 +275,8 @@ for (const mode of MODES) {
       // 0986 redefines 0933's rag_access_readiness, so it runs again after 0933 (its operator rule); 1026 rebuilds hybrid_search_chunks and
       // rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938 (its operator rule).
       // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0425.
-      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029)_/.test(relpath))) {
+      // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them.
+      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029|1030)_/.test(relpath))) {
         await once.db.exec(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'));
       }
       const after = await catalogDump(once.db);
