@@ -1836,3 +1836,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-05 14:50Z OWNER said (this session): 「同意法律库和财务库装 1032」. Plan: after train 83 merges, start one owner-desk session for legal+finance 1032 (from main); owner types go there.
 - 2026-12-05 14:53Z OWNER DESK (2LFuV) train 68 live SQL applied on PROD ppvywaxrycaxrtrrditl: 1025 + 0410 re-run (no-op), owner confirmed each file in desk; checks pass; record handoff/train68-live-applied.md f54b00c1. No app deploy (needs owner consent + release flow).
 - RULE SLIP 14:54Z: archived owner's own web session 2LFuV (origin web_claude_ai, no parent); unarchived at once. Fix: archive only sessions I created (parent = orchestrator).
+- 2026-12-05 14:54Z TRAIN 83 PR #212 opened head 93a959a4 (main 80fec8dc + fix/whole-version-writer-timeouts 09c90a0d); local gates green; live SQL .planning/debug/whole-version-writer-timeouts/train83-live.sql (legal+finance). CI running.
