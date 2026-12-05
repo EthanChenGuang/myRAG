@@ -128,3 +128,22 @@ plan 10-05 resumed after: G2-3 FAIL (publish statement timeout) (owner decision 
 
 Migration 1031 live on the legal database since 2026-12-05T12:51:15Z (owner desk, `ops/desk-1031-legal`); read-back by this session: 14 functions with `statement_timeout=60s`, among them `rag_publish_document_version`, `rag_set_document_effective_dates` and `rag_mark_document_failed`.
 owner started OS-05-1: 2026-12-05T12:52 (second resume; the owner typed 「10-05 开始续跑」 in the executor session after 1031 was live)
+
+Stack started 2026-12-05T12:53Z (preflight OS-05-1 `ok preflight` at head `c66755cd`, `env files in the checkout: 0`). Re-queue 12:54:03Z to 12:54:08Z: `rag_retry_ingestion_job` on the 6 failed jobs (operator admin actor), all `queued`, retries 0 (`operations.md`).
+
+Results of the 6 after 1031:
+
+| Job | Lineage | Outcome |
+|---|---|---|
+| `b92e5d86`, `1d425239`, `0e805404` | B-tier and A02 rank 1 (2,376 to 3,247 chunks) | `ready`; publish took 44 to 55 s, inside the new 60 s function timeout |
+| `87c04256` | B117 rank 1 (2,866 chunks; no later version) | document `ready` and current, job `failed` `callback_transient` (dead letter): the publish committed after the sidecar's 55 s callback read timeout had aborted the request (`ResponseAborted`); its retries were refused 409 because the version was no longer processing. Job and document state differ; counted as ready by the document row. |
+| `96f41d1b` | B161 rank 1 (46,702 bytes; no later version) | `embed_failed` again (`embedding target failed`, `provider_failed`, no status code in the log); re-queued once more at 13:05:43Z, not reached before the stop |
+| `7379ebcf` | A09 rank 1 (480,234 bytes; ranks 2 and 3 exist) | the earlier abort was the same 55 s read timeout (an `advance` slice runs about 2 min); with `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=300` (see below) re-queued at 13:05:42Z: the slices now complete, but the embed target is 33,488 chunks for this file and each 2-minute slice writes about 30 (174 written by 13:25Z), so it cannot finish in this run and it holds the worker (concurrency 1) |
+
+Deviation (switch, recorded): `env.sh` now also exports `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=300`, the sidecar's documented override of its 55 s callback read timeout for an app whose routes may run longer (the local `next dev` has no 60 s route limit). It changes no ingestion setting. `env.sh sha256` after the change: `d23f70445052cae05d0418666b4e4de5d8f77fdbbb0e49361b42e0d94fa7d0dd` (private copy updated).
+
+Stack stopped 2026-12-05T13:2xZ to stop the A09 job (no row deleted, no job cancelled): processes running: 0, env files in the checkout: 0.
+
+Interim (rank 1 only): 675 of 699 current documents `ready` (96.6%); jobs 674 `ready`, 2 `queued` (A09, B161), 1 `failed` (B117, document ready). Ranks 2 and 3 not started.
+
+waiting for the owner: A09 lineage (rank 1 job holds the worker for an estimated day or more; its later versions are in `rank-2.jsonl` and `rank-3.jsonl`)

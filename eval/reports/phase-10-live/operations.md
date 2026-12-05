@@ -402,3 +402,9 @@ prompt and eval variables: not set
 | 2026-12-05T09:56Z to 10:21Z | POST (write, by the application) | legal project through the sidecar worker and the app callbacks | 10-05 resume: the worker drained the 21 re-queued jobs of batch `0c0c1fb8` (15 ready, 6 failed); no write by the session itself | - |
 | 2026-12-05T09:56Z to 10:25Z | POST (read-only query) x~60 | Supabase Management API: /database/query (legal reference) | 10-05 resume: job counts by status every 30 s, failed job details, `pg_roles` timeouts, chunk counts | 201 |
 | 2026-12-05T10:2xZ | local | `stack.sh stop` and kill of the sidecar by pid | stop after G2-3 FAIL | processes running: 0 |
+| 2026-12-05T12:53Z | local | `stack.sh start` | 10-05 second resume, owner's 「10-05 开始续跑」 after 1031 | app 200, sidecar 200 |
+| 2026-12-05T12:54:03Z to 12:54:08Z | POST (write) | Supabase Management API: /database/query (legal reference, target check passed) | `rag_retry_ingestion_job(job, operator admin)` on the 6 failed jobs of batch `0c0c1fb8` (no row deleted; one `rag_admin_audit` row each) | 201 x6, all queued |
+| 2026-12-05T13:04Z | local | `stack.sh stop`, `env.sh` gains `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=300`, `stack.sh start` | sidecar callback read timeout above the 2-minute advance slices | app 200, sidecar 200 |
+| 2026-12-05T13:05:42Z to 13:05:43Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(job, operator admin)` on A09 rank 1 (`7379ebcf`) and B161 rank 1 (`96f41d1b`) | 201 x2, queued |
+| 2026-12-05T13:2xZ | local | `stack.sh stop` | A09 embed target 33,488 chunks at ~30 per slice; stop and ask | processes running: 0 |
+| 2026-12-05T12:5xZ to 13:2xZ | POST (read-only query) x~50 | Supabase Management API: /database/query (legal reference) | job states, function configs, audit actor, chunk counts | 201 |
