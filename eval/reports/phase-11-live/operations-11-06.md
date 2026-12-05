@@ -53,5 +53,14 @@ Append-only. One row per call this plan makes to the finance project (storage RE
 | 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: usage-machine-read.jsonl | 200 |
 | 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: run-head-OS-06-2.txt | 200 |
 | 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: preflight-OS-06-2.txt | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: machine-read.jsonl | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: machine-read-replies.jsonl | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: requests-mr1.jsonl | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: requests-mr2.jsonl | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: batches.json | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: providers.json | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: usage-machine-read.jsonl | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: run-head-OS-06-2.txt | 200 |
+| 2026-12-05T23:00 | POST | storage: object upload | 11-06 backup: preflight-OS-06-2.txt | 200 |
 
-11-06 calls logged: 49 of 49
+11-06 calls logged: 58 of 58

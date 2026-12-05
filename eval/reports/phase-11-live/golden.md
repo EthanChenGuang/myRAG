@@ -75,7 +75,40 @@ owner word OS-06-2: start golden machine review
 
 The owner repeated the word with the cap at 22:54 in this session ("start golden machine review，上限 $35"). Preflight: `ok preflight` at 2026-12-05T22:54 (head b8131f415b85a1f9f97a53cc34369527220e5f94). Provider check: `claude-fable-5-2` answered (HTTP 200).
 
-batch in progress (OS-06-2): machine read, submitted 2026-12-05T22:54
+Batches (direct API, Message Batches, `claude-fable-5-2`): machine read, 897 requests (submitted 22:54); 893 replies validated, 4 cut at `max_tokens` 800 (pending). Second pass: the 4 pending requests, `max_tokens` 2,000 (submitted 22:57); all 4 gave a verdict. No request errored, expired or was cancelled; none was refused; none was left out by the cap.
+
+actual OS-06-2: $12.12
+machine review spend: $12.12
+
+machine-read items: 897
+machine-read file sha256: 5fe5905e89d9ef6fb5861ef930107808c80b4af1ec23d39753535b828d506384
+machine-read ok: 808
+machine-read error: 89
+machine-read none: 0
+
+| type | ok | error | none |
+|---|---|---|---|
+| fl | 103 | 5 | 0 |
+| tv | 115 | 20 | 0 |
+| cv | 48 | 13 | 0 |
+| xf | 245 | 10 | 0 |
+| xt | 129 | 37 | 0 |
+| n1 | 44 | 0 | 0 |
+| n2 | 45 | 3 | 0 |
+| n3 | 37 | 1 | 0 |
+| n4 | 42 | 0 | 0 |
+
+Items without a verdict, by reason kind: none (0).
+
+G3-5 rejection: high (cv, tv, xt)
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+No person read golden v1. The drafter (`claude-sonnet-5-5`) and the reader (`claude-fable-5-2`) are models of one vendor, so the set has no independent check. Plan 11-07 writes the line above under every table that reads v1. The 89 items judged `error` are dropped at the freeze; nothing is rewritten or added.
+
+G3-5: PASS
+
+review recorded
 
 ## Task 1, part B
 
