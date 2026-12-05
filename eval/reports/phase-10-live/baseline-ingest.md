@@ -121,7 +121,7 @@ Stack stopped 2026-12-05T10:2xZ: processes running: 0 (the sidecar's pid file he
 env files in the checkout: 0
 
 earlier attempt (2026-12-05T10:2x): plan 10-05 stopped: G2-3 FAIL (publish statement timeout, product defect)
-decision 46 (10-05), second stop: (a) 2026-12-05T11:03 (typed by the owner in the orchestrator session, relayed by the orchestrator; a choice of route, not a start)
+decision 46 (10-05): (a) 2026-12-05T11:03 (second stop; typed by the owner in the orchestrator session, relayed by the orchestrator; a choice of route, not a start)
 plan 10-05 resumed after: G2-3 FAIL (publish statement timeout) (owner decision 46 (a))
 
 ## Task 2, second resume (after 1031)
