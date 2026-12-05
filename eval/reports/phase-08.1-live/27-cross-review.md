@@ -387,3 +387,26 @@ The step still waits for the owner's phrase 「开始机器裁决 28 道分歧�
 The owner's words that start this step, typed by the owner in the executing session on 2026-12-05 at about 23:19Z: 「开始机器裁决 28 道分歧题，上限 5 美元」. The limit of the step is USD 5.00.
 
 XREV-A owner start: 2026-12-05
+
+One batch of 28 requests, `claude-fable-5-2`, effort `medium`, `max_tokens` 800, structured output, created 23:20:01Z and collected at 23:23:03Z (batch `msgbatch_01XPUn8PZrEMK8ETtUgwuqKK`). Every request gave a choice on its first attempt, so no second pass was sent: 16 accept, 10 fix, 2 drop, no refusal, no technical failure.
+
+XREV-A step 7 actual: $0.43
+
+The actual is the usage the batch result reports (78812 input, 22221 cache read, 823 cache write and 4572 output tokens) at the registered prices of `claude-fable-5-2` and the batch share, 0.4222 US dollars, rounded up to the cent. Label `XREV-A` actual lines so far: USD 18.10 of USD 45.00.
+
+adjudication: machine (claude-fable-5-2; Message Batches; mixed items only; owner decisions first; no human review; owner decision D-59)
+decisions by source: owner=0 machine=28 skip=45
+
+The adjudicator is J-A's model, so its choices are no independent check of J-A (gates paragraph 53, B5). The merged file `decisions-machine-ee6a7241-635bf947cec9.json` (sha256 `635bf947cec9f481d3ea91b97f8acf3c21f1c33a10d90be2d70a8549fd429b3c`, 73 decisions: accept 16, fix 10, drop 2, skip 45) was uploaded to `review/decisions/` (one upload row in `operations-08.1-27.md`) and imported unchanged by `decide` at 23:24Z: fixes 10, fix packets 10, refused fixes 0, stale decisions 0. The session decided, changed and added no item.
+
+## Task 3: the fix round (XREV-A step 5, XREV-R step 3; 2026-12-05)
+
+The machine chose `fix` on 10 items, so the fix round of G27-7 runs, started by the owner's phrase of step 7 (gates paragraph 53, B4: the phrase is the owner's word for the fix round that follows from the step's choices), each judge inside its registered cumulative limit.
+
+XREV-A step 5 estimate: $0.50 (model call; e11; items=10; certain; no site change; run=fix-a)
+
+Basis (gates paragraph 53, B4): J-A plus J-B at the measured USD 0.0499 a judged item, 10 fixed items, 0.499, rounded up 0.50.
+
+XREV-R step 3 estimate: $0.20 (model call; e4+e13; items=10; certain; no site change; run=fix-r)
+
+Basis (gates paragraph 53, B4): J-G at the measured USD 0.0195 a judged item, 10 fixed items, 0.195, rounded up 0.20. Label `XREV-R` actual lines so far: USD 5.80 of USD 15.00.

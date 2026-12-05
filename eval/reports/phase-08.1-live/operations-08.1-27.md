@@ -1446,3 +1446,26 @@ Task 3 machine adjudication (2026-12-05), free reads of the private bucket:
 | 2026-12-05T23:13:27Z | GET | eval-artifacts/medical/phase-08.1/review/run-v1/run-v1-20261203.tar.gz | 0687cf6ccda09dba552e8992c4f253725c0f7a0440487b1a926630163e12cb5e | 200 |
 | 2026-12-05T23:20:15Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.jsonl | a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f | 200 |
 | 2026-12-05T23:20:15Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.goldenitem.jsonl | a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 | 200 |
+
+Upload of the merged decisions file (plan 08.1-27 task 3, XREV-A step 7; upload rule of R0-11, owner decision D-46, gates paragraph 53 B3), after a listing of the review prefix:
+
+- 2026-12-05T23:23:19Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/run-v1/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/formal-export/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/lists/ (read call, nothing written), status 200
+- 2026-12-05T23:23:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/ (read call, nothing written), status 200
+
+| UTC | Method | Object | sha256 | Status |
+|---|---|---|---|---|
+| 2026-12-05T23:23:21Z | POST | eval-artifacts/medical/phase-08.1/review/decisions/decisions-machine-ee6a7241-635bf947cec9.json | 635bf947cec9f481d3ea91b97f8acf3c21f1c33a10d90be2d70a8549fd429b3c | 200 |
+
+Machine adjudication, XREV-A step 7, run adjudicate (plan 08.1-27 task 3; gates paragraphs 53 and 54; started by the owner's phrase of 2026-12-05 at 23:19Z). The step script writes no log of its own; these rows are written by the session from the script's batch state file and its result rows (the collection time is the script's end time, read to the second):
+
+| UTC time | call | object or table | sha256 or kind | status or rows |
+|---|---|---|---|---|
+| 2026-12-05T23:13:40Z | GET | api.anthropic.com/v1/models (credential check of GM-2, step script) | read | organization ends f56e72, models 14 |
+| 2026-12-05T23:20:01Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (batch msgbatch_01XPUn8PZrEMK8ETtUgwuqKK, 28 requests, adjudicator, row e11, run adjudicate; effort medium, max_tokens 800) | model call | batch created, reserved 1.2376 |
+| 2026-12-05T23:23:03Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01XPUn8PZrEMK8ETtUgwuqKK/results (adjudicator; adjudicate) | read | results 28, choices 28 (accept 16, fix 10, drop 2), refusals 0, technical 0; tokens in 78812 cache read 22221 cache write 823 out 4572; usage at the batch price 0.422160 |
+
+No second pass: every request gave a choice on its first attempt.
