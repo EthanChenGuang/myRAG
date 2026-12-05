@@ -316,31 +316,28 @@ Steps in run order.
 NO_REVIEWER = 'prompt arm: not run (no reviewer)'
 
 
-class NoReviewer(unittest.TestCase):
+class NoReviewer(Patched):
     """Plan 10-25, task 2: `prompt arm: not run (no reviewer)` counts only beside decision 48 (b); owner-started reads
-    --prices and --usage only for started steps."""
+    --prices and --usage only for started steps. The helper's command parser runs from the top of a temporary repository."""
 
     def setUp(self):
-        self.cwd = os.getcwd()
-        self.tmp = tempfile.TemporaryDirectory()
-        os.chdir(self.tmp.name)
-        os.makedirs(K.REC)
-        self.owner_steps = os.path.join(self.tmp.name, 'owner-steps.md')
+        super().setUp()
+        self.dir = os.path.realpath(self.dir)
+        os.makedirs(os.path.join(self.dir, 'phase', 'checks'))
+        os.makedirs(os.path.join(self.dir, K.REC))
+        sh(self.dir, 'init', '-q', '-b', 'work')
+        K.HERE = os.path.join(self.dir, 'phase', 'checks')
+        os.chdir(self.dir)
+        self.owner_steps = os.path.join(self.dir, 'owner-steps.md')
         with open(self.owner_steps, 'w') as handle:
             handle.write(OWNER_LISTS)
-        K.FAILS.clear()
-
-    def tearDown(self):
-        os.chdir(self.cwd)
-        K.FAILS.clear()
-        self.tmp.cleanup()
 
     def readme(self, *lines):
         with open(os.path.join(K.REC, 'README.md'), 'w') as handle:
             handle.write('# Records\n\n' + ''.join(line + '\n' for line in lines))
 
     def record(self, *lines):
-        path = os.path.join(self.tmp.name, 'record.md')
+        path = os.path.join(self.dir, 'record.md')
         with open(path, 'w') as handle:
             handle.write('# A record\n\n' + ''.join(line + '\n' for line in lines))
         return path
@@ -381,9 +378,9 @@ class NoReviewer(unittest.TestCase):
 
     def test_not_run_step_needs_no_price_file(self):
         self.readme('decision 48: (b) [owner, synthetic fixture]')
-        missing = os.path.join(self.tmp.name, 'no-such-prices.md')
-        usage = os.path.join(self.tmp.name, 'no-such-usage.jsonl')
-        preflights = os.path.join(self.tmp.name, 'preflight')
+        missing = os.path.join(self.dir, 'no-such-prices.md')
+        usage = os.path.join(self.dir, 'no-such-usage.jsonl')
+        preflights = os.path.join(self.dir, 'preflight')
         record = self.record('G14: not met: no real set', 'review station: not started')
         passed, fails = self.owner_started(record, 'OS-13-1', extra=('--preflight-dir', preflights, '--usage', usage, '--prices', missing))
         self.assertTrue(passed, fails)
@@ -391,9 +388,9 @@ class NoReviewer(unittest.TestCase):
         self.assertTrue(passed, fails)
 
     def test_started_step_still_needs_price_file(self):
-        missing = os.path.join(self.tmp.name, 'no-such-prices.md')
+        missing = os.path.join(self.dir, 'no-such-prices.md')
         record = self.record('owner started OS-13-1: 2026-12-06T10:00')
-        passed, fails = self.owner_started(record, 'OS-13-1', extra=('--usage', os.path.join(self.tmp.name, 'u.jsonl'), '--prices', missing))
+        passed, fails = self.owner_started(record, 'OS-13-1', extra=('--usage', os.path.join(self.dir, 'u.jsonl'), '--prices', missing))
         self.assertFalse(passed)
         self.assertTrue(any('missing file: ' + missing in line for line in fails), fails)
 
