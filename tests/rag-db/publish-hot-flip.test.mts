@@ -1,6 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import { applyMigrations } from '../../eval/harness/migrations.mts';
@@ -15,6 +16,7 @@ const MODES: DeploymentMode[] = ['single-tenant', 'multi-tenant'];
 const ADMIN = '00000000-0000-4000-8000-0000000033a1';
 const CHUNKS = 120;
 const PROFILE = 'openai-3-small-1536';
+const FILE = new URL('../../supabase/migrations/1033_publish_hot_flip.sql', import.meta.url);
 
 type Row = Record<string, unknown>;
 
@@ -54,6 +56,20 @@ for (const mode of MODES) {
            AND (pg_get_indexdef(i.indexrelid) ~ '\\m(is_current|status)\\M')`,
       );
       assert.deepEqual(named, [], JSON.stringify(named));
+    });
+
+    test(`1033 is idempotent and keeps both index names with their new predicates [${mode}]`, async () => {
+      await db.exec(fs.readFileSync(FILE, 'utf8'));
+      await db.exec(fs.readFileSync(FILE, 'utf8'));
+      const defs = await rows(
+        db,
+        `SELECT c.relname AS name, pg_get_indexdef(i.indexrelid) AS def FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+         WHERE c.relname IN ('idx_document_chunks_tenant_current_id', 'idx_document_chunks_live_profile') ORDER BY 1`,
+      );
+      assert.deepEqual(
+        defs.map((row) => String(row.def).replace(/^.* USING /, '')),
+        ['btree (tenant_key, chunking_profile_id) WHERE (lexical_tsv IS NOT NULL)', 'btree (tenant_key, id) WHERE ((embedding IS NOT NULL) AND (id IS NOT NULL))'],
+      );
     });
 
     test(`document_chunks keeps half of each new page free for the flip [${mode}]`, async () => {
