@@ -48,7 +48,9 @@ Reviewer role: the owner (decision 6 (a): reads Italian and English). No name is
 
 Review pack (`golden_draft.py pack`, no model called), built from the checked draft whose hash is recorded above: `pack-reviewer.csv`, 330 rows (decision 8 plus one tenth), with `pack-README.txt` beside it, in the private bucket `eval-artifacts`, folder `review`. Rows per type: cv 61, tv 54, xf 44, fl 35, n2 32, xt 29, n3 26, n1 25, n4 24. Every computed-value item and every refusal of kinds 2 and 3 that the reviewer can read is in the pack. Decision 7 (b): 342 draft items with a Chinese side have no human reader and stay machine-checked only (marker `m`); 555 items are readable by the reviewer. Shown to the owner with the pack: `G3-4: FAIL (tv, xt)`.
 
-waiting for the owner: review marks
+owner on the review (2026-12-05T21:43, typed in this session): no human reviewer is available, the owner cannot review the pack, and the owner chose option 1: replace the human review of rule G3-5 with a machine read of every item by `claude-opus-5-5`. This needs an amendment of `11-GATES.md` (rule G3-5) registered by the orchestrator; no session edits the gates.
+
+waiting for the owner: review marks (gates amendment for a machine-only review requested from the orchestrator 2026-12-05T21:43)
 
 ## Task 1, part B
 
