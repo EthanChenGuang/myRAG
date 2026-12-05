@@ -362,3 +362,21 @@ corpus recorded
 decision 16 (11-02): (a) 2026-12-05T09:56 [owner, typed in session session_01Jf64a4s7qpSGkNLtr2JaPK, words "Choose a"]
 plan 11-02 resumed after: line 'sec contact in files' (owner decision 16 (a))
 earlier attempt (2026-12-04T23:13): stopped at line 'sec contact in files': the registered helper read every value starting with "none" as unanswered unless `--allow-open` was given. Repair: branch `fix/phase11-checks-none-line` (fix commit 5c3b07b0, tip 3317b2a0) merged into `exec/11-02` (merge adcd06c8). With it, `line` counts a value that matches the line's own `--match` pattern as answered and still reads placeholders as unanswered. The task 4 verify was then run again as written.
+
+## Private copy and restore (2026-12-05)
+
+Owner override of rule V-9 for this one step: 「批准上传到 eval-artifacts，允许使用代理凭证」 [owner 2026-12-05T11:03, typed in this session], after 「财务语料存到 eval-artifacts」 [owner, orchestrator session, relayed]. Object rows: `eval/reports/phase-11-live/corpus-upload.md`.
+
+corpus copy: eval-artifacts/finance-corpus/2026-12-05/ (228 objects, 673,684,864 bytes, round-trip match on every object)
+
+What the prefix holds:
+- `carry/corpus-carry.tar.gz` (sha256 12ba5ccd27bbac3a1c483dff164683c3368117885d247be70681a4833d338b40): `md/`, `meta/`, `manifest.csv`, `manifest-public.csv`, `licences.md`, `work/`, everything a later plan reads from `PRIV/corpus` except the originals.
+- `src/<row>/<name>.gz`: each original under `PRIV/corpus/src/`, gzip-compressed, one object per file (216 files). Five ESEF originals above the project's upload limit are stored as `src/C-02/<name>.gz.part-NN` (40 MB parts, `SHA256SUMS.parts`).
+- `SHA256SUMS` (hashes of the uploaded objects, with the whole `.gz` hash for the five split files), `SHA256SUMS.originals` (hash of each original after decompression; equal to `sha256_source` in the manifest).
+
+Restore (plans 11-03, 11-05, 11-06, 11-07; "restore or rebuild, then `K md-tables`"):
+1. Download the prefix with the finance storage credential into a scratch directory.
+2. `sha256sum -c SHA256SUMS.parts`; join each split file with `cat <name>.gz.part-* > <name>.gz`; then `sha256sum -c SHA256SUMS`.
+3. Extract `carry/corpus-carry.tar.gz` into `eval/golden/private/finance/corpus/`; this gives `md/`, `meta/`, `manifest.csv`, `work/` at the paths the manifest's `md_path` names.
+4. When a plan needs originals, `gunzip` each `src/**/*.gz` into `eval/golden/private/finance/corpus/src/` and check them with `SHA256SUMS.originals`.
+5. Run `phase11_checks.py md-tables --manifest eval/golden/private/finance/corpus/manifest.csv --root eval/golden/private/finance/corpus --record eval/reports/phase-11-live/corpus.md` and `sha` on `manifest.csv` against `manifest sha256`; a file that differs is `plan <id> stopped: corpus files differ from the manifest`.
