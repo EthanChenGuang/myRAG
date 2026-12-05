@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { mapError } from '@/lib/rag/ingest/callbacks/common';
 import { IngestWriterError, createIngestWriter, setWriterRetryDelaysForTests } from '@/lib/rag/ingest/writer';
@@ -127,5 +129,16 @@ describe('writer: a status-transition refusal is named', () => {
     const writer = createIngestWriter({ db, scope: mintScope('single', null, null), signal: new AbortController().signal });
     const error = await writer.setFields(DOCUMENT_ID, { status: 'processing' }).catch((e: unknown) => e);
     expect(error).toMatchObject({ name: 'IngestWriterError', rpc: 'rag_set_document_fields', code: '22023', reason: 'invalid_status_transition' });
+  });
+});
+
+describe('409 writer_refused: the app answer and the sidecar reading stay one contract (LR-01)', () => {
+  test('the sidecar treats a 409 whose body is writer_refused as a permanent refusal with that error class', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const answer = mapError('advance', new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'));
+    expect(answer).toEqual({ status: 409, body: { error: 'writer_refused' } });
+    const client = readFileSync(path.join(process.cwd(), 'rag-sidecar/src/rag_sidecar/ingest/app_client.py'), 'utf8');
+    expect(client).toContain(`error_class = "${answer.body.error}"`);
+    expect(client).toMatch(/if response\.status_code != 409:/);
   });
 });

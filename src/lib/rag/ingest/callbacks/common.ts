@@ -58,7 +58,7 @@ export function isWriterRefusal(writer: { code: string | null }): boolean {
 /**
  * Maps a failure to a response. Only the error name and the stable codes are logged: never document text or keys. A writer refusal
  * (tenant, field, status or state check) answers 409 writer_refused; every other writer code (transient, failover, unknown) stays 500
- * callback_failed, which the worker retries.
+ * callback_failed, which the worker retries. The sidecar fails the job without retry on 409 writer_refused (error class writer_refused).
  */
 export function mapError(action: string, error: unknown): CallbackResult<never> {
   if (error instanceof IngestLedgerError) {
