@@ -92,7 +92,7 @@ D-37 is not used in this file, so that "D-37" keeps meaning the pre-registration
 
 ### System prompt (v2)
 
-- **D-42: The legal prompt is deployment configuration and an arm.** The legal system prompt is the `RAG_SYSTEM_PROMPT` value of the legal deployment with `{{context}}` kept; its text is kept outside the repository. It carries the notice that the site gives no legal opinion. It is measured on DEV items against the general prompt on answer-level metrics, and the strict refusal text must stay unchanged. The lawyer reviewer reads the prompt and the notice wording before the arm runs.
+- **D-42: The legal prompt is deployment configuration and an arm.** The legal system prompt is the `RAG_SYSTEM_PROMPT` value of the legal deployment with `{{context}}` kept; its text is kept outside the repository. It carries the notice that the site gives no legal opinion. It is measured on DEV items against the general prompt on answer-level metrics, and the strict refusal text must stay unchanged. The lawyer reviewer reads the prompt and the notice wording before the arm runs. **Amended 2026-12-05 (Amendment 2 of `10-GATES.md`, owner decision 48 (b)): no reviewer can be found, so the prompt is not read and the arm does not run; plan 10-16 closes with `prompt arm: not run (no reviewer)` before any prompt is drafted, and the legal site keeps the general prompt.**
 
 ### Scorecard and go-live (v2)
 
