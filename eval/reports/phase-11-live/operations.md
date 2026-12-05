@@ -569,6 +569,64 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 measure-languages.request.json | 201 |
 | 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 db-size.request.json | 201 |
 | 2026-12-05T18:45 | POST | finance project storage (eval-artifacts), object | 11-05 upload backup/11-05/backup-11-05.tar.gz | 200 |
+| 2026-12-05T23:04 | POST | storage: object list | 11-07 list golden/11-06/ | 200 |
+| 2026-12-05T23:05 | GET | storage: object download | 11-07 fetch DEV half golden/11-06/dev/golden-v1.dev.jsonl | 200 |
+| 2026-12-05T23:05 | POST | storage: object list | 11-07 list finance-corpus/2026-12-05/ | 200 |
+| 2026-12-05T23:05 | POST | storage: object list | 11-07 list site/11-04/ | 200 |
+| 2026-12-05T23:05 | POST | storage: object list | 11-07 list backup/11-05/ | 200 |
+| 2026-12-05T23:05 | GET | storage: object download | 11-07 corpus restore: SHA256SUMS | 200 |
+| 2026-12-05T23:05 | GET | storage: object download | 11-07 corpus restore: SHA256SUMS.parts | 200 |
+| 2026-12-05T23:05 | GET | storage: object download | 11-07 corpus restore: carry/corpus-carry.tar.gz | 200 |
+| 2026-12-05T23:05 | GET | storage: object download | 11-07 site restore: priv-11-04-20261204T230930Z.tar.gz | 200 |
+| 2026-12-05T23:05 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 read query org-counts (organisation R) | 400 |
+| 2026-12-05T23:05 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 read query tenant-documents (organisation R) | 400 |
+| 2026-12-05T23:05 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 read query org-counts (organisation R), retry after an empty query body | 201 |
+| 2026-12-05T23:05 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 read query tenant-documents (organisation R), retry after an empty query body | 201 |
+| 2026-12-05T23:06 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 1 (select only) | 201 |
+| 2026-12-05T23:06 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 2 (select only) | 201 |
+| 2026-12-05T23:06 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 3 (select only) | 201 |
+| 2026-12-05T23:06 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 4 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 5 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 6 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 7 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 8 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 9 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 10 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 11 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 12 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 13 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 14 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 15 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 16 (select only) | 201 |
+| 2026-12-05T23:07 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 17 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 18 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 19 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 20 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 21 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 22 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 23 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 24 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 25 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 26 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 27 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 28 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 29 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 30 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 31 (select only) | 201 |
+| 2026-12-05T23:08 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 32 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 33 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 34 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 35 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 36 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 37 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 38 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 39 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 40 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 41 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 42 (select only) | 201 |
+| 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 43 (select only) | 201 |
+
+11-07 calls logged: 56 of 56
 
 ## Write runs
 
