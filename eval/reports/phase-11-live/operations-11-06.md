@@ -47,5 +47,11 @@ Append-only. One row per call this plan makes to the finance project (storage RE
 | 2026-12-05T12:29 | POST | storage: object upload | 11-06 backup: review/pack-reviewer.csv | 200 |
 | 2026-12-05T12:29 | POST | storage: object upload | 11-06 backup: review/pack-README.txt | 200 |
 | 2026-12-05T14:59 | POST | storage: object list | 11-06 review: list folder review | 200 |
+| 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: batches.json | 200 |
+| 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: requests-mr1.jsonl | 200 |
+| 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: providers.json | 200 |
+| 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: usage-machine-read.jsonl | 200 |
+| 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: run-head-OS-06-2.txt | 200 |
+| 2026-12-05T22:54 | POST | storage: object upload | 11-06 backup: preflight-OS-06-2.txt | 200 |
 
-11-06 calls logged: 43 of 43
+11-06 calls logged: 49 of 49

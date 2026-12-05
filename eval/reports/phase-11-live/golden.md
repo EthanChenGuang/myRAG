@@ -73,6 +73,10 @@ What the read decides: only an item judged `ok` is frozen; an item judged `error
 owner started OS-06-2: 2026-12-05T22:53
 owner word OS-06-2: start golden machine review
 
+The owner repeated the word with the cap at 22:54 in this session ("start golden machine review，上限 $35"). Preflight: `ok preflight` at 2026-12-05T22:54 (head b8131f415b85a1f9f97a53cc34369527220e5f94). Provider check: `claude-fable-5-2` answered (HTTP 200).
+
+batch in progress (OS-06-2): machine read, submitted 2026-12-05T22:54
+
 ## Task 1, part B
 
 owner started OS-06-1: 2026-12-05T12:13
