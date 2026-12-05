@@ -344,3 +344,137 @@ Amendment paragraph 51 (decided by the orchestrator on 2026-12-05; no rule chang
 
 gates commit: d77cf72ad6ef769e867614ce4d59b3ef3c9c310d
 gates file sha256: 33cf87ec6f109a1489c82d0f3cc5db3840143959eaaa911b72b3dc365cee4d7a
+
+## Task 3: machine adjudication registered (gates paragraphs 52 to 54; 2026-12-05)
+
+Branch `plan/08.1-machine-review` (`b83aa743`) was merged into this branch (merge `f1cfc351`, one conflict in the gates file resolved by keeping paragraphs 51 to 54 in order; no rule text changed). By the orchestrator's instruction and the pin of the step script (gates paragraph 54), the record takes the gates commit that holds paragraph 54. The gates file on this branch also holds paragraph 51, so its hash below is the hash of the file on disk, not of the file at that commit.
+
+gates commit: 79851af78c74b6dc9a55efba4f97c3f3023fae93
+gates file sha256: b0c53d0372c8f8430486a3db6c77e84b5a25b6e1bdd77d6778e98ca1cafd7848
+SHA256SUMS sha256: 80a4c8b649e9da08688572ca718145763121c030eb1420a5d58a9da31dae5837
+adjudication scripts commit: 96eb467d6268a9057134c05d3ffeeaae4174692f
+machine adjudication script sha256: 9a80ebb98d4efd725d3c2875052281ef778591219035a137fa3589d62392d5a4
+
+The script's instruction hashes to `39ea25b4201dce72664073f432c547b93e5bdcaa6e4a59a2daaac3959425bd41` and its output schema to `73d029cd236ee7cdd907a10bba8e44f85ce7fd12329089debf9fc2a5d3aa610a` (`hashes`, 23:13Z).
+
+Step 2 of LIVE-27 (`decisions-read`, free): the listing of `review/` at 23:12Z holds 19 objects and no folder `decisions/`, so no owner decisions file exists; every one of the 28 mixed items goes to the adjudicator, and the 45 audit items stay undecided (the owner reads them, or the audit lines read `incomplete`). The run directory was restored again from `review/run-v1/run-v1-20261203.tar.gz` (sha256 `0687cf6c…`, equal to its upload row); the restored page hashes to `0ab4ad79…`.
+
+anthropic credential check: organization ends f56e72, equal to the confirmed line of plan 08.1-27 (2026-12-03)
+
+The free model-list call (`credential-check` of the step script, 23:13:40Z, with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `FT_ANTHROPIC_API_KEY` removed; `ANTHROPIC_BASE_URL` is `https://api.anthropic.com`; key from `MYRAG_EVAL_ANTHROPIC_KEY` only) printed the organization tail of the owner's confirmed line of 2026-12-03 and 14 models.
+
+XREV-A step 7 estimate: $1.24 (model call; e11; items=28; certain; no site change; run=adjudicate)
+
+Basis (gates paragraph 53, B4): 1.3 times J-A's measured USD 0.0340 a packet for each of the 28 mixed items without an owner choice, 28 x 0.0442 = 1.2376, rounded up 1.24; the script's reservation of the first pass is also USD 1.24. Limit of the step: USD 5.00 (the phrase's amount; the script refuses a pass whose estimate added to the settled cost is above it). Label `XREV-A`: cap USD 45.00, actual lines so far USD 17.67 (steps 2, 3 and 4), so the estimate and the limit both lie inside the cap. The dry run (`run --dry-run --expect-mixed 28 --limit 5.00`, 23:14Z) read queue `ee6a7241` (73 entries: 45 audit, 28 mixed), no owner decisions file, 28 first-pass requests, and wrote nothing.
+
+Known mismatch, reported to the orchestrator and not decided here: `check_record.sh registration` on this record fails with `the recorded gates commit is not the last commit that changed the gates file or configs (f1cfc35137c4)`, because the merge that joined paragraph 51 with paragraphs 52 to 54 is itself the last commit of the gates file, while the step script refuses any gates commit other than `79851af7`. Either a later gates commit and a script commit that pins it, or a ruling that the merge carries no rule change, settles it; the free steps above do not depend on it.
+
+The step waits for the owner's phrase 「开始机器裁决 28 道分歧题，上限 5 美元」, typed in the executing session; no paid call is made before it.
+
+## Task 3: registration after the note under paragraph 51 (2026-12-05)
+
+`check_record.sh registration` needs the record's last gates commit to be the last commit of the gates file, and that commit may not itself change a product path. The merge `f1cfc351` met neither need for `79851af7` (it is the newer commit of the gates file) nor for itself (it brings in the product change of merge trains 79 to 86 that paragraph 52 names). By the orchestrator's decision of 2026-12-05 (owner may overturn), one non-merge commit `f694c327` adds only a note under paragraph 51 (the merge of paragraphs 52 to 54 at `f1cfc351`; no rule, threshold or reading changes; the plan continues on `496b390e` per paragraph 52), and the step script was re-pinned to it on `ops/orchestrator-briefs` (`db323d7f`, committed by the orchestrator; the diff against `96eb467d` changes only the pinned constant, its comment and the three tests that name it; 26 of 26 offline tests pass here). The instruction and the schema are unchanged (`39ea25b4…`, `73d029cd…`). These lines supersede the registration lines of the section above.
+
+gates commit: f694c327aa750b1f118217f548e5732d0b9e2dd0
+gates file sha256: f96b50908ce02c54874590f9a74c36216be3d352e42e625ff6b08c5fb363ceee
+adjudication scripts commit: db323d7f2549aba7886b0345174ebd4b2d01e5c1
+machine adjudication script sha256: fec1ab96be2d3004cdcdd5cac0aeaccda262e304af2f3e7034443c02eb5ae28c
+
+The step still waits for the owner's phrase 「开始机器裁决 28 道分歧题，上限 5 美元」, typed in the executing session; no paid call is made before it.
+
+## Task 3: machine adjudication (XREV-A step 7, run=adjudicate; 2026-12-05)
+
+The owner's words that start this step, typed by the owner in the executing session on 2026-12-05 at about 23:19Z: 「开始机器裁决 28 道分歧题，上限 5 美元」. The limit of the step is USD 5.00.
+
+XREV-A owner start: 2026-12-05
+
+One batch of 28 requests, `claude-fable-5-2`, effort `medium`, `max_tokens` 800, structured output, created 23:20:01Z and collected at 23:23:03Z (batch `msgbatch_01XPUn8PZrEMK8ETtUgwuqKK`). Every request gave a choice on its first attempt, so no second pass was sent: 16 accept, 10 fix, 2 drop, no refusal, no technical failure.
+
+XREV-A step 7 actual: $0.43
+
+The actual is the usage the batch result reports (78812 input, 22221 cache read, 823 cache write and 4572 output tokens) at the registered prices of `claude-fable-5-2` and the batch share, 0.4222 US dollars, rounded up to the cent. Label `XREV-A` actual lines so far: USD 18.10 of USD 45.00.
+
+adjudication: machine (claude-fable-5-2; Message Batches; mixed items only; owner decisions first; no human review; owner decision D-59)
+decisions by source: owner=0 machine=28 skip=45
+
+The adjudicator is J-A's model, so its choices are no independent check of J-A (gates paragraph 53, B5). The merged file `decisions-machine-ee6a7241-635bf947cec9.json` (sha256 `635bf947cec9f481d3ea91b97f8acf3c21f1c33a10d90be2d70a8549fd429b3c`, 73 decisions: accept 16, fix 10, drop 2, skip 45) was uploaded to `review/decisions/` (one upload row in `operations-08.1-27.md`) and imported unchanged by `decide` at 23:24Z: fixes 10, fix packets 10, refused fixes 0, stale decisions 0. The session decided, changed and added no item.
+
+## Task 3: the fix round (XREV-A step 5, XREV-R step 3; 2026-12-05)
+
+The machine chose `fix` on 10 items, so the fix round of G27-7 runs, started by the owner's phrase of step 7 (gates paragraph 53, B4: the phrase is the owner's word for the fix round that follows from the step's choices), each judge inside its registered cumulative limit.
+
+XREV-A step 5 estimate: $0.50 (model call; e11; items=10; certain; no site change; run=fix-a)
+
+Basis (gates paragraph 53, B4): J-A plus J-B at the measured USD 0.0499 a judged item, 10 fixed items, 0.499, rounded up 0.50.
+
+XREV-R step 3 estimate: $0.20 (model call; e4+e13; items=10; certain; no site change; run=fix-r)
+
+Basis (gates paragraph 53, B4): J-G at the measured USD 0.0195 a judged item, 10 fixed items, 0.195, rounded up 0.20. Label `XREV-R` actual lines so far: USD 5.80 of USD 15.00.
+
+The fix round (2026-12-05): J-A one batch of 10 requests (`msgbatch_01Up7hhQQFnwDgBZmPDTtoMV`, 23:24:16Z), J-B one batch of 10 (`msgbatch_01FJZBLC3xfq4kyDd9q38DbG`, 23:27:20Z), J-G 10 router requests (23:32:24Z to 23:34:15Z), each `judge --fixes` with the registered configuration; 30 verdicts, no error, no repeat. J-A and J-B accepted all 10 fixed items; J-G accepted 9 and rejected 1, so 9 fixes keep their item and 1 drops it (G27-7, the independent judge's accept is a condition for a fixed item).
+
+XREV-A step 5 actual: $0.56
+
+The actual is the usage the two batches report (J-A 48046 input, 21942 cache read, 2438 cache write, 8197 output tokens, 0.3844; J-B the same input and cache counts and 5705 output tokens, 0.1673) at the registered prices and the batch share, 0.5517, rounded up to the cent. It is above the estimate of 0.50 (the fix packets carry about 4800 input tokens each, more than the average packet of the measured unit cost), inside J-A's limit (10.8329 of 26.00 cumulative) and J-B's (4.8533 of 13.00) and the cap.
+
+XREV-R step 3 actual: $0.21
+
+The actual is the sum of the costs the router reported on the 10 responses (48370 input, 8905 output tokens), 0.2036 US dollars, rounded up to the cent; the tool's own charge is the same 0.2036. It is above the estimate of 0.20 by 0.01, inside J-G's limit (6.4938 of 15.00 by the tool's cumulative charge) and the cap.
+
+owner decisions: accept=16 fix=10 drop=2 skip=45 undecided=0 minutes=not stated
+
+The counts are those of the merged file (gates paragraph 53, B5): every choice other than `skip` is the machine's, and the 45 `skip` are the audit items, which the owner did not read.
+
+cross-review audit: incomplete rejected=0 decided=0 shown=40 needed=30 wilson=n/a
+consensus drop audit: incomplete accepted=0 decided=0 shown=5 needed=5
+
+Both audits read `incomplete`, the expected state without an owner reading (gates paragraph 53, B3): the audit items are decided by the owner only, 30 of the 40 keep-audit items and all 5 drop-audit items need an owner choice other than `skip` for the audits to be read. The owner may still decide them on page `0ab4ad79` and upload the file; until then the lines stay `incomplete`.
+
+## Task 3: golden v1r (G27-9; 2026-12-05)
+
+`assemble` and `report` ran on the run directory at 23:35Z with the registered configuration and golden v1's conversion (sha256 `a6548201…`, unchanged; golden v1 itself `a98e513b…`, unchanged). Local checks before the lines: all 299 lines of the reviewed file read provenance `claude_draft`, review status `draft` and tool label `dev`; the two golden v1 files hash to their recorded values.
+
+golden v1 reviewed: items=320 kept consensus=274 kept owner=16 kept fixed=9 dropped consensus=5 dropped owner=2 dropped fix=1 undecided=0 mechanical=13
+golden v1r: items=299 sha256 655d8142c2d735bcf8b5fbb6c976ffcf075f5cd98f55cef428ddb80849e6781b
+reviewed selection population v1r: items=299 answerable=247 no-answer=52
+fixed items: evidence=4 answer=2 wording=3
+
+The counts `kept owner` and `dropped owner` are choices of the machine adjudicator standing in the owner's place (gates paragraph 53). Of the 16 items it accepted, 12 carried a `reject` of the independent judge J-G and 2 `accept` of the Claude judges; those 12 are kept on the judgement of three Claude readings (J-A, J-B and the adjudicator, which is J-A's model) against the independent judge, which paragraph 53 allows for the owner's choices it replaces, and which the record states here. The fixed items count the kept fixes by the kind of the correction applied: evidence (4: two replaced, two added passages), expected answer (2), question wording (3); the one dropped fix was a question-wording fix. Judge agreement on the 307 packets: all accept 274, all reject 5, mixed 28, incomplete 0; accept rates J-A 0.964, J-B 0.954, J-G 0.922; pair kappa J-A/J-B 0.625, J-A/J-G 0.369, J-B/J-G 0.274; same-vendor judges correlated: yes.
+
+results: provisional (no reviewer)
+
+No tier line is written: the audits read `incomplete`. Golden v1r stays a selection set and never counts as real (G24-1, G24-2).
+
+Uploads (R0-11): `review/golden-v1r/golden-v1r-655d8142.jsonl` (the reviewed file), `review/golden-v1r/ledger-2b064ff0.jsonl` (sha256 `2b064ff0…`), `review/golden-v1r/report-3584645d.json` (sha256 `3584645d…`) and `review/run-v1/run-v1-20261205.tar.gz` (the run directory after the fix round, sha256 `2cd81009…`), each one upload row in `operations-08.1-27.md`.
+
+## Task 3: spend and the inputs of the go or no-go (2026-12-05)
+
+LIVE-27 step 2 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=decisions-read)
+
+Basis: one listing of the private bucket's review prefix, free (R0-11 case (a)); made at 23:12Z, before the step 7 batch (written here, after the read).
+
+LIVE-27 step 2 actual: $0.00
+
+LIVE-27 step 3 estimate: $0.00 (read; e4; items=1; certain; read-only; run=usage-read)
+
+Basis: one read of the router key's usage counters, free; Voyage and the Anthropic console are read by the owner only.
+
+LIVE-27 step 3 actual: $0.00
+
+The router key's counters at 23:35:27Z: usage 2.8311, daily 0.7959, weekly 2.8311, monthly 2.7388 US dollars. The key read here is the one the session's proxy supplies, and its counters do not contain the 5.80 US dollars J-G was charged on 2026-12-03, so it is not the key of the earlier J-G runs, and its daily counter (0.7959) is above this session's J-G charge (0.2036), so it carries calls of other sessions: the counter is no check of the label's share, and the label's spend below is the sum of the costs the router reported per response. No Voyage call was made in task 3. The owner gave no console figure, so XREV-A step 6 is not reached (gates paragraph 53, B4).
+
+XREV-A spend: $18.66
+XREV-R spend: $6.01
+XREV-V spend: $1.07
+judge spend: J-A=$10.84 J-B=$4.86 J-G=$6.00 translator=$2.53
+
+`XREV-A spend` is the sum of its five step actual lines, each the provider's usage of its batches rounded up to the cent (step 2 1.00, step 3 14.14, step 4 2.53, step 5 0.56, step 7 0.43); the provider's usage unrounded is 18.6303 (J-A 10.8329, J-B 4.8533, translator 2.5219, adjudicator 0.4222), inside the cap of 45.00. `XREV-R spend` is the sum of its three step actual lines (0.39, 5.41, 0.21); the router's per-response costs unrounded are 5.9981, and the tool's own cumulative charge for J-G is 6.4938 (it also counts the four timed-out requests of 2026-12-03 at their reservation, which the router did not bill), inside the cap of 15.00. `XREV-V spend` is the sum of its step actual lines (0.01, 0.12, 0.00, 0.36, 0.58, 0.00) under its cap of 1.50; task 3 made no `-V` call. Per judge: J-A 10.8329 of 26.00, J-B 4.8533 of 13.00, J-G 5.9981 by the router (6.4938 by the tool) of 15.00, translator 2.5219 of 5.00; the adjudicator, 0.4222, is no judge and has its own step limit of 5.00. The console's figure, if the owner reads it, covers every call made to that host with the variable in the time it was set, and may differ from these sums.
+
+go/no-go inputs: keep rate=0.934 mixed rate=0.091 owner accept rate on mixed=0.571 two-accept accepted=15 of 22
+measured cost per judged item: J-A=$0.0342 J-B=$0.0153 J-G=$0.0189 translation per queue item=$0.0345
+
+The keep rate is the kept items over the reviewed items (299 of 320); the mixed rate is the mixed items over the judged packets (28 of 307). The owner accept rate on mixed items is the accept rate of the merged file on the 28 mixed items (16 of 28), whose choices are all the machine adjudicator's (gates paragraph 53, B5); for the same reason `two-accept accepted` counts the machine's accepts of the 22 mixed items with two `accept` verdicts, and rule M of G27-11 cannot be chosen on these choices. The cost per judged item is each judge's charge over its 317 verdicts (307 packets and 10 fixes): J-A 10.8329, J-B 4.8533, J-G 5.9981 by the router; translation 2.5219 over the 73 queue entries.
+
+The route continues to plan 08.1-28, so this session does not ask about the removal of `MYRAG_EVAL_ANTHROPIC_KEY` (plan 08.1-28 asks).
+
+cross-review of golden v1 recorded

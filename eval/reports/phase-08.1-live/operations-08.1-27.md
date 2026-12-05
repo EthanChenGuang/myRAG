@@ -1434,3 +1434,66 @@ Task 3 resume (2026-12-05), free reads of the private bucket:
 - 2026-12-05T10:04:08Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/lists/ (read call, nothing written), status 200
 - 2026-12-05T10:04:08Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/ (read call, nothing written), status 200
 | 2026-12-05T10:04:14Z | GET | eval-artifacts/medical/phase-08.1/review/run-v1/run-v1-20261203.tar.gz | 0687cf6ccda09dba552e8992c4f253725c0f7a0440487b1a926630163e12cb5e | 200 |
+
+Task 3 machine adjudication (2026-12-05), free reads of the private bucket:
+
+- 2026-12-05T23:13:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/ (read call, nothing written), status 200
+- 2026-12-05T23:13:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/ (read call, nothing written), status 200
+- 2026-12-05T23:13:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/run-v1/ (read call, nothing written), status 200
+- 2026-12-05T23:13:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/formal-export/ (read call, nothing written), status 200
+- 2026-12-05T23:13:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/lists/ (read call, nothing written), status 200
+- 2026-12-05T23:13:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/ (read call, nothing written), status 200
+| 2026-12-05T23:13:27Z | GET | eval-artifacts/medical/phase-08.1/review/run-v1/run-v1-20261203.tar.gz | 0687cf6ccda09dba552e8992c4f253725c0f7a0440487b1a926630163e12cb5e | 200 |
+| 2026-12-05T23:20:15Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.jsonl | a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f | 200 |
+| 2026-12-05T23:20:15Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.goldenitem.jsonl | a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 | 200 |
+
+Upload of the merged decisions file (plan 08.1-27 task 3, XREV-A step 7; upload rule of R0-11, owner decision D-46, gates paragraph 53 B3), after a listing of the review prefix:
+
+- 2026-12-05T23:23:19Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/run-v1/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/formal-export/ (read call, nothing written), status 200
+- 2026-12-05T23:23:20Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/lists/ (read call, nothing written), status 200
+- 2026-12-05T23:23:21Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/ (read call, nothing written), status 200
+
+| UTC | Method | Object | sha256 | Status |
+|---|---|---|---|---|
+| 2026-12-05T23:23:21Z | POST | eval-artifacts/medical/phase-08.1/review/decisions/decisions-machine-ee6a7241-635bf947cec9.json | 635bf947cec9f481d3ea91b97f8acf3c21f1c33a10d90be2d70a8549fd429b3c | 200 |
+
+Machine adjudication, XREV-A step 7, run adjudicate (plan 08.1-27 task 3; gates paragraphs 53 and 54; started by the owner's phrase of 2026-12-05 at 23:19Z). The step script writes no log of its own; these rows are written by the session from the script's batch state file and its result rows (the collection time is the script's end time, read to the second):
+
+| UTC time | call | object or table | sha256 or kind | status or rows |
+|---|---|---|---|---|
+| 2026-12-05T23:13:40Z | GET | api.anthropic.com/v1/models (credential check of GM-2, step script) | read | organization ends f56e72, models 14 |
+| 2026-12-05T23:20:01Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (batch msgbatch_01XPUn8PZrEMK8ETtUgwuqKK, 28 requests, adjudicator, row e11, run adjudicate; effort medium, max_tokens 800) | model call | batch created, reserved 1.2376 |
+| 2026-12-05T23:23:03Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01XPUn8PZrEMK8ETtUgwuqKK/results (adjudicator; adjudicate) | read | results 28, choices 28 (accept 16, fix 10, drop 2), refusals 0, technical 0; tokens in 78812 cache read 22221 cache write 823 out 4572; usage at the batch price 0.422160 |
+
+No second pass: every request gave a choice on its first attempt.
+
+Uploads of task 3 (golden v1r, ledger, report, run directory after the fix round; upload rule of R0-11, owner decision D-46), after a listing of the review prefix:
+
+- 2026-12-05T23:35:03Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/ (read call, nothing written), status 200
+- 2026-12-05T23:35:03Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/decisions/ (read call, nothing written), status 200
+- 2026-12-05T23:35:04Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/ (read call, nothing written), status 200
+- 2026-12-05T23:35:04Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/run-v1/ (read call, nothing written), status 200
+- 2026-12-05T23:35:04Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/formal-export/ (read call, nothing written), status 200
+- 2026-12-05T23:35:04Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/lists/ (read call, nothing written), status 200
+- 2026-12-05T23:35:05Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review/inputs/vectors-add/ (read call, nothing written), status 200
+
+| UTC | Method | Object | sha256 | Status |
+|---|---|---|---|---|
+| 2026-12-05T23:35:06Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl | 655d8142c2d735bcf8b5fbb6c976ffcf075f5cd98f55cef428ddb80849e6781b | 200 |
+| 2026-12-05T23:35:07Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v1r/ledger-2b064ff0.jsonl | 2b064ff05b91a87204f85d8dbbc5d07d487c68fb32df1382ddd637d21e0ce565 | 200 |
+| 2026-12-05T23:35:07Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v1r/report-3584645d.json | 3584645ded32c72617c5315564cced993d568be5fb05f943717e19da4e473ede | 200 |
+| 2026-12-05T23:35:08Z | POST | eval-artifacts/medical/phase-08.1/review/run-v1/run-v1-20261205.tar.gz | 2cd8100963ad446e271129e7e88686ac9fad3f41489456ca9841c2f6e765ec08 | 200 |
+
+Fix round, XREV-A step 5 (run fix-a) and XREV-R step 3 (run fix-r), plan 08.1-27 task 3, 2026-12-05 (rows written by the session from the tool's output and records):
+
+| UTC time | call | object or table | sha256 or kind | status or rows |
+|---|---|---|---|---|
+| 2026-12-05T23:24:16Z | POST | api.anthropic.com/v1/messages/batches model claude-fable-5-2 (batch msgbatch_01Up7hhQQFnwDgBZmPDTtoMV, 10 requests, J-A, row e11, run fix-a) | model call | batch created, reserved 3.3638 |
+| 2026-12-05T23:27:20Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01Up7hhQQFnwDgBZmPDTtoMV/results (J-A; fix-a) | read | results 10, verdicts 10, errors 0; tokens in 48046 cache read 21942 cache write 2438 out 8197; usage at the batch price 0.384405 |
+| 2026-12-05T23:27:20Z | POST | api.anthropic.com/v1/messages/batches model claude-opus-5-5 (batch msgbatch_01FJZBLC3xfq4kyDd9q38DbG, 10 requests, J-B, row e11, run fix-a) | model call | batch created, reserved 1.6819 |
+| 2026-12-05T23:32:24Z | GET | api.anthropic.com/v1/messages/batches/msgbatch_01FJZBLC3xfq4kyDd9q38DbG/results (J-B; fix-a) | read | results 10, verdicts 10, errors 0; tokens in 48046 cache read 21942 cache write 2438 out 5705; usage at the batch price 0.167282 |
+| 2026-12-05T23:32:24Z to 23:34:15Z | POST | openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview (10 requests, J-G, rows e4+e13, run fix-r) | model call | verdicts 10, errors 0; tokens in 48370 out 8905; router-reported cost 0.2036 |
+| 2026-12-05T23:35:27Z | GET | openrouter.ai/api/v1/key (usage-read, LIVE-27 step 3) | read | usage 2.8311, daily 0.7959, weekly 2.8311, monthly 2.7388 |
