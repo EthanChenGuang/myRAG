@@ -245,4 +245,9 @@ env files in the checkout: 0
 
 backfill complete
 
-waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)
+
+## A02 version 3 after 1032 and 1033
+
+Migrations 1032 and 1033 applied on the legal database by the owner desk (1033 at 19:17Z, relayed); read-back by this session: no index on `document_chunks` names `is_current` or `status`, writer functions keep `statement_timeout=60s`.
+owner decision (A02 version 3, 2026-12-05T21:10, asked in the executor session): retry job `28775901` now.
+step OS-05-1 A02 version 3 retry started by the session: 2026-12-05T21:10
