@@ -1933,3 +1933,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:18Z TRAIN 89 PR #218 open, head 2f9df0d5 on main f9ac3e26; 5 branches merged (08.1-27-task3 at c5678acc only; 7bf26fbb+ -> train 90). Local gates green; CI running. ¶53/¶54 land on trunk at 2f9df0d5.
 - 23:20Z 08.1-27 t3 REGISTERED: gates commit f694c327 (note-only), re-pin ops db323d7f (orchestrator commit; executor push was permission-denied), script sha256 fec1ab96…, 26/26 in executor env; exec/08.1-27-task3 @ 0758f856 -> train 90. Dry run $1.24/$5. Waiting owner phrase in 348ZM.
 - 23:21Z 10-25 DONE exec/10-25 58788e3b (base exec/10-06 c5aa33f4 + merge of plan/10-decision-48 at 2dd1041e; GATE_AMENDMENTS +36ecae57,+2dd1041e; 66 tests OK) -> train 90 (replaces exec/10-06 tip). Archive 3N9H5 when idle.
+- 23:22Z OWNER said (this session): going to rest, run autonomously. Owner-only items (paid phrases, release gate, prod deploy) wait for the owner.
