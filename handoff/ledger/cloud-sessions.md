@@ -1890,3 +1890,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:58Z 08.1-07 executor 5QL3q archived (idle, pushed, CHECKPOINT).
 - 21:58Z OWNER said (in orchestrator session): 「IATE 导出也不打算做， no export」 -> decision 34 (b).
 - 21:58Z SPAWN exec 10-09 resume session_01Jf64a1xCbcPkUiNwi6bPDk (opus) on exec/10-09 + main 496b390e: decision 34 (b), EuroVoc + abbreviation table, Task 2.
+- 22:05Z 10-09 DONE exec/10-09 3c0e903bd (SUMMARY; merged main 496b390e). Decision 34 (b); EuroVoc-only dictionary: 20/20 codes, 259 sets, 38 abbreviation candidates, deterministic. -> train 88. OPEN: upload of src/build/build_terms.py to legal eval-artifacts/terminology/ — my 'upload ok' relay was refused by the classifier; asked the owner. build_terms.py exists only in session 1xCbc's scratchpad -> do NOT archive 1xCbc until the upload or a commit decision.
