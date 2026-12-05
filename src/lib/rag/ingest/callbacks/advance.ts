@@ -431,6 +431,17 @@ async function settleFromVersion(
   return reply(workerId, { stage: ledgerStatus, done: true, status: ledgerStatus });
 }
 
+/**
+ * A job re-run from parse (a retried job, or a reclaimed one whose cursor was never saved) whose version a previous slice already
+ * settled: the job is closed from the version's own status, as advance does. True when the job was closed; false leaves the refusal.
+ */
+export async function settleParseFromVersion(job: IngestionJob, workerId: string, scope: Scope, signal: AbortSignal): Promise<boolean> {
+  const db = getIngestDeps().db();
+  if (!db) return false;
+  const settled = await settleFromVersion(job, job.id, workerId, scope, db, false, false, signal);
+  return settled !== null;
+}
+
 /** The ledger stage a backfill job is at once begin has given it its document: parsing proceeds from preflight. */
 const BEGIN_STAGE = 'preflight';
 
