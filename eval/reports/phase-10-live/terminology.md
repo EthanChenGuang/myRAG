@@ -119,6 +119,7 @@ TRAIN frequency table sha256: 47e43b6f4eca46a0121a3450a2b4f65fda87f83a3919967043
 Build script committed on `exec/10-09` as `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/tools/build_terms.py` (code only; no corpus text or term list), at the orchestrator's request, so plan 10-22 or an upload session can rebuild the same files.
 build script sha256: 842332e6fea31d8aee5ef502d4b7a7170862effcd9a6a0224066e9e2b57c0d82
 
-Private bucket copy: not made in this run. The plan stores the source files, `build/`, `build-before-review/` and `build_terms.py` under `terminology/` in `eval-artifacts`; this run's brief allows the legal project read-only, so the upload waits for the orchestrator's go (asked 2026-12-05T22:05Z; the orchestrator answered `no upload for now`, queued 2026-12-05T22:02Z, while it asks the owner; a later session uploads if the owner allows). The build is deterministic from the two pinned inputs.
+Private bucket copy: made 2026-12-05T22:07Z after the owner typed `同意` in this session (go asked through the orchestrator after its first `no upload for now`). Target check passed; 10 objects uploaded under `terminology/` in `eval-artifacts` (`src/eurovoc_skos_core.zip`, `build/` six files, `build-before-review/` two files, `build_terms.py`); each listed and downloaded back, sha256 equal to the local file for all 10. Calls in `operations-10-09.md`.
+bucket copy: 10 of 10 files, sha256 match
 
 build recorded

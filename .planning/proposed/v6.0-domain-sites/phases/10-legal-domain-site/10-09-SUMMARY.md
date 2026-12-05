@@ -31,7 +31,7 @@ completed: 2026-12-05
 
 # Plan 10-09 summary: terminology sources and build
 
-The plan resumed from its Task 1 checkpoint with the owner's relayed answer `no export`. Decision 34 now reads (b). IATE is not used. The legal dictionary build files were built from EuroVoc 4.24 alone, using the registered rules and TRAIN counts only. The record closes with `sources recorded` and `build recorded`. There was no stop. One item is still open: the private bucket copy waits for the orchestrator's go (see Deviations).
+The plan resumed from its Task 1 checkpoint with the owner's relayed answer `no export`. Decision 34 now reads (b). IATE is not used. The legal dictionary build files were built from EuroVoc 4.24 alone, using the registered rules and TRAIN counts only. The record closes with `sources recorded` and `build recorded`. There was no stop. The private bucket copy was made after the owner's go and checked by sha256 (see Deviations).
 
 ## Commits (branch `exec/10-09`)
 
@@ -83,7 +83,7 @@ The full hashes are in the record.
 
 ## Deviations
 
-1. **Bucket upload is pending.** Plan Task 2 says to store the source files, `build/`, `build-before-review/` and `build_terms.py` in `eval-artifacts/terminology/`. This run's brief makes the legal project read-only. I asked the orchestrator (`upload ok` / `no upload`) and uploaded nothing. The build can be repeated exactly from the two pinned inputs (EuroVoc sha256 and corpus archive `legal-corpus/2026-12-04`) with `build_terms.py`. The script is in this session's scratchpad only. Plan 10-22 needs either the upload or a copy of the script.
+1. **Bucket upload: done after the owner's go (2026-12-05T22:07Z, typed `同意` in this session).** 10 files uploaded to `eval-artifacts/terminology/`; each was listed and downloaded back, and all 10 sha256 match. `build_terms.py` is also committed at `tools/build_terms.py` in the phase directory. Earlier history: Plan Task 2 says to store the source files, `build/`, `build-before-review/` and `build_terms.py` in `eval-artifacts/terminology/`. This run's brief makes the legal project read-only. I asked the orchestrator (`upload ok` / `no upload`) and uploaded nothing. The build can be repeated exactly from the two pinned inputs (EuroVoc sha256 and corpus archive `legal-corpus/2026-12-04`) with `build_terms.py`. The script is in this session's scratchpad only. Plan 10-22 needs either the upload or a copy of the script.
 2. The candidates file `s3-abbreviation-candidates.csv` uses the exact nine-column import header. The TRAIN counts for its terms are in train-df.json, not in extra columns.
 3. train-df.json holds the document frequency of every candidate term sequence plus every TRAIN unigram. This lets plan 10-22 apply rule G6-3 (5) to reviewer rows without opening documents.
 
@@ -93,7 +93,7 @@ No rule assumes IATE in a way that (b) does not cover. G6-6 revision 5 and G6-8 
 
 ## Operator actions
 
-- Orchestrator answered `no upload for now` (2026-12-05T22:02Z) and is asking the owner. If the owner allows it, a later session uploads and logs each POST in `operations-10-09.md`; it needs `build_terms.py`, which lives only in this session's scratchpad.
+- None open. The bucket copy is done: the orchestrator first answered `no upload for now` (22:02Z), and then the owner typed `同意` in this session (22:07Z).
 
 ## Deferred
 
