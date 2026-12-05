@@ -14,7 +14,7 @@ The owner typed in the executor session: 「探测：azure、aws、vercel, 有�
 
 The owner also asked for a deeper search for cheaper hosts. That research is in progress, and its results will be added to `08-HOST-CANDIDATES.md`.
 
-Revised on 2026-12-05. The owner asked to prefer free options during development and agreed (「同意。」) to probe three free items: AWS Lambda on demand with a Function URL (eu-west-1), Azure Container Apps scaled to zero (northeurope), and the Vercel probe project (dub1). Fargate and Lightsail are dropped from the probe. The owner also agreed (「同意连接我的电脑，你来执行。」) that AWS and Azure run from the owner's computer through Remote Control. The desktop app refused the WSL folder ("Folders on network locations can't be added"), so the owner runs `probe/aws.sh` and `probe/azure.sh` in WSL and pastes the output. The Azure CLI is not installed there.
+Revised on 2026-12-05. The owner asked to prefer free options during development and agreed (「同意。」) to probe three free items: AWS Lambda on demand with a Function URL (eu-west-1), Azure Container Apps scaled to zero (northeurope), and the Vercel probe project (dub1). Fargate and Lightsail are dropped from the probe. The owner also agreed (「同意连接我的电脑，你来执行。」) that AWS and Azure run from the owner's computer through Remote Control. The desktop app refused the WSL folder ("Folders on network locations can't be added"), so the owner runs `probe/aws.sh` and `probe/azure.sh` in WSL and pastes the output. The Azure CLI is not installed there. The owner skipped Azure on 2026-12-05 (「Azure跳过」): it is in Ireland but crosses providers, and Lambda already matches the in-region baseline.
 
 ## Task 2: measurements
 
