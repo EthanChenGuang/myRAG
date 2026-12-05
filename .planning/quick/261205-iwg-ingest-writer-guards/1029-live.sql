@@ -43,7 +43,8 @@ SELECT position('IS DISTINCT FROM (d.doc_type, d.doc_date, d.language, d.parser_
 --     ready version is still withdrawn here: the queued needs_review_empty path fails the empty version its own job published.
 --
 -- Common file only (no tenancy difference), service role only, idempotent, not folded into the setup files.
--- Re-run this file after re-running 0310, 0425, 0801, 1028 or a setup file (each of them redefines one of these two functions).
+-- Re-run this file after re-running 0310, 0314, 0319, 0425, 0801, 1028 or a setup file (each of them redefines one of these two
+-- functions).
 -- 1028 must be applied first: re-running 1028 alone drops the status guard again.
 
 BEGIN;

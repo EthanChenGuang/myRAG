@@ -11,7 +11,8 @@
 -- the version back into processing (document row and its chunks) and drops the recorded failure reason, so the re-queued job can
 -- parse and advance again; before, parse-external and advance refused it with document_not_processing.
 --
--- Not folded into the setup files. Re-run this file after re-running 0425, 0801 or 0422, or a setup file. Service role only.
+-- Not folded into the setup files. Re-run this file after re-running 0310, 0314, 0319, 0353, 0422, 0425 or 0801, or a setup file,
+-- then re-run 1029 (it carries this body plus the status guard). Service role only.
 
 BEGIN;
 
