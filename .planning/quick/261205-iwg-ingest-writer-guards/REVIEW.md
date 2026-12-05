@@ -46,7 +46,7 @@ status: issues_found
 
 ### HR-01: `rag_mark_document_failed` still moves a terminal (deleted) version to failed, and the 1028 retry then resurrects it
 
-**Status: FIXED** in quick 261205-24a, commit `823be652` (SQL guard in 1029 and its `1029-live.sql` mirror): `deleted` and `failed` are a silent no-op that writes nothing and returns the version's own status; `ready` and `pending_review` raise `invalid_status_transition` (SQLSTATE 22023); `processing` and `quarantined` are marked failed as before. DB tests in `4b620ffb` (both modes, including "a retried job never revives a soft-deleted version"); caller logs carry rpc, code and reason in `dc51e25b`.
+**Status: FIXED** in quick 261205-24a, commit `823be652` (SQL guard in 1029 and its `1029-live.sql` mirror): `deleted` and `failed` are a silent no-op that writes nothing and returns the version's own status; `processing`, `quarantined`, `ready` and `pending_review` are marked failed as before. (The first cut also refused `ready`/`pending_review`; CI ts-db 1/12 on PR #205 showed the queued `needs_review_empty` path legitimately withdraws its own non-current, empty `ready` version through mark-failed, so the follow-up commit on train 76 narrowed the guard to `deleted`/`failed` only.) DB tests in `4b620ffb` (both modes, including "a retried job never revives a soft-deleted version"); caller logs carry rpc, code and reason in `dc51e25b`.
 
 **File:** `supabase/migrations/1029_ingest_writer_guards.sql:175-201`. Callers: `src/lib/rag/ingest/runner.ts:124` and `src/lib/rag/ingest/callbacks/advance.ts:595`.
 
