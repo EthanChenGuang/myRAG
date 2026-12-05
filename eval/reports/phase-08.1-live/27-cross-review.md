@@ -344,3 +344,29 @@ Amendment paragraph 51 (decided by the orchestrator on 2026-12-05; no rule chang
 
 gates commit: d77cf72ad6ef769e867614ce4d59b3ef3c9c310d
 gates file sha256: 33cf87ec6f109a1489c82d0f3cc5db3840143959eaaa911b72b3dc365cee4d7a
+
+## Task 3: machine adjudication registered (gates paragraphs 52 to 54; 2026-12-05)
+
+Branch `plan/08.1-machine-review` (`b83aa743`) was merged into this branch (merge `f1cfc351`, one conflict in the gates file resolved by keeping paragraphs 51 to 54 in order; no rule text changed). By the orchestrator's instruction and the pin of the step script (gates paragraph 54), the record takes the gates commit that holds paragraph 54. The gates file on this branch also holds paragraph 51, so its hash below is the hash of the file on disk, not of the file at that commit.
+
+gates commit: 79851af78c74b6dc9a55efba4f97c3f3023fae93
+gates file sha256: b0c53d0372c8f8430486a3db6c77e84b5a25b6e1bdd77d6778e98ca1cafd7848
+SHA256SUMS sha256: 80a4c8b649e9da08688572ca718145763121c030eb1420a5d58a9da31dae5837
+adjudication scripts commit: 96eb467d6268a9057134c05d3ffeeaae4174692f
+machine adjudication script sha256: 9a80ebb98d4efd725d3c2875052281ef778591219035a137fa3589d62392d5a4
+
+The script's instruction hashes to `39ea25b4201dce72664073f432c547b93e5bdcaa6e4a59a2daaac3959425bd41` and its output schema to `73d029cd236ee7cdd907a10bba8e44f85ce7fd12329089debf9fc2a5d3aa610a` (`hashes`, 23:13Z).
+
+LIVE-27 step 2 (`decisions-read`, free): the listing of `review/` at 23:12Z holds 19 objects and no folder `decisions/`, so no owner decisions file exists; every one of the 28 mixed items goes to the adjudicator, and the 45 audit items stay undecided (the owner reads them, or the audit lines read `incomplete`). The run directory was restored again from `review/run-v1/run-v1-20261203.tar.gz` (sha256 `0687cf6c…`, equal to its upload row); the restored page hashes to `0ab4ad79…`.
+
+anthropic credential check: organization ends f56e72, equal to the confirmed line of plan 08.1-27 (2026-12-03)
+
+The free model-list call (`credential-check` of the step script, 23:13:40Z, with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `FT_ANTHROPIC_API_KEY` removed; `ANTHROPIC_BASE_URL` is `https://api.anthropic.com`; key from `MYRAG_EVAL_ANTHROPIC_KEY` only) printed the organization tail of the owner's confirmed line of 2026-12-03 and 14 models.
+
+XREV-A step 7 estimate: $1.24 (model call; e11; items=28; certain; no site change; run=adjudicate)
+
+Basis (gates paragraph 53, B4): 1.3 times J-A's measured USD 0.0340 a packet for each of the 28 mixed items without an owner choice, 28 x 0.0442 = 1.2376, rounded up 1.24; the script's reservation of the first pass is also USD 1.24. Limit of the step: USD 5.00 (the phrase's amount; the script refuses a pass whose estimate added to the settled cost is above it). Label `XREV-A`: cap USD 45.00, actual lines so far USD 17.67 (steps 2, 3 and 4), so the estimate and the limit both lie inside the cap. The dry run (`run --dry-run --expect-mixed 28 --limit 5.00`, 23:14Z) read queue `ee6a7241` (73 entries: 45 audit, 28 mixed), no owner decisions file, 28 first-pass requests, and wrote nothing.
+
+Known mismatch, reported to the orchestrator and not decided here: `check_record.sh registration` on this record fails with `the recorded gates commit is not the last commit that changed the gates file or configs (f1cfc35137c4)`, because the merge that joined paragraph 51 with paragraphs 52 to 54 is itself the last commit of the gates file, while the step script refuses any gates commit other than `79851af7`. Either a later gates commit and a script commit that pins it, or a ruling that the merge carries no rule change, settles it; the free steps above do not depend on it.
+
+The step waits for the owner's phrase 「开始机器裁决 28 道分歧题，上限 5 美元」, typed in the executing session; no paid call is made before it.
