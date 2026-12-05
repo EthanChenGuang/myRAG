@@ -106,7 +106,8 @@ CAPS_25 = ('public-dev', 'public-test', 'index-l', 'site-arms', 'terminology', '
            'query-vectors', 'gpu', 'scorecard')
 # The cap decisions each paid step spends under; the preflight of the step requires each to read `approved`.
 STEP_CAPS = {
-    'OS-03-1': ['12'], 'OS-03-2': ['12'], 'OS-05-1': ['12'], 'OS-05-2': ['12'], 'OS-06-1': ['12'], 'OS-07-1': ['12'],
+    'OS-03-1': ['12'], 'OS-03-2': ['12'], 'OS-05-1': ['12'], 'OS-05-2': ['12'], 'OS-06-1': ['12'], 'OS-06-2': ['47'],
+    'OS-07-1': ['12'],
     'OS-11-1': ['25/public-dev'], 'OS-11-2': ['25/public-dev'],
     'OS-12-1': ['25/site-arms'], 'OS-12-2': ['25/site-arms'], 'OS-12-3': ['25/site-arms'],
     'OS-13-1': ['12'],
@@ -196,6 +197,32 @@ def last_commit(*paths):
     return out
 
 
+# Gate amendments after a result (10-GATES.md, "Amendment <n>"; rule V-12): each commit of 10-GATES.md that carries the
+# amendment and the steps that run under it. Such a step must start from a checkout that holds the amendment. A step that
+# closed before it, and a plain run-head file, are read against the gates as registered when they ran: the last commit of
+# 10-GATES.md that is not an amendment. Amendment 1 (owner decision 47, machine review of golden v1) starts at 2c3be383;
+# the merge 8e9ac856 brought it onto the branch plan 10-06 resumes on and changes 10-GATES.md against its first parent.
+GATE_AMENDMENTS = {
+    '2c3be383a5fe3c3cbf6003d78c9695257c305b70': frozenset({'OS-06-2'}),
+    '0a7a03b3f9abf372e139f2244c4393de80bb0c84': frozenset({'OS-06-2'}),
+    '50966838a01a2fe5d089a68f28d0a7bbc9c53b09': frozenset({'OS-06-2'}),
+    'd0485a331d4d04a9dcf2210be5fd6f2a33db8390': frozenset({'OS-06-2'}),
+    '8e9ac85633498bf858ee52c98936eaef5cbea644': frozenset({'OS-06-2'}),
+}
+
+
+def gates_commit(step=None):
+    """The commit of 10-GATES.md a start of `step` must hold: the newest one, passing over the amendments that do not
+    name the step."""
+    code, out = git('log', '--format=%H', '--', GATES)
+    for commit in out.split() if code == 0 else []:
+        if commit in GATE_AMENDMENTS and step not in GATE_AMENDMENTS[commit]:
+            continue
+        return commit
+    fail('not committed: ' + GATES)
+    return None
+
+
 def is_ancestor(old, new):
     return bool(old) and bool(new) and git('merge-base', '--is-ancestor', old, new)[0] == 0
 
@@ -220,7 +247,7 @@ def commit_of(path):
     return match.group(1)
 
 
-def check_pushed(registered, run_heads):
+def check_pushed(registered, run_heads, step_heads=None):
     paths = registered_paths() + list(registered or [])
     for extra in registered or []:
         if not os.path.isfile(extra):
@@ -239,12 +266,18 @@ def check_pushed(registered, run_heads):
     if git('status', '--porcelain', '--', *paths)[1]:
         fail('uncommitted or untracked file under 10-GATES.md, configs/, checks/ or a registration file')
     for head_file in run_heads or []:
-        if not is_ancestor(last_commit(GATES), commit_of(head_file)):
+        if not is_ancestor(gates_commit(), commit_of(head_file)):
             fail(f'{head_file}: the run started from a checkout without the registered gates')
+    for pair in step_heads or []:
+        step, _, head_file = pair.partition('=')
+        if not re.match(r'^OS-[0-9]{2}-[0-9]$', step) or not head_file:
+            fail(f'--step-head {pair}: not of the form <step>=<file>')
+        elif not is_ancestor(gates_commit(step), commit_of(head_file)):
+            fail(f'{head_file}: step {step} started from a checkout without the registered gates')
 
 
 def cmd_pushed(args):
-    check_pushed(args.registered, args.run_head)
+    check_pushed(args.registered, args.run_head, args.step_head)
 
 
 def listed_step(step, owner_steps):
@@ -2113,7 +2146,7 @@ def preflight_head(preflight_dir, step):
     if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
         fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks precede every send)')
         return None
-    if not is_ancestor(last_commit(GATES), head.group(1)):
+    if not is_ancestor(gates_commit(step), head.group(1)):
         fail(f'{path}: step {step} started from a checkout without the registered gates')
     return head.group(1)
 
@@ -3150,7 +3183,8 @@ def main():
             one.add_argument(*flags, **extra)
 
     path = lambda *flags, **extra: (flags, extra)
-    command('pushed', cmd_pushed, path('--run-head', action='append'), path('--registered', action='append'))
+    command('pushed', cmd_pushed, path('--run-head', action='append'), path('--step-head', action='append'),
+            path('--registered', action='append'))
     command('run', cmd_run, path('--run', action='append'), path('--runs-under', action='append'), path('--min-runs', type=int, default=1),
             path('--items'), path('--count-record'), path('--count-label', default='dev items'), path('--items-sha-record'),
             path('--items-sha-label', default='dev file sha256'), path('--prompt-record'), path('--prompt-label', default='legal prompt sha256'),
