@@ -117,7 +117,7 @@ def answers(args):
     if args.spent_usd + args.reserve_usd > 3.0:
         print('answer check: not run (cap)')
         return
-    r_docs = {str(d['id']) for d in walk(json.load(open(args.tenant_docs, encoding='utf-8'))) if 'id' in d}
+    r_docs = {str(d.get('document_id', d.get('id'))) for d in walk(json.load(open(args.tenant_docs, encoding='utf-8'))) if 'document_id' in d or 'id' in d}
     path = os.path.join(L, 'g2-answers.jsonl')
     rows = []
     for q in questions(args.questions, 'answer'):

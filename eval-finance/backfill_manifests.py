@@ -79,12 +79,15 @@ def check(args):
     lineage_of_hash = {r['sha256_md']: key_of[r['md_path']] for r in all_rows}
     multi = {lk for lk, rs in ranks.items() if len(rs) > 1}
     current = defaultdict(int)
+    matched = 0
     for doc in walk(json.load(open(args.response, encoding='utf-8'))):
-        h = doc.get('file_hash') or doc.get('content_hash') or doc.get('sha256')
+        h = doc.get('file_sha256') or doc.get('file_hash') or doc.get('content_hash') or doc.get('sha256')
         if not h or h not in lineage_of_hash:
             continue
+        matched += 1
         if doc.get('is_current') in (True, 'true', 't'):
             current[lineage_of_hash[h]] += 1
+    print(f'stored documents matched to the manifest by hash: {matched}')
     print(f'version lineages: {len(multi)}')
     print(f'version lineages with two current versions: {sum(1 for lk in multi if current[lk] > 1)}')
 
