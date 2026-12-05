@@ -204,3 +204,8 @@ Its only remaining use is `callRpc` (writer.ts:404). Make it module-private, or 
 _Reviewed: 2026-12-05_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: deep_
+
+## Train 77 resolution
+
+- HR-01: fixed on ci/merge-train-77 by quick 261205-4i0 (migration 1030: `rag_advance_ingestion_job` and `rag_fail_ingestion_job` leave a `deleted` version deleted; `rag_retry_ingestion_job` refuses `document_deleted`). Commits 0bced4da0, c8c0f0543, 05265d256.
+- Open, not fixed in this train (no BLOCKER/HIGH): LR-01, LR-02, LR-03, LR-04, IN-01..IN-04, and the follow-up for versions an older body already moved from deleted to failed (needs the lineage delete-job check, REVIEW optional item 2).
