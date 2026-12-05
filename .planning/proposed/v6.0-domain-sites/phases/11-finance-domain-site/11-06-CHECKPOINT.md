@@ -1,3 +1,7 @@
+# Plan 11-06 checkpoint: closed (2026-12-05)
+
+The plan is complete: `golden v1 frozen` (741 items; see `11-06-SUMMARY.md`). Gate amendment 2 replaced the human review with a machine read by claude-fable-5-2 (owner word `start golden machine review`, 22:53Z). No owner step of this plan is left. The text below is the earlier state, kept as history.
+
 # Plan 11-06 checkpoint (updated 2026-12-05T12:30)
 
 ## Current state: waiting for the review marks (task 2)
