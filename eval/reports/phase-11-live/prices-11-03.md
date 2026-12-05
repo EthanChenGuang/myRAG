@@ -43,3 +43,15 @@ estimate OS-03-1 Voyage voyage-4-large tokens: 10
 estimate OS-03-1 Voyage voyage-finance-2 tokens: 10
 estimate OS-03-1 Voyage rerank-3 tokens: 30
 estimate total OS-03-1: $0.83
+
+### Step OS-03-2 (dense arms)
+
+Source of the counts: `exp1.py count --for arms`, run locally before the step: the subset chunks plus the 960 kept questions, by each model's own tokenizer (`cl100k_base` for `text-embedding-3-small`; the Hugging Face tokenizers of the other models); `voyage-finance-2` counts the 1,975 English chunks and the 98 kept `en->en` questions only.
+
+estimate OS-03-2 OpenAI openai/text-embedding-3-small tokens: 1330273
+estimate OS-03-2 DeepInfra BAAI/bge-m3 tokens: 1171201
+estimate OS-03-2 DeepInfra Qwen/Qwen3-Embedding-8B tokens: 1328123
+estimate OS-03-2 DeepInfra Qwen/Qwen3-Embedding-4B tokens: 1328123
+estimate OS-03-2 Voyage voyage-4-large tokens: 1292210
+estimate OS-03-2 Voyage voyage-finance-2 tokens: 626450
+estimate total OS-03-2: $0.31
