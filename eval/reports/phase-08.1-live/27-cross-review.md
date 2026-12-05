@@ -370,3 +370,14 @@ Basis (gates paragraph 53, B4): 1.3 times J-A's measured USD 0.0340 a packet for
 Known mismatch, reported to the orchestrator and not decided here: `check_record.sh registration` on this record fails with `the recorded gates commit is not the last commit that changed the gates file or configs (f1cfc35137c4)`, because the merge that joined paragraph 51 with paragraphs 52 to 54 is itself the last commit of the gates file, while the step script refuses any gates commit other than `79851af7`. Either a later gates commit and a script commit that pins it, or a ruling that the merge carries no rule change, settles it; the free steps above do not depend on it.
 
 The step waits for the owner's phrase 「开始机器裁决 28 道分歧题，上限 5 美元」, typed in the executing session; no paid call is made before it.
+
+## Task 3: registration after the note under paragraph 51 (2026-12-05)
+
+`check_record.sh registration` needs the record's last gates commit to be the last commit of the gates file, and that commit may not itself change a product path. The merge `f1cfc351` met neither need for `79851af7` (it is the newer commit of the gates file) nor for itself (it brings in the product change of merge trains 79 to 86 that paragraph 52 names). By the orchestrator's decision of 2026-12-05 (owner may overturn), one non-merge commit `f694c327` adds only a note under paragraph 51 (the merge of paragraphs 52 to 54 at `f1cfc351`; no rule, threshold or reading changes; the plan continues on `496b390e` per paragraph 52), and the step script was re-pinned to it on `ops/orchestrator-briefs` (`db323d7f`, committed by the orchestrator; the diff against `96eb467d` changes only the pinned constant, its comment and the three tests that name it; 26 of 26 offline tests pass here). The instruction and the schema are unchanged (`39ea25b4…`, `73d029cd…`). These lines supersede the registration lines of the section above.
+
+gates commit: f694c327aa750b1f118217f548e5732d0b9e2dd0
+gates file sha256: f96b50908ce02c54874590f9a74c36216be3d352e42e625ff6b08c5fb363ceee
+adjudication scripts commit: db323d7f2549aba7886b0345174ebd4b2d01e5c1
+machine adjudication script sha256: fec1ab96be2d3004cdcdd5cac0aeaccda262e304af2f3e7034443c02eb5ae28c
+
+The step still waits for the owner's phrase 「开始机器裁决 28 道分歧题，上限 5 美元」, typed in the executing session; no paid call is made before it.
