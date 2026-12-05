@@ -1883,3 +1883,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:54Z SPAWN quick legacy NUL guard session_01Jf64a3PZcEbz52ov19iGKc (opus) exec/quick-legacy-nul-guard on main 496b390e.
 - 21:54Z SPAWN debug documentSources Sonnet-4-only (G2-5) session_01Jf64a4okRd1YevfEwgmd2u (opus) fix/document-sources-all-models.
 - 21:54Z SPAWN exec 08.1-07 medical tracer to owner-start checkpoint session_01Jf64a5QL3qMB6b9C63yiNq (opus) exec/08.1-07.
+- 21:57Z OWNER said (in orchestrator session): cannot find a lawyer or a medical reviewer; speed up. -> machine-only review route as in finance Amendment 2.
+- 21:57Z SPAWN planner phase 10 machine-review amendment session_01Jf64a2ifY2bHVjbreoz5c5 (fable) plan/10-machine-review (unblocks 10-06 and downstream).
+- 21:57Z SPAWN planner 08.1 machine-review amendment session_01Jf64a3axiLmtYaXwb56aLM (fable) plan/08.1-machine-review (unblocks 08.1-05/16 chain).
