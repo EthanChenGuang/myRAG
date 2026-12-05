@@ -135,3 +135,34 @@ start phrase: `start OS-06-2 machine review cap $<amount>`
 
 owner started OS-06-2: 2026-12-05T23:02
 cap machine-review: $35
+
+### OS-06-2 run and machine-read result
+
+Round 1: batch `msgbatch_0156qGR72eUuaG3LV9ChMUyz`, 677 requests: 639 ended normally, 38 stopped at `max_tokens` (800; thinking is always on for this model) and read `unread`. Round 2 (technical resend of exactly those 38, `max_tokens` 2,000): batch `msgbatch_01TH15g7xP6hvWpDXZHEU9TE`, 38 verdicts. No result errored, expired, was canceled or refused. Verdict reasons stay in the private side file.
+
+machine-read items: 677 of 677
+machine errors: 40
+unread items: 0
+items approved by a reader: 0
+
+| type | read | ok | error | unread |
+|---|---|---|---|---|
+| rule_lookup | 136 | 130 | 6 | 0 |
+| norm_reference | 62 | 57 | 5 | 0 |
+| multi_unit | 69 | 65 | 4 | 0 |
+| point_in_time | 59 | 42 | 17 | 0 |
+| definition | 70 | 69 | 1 | 0 |
+| decision | 70 | 70 | 0 | 0 |
+| paraphrase | 68 | 65 | 3 | 0 |
+| refusal kind 1 | 36 | 36 | 0 | 0 |
+| refusal kind 2 | 36 | 36 | 0 | 0 |
+| refusal kind 3 | 35 | 33 | 2 | 0 |
+| refusal kind 4 | 36 | 34 | 2 | 0 |
+
+G3-5 machine errors: high (point_in_time)
+
+Items with verdict `ok` per half (DEV / TEST), the pool the freeze trims from: rule_lookup 66 / 64, norm_reference 27 / 30, multi_unit 31 / 34, point_in_time 26 / 16, definition 35 / 34, decision 35 / 35, paraphrase 35 / 30, refusal kinds 1 to 4: 18 / 18, 18 / 18, 17 / 16, 16 / 18. Below the floor of 30 after the drops (shown to the owner; G3-3 is read at the freeze): norm_reference DEV (27), point_in_time DEV (26), point_in_time TEST (16, the accepted shortfall, now smaller).
+
+actual OS-06-2: $15.61
+G3-5: PASS (machine read, no human review)
+machine review recorded
