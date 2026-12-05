@@ -1638,3 +1638,11 @@ No file under `supabase/migrations/` changes; nothing to apply live and no 0410 
 - CI python: `rag-sidecar/tests/test_golden_contract.py` expects `sub_questions` on `version_compare` items too (the contract's `SUB_QUESTION_CATEGORIES`); `eval/tests/test_committed_contract_files.py` checks `eval/baselines/languages/*.json` as language records (fixed key set, slice stats as `BaselineMetricStat`) instead of as a `Baseline`.
 - Re-recorded with their writers on golden v13: `eval/config/language-confidence-calibration.json` (`npx tsx eval/harness/calibrate-language-confidence.mts`; two bins +3 and +6 items) and `eval/reports/q62-scope-separation/report.json` (`node --import tsx eval/harness/scope-separation.mts`; 9 items added, thresholds, verdict and existing scores unchanged). CI ts-vitest (1/3) and ts-db (4/12) had failed on them.
 - `.planning/STATE.md` from main plus the 261128-ues and 261128-w5v quick rows; `06.2-CONTEXT.md` keeps both tails (main's D-41, then 06.2-31's D-39 extension, D-42, D-43).
+
+## Train 84: 1033 (publish HOT flip)
+
+Branch (merged `--no-ff` onto main `cbe81ee7`): `fix/legal-supersede-publish` @ `5d24f1c3` (debug record `.planning/debug/legal-supersede-publish.md`, status resolved).
+
+New migration: `1033_publish_hot_flip.sql` (common file, both modes, idempotent, not folded): `document_chunks` fillfactor 50; `idx_document_chunks_tenant_current_id` (1022) and `idx_document_chunks_live_profile` (1026, where present) redefined without `is_current`/`status`; stops with 55000 if another index names either column. No function, grant or 0410 delta.
+
+Apply order: after 1022 (and 1026 where applied). Live SQL: `.planning/debug/legal-supersede-publish/train84-live.sql` (legal first, with the A02 version 3 row move; finance and medical later, indexes built CONCURRENTLY first per the 1033 header). Owner desk only; not run by the builder.
