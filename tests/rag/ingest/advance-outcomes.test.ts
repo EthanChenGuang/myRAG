@@ -551,3 +551,46 @@ describe('deferred embedding for Batch API backfill jobs (D-35)', () => {
     expect(ledger.deferEmbedding).not.toHaveBeenCalled();
   });
 });
+
+describe('advance: a writer error while the resumed slice rebuilds its stage inputs', () => {
+  async function resumeWith(error: unknown) {
+    const { rehydrateFromStore } = await import('@/lib/rag/ingest/runner');
+    vi.mocked(rehydrateFromStore).mockRejectedValueOnce(error);
+    const { failJob } = await import('@/lib/rag/ingest/ledger');
+    vi.mocked(failJob).mockClear();
+    ledger.job = { ...SAMPLE, stage_state: { cursor: 'images' }, status: 'chunking', stage: 'images' };
+    const response = await handleAdvance(JOB_ID, ADVANCE_BODY, { signal: new AbortController().signal });
+    return { response, failJob: vi.mocked(failJob) };
+  }
+
+  test('a writer refusal fails the job with a typed reason instead of answering 500', async () => {
+    const { IngestWriterError } = await import('@/lib/rag/ingest/writer');
+    const { response, failJob } = await resumeWith(new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'));
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ stage: 'failed', done: true, status: 'failed', reason: 'rehydrate_write_refused' });
+    expect(failJob).toHaveBeenCalledWith(JOB_ID, WORKER, 'rehydrate_write_refused', false, expect.anything());
+    expect(runStages).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith('[RAG Ingest] advance could not rebuild the stage inputs', expect.objectContaining({ rpc: 'rag_set_document_fields', code: '22023', reason: 'invalid_status_transition' }));
+  });
+
+  test('a refusal from a second copy of the writer module (same name, other class) is handled the same way', async () => {
+    const foreign = Object.assign(new Error('[Ingest Writer] rag_set_document_fields failed (P0001)'), { name: 'IngestWriterError', rpc: 'rag_set_document_fields', code: 'P0001', reason: 'tenant_mismatch' });
+    const { response } = await resumeWith(foreign);
+    expect(response.body).toMatchObject({ status: 'failed', reason: 'rehydrate_write_refused' });
+  });
+
+  test.each(['55P03', '57014', '40P01', 'PGRST002'])('a transient writer code (%s) stays a retryable 500 and fails nothing', async (code) => {
+    const { IngestWriterError } = await import('@/lib/rag/ingest/writer');
+    const { response, failJob } = await resumeWith(new IngestWriterError('rag_set_document_fields', code));
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({ error: 'callback_failed' });
+    expect(failJob).not.toHaveBeenCalled();
+  });
+
+  test('an error that is not a writer error keeps the generic 500', async () => {
+    const { response, failJob } = await resumeWith(new TypeError('boom'));
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({ error: 'callback_failed' });
+    expect(failJob).not.toHaveBeenCalled();
+  });
+});
