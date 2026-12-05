@@ -10,7 +10,7 @@ migration: 1027_chunking_profile_retire_purge.sql at cba7042c; applied to no liv
 report totals: inactive profile rows; not-current rows with vector; parents of inactive profiles; vector index bytes; database bytes
 stale default: failed only; superseded only with --include-superseded
 left alone: serving chunks, the active profile, legacy, other profiles, other tenants, documents rows
-tests: single-tenant and multi-tenant, 13 files, 268 tests: 267 pass, 0 fail, 1 existing skip (two-tenant case of lexical-stats-triggers in its single-tenant run); 196 s
+tests: single-tenant and multi-tenant, 14 files, 296 passed (13-file list 267 of 268 with 1 existing skip; schema-migrations 28 of 28)
 live apply: owner step behind the checkpoint; answer: not-now; backup note: not given
 
 ## Task 6 answer
@@ -35,7 +35,7 @@ No default was changed by the owner (the nine defaults of the checkpoint stand, 
 
 | Gate | Result |
 |------|--------|
-| `tests/rag-db/schema-migrations.test.mts` (first recorded finished run) | running at the time of this commit; result in the follow-up commit |
+| `tests/rag-db/schema-migrations.test.mts` (first recorded finished run) | 28 tests: 28 pass, 0 fail, 0 skip (7 suites, 995 s) |
 | Task 5 PGlite list, 13 files (schema-equality, purge-store-coverage, access-catalog-sentinel, chunking-activation, chunking-cli, rechunk, lexical-stats-triggers, vector-sync-triggers, live-profile-filter, chunking-retire, chunking-purge, chunking-stale-purge, chunking-retire-cli) | 268 tests: 267 pass, 0 fail, 1 existing skip (two-tenant case of lexical-stats-triggers in its single-tenant run); 196 s |
 | vitest `tests/rag/rag-pipeline-doc.test.ts tests/rag/agents-guide.test.ts tests/rag/chunking` | 5 files, 514/514 |
 | `npm run typecheck:new` | 0 errors |
