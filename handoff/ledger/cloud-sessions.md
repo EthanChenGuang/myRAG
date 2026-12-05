@@ -1892,3 +1892,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:58Z SPAWN exec 10-09 resume session_01Jf64a1xCbcPkUiNwi6bPDk (opus) on exec/10-09 + main 496b390e: decision 34 (b), EuroVoc + abbreviation table, Task 2.
 - 22:05Z 10-09 DONE exec/10-09 3c0e903bd (SUMMARY; merged main 496b390e). Decision 34 (b); EuroVoc-only dictionary: 20/20 codes, 259 sets, 38 abbreviation candidates, deterministic. -> train 88. OPEN: upload of src/build/build_terms.py to legal eval-artifacts/terminology/ — my 'upload ok' relay was refused by the classifier; asked the owner. build_terms.py exists only in session 1xCbc's scratchpad -> do NOT archive 1xCbc until the upload or a commit decision.
 - 22:06Z OWNER said (in orchestrator session): 「同意 10-09 上传术语文件」. Relayed to 10-09 executor 1xCbc.
+- 22:08Z VERIFIED: VOYAGE_API_KEY on rag-med production + preview (created 22:02Z by owner). 08.1 blocker 2 cleared.
+- 22:08Z PROD RELEASE: owner started in desk 2LFuV (22:00Z); desk at step 0c, waiting on owner approval of a read-only Execute SQL on prod. Nothing applied yet.
