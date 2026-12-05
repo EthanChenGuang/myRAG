@@ -9,7 +9,7 @@ data: {"type":"text-delta","id":"fake-text","delta":"A neutral placeholder answe
 
 data: {"type":"text-end","id":"fake-text"}
 
-data: {"type":"finish","messageMetadata":{"ragTraceId":"<trace>","rag":{"queryLanguage":"en","standaloneQuery":"What does the placeholder section describe?"}}}
+data: {"type":"finish","messageMetadata":{"ragTraceId":"<trace>","documentSources":[{"id":"00000000-0000-4000-8000-0000000036d1","name":"placeholder.md","similarity":0.92,"chunk_text":"A neutral placeholder sentence about the section......."}],"rag":{"queryLanguage":"en","standaloneQuery":"What does the placeholder section describe?"}}}
 
 data: [DONE]
 
