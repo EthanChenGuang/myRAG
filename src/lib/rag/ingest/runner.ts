@@ -109,7 +109,7 @@ async function markFailed(ctx: StageContext, reason: string): Promise<void> {
   } catch (error) {
     console.error('[Ingest] could not mark the version failed', {
       error: error instanceof Error ? error.name : 'unknown',
-      ...(error instanceof IngestWriterError ? { rpc: error.rpc, code: error.code } : {}),
+      ...(error instanceof IngestWriterError ? { rpc: error.rpc, code: error.code, ...(error.reason ? { reason: error.reason } : {}) } : {}),
     });
   }
 }

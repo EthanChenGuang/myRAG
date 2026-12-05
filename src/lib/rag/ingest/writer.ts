@@ -16,6 +16,7 @@ const KNOWN_REASONS = new Set([
   'invalid_fields',
   'invalid_field',
   'invalid_status',
+  'invalid_status_transition',
   'invalid_metadata',
   'invalid_state',
   'invalid_chunks',

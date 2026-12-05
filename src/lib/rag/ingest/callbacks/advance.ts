@@ -31,12 +31,14 @@ import { ingestStateFromRecord } from '../status';
 import { createIngestWriter } from '../writer';
 import { workerHiddenTextReport } from '../../security/hidden-text';
 import { INGEST_SOURCES, IngestStageError, type ChunkDraft, type IngestInput, type IngestResult, type IngestSource, type StageContext, type StageName, type StageSpec } from '../types';
-import { isTerminal, leaseHolds, mapError, refuse, type CallbackResult } from './common';
+import { isTerminal, isTransientWriterFailure, leaseHolds, mapError, refuse, writerErrorOf, type CallbackResult } from './common';
 
 /** One advance call runs stages for at most this long (D-07); the worker calls again with the cursor it was given. */
 export const ADVANCE_SLICE_MS = 40_000;
 /** The wait the worker is asked to keep when the stage inputs of a resumed slice are not readable yet. */
 const REHYDRATE_RETRY_MS = 1_000;
+/** The failure reason of a job whose resumed slice got a writer refusal while rebuilding its stage inputs. */
+export const REHYDRATE_WRITE_REFUSED = 'rehydrate_write_refused';
 
 type Reply = CallbackResult<AdvanceResponse>;
 
@@ -569,14 +571,35 @@ export async function handleAdvance(jobId: string, body: AdvanceBody, options: {
     } else {
       if (!isStageName(position)) return refuse(409, 'cursor_invalid');
       ctx.state.lastCompleted = position;
-      const rebuilt = await rehydrateFromStore(ctx);
+      let rebuilt: Awaited<ReturnType<typeof rehydrateFromStore>>;
+      try {
+        rebuilt = await rehydrateFromStore(ctx);
+      } catch (error) {
+        // A writer refusal while the deterministic stages run again cannot pass on a later attempt: the job fails with a typed reason.
+        // A transient writer code (statement or lock timeout, dropped connection) is rethrown and stays a retryable 500.
+        const writer = writerErrorOf(error);
+        if (!writer || isTransientWriterFailure(writer) || signal.aborted) throw error;
+        console.error('[RAG Ingest] advance could not rebuild the stage inputs', {
+          stage: position,
+          rpc: writer.rpc,
+          code: writer.code,
+          ...(writer.reason ? { reason: writer.reason } : {}),
+        });
+        rebuilt = { failed: REHYDRATE_WRITE_REFUSED };
+      }
       if (rebuilt === false) {
         console.warn('[RAG Ingest] advance could not rebuild the stage inputs', { stage: position });
         return reply(body.worker_id, { stage: position, done: false, wait_ms: REHYDRATE_RETRY_MS });
       }
       if (typeof rebuilt === 'object') {
+        // A version that left processing meanwhile (deleted at the source: no-op; published or held: invalid_status_transition) keeps
+        // its status; the job still fails with the typed reason below.
         await ctx.writer.markFailed(ctx.document?.id ?? '', rebuilt.failed).catch((error: unknown) => {
-          console.error('[RAG Ingest] could not mark the version failed', { error: error instanceof Error ? error.name : 'unknown' });
+          const refused = writerErrorOf(error);
+          console.error('[RAG Ingest] could not mark the version failed', {
+            error: error instanceof Error ? error.name : 'unknown',
+            ...(refused ? { rpc: refused.rpc, code: refused.code, ...(refused.reason ? { reason: refused.reason } : {}) } : {}),
+          });
         });
         const failed = await failJob(jobId, body.worker_id, rebuilt.failed, false, { signal });
         emitFailureTrace(failed, scope, rebuilt.failed);
