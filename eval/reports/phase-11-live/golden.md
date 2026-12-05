@@ -175,3 +175,73 @@ Spot check, last round per type (errors of reads): `fl` 0 of 10 (round 2), `tv` 
 
 draft complete
 machine checks recorded
+
+## Task 3: freeze v1
+
+Script: `eval-finance/golden_freeze.py` on `ops/orchestrator-briefs` (8d7457ff). Inputs: the checked draft (`draft file sha256` above) and the machine-read file (`machine-read file sha256` above); no returned mark exists and none is read. Candidates: the 808 items read `ok`. Trim: seed 42 over draft ids, registered count per type, cell and half (refusals 7, 7 and 6 per kind and half, the language with 6 rotating zh, en, it over kinds and halves). Where fewer candidates stood than the count, all were kept; nothing was added or rewritten.
+
+Dropped: cv judged error 13; fl judged error 5; fl trimmed 13; n1 trimmed 4; n2 judged error 3; n2 trimmed 5; n3 judged error 1; n3 trimmed 2; n4 trimmed 4; tv judged error 20; tv trimmed 2; xf judged error 10; xf trimmed 30; xt judged error 37; xt trimmed 7.
+
+Frozen counts per type, cell and half:
+
+| type | cell | DEV | TEST |
+|---|---|---|---|
+| fl | enen | 15 | 15 |
+| fl | itit | 15 | 15 |
+| fl | zhzh | 15 | 15 |
+| tv | enen | 29 | 30 |
+| tv | itit | 24 | 30 |
+| cv | enen | 14 | 14 |
+| cv | itit | 10 | 10 |
+| xf | enit | 18 | 18 |
+| xf | enzh | 18 | 18 |
+| xf | iten | 18 | 18 |
+| xf | itzh | 17 | 18 |
+| xf | zhen | 18 | 18 |
+| xf | zhit | 18 | 18 |
+| xt | enit | 15 | 18 |
+| xt | iten | 17 | 18 |
+| xt | zhen | 11 | 17 |
+| xt | zhit | 8 | 18 |
+| n1 | en | 7 | 6 |
+| n1 | it | 7 | 7 |
+| n1 | zh | 6 | 7 |
+| n2 | en | 7 | 7 |
+| n2 | it | 6 | 7 |
+| n2 | zh | 7 | 6 |
+| n3 | en | 6 | 7 |
+| n3 | it | 7 | 4 |
+| n3 | zh | 5 | 6 |
+| n4 | en | 7 | 6 |
+| n4 | it | 6 | 6 |
+| n4 | zh | 6 | 7 |
+
+Per type: fl 90, tv 113, cv 48, xf 215, xt 122, n1 40, n2 40, n3 35, n4 38.
+
+G3-3: FAIL (dev category multi_step_calc: 24 of 30; dev cell zh->zh: 15 of 30; dev cell zh->en: 29 of 30; dev cell zh->it: 26 of 30; dev cell en->zh: 18 of 30; dev cell it->zh: 17 of 30; test category multi_step_calc: 24 of 30; test cell zh->zh: 15 of 30; test cell en->zh: 18 of 30; test cell it->zh: 18 of 30; 741 items, outside 900 to 1000)
+
+The set is frozen as it is; nothing is padded and no count is moved between cells. Short slices: the cells zh->zh, en->zh and it->zh in both halves (no Chinese tables in DEV and TEST, known before the draft), zh->en and zh->it in DEV (cross-lingual table items the machine read judged in error), and the category multi_step_calc in both halves (24 of 30). Plan 11-07 writes `not read (cell below 30): <cell>` for each short cell; the pooled sets (`all`, `same`, `cross`, each question language) still carry the reading.
+
+G3-8: PASS
+
+sha256: 5a8a9d4f0453f7fa39856fc325a0cef377bce1836767596d63979c4ab88257e0
+dev file sha256: e3133fb0039bbc1c97600017feee9e3c1b18553d96435764171919712f9a8b31
+test file sha256: fe437cf822d23d561ddca6bb5dfbd02314bef8fadcbd312b9fd583ffd7b83989
+dev items: 357
+test items: 384
+items approved by a reader: 0
+manifest sha256: 84d0b7803f42e5bf091da2987a5f4eea207cdaedf0828922ffb93347f7a48f4a
+kept by hash split: 741 of 741
+
+G3-7: PASS
+G3-6: PASS
+
+Spend: golden spend $4.50 (cap `golden-draft`, step OS-06-1) and machine review spend $12.12 (cap `golden-machine-review`, step OS-06-2), both unchanged above; $16.62 in all.
+
+Every frozen item carries the marker `m`: no person read golden v1 (`golden v1 review` above), and every table that reads it says so. `review_status` is `approved` on every item as the contract's admission field only; `provenance` stays `claude_draft`; `native_review` is unset.
+
+Rejection reading of task 2, repeated for the owner: `G3-5 rejection: high (cv, tv, xt)`: the machine read judged more than 10% of the computed-value, table-value and cross-lingual table items in error; those items were dropped, and the kept items of these types are the ones the reader judged right).
+
+Version: v1.
+
+golden v1 frozen
