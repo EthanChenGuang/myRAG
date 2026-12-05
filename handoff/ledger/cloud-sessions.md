@@ -1903,3 +1903,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:11Z TRAIN 88 builder session_01Jf64a5SbUc5Q98ykxBuRAE on main 0e8d768e: exec/10-09 (da32ea646+), fix/document-sources-all-models (95920a4b). NUL guard (3PZcE) still running -> train 89.
 - 22:22Z TRAIN 88 PR #217 open, head 576af2c7 (10-09 + document-sources). Local gates green; CI running. No SQL.
 - 22:23Z ARCHIVED 1xCbc (10-09 done, exec/10-09 da32ea646) and 4okRd (documentSources fix, fix/document-sources-all-models 95920a4b -> train 89). Train 88 PR #217 head 576af2c7: CI 4 running, 27 queued.
+- 22:24Z quick-legacy-nul-guard DONE exec/quick-legacy-nul-guard 9ea9a865 -> train 89. Legacy writers strip U+0000 (finance 22P05). Deferred: documents/[id] PATCH external_url, nango source_etag, pre-strip embed text.
