@@ -1873,3 +1873,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 20:02Z RULE SLIP: archived planner 5HoQE while it was still fixing two markers; unarchived and asked it to finish.
 - 20:02Z PROD PLAN final: ops/prod-release-plan @8404b5c3 (query unchanged from 076b6bf8). Planner 5HoQE archived (done).
 - 21:13Z 10-05: owner said 「现在重试 A02 第 3 版」 there; A02 v3 ready 21:12:52Z. G2-3 699/699 (100%), 677 lineages one current each. OS-05-1 bound $2.28 (latest reading $1.67). Pushed 902688d7. Only OS-05-2 (owner WSL run) remains.
+- 21:31Z 10-05 OS-05-2 run by owner on WSL (21:27-21:28Z): E 5/5 refusal 0 sources, R 5/5 answered, members cleaned 0 orphans. G2-5 PASS with deviation (probe source count from app log; probe_g25 read documentSources only). Pushed 103c34ff. Waiting: owner OpenRouter usage report for the window, then SUMMARY.
