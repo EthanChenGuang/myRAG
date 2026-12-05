@@ -1946,3 +1946,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:46Z SELF-CHECK: archived 3N9H5, W7Ebo, 1QwetK, 348ZM (all idle, unpushed false). PR #218: 28 green, 3 running. Owner item: 08.1-27 golden v1r provisional until 45 spot-checks read (no reviewer).
 - 23:47Z 08.1-27 verify fix DONE plan/08.1-27-t3-verify 98a15893 (checker PASS; task 2 + task 3 verify exit 0; gates/configs/record unchanged) -> train 90 (supersedes exec/08.1-27-task3 475a67c2). Archive SDZwC when idle.
 - 23:48Z TRAIN 89 PR #218 GREEN 32/32 (head 2f9df0d5). My REST merge was DENIED by this session's permission classifier (owner asleep). Not worked around. Owner merges (or approves) in the morning. Train 90 waits for trunk.
+- 23:49Z SPAWN train 90 builder 4by1d on ci/merge-train-89 2f9df0d5: exec/10-25 58788e3b, plan/08.1-27-t3-verify 98a15893, plan/08.1-05-mrev-text 68673a03. PR only after main has 2f9df0d5.
