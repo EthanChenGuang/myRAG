@@ -238,14 +238,21 @@ for (const mode of MODES) {
       const visible = await retrievalHits(ctx, text, token);
       for (const [fn, ids] of Object.entries(visible)) assert.ok(ids.includes(chunkId), `${fn} returns the published chunk`);
 
-      await rows(ctx.db, SET_SQL, [id, ctx.a.key, JSON.stringify({ status: 'pending_review' })]);
+      // 1029: the setter no longer moves a published version to pending_review or back to processing (holds and approvals have their
+      // own functions), so the fixture moves the version and its chunks directly.
+      const move = async (status: string) => {
+        await ctx.db.query('UPDATE documents SET status = $2 WHERE id = $1', [id, status]);
+        await ctx.db.query('UPDATE document_chunks SET status = $2 WHERE document_id = $1', [id, status]);
+      };
+      await move('pending_review');
+      assert.match((await failure(ctx.db, SET_SQL, [id, ctx.a.key, JSON.stringify({ status: 'processing' })]))?.message ?? '', /invalid_status_transition/);
       const chunk = (await rows(ctx.db, 'SELECT status FROM document_chunks WHERE id = $1', [chunkId]))[0];
-      assert.equal(chunk?.status, 'pending_review', 'the setter carries the status to the chunks');
+      assert.equal(chunk?.status, 'pending_review');
       const hidden = await retrievalHits(ctx, text, token);
       for (const [fn, ids] of Object.entries(hidden)) assert.ok(!ids.includes(chunkId), `${fn} returns no pending_review chunk`);
 
       assert.equal(await publish(ctx, id), 'pending_review', 'the 0803 guard refuses to publish a pending_review document');
-      await rows(ctx.db, SET_SQL, [id, ctx.a.key, JSON.stringify({ status: 'processing' })]);
+      await move('processing');
       assert.equal(await publish(ctx, id), 'published');
       const back = await retrievalHits(ctx, text, token);
       for (const [fn, ids] of Object.entries(back)) assert.ok(ids.includes(chunkId), `${fn} returns the chunk after publish`);
