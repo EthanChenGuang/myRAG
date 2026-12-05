@@ -202,12 +202,16 @@ def last_commit(*paths):
 # closed before it, and a plain run-head file, are read against the gates as registered when they ran: the last commit of
 # 10-GATES.md that is not an amendment. Amendment 1 (owner decision 47, machine review of golden v1) starts at 2c3be383;
 # the merge 8e9ac856 brought it onto the branch plan 10-06 resumes on and changes 10-GATES.md against its first parent.
+# Amendment 2 (owner decision 48 (b), no reviewer) starts at 36ecae57 and names the steps OS-13-1, OS-16-1 and OS-16-2, so
+# the steps read under Amendment 1 keep reading it; the merge 2dd1041e brought only its text onto exec/10-25.
 GATE_AMENDMENTS = {
     '2c3be383a5fe3c3cbf6003d78c9695257c305b70': frozenset({'OS-06-2'}),
     '0a7a03b3f9abf372e139f2244c4393de80bb0c84': frozenset({'OS-06-2'}),
     '50966838a01a2fe5d089a68f28d0a7bbc9c53b09': frozenset({'OS-06-2'}),
     'd0485a331d4d04a9dcf2210be5fd6f2a33db8390': frozenset({'OS-06-2'}),
     '8e9ac85633498bf858ee52c98936eaef5cbea644': frozenset({'OS-06-2'}),
+    '36ecae57e7cd68e589f5098f9bd9f8708268134c': frozenset({'OS-13-1', 'OS-16-1', 'OS-16-2'}),
+    '2dd1041eee6dd16e0c83bb0c34b4f0244e982ab0': frozenset({'OS-13-1', 'OS-16-1', 'OS-16-2'}),
 }
 
 
