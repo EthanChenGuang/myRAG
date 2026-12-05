@@ -7,7 +7,8 @@
 -- jobs with rag_retry_ingestion_job and run the worker), which is not part of this file.
 --
 -- Re-run rule: CREATE OR REPLACE resets SET clauses, so re-run 1031 after re-running any file that defines one of the 14 functions
--- (0310, 0313, 0316, 0353, 0359, 0408, 0424, 0425, 0801, 0803, 0806, 0807, 0812, 1028, 1029, 1030 or a setup file).
+-- (0310, 0313, 0314, 0319, 0353, 0357, 0359, 0408, 0422, 0424,
+-- 0425, 0801, 0803, 0804, 0806, 0807, 0812, 0818, 1028, 1029, 1030 or a setup file).
 --
 -- Other projects: harmless everywhere (a higher ceiling on 14 service-role writers). medical: recommended before any document over
 -- about 2,400 chunks is ingested through the unified pipeline; finance: with its Phase 11 bulk ingest; production: with the next desk batch.
@@ -35,8 +36,8 @@ SELECT pg_get_functiondef('public.rag_set_document_fields(uuid,text,jsonb)'::reg
 -- internal ingest routes and leaves room for about 15,000 chunks at the live cost. Role settings are unchanged.
 -- ALTER FUNCTION changes only proconfig: every body stays the one of its newest file (1028, 1029, 1030 and older). Both deployment modes
 -- (one common file), not folded into the setup files, idempotent. Re-run rule: CREATE OR REPLACE resets a function's SET clauses, so after
--- re-running any file that defines one of these functions (0310, 0313, 0316, 0353, 0359, 0408, 0424, 0425, 0801, 0803, 0806, 0807,
--- 0812, 1028, 1029, 1030 or a setup file), re-run 1031.
+-- re-running any file that defines one of these functions (0310, 0313, 0314, 0319, 0353, 0357, 0359, 0408, 0422, 0424,
+-- 0425, 0801, 0803, 0804, 0806, 0807, 0812, 0818, 1028, 1029, 1030 or a setup file), re-run 1031.
 
 BEGIN;
 
