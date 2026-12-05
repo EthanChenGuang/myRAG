@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Phase 11 (Finance) check commands. Registered with 11-GATES.md (rule V-4); plans call them and never edit them.
+Plans 11-01 to 11-08 never edit this file; plan 11-09 changed it for gate amendment 2 (README, "Amendment 3").
 
 The finance copy of Legal's `phase10_checks.py` (11-CONTEXT A-12), cut to what plans 11-01 to 11-08 call, with the
 finance constants and the finance commands. Read-only: record files, private run files, saved answers and git. Every
@@ -101,13 +102,14 @@ UNANSWERED = re.compile(r'^(|\(?(open|pending|tbd|todo|unanswered|not answered|n
 # pattern would admit it. A longer value that matches the line's own pattern is a registered answer form (Amendment 2).
 PLACEHOLDER = re.compile(r'^\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a)'
                          r'( yet)?\)?[.!]?$|^(|\?+|-+)$', re.IGNORECASE)
-# Rule V-5: owner decision 4 is recorded once per cap, `decision 4 (<cap id>): approved` or `not approved`.
-CAP_USD = {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00}
+# Rule V-5: owner decision 4 is recorded once per cap, `decision 4 (<cap id>): approved` or `not approved`. Gate
+# amendment 2 adds the sixth cap, `golden-machine-review` (step OS-06-2); its line stands in the plan's record (rule V-12).
+CAP_USD = {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00, 'golden-machine-review': 35.00}
 # The cap decisions each paid step spends under; the preflight of the step requires each to read `approved`.
 STEP_CAPS = {
     'OS-03-1': ['4/exp1'], 'OS-03-2': ['4/exp1'], 'OS-03-3': ['4/exp1'],
     'OS-05-1': ['4/baseline-ingest'], 'OS-05-2': ['4/baseline-ingest'],
-    'OS-06-1': ['4/golden-draft'], 'OS-07-1': ['4/exp2', '4/exp3'],
+    'OS-06-1': ['4/golden-draft'], 'OS-06-2': ['4/golden-machine-review'], 'OS-07-1': ['4/exp2', '4/exp3'],
 }
 # A cap of a step whose refusal leaves only a part of the step unrun: the step starts for its other cap when the record
 # carries the registered reading of that part and the owner's answer is `not approved` (rule V-5).
@@ -115,11 +117,13 @@ CAP_PART = {('OS-07-1', '4/exp3'): r'exp3: not run \(cap not approved\)'}
 # Rule V-16 (11-CONTEXT A-18): an LLM generation step runs on the direct Anthropic API with the key of
 # MYRAG_EVAL_ANTHROPIC_KEY. The steps that generate, each with the models registered for it; the units of a generation
 # usage line (the `batch_` units are Message Batches, at half the listed price); and the steps that run through the
-# application's own model path, each with the registered reason it is not on Anthropic.
+# application's own model path, each with the registered reason it is not on Anthropic. Gate amendment 2: step OS-06-2,
+# the machine read of rule G3-5, on `claude-fable-5-2` only.
 ANTHROPIC_PROVIDER, ANTHROPIC_ROW, ANTHROPIC_BASE = 'Anthropic', 'E-06', 'https://api.anthropic.com'
 ANTHROPIC_KEY_VARIABLE = 'MYRAG_EVAL_ANTHROPIC_KEY'
 ANTHROPIC_REFUSED = ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'FT_ANTHROPIC_API_KEY')
-ANTHROPIC_MODELS = {'OS-03-1': ('claude-haiku-5-5',), 'OS-06-1': ('claude-sonnet-5-5', 'claude-opus-5-5')}
+ANTHROPIC_MODELS = {'OS-03-1': ('claude-haiku-5-5',), 'OS-06-1': ('claude-sonnet-5-5', 'claude-opus-5-5'),
+                    'OS-06-2': ('claude-fable-5-2',)}
 GENERATION_UNITS = ('input_tokens', 'output_tokens', 'batch_input_tokens', 'batch_output_tokens')
 NOT_ON_ANTHROPIC = {
     'OS-04-2': 'the deployed site runs the product\'s own model path; on the empty knowledge base the strict refusal is produced before generation',
@@ -129,7 +133,9 @@ NOT_ON_ANTHROPIC = {
 SEC_CONTACT_VARIABLE = 'SEC_EDGAR_USER_AGENT'
 SESSION_VARIABLES = (SEC_CONTACT_VARIABLE, ANTHROPIC_KEY_VARIABLE)
 # Rule V-7 (11-CONTEXT D-12): the word the owner types to start each owner-started step, or the reply that ends it.
-STEP_WORDS = {'OS-04-1': 'release finance', 'OS-04-2': 'smoke done', 'OS-06-1': 'start golden draft', 'OS-07-1': 'start exp2 exp3'}
+# Gate amendment 2 adds the word of step OS-06-2.
+STEP_WORDS = {'OS-04-1': 'release finance', 'OS-04-2': 'smoke done', 'OS-06-1': 'start golden draft',
+              'OS-06-2': 'start golden machine review', 'OS-07-1': 'start exp2 exp3'}
 FAILS = []
 
 
@@ -211,8 +217,11 @@ def last_commit(*paths):
 # Gate amendments after a result (11-GATES.md, "Amendment <n>"): the commit that amended the gates and the steps that are
 # run again under it. Such a step must start from a checkout that holds the amendment. A step that closed before it, and
 # a run-head file, are read against the gates as registered when they ran: the last commit of 11-GATES.md that is not an
-# amendment. Only an owner decision 16 (a) adds a line here, in a commit of its own that names the amendment's hash.
-GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'})}
+# amendment. An entry is added only at an owner's decision, in a commit that names the amendment's hash: decision 16 (a)
+# for amendment 1 (step OS-04-2 asked again); the owner's decisions of 2026-12-05 for amendment 2 (11-CONTEXT A-20; the
+# machine read OS-06-2, and OS-07-1, which reads the set frozen under it and the note of `review-note`).
+# One line, which the self-test rewrites in its fixture repository.
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'})}
 
 
 def gates_commit(step=None):
@@ -312,6 +321,8 @@ NOT_RUN = {
     'OS-05-1': [[ENDS_PHASE % 'baseline-ingest']],
     'OS-05-2': [[ENDS_PHASE % 'baseline-ingest']],
     'OS-06-1': [[ENDS_PHASE % 'golden-draft']],
+    # Gate amendment 2: the machine read ends with the phase when either cap of plan 11-06 is refused.
+    'OS-06-2': [[ENDS_PHASE % '(?:golden-draft|golden-machine-review)']],
     'OS-07-1': [[ENDS_PHASE % 'exp2']],
 }
 
@@ -331,15 +342,23 @@ def plan_caps(step):
     return sorted({token for name, tokens in STEP_CAPS.items() if name[:5] == step[:5] for token in tokens if token.startswith('4/')})
 
 
-def cap_refused(step, said=''):
+def cap_answer(readme, record, number, part):
+    """The answer to a decision line: the README's line; for a line the README does not hold, the step's own record
+    (rule V-12 since gate amendment 2: the cap `golden-machine-review` is recorded in `golden.md`). A README line wins."""
+    answer = decision_answer(readme, number, part)
+    return answer if answer is not None else decision_answer(record or '', number, part)
+
+
+def cap_refused(step, said='', record=''):
     """True when the owner's answer to decision 4 does not approve a cap (and is an answer, not `open`).
 
-    The cap is the one the reading itself names (`... owner decision 4: <cap id>`), else any cap of the step's plan."""
+    The cap is the one the reading itself names (`... owner decision 4: <cap id>`), else any cap of the step's plan. The
+    answer is read from the README and, for a cap it holds no line of, from the record body given."""
     body = text(REC + '/README.md') if os.path.isfile(REC + '/README.md') else ''
     named = re.search(r'owner decision 4: ([a-z0-9-]+)', said)
     for token in (['4/' + named.group(1)] if named else plan_caps(step)):
         number, _, part = token.partition('/')
-        answer = decision_answer(body, number, part or None)
+        answer = cap_answer(body, record, number, part or None)
         if answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved']):
             return True
     return False
@@ -354,7 +373,7 @@ def not_run(body, step, preflight_dir=None):
     for alternative in NOT_RUN.get(step, []):
         if all(has_line(body, pattern) for pattern in alternative):
             said = re.search(LINE + alternative[0], body, re.M).group(0)
-            if 'cap not approved' in said and not cap_refused(step, said):
+            if 'cap not approved' in said and not cap_refused(step, said, body):
                 continue
             return alternative[0]
     return None
@@ -772,15 +791,17 @@ def cmd_preflight(args):
         check_decisions(args.decision_file, args.decisions)
     # Rule V-5: a step that spends under a cap starts only when the owner's answer approves that cap. A cap whose refusal
     # leaves one part of the step unrun (CAP_PART) may read `not approved` when the record carries that part's reading.
+    # A cap line is read from the README and, for a cap the README holds no line of, from the step's record (rule V-12).
     decided = text(args.decision_file) if os.path.isfile(args.decision_file) else ''
     for token in STEP_CAPS.get(args.step, []):
         number, _, part = token.partition('/')
-        answer = decision_answer(decided, number, part or None)
+        answer = cap_answer(decided, record, number, part or None)
         refused = answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved'])
         reading = CAP_PART.get((args.step, token))
         if reading and refused and has_line(record, reading):
             continue
-        check_decisions(args.decision_file, [token + '=approved'])
+        source = args.record if decision_answer(decided, number, part or None) is None and decision_answer(record, number, part or None) is not None else args.decision_file
+        check_decisions(source, [token + '=approved'])
     # Rule V-14: no run checkout holds an environment file.
     env_files = sorted(name for name in os.listdir('.') if name.startswith('.env'))
     if env_files:

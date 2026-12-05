@@ -366,7 +366,7 @@ class StepOs062Registration(unittest.TestCase):
         head = os.path.join(fx.tmp.name, 'head.txt')
         write(head, fx.c + '\n')
         usage = usage_file(fx.tmp.name, lines)
-        prices = fx.path(REC_PATH, 'prices.md')
+        prices = REC_PATH + '/prices.md'
         table = K.price_table(PRICES_BODY)
         total = sum(line['quantity'] * table[(line['provider'], line['model'], line['unit'])][1] for line in lines if (line['provider'], line['model'], line['unit']) in table)
         record = fx.record('golden.md', f'egress E-06: allowed\n{label}: ${total:.2f}\n')
