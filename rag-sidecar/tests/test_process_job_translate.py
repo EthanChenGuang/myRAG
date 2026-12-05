@@ -247,7 +247,7 @@ def test_app_client_posts_the_translate_callback_with_the_secret_and_no_tenant()
     assert seen[0].url.path == f"/api/internal/rag/ingest/jobs/{_JOB_ID}/translate"
     assert seen[0].headers["x-sidecar-secret"] == "s" * 32
     assert json.loads(seen[0].content) == {"worker_id": _WORKER, "deadline_ms": 1000}
-    assert seen[0].extensions["timeout"]["read"] == 55.0, "a slice may finish its chunk in flight after half the deadline"
+    assert seen[0].extensions["timeout"]["read"] == 110.0, "a slice may finish its chunk in flight after half the deadline"
 
 
 @pytest.mark.parametrize(("status", "error"), [(401, AppAuthError), (409, AppTransientError), (404, AppTransientError)])

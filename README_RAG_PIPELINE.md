@@ -342,7 +342,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 
 | Variable | Label | Type | Default | Options | Requires |
 | --- | --- | --- | --- | --- | --- |
-| `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS` | Callback read timeout (seconds) | number | `55` | - | - |
+| `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS` | Callback read timeout (seconds) | number | `110` | - | - |
 | `RAG_INGEST_JOB_RETENTION_DAYS` | Job retention (days) | number | `90` | - | - |
 | `RAG_INGEST_MAINTENANCE` | Ingestion maintenance | enum | `on` | `on`, `off` | - |
 | `RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS` | Maintenance interval (seconds) | number | `3600` | - | `RAG_INGEST_MAINTENANCE=on` |
