@@ -397,6 +397,7 @@ describe('migration 1003 catalog and idempotence', () => {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
 const VALUES_MIGRATION = 'supabase/migrations/1005_attribute_writers.sql';
+const WRITER_TIMEOUTS_MIGRATION = 'supabase/migrations/1032_whole_version_writer_timeouts.sql';
 const VALUE_FUNCTIONS = [
   'rag_attribute_values_check(text, jsonb)',
   'rag_apply_document_attributes(text, uuid, jsonb)',
@@ -879,6 +880,8 @@ describe('migration 1005 catalog and idempotence', () => {
           );
         const first = await dump();
         await db.exec(fs.readFileSync(path.join(REPO_ROOT, VALUES_MIGRATION), 'utf8'));
+        // 1032 re-run rule: re-running 1005 resets the statement_timeout of its three whole-version setters, so 1032 runs again after it.
+        await db.exec(fs.readFileSync(path.join(REPO_ROOT, WRITER_TIMEOUTS_MIGRATION), 'utf8'));
         assert.equal(await dump(), first);
         assert.equal(await stagedCount(db), 0);
       } finally {
