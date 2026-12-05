@@ -46,4 +46,7 @@ reviewer named: yes [owner 2026-12-05T12:05, relayed by the orchestrator]
 
 Reviewer role: the owner (decision 6 (a): reads Italian and English). No name is written in any file.
 
-waiting for the owner: OS-06-1 (the word)
+## Task 1, part B
+
+owner started OS-06-1: 2026-12-05T12:13
+owner word OS-06-1: start golden draft
