@@ -40,6 +40,20 @@ Rules for every plan:
 - Commit with plain `git commit` and explicit paths; the message ends with the attribution lines the executor's own session supplies. Hand-off notes go to `handoffs/10-<plan>-<topic>.md` in this directory.
 - Until the milestone is started, plan files live under `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/`; after `/gsd-new-milestone` they move to `.planning/phases/10-legal-domain-site/` and the paths in each plan (including the `configs/` paths in `files_modified` and in verify commands) move with them.
 
+## Amendment 1 (2026-12-05): machine review of golden v1; what still assumes a lawyer
+
+The owner cannot find a lawyer and instructed on 2026-12-05 to replace the human review with a machine review, as fast as possible. Amendment 1 of `10-GATES.md` (registered and pushed before any review result) does that for golden v1 only: rule G3-5 restated, a second cap `machine-review` (decision 47) under G3-6, every frozen item marker `m`, new step OS-06-2, new plan 10-24 for the check helper (opus executor). Plan 10-06 task 2 and task 3 and plan 10-07 task 4 are amended. Ledger: `10-AMENDMENT-1-LEDGER.md`.
+
+Other places that need the lawyer reviewer. Amendment 1 does not change them; each has the reading listed, and the owner decides (decision 48, `OWNER-STEPS.md` Part 3) before the plan starts:
+
+| Plan | Rule | What needs the reviewer | Without one today |
+|------|------|-------------------------|-------------------|
+| 10-13 | G14-2 to G14-9, decision X2 | writes and labels the real set (at least 100 TEST items, 25 no-answer) at the review station | `G14: not met: no review route`, `review station: not started`, then `legal scorecard: not built (no real set, G14)`. A machine cannot replace it: the gate population `real` counts only items written or labelled by a person (D-49, V-4) |
+| 10-21, 10-23 | G16 | read the real set (the verdict) | not built without plan 10-13's sealed set |
+| 10-22 (and 10-17 after it) | G6-7, G6-8 | writes the abbreviation table, reads the dictionary samples | `G6-8: not met: no reviewer`; no dictionary imported; plan 10-17 records `terminology arms: not run (G6-8 not met)` |
+| 10-16 | G13-1 | reads the legal system prompt and the notice before the arm runs | no registered reading: the plan would wait. Needs decision 48 (a reading such as `prompt arm: not run (no reviewer)`, or a different reader) registered as a further amendment before plan 10-16 starts |
+| later | none (`Still later`) | Italian judge calibration, about 100 answers | not planned |
+
 ## Waves
 
 | Wave | Plans | Theme |
@@ -64,7 +78,8 @@ Rules for every plan:
 | 10-03 | 3 | 10-02 | yes | SITE-06 | amended | First experiment in memory; subset from the Tier A acts assigned to TRAIN; rules G1 |
 | 10-04 | 2 | 10-01 | no | SITE-02, SITE-03, ENV-08 | amended | Schema, grants check, three organisations (R, L, E), operator account by decision 41, public address `rag-leg.laoxiang.app`, deployment, smoke |
 | 10-05 | 3 | 10-02, 10-04 | no | SITE-07 | note only | Baseline ingest into organisation R with the repository as it is; rules G2 |
-| 10-06 | 3 | 10-02, 10-04 | no | SITE-08 | amended | Golden set v1: draft, checks, lawyer review, salted ids and kept count, two half files, freeze; rules G3 with G3-7 |
+| 10-06 | 3 | 10-02, 10-04, 10-24 | no | SITE-08 | amended; Amendment 1 | Golden set v1: draft, checks, machine read of every item (step OS-06-2; Amendment 1 replaced the lawyer review, owner decision 47), salted ids and kept count, two half files, freeze; rules G3 with G3-7 |
+| 10-24 | 3 | none | yes | SITE-08 | Amendment 1 | Check helper for Amendment 1: `GATE_AMENDMENTS`, step heads read against the gates they ran under, machine-read mode of `golden-review` and `golden-freeze`, OS-06-2 cap (decision 47); opus executor |
 | 10-07 | 4 | 10-03, 10-05, 10-06 | no | SITE-09, SITE-10 | amended | Baseline evaluation on the DEV half file, dense and rerank comparisons, failure report, owner checkpoint on Phase 9; rules G4 |
 | 10-08 | 1 | none | yes | DOM-08, DOM-10, SITE-14 | new | Licence register (27 rows), suitability verdicts, public identifier lists, data-egress register; rules G5 |
 | 10-09 | 3 | 10-02, 10-04, 10-08 | no | SITE-13, DOM-13 | new, split in revision 1 | Terminology sources (EuroVoc, the owner's IATE export) and the build by rules fitted on TRAIN; abbreviation candidates only; rules G6-1 to G6-7, G6-9 |
@@ -91,7 +106,7 @@ Fusion with tenant identifier patterns (arm 3 on the site), structure configurat
 
 The later waves end in the **legal scorecard** (DOM-01 to DOM-09, `.planning/proposed/v6.0-domain-sites/DOMAIN-SCORECARD.md`): the legal candidate against the general default configuration on the legal real set's TEST half, same frozen manifest, read once, verdict `better` or `no_gain`; with `no_gain` the legal site ships with the default. Go-live depends on that record. Two things follow for the planning of those waves, and neither changes a gate of waves 1 to 4:
 
-- **Real set.** Gate population `real` counts only items written or labelled by a person through the review path. Golden v1 of plan 10-06 is machine-drafted and human-reviewed; it selects on DEV, and its TEST half serves the DEV-side regression readings, but it cannot give the scorecard verdict. The legal reviewer of owner decision 7 also writes and labels a legal real set (at least 100 TEST items, 25 of them no-answer), frozen before any arm reads it (owner decision X2).
+- **Real set.** Gate population `real` counts only items written or labelled by a person through the review path. Golden v1 of plan 10-06 is machine-drafted and, by Amendment 1 (2026-12-05), machine-read only, with no human review; it selects on DEV, and its TEST half serves the DEV-side regression readings, but it cannot give the scorecard verdict. The legal reviewer of owner decision 7 also writes and labels a legal real set (at least 100 TEST items, 25 of them no-answer), frozen before any arm reads it (owner decision X2).
 - **Thresholds.** A calibrated refusal threshold for the legal site is applied only by the route owner decision X1 chooses; Legal and Medical are both Italian and would claim the same cell in the shared file.
 
 The pattern for these waves is Phase 8.1 (`phases/08.1-medical-site-tuning/`): default arm fixed and hashed first, arms as registered configuration files, DEV ladder, calibration measured, owner checkpoint, scorecard.
@@ -105,6 +120,7 @@ The pattern for these waves is Phase 8.1 (`phases/08.1-medical-site-tuning/`): d
 | 10-05 | OS-05-1 | 2 | automatic | local stack, sample dry run and the baseline backfill into R | $3.00 (G2-1, G2-2; decision 12) |
 | 10-05 | OS-05-2 | 3 | owner-started | ten isolation probes through the chat route (R and E) | inside the $3.00 of G2-2 |
 | 10-06 | OS-06-1 | 1 | owner-started | golden draft, 60-item spot check by a second model, redrafts | $15.00 (G3-6; decision 12) |
+| 10-06 | OS-06-2 | 2 | owner-started (Amendment 1) | machine read of every checked item by `claude-opus-5-5`, one Message Batch, direct API (E-06), started by the phrase `start OS-06-2 machine review cap $<amount>` | `machine-review`, the amount of the start phrase; recommended $35.00 (G3-6; decision 47) |
 | 10-07 | OS-07-1 | 2 | owner-started | exp2 and exp3 in memory | $3.00 (G4-3) and $10.00 (G4-5); decision 12 |
 | 10-11 | OS-11-1 | 1 | automatic | pilot of the public-dev probes | inside the $6.00 of G7-8 (decision 25) |
 | 10-11 | OS-11-2 | 2 | owner-started | full public-dev run | $6.00 with the pilot (G7-8; decision 25) |
@@ -160,6 +176,7 @@ Owner amendment of 2026-11-29, about 13:55Z, relayed by the orchestrator; to be 
 | 05 | OS-05-1 | automatic | 2 (auto) | between $1.60 and $2.10 as an upper bound: 1.15 x the record line `corpus bytes` (`wc -c` over the Markdown files of the rank manifests, known before the run) at the embedding price; billed near $0.40 | `computed`: `sql_bytes` (registered read query `embed-bytes`: bytes of the stored chunks, an upper bound) and `file_bytes` for ingest jobs that did not end ready | `auto-step --usage`, `spend --steps OS-05-1 --need OS-05-1:computed` |
 | 05 | OS-05-2 | owner-started | 3 (checkpoint:human-action) | about $0.13 (10 question embeddings, 5 short answers); owner-started because the chat route reports no usage (the uncertain branch of V-13) | `provider_report`: the usage report the owner saves for the stack's key and the window of the step | `owner-started`, `spend --steps OS-05-1 OS-05-2 --need OS-05-2:provider_report` |
 | 06 | OS-06-1 | owner-started | 1 (checkpoint:human-action) | about $12: 690 items x about $0.0165 + 60 reads x about $0.012; $3.00 or more | `response`: one line per call, written by `golden_draft.py` | `owner-started`, `spend --steps OS-06-1` |
+| 06 | OS-06-2 | owner-started | 2 (checkpoint:human-action) | about $12.19: 677 reads x (5,000 input tokens at $2.00 per 1 M + 800 output tokens at $10.00 per 1 M, batch prices); upper bound computed before the batch from counted input tokens + 677 x 3,000 `max_tokens` (about $33.85 at 10,000 input tokens per read) | `response`: one line per unit per batch result, written by `review-collect` into `usage-review.jsonl` | `owner-started`, `spend --steps OS-06-2 --cap <cap machine-review>` |
 | 07 | OS-07-1 | owner-started | 2 (checkpoint:human-action) | exp2 about $2.60; exp3 uncertain until the reranker prices are recorded; $3.00 or more or uncertain as a whole | `response`: one line per call, written by `exp2.py` and `exp3.py`; an empty exp3 file only with a results file that lists no paid arm as run | `owner-started`, `spend --steps OS-07-1` (exp3 with `--allow-none --paid-results`) |
 | 11 | OS-11-1 | automatic | 1 (auto) | at most $0.09: 500 documents x 8,192 tokens (the model's input limit) + 20 queries x 96 tokens = 4,097,920 tokens at the embedding price ($0.082) | `response`: one line per call, written by `probes.py` | `auto-step --usage` |
 | 11 | OS-11-2 | owner-started | 2 (checkpoint:human-action) | uncertain before the pilot, up to the $6.00 cap; $3.00 or more by the pilot's projection | `response`: one line per call, written by `probes.py` | `owner-started`, `spend --steps OS-11-1 OS-11-2` |
