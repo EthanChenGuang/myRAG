@@ -423,3 +423,6 @@ prompt and eval variables: not set
 | 2026-12-05T17:17Z to 17:23Z | POST (write, by the application) | legal project through `rag:backfill` and the worker | A09 rank 1 ready; A09 rank 2 and rank 3 batches (concurrency 4), 1 ready each; B117 job failed again (409 at parse-external) | - |
 | 2026-12-05T17:24Z | local | `stack.sh stop` | end | processes running: 0 |
 | 2026-12-05T17:2xZ to 17:3xZ | POST (read-only query) x~60 | Supabase Management API: /database/query (legal reference) | job states, `embed-bytes` again, G2 read queries q1 to q8 again | 201 |
+| 2026-12-05T18:38Z | local | stack worktree moved to `main` `e1c31e7f`, `stack.sh start` (`RAG_SECTION_PATH_FIT=true`) | B117 close-out | app 200, sidecar 200 |
+| 2026-12-05T18:38:38Z | POST (write) | Supabase Management API: /database/query (legal reference) | `rag_retry_ingestion_job(87c04256, operator admin)` | 201, queued; job ready 18:38:59Z |
+| 2026-12-05T18:39Z | local | `stack.sh stop` | end | processes running: 0 |

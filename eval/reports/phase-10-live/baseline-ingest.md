@@ -226,3 +226,8 @@ backfill complete
 
 Train 85 (`main` `e1c31e7f`, no SQL) makes `parse-external` settle a retried job from its published version. Stack worktree moved to `e1c31e7f` (lockfiles equal), `RAG_SECTION_PATH_FIT=true` kept. Covered by the owner's 「收尾 B117」.
 step OS-05-1 B117 close-out started by the session: 2026-12-05T18:37
+Retry 2026-12-05T18:38:38Z (`rag_retry_ingestion_job`, operator admin actor): B117's job closed `ready` at 18:38:59Z from its published version; the document is unchanged (`ready`, current); no chunk written. Jobs not ready now: B161 (`embed_failed`) and A02 version 3 (`publish_failed`, waits for migrations 1032 and 1033 on the legal database). B161 not retried: waits for the owner's word.
+ready: 697 of 699 manifest files (99.6%), unchanged (B117's document was already counted)
+Stack stopped 2026-12-05T18:39Z: processes running: 0
+
+waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)
