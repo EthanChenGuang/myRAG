@@ -1,0 +1,79 @@
+# Phase 11 (Finance domain site): baseline ingest into organisation R (plan 11-05, SITE-07)
+
+The record of the baseline ingest: the corpus of plan 11-02 ingested into organisation R by the repository as it is at the schema commit, with no finance-specific help, and the checks G2-1 to G2-9. Numbers, ids and hashes only: no corpus, question or answer text, no key value, no plain project reference; tenant keys are written as hashes.
+
+## Task 1 (prepared 2026-12-05T11:18Z)
+
+decision 4 (baseline-ingest): approved
+decision 12: (a)
+decision 3: en
+egress E-01: allowed
+egress E-02: allowed
+doc type: financial_report
+
+Organisations: the saved `site-tenants` answer of plan 11-04 passes `sql-expect --expect organisations=3`; R, L and E are taken from its request in that order. Tenant key hashes (sha256 prefix of `o:<id>`): R a8d5726d4d78, L fcdaffe5f742, E 00753ea20ac3.
+
+Corpus: restored in this container from `eval-artifacts/finance-corpus/2026-12-05/` (`SHA256SUMS` sha256 7a2e6085…, `carry/corpus-carry.tar.gz` checked against it); `md-tables` and `sha` on `manifest.csv` pass against `corpus.md`. The originals (`src/`) were not downloaded: this plan ingests the Markdown files only.
+
+stack commit: 036062be6bbbf8c6f58f8753f9850c65e8b3e78c
+
+Install in the detached worktree of the stack commit, from the repository's own lockfiles only: `npm ci --ignore-scripts` with `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` (exit 0) and `uv sync --locked` in `rag-sidecar/` (exit 0). The worktree holds no `.env*` file.
+
+### Switches of the local process (arm file `configs/f2-v2-dense.json`)
+
+| Name | Value | Source |
+|---|---|---|
+| RAG_BEHAVIOR_MODE | strict | arm |
+| RAG_CITATIONS | false | arm |
+| RAG_CONTEXT_COMPRESSION | false | arm |
+| RAG_CONTEXT_EDGE_ORDER | false | arm |
+| RAG_CONTEXT_TAGGING | false | arm |
+| RAG_GROUNDEDNESS | false | arm |
+| RAG_HNSW_ITERATIVE_SCAN | off | arm |
+| RAG_INGEST_PIPELINE | unified | arm |
+| RAG_INJECTION_CHECK | off | arm |
+| RAG_LEXICAL_SEARCH | false | arm |
+| RAG_LEXICAL_TRANSLATION | false | arm |
+| RAG_PARENT_CHILD | false | arm |
+| RAG_PIPELINE | v2 | arm |
+| RAG_QUERY_FRAMEWORK | llamaindex | arm |
+| RAG_QUERY_HYDE | false | arm |
+| RAG_QUERY_LAYER | false | arm |
+| RAG_REFUSAL_FLOOR | similarity | arm |
+| RAG_REFUSAL_THRESHOLD | false | arm |
+| RAG_RERANKER | none | arm |
+| RAG_SEMANTIC_CACHE | off | arm, site constant |
+| RAG_SUPPORTED_LANGUAGES | zh,en,it | arm, site constant |
+| NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE | multi-tenant | site constant (V-13) |
+| RAG_INGEST_ASYNC | on | site constant (V-13) |
+| RAG_PARSER_ALLOW_CLOUD | false | site constant (V-13) |
+| RAG_OPENAI_EMBEDDINGS_VIA | openrouter | site constant (V-13) |
+| RAG_PRIMARY_LANGUAGE | en | decision 3 |
+| OPENAI_BASE_URL | https://openrouter.ai/api/v1 | site-variables.json |
+| OPENAI_EMBEDDING_MODEL | text-embedding-3-small | site-variables.json |
+| RAG_APP_INTERNAL_URL | http://127.0.0.1:3105 | local stack |
+| RAG_SIDECAR_URL | http://127.0.0.1:8105 | local stack |
+| RAG_INGEST_WORKER | on | local stack |
+| NODE_USE_ENV_PROXY | 1 | Node uses the session proxy |
+| NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY | read through the Management API when sourced | not written |
+| RAG_SIDECAR_SECRET | derived (labelled SHA-256 of the service role key) when sourced | not written |
+| OPENROUTER_API_KEY | the placeholder `proxy-injected`, by command; the session proxy replaces it on openrouter.ai | not a key |
+| RAG_EVAL_ENDPOINT_ENABLED, RAG_EVAL_SECRET (derived), RAG_EVAL_ALLOWED_SCOPES (org R, org E) | set only with `P11_STEP=OS-05-2` | rule V-13 |
+
+Not set, so the code defaults stand: RAG_PRE_CONTEXT, RAG_POST_CONTEXT, RAG_SYSTEM_PROMPT, RAG_QUERY_TRANSLATE, RAG_DOC_TRANSLATION, RAG_EMBEDDING_PROFILES, RAG_REGISTRY_TEXTS, RAG_DOMAIN_EXPERT_REVIEW, the table and quantity switches.
+
+env.sh sha256: ad5ebc013afbd968377db94f7ea04b1918461ccbcd50c205ee364163616988f3
+
+### Backfill manifests
+
+One manifest per version rank (D-31): a rank-1 row's backfill `source_key` is its own `md_path`; a higher-rank row carries the key of the one rank-1 row with the same `group_id`, `language` and `source_key` (rule G5-11). Every line carries `doc_type: financial_report` (decision 12 (a)); no line carries attributes.
+
+rank-1.jsonl lines: 211
+rank-2.jsonl lines: 1
+corpus bytes: 60217059
+corpus files: 212
+rank manifests: 2
+
+Scripts on `ops/orchestrator-briefs` under `eval-finance/`: `backfill_manifests.py`, `stack.sh`, `probe_g25.py` (commit 1f71e1ba). `env.sh` is not published.
+
+stack ready

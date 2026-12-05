@@ -1,0 +1,14 @@
+# Plan 11-05 price file (rules V-5 to V-7, G2-1, G2-2)
+
+Prices read on the vendor's own pages on 2026-12-05, in USD per unit, before any paid step of this plan. Price lines are not edited afterwards; estimate lines are appended before each step. Cap `baseline-ingest`: $3.00 (owner decision 4).
+
+price E-02 OpenAI openai/text-embedding-3-small tokens: 0.00000002
+(https://openrouter.ai/api/v1/embeddings/models, model `openai/text-embedding-3-small`, field `pricing.prompt`, read 2026-12-05)
+price E-01 OpenRouter openai/gpt-4.1-mini input_tokens: 0.0000004
+(https://openrouter.ai/api/v1/models, model `openai/gpt-4.1-mini`, field `pricing.prompt`, read 2026-12-05)
+price E-01 OpenRouter openai/gpt-4.1-mini output_tokens: 0.0000016
+(https://openrouter.ai/api/v1/models, model `openai/gpt-4.1-mini`, field `pricing.completion`, read 2026-12-05)
+
+The answer model of the answer check is `openai/gpt-4.1-mini` through OpenRouter (rows E-01 and E-02). Rule V-16 does not move step OS-05-2 to the direct Anthropic API: the eval route of the product builds its answer model with the OpenRouter provider (registered exception, `11-OWNER-STEPS.md` Part 3).
+
+## Estimates

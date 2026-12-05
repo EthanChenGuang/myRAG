@@ -430,6 +430,14 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T21:00 | POST | rag-fin.laoxiang.app: /api/chat x4 (zh, en, it, out of domain in English; fresh ghost chat ids) | OS-04-2 smoke after Amendment 1, sent by the session | 200 x4 |
 | 2026-12-04T23:09 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 close: service role key into the bucket-copy process (answer not saved) | 200 |
 | 2026-12-04T23:09 | POST (write) | finance project storage (service role) | plan 11-04 close: last copy of PRIV/site and PRIV/preflight to eval-artifacts site/11-04/ | 200 |
+| 2026-12-05T11:14 | POST | finance project storage (eval-artifacts), list | 11-05 list site/11-04/ | 200 |
+| 2026-12-05T11:14 | POST | finance project storage (eval-artifacts), list | 11-05 list finance-corpus prefix | 200 |
+| 2026-12-05T11:14 | POST | finance project storage (eval-artifacts), list | 11-05 list carry | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download corpus SHA256SUMS | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download corpus SHA256SUMS.parts | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download corpus carry archive | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download plan 11-04 private archive (latest | 200 |
+| 2026-12-05T11:16 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
 
 ## Write runs
 
