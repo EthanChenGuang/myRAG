@@ -1904,3 +1904,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:22Z TRAIN 88 PR #217 open, head 576af2c7 (10-09 + document-sources). Local gates green; CI running. No SQL.
 - 22:23Z ARCHIVED 1xCbc (10-09 done, exec/10-09 da32ea646) and 4okRd (documentSources fix, fix/document-sources-all-models 95920a4b -> train 89). Train 88 PR #217 head 576af2c7: CI 4 running, 27 queued.
 - 22:24Z quick-legacy-nul-guard DONE exec/quick-legacy-nul-guard 9ea9a865 -> train 89. Legacy writers strip U+0000 (finance 22P05). Deferred: documents/[id] PATCH external_url, nango source_etag, pre-strip embed text.
+- 22:28Z OWNER said (this session): Fable quota exhausted; use latest Opus for Fable roles until the 10:00 (09:00Z) refill, then back to Fable. Reminder trig_01M69pRwvCw1CBi63Ao77eqG at 2026-12-06T09:05Z.
+- 22:28Z Planners hit Fable limit. Replaced on opus: 2cNm4 -> 31mBt (11 amend 2; 2cNm4 had unpushed work, nothing on origin, restart from scratch; 2cNm4 left unarchived because unpushed_work=true). 2ifY2 -> 2oYjE (10 machine review; nothing pushed; archived). 3axiL -> 5cLNY (08.1; resumes plan/08.1-machine-review 1c381987; archived).
