@@ -1935,3 +1935,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:21Z 10-25 DONE exec/10-25 58788e3b (base exec/10-06 c5aa33f4 + merge of plan/10-decision-48 at 2dd1041e; GATE_AMENDMENTS +36ecae57,+2dd1041e; 66 tests OK) -> train 90 (replaces exec/10-06 tip). Archive 3N9H5 when idle.
 - 23:22Z OWNER said (this session): going to rest, run autonomously. Owner-only items (paid phrases, release gate, prod deploy) wait for the owner.
 - 23:24Z SELF-CHECK: PR #218 head 2f9df0d5: 4 success, 27 running/queued. 1JyUo (11-06) archived (unpushed false). W7Ebo blocked on its own AskUserQuestion (push golden_draft.py to ops) -> owner answers in the morning (rec: Yes). Next self-check trig_01GQrcCcbokfMWUo1QahRUG8 23:43Z.
+- 23:24Z W7Ebo: owner answered in its session; golden_draft.py pushed to ops cbec5955. exec/10-06 unchanged c5aa33f4. Archive W7Ebo when idle.
