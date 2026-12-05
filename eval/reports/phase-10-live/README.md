@@ -90,7 +90,7 @@ decision 32 (i) E-05: yes [owner 2026-11-30 10:31Z in the dispatch session, word
 decision 32 (i) E-06: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
 decision 32 (i) E-08: yes [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator] (recommendation: yes for verified rows; a row is used only when it is also verified in the egress register, G5-10)
 decision 32: recorded per row
-decision 34: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 34: (b) [owner 2026-12-05 about 22:00Z in the orchestrator session, words "no export", relayed by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm) to the plan 10-09 continuation run; replaces (a) of 2026-11-30 10:31Z: no IATE export, the dictionary is built from EuroVoc and the lawyer's abbreviation table only]
 decision 35: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
 decision 36: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
 decision 38: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
