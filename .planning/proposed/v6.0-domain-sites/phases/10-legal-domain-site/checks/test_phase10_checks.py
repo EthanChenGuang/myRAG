@@ -71,8 +71,8 @@ class Patched(unittest.TestCase):
         self.tmp.cleanup()
 
 
-class GateAmendments(Patched):
-    """Task 1: steps closed before the amendment read the gates as registered then; OS-06-2 must hold the amendment."""
+class GateFixture(Patched):
+    """A temporary repository: gates as registered (C0) and an Amendment 1 commit (C1) mapped to OS-06-2."""
 
     def setUp(self):
         super().setUp()
@@ -114,6 +114,10 @@ class GateAmendments(Patched):
         with open(os.path.join(directory, f'preflight-{step}.txt'), 'w') as handle:
             handle.write(f'preflight {step} head={commit}\nok preflight\n')
         return directory
+
+
+class GateAmendments(GateFixture):
+    """Plan 10-24: steps closed before the amendment read the gates as registered then; OS-06-2 must hold the amendment."""
 
     def test_run_head_before_amendment_passes(self):
         passed, fails = run_cli('pushed', '--run-head', self.head_file('old.txt', self.c0))
@@ -170,17 +174,129 @@ class GateAmendments(Patched):
         self.assertTrue(passed, fails)
 
 
+AMENDMENT_2_STEPS = frozenset({'OS-13-1', 'OS-16-1', 'OS-16-2'})
+
+
+class GateAmendmentTwo(GateFixture):
+    """Plan 10-25: Amendment 2 (owner decision 48 (b)) names OS-13-1, OS-16-1 and OS-16-2; steps under Amendment 1 keep it."""
+
+    def setUp(self):
+        super().setUp()
+        with open(self.gates, 'a') as handle:
+            handle.write('Amendment 2: another restated rule\n')
+        sh(self.repo, 'commit', '-q', '-am', 'docs: gates Amendment 2')
+        self.c2 = sh(self.repo, 'rev-parse', 'HEAD')
+        sh(self.repo, 'update-ref', 'refs/remotes/origin/work', self.c2)
+        K.GATE_AMENDMENTS = {self.c1: frozenset({'OS-06-2'}), self.c2: AMENDMENT_2_STEPS}
+
+    def test_gates_commit_per_amendment(self):
+        self.assertEqual(K.gates_commit('OS-06-2'), self.c1)
+        for step in sorted(AMENDMENT_2_STEPS):
+            self.assertEqual(K.gates_commit(step), self.c2)
+        self.assertEqual(K.gates_commit(), self.c0)
+        self.assertEqual(K.gates_commit('OS-07-1'), self.c0)
+        self.assertEqual(K.gates_commit('OS-06-1'), self.c0)
+
+    def test_os_06_2_preflight_under_amendment_1_still_passes(self):
+        self.assertEqual(K.preflight_head(self.preflight('OS-06-2', self.c1), 'OS-06-2'), self.c1)
+        self.assertEqual(K.FAILS, [])
+        self.assertEqual(K.preflight_head(self.preflight('OS-06-1', self.c0), 'OS-06-1'), self.c0)
+        self.assertEqual(K.FAILS, [])
+
+    def test_os_16_1_preflight_needs_amendment_2(self):
+        K.preflight_head(self.preflight('OS-16-1', self.c1), 'OS-16-1')
+        self.assertTrue(any('without the registered gates' in line for line in K.FAILS), K.FAILS)
+        K.FAILS.clear()
+        self.assertEqual(K.preflight_head(self.preflight('OS-16-1', self.c2), 'OS-16-1'), self.c2)
+        self.assertEqual(K.FAILS, [])
+
+    def test_step_heads_of_os_06_keep_passing(self):
+        passed, fails = run_cli('pushed', '--step-head', 'OS-06-2=' + self.head_file('a1.txt', self.c1),
+                                '--step-head', 'OS-06-1=' + self.head_file('a0.txt', self.c0))
+        self.assertTrue(passed, fails)
+
+    def test_step_head_of_os_13_1_needs_amendment_2(self):
+        passed, fails = run_cli('pushed', '--step-head', 'OS-13-1=' + self.head_file('a1.txt', self.c1))
+        self.assertFalse(passed)
+        passed, fails = run_cli('pushed', '--step-head', 'OS-13-1=' + self.head_file('a2.txt', self.c2))
+        self.assertTrue(passed, fails)
+
+
+# The shipped repository (exec/10-06 + plan/10-decision-48): the newest Amendment 1 commit, the gates as registered, and
+# starting heads of OS-06-1 (golden.md: e2ca4dd3) and of OS-06-2 (exec/10-06 commits with Amendment 1, before Amendment 2).
+AMENDMENT_1_LAST = 'd0485a331d4d04a9dcf2210be5fd6f2a33db8390'
+AMENDMENT_2_FIRST = '36ecae57e7cd68e589f5098f9bd9f8708268134c'
+REGISTERED = 'b4d3d73c4554a94526d927aaa7a81cadc18c604b'
+OS_06_1_HEAD = 'e2ca4dd37dde149291293b9857f11564fbf9de29'
+OS_06_2_HEADS = ('325906e5', '2ee12b15')
+
+
+def known(commit):
+    return subprocess.run(['git', 'cat-file', '-e', commit + '^{commit}'], cwd=HERE, capture_output=True).returncode == 0
+
+
+@unittest.skipUnless(all(known(c) for c in (AMENDMENT_1_LAST, AMENDMENT_2_FIRST, REGISTERED, OS_06_1_HEAD, *OS_06_2_HEADS)),
+                     'history of exec/10-06 and plan/10-decision-48 not present')
+class ShippedGates(unittest.TestCase):
+    """The real 10-GATES.md history: OS-06 steps keep reading the gates they ran under after Amendment 2 lands."""
+
+    def setUp(self):
+        self.cwd = os.getcwd()
+        os.chdir(HERE)
+        K.FAILS.clear()
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        K.FAILS.clear()
+        self.tmp.cleanup()
+
+    def full(self, short):
+        return subprocess.run(['git', 'rev-parse', short + '^{commit}'], cwd=HERE, capture_output=True, text=True).stdout.strip()
+
+    def preflight(self, step, head):
+        directory = os.path.join(self.tmp.name, step + head[:7])
+        os.makedirs(directory)
+        with open(os.path.join(directory, f'preflight-{step}.txt'), 'w') as handle:
+            handle.write(f'preflight {step} head={head}\nok preflight\n')
+        return directory
+
+    def test_gates_commit_per_step(self):
+        self.assertEqual(K.gates_commit('OS-06-2'), AMENDMENT_1_LAST)
+        self.assertEqual(K.gates_commit('OS-06-1'), REGISTERED)
+        self.assertEqual(K.gates_commit(), REGISTERED)
+        for step in sorted(AMENDMENT_2_STEPS):
+            self.assertTrue(K.is_ancestor(AMENDMENT_2_FIRST, K.gates_commit(step)), step)
+        self.assertEqual(K.FAILS, [])
+
+    def test_os_06_preflights_still_pass(self):
+        self.assertEqual(K.preflight_head(self.preflight('OS-06-1', OS_06_1_HEAD), 'OS-06-1'), OS_06_1_HEAD)
+        for short in OS_06_2_HEADS:
+            head = self.full(short)
+            self.assertEqual(K.preflight_head(self.preflight('OS-06-2', head), 'OS-06-2'), head)
+        self.assertEqual(K.FAILS, [])
+
+    def test_os_16_preflight_before_amendment_2_fails(self):
+        K.preflight_head(self.preflight('OS-16-1', self.full(OS_06_2_HEADS[0])), 'OS-16-1')
+        self.assertTrue(any('without the registered gates' in line for line in K.FAILS), K.FAILS)
+
+
 class StepCaps(unittest.TestCase):
     def test_os_06_2_needs_decision_47(self):
         self.assertEqual(K.STEP_CAPS.get('OS-06-2'), ['47'])
         self.assertEqual(K.STEP_CAPS.get('OS-06-1'), ['12'])
 
-    def test_amendment_names_only_os_06_2(self):
+    def test_amendments_name_their_steps(self):
         amendments = getattr(K, 'GATE_AMENDMENTS', None)
         self.assertTrue(amendments, 'GATE_AMENDMENTS is empty or missing')
+        amendment_1 = {'2c3be383a5fe3c3cbf6003d78c9695257c305b70', '0a7a03b3f9abf372e139f2244c4393de80bb0c84',
+                       '50966838a01a2fe5d089a68f28d0a7bbc9c53b09', AMENDMENT_1_LAST,
+                       '8e9ac85633498bf858ee52c98936eaef5cbea644'}
+        self.assertIn(AMENDMENT_2_FIRST, amendments)
         for commit, steps in amendments.items():
             self.assertRegex(commit, r'^[0-9a-f]{40}$')
-            self.assertEqual(steps, frozenset({'OS-06-2'}))
+            self.assertEqual(steps, frozenset({'OS-06-2'}) if commit in amendment_1 else AMENDMENT_2_STEPS, commit)
+        self.assertTrue(amendment_1 <= set(amendments))
 
 
 MODEL = 'claude-fable-5-2'
