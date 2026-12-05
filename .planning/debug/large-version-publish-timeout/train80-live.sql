@@ -26,7 +26,8 @@
 -- Other projects: harmless everywhere (a higher ceiling on 14 service-role writers). medical: recommended before any document over
 -- about 2,400 chunks is ingested through the unified pipeline; finance: with its Phase 11 bulk ingest; production: with the next desk batch.
 --
--- Assumption to confirm once on the dashboard: the project's PostgREST is 12.2 or later (it hoists a function's statement_timeout into
+-- Precondition CHECKED (orchestrator, read-only, 2026-12-05): the legal project's PostgREST OpenAPI root reports 17.1, so >= 12.2.
+-- Original note: the project's PostgREST must be 12.2 or later (it hoists a function's statement_timeout into
 -- the request). On an older PostgREST the setting does nothing for direct RPC calls (no harm), and the publish would still time out.
 
 -- (0) precondition, read-only. Expected: 1029 and 1030 live (true, true; 1029 implies 1028) and no statement_timeout set yet (0).
