@@ -381,3 +381,9 @@ adjudication scripts commit: db323d7f2549aba7886b0345174ebd4b2d01e5c1
 machine adjudication script sha256: fec1ab96be2d3004cdcdd5cac0aeaccda262e304af2f3e7034443c02eb5ae28c
 
 The step still waits for the owner's phrase 「开始机器裁决 28 道分歧题，上限 5 美元」, typed in the executing session; no paid call is made before it.
+
+## Task 3: machine adjudication (XREV-A step 7, run=adjudicate; 2026-12-05)
+
+The owner's words that start this step, typed by the owner in the executing session on 2026-12-05 at about 23:19Z: 「开始机器裁决 28 道分歧题，上限 5 美元」. The limit of the step is USD 5.00.
+
+XREV-A owner start: 2026-12-05
