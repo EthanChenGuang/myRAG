@@ -1940,3 +1940,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:25Z 11-07 at OWNER STOP OS-07-1 (exec/11-07 9e72597e; est $4.83 = exp2 $2.94/cap 5 + exp3 $1.89/cap 5). Owner types 'start exp2 exp3' in 5Smtu. Task 1 + 2A verify pass; no write.
 - 23:27Z 08.1-05 exec 2mMGP BLOCKED task 1: private inputs need medical bucket read; only route uses SUPABASE_SERVICE_ROLE_KEY (forbidden). Parked. OWNER: add medical storage proxy credential (fsgaeysipkukqoocgzbx.supabase.co, apikey) like legal/finance (rec), or another route.
 - 23:31Z 10-07 at OWNER STOP OS-07-1 (exec/10-07 52d7cacd; est <= $3.97: exp2 cap $3 (G4-3; only one Voyage candidate fits, voyage-4-large -> not run (cap) unless gate amendment), exp3 cap $10). Owner types 'start OS-07-1' in 4MhGX. Asked it to save exp2/exp3 scripts to ops.
+- 23:32Z 10-07 scripts saved ops 76a93f93 (exp2/exp3 + common/providers/bm25; no key/text); rebuild steps in record, exec/10-07 0b758fb2.
