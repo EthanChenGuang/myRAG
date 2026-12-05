@@ -20,8 +20,13 @@ export const LARGE_VERSION_WRITER_TIMEOUT = 'statement_timeout=60s';
 
 const NAMES = new Set(LARGE_VERSION_WRITER_SIGNATURES.map((signature) => signature.slice(0, signature.indexOf('('))));
 
-/** The expected proconfig of a service-role writer with an empty search_path: 1031's writers also carry the timeout. */
+/** Functions that carry a statement_timeout of their own outside 1031 (1027: one bounded purge batch). */
+const OWN_TIMEOUTS: Record<string, string> = { rag_chunking_purge_batch: 'statement_timeout=120s' };
+
+/** The expected proconfig of a service-role function with an empty search_path: 1031's writers and OWN_TIMEOUTS also carry a timeout. */
 export function writerProconfig(nameOrSignature: string): string[] {
   const name = nameOrSignature.replace(/^public\./, '').split('(')[0]!.trim();
-  return NAMES.has(name) ? ['search_path=""', LARGE_VERSION_WRITER_TIMEOUT] : ['search_path=""'];
+  if (NAMES.has(name)) return ['search_path=""', LARGE_VERSION_WRITER_TIMEOUT];
+  const own = OWN_TIMEOUTS[name];
+  return own ? ['search_path=""', own] : ['search_path=""'];
 }
