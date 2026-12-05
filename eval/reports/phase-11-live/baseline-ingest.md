@@ -80,7 +80,7 @@ stack ready
 
 ## Task 2: step OS-05-1 (sample dry run)
 
-step OS-05-1 started by the session: 2026-12-05T11:21
+earlier attempt (2026-12-05T11:39): step OS-05-1 started by the session: 2026-12-05T11:21
 Preflight: `preflight-OS-05-1.txt` ends `ok preflight` (head e77cc69c, 11:19Z). Estimate: 81293030 tokens, $1.63 (price file).
 
 Stack start 1 (11:21Z): the application answered 500 on every request: `src/lib/env.ts` requires `OPENAI_API_KEY` on the server in development; `env.sh` now sets it to the proxy placeholder by command, as for `OPENROUTER_API_KEY` (env.sh sha256 above is the corrected copy). No job ran. Stack start 2 (11:29Z): application and sidecar ready (`stack-start.jsonl`, env_files 0).
@@ -88,13 +88,18 @@ Stack start 1 (11:21Z): the application answered 500 on every request: `src/lib/
 Dry run 1 (batch sha256 prefix fd42bca477d1): exit 2; inventory 211 files, 59069572 bytes; sample round 1: 3 jobs, all `failed` with error class `worker_error` (saved query `g2-queries/dryrun-failures`: 3 jobs); report: `projected cost ... total 0.000000 USD`, `fits: no (projection unknown: no usable sample job)`.
 Dry run 2 (batch sha256 prefix 39402500e517), same command, with the sidecar started under a local wrapper that only logs the exception type of `classify_ingest_error` (no product file changed): the same report; exception class `ModuleNotFoundError` (module `docling_core`), raised in `rag_sidecar/ingest/process_job.py` when a job's routing is `tiered` (`from rag_sidecar.ingest.tiered import run_tiered`; `tiered.py` imports `docling_core`). `docling-core` is only in the sidecar extras `chunking` and `docling`; the plan installs the sidecar with `uv sync --locked` (no extra), and the default runtime image of `rag-sidecar/Dockerfile` installs `--extra hidden-text` only, so the sample jobs of the dry run cannot run on the default sidecar. Nothing was embedded (no job reached the embed stage; reserved 0.000000 USD).
 
-G2-1: FAIL (dry run did not give a projection: sample jobs worker_error, ModuleNotFoundError docling_core)
-plan 11-05 stopped: G2-1 FAIL
-actual OS-05-1: $0.00
+earlier attempt (2026-12-05T11:39): G2-1: FAIL (dry run did not give a projection: sample jobs worker_error, ModuleNotFoundError docling_core)
+plan 11-05 resumed after: G2-1 (owner decision 16 (a))
+earlier attempt (2026-12-05T11:39): actual OS-05-1: $0.00
 Stack stopped 11:39Z (`stack-stop.jsonl`: running 0, env_files 0).
-local processes after the end: none running
+earlier attempt (2026-12-05T11:39): local processes after the end: none running
 Usage OS-05-1: registered query `embed-bytes` for R (saved request and answer): chunks 0, embedding_bytes_bound 0, jobs_not_ready 0; usage line `computed`, basis `sql_bytes`, quantity 0.
-embedding spend: $0.00
+earlier attempt (2026-12-05T11:39): embedding spend: $0.00
 Private outputs of this attempt (baseline/, preflight/, rank manifests): eval-artifacts `backup/11-05/priv-11-05-20261205T114008Z.tar.gz`, 1 part, sha256 b67301dd7ccf0b2101d211ece8358c66250dc01bc69d19f853fd5f0981bf5951 (not the G2-8 backup; that one is built in task 3).
 
-waiting for the owner: decision 16 (11-05) for plan 11-05 stopped: G2-1 FAIL
+
+decision 16 (11-05): (a) 2026-12-05T12:00 [owner, typed in the orchestrator session session_01Jf64a4whAqBZZohmEdvkMm, words 「11-05 决定 16 选 (a)」, relayed by the orchestrator]
+
+## Task 2 again (after decision 16 (a))
+
+Fix chosen with the answer: the sidecar is installed with `uv sync --locked --extra chunking` (repository lockfile; pins docling-core[chunking-openai]==2.107.1, huggingface_hub, tiktoken; no torch). Deviation from the install line of task 1, recorded here.
