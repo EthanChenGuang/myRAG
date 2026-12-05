@@ -12,3 +12,8 @@ price E-01 OpenRouter openai/gpt-4.1-mini output_tokens: 0.0000016
 The answer model of the answer check is `openai/gpt-4.1-mini` through OpenRouter (rows E-01 and E-02). Rule V-16 does not move step OS-05-2 to the direct Anthropic API: the eval route of the product builds its answer model with the OpenRouter provider (registered exception, `11-OWNER-STEPS.md` Part 3).
 
 ## Estimates
+
+### Step OS-05-1 (sample dry run and backfill into R)
+
+estimate OS-05-1 OpenAI openai/text-embedding-3-small tokens: 81293030 (1.35 x 60217059 bytes of 212 files, bytes counted as tokens, rule G2-1)
+estimate total OS-05-1: $1.63
