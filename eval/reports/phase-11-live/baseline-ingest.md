@@ -125,7 +125,10 @@ backfill command: npm run rag:backfill (manifest source, sample dry run first, -
 Stack stopped 16:49Z (`stack-stop.jsonl`: running 0, env_files 0).
 env files in the checkout: 0
 Usage OS-05-1: registered query `embed-bytes` for R (saved request and answer, 16:49Z): chunks 42992, stored_bytes 66431414, embedding_bytes_bound 100735393, jobs_not_ready 2; second line `file_bytes` for the two files not ready: 4 x 2310469 bytes = 9241876.
-actual OS-05-1: $2.20
-embedding spend: $2.20
 ingest duration minutes: 266
+Retry on newer code (orchestrator request 18:37Z, relayed; deviation from the stack commit rule for these two documents): the stack worktree was moved to main e1c31e7f (merge train 85: NUL stripping, writer guards, parse-external settle; no SQL; lockfiles unchanged) and the two failed jobs were retried with `rag_retry_ingestion_job` at 18:38Z (2 calls, 200). Both ended `ready` (18:40Z). The other 210 documents were ingested by the stack commit 036062be.
+Usage OS-05-1 again (registered query `embed-bytes`, 18:41Z): chunks 42994, stored_bytes 66433561, embedding_bytes_bound 90536992, jobs_not_ready 0; the file_bytes line is no longer needed and the usage file holds the one `sql_bytes` line.
+Stack stopped 18:41Z (`stack-stop.jsonl`: running 0, env_files 0).
+actual OS-05-1: $1.81
+embedding spend: $1.81
 backfill complete

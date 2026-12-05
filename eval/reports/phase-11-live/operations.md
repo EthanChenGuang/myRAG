@@ -548,6 +548,14 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-05T16:46 | local process | backfill command (rank-2) | 11-05 npm run rag:backfill against the finance project: started | n/a |
 | 2026-12-05T16:49 | local process | backfill command (rank-2) | 11-05 npm run rag:backfill against the finance project: exit 0 | n/a |
 | 2026-12-05T16:49 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
+| 2026-12-05T18:37 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:38 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:39 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry on stack e1c31e7f | 200 |
+| 2026-12-05T18:39 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry on stack e1c31e7f | 200 |
+| 2026-12-05T18:39 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:39 | GET | rest:ingestion_jobs | 11-05 two retried jobs | 200 |
+| 2026-12-05T18:40 | GET | rest:ingestion_jobs | 11-05 two retried jobs | 200 |
+| 2026-12-05T18:40 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
 
 ## Write runs
 
