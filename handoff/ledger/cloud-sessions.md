@@ -1899,3 +1899,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:10Z 10-09 build_terms.py committed on exec/10-09 0106be611 (tools/, sha256 842332e6). Upload still waits for owner in session 1xCbc. Train 88 takes exec/10-09 at 0106be611 or later.
 - 22:12Z OWNER said (in orchestrator session): cannot judge the 08.1-27 medical audit items. -> planner 3axiL adds machine adjudication for 08.1-27 task 3 (no human audit; console reading optional). 08.1-27 session QjkPb stays open until the amendment lands.
 - 22:13Z 10-09 COMPLETE: owner typed 「同意」 in session 1xCbc; 10 files uploaded to legal eval-artifacts/terminology/, 10/10 sha256 match. exec/10-09 da32ea646 -> train 88. Archive 1xCbc when idle.
+- 22:11Z TRAIN 87 MERGED: PR #216 head 95065e8c (32/32) -> main 0e8d768e. No SQL. Builder 3R8d4 archived. Prod release target may use 0e8d768e (docs-only delta vs 496b390e).
+- 22:11Z TRAIN 88 builder session_01Jf64a5SbUc5Q98ykxBuRAE on main 0e8d768e: exec/10-09 (da32ea646+), fix/document-sources-all-models (95920a4b). NUL guard (3PZcE) still running -> train 89.
