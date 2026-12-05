@@ -43,13 +43,15 @@ The README also reads `decision 25 (prompt): not approved` (owner, 2026-11-30). 
 | 10-23 (G16-2 to G16-10) | not started; no verdict; the phase result is `legal scorecard: not built (no real set, G14)` | none |
 | G16-12 | its sentence that the prompt arm may still be run after an outcome no longer applies; 10-15 and 10-18 stay the owner's call (`after outcome: run ...`) | listed in the Amendment 2 paragraph |
 | G17 | untouched | none |
-| Check helper | Amendment 2 commit would be the newest gates commit for every step, so OS-06-1 and OS-06-2 run heads and preflights would fail; the reading is not in `NOT_RUN` | plan 10-25 |
+| Check helper | Amendment 2 commit would be the newest gates commit for every step, so OS-06-1 and OS-06-2 run heads and preflights would fail; the reading is not in `NOT_RUN`; `owner-started` fails on the missing `prices-10-13.md` in the 10-13 task 2 verify on every not-run branch (plan check B1) | plan 10-25 |
+| 10-16 scheduling | the no-reviewer close reads no ladder or golden record, but `depends_on` keeps 10-06 and 10-12 (plan check W1) | stated in the plan and the index; dependencies unchanged |
 
 ## Helper changes (plan 10-25, opus executor)
 
 1. `GATE_AMENDMENTS`: every commit carrying Amendment 2 → `frozenset({'OS-13-1', 'OS-16-1', 'OS-16-2'})`; Amendment 1 entries unchanged (`OS-06-2`).
 2. `NOT_RUN` for OS-16-1 and OS-16-2 accepts `prompt arm: not run (no reviewer)`; `not_run` counts it only beside the README line `decision 48: (b)` (new `reviewer_declined()`, like `cap_refused`).
-3. Tests that fail on the helper of 10-24, including the per-amendment table test that replaces `test_amendment_names_only_os_06_2`.
+3. `owner-started` reads `--prices` and `--usage` only for started steps (plan check B1).
+4. Tests that fail on the helper of 10-24, including the per-amendment table test that replaces `test_amendment_names_only_os_06_2`.
 
 ## Order of work
 
