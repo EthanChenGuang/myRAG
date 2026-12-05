@@ -229,6 +229,56 @@ describe('chat route AI SDK v6 tool parts', () => {
     expect(finish.messageMetadata.documentSources).toEqual([expect.objectContaining({ id: 'doc-image-1' })]);
   });
 
+  it('sends the document sources through the finish messageMetadata for a model with tools', async () => {
+    const { POST } = await loadRoute();
+    const body = await readSse(
+      await POST(
+        chatRequest({
+          messages: [{ role: 'user', content: 'zzzz' }],
+          data: { ragMode: 'strict', settings: { webSearch: false, model: 'openai/gpt-4.1-mini' } },
+        }),
+      ),
+    );
+
+    const finish = finishChunk(body);
+    expect(finish.messageMetadata.documentSources).toEqual([expect.objectContaining({ id: 'doc-image-1', name: 'diagram.png' })]);
+  });
+
+  it('sends the document sources of a text-only answer, with no source_images chunk, for a model with tools', async () => {
+    h.supabase.store.documents = [
+      { id: 'doc-text-1', filename: 'notes.txt', created_at: '2026-01-01T00:00:00.000Z', content: 'A fixture note', metadata: {} },
+    ];
+    h.supabase.store.document_chunks = [{ id: 'chunk-text-1', document_id: 'doc-text-1', metadata: {} }];
+    h.retrieval.mockResolvedValue(
+      retrievalWith([
+        {
+          chunk_id: 'chunk-text-1',
+          document_id: 'doc-text-1',
+          content: 'The fixture note describes a neutral process',
+          similarity: 0.9,
+          metadata: {},
+          temporal_score: 0,
+          financial_score: 0,
+          final_score: 0.9,
+          match_reason: 'similarity',
+        },
+      ]),
+    );
+    const { POST } = await loadRoute();
+    const body = await readSse(
+      await POST(
+        chatRequest({
+          messages: [{ role: 'user', content: 'zzzz' }],
+          data: { ragMode: 'strict', settings: { webSearch: false, model: 'openai/gpt-4.1-mini' } },
+        }),
+      ),
+    );
+
+    expect(body).not.toContain('"type":"source_images"');
+    const finish = finishChunk(body);
+    expect(finish.messageMetadata.documentSources).toEqual([expect.objectContaining({ id: 'doc-text-1', name: 'notes.txt' })]);
+  });
+
   it('writes the source_images and usedDocuments chunks to the wire unchanged', async () => {
     const { body } = await stepParams();
 

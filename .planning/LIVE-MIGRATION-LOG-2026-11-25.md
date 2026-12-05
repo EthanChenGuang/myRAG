@@ -1646,3 +1646,9 @@ Branch (merged `--no-ff` onto main `cbe81ee7`): `fix/legal-supersede-publish` @ 
 New migration: `1033_publish_hot_flip.sql` (common file, both modes, idempotent, not folded): `document_chunks` fillfactor 50; `idx_document_chunks_tenant_current_id` (1022) and `idx_document_chunks_live_profile` (1026, where present) redefined without `is_current`/`status`; stops with 55000 if another index names either column. No function, grant or 0410 delta.
 
 Apply order: after 1022 (and 1026 where applied). Live SQL: `.planning/debug/legal-supersede-publish/train84-live.sql` (legal first, with the A02 version 3 row move; finance and medical later, indexes built CONCURRENTLY first per the 1033 header). Owner desk only; not run by the builder.
+
+## Train 88: no migrations
+
+Branches (merged `--no-ff` onto main `0e8d768e`, in this order): `exec/10-09` @ `da32ea64` (summary `10-09-SUMMARY.md`; the branch already carries a merge of main `496b390e`), `fix/document-sources-all-models` @ `95920a4b` (debug record `.planning/debug/document-sources-all-models.md`, status resolved; the chat finish metadata gains `documentSources`, snapshot `tests/rag/__snapshots__/chat-cache-hit.test.ts.snap` updated on purpose).
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
