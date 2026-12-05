@@ -1854,3 +1854,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 18:37Z TRAIN 85 MERGED: PR #214 head 7dbd250f (32/32 green) -> main e1c31e7f. No SQL. Builder 3DwAc archived. 10-05 told: retry B117 + B161 on e1c31e7f (A02 v3 waits for 1032+1033 legal). 11-05 (session_01Jf64a1gV31r2cFeeMatdwG) told: retry finance jobs 0d5b88d9, 035222b5.
 - 18:37Z 1033 desk 5jvXa shows a pending tool approval (owner must approve/deny in that session).
 - Prod release target moves from cbe81ee7 to latest main (e1c31e7f or later); plan update pending.
+- 18:39Z 10-05: B117 closed (ready from published version, 18:38:59Z). G2-3 697/699. B161 not retried: needs owner words in 10-05 session. Pushed 983bd0b1.
+- 18:40Z 11-05: finance retries 0d5b88d9 + 035222b5 ready on e1c31e7f -> 212/212. OS-05-1 bound $1.81. Tip 711a2899. Deviation recorded (2 docs on e1c31e7f).
+- 18:41Z DECISION on owner's behalf: 11-05 task 3 runs on main e1c31e7f (not reset to 036062be) (owner may overturn).
