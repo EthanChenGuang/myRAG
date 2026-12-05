@@ -52,7 +52,23 @@ owner on the review (2026-12-05T21:43, typed in this session): no human reviewer
 
 owner on the machine review (2026-12-05T21:46, typed in this session): the reader is `claude-fable-5-2` instead of `claude-opus-5-5`, and the cap of that step is raised to $35.00 (option A). The owner also asked that every Claude call use the owner's own free API credit (the key of `MYRAG_EVAL_ANTHROPIC_KEY` is the owner's; which account it bills is checked by the owner in the Claude Console). Relayed to the orchestrator for the amendment.
 
-waiting for the owner: review marks (gates amendment for a machine-only review requested from the orchestrator 2026-12-05T21:43)
+The review pack of 330 rows is not used; no mark was returned and none is counted (gate amendment 2).
+
+decision 4 (golden-machine-review): approved [owner 2026-12-05T21:46, typed in the session of plan 11-06: option A, reader claude-fable-5-2, cap $35.00 for the machine review; 11-CONTEXT A-20]
+
+## Task 2: machine review (step OS-06-2), part A
+
+anthropic route (OS-06-2): direct API, claude-fable-5-2
+
+Driver: `eval-finance/golden_draft.py` on `ops/orchestrator-briefs` (9b366548), subcommand `machine-read`: one request per item of the checked draft (897), the spot-check request of its second round with `model` `claude-fable-5-2`, `max_tokens` 800 and `output_config.effort` `medium`; usage file `usage-machine-read.jsonl`.
+
+Estimate (`prices-11-06.md`): $26.98 for the first batch and the provider check (input 3,154,924 tokens, twice the local count; output 717,600, 897 × 800), under the cap `golden-machine-review` of $35.00. Output bound: the largest spot-check reply (Opus, no effort level) was 669 output tokens; none of the 145 spot-check reads went above 800. Requests cut at 800 go to the one second pass with `max_tokens` 2,000, within the cap.
+
+Route check (`env-present MYRAG_EVAL_ANTHROPIC_KEY`): ok. `MYRAG_EVAL_ANTHROPIC_KEY: set`.
+
+What the read decides: only an item judged `ok` is frozen; an item judged `error` or left without a verdict is dropped; nothing is rewritten or added; a cell below 30 items is not read by plan 11-07. Known before the read: `G3-4: FAIL (tv, xt)`. No person will have read the set (`no human review`).
+
+waiting for the owner: OS-06-2 (the word)
 
 ## Task 1, part B
 
