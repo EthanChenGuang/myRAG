@@ -96,4 +96,29 @@ remaining bytes: 24362679 (21 re-queued rank-1 files 8,181,035; ranks 2 and 3, 2
 remaining projection (tool rate): $0.12 (the rank-1 dry run's own figure $0.185673 for 37,133,092 bytes, scaled by bytes; no new paid dry run: `--resume` takes no `--dry-run`, and a dry run of the rank-2 manifests would ingest sample files ahead of the version-route probe)
 remaining upper bound (rule V-11): $0.56 (1.15 x 24,362,679 bytes at $0.00000002 per token); all ranks $1.23, the committed estimate of OS-05-1
 
-waiting for the owner: OS-05-1 resume (start phrase 「10-05 开始续跑」 in the executor session)
+owner started OS-05-1: 2026-12-05T09:55 (resume; the owner typed 「10-05 开始续跑」 in the executor session)
+
+Resume run 2026-12-05T09:55Z to 10:21Z (stack started 09:55Z, `env files in the checkout: 0`; preflight OS-05-1 `ok preflight` at head `9d1dbf5c`). `npm run rag:backfill -- --tenant <R> --resume <batch> --source manifest:$B/rank-1.jsonl --root $M` printed the end report of the `completed` batch (ready 656, chunking 1, queued 20); the sidecar worker then drained the 21 jobs at concurrency 1.
+
+Rank 1 after the resume: 677 ingest jobs, 671 `ready`, 6 `failed`; 0 left queued. Of the 21 re-queued jobs, 15 ended `ready` and 6 `failed`:
+
+| Reason kind | Count | Detail (ids and numbers only) |
+|---|---|---|
+| `publish_failed` | 4 | `rag_publish_document_version` SQLSTATE 57014 (statement timeout) at stage `write`; documents of 2,376 to 3,247 chunks (file sizes 24,193 to 2,553,489 bytes); `rag_set_document_effective_dates` and `rag_mark_document_failed` also hit 57014 |
+| `embed_failed` | 1 | embed stage error at stage `images` (46,702 bytes, no chunk written) |
+| `callback_transient` | 1 | `advance` from `enrich` aborted after 118 s (`ResponseAborted`), the retry refused 409; dead letter after 4 attempts (480,234 bytes) |
+
+Cause of the 4 `publish_failed`: the service role has no `statement_timeout` of its own and inherits the 8 s of the `authenticator` role (`pg_roles`: `authenticator` `statement_timeout=8s`), so the publish RPC of a large version runs out of time. The largest `ready` document has 1,744 chunks; every document at 2,376 chunks or more failed. The fixes 1028 to 1030 work (the jobs resumed and 15 published), so this is a second, different defect. Not patched here (plan rule).
+
+ready: 671 of 699 manifest files (96.0%), below the 99% of G2-3 with rank 1 done
+G2-3: FAIL (671 of 699 ready; publish statement timeout on large versions)
+
+Ranks 2 and 3 not started: 5 of their 22 files are over 1 MB (largest 2,282,124 bytes) and are later versions of acts whose rank-1 version is among the timed-out ones, so the same timeout is expected; starting them would add spend and failed versions on top of failed lineages.
+
+Spend of the resume: embeddings of the 21 files only (8,181,035 bytes; upper bound $0.19 by rule V-11); the batch ledger still reads `actual 0.000000 USD`. Usage lines and `actual OS-05-1` are written when the step ends (`embed-bytes` read query), as in the first attempt.
+
+Stack stopped 2026-12-05T10:2xZ: processes running: 0 (the sidecar's pid file held its parent shell; the sidecar was ended by its own pid)
+env files in the checkout: 0
+
+plan 10-05 stopped: G2-3 FAIL (publish statement timeout, product defect)
+waiting for the owner: decision 46 for plan 10-05 (a: a repair on trunk (publish of large versions within the statement timeout), then the 6 jobs are re-queued and ranks 2 and 3 run; b: the end of the phase)
