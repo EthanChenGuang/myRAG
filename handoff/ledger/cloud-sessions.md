@@ -1863,3 +1863,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:03Z DESK 1032 DONE (owner typed go in desk): legal 19:02:05Z, finance 19:02:23Z, HTTP 201; checks 21/4/0/0, 35 fns at 60s. Record ops/desk-1032-legal-finance @3c1eb5bc. Desk 1gFQ14 archived. 1033 desk told.
 - MIGRATION MAP: 1032 live on legal+finance. 1033 on main, not live.
 - 19:05Z 10-05: owner typed 「补跑 B161」 there; B161 ready 19:03:49Z (36 chunks). G2-3 698/699. Only A02 v3 left (needs 1033). OS-05-1 readings $1.83/$2.28. Pushed a7f5fafe. OS-05-2: owner chose remote attach (said in orchestrator session); relayed to 10-05 at 19:04Z.
+- 19:19Z DESK 1033 legal DONE (owner typed go in desk): 1033 applied 19:17:10Z via Management API (postgres); fillfactor=50, tenant_current_id redefined; live_profile absent (1026 not on legal). 9 no-op UPDATEs moved 3,284 A02 v3 rows. Desk 5jvXa archived. 10-05 told to retry job 28775901.
+- MIGRATION MAP: 1033 live on legal only.
