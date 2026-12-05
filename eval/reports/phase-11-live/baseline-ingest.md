@@ -55,6 +55,7 @@ Install in the detached worktree of the stack commit, from the repository's own 
 | RAG_SIDECAR_URL | http://127.0.0.1:8105 | local stack |
 | RAG_INGEST_WORKER | on | local stack |
 | NODE_USE_ENV_PROXY | 1 | Node uses the session proxy |
+| NODE_OPTIONS | --require=global-agent/bootstrap | the openai SDK (node-fetch) uses the session proxy |
 | NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY | read through the Management API when sourced | not written |
 | RAG_SIDECAR_SECRET | derived (labelled SHA-256 of the service role key) when sourced | not written |
 | OPENROUTER_API_KEY, OPENAI_API_KEY | the placeholder `proxy-injected`, by command; the session proxy replaces it on openrouter.ai | not a key |
@@ -62,7 +63,7 @@ Install in the detached worktree of the stack commit, from the repository's own 
 
 Not set, so the code defaults stand: RAG_PRE_CONTEXT, RAG_POST_CONTEXT, RAG_SYSTEM_PROMPT, RAG_QUERY_TRANSLATE, RAG_DOC_TRANSLATION, RAG_EMBEDDING_PROFILES, RAG_REGISTRY_TEXTS, RAG_DOMAIN_EXPERT_REVIEW, the table and quantity switches.
 
-env.sh sha256: 56e7dcde8e07c37af4af801d09b8112f29f1ed2338d9a6f6f6e6297fa7b64e60
+env.sh sha256: 11240e46c602b8fc1875f23e6833beae76abd15838436d718df7313c273b1c36
 
 ### Backfill manifests
 
@@ -109,3 +110,5 @@ Dry run 3 (batch b8f319725c1b), sidecar with `--extra chunking` only: 3 sample j
 Dry run 5 (batch 41093f01fef5): exit 2; 11 sample jobs ready; report `projected cost: premium parse 0.000000 USD, L3 0.000000 USD, embeddings 0.295349 USD, total 0.295349 USD`; R holds 0 chunks after it (`g2-queries/embed-bytes-after-dryrun`).
 dry-run projection: $0.30 [unscaled $0.295349 for rank-1 (59069572 bytes), factor 1.0194 to all rank files (60217059 bytes)]
 G2-1: PASS ($0.30)
+Rank-1 run 1 (12:23Z, batch sha256 prefix e3ccef75a28b): after 11 sample jobs and 4 ingest jobs every job failed at the embed stage (`embed_failed`, `provider_failed`; saved `g2-queries/rank1-status`: ready 11, failed 4 embed_failed, queued 206). Cause: the `openai` SDK of the app sends through node-fetch, which does not use `NODE_USE_ENV_PROXY`, so its call reached OpenRouter without the proxy's key (401; curl through the proxy: 200). The session interrupted the run (12:31Z) and stopped the stack; `env.sh` now also sets `NODE_OPTIONS=--require=global-agent/bootstrap` (the package is in the lockfile; the session sets `GLOBAL_AGENT_HTTPS_PROXY` and `GLOBAL_AGENT_NO_PROXY`), checked with one embedding of a 4-character test word (200). No product file changed. The run continues with `--resume`.
+Resume 1 (12:3xZ) did not start work: the application refused the short form `-r` in `NODE_OPTIONS` as rewritten by npx; interrupted, the long form `--require=` is used.

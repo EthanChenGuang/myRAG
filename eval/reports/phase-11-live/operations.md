@@ -450,6 +450,29 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-05T11:39 | local process | backfill command (dry-run-2) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
 | 2026-12-05T11:39 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
 | 2026-12-05T11:40 | POST | finance project storage (eval-artifacts), object | 11-05 upload backup/11-05/priv-11-05-20261205T114008Z.tar.gz | 200 |
+| 2026-12-05T12:02 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:12 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:13 | local process | backfill command (dry-run-3) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:17 | local process | backfill command (dry-run-3) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T12:17 | POST | Supabase Management API: database/query (read only) | 11-05 dryrun3-failures.request.json | 201 |
+| 2026-12-05T12:17 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:17 | local process | backfill command (dry-run-4) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:21 | local process | backfill command (dry-run-4) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T12:21 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:21 | local process | backfill command (dry-run-5) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:22 | local process | backfill command (dry-run-5) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T12:22 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes-after-dryrun.request.json | 201 |
+| 2026-12-05T12:23 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:23 | local process | backfill command (rank-1) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:28 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T12:28 | local process | backfill command (rank-1) | 11-05 npm run rag:backfill against the finance project: interrupted by the session (embed_failed: provider calls bypass the proxy) | n/a |
+| 2026-12-05T12:29 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | local process | backfill command (rank-1-resume) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:35 | local process | backfill command (rank-1-resume) | 11-05 npm run rag:backfill against the finance project: interrupted by the session (application not running: NODE_OPTIONS form) | n/a |
+| 2026-12-05T12:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | local process | backfill command (rank-1-resume2) | 11-05 npm run rag:backfill against the finance project: started | n/a |
 
 ## Write runs
 
