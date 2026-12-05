@@ -46,5 +46,6 @@ Append-only. One row per call this plan makes to the finance project (storage RE
 | 2026-12-05T12:29 | POST | storage: object upload | 11-06 backup: golden/11-06/batches.json | 200 |
 | 2026-12-05T12:29 | POST | storage: object upload | 11-06 backup: review/pack-reviewer.csv | 200 |
 | 2026-12-05T12:29 | POST | storage: object upload | 11-06 backup: review/pack-README.txt | 200 |
+| 2026-12-05T14:59 | POST | storage: object list | 11-06 review: list folder review | 200 |
 
-11-06 calls logged: 42 of 42
+11-06 calls logged: 43 of 43
