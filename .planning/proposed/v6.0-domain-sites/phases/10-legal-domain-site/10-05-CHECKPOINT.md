@@ -1,34 +1,23 @@
-# 10-05 checkpoint: stopped (product defect), waiting for owner decision 46
+# 10-05 checkpoint: stopped again (product defect), waiting for owner decision 46
 
-plan 10-05 stopped: product defect
+plan 10-05 stopped: G2-3 FAIL (publish statement timeout, product defect)
 waiting for the owner: decision 46 for plan 10-05
 
-Branch `exec/10-05` (from main `989a134`, with `exec/10-04` merged). Record: `eval/reports/phase-10-live/baseline-ingest.md` (section "Task 2"), database writes in `eval/reports/phase-10-live/operations.md`.
+Branch `exec/10-05-resume` (main `20cafc39` + `exec/10-05` `b13d25e4`). Record: `eval/reports/phase-10-live/baseline-ingest.md` ("Task 2 again"); operations in `eval/reports/phase-10-live/operations.md`.
 
-## What happened
+## What happened (2026-12-05)
 
-- Task 1 done: environment, manifests (699 files, 677 lineages, 53,314,736 bytes), price file, stack ready.
-- Task 2 (OS-05-1, ingest into organisation R, multi-tenant legal project `qxtrsysycjypvnamozzt`): dry run projected $0.27 for all ranks (G2-1 PASS). Rank 1 batch (677 jobs) ended with 656 `ready` and 21 `failed`. Ranks 2 and 3 were not started. Ready share 656/699 = 93.8%, below the 99% of G2-3.
-- The 21 failures are deterministic: the `advance` callback from stage `images` into embed and write answers HTTP 500 `IngestWriterError` on all 4 attempts of each job. One application retry (`rag_retry_ingestion_job`, no row deleted) failed again for all 21: the re-run is refused with HTTP 409 at `parse-external` because the document row stays `failed`.
-- Spend so far: embeddings through OpenRouter for the 656 ready documents and the partial ones; the batch ledger reads `actual 0.000000 USD` (the OpenRouter embedding route reports no cost to the ledger). The usage read (`phase10_checks.py sql --name embed-bytes`) is done when the ingest completes; the plan estimate is $1.23 at most for all ranks.
-- Stack stopped, no process running, no env file in the checkout.
+- The trunk fixes 1028–1030 work: the 21 re-queued jobs resumed, 15 published.
+- Rank 1 now: 677 jobs, 671 `ready`, 6 `failed`. Ready share 671/699 = 96.0% < 99% (G2-3 FAIL). Ranks 2 and 3 (22 files) not started.
+- 4 of 6: `rag_publish_document_version` SQLSTATE 57014 (statement timeout) for versions of 2,376–3,247 chunks. The service role inherits `statement_timeout=8s` from `authenticator`; the largest ready document has 1,744 chunks. 1 `embed_failed`, 1 `callback_transient` (advance from `enrich` aborted at 118 s, then 409; dead letter).
+- Spend: embeddings of the 21 files (≤ $0.19 by V-11); total plan bound $1.23 stays under the $3 cap.
+- Stack stopped, no process running, no env file in the checkout. The scratch (`$S` = `/tmp/claude-0/s/587152956257/scratchpad/s1005`, env.sh, stack.sh, preload; corpus and manifests under `eval/golden/private/legal/`) is in this container only.
 
-## Two product defects (not patched here, plan rule)
+## Defect
 
-1. The writer error at the `images` to embed/write advance. Its RPC name and SQLSTATE are not logged: `src/lib/rag/ingest/callbacks/common.ts` logs it through the generic branch (line 46, error name only) although the error is named `IngestWriterError`; the branch at line 35 that logs `rpc` and `code` is not taken (an `instanceof` that fails under `next dev`, by the look of it). A repair starts by logging `rpc` and `code` for an error named `IngestWriterError`, then reproducing on one of the 21 jobs (list: `eval/golden/private/legal/baseline/rank-1-failed-jobs.json`, private).
-2. A retried ingest job whose document version is `failed` can never resume: `rag_retry_ingestion_job` re-queues the job, but `parse-external` (and `advance`, `document_not_processing`, `src/lib/rag/ingest/callbacks/advance.ts` line 558) refuse it with 409. Either the retry function puts the document version back into processing, or the ingest restarts the version.
+Publish (and `rag_set_document_effective_dates`, `rag_mark_document_failed`) of a large version cannot finish within the 8 s PostgREST statement timeout. Repair options: make the publish batched or cheaper for large versions, or give the writer RPCs a longer timeout (`SET statement_timeout` on the function or a role setting for `service_role`). Choosing the setting change on the live database is an owner decision.
 
-## Owner decision 46 (answered by the owner in person)
+## Owner decision 46 (again)
 
-- (a) Repair on trunk, then this task runs again. After the fix is merged, from the prepared checkout (`$S` = the scratch directory with `env.sh` and `stack.sh`):
-  ```
-  source "$S/env.sh" && bash "$S/stack.sh" start
-  # re-queue the 21 failed jobs with the application's retry function (Management API write, logged in operations.md), then:
-  source "$S/env.sh" && npm run rag:backfill -- --tenant "$P10_TENANT_R" --resume 0dd25ee0-56ce-4e2c-ac8b-61ca7877c285 --source "manifest:$B/rank-1.jsonl" --root "$M"
-  ```
-  then rank-2-probe, rank-2 and rank-3 as in the plan, then task 3 and the OS-05-2 checkpoint (isolation probes).
-- (b) End of the phase: the orchestrator's continuation run writes `legal scorecard: not built (plan 10-05 stopped: product defect; owner decision 46)`.
-
-## Credentials
-
-No new credential is needed for (a). The run uses `SUPABASE_ACCESS_TOKEN` (Management API) and the proxy-injected legal project key and `OPENROUTER_API_KEY`. OS-05-2 later needs either the owner's machine with `SUPABASE_ACCESS_TOKEN` and `OPENROUTER_API_KEY` (`P10_KEYS_FROM_API=1`), or, under the owner's rule for Anthropic models, `MYRAG_EVAL_ANTHROPIC_KEY`; that route is written up when task 3 is reached.
+- (a) Repair, then re-queue the 5 non-dead-letter failed jobs and the dead-lettered one with `rag_retry_ingestion_job`, run the worker, check G2-3, then rank-2-probe, rank-2 and rank-3, then task 3.
+- (b) End of the phase: `legal scorecard: not built (plan 10-05 stopped: G2-3 FAIL; owner decision 46)`.
