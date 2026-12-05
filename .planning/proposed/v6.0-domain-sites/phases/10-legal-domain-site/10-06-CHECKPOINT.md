@@ -4,7 +4,7 @@ plan: 06
 checkpoint: human-action
 task: 2
 blocker: owner-started step OS-06-2 (Amendment 1 machine read; cap machine-review set by the owner's start phrase)
-status: waiting
+status: resolved (golden v1 frozen 2026-12-05, see 10-06-SUMMARY.md)
 ---
 
 # CHECKPOINT: human-action (10-06, Task 2 of 3, Amendment 1)
