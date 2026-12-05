@@ -114,3 +114,18 @@ Rank-1 run 1 (12:23Z, batch sha256 prefix e3ccef75a28b): after 11 sample jobs an
 Resume 1 (12:3xZ) did not start work: the application refused the short form `-r` in `NODE_OPTIONS` as rewritten by npx; interrupted, the long form `--require=` is used.
 Publish timeout (dispatch note, fix 1031 not live): one rank-1 document (`md/it/C-02/37aa7a09f684d387.md`, an ESEF report) hit `57014` (statement timeout) in the publish step (`publish_failed`) at about 14:07Z; saved `g2-queries/publish-timeout-job`: job still `embedding`, 1940 chunks written. Recorded; that document is stopped; no database setting was changed.
 Migrations 1028 to 1031 applied to the finance database by the owner desk at 14:11 to 14:12Z (relayed by the orchestrator; the 14 writers carry statement_timeout=60s); not by this session. The publish-timeout document is retried with the failed jobs after the rank-1 run.
+Rank-1 resume 2 (12:35Z to 15:48Z): exit 0; backfill summary `ingest jobs 211: ready 183, failed 28` (21 `callback_transient` from the resume attempted while the application was down, 7 `embed_failed`). No new failure after the sidecar restart of 12:46Z (the logging wrapper logged none) except the two below.
+Retry (deviation, owner-approved course relayed by the orchestrator 14:09Z and 14:12Z): the 28 failed jobs were retried at 15:48Z with the product function `rag_retry_ingestion_job` (service role, actor the operator account; 28 calls, all 200; no row deleted). After the retries (16:45Z, PostgREST reads because the Management API answered 502 and 504 for a while): every job of the batch `ready` except two:
+- `md/zh/C-17/68c824927d067701.md`: `embed_failed`, writer refusal `rag_write_chunks` SQLSTATE `22P05` (untranslatable character in the text; the content of the file is not changed by this plan). Defect class: corpus content vs. writer, recorded.
+- `md/en/C-02/c659fa14ca74bee9.md`: `callback_transient`; its `parse-external` callback answers 409 (writer refusal) on the retried version. Recorded, not retried again.
+The publish-timeout document `md/it/C-02/37aa7a09f684d387.md` was published after the retry (migrations 1028 to 1031 live).
+Rank-2 (16:47Z, batch 0ad912110d0e): `--budget 2.70` (3.00 less the rank-1 projection 0.295350, rounded down); projection 0.005737 USD, fits yes; exit 0, `ingest jobs 1: ready 1`.
+Batch ids (sha256 prefix): rank-1 e3ccef75a28b, rank-2 0ad912110d0e.
+backfill command: npm run rag:backfill (manifest source, sample dry run first, --budget)
+Stack stopped 16:49Z (`stack-stop.jsonl`: running 0, env_files 0).
+env files in the checkout: 0
+Usage OS-05-1: registered query `embed-bytes` for R (saved request and answer, 16:49Z): chunks 42992, stored_bytes 66431414, embedding_bytes_bound 100735393, jobs_not_ready 2; second line `file_bytes` for the two files not ready: 4 x 2310469 bytes = 9241876.
+actual OS-05-1: $2.20
+embedding spend: $2.20
+ingest duration minutes: 266
+backfill complete
