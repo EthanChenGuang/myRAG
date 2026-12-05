@@ -260,10 +260,10 @@ for (const mode of MODES) {
       // 0933 (04.3-11) is the last definition of the 0810, 0858, 0861 and 0862 legs, so it runs again after them (train 38); 0936 (04.2-40) then redefines the four identifier-filtered search functions.
       // rag_bm25_search_chunks follows the 04.4-17 order 0932 -> 0936 -> 0938. 0986 redefines 0933's rag_access_readiness, so it runs again after 0933 (train 40).
       // 1026 rebuilds hybrid_search_chunks and rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938.
-      // 1028 (legal ingest advance fix) is the newest rag_set_document_fields, so it runs again after 0801.
+      // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0801.
       const later = migrationFiles(ctx.mode).filter((relpath) => {
         const name = path.basename(relpath);
-        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_'].some((prefix) => name.startsWith(prefix)));
+        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_'].some((prefix) => name.startsWith(prefix)));
       });
       await applyMigrationFiles(ctx.db, later);
       const second = await catalog(ctx.db);
