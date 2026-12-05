@@ -330,8 +330,8 @@ NOT_RUN = {
     'OS-15-2': [[r'fine-tune data: not run \((owner decision 32|no consent|cap not approved|resource not admitted)\)'],
                 [r'fine-tune data: not run \(pilot failed, G12-3\)', r'pilot: not started \(projection above the cap\)']],
     'OS-15-3': [[r'fine-tune data: not run \((owner decision 32|no consent|cap not approved|resource not admitted|pilot failed, G12-3|stage 1 projection above the cap)\)']],
-    'OS-16-1': [[r'prompt arm: not run \((owner decision 32|cap not approved)\)']],
-    'OS-16-2': [[r'prompt arm: not run \((owner decision 32|cap not approved)\)'], [r'judge pass: not run \(cap\)'],
+    'OS-16-1': [[r'prompt arm: not run \((owner decision 32|cap not approved|no reviewer)\)']],
+    'OS-16-2': [[r'prompt arm: not run \((owner decision 32|cap not approved|no reviewer)\)'], [r'judge pass: not run \(cap\)'],
                 [r'judge pass: not run \(identity check failed\)', r'G13-4: FAIL']],
     'OS-17-1': [[r'terminology arms: not run \((G6-8 not met|no importable source|no organisation L|cap not approved|BM25 serving not proven)\)']],
     'OS-17-2': [[r'terminology arms: not run \((G6-8 not met|no importable source|no organisation L|cap not approved|BM25 serving not proven)\)']],
@@ -377,6 +377,13 @@ def cap_refused(step, said=''):
     return False
 
 
+def reviewer_declined():
+    """True when the README line `decision 48` is an answer that reads (b) (Amendment 2, owner decision 48: no reviewer)."""
+    body = text(REC + '/README.md') if os.path.isfile(REC + '/README.md') else ''
+    answer = decision_answer(body, '48')
+    return answer is not None and not UNANSWERED.match(answer) and answer_reads(answer, ['b'])
+
+
 def not_run(body, step, preflight_dir=None):
     """The registered reading that says the step never started, or None.
 
@@ -387,6 +394,8 @@ def not_run(body, step, preflight_dir=None):
         if all(has_line(body, pattern) for pattern in alternative):
             said = re.search(LINE + alternative[0], body, re.M).group(0)
             if 'cap not approved' in said and not cap_refused(step, said):
+                continue
+            if 'not run (no reviewer)' in said and not reviewer_declined():
                 continue
             # Revision 8 (rule G16-11): every arm's step starts with a deployment, so "no deployment was made" cannot
             # stand beside the start line of an arm; the restore is then a step that has to run. Revision 9 (plan check
@@ -2265,8 +2274,7 @@ def preflight_head(preflight_dir, step):
 
 def cmd_owner_started(args):
     body = text(args.record)
-    usage = usage_rows(args.usage)
-    table = price_table(text(args.prices)) if args.prices else {}
+    usage, table = None, None
     if args.usage and not args.prices:
         fail('owner-started --usage needs --prices')
     for step in args.steps:
@@ -2285,7 +2293,10 @@ def cmd_owner_started(args):
         if args.preflight_dir:
             preflight_head(args.preflight_dir, step)
         if args.usage and args.prices:
-            # Revision 5: an `actual` line of an owner-started step is checked like that of an automatic one.
+            # Revision 5: an `actual` line of an owner-started step is checked like that of an automatic one. Plan 10-25
+            # (plan check B1): the price and usage files are read only for a started step; a not-run step writes neither.
+            if table is None:
+                usage, table = usage_rows(args.usage), price_table(text(args.prices))
             amount, positive = usage_amount(usage, table, step)
             said = step_actual(body, step)
             if positive and (said is None or abs(said - amount) > 0.011):
