@@ -540,6 +540,27 @@ function purgeEl(tag, className, text) {
   return el;
 }
 
+/** zh/it copy names the English UI labels "Document Processing" and "Purge"; mark them lang="en" (UI-SPEC 5.1). */
+function purgeFillWithEnglishLabels(el, text, locale) {
+  if (locale === 'en') {
+    el.textContent = text;
+    return el;
+  }
+  el.replaceChildren();
+  for (const part of String(text).split(/(Document Processing|Purge)/)) {
+    if (!part) continue;
+    if (part === 'Document Processing' || part === 'Purge') {
+      const span = document.createElement('span');
+      span.setAttribute('lang', 'en');
+      span.textContent = part;
+      el.appendChild(span);
+    } else {
+      el.appendChild(document.createTextNode(part));
+    }
+  }
+  return el;
+}
+
 function purgeIcon(name) {
   const icon = document.createElement('i');
   icon.className = 'bi ' + name;
@@ -694,7 +715,7 @@ function openPurgeDialog(documentId, filename, source) {
   dialog.setAttribute('aria-labelledby', uid + '-title');
   dialog.setAttribute('aria-describedby', uid + '-what');
   const box = purgeEl('div', 'modal-box overscroll-contain max-w-lg');
-  const title = purgeEl('h3', 'text-base font-semibold mb-2 break-words', t('dialog.title', { name: String(filename ?? '') }));
+  const title = purgeEl('h3', 'text-base font-semibold text-base-content mb-2 break-words', t('dialog.title', { name: String(filename ?? '') }));
   title.id = uid + '-title';
   const form = purgeEl('div', 'min-w-0');
   const what = purgeEl('p', 'text-sm max-w-prose', t('dialog.what'));
@@ -921,7 +942,7 @@ class PurgePanel {
     const title = this.root.querySelector('[data-purge-title]');
     if (title) title.textContent = this.t('panel.title');
     const desc = this.root.querySelector('[data-purge-description]');
-    if (desc) desc.textContent = this.t('panel.description');
+    if (desc) purgeFillWithEnglishLabels(desc, this.t('panel.description'), this.locale);
     this.alertHost = this.root.querySelector('[data-purge-alert]');
     this.statusEl = this.root.querySelector('[data-purge-status]');
     const content = this.root.querySelector('[data-purge-content]') || this.root;
@@ -1070,7 +1091,7 @@ class PurgePanel {
     this.tbody = null;
     this.region = null;
     const toolbar = purgeEl('div', 'flex flex-wrap items-center gap-2 mb-4');
-    const openDocs = purgeEl('button', 'btn btn-outline btn-sm', this.t('action.openDocuments'));
+    const openDocs = purgeFillWithEnglishLabels(purgeEl('button', 'btn btn-outline btn-sm'), this.t('action.openDocuments'), this.locale);
     openDocs.type = 'button';
     openDocs.addEventListener('click', () => purgeOpenTab('document-processing'));
     this.updatedEl = purgeEl('span', 'ml-auto text-xs text-base-content/70');
@@ -1088,7 +1109,7 @@ class PurgePanel {
       const empty = purgeEl('div', 'py-8 flex flex-col items-start gap-2');
       empty.appendChild(purgeEl('h4', 'text-base font-semibold', this.t('list.empty.title')));
       empty.appendChild(purgeEl('p', 'text-sm max-w-prose', this.t('list.empty.body')));
-      const open = purgeEl('button', 'btn btn-outline btn-sm', this.t('action.openDocuments'));
+      const open = purgeFillWithEnglishLabels(purgeEl('button', 'btn btn-outline btn-sm'), this.t('action.openDocuments'), this.locale);
       open.type = 'button';
       open.addEventListener('click', () => purgeOpenTab('document-processing'));
       empty.appendChild(open);

@@ -26,6 +26,8 @@ const GATES_UI_LABELS = {
     'reason.no_real_set': 'This workspace has no test set of its own on this machine.',
     'reason.eval_endpoint_off': 'The evaluation endpoint is off.',
     'reason.no_answer': 'The config server did not answer. Check that it is running.',
+    'reason.gate_off': 'The setting check was switched off while it ran, so there is no result. Save again to use the current gate setting.',
+    'reason.check_expired': 'The config server no longer has this check, for example after a restart. Select Run check again.',
     'reason.other': 'Reason code: {code}.',
     'reason.missing': 'The app sent no reason. Select Reload panel; if it comes back, check the app log.',
     'layer.deterministic': 'Built-in test questions',
@@ -88,6 +90,8 @@ const GATES_UI_LABELS = {
     'reason.no_real_set': '本机上没有该工作区自己的测试集。',
     'reason.eval_endpoint_off': '评估端点已关闭。',
     'reason.no_answer': '配置服务器没有响应。请确认它正在运行。',
+    'reason.gate_off': '检查运行期间设置检查已被关闭，因此没有结果。请再次保存，以使用当前的检查设置。',
+    'reason.check_expired': '配置服务器上已没有这次检查，例如服务器重启后。请点击“重新运行检查”。',
     'reason.other': '原因代码：{code}。',
     'reason.missing': '应用没有给出原因。请点击“重新加载面板”；如果再次出现，请查看应用日志。',
     'layer.deterministic': '内置测试问题',
@@ -150,6 +154,8 @@ const GATES_UI_LABELS = {
     'reason.no_real_set': "Quest’area di lavoro non ha un proprio set di test su questa macchina.",
     'reason.eval_endpoint_off': "L’endpoint di valutazione è disattivato.",
     'reason.no_answer': 'Il server di configurazione non ha risposto. Verifica che sia in esecuzione.',
+    'reason.gate_off': 'Il controllo delle impostazioni è stato disattivato mentre era in corso, quindi non c’è un risultato. Salva di nuovo per usare l’impostazione attuale.',
+    'reason.check_expired': 'Il server di configurazione non ha più questo controllo, per esempio dopo un riavvio. Seleziona Ripeti controllo.',
     'reason.other': 'Codice del motivo: {code}.',
     'reason.missing': "L’app non ha indicato un motivo. Seleziona Ricarica pannello; se si ripete, controlla il log dell’app.",
     'layer.deterministic': 'Domande di test integrate',
@@ -437,7 +443,7 @@ function gatesUiAlert(tone, icon, message, extras, lang) {
   const text = gatesUiMessageEl('p', 'text-sm', message);
   if (lang) text.setAttribute('lang', lang);
   const body = gatesUiEl('div', { className: 'flex flex-col gap-2 items-start min-w-0 max-w-prose' }, [text, ...(extras || [])]);
-  return gatesUiEl('div', { className: 'alert alert-' + tone + ' items-start justify-items-start text-left' }, [gatesUiIcon(icon, 'mt-0.5'), body]);
+  return gatesUiEl('div', { className: 'alert alert-' + tone + ' items-start justify-items-start text-left' }, [gatesUiIcon(icon, 'mt-1'), body]);
 }
 
 /** Writes a message into a panel's status region; an error gets text-error and a leading icon, and stays for screen readers only when an alert already shows it. */
@@ -888,8 +894,8 @@ function gatesUiBannerEl(view, locale, deps) {
     );
   }
   return gatesUiEl('div', { className: 'alert alert-' + view.tone + ' items-start justify-items-start text-left mb-6', attrs: { lang: locale } }, [
-    gatesUiIcon('bi-exclamation-triangle', 'mt-0.5'),
-    gatesUiEl('div', { className: 'flex flex-col gap-2 min-w-0 w-full' }, [gatesUiEl('h2', { className: 'text-base font-semibold text-balance', text: gatesUiLabel('banner.title', locale) }), list]),
+    gatesUiIcon('bi-exclamation-triangle', 'mt-1'),
+    gatesUiEl('div', { className: 'flex flex-col gap-2 min-w-0 w-full' }, [gatesUiEl('h2', { className: 'text-base font-semibold text-balance', text: gatesUiLabel('banner.title', locale), attrs: { id: 'rag-attention-banner-title' } }), list]),
   ]);
 }
 

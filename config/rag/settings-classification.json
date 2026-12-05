@@ -463,6 +463,14 @@
       "side": "query"
     },
     {
+      "name": "RAG_KEEP_WARM",
+      "side": "query"
+    },
+    {
+      "name": "RAG_KEEP_WARM_SECRET",
+      "side": "query"
+    },
+    {
       "name": "RAG_LANGID_SIDECAR",
       "side": "query"
     },

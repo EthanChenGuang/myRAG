@@ -754,6 +754,14 @@ function monitorTrue(value) {
   return String(value === undefined || value === null ? '' : value).trim().toLowerCase() === 'true';
 }
 
+/** An action 404 names a missing alert only when the route says so ("Alert not found" or code alert_not_found); a bare 404 is a switched-off route. */
+function monitorAlertMissing(body) {
+  const b = body && typeof body === 'object' ? body : {};
+  const code = typeof b.code === 'string' ? b.code.trim().toLowerCase() : '';
+  const error = typeof b.error === 'string' ? b.error.trim().toLowerCase() : '';
+  return code === 'alert_not_found' || error === 'alert not found';
+}
+
 function monitorObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
@@ -1657,7 +1665,7 @@ class MonitorPanel {
         { className: 'grid grid-cols-1 md:grid-cols-[auto_auto] md:justify-start gap-x-6 gap-y-1 max-w-3xl' },
         view.scores.flatMap((row) => [
           this.el('dt', { className: 'text-sm text-base-content/70', text: row.label }),
-          this.el('dd', { className: 'text-sm tabular-nums mb-1 md:mb-0', text: row.text }),
+          this.el('dd', { className: 'text-sm tabular-nums mb-2 md:mb-0', text: row.text }),
         ]),
       );
       sections.push(this.coverageSection('cov.scores', [dl]));
@@ -1992,9 +2000,20 @@ class MonitorPanel {
   }
 
   async actionFailed(result) {
-    if (result && (result.status === 404 || result.status === 409)) {
+    if (result && (result.status === 409 || (result.status === 404 && monitorAlertMissing(result.body)))) {
       await this.loadAlerts(false, { force: true, quiet: true });
       this.setStatus(this.m('error.alertGone'), true);
+      return;
+    }
+    if (result && result.status === 404) {
+      const mapped = MONITOR_GATES.gatesUiMapError(result, this.locale, { view: this.t('tab.alerts'), switchedOn: this.enabled(), appUrl: this.appUrl });
+      if (mapped.kind === 'off') {
+        this.renderOff();
+        this.renderSummary();
+        this.setStatus(this.t('off.title'), true);
+        return;
+      }
+      this.loadFailed(result);
       return;
     }
     this.setStatus(this.mapError(result), true);
@@ -2266,11 +2285,11 @@ class MonitorPanel {
     const dl = this.el('dl', { className: 'grid grid-cols-1 md:grid-cols-[auto_1fr] gap-x-6 gap-y-1' });
     for (const row of v.delivery) {
       dl.appendChild(this.el('dt', { className: 'text-xs text-base-content/70 md:text-sm md:text-base-content', text: row.label }));
-      dl.appendChild(gatesUiAppendMessage(this.el('dd', { className: 'text-sm mb-1 md:mb-0' }), row.message));
+      dl.appendChild(gatesUiAppendMessage(this.el('dd', { className: 'text-sm mb-2 md:mb-0' }), row.message));
     }
     blocks.push(this.blockEl(this.t('evidence.delivery'), [dl]));
     const summary = this.el('summary', {
-      className: 'cursor-pointer text-sm font-semibold w-fit rounded min-h-6 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+      className: 'cursor-pointer text-sm font-semibold w-fit rounded min-h-6 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
       text: this.t('evidence.show'),
     });
     return this.el('details', { className: 'min-w-0' }, [summary, ...blocks]);

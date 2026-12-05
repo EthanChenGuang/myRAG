@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "CarryFingerprintFile": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9_]+$",
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 200,
+          "pattern": "^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "path"
+      ],
+      "title": "CarryFingerprintFile",
+      "type": "object"
+    },
+    "CarryPathRule": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "maxLength": 200,
+          "pattern": "^(?:\\*\\.[A-Za-z0-9]+|[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*/\\*\\*|[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)$",
+          "title": "Pattern",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "^[A-Za-z0-9 ,.;:()'/_-]{10,200}$",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "reason"
+      ],
+      "title": "CarryPathRule",
+      "type": "object"
+    },
+    "CarryProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "defaults",
+            "owner_decision"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "CarryProvenance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "always_affecting": {
+      "items": {
+        "$ref": "#/$defs/CarryPathRule"
+      },
+      "minItems": 1,
+      "title": "Always Affecting",
+      "type": "array"
+    },
+    "fingerprint_files": {
+      "items": {
+        "$ref": "#/$defs/CarryFingerprintFile"
+      },
+      "minItems": 1,
+      "title": "Fingerprint Files",
+      "type": "array"
+    },
+    "fingerprint_recorded": {
+      "items": {
+        "pattern": "^[a-z0-9_]+$",
+        "type": "string"
+      },
+      "title": "Fingerprint Recorded",
+      "type": "array"
+    },
+    "max_age_days": {
+      "anyOf": [
+        {
+          "maximum": 30,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Age Days"
+    },
+    "non_affecting": {
+      "items": {
+        "$ref": "#/$defs/CarryPathRule"
+      },
+      "title": "Non Affecting",
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/CarryProvenance"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "always_affecting",
+    "fingerprint_files",
+    "provenance"
+  ],
+  "title": "ReleaseCarryForwardConfig",
+  "type": "object"
+}

@@ -255,6 +255,8 @@ class EnvironmentConfig {
       RAG_MONITOR: process.env.RAG_MONITOR || 'false',
       RAG_MONITOR_WEBHOOK_URL: process.env.RAG_MONITOR_WEBHOOK_URL || '',
       RAG_MONITOR_WEBHOOK_SECRET: process.env.RAG_MONITOR_WEBHOOK_SECRET || '',
+      RAG_KEEP_WARM: process.env.RAG_KEEP_WARM === 'true' ? 'true' : 'false',
+      RAG_KEEP_WARM_SECRET: process.env.RAG_KEEP_WARM_SECRET || '',
       RAG_CONFIG_GATE: process.env.RAG_CONFIG_GATE || 'off',
       RAG_CONFIG_GATE_LIVE: process.env.RAG_CONFIG_GATE_LIVE || 'false',
       RAG_REPRESENTATIVE_SAMPLE: process.env.RAG_REPRESENTATIVE_SAMPLE || 'false',

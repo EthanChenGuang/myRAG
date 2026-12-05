@@ -31,6 +31,7 @@
 - [Database Schema Differences](#database-schema-differences)
 - [Technical Implementation](#technical-implementation)
 - [Security & Best Practices](#security--best-practices)
+- [Release Branches](#release-branches)
 - [Troubleshooting](#troubleshooting)
 
 ### Resources
@@ -1392,6 +1393,27 @@ $$ LANGUAGE plpgsql;
    - Implement per-organization rate limits
    - Monitor API calls per organization
    - Track usage for billing
+
+---
+
+## Release Branches
+
+Every site is one Vercel project built from this one codebase. Each site deploys production only from its own release branch, so the repository shows which commit each site runs, and a rollback is a reset of that branch.
+
+| Site | Vercel project | Release branch |
+| --- | --- | --- |
+| Main product | `myrag` | `prod-site-release` |
+| Medical | `rag-med` | `medical-site-release` |
+| Legal | `rag-leg` | `legal-site-release` |
+| Finance (planned) | `rag-fin` | `finance-site-release` |
+
+How it works:
+- `vercel.json` runs `bash deploy/vercel-ignore-build.sh` as the Ignored Build Step (it overrides the dashboard setting). The script lives outside `scripts/`, which `.vercelignore` drops.
+- Each project sets `SITE_RELEASE_BRANCH` to its release branch and uses that branch as its Production Branch. The script then builds only that branch; every other push is skipped, and a production build from any other branch is always skipped.
+- Previews of other branches are allowed only where a project opts in: `SITE_PREVIEW_BRANCHES` (space- or comma-separated branch globs, for example `owner-test/*`) or `SITE_PREVIEW_ALLOW=1` as a Preview variable scoped to one git branch.
+- A project without `SITE_RELEASE_BRANCH` builds every push, as before.
+
+Release: fast-forward the site's release branch to a tested commit of `main` and push it. Rollback: reset the release branch to the previous release commit and push it (Vercel's instant rollback can restore the old deployment first; reset the branch afterwards so the repository still names what runs). Code is never forked per site: release branches only point at commits of `main`.
 
 ---
 

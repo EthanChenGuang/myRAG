@@ -272,8 +272,9 @@ for (const mode of MODES) {
       // the signatures 0930 dropped that the same precheck names, and 0933 is the last definition of the 08xx legs (0930 operator
       // rule; train 38, as hybrid-42-params already does); 0936 (04.2-40) redefines four of them last, and rag_bm25_search_chunks is
       // rebuilt in the 04.4-17 order 0932 -> 0936 -> 0938 (0936 stops with 55000 while the 0938 signature is in place).
-      // 0986 redefines 0933's rag_access_readiness, so it runs again after 0933 (its operator rule).
-      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986)_/.test(relpath))) {
+      // 0986 redefines 0933's rag_access_readiness, so it runs again after 0933 (its operator rule); 1026 rebuilds hybrid_search_chunks and
+      // rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938 (its operator rule).
+      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026)_/.test(relpath))) {
         await once.db.exec(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'));
       }
       const after = await catalogDump(once.db);

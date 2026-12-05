@@ -97,6 +97,10 @@ PUBLIC_OPTIONAL = {('tatqa', 'dev'), ('tatqa', 'test'), ('vidore-fin', 'test')}
 RESERVE = ('reserve', 'reserve')
 PUBLIC_KEY = re.compile(r'^[A-Z0-9][A-Z0-9.&-]*/(19|20)[0-9]{2}$')
 UNANSWERED = re.compile(r'^(|\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a|\?+|-+)\b.*|\?+|-+)$', re.I)
+# A placeholder standing alone (`none`, `none yet`, `TBD.`, `(open)`): never an answer, even where a `line --match`
+# pattern would admit it. A longer value that matches the line's own pattern is a registered answer form (Amendment 2).
+PLACEHOLDER = re.compile(r'^\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a)'
+                         r'( yet)?\)?[.!]?$|^(|\?+|-+)$', re.IGNORECASE)
 # Rule V-5: owner decision 4 is recorded once per cap, `decision 4 (<cap id>): approved` or `not approved`.
 CAP_USD = {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00}
 # The cap decisions each paid step spends under; the preflight of the step requires each to read `approved`.
@@ -204,6 +208,25 @@ def last_commit(*paths):
     return out
 
 
+# Gate amendments after a result (11-GATES.md, "Amendment <n>"): the commit that amended the gates and the steps that are
+# run again under it. Such a step must start from a checkout that holds the amendment. A step that closed before it, and
+# a run-head file, are read against the gates as registered when they ran: the last commit of 11-GATES.md that is not an
+# amendment. Only an owner decision 16 (a) adds a line here, in a commit of its own that names the amendment's hash.
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'})}
+
+
+def gates_commit(step=None):
+    """The commit of 11-GATES.md a start of `step` must hold (rule V-4): the newest one, passing over the amendments
+    that do not name the step."""
+    code, out = git('log', '--format=%H', '--', GATES)
+    for commit in out.split() if code == 0 else []:
+        if commit in GATE_AMENDMENTS and step not in GATE_AMENDMENTS[commit]:
+            continue
+        return commit
+    fail('not committed: ' + GATES)
+    return None
+
+
 def is_ancestor(old, new):
     return bool(old) and bool(new) and git('merge-base', '--is-ancestor', old, new)[0] == 0
 
@@ -247,7 +270,7 @@ def check_pushed(registered, run_heads):
     if git('status', '--porcelain', '--', *paths)[1]:
         fail('uncommitted or untracked file under 11-GATES.md, 11-OWNER-STEPS.md, configs/, checks/ or a registration file')
     for head_file in run_heads or []:
-        if not is_ancestor(last_commit(GATES), commit_of(head_file)):
+        if not is_ancestor(gates_commit(), commit_of(head_file)):
             fail(f'{head_file}: the run started from a checkout without the registered gates')
 
 
@@ -1800,7 +1823,7 @@ def preflight_said(preflight_dir, step):
     if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
         fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks precede every send)')
         return None, None
-    if not is_ancestor(last_commit(GATES), head.group(1)):
+    if not is_ancestor(gates_commit(step), head.group(1)):
         fail(f'{path}: step {step} started from a checkout without the registered gates')
     return head.group(1), head.group(2)
 
@@ -1980,7 +2003,9 @@ def plain(raw):
 def cmd_line(args):
     """One record line read by its registered form: a bare closing line (`--bare`; provenance in square brackets may follow it), or `<label>: <value>` with the value
     checked (`--equals`, `--one-of`, `--match`, `--min`, `--max` for a whole number, `--min-usd`, `--max-usd` for an amount
-    written `$<n>.<nn>`). A value's provenance in square brackets is not compared."""
+    written `$<n>.<nn>`). A value's provenance in square brackets is not compared. A value that reads as unanswered
+    (`none ...`, `open`, `TBD`) fails unless `--allow-open` is given or the value matches the line's own `--match` pattern
+    and is more than a placeholder standing alone (Amendment 2)."""
     if args.bare:
         if not has_line(text(args.record), re.escape(args.label) + r'(?: \[[^\n]*\])?`?\s*$'):
             fail(f'{args.record}: no line "{args.label}"')
@@ -1989,7 +2014,8 @@ def cmd_line(args):
     if raw is None:
         return
     said = plain(raw)
-    if UNANSWERED.match(said) and not args.allow_open:
+    registered = bool(args.match) and re.search(args.match, said) is not None and not PLACEHOLDER.match(said)
+    if UNANSWERED.match(said) and not args.allow_open and not registered:
         fail(f'{args.record}: "{args.label}" reads "{said}", which is no value')
     if args.equals is not None and said != args.equals:
         fail(f'{args.record}: "{args.label}: {said[:60]}" is not "{args.equals}"')

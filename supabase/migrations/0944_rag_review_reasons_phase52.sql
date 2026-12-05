@@ -12,7 +12,7 @@
 -- again in 0410), ids only and never text.
 -- Not folded into the setup files (D-02). Idempotent.
 -- Re-run order: when 0984 is present the four-argument rag_enqueue_review_item is dropped again at the end; re-running this file after
--- 0984 still restores the older mining body, so re-run 0950, 0984, 0986, 0990 and 0410 after it.
+-- 0984 still restores the older mining body, so re-run 0950, 0984, 0988, 0990 and 0410 after it.
 
 BEGIN;
 
