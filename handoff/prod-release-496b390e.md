@@ -97,7 +97,7 @@ SELECT (SELECT reloptions FROM pg_class WHERE oid = 'public.document_chunks'::re
 
 -- ===== Step 0c: migrations 0900-1025 present? (read-only, catalog only). Paste handoff/prod-release-496b390e-step0c.sql as one statement.
 --        Expect ZERO rows. Any row = that migration's marker is missing: STOP here, apply nothing below, go to section 3a.
---        The query was not executed anywhere when this plan was written; if it errors, fix the query, do not skip the step.
+--        Run read-only on finance (muqcvcufvtfwhmrhqdjc) by the orchestrator at 20:01Z, zero rows; not yet run on prod. If it errors, fix the query, do not skip the step.
 
 -- ===== Step 1: 1026 index, without blocking writes (own statement, no BEGIN)
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_document_chunks_live_profile

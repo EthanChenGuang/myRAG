@@ -3,7 +3,8 @@
 -- Expected result: zero rows. Every row returned names a migration whose marker is missing: STOP and follow section 3a of the checklist.
 -- A marker shows the migration's own object (or its body, signature, constraint text or grant) is there; it does not prove that every
 -- statement of the file ran, nor that a later re-run of an older file did not put an older body back.
--- Prepared from the files at main 496b390e; written by hand and by script, NOT executed against any database (no prod read was made for it).
+-- Prepared from the files at main 496b390e; written by hand and by script. Run read-only on finance (muqcvcufvtfwhmrhqdjc) by the
+-- orchestrator at 20:01Z, zero rows; not yet run on prod.
 -- Reads pg_catalog only (pg_proc, pg_class, pg_attribute, pg_trigger, pg_policies, pg_constraint); touches no user table.
 SELECT m.mig AS missing_migration
 FROM (VALUES
