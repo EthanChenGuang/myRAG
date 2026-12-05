@@ -197,4 +197,11 @@ Database size: 1.29 GB (`pg_database_size`, 1,289,483,955 bytes; q6)
 
 Backup (private bucket `eval-artifacts` of the legal project): `legal-corpus/2026-12-04/legal-corpus-md-meta-2026-12-04.tar.gz` (present, sha256 `b47b9b046764ab754c7d62a2d2ff691513e6e62d5b56e346318e8d16f795523e`, with `.sha256` and `SHA256SUMS-contents.txt`), and `legal-corpus/2026-12-04/manifest.csv` uploaded 2026-12-05T15:5xZ (full manifest with `split`, sha256 `b6a07e21b1a569115da3dacf3c956eeb780efb911f733a769091f8c8b259ab44`, read back equal).
 
-waiting for the owner: OS-05-2 (isolation probes, owner-started; see `10-05-CHECKPOINT.md`)
+owner decision (A09 and B117, 2026-12-05T17:14, typed in the executor session): 「打开 RAG_SECTION_PATH_FIT，补跑 A09，收尾 B117」.
+
+## Task 2, A09 and B117 after the chunk-explosion fix
+
+Trunk fix in `main` `80fec8dc` (train 82, debug record `.planning/debug/legal-chunk-explosion.md`): `legal_clauses` clause paths go through `fitSectionPath` under `RAG_SECTION_PATH_FIT=true`; a retried slice refused with `document_not_processing` closes the job from its version's status; the sidecar's callback read timeout default is 110 s. The stack runs from a separate worktree of `main` at `cbe81ee7` (contains `80fec8dc`; lockfiles equal to this branch's), so this branch takes no further merge; the record, manifests and scratch stay on this branch's checkout.
+Switch change (ingestion-side, owner decision): `env.sh` exports `RAG_SECTION_PATH_FIT=true` (default `false`; mechanism `rechunk`): documents ingested from now on carry another `ingest_fingerprint` than the 694 before. `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=300` removed (110 s default). `env.sh sha256` now `c0ebaf3b5185b1116d48684da6af234359b7bc51721e4e8281155555dfed4f4c`.
+A09 manifests: `rank-2-a09.jsonl` and `rank-3-a09.jsonl` (1 row each, from the full rank files).
+step OS-05-1 A09 resume started by the session: 2026-12-05T17:14
