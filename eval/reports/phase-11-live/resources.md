@@ -47,6 +47,18 @@ Every page below was read on 2026-12-04, one request at a time, at least 1.0 s a
 | C-20 | OIC standards and explanatory documents | Fondazione OIC; https://www.fondazioneoic.eu/note-legali/ | as T-05 | 2026-12-04 | it | not applicable | not used | $0 | not admitted | not admitted | not admitted | recorded by the taking plan |
 | C-21 | EFRAG documents | EFRAG; https://www.efrag.org/en/disclaimer | copy, adaptation, translation or other exploitation prohibited without prior written permission | 2026-12-04 | en | not applicable | not used | $0 | not admitted | not admitted | not admitted | recorded by the taking plan |
 | C-22 | EUR-Lex financial legislation | Publications Office of the EU; https://eur-lex.europa.eu/content/legal-notice/legal-notice.html; act CELEX 32023R1803 | reuse of legal documents for commercial or non-commercial purposes (Decision 2011/833/EU); IFRS-adopting acts: reproduction allowed within the EEA, rights reserved outside | 2026-12-04 | it, en (24 EU languages) | per act | anonymous Cellar routes; pages read in a browser | $0 | admitted (not the acts that reproduce IFRS standards) | admitted (same exclusion) | admitted (same exclusion) | recorded by the taking plan |
+| C-23 | ICBC annual reports (investor relations) | Industrial and Commercial Bank of China; https://www.icbc.com.cn/ | page refused the plain client and the browser (HTTP 403); no legal page reached | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: not verified on the primary page (HTTP 403) | unclear: same | unclear: same | none |
+| C-24 | China Merchants Bank annual reports | China Merchants Bank; https://www.cmbchina.com/about/?pageid=webnotice | site notice page shows a copyright line only; no reuse terms | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: no reuse wording on the primary page | unclear: same | unclear: same | none |
+| C-25 | Ping An annual reports | Ping An Insurance (Group); https://www.pingan.cn/other/disclaimer.shtml | material protected by copyright; no copying, storing in a retrieval system or distribution without written consent | 2026-12-04 | zh | not counted | public pages (browser) | $0 | not admitted: copying and storage need written consent | not admitted: copying and storage need written consent | not admitted: copying and storage need written consent | none |
+| C-26 | China Life annual reports | China Life Insurance; https://www.e-chinalife.com/xxpl/dhxs/flsm/ | information for reference only, not for commercial use; no copying or transmission without written consent | 2026-12-04 | zh | not counted | public pages (browser) | $0 | not admitted: copying needs written consent | not admitted: copying needs written consent | not admitted: copying needs written consent | none |
+| C-27 | Sinopec annual reports | China Petroleum & Chemical; http://www.sinopec.com/listco/000/000/042/42169.shtml | terms of use and disclaimer; no reuse grant | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: no reuse wording on the primary page | unclear: same | unclear: same | none |
+| C-28 | China Mobile annual reports | China Mobile; https://www.chinamobileltd.com/sc/ | page refused the browser and the fetch tool (HTTP 403) | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: not verified on the primary page (HTTP 403) | unclear: same | unclear: same | none |
+| C-29 | Midea Group annual reports | Midea Group; https://www.midea.com.cn/ | home page shows no legal page; legal page not reached (timeout) | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: not verified on the primary page | unclear: same | unclear: same | none |
+| C-30 | Kweichow Moutai annual reports | Kweichow Moutai; https://www.moutaichina.com/ | age gate, then HTTP 502; no legal page reached | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: not verified on the primary page | unclear: same | unclear: same | none |
+| C-31 | ZTE annual reports | ZTE; https://www.zte.com.cn/china/Acknowledge.html | browse, copy, print and pass on for personal non-commercial use only, content intact | 2026-12-04 | zh | not counted | public pages (browser) | $0 | not admitted: personal non-commercial use only | not admitted: personal non-commercial use only | not admitted: personal non-commercial use only | none |
+| C-32 | Hikvision annual reports | Hikvision; https://www.hikvision.com/cn/ | no legal link found; page timed out on full load | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: not verified on the primary page | unclear: same | unclear: same | none |
+| C-33 | CATL annual reports | Contemporary Amperex Technology; https://www.catl.com/en/legal/ | all content copyrighted by the Company; no reuse grant | 2026-12-04 | zh | not counted | public pages (browser) | $0 | unclear: no reuse grant on the primary page | unclear: same | unclear: same | none |
+| C-34 | Weichai Power annual reports | Weichai Power; https://www.weichaipower.com/subsidiary/weichaipower/cn/legal-notice/2026090320183069032/index.html | personal non-commercial use only; no copying or use on other sites or networked environments | 2026-12-04 | zh | not counted | public pages (browser) | $0 | not admitted: personal non-commercial use only | not admitted: personal non-commercial use only | not admitted: personal non-commercial use only | none |
 
 ## Public benchmarks
 
@@ -145,6 +157,30 @@ public identifier lists recorded
 At the start of task 3 `eval/reports/phase-11-live/README.md` did not exist on this branch (`decisions 9=a` and `9=b|c` both fail on a missing file), so no answer to decision 9 could be read by value; the owner's answer (c) relayed in 11-CONTEXT A-17 is written to the README by plan 11-01, and plan 11-02 task 1 reads the issuer pages by the same rule. No issuer page and no report was opened.
 
 Chinese issuer pages: not read (decision 9 not answered when plan 11-08 ran)
+
+### Plan 11-02 task 1 (decision 9 (c), README line read by value on 2026-12-04)
+
+Short list written from names alone before any issuer page was opened (rule G5-8): large issuers listed in Shanghai or Shenzhen, at most two per sector, an issuer also listed in Hong Kong first within its sector. Twelve issuers over seven sectors, so energy and telecommunications take one each. The Shenzhen exchange's legal page is read with them.
+
+| sector | issuer | A-share listing | also listed in Hong Kong |
+|---|---|---|---|
+| banks | Industrial and Commercial Bank of China (工商银行) | Shanghai 601398 | yes |
+| banks | China Merchants Bank (招商银行) | Shanghai 600036 | yes |
+| insurance | Ping An Insurance (中国平安) | Shanghai 601318 | yes |
+| insurance | China Life Insurance (中国人寿) | Shanghai 601628 | yes |
+| energy | China Petroleum & Chemical (中国石化) | Shanghai 600028 | yes |
+| telecommunications | China Mobile (中国移动) | Shanghai 600941 | yes |
+| consumer goods | Midea Group (美的集团) | Shenzhen 000333 | yes |
+| consumer goods | Kweichow Moutai (贵州茅台) | Shanghai 600519 | no |
+| technology | ZTE (中兴通讯) | Shenzhen 000063 | yes |
+| technology | Hikvision (海康威视) | Shenzhen 002415 | no |
+| industry | Contemporary Amperex Technology (宁德时代) | Shenzhen 300750 | yes |
+| industry | Weichai Power (潍柴动力) | Shenzhen 000338 | yes |
+
+Pages read on 2026-12-04 with a headless browser (generic User-Agent, one page at a time, at least 1.5 s apart), the fetch tool for pages the browser could not render; wording saved privately with address and date (`eval/golden/private/finance/corpus/licences.md`). Rows C-23 to C-34 stand in the corpus table above. No issuer page grants reuse for evaluation: three limit use to personal or non-commercial purposes, two require written consent for copying, the others show no reuse wording or could not be reached (HTTP 403, 502 or timeout). The Shenzhen exchange's legal page reads as row C-07 (non-commercial browsing and download; use for sale, scraping included, needs written permission); C-07 is unchanged. No issuer report was opened.
+
+Chinese issuer pages: 12 rows read
+licence register recorded: 74 rows
 
 paid calls: none
 project calls: none
