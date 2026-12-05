@@ -55,3 +55,10 @@ estimate OS-03-2 DeepInfra Qwen/Qwen3-Embedding-4B tokens: 1328123
 estimate OS-03-2 Voyage voyage-4-large tokens: 1292210
 estimate OS-03-2 Voyage voyage-finance-2 tokens: 626450
 estimate total OS-03-2: $0.31
+
+### Step OS-03-3 (rerank leg)
+
+Source of the count: `exp1.py count --for rerank`, run locally before the step: for each of the 851 kept answerable questions, the pool of the top 50 of the RRF of BM25 and the reference, billed by Voyage's formula (query tokens times the number of documents, plus the tokens of every document), by the `voyageai/rerank-2` tokenizer. This is above the plan's planning figure of $0.46 per reranker; the step stays under $3.00 and the cap `exp1` covers it. Cohere `rerank-v5.0-pro` has no price line and is not called.
+
+estimate OS-03-3 Voyage rerank-3 tokens: 14233570
+estimate total OS-03-3: $0.71

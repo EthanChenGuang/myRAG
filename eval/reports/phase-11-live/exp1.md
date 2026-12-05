@@ -87,3 +87,10 @@ questions dropped by reason: cut 42, language 14, quote 4, refusal 0, format 0
 No cell is below its floor (50 kept answerable, 25 kept no-answer), so no `underpowered` or `not read` line stands.
 
 questions recorded
+
+## Dense, lexical and fusion arms (step OS-03-2, rules G1-2, G1-4, G1-7)
+
+step OS-03-2 started by the session: 2026-12-05T11:35
+actual OS-03-2: $0.31
+
+The first run of the step's command was stopped by the session's 30-minute background limit after every paid arm had finished, while the in-memory `intfloat/multilingual-e5-large` encoding was at 1,792 of 4,472 chunks; the same command was run again under the same preflight and resumed from the saved vector files with no new paid call (usage lines unchanged at 2,407). `intfloat/multilingual-e5-large` ran on CPU; inputs beyond its 512 tokens are cut, a limit of that arm.
