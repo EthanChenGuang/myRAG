@@ -359,4 +359,6 @@ paid calls: none
 project calls: none
 corpus recorded
 
-plan 11-02 stopped: line 'sec contact in files' (task 4 verify: the registered helper reads every value that starts with "none" as unanswered unless `--allow-open` is given, and the plan's verify line gives no `--allow-open`, so the registered form `none (<n> files read)` cannot pass; with `--allow-open` the line passes, and every other clause of the task 4 verify passes as written) [2026-12-04T23:13]
+decision 16 (11-02): (a) 2026-12-05T09:56 [owner, typed in session session_01Jf64a4s7qpSGkNLtr2JaPK, words "Choose a"]
+plan 11-02 resumed after: line 'sec contact in files' (owner decision 16 (a))
+earlier attempt (2026-12-04T23:13): stopped at line 'sec contact in files': the registered helper read every value starting with "none" as unanswered unless `--allow-open` was given. Repair: branch `fix/phase11-checks-none-line` (fix commit 5c3b07b0, tip 3317b2a0) merged into `exec/11-02` (merge adcd06c8). With it, `line` counts a value that matches the line's own `--match` pattern as answered and still reads placeholders as unanswered. The task 4 verify was then run again as written.

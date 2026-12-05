@@ -1,13 +1,15 @@
 ---
 phase: 11-finance-domain-site
 plan: 02
-status: stopped at task 4 verify (helper defect on the line "sec contact in files"); corpus recorded
+status: done (corpus recorded; resumed after owner decision 16 (a))
 branch: exec/11-02
 base: 2fcbc29e + exec/11-01 (655370af) + exec/11-08 (c24517df)
 date: 2026-12-04
 ---
 
 # Plan 11-02 summary: finance corpus
+
+**Resumed and closed (2026-12-05T09:56).** The owner answered decision 16 (a) in this session ("Choose a"). `fix/phase11-checks-none-line` (tip 3317b2a0, fix 5c3b07b0) was merged into `exec/11-02` (merge adcd06c8, which also brings in `main` at 9fd4f8a5). The stop line became `plan 11-02 resumed after: ...`. The task 4 verify then passed exactly as written, and `stop-answers` passes. The text below describes the state at the stop; every item in it still holds, except that the stop is resolved.
 
 All four tasks ran. The first attempt stopped at the registered size wait (29.5 M tokens > 20 M, D-22). The owner answered (a), "D-22 选 (a)：用缩减后的来源列表重新抓取，继续任务 4" (2026-12-04T23:08, typed in this session). A v2 source list was pushed, and selection, download, conversion and split were run again from it. Task 4 completed and the record carries `corpus recorded`. The task 4 verify fails on one line only, and the cause is the registered helper, not the corpus: `line --label 'sec contact in files' --match '^none ...'` rejects any value starting with "none" unless `--allow-open` is given, and the verify line gives none. Under the exit rules this is written as `plan 11-02 stopped: line 'sec contact in files' ...`, which needs owner decision 16, or a helper fix commit and then decision 16 (a).
 
