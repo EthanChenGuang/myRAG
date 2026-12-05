@@ -110,8 +110,8 @@ Rank 1 after the resume: 677 ingest jobs, 671 `ready`, 6 `failed`; 0 left queued
 
 Cause of the 4 `publish_failed`: the service role has no `statement_timeout` of its own and inherits the 8 s of the `authenticator` role (`pg_roles`: `authenticator` `statement_timeout=8s`), so the publish RPC of a large version runs out of time. The largest `ready` document has 1,744 chunks; every document at 2,376 chunks or more failed. The fixes 1028 to 1030 work (the jobs resumed and 15 published), so this is a second, different defect. Not patched here (plan rule).
 
-ready: 671 of 699 manifest files (96.0%), below the 99% of G2-3 with rank 1 done
-G2-3: FAIL (671 of 699 ready; publish statement timeout on large versions)
+earlier attempt (2026-12-05T10:2x): ready: 671 of 699 manifest files (96.0%), below the 99% of G2-3 with rank 1 done
+earlier attempt (2026-12-05T10:2x): G2-3: FAIL (671 of 699 ready; publish statement timeout on large versions)
 
 Ranks 2 and 3 not started: 5 of their 22 files are over 1 MB (largest 2,282,124 bytes) and are later versions of acts whose rank-1 version is among the timed-out ones, so the same timeout is expected; starting them would add spend and failed versions on top of failed lineages.
 
@@ -120,6 +120,11 @@ Spend of the resume: embeddings of the 21 files only (8,181,035 bytes; upper bou
 Stack stopped 2026-12-05T10:2xZ: processes running: 0 (the sidecar's pid file held its parent shell; the sidecar was ended by its own pid)
 env files in the checkout: 0
 
-plan 10-05 stopped: G2-3 FAIL (publish statement timeout, product defect)
+earlier attempt (2026-12-05T10:2x): plan 10-05 stopped: G2-3 FAIL (publish statement timeout, product defect)
 decision 46 (10-05), second stop: (a) 2026-12-05T11:03 (typed by the owner in the orchestrator session, relayed by the orchestrator; a choice of route, not a start)
-waiting for the owner: OS-05-1 second resume (after migration 1031, function-level statement_timeout on the publish and writer RPCs, is live on the legal database, and the owner's start phrase in the executor session)
+plan 10-05 resumed after: G2-3 FAIL (publish statement timeout) (owner decision 46 (a))
+
+## Task 2, second resume (after 1031)
+
+Migration 1031 live on the legal database since 2026-12-05T12:51:15Z (owner desk, `ops/desk-1031-legal`); read-back by this session: 14 functions with `statement_timeout=60s`, among them `rag_publish_document_version`, `rag_set_document_effective_dates` and `rag_mark_document_failed`.
+owner started OS-05-1: 2026-12-05T12:52 (second resume; the owner typed 「10-05 开始续跑」 in the executor session after 1031 was live)
