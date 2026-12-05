@@ -1,32 +1,36 @@
 ---
 phase: 10-legal-domain-site
 plan: 06
-checkpoint: human-verify
+checkpoint: human-action
 task: 2
-blocker: the lawyer's review of at least 150 items (G3-5, owner decision 7 (a)); delivery route of the private review pack
+blocker: owner-started step OS-06-2 (Amendment 1 machine read; cap machine-review set by the owner's start phrase)
 status: waiting
 ---
 
-# CHECKPOINT: human-verify (10-06, Task 2 of 3)
+# CHECKPOINT: human-action (10-06, Task 2 of 3, Amendment 1)
 
-**Task 1 done.** Step OS-06-1 ran on route B (Anthropic direct, `MYRAG_EVAL_ANTHROPIC_KEY`), owner started 2026-12-04T14:02 by typing "start OS-06-1 route B" in the executor session. Actual spend **$10.14** (cap $15.00), 3,150 usage lines. Task 1 verify block exits 0 (`owner-started`, `decisions`, `pushed`, `jsonl`, `sha`, `egress` all ok). Record: `eval/reports/phase-10-live/golden.md`.
+**State.** Task 1 done (OS-06-1, $10.14, 677 checked items, draft sha `295bf2ab…82c0`; point_in_time TEST shortfall accepted by the owner, (a)). Amendment 1 (owner decision 47, 2026-12-05) replaces the lawyer's review with one machine read of every item; the review pack of 2026-12-04 is not used. Branch `exec/10-06` fast-forwarded to `exec/10-24` (`a4e79139`), then the task-2 preparation commits; pushed.
 
-- Checked draft: 677 items (DEV 346, TEST 331), `draft file sha256` 295bf2ab…82c0. G3-1 PASS, G3-2 PASS, G3-4 PASS (six types redrafted once after the spot check, each re-read with 0 errors).
-- **Shortfall:** `point_in_time` TEST 24 of 30 (three TEST A-hist acts; its one redraft used). Not padded. Unless the owner decides otherwise, G3-3 reads FAIL for that slice at the freeze (a registered reading, not a stop).
-- `norm_reference` TEST is exactly 30 (no surplus left); a reviewer reject there also leaves that slice short.
+**Prepared (no paid call):** driver `review` / `review-collect` written and tested offline; reader prompt = last spot-check system text (sha256 `5d1fc7c4…4889`); batch price lines ($4 / $20 per MTok, Anthropic page, 2026-12-05) committed and pushed; `pushed` ok; `egress E-06` ok.
 
-## What the owner/reviewer needs to do
+**Counted bound:** 677 requests, 2,568,892 input tokens (free counting endpoint) → round-1 upper bound **$21.11**; + $3.00 round-2 reserve = $24.11. **Recommended cap: $35.00.** Plan estimate $20.31.
 
-1. **Download the pack** (uploaded 2026-12-04T14:57Z, route (a), orchestrator decision under the owner's standing rule; the owner may overturn it): Supabase dashboard → project `myrag-legal` → Storage → bucket `eval-artifacts` (private) → folder `legal-golden/review/` → `review-pack.csv` (210 rows, UTF-8 with BOM, opens in Excel or Sheets) and `review-pack.csv.sha256` (`34b45a46a4616614365aa010317bd94556df6b3eeaaa65c8ed533f4a3f76018e`). Give it to the reviewer by a private channel.
-2. **Reviewer** (Italian-reading lawyer; recorded by role only): for each row fill `mark` with `approve` or `reject` and, for a reject, a short `note` (what is wrong). Do not edit the other columns; `review_key` identifies the item. At least 150 rows must be marked; marking all 210 is best (every point_in_time and every kind-2 and kind-3 refusal row is needed for the freeze: an unapproved one of these kinds is not frozen).
-3. **Return** the marked file unedited to the same bucket as `legal-golden/review/returned.csv` (Storage → Upload), then tell the orchestrator. The session downloads it, saves it as `eval/golden/private/legal/golden/review/returned.csv`, applies the marks exactly, and sends rejected-and-fixed items back in one follow-up round. A type with more than 10% rejections gets its review extended to all its items.
+## Start phrase (owner, typed in the 10-06 session)
 
-## Owner decision: point_in_time TEST shortfall — answered (a) accept, 2026-12-04T15:22Z
+`start OS-06-2 machine review cap $<amount>`
 
-`point_in_time` TEST holds 24 checked items for a floor of 30 (the TEST split has only three acts with past versions; the type's one redraft is used). Rule G3-3 forbids padding. Options:
-- **(a) accept** (recommended): freeze as it is; G3-3 reads `FAIL (point_in_time test: <n> of 30)` and the slice rules of G4 and G8 do not read that slice (a registered reading, not a stop).
-- **(b) other**: e.g. allow drafting more point_in_time TEST items from other article pairs of the same three acts (one more paid run, under /bin/bash.50, outside the one-redraft rule of G3-4, so it needs the owner's word).
+A phrase without an amount starts nothing; a cap below $21.11 is recorded and the step waits.
 
-`norm_reference` TEST is exactly 30: any reject there makes that slice short too, under the same rule.
+## What the session then runs (from /home/user/myRAG; S=/tmp/claude-0/s/121032499634/scratchpad/s10-06)
 
-Resume signal: the returned file in the bucket (at least 150 marked items). The shortfall is answered (a).
+0. Record `decision 47: approved $<amount> [...]` in README.md and `owner started OS-06-2`, `cap machine-review` in golden.md; commit, push.
+1. Preflight: `mkdir -p eval/golden/private/legal/preflight && python3 -I .planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/checks/phase10_checks.py preflight --step OS-06-2 --record eval/reports/phase-10-live/golden.md --prices eval/reports/phase-10-live/prices-10-06.md --decisions 47=approved --egress E-06 --must-allow E-06 --prior OS-06-1 --usage eval/golden/private/legal/golden/usage.jsonl | tee eval/golden/private/legal/preflight/preflight-OS-06-2.txt`
+2. `env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u FT_ANTHROPIC_API_KEY uv run --project eval --frozen python -I "/tmp/claude-0/s/121032499634/scratchpad/s10-06/golden_draft.py" review --round 1 --cap <C>`
+3. `env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u FT_ANTHROPIC_API_KEY uv run --project eval --frozen python -I "/tmp/claude-0/s/121032499634/scratchpad/s10-06/golden_draft.py" review-collect --round 1`
+4. Only for technical no-verdicts (not succeeded, or cut at max_tokens): the same with `--round 2`.
+
+Credential: `MYRAG_EVAL_ANTHROPIC_KEY` only (host api.anthropic.com).
+
+## Note for the orchestrator (helper, plan 10-24)
+
+`golden-review --machine-read` takes each item's type from an item field `type`; the draft items carry the type only as the tag `type:<name>`, so the helper's per-type 10% reading (`G3-5 machine errors`) sees all items as one type. The machine-read file does carry `type`. The session will write the per-type table from that file; the helper's `G3-5 machine errors` line will be whatever the helper computes.
