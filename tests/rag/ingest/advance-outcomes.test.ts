@@ -612,6 +612,32 @@ describe('advance: a writer error while the resumed slice rebuilds its stage inp
     expect(failJob).not.toHaveBeenCalled();
   });
 
+  test.each(['57P01', '57P02', '57P03', '08001', '08004', '08P01', '53200', '53400', '58000', 'XX000', 'PGRST301', 'PGRST300', 'db_unavailable'])(
+    'a failover, connection or unknown code (%s) is not a refusal: retryable 500, the version is not marked failed',
+    async (code) => {
+      const { IngestWriterError } = await import('@/lib/rag/ingest/writer');
+      const { response, failJob, markFailed } = await resumeWith(new IngestWriterError('rag_get_document', code));
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({ error: 'callback_failed' });
+      expect(failJob).not.toHaveBeenCalled();
+      expect(markFailed).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([
+    ['22P02', null],
+    ['23505', null],
+    ['42501', null],
+    ['55000', 'document_not_writable'],
+    ['no_row', null],
+    ['invalid_tenant_key', null],
+  ])('a positive refusal code (%s) fails the job with the typed reason', async (code, reason) => {
+    const { IngestWriterError } = await import('@/lib/rag/ingest/writer');
+    const { response, failJob } = await resumeWith(new IngestWriterError('rag_set_document_fields', code, reason));
+    expect(response.body).toMatchObject({ status: 'failed', reason: 'rehydrate_write_refused' });
+    expect(failJob).toHaveBeenCalledWith(JOB_ID, WORKER, 'rehydrate_write_refused', false, expect.anything());
+  });
+
   test('an error that is not a writer error keeps the generic 500', async () => {
     const { response, failJob } = await resumeWith(new TypeError('boom'));
     expect(response.status).toBe(500);

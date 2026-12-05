@@ -57,6 +57,13 @@ describe('advance callback: a writer error names its RPC and code', () => {
     }
   });
 
+  test('failover, connection, I/O, JWT and unknown codes are not refusals: they stay a retryable 500', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    for (const code of ['57P01', '57P02', '57P03', '08001', '08004', '08P01', '53200', '53400', '58000', '58030', 'XX000', 'PGRST300', 'PGRST301', 'db_unavailable']) {
+      expect(mapError('advance', new IngestWriterError('rag_set_document_fields', code))).toEqual({ status: 500, body: { error: 'callback_failed' } });
+    }
+  });
+
   test('a writer refusal answers 409 writer_refused, typed like the other refusals', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(mapError('advance', new IngestWriterError('rag_set_document_fields', '22023', 'invalid_status_transition'))).toEqual({ status: 409, body: { error: 'writer_refused' } });
@@ -92,6 +99,15 @@ describe('writer: document field writes survive a statement or lock timeout', ()
     const writer = createIngestWriter({ db, scope, signal: new AbortController().signal });
     await expect(writer.setFields(DOCUMENT_ID, { language: 'it' })).rejects.toMatchObject({ name: 'IngestWriterError', rpc: 'rag_set_document_fields', code: '57014' });
     expect(calls).toHaveLength(4);
+  });
+
+  test.each(['57P01', '57P03', '08001', '08P01', '53200'])('rag_set_document_fields is sent again after a failover or connection code (%s)', async (code) => {
+    setWriterRetryDelaysForTests([0, 0, 0]);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { db, calls } = scriptedDb([code]);
+    const writer = createIngestWriter({ db, scope, signal: new AbortController().signal });
+    await writer.setFields(DOCUMENT_ID, { language: 'it' });
+    expect(calls).toHaveLength(2);
   });
 
   test('a refusal that is not transient is not sent again', async () => {
