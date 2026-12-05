@@ -26,3 +26,20 @@ No price line for Cohere `rerank-v5.0-pro` (row E-05): https://cohere.com/pricin
 The in-memory arms (`intfloat/multilingual-e5-large`, BM25 and its stemmed variant, the RRF fusions) call no provider and have no price line.
 
 ## Estimates
+
+### Step OS-03-1 (provider check and question generation)
+
+Sources of the counts: 1,020 question calls (100 per cell for nine cells, 40 no-answer per question language for three); input reserved at twice the 1,500-token `cl100k_base` cut set in `exp1.py` (rule V-16 planning bound), output at `max_tokens` 1,024 set in `exp1.py`; the provider check reserves 100 input and 64 output tokens for the question model, 10 tokens per embedding model and 30 tokens for the Voyage reranker (Cohere has no price line and is not called).
+
+estimate OS-03-1 Anthropic claude-haiku-5-5 input_tokens: 3060000
+estimate OS-03-1 Anthropic claude-haiku-5-5 output_tokens: 1044480
+estimate OS-03-1 Anthropic claude-haiku-5-5 input_tokens: 100
+estimate OS-03-1 Anthropic claude-haiku-5-5 output_tokens: 64
+estimate OS-03-1 OpenAI openai/text-embedding-3-small tokens: 10
+estimate OS-03-1 DeepInfra BAAI/bge-m3 tokens: 10
+estimate OS-03-1 DeepInfra Qwen/Qwen3-Embedding-8B tokens: 10
+estimate OS-03-1 DeepInfra Qwen/Qwen3-Embedding-4B tokens: 10
+estimate OS-03-1 Voyage voyage-4-large tokens: 10
+estimate OS-03-1 Voyage voyage-finance-2 tokens: 10
+estimate OS-03-1 Voyage rerank-3 tokens: 30
+estimate total OS-03-1: $0.83
