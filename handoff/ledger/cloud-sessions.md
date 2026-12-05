@@ -1918,3 +1918,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 22:48Z 10-24 DONE exec/10-24 a4e79139 (base exec/10-06 a6682860 + merge 8e9ac856 in GATE_AMENDMENTS; 47 tests OK). Told 10-06 (W7Ebo) to ff-only to exec/10-24, prepare OS-06-2, ask owner phrase. exec/10-24 -> train with 10-06.
 - 22:52Z 10-06 OS-06-2 prepared exec/10-06 325906e5: counted 2,568,892 input tokens, round-1 bound $21.11 + $3 = $24.11, cap rec $35. Waiting owner phrase in W7Ebo. Helper bug (per-type G3-5 ignores type: tag) -> quick fix/10-24-type-tag spawned; 10-06 must merge it before golden-review.
 - 22:53Z quick type-tag DONE fix/10-24-type-tag 2ee12b15 (50 tests OK). 10-06 told to merge it. Archived jv2Y5.
+- 23:01Z TRAIN 88 MERGED PR #217 -> main f9ac3e26 (head 576af2c7, 32/32 green): exec/10-09 + fix/document-sources-all-models. No migrations, no live SQL. Builder 5SbUc archived. Release gate rec on f9ac3e26 (owner).
