@@ -1,4 +1,7 @@
--- 1031: statement_timeout of 60 s on the writers that change every chunk of one version (debug large-version-publish-timeout).
+-- 1031: statement_timeout of 60 s on 14 writers of the ingest, approval and retry path that change every chunk of one version (debug
+-- large-version-publish-timeout). Not covered (train 80 REVIEW HR-01, HR-02, follow-up): other whole-version writers (supersession
+-- confirm and undo, document scope, attribute and access-group setters, provisional marks) and the multi-version publishes of rebuild
+-- activate and rollback and of rollouts.
 -- Cause: a whole-version UPDATE of document_chunks is a non-HOT update (is_current and status sit in partial index predicates), so every
 -- chunk row is inserted into the HNSW index again (m 64, ef_construction 200). Live that costs about 3.4 ms a row, so under the 8 s
 -- statement_timeout the service role inherits from authenticator, versions of about 2,400 chunks or more fail with 57014 in the publish,
