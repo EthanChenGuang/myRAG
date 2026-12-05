@@ -27,10 +27,10 @@ start)
   target
   [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || { echo 'stack.sh: env.sh is not sourced' >&2; exit 1; }
   if ! alive "$L/app.pid"; then
-    (cd "$STACK" && setsid nohup npx next dev -H 127.0.0.1 -p $APP_PORT >> "$L/app.out" 2>&1 < /dev/null & echo $! > "$L/app.pid")
+    (cd "$STACK" && setsid nohup bash -c 'echo $$ > "$0"; exec npx next dev -H 127.0.0.1 -p '$APP_PORT "$L/app.pid" >> "$L/app.out" 2>&1 < /dev/null &)
   fi
   if ! alive "$L/sidecar.pid"; then
-    (cd "$STACK/rag-sidecar" && setsid nohup .venv/bin/uvicorn rag_sidecar.main:app --host 127.0.0.1 --port $SC_PORT >> "$L/sidecar.out" 2>&1 < /dev/null & echo $! > "$L/sidecar.pid")
+    (cd "$STACK/rag-sidecar" && setsid nohup bash -c 'echo $$ > "$0"; exec .venv/bin/uvicorn rag_sidecar.main:app --host 127.0.0.1 --port '$SC_PORT "$L/sidecar.pid" >> "$L/sidecar.out" 2>&1 < /dev/null &)
   fi
   for i in $(seq 1 120); do
     a=$(answers "http://127.0.0.1:$APP_PORT/api/p11-none"); r=$(answers "http://127.0.0.1:$SC_PORT/ready")
