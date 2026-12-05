@@ -592,8 +592,8 @@ export async function handleAdvance(jobId: string, body: AdvanceBody, options: {
         return reply(body.worker_id, { stage: position, done: false, wait_ms: REHYDRATE_RETRY_MS });
       }
       if (typeof rebuilt === 'object') {
-        // A version that left processing meanwhile (deleted at the source: no-op; published or held: invalid_status_transition) keeps
-        // its status; the job still fails with the typed reason below.
+        // A version deleted at the source meanwhile keeps its status (rag_mark_document_failed, 1029, and the ledger fail, 1030, skip it);
+        // a current version is refused and kept, any other version is marked failed; the job still fails with the typed reason below.
         await ctx.writer.markFailed(ctx.document?.id ?? '', rebuilt.failed).catch((error: unknown) => {
           const refused = writerErrorOf(error);
           console.error('[RAG Ingest] could not mark the version failed', {
