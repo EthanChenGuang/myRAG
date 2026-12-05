@@ -28,6 +28,14 @@ Method: `scripts/rag/latency-probe.mjs` (nearest rank), GET on each Supabase pro
 | Vercel function (probe project) | dub1 | PROD Supabase (eu-west-1) | off | 100 | 23.30 | 37.29 | 0 | 2026-12-05 |
 | Vercel function (probe project) | dub1 | medical Supabase (eu-west-1) | on | 100 | 10.56 | 23.41 | 0 | 2026-12-05 |
 | Vercel function (probe project) | dub1 | medical Supabase (eu-west-1) | off | 100 | 23.08 | 38.10 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 1 | eu-west-1 | PROD Supabase | on | 100 | 8.95 | 25.70 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 1 | eu-west-1 | PROD Supabase | off | 100 | 21.58 | 36.58 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 1 | eu-west-1 | medical Supabase | on | 100 | 9.93 | 21.81 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 1 | eu-west-1 | medical Supabase | off | 100 | 20.22 | 36.60 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 2 | eu-west-1 | PROD Supabase | on | 100 | 7.19 | 19.52 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 2 | eu-west-1 | PROD Supabase | off | 100 | 18.61 | 38.46 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 2 | eu-west-1 | medical Supabase | on | 100 | 6.85 | 26.39 | 0 | 2026-12-05 |
+| AWS Lambda on demand (512 MB), run 2 | eu-west-1 | medical Supabase | off | 100 | 18.97 | 33.36 | 0 | 2026-12-05 |
 
 The Vercel row is also the baseline for the app itself: the app's functions run in dub1, so this is the round trip TS retrieval pays today. A Vercel-hosted Python function would add no network hop between the app and the sidecar, apart from the function invocation itself.
 
@@ -39,6 +47,7 @@ Pending: AWS and Azure are not deployed yet. The probe project stays up for this
 
 | Resource | Platform | Created | Deleted |
 |---|---|---|---|
+| Lambda function `rag-latency-probe`, its Function URL, IAM role `rag-latency-probe-lambda`, log group (run by the owner with `probe/aws.sh`) | AWS eu-west-1 | 2026-12-05 | pending |
 | project `rag-latency-probe` (Vercel Authentication on all deployments, dub1, one env var holding the two REST root URLs, no key) | Vercel, owner's team | 2026-12-05 | pending (kept for the reverse direction) |
 
 Cost so far: $0. One function run of about 40 s fits inside the plan's included usage.
