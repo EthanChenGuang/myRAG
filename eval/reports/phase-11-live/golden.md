@@ -50,3 +50,7 @@ Reviewer role: the owner (decision 6 (a): reads Italian and English). No name is
 
 owner started OS-06-1: 2026-12-05T12:13
 owner word OS-06-1: start golden draft
+
+Preflight: `ok preflight` at 2026-12-05T12:13 (head 1b04417893d5bd63374c99f5d39a48d827ac4ae9), saved privately and in the bucket. Provider check: both models answered (HTTP 200).
+
+batch in progress (OS-06-1): draft, submitted 2026-12-05T12:14
