@@ -165,4 +165,88 @@ describe('mass-delete pause (D-09, D-33)', () => {
     expect(memory.rpcs[0]?.args.p_candidate_file_ids).toEqual(ids(50));
     expect(raiseSourceAlert).not.toHaveBeenCalled();
   });
+
+  describe('D-06.3-09: a listing while a run is paused is merged into the open run and re-guarded', () => {
+    const openRun = (fileIds: string[], extra: Record<string, unknown> = {}) => ({
+      id: 'run-open',
+      connection_id: CONNECTION.id,
+      tenant_key: TENANT,
+      status: 'awaiting_confirmation',
+      candidate_count: fileIds.length,
+      candidate_file_ids: fileIds,
+      created_at: new Date(Date.now() - 60_000).toISOString(),
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      ...extra,
+    });
+
+    it('a small diff joins the open run: the merged set is guarded, nothing is removed and no second alert is raised', async () => {
+      const memory = createNangoMemoryAdmin({ rag_source_reconcile_runs: [openRun(ids(7))] });
+      const outcome = await guardListingRemoval({
+        connection: CONNECTION,
+        orphanFileIds: ['file-7', 'later-1', 'later-2'],
+        totalRecords: 20,
+        listedCount: 17,
+        origin: 'sync',
+        complete: true,
+        share: 0.3,
+        admin: memory.admin as never,
+      });
+      expect(outcome.paused).toBe(true);
+      expect(memory.ops.filter((op) => op.operation === 'delete')).toEqual([]);
+      expect(memory.rpcs).toEqual([
+        {
+          name: 'rag_source_reconcile_run_record',
+          args: {
+            p_tenant_key: TENANT,
+            p_connection_id: CONNECTION.id,
+            p_origin: 'sync',
+            p_status: 'awaiting_confirmation',
+            p_counts: { listed: 17, total: 20, candidates: 9 },
+            p_candidate_file_ids: [...ids(7), 'later-1', 'later-2'],
+          },
+        },
+      ]);
+      expect(raiseSourceAlert).not.toHaveBeenCalled();
+    });
+
+    it('a merged set under the share is not paused: the open run is left for the admin and the new ids go through', async () => {
+      const memory = createNangoMemoryAdmin({ rag_source_reconcile_runs: [openRun(ids(5))] });
+      const outcome = await guardListingRemoval({
+        connection: CONNECTION,
+        orphanFileIds: ['later-1'],
+        totalRecords: 100,
+        listedCount: 99,
+        origin: 'sync',
+        complete: true,
+        share: 0.3,
+        admin: memory.admin as never,
+      });
+      expect(outcome.paused).toBe(false);
+      expect(memory.rpcs.map((call) => [call.args.p_status, call.args.p_counts])).toEqual([['completed', { listed: 99, total: 100, candidates: 1 }]]);
+      expect(memory.tables.rag_source_reconcile_runs?.[0]?.status).toBe('awaiting_confirmation');
+    });
+
+    it('an expired run, a decided run, a purge-cap hold, another connection and another tenant are not merged into', async () => {
+      const memory = createNangoMemoryAdmin({
+        rag_source_reconcile_runs: [
+          openRun(ids(7, 'expired'), { id: 'run-expired', expires_at: new Date(Date.now() - 1_000).toISOString() }),
+          openRun(ids(7, 'dismissed'), { id: 'run-dismissed', status: 'dismissed' }),
+          openRun(ids(7, 'other'), { id: 'run-other', connection_id: '00000000-0000-4000-8000-00000000d0ff' }),
+          openRun(ids(7, 'foreign'), { id: 'run-foreign', tenant_key: `u:${TWO_TENANT_IDS.userB}` }),
+          openRun(ids(7, 'cap'), { id: 'run-cap', pause_reason: 'purge_daily_cap' }),
+        ],
+      });
+      const outcome = await guardListingRemoval({
+        connection: CONNECTION,
+        orphanFileIds: ['later-1', 'later-2'],
+        totalRecords: 20,
+        origin: 'sync',
+        complete: true,
+        share: 0.3,
+        admin: memory.admin as never,
+      });
+      expect(outcome.paused).toBe(false);
+      expect(memory.rpcs.map((call) => call.args.p_status)).toEqual(['completed']);
+    });
+  });
 });

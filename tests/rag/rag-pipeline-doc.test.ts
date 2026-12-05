@@ -173,6 +173,12 @@ describe('README_RAG_PIPELINE.md revision-4 workflows', () => {
     'config/rag/price-table.json',
     'RAG_LEXICAL_BM25_K1',
     'RAG_LEXICAL_BM25_B',
+    'npm run rag:chunking -- retire',
+    'npm run rag:chunking -- purge',
+    'REINDEX INDEX CONCURRENTLY',
+    'VACUUM (ANALYZE)',
+    'SHARE UPDATE EXCLUSIVE',
+    '--include-superseded',
   ])('mentions %s', (fragment) => {
     expect(readDoc()).toContain(fragment);
   });
@@ -180,7 +186,7 @@ describe('README_RAG_PIPELINE.md revision-4 workflows', () => {
   test('the revision-4 sections sit outside the generated region', () => {
     const doc = readDoc();
     const generated = doc.slice(doc.indexOf(START_MARKER), doc.indexOf(END_MARKER));
-    for (const fragment of ['npm run rag:rollout', 'npm run rag:red-team', 'rebuild-lexical', 'stale_index_drop']) {
+    for (const fragment of ['npm run rag:rollout', 'npm run rag:red-team', 'rebuild-lexical', 'stale_index_drop', 'npm run rag:chunking -- purge']) {
       expect(generated, fragment).not.toContain(fragment);
     }
   });
@@ -188,8 +194,27 @@ describe('README_RAG_PIPELINE.md revision-4 workflows', () => {
   test('the contents list names every top-level section', () => {
     const doc = readDoc();
     const contents = doc.slice(doc.indexOf('## Contents'), doc.indexOf('## Sidecar'));
-    for (const title of ['Per-language monitoring', 'Rollouts', 'Language addition and removal', 'Red-team run']) {
+    for (const title of ['Per-language monitoring', 'Rollouts', 'Language addition and removal', 'Red-team run', 'Chunking profile retire and purge']) {
       expect(contents, title).toContain(`[${title}]`);
     }
+  });
+
+  test('the retire and purge section orders REINDEX INDEX CONCURRENTLY before VACUUM (ANALYZE)', () => {
+    const doc = readDoc();
+    const section = doc.slice(doc.indexOf('## Chunking profile retire and purge'), doc.indexOf('## Data flow'));
+    expect(section.indexOf('REINDEX INDEX CONCURRENTLY')).toBeGreaterThan(-1);
+    expect(section.indexOf('REINDEX INDEX CONCURRENTLY')).toBeLessThan(section.indexOf('VACUUM (ANALYZE)'));
+  });
+});
+
+describe('README_RAG_PIPELINE.md release-gate carry-forward (Phase 5.3 D-82)', () => {
+  const gates = () => readDoc().split('\n').find((l) => l.startsWith('- **Gates**:')) ?? '';
+
+  test.each(['`carried`', '`full_run`', 'carried from', 'job summary', 'reason code'])('the Gates paragraph mentions %s', (fragment) => {
+    expect(gates()).toContain(fragment);
+  });
+
+  test('names no value of max_age_days', () => {
+    expect(gates()).not.toMatch(/max_age_days`?\s*(=|:|is)\s*`?\d/);
   });
 });

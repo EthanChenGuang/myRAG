@@ -4,6 +4,7 @@ import { setUploadAccess as setAccessLabel } from '../access/documents';
 import { assertTenantScope, scopeKey, type TenantScope } from '../tenant/scope';
 import { kickVectorSync } from '../sync/kick';
 import { HASH_NORMALIZATION_VERSION } from './hash';
+import { stripNulDeep } from './nul-text';
 import type { ChunkKind, DocTypeOrigin, IngestSource } from './types';
 
 type Row = Record<string, unknown>;
@@ -16,6 +17,7 @@ const KNOWN_REASONS = new Set([
   'invalid_fields',
   'invalid_field',
   'invalid_status',
+  'invalid_status_transition',
   'invalid_metadata',
   'invalid_state',
   'invalid_chunks',
@@ -334,13 +336,26 @@ function reasonOf(message: string | undefined): string | null {
 
 /**
  * Codes after which an idempotent write can be sent again: PostgREST could not reach the database or its schema cache (PGRST000-003), the
- * statement was cancelled by statement_timeout (57014), a serialization failure or deadlock, a dropped connection, too many connections, and a
- * transport failure that carries no code at all (fetch failed, a gateway page).
+ * statement was cancelled by statement_timeout (57014), a lock wait ran past lock_timeout (55P03), a serialization failure or deadlock, a
+ * dropped or rejected connection, a server shutting down or not yet accepting connections (restart, failover), too many connections,
+ * out of memory or disk, an I/O error, and a transport failure that carries no code at all (fetch failed, a gateway page).
  */
-const TRANSIENT_CODES = new Set(['', 'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014', '40001', '40P01', '08000', '08003', '08006', '53300']);
+const TRANSIENT_CODES = new Set([
+  '', 'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003', '57014', '55P03', '40001', '40P01',
+  '08000', '08001', '08003', '08004', '08006', '08P01', '57P01', '57P02', '57P03', '53100', '53200', '53300', '53400', '58000', '58030',
+]);
 
-/** The chunk writers only: their row ids follow from the document, profile and index, so a repeated call rewrites the same rows. */
-const RETRYABLE_RPCS = new Set(['rag_write_chunks', 'rag_write_profile_chunks']);
+/** Codes the writer itself raises for an answer that cannot change on a later attempt. */
+const LOCAL_REFUSAL_CODES = new Set(['no_row', 'bad_response', 'invalid_tenant_key']);
+
+/** SQLSTATEs the writer functions raise on purpose (tenant, field, status or state checks) or that a constraint raises for the row. */
+const REFUSAL_SQLSTATES = new Set(['P0001', 'P0002', '42501', '55000']);
+
+/**
+ * The chunk writers (row ids follow from the document, profile and index, so a repeated call rewrites the same rows) and the document
+ * field setter (the same fields set twice give the same row; a resumed slice sends them again for a version that may hold many chunks).
+ */
+const RETRYABLE_RPCS = new Set(['rag_write_chunks', 'rag_write_profile_chunks', 'rag_set_document_fields']);
 
 let retryDelaysMs: readonly number[] = [500, 1500, 3000];
 
@@ -351,6 +366,17 @@ export function setWriterRetryDelaysForTests(delays: readonly number[] | null): 
 
 export function isTransientWriterCode(code: string | null | undefined): boolean {
   return TRANSIENT_CODES.has(code ?? '');
+}
+
+/**
+ * True only for a code that is positively a refusal: a check raised by the function (P0001, P0002, 42501, 55000), a data exception
+ * (class 22, e.g. 22023 invalid_status_transition), an integrity violation (class 23), a program limit (class 54) or a writer-local
+ * refusal. Everything else (failover, connection, I/O, JWT or unknown codes) is not a refusal and stays retryable.
+ */
+export function isWriterRefusalCode(code: string | null | undefined): boolean {
+  if (!code) return false;
+  if (LOCAL_REFUSAL_CODES.has(code) || REFUSAL_SQLSTATES.has(code)) return true;
+  return /^(22|23|54)[0-9A-Z]{3}$/.test(code);
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
@@ -491,7 +517,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
       await callOne('rag_set_document_fields', {
         p_document_id: documentId,
         p_tenant_key: identity().tenantKey,
-        p_fields: fields,
+        p_fields: stripNulDeep(fields),
       });
     },
 
@@ -554,7 +580,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
       const row = await callOne('rag_write_chunks', {
         p_document_id: documentId,
         p_tenant_key: identity().tenantKey,
-        p_chunks: chunks,
+        p_chunks: stripNulDeep(chunks),
         p_embeddings: options.embeddings,
         p_final: options.final,
         p_total: options.total,
@@ -567,8 +593,8 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
         p_document_id: documentId,
         p_tenant_key: identity().tenantKey,
         p_profile_id: args.profileId,
-        p_parents: args.parents,
-        p_children: args.children,
+        p_parents: stripNulDeep(args.parents),
+        p_children: stripNulDeep(args.children),
         p_embeddings: args.embeddings,
         p_final: args.final ?? true,
         p_total: args.total ?? args.children.length,
@@ -740,7 +766,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
       const row = await callOne('rag_write_chunk_identifiers', {
         p_tenant_key: identity().tenantKey,
         p_document_id: documentId,
-        p_rows: rows.map((entry) => ({ chunk_id: entry.chunkId, raw: entry.raw, norm: entry.norm })),
+        p_rows: stripNulDeep(rows.map((entry) => ({ chunk_id: entry.chunkId, raw: entry.raw, norm: entry.norm }))),
       });
       return { chunksWritten: integer(row, 'chunks_written') ?? 0, documentChanged: row.document_changed === true };
     },
@@ -750,7 +776,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
         p_tenant_key: identity().tenantKey,
         p_document_id: documentId,
         p_chunking_profile_id: chunkingProfileId,
-        p_rows: rows,
+        p_rows: stripNulDeep(rows),
       });
       return { rowsWritten: integer(row, 'rows_written') ?? 0, rowsDeleted: integer(row, 'rows_deleted') ?? 0 };
     },

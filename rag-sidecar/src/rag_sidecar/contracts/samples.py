@@ -330,7 +330,17 @@ from rag_sidecar.contracts.red_team_gate import (
     RunSweepRow,
     RunVerdictCoverage,
 )
-from rag_sidecar.contracts.release_gate import ReleaseGatePart, ReleaseGateResult, default_release_gate
+from rag_sidecar.contracts.release_gate import (
+    CarriedFrom,
+    CarryFingerprintFile,
+    CarryPathRule,
+    CarryProvenance,
+    GateInputFingerprint,
+    ReleaseCarryForwardConfig,
+    ReleaseGatePart,
+    ReleaseGateResult,
+    default_release_gate,
+)
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
     ConfigGateCheck,
@@ -2686,6 +2696,73 @@ def _release_gate_result() -> ReleaseGateResult:
     )
 
 
+def _release_gate_result_fingerprinted() -> ReleaseGateResult:
+    return ReleaseGateResult(
+        sha=_P53_GIT_SHA,
+        result="passed",
+        parts=[
+            ReleaseGatePart(part="nightly_absolute", result="passed"),
+            ReleaseGatePart(part="judge_floors", result="passed"),
+            ReleaseGatePart(part="ship_check", result="not_applicable", reason="population_legacy"),
+            ReleaseGatePart(part="pr_smoke", result="passed"),
+        ],
+        gate_file_hashes={"quality_gates": _P53_SHA, "release_gate": _P53_SHA, "noise": _P53_SHA},
+        source="ci",
+        actor="github-actions[bot]",
+        report_hashes={"nightly": _P53_SHA_B},
+        gate_input_fingerprint=GateInputFingerprint(
+            files={"carry_rule": _P53_SHA, "quality_gates": _P53_SHA},
+            recorded={"effective_config": _P53_SHA_B, "judge_running": _P53_SHA_B},
+            golden_set_version=1,
+        ),
+        created_at="2026-01-05T06:00:00Z",
+    )
+
+
+def _release_gate_result_carried() -> ReleaseGateResult:
+    anchor_parts = [
+        ReleaseGatePart(part="nightly_absolute", result="passed"),
+        ReleaseGatePart(part="judge_floors", result="passed"),
+        ReleaseGatePart(part="ship_check", result="not_applicable", reason="population_legacy"),
+        ReleaseGatePart(part="pr_smoke", result="passed"),
+    ]
+    return ReleaseGateResult(
+        sha="c" * 40,
+        result="passed",
+        parts=[
+            ReleaseGatePart(part="nightly_absolute", result="passed", reason="carried_forward"),
+            ReleaseGatePart(part="judge_floors", result="passed", reason="carried_forward"),
+            ReleaseGatePart(part="ship_check", result="not_applicable", reason="carried_forward"),
+            ReleaseGatePart(part="pr_smoke", result="passed"),
+        ],
+        source="ci",
+        actor="github-actions[bot]",
+        carried_from=CarriedFrom(
+            anchor_sha=_P53_GIT_SHA,
+            anchor_run_id=1,
+            anchor_created_at="2026-01-05T06:00:00Z",
+            anchor_result_sha256=_P53_SHA,
+            rule_sha256=_P53_SHA_B,
+            max_age_days=7,
+            differing_paths=1,
+            anchor_parts=anchor_parts,
+        ),
+        created_at="2026-01-06T06:00:00Z",
+    )
+
+
+def _release_carry_forward_config() -> ReleaseCarryForwardConfig:
+    return ReleaseCarryForwardConfig(
+        non_affecting=[CarryPathRule(pattern="docs/**", reason="prose documentation read by no gate step")],
+        always_affecting=[
+            CarryPathRule(pattern="eval/config/release-carry-forward.json", reason="the carry rule protects itself"),
+        ],
+        fingerprint_files=[CarryFingerprintFile(name="carry_rule", path="eval/config/release-carry-forward.json")],
+        fingerprint_recorded=["judge_running", "effective_config"],
+        provenance=CarryProvenance(source="defaults"),
+    )
+
+
 def _config_gate_layer() -> ConfigGateLayer:
     return ConfigGateLayer(
         layer="deterministic",
@@ -2806,6 +2883,7 @@ def _phase53_models() -> dict[str, Any]:
         "ReleaseGateConfig": default_release_gate(),
         "ReleaseGatePart": ReleaseGatePart(part="ship_check", result="not_applicable", reason="population_legacy"),
         "ReleaseGateResult": _release_gate_result(),
+        "ReleaseCarryForwardConfig": _release_carry_forward_config(),
         "ConfigGateLayer": _config_gate_layer(),
         "ConfigGateNotEvaluated": ConfigGateNotEvaluated(key="RAG_CONTEXT_COMPRESSION", reason="no_layer_exercised"),
         "ConfigGateCheck": _config_gate_check(),
@@ -6004,4 +6082,12 @@ def build_samples() -> dict[str, dict[str, Any]]:
     }
     variants.update(_phase54_layer2_variants())
     variants.update(_phase54_records_variants())
+    variants["ReleaseGateResult:fingerprinted"] = {
+        "model": "ReleaseGateResult",
+        "value": _release_gate_result_fingerprinted().model_dump(mode="json"),
+    }
+    variants["ReleaseGateResult:carried"] = {
+        "model": "ReleaseGateResult",
+        "value": _release_gate_result_carried().model_dump(mode="json"),
+    }
     return {"samples": samples, "variants": variants}

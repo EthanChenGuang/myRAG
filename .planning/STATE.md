@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-03T22:09:56.447Z"
-state_head: cdc3f2323d5de8e23d064d4dcee064bb0f7d6f5e
+last_updated: "2026-12-05T03:51:06.762Z"
+state_head: 05265d256ba9e0ae7261a3d72ef390501b0789ef
 progress:
   total_phases: 27
   completed_phases: 14
@@ -251,6 +251,8 @@ None yet.
 | 261201-uid | finetune mine --pairs-only (08.1-15 P28 section 2) | 2026-12-01 | 60fbc76d | [261201-uid-finetune-mine-pairs-only](./quick/261201-uid-finetune-mine-pairs-only/) |
 | 261202-0mz | rag:backfill: retry transient rag_batch_progress reads; keep the Ray runner alive on a monitoring failure | 2026-12-02 | fa123420 | [261202-0mz-backfill-cli-retry-transient-rag-batch-p](./quick/261202-0mz-backfill-cli-retry-transient-rag-batch-p/) |
 | 261203-uk9 | Citation chips inline on touch devices (global coarse-pointer button min-height) | 2026-12-03 | cdc3f232 | [261203-uk9-citation-chip-layout](./quick/261203-uk9-citation-chip-layout/) |
+| 261205-24a | train76 HR-01: rag_mark_document_failed status guard (1029) | 2026-12-05 | e9c22953 | [261205-24a-train76-hr-01-mark-failed-status-guard](./quick/261205-24a-train76-hr-01-mark-failed-status-guard/) |
+| 261205-4i0 | Fix HR-01: failed/advanced ingestion jobs and admin retry leave a source-deleted version deleted (migration 1030, train 77) | 2026-12-05 | 05265d256 | [261205-4i0-fix-fail-job-on-deleted-version-hr-01-tr](./quick/261205-4i0-fix-fail-job-on-deleted-version-hr-01-tr/) |
 
 ### Roadmap Evolution
 

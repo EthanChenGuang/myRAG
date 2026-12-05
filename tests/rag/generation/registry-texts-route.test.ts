@@ -41,6 +41,10 @@ const QUESTIONS = {
   it: 'Qual è il valore del secondo elemento della lista?',
   es: '¿Cuántos pasos tiene el proceso descrito?',
 } as const;
+// Shares la/una/con with the Spanish word list and carries no accent.
+const ITALIAN_PLAIN = 'Come posso trovare la data con una ricerca nel documento?';
+// Shares del/la/con with the Italian detection stopwords and carries no inverted mark.
+const SPANISH_PLAIN = 'Cuántos pasos tiene el proceso del documento con la lista?';
 
 function setEnv(values: Partial<Record<(typeof SWITCH_NAMES)[number], string>>): void {
   for (const name of SWITCH_NAMES) delete process.env[name];
@@ -120,6 +124,30 @@ describe('RAG_REGISTRY_TEXTS off, languages unset: today\'s texts byte for byte 
       expect(text).toBe(noKnowledgeBaseResponse(language === 'en' && question === QUESTIONS.es ? 'es' : language));
     }
     expect(h.capture.streamText).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: 'Italian question on an English UI', question: QUESTIONS.it, language: 'en' },
+    { name: 'Italian question on an Italian UI', question: QUESTIONS.it, language: 'it' },
+    { name: 'Italian question without accents on an English UI', question: ITALIAN_PLAIN, language: 'en' },
+  ])('the refusal for an $name is the Italian registry text, never the Spanish one', async ({ question, language }) => {
+    for (const env of [{}, { RAG_REGISTRY_TEXTS: 'true' }]) {
+      setEnv(env);
+      const text = streamedText(await ask(question, { language }));
+      expect(text).toBe(fixedText('notices.no_information', 'it'));
+      expect(text).not.toBe(LEGACY_NO_INFORMATION_ES);
+    }
+  });
+
+  it('a Spanish question without inverted marks on an English UI keeps the Spanish refusal', async () => {
+    setEnv({});
+    expect(streamedText(await ask(SPANISH_PLAIN, { language: 'en' }))).toBe(LEGACY_NO_INFORMATION_ES);
+  });
+
+  it('the unavailable message for an Italian question on an English UI is the Italian one', async () => {
+    setEnv({});
+    h.retrieval.mockRejectedValue(new Error('backend down'));
+    expect(errorText(await ask(QUESTIONS.it, { language: 'en' }))).toBe(knowledgeBaseUnavailableMessage('it'));
   });
 
   it('the unavailable message for a zh UI', async () => {

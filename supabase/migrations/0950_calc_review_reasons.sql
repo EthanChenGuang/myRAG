@@ -10,7 +10,7 @@
 -- values too, so a database built in order keeps them.
 -- One common file (the values do not differ by deployment mode). Not folded into the setup files (D-02). Idempotent.
 -- Re-run order: when 0984 is present the four-argument rag_enqueue_review_item is dropped again at the end; re-running this file after
--- 0984 still restores the older mining body, so re-run 0984, 0986, 0990 and 0410 after it.
+-- 0984 still restores the older mining body, so re-run 0984, 0988, 0990 and 0410 after it.
 
 BEGIN;
 

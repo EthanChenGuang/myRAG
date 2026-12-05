@@ -105,6 +105,7 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_advance_ingestion_job',
       'rag_enqueue_ingestion_job',
       'rag_fail_ingestion_job',
+      'rag_retry_ingestion_job',
       'rag_delete_ingestion_job',
       'rag_defer_ingestion_embed',
       'rag_publish_deferred_ingestion_job',
@@ -255,6 +256,11 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     reason:
       'Phase 5.3 monitor (0971, 0972, 0973, 1013): tenant-checked where tenant-scoped, service_role only, called by the monitor CLI; returns counts, UTC days, cluster ids, at most ten trace ids and config hashes of the retrieval log, never a masked query, chunk, title or document text and no document id.',
     functions: ['rag_monitor_alert_evidence', 'rag_monitor_cluster_shares', 'rag_monitor_days_to_aggregate', 'rag_monitor_stale_index_drop'],
+  },
+  {
+    reason:
+      'Chunking profile retire and purge (1027, 09-01): service_role only, operator CLI (npm run rag:chunking) only, tenant-checked where tenant-scoped; returns counts, byte sizes, class names, profile ids, document ids as a paging cursor and tenant keys, never chunk, parent or document text.',
+    functions: ['rag_chunking_retire_check', 'rag_chunking_tenants', 'rag_chunking_usage_page', 'rag_chunking_storage', 'rag_chunking_purge_batch'],
   },
   {
     reason: 'Phase 4.3 access or visibility helper: it applies or reports the labels itself (0922, 0921).',

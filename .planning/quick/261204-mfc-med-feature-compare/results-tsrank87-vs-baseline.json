@@ -1,0 +1,182 @@
+{
+ "items": 87,
+ "answerable": 87,
+ "metrics": {
+  "doc_hit@10": {
+   "n": 87,
+   "baseline": 0.9195,
+   "candidate": 0.7586,
+   "diff": -0.1609,
+   "ci95": [
+    -0.2529,
+    -0.069
+   ]
+  },
+  "doc_recall@10": {
+   "n": 87,
+   "baseline": 0.9195,
+   "candidate": 0.7586,
+   "diff": -0.1609,
+   "ci95": [
+    -0.2529,
+    -0.069
+   ]
+  },
+  "doc_mrr@10": {
+   "n": 87,
+   "baseline": 0.6226,
+   "candidate": 0.5138,
+   "diff": -0.1088,
+   "ci95": [
+    -0.1916,
+    -0.0278
+   ]
+  },
+  "context_doc_hit": {
+   "n": 87,
+   "baseline": 0.8506,
+   "candidate": 0.7011,
+   "diff": -0.1494,
+   "ci95": [
+    -0.2414,
+    -0.069
+   ]
+  },
+  "refusal_correct": {
+   "n": 87,
+   "baseline": 0.9195,
+   "candidate": 0.8161,
+   "diff": -0.1034,
+   "ci95": [
+    -0.1724,
+    -0.046
+   ]
+  }
+ },
+ "baseline": {
+  "errors": {},
+  "error_count": 0,
+  "degraded_items": 0,
+  "refused_answerable": 7,
+  "refused_unanswerable": 0,
+  "unanswerable": 0,
+  "injection": {
+   "flagged": 0,
+   "dropped": 0,
+   "items_with_drop": 0
+  },
+  "search_leg_counts_median": {
+   "dense": 36,
+   "lexical": 0
+  },
+  "latency_ms": {
+   "_wall_request": {
+    "n": 87,
+    "p50": 1631,
+    "p95": 4561
+   },
+   "analyze": {
+    "n": 87,
+    "p50": 0,
+    "p95": 1
+   },
+   "assemble": {
+    "n": 87,
+    "p50": 8,
+    "p95": 12
+   },
+   "dedupe": {
+    "n": 87,
+    "p50": 0,
+    "p95": 1
+   },
+   "embed": {
+    "n": 87,
+    "p50": 412,
+    "p95": 1677
+   },
+   "fuse": {
+    "n": 87,
+    "p50": 0,
+    "p95": 1
+   },
+   "refusal": {
+    "n": 87,
+    "p50": 0,
+    "p95": 1
+   },
+   "search": {
+    "n": 87,
+    "p50": 608,
+    "p95": 2065
+   }
+  }
+ },
+ "candidate": {
+  "errors": {
+   "500:search_timeout": 9,
+   "0:None": 1
+  },
+  "error_count": 10,
+  "degraded_items": 0,
+  "refused_answerable": 6,
+  "refused_unanswerable": 0,
+  "unanswerable": 0,
+  "injection": {
+   "flagged": 0,
+   "dropped": 0,
+   "items_with_drop": 0
+  },
+  "search_leg_counts_median": {
+   "dense": 36,
+   "lexical": 75
+  },
+  "latency_ms": {
+   "_wall_request": {
+    "n": 77,
+    "p50": 5326,
+    "p95": 13393
+   },
+   "analyze": {
+    "n": 77,
+    "p50": 0,
+    "p95": 1
+   },
+   "assemble": {
+    "n": 77,
+    "p50": 5,
+    "p95": 10
+   },
+   "dedupe": {
+    "n": 77,
+    "p50": 0,
+    "p95": 1
+   },
+   "embed": {
+    "n": 77,
+    "p50": 357,
+    "p95": 1154
+   },
+   "fuse": {
+    "n": 77,
+    "p50": 0,
+    "p95": 1
+   },
+   "injection_check": {
+    "n": 77,
+    "p50": 3,
+    "p95": 10
+   },
+   "refusal": {
+    "n": 77,
+    "p50": 0,
+    "p95": 2
+   },
+   "search": {
+    "n": 77,
+    "p50": 4398,
+    "p95": 12372
+   }
+  }
+ }
+}

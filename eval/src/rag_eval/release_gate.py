@@ -22,13 +22,20 @@ from rag_sidecar.contracts.feedback_loop import ShipCheckResult
 from rag_sidecar.contracts.release_gate import (
     GIT_SHA_PATTERN,
     GITHUB_LOGIN_PATTERN,
+    GateInputFingerprint,
     ReleaseGateConfig,
     ReleaseGatePart,
     ReleaseGateResult,
 )
 
+from rag_eval import release_fingerprint
 from rag_eval.config_files import load_gate_population
-from rag_eval.nightly_run import REPORT_ONLY, NightlyOutcome, run_nightly_tier
+from rag_eval.nightly_run import (
+    REPORT_ONLY,
+    NightlyOutcome,
+    run_nightly_tier,
+    running_fingerprint,
+)
 from rag_eval.paths import REPO_ROOT, resolve_cli_path
 
 CONFIG_DIR = REPO_ROOT / "eval" / "config"
@@ -331,6 +338,7 @@ def build_result(
     changed: list[str],
     report_hashes: Mapping[str, str],
     created_at: str | None = None,
+    gate_input_fingerprint: GateInputFingerprint | None = None,
 ) -> ReleaseGateResult:
     """Keeps the required parts in config order; a required part with no value is skipped, never passed."""
     ordered = [
@@ -348,6 +356,7 @@ def build_result(
         changed_gate_files=list(changed),
         source=source,
         report_hashes=dict(report_hashes),
+        gate_input_fingerprint=gate_input_fingerprint,
         created_at=created_at or _now(),
     )
 
@@ -367,6 +376,19 @@ def _report_hashes(outcome: NightlyOutcome) -> dict[str, str]:
     if outcome.effective_config_hash and _SHA256.match(outcome.effective_config_hash):
         hashes[EFFECTIVE_CONFIG_KEY] = outcome.effective_config_hash
     return hashes
+
+
+def _gate_input_fingerprint(outcome: NightlyOutcome) -> GateInputFingerprint | None:
+    """D-74: never changes a part, the result or the exit code; any error leaves the fingerprint out."""
+    try:
+        return release_fingerprint.build_fingerprint(
+            REPO_ROOT,
+            judge_running=running_fingerprint(),
+            effective_config=outcome.effective_config_hash,
+        )
+    except Exception as exc:  # noqa: BLE001 - a full run is never failed by its fingerprint
+        print(f"[Release Gate] fingerprint not recorded: {type(exc).__name__}")
+        return None
 
 
 def _print_result(result: ReleaseGateResult, path: Path) -> None:
@@ -450,6 +472,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         )
     if ship_hash is not None:
         report_hashes[SHIP_CHECK_KEY] = ship_hash
+    fingerprint = _gate_input_fingerprint(outcome)
     result = build_result(
         sha=args.sha,
         config=config,
@@ -458,6 +481,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         gate_hashes=hashes,
         changed=changed,
         report_hashes=report_hashes,
+        gate_input_fingerprint=fingerprint,
     )
     path = out / RESULT_NAME
     _write_text(path, result.model_dump_json(indent=2) + "\n")
@@ -605,6 +629,12 @@ def _cmd_post(args: argparse.Namespace) -> int:
         config = ReleaseGateConfig.model_validate_json(RELEASE_GATE_CONFIG.read_bytes())
     except (OSError, ValidationError) as exc:
         print(f"error: cannot read the result: {type(exc).__name__}", file=sys.stderr)
+        return EXIT_INPUT
+    if result.carried_from is not None:
+        print(
+            "error: a carried result is posted only by the status-final job",
+            file=sys.stderr,
+        )
         return EXIT_INPUT
     if args.source is not None and args.source != result.source:
         print(

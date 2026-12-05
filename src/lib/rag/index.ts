@@ -356,6 +356,7 @@ export {
   noInformationText,
   noKnowledgeBaseResponse,
   noKnowledgeBaseResponseLanguage,
+  legacyRefusalLanguage,
   refusalTextTurn,
   type RefusalLanguageInput,
 } from './generation/messages';
@@ -904,6 +905,7 @@ export {
   RolloutUnavailableError,
 } from './rollout/promote';
 export type { ActiveRolloutListEntry, EndedRollout, RolloutLanguageRow, RolloutPromoteResult } from './rollout/promote';
+export { drainRolloutRebuildSync } from './rollout/sync-pages';
 export {
   addPilotUser,
   decodePilotCursor,

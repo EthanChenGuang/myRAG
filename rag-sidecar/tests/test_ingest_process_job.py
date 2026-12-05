@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -15,7 +16,7 @@ from rag_sidecar.contracts.queue import (
     ParseExternalRequest,
     ParseExternalResponse,
 )
-from rag_sidecar.ingest.app_client import AppAuthError, AppTransientError
+from rag_sidecar.ingest.app_client import AppAuthError, AppRefusedError, AppTransientError
 from rag_sidecar.ingest.ledger_client import LeaseLost
 from rag_sidecar.ingest.process_job import TERMINAL_SUCCESS, JobOutcome, WorkerDeps, process_job
 
@@ -243,6 +244,14 @@ def test_a_transient_callback_error_requeues_the_job():
     assert ledger.jobs[_JOB_ID].status == "queued"
 
 
+def test_a_writer_refusal_fails_the_job_without_retry():
+    ledger = FakeLedger()
+    job = _claimed(ledger)
+    outcome = asyncio.run(process_job(job, _deps(ledger, RaisingApp(AppRefusedError("writer_refused")))))
+    assert outcome == JobOutcome(status="failed", error_class="writer_refused")
+    assert ledger.jobs[_JOB_ID].status == "failed"
+
+
 def test_a_rejected_secret_fails_the_job_without_retry():
     ledger = FakeLedger()
     job = _claimed(ledger)
@@ -259,12 +268,30 @@ def test_a_lost_lease_stops_the_job_without_touching_the_ledger():
 
 
 def test_a_tiered_pdf_job_on_a_worker_without_storage_fails_at_once_and_calls_nothing():
+    pytest.importorskip("docling_core")
     ledger = FakeLedger()
     job = _claimed(ledger, routing="tiered")
     app = FakeApp()
     outcome = asyncio.run(process_job(job, _deps(ledger, app)))
     assert outcome == JobOutcome(status="failed", error_class="worker_not_configured")
     assert app.calls == []
+
+
+@pytest.mark.parametrize("kind", ["ingest", "dry_run"])
+def test_a_tiered_job_on_a_sidecar_without_the_chunking_extra_fails_permanently_as_no_parser_available(monkeypatch, kind):
+    """The default runtime image has no docling_core: a tiered job must end typed and permanent, not a retried worker_error."""
+    for name in [key for key in sys.modules if key == "docling_core" or key.startswith("docling_core.")] + ["docling_core"]:
+        monkeypatch.setitem(sys.modules, name, None)
+    monkeypatch.delitem(sys.modules, "rag_sidecar.ingest.tiered", raising=False)
+    ledger = FakeLedger()
+    job = _claimed(ledger, routing="tiered").model_copy(update={"kind": kind})
+    ledger.jobs[_JOB_ID] = job
+    app = FakeApp()
+    outcome = asyncio.run(process_job(job, _deps(ledger, app)))
+    assert outcome == JobOutcome(status="failed", error_class="no_parser_available")
+    stored = ledger.jobs[_JOB_ID]
+    assert stored.status == "failed" and stored.error_class == "no_parser_available"
+    assert not [call for call in app.calls if call[0] in ("parse_external", "advance")]
 
 
 def test_a_terminal_status_from_advance_ends_the_loop_without_failing_the_job_twice():

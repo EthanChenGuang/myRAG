@@ -22,7 +22,7 @@ from rag_sidecar.contracts.queue import (
     ParseExternalResponse,
 )
 from rag_sidecar.contracts.routing import ParseAttemptPages, QualityCheckResult
-from rag_sidecar.ingest.app_client import AppAuthError, AppClient, TokenBucket
+from rag_sidecar.ingest.app_client import AppAuthError, AppClient, AppRefusedError, AppTransientError, TokenBucket
 from rag_sidecar.ingest.ledger_client import LeaseLost, LedgerClient, Refused, Transient
 from rag_sidecar.ingest.storage_client import StorageClient, StoragePathError
 from rag_sidecar.ingest.supabase_headers import supabase_headers
@@ -465,9 +465,27 @@ def _slice_ms(ts_path: str, name: str) -> int:
     return int(source[start : source.index(";", start)].replace("_", ""))
 
 
-def test_slice_callbacks_wait_longer_than_the_app_slice_and_below_the_route_limit():
-    """The advance and parse-external routes run a 40 s slice and then finish the step in flight; a read timeout equal to the slice
-    aborted the request while the app was still answering (and the app then marked the version failed)."""
+def _writer_timeout_s() -> int:
+    """The longest statement timeout a whole-version writer carries (migration 1031)."""
+    import re
+
+    source = (Path(__file__).resolve().parents[2] / "supabase/migrations/1031_large_version_writer_timeouts.sql").read_text(encoding="utf-8")
+    values = {int(value) for value in re.findall(r"SET statement_timeout = '(\d+)s'", source)}
+    assert values, "1031 sets no statement_timeout"
+    return max(values)
+
+
+def _route_limit_s(route: str) -> int:
+    source = (Path(__file__).resolve().parents[2] / f"src/app/api/internal/rag/ingest/jobs/[id]/{route}/route.ts").read_text(encoding="utf-8")
+    marker = "export const maxDuration = "
+    start = source.index(marker) + len(marker)
+    return int(source[start : source.index(";", start)])
+
+
+def test_slice_callbacks_wait_for_a_slice_and_its_writer_and_above_the_route_limit():
+    """The advance and parse-external routes run a 40 s slice and then finish the step in flight, which since 1031 can be a 60 s
+    whole-version writer. A read timeout below the slice plus that writer aborted a publish that still committed (the job was
+    dead-lettered next to a ready version); a timeout below the route limit gave up before the platform did."""
     from rag_sidecar.ingest import app_client
     from rag_sidecar.ingest.process_job import ADVANCE_DEADLINE_MS
 
@@ -492,11 +510,13 @@ def test_slice_callbacks_wait_longer_than_the_app_slice_and_below_the_route_limi
     asyncio.run(run())
     advance_slice_s = _slice_ms("src/lib/rag/ingest/callbacks/advance.ts", "ADVANCE_SLICE_MS") / 1000
     parse_slice_s = _slice_ms("src/lib/rag/ingest/callbacks/parse-external.ts", "PARSE_SLICE_MS") / 1000
-    route_limit_s = 60
+    writer_s = _writer_timeout_s()
     assert set(reads) == {"advance", "parse-external"}
-    assert advance_slice_s + 10 <= reads["advance"] < route_limit_s
-    assert ADVANCE_DEADLINE_MS / 1000 + 10 <= reads["advance"]
-    assert parse_slice_s + 10 <= reads["parse-external"] < route_limit_s
+    assert advance_slice_s + writer_s + 5 <= reads["advance"]
+    assert ADVANCE_DEADLINE_MS / 1000 + writer_s + 5 <= reads["advance"]
+    assert parse_slice_s + writer_s + 5 <= reads["parse-external"]
+    for route in ("advance", "parse-external", "translate"):
+        assert reads["advance"] > _route_limit_s(route)
     assert reads["advance"] == app_client._SLICE_READ_TIMEOUT
 
 
@@ -531,13 +551,13 @@ def _callback_reads(monkeypatch: pytest.MonkeyPatch, value: str | None, **kwargs
     return reads
 
 
-def test_callback_read_timeout_defaults_to_55_seconds(monkeypatch: pytest.MonkeyPatch):
-    assert _callback_reads(monkeypatch, None) == {"advance": 55.0, "parse-external": 55.0, "translate": 55.0}
-    assert _callback_reads(monkeypatch, "") == {"advance": 55.0, "parse-external": 55.0, "translate": 55.0}
+def test_callback_read_timeout_defaults_to_110_seconds(monkeypatch: pytest.MonkeyPatch):
+    assert _callback_reads(monkeypatch, None) == {"advance": 110.0, "parse-external": 110.0, "translate": 110.0}
+    assert _callback_reads(monkeypatch, "") == {"advance": 110.0, "parse-external": 110.0, "translate": 110.0}
 
 
 def test_callback_read_timeout_follows_the_environment(monkeypatch: pytest.MonkeyPatch):
-    """A slow database (a write that outlasts 55 s) can be given more time without a code change; the app route limit moves with it."""
+    """A slow database (a write that outlasts 110 s) can be given more time without a code change; the app route limit moves with it."""
     assert _callback_reads(monkeypatch, "90") == {"advance": 90.0, "parse-external": 90.0, "translate": 90.0}
     assert _callback_reads(monkeypatch, "42.5") == {"advance": 42.5, "parse-external": 42.5, "translate": 42.5}
 
@@ -546,9 +566,64 @@ def test_callback_read_timeout_follows_the_environment(monkeypatch: pytest.Monke
 def test_an_invalid_callback_read_timeout_keeps_the_default(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, value: str):
     with caplog.at_level("WARNING"):
         reads = _callback_reads(monkeypatch, value)
-    assert reads == {"advance": 55.0, "parse-external": 55.0, "translate": 55.0}
+    assert reads == {"advance": 110.0, "parse-external": 110.0, "translate": 110.0}
     assert any("RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" in record.getMessage() for record in caplog.records)
 
 
 def test_an_explicit_callback_read_timeout_wins_over_the_environment(monkeypatch: pytest.MonkeyPatch):
     assert _callback_reads(monkeypatch, "90", callback_read_timeout=30.0) == {"advance": 30.0, "parse-external": 30.0, "translate": 30.0}
+
+
+def _app_answering(status: int, body: object, calls: list[str]) -> AppClient:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        return httpx.Response(status, json=body)
+
+    return AppClient(
+        app_base_url=_APP_URL,
+        secret=SecretStr("x" * 32),
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url=_APP_URL),
+        rate_per_second=100,
+    )
+
+
+def test_app_advance_409_writer_refused_is_permanent_and_not_retried():
+    calls: list[str] = []
+
+    async def run() -> None:
+        app = _app_answering(409, {"error": "writer_refused"}, calls)
+        req = AdvanceRequest(worker_id="worker-1", attempt_no=1, phase="begin", deadline_ms=1000)
+        with pytest.raises(AppRefusedError):
+            await app.advance(_JOB_ID, req)
+        await app.aclose()
+
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("body", [{"error": "lease_lost"}, {"error": "job_refused"}, {"error": "cursor_invalid"}, ["writer_refused"], "writer_refused"])
+def test_app_advance_other_409_answers_stay_transient(body: object):
+    calls: list[str] = []
+
+    async def run() -> None:
+        app = _app_answering(409, body, calls)
+        req = AdvanceRequest(worker_id="worker-1", attempt_no=1, phase="begin", deadline_ms=1000)
+        with pytest.raises(AppTransientError):
+            await app.advance(_JOB_ID, req)
+        await app.aclose()
+
+    asyncio.run(run())
+
+
+def test_app_advance_500_callback_failed_stays_transient():
+    calls: list[str] = []
+
+    async def run() -> None:
+        app = _app_answering(500, {"error": "callback_failed"}, calls)
+        req = AdvanceRequest(worker_id="worker-1", attempt_no=1, phase="begin", deadline_ms=1000)
+        with pytest.raises(AppTransientError):
+            await app.advance(_JOB_ID, req)
+        await app.aclose()
+
+    asyncio.run(run())
+    assert len(calls) > 1, "a 500 is retried in the loop"

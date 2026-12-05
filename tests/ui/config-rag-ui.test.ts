@@ -289,6 +289,15 @@ describe('confirmation dialog (UI-SPEC 9.6, 12.1)', () => {
     expect(injectedElements(doc)).toEqual([]);
   });
 
+  it('the backdrop close button adds no second "Keep" label to the dialog text (07-UI-REVIEW L-2)', () => {
+    const { dialog } = open(async () => undefined);
+    const backdropButton = dialog.querySelector('.modal-backdrop')!.querySelector('button')!;
+    expect(backdropButton.getAttribute('aria-hidden')).toBe('true');
+    expect(backdropButton.getAttribute('tabindex')).toBe('-1');
+    expect(backdropButton.textContent).toBe('');
+    expect(dialog.textContent!.split('Keep document')).toHaveLength(2);
+  });
+
   it('the destructive tone uses btn-error, the reversible one btn-primary', () => {
     expect(buttonText(open(async () => undefined, 'error').dialog, 'Delete document').className).toContain('btn-error');
     expect(buttonText(open(async () => undefined, 'primary').dialog, 'Delete document').className).toContain('btn-primary');

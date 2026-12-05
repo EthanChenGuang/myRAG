@@ -1,0 +1,273 @@
+{
+  "always_affecting": [
+    {
+      "pattern": ".github/**",
+      "reason": "CI workflows, including pr-smoke and the release gate itself"
+    },
+    {
+      "pattern": "artifacts/**",
+      "reason": "tracked build and run artifacts that tools may read"
+    },
+    {
+      "pattern": "baileys-whatsapp/**",
+      "reason": "WhatsApp service code shipped with the release"
+    },
+    {
+      "pattern": "config/**",
+      "reason": "RAG configuration read by the app, the sidecar and the eval"
+    },
+    {
+      "pattern": "deploy/**",
+      "reason": "deployment scripts, including the Vercel ignore-build step named by vercel.json"
+    },
+    {
+      "pattern": "eval/**",
+      "reason": "eval harness, gates, fixtures, golden sets and their configs"
+    },
+    {
+      "pattern": "handoffs/**",
+      "reason": "handoff files not yet classified as prose only"
+    },
+    {
+      "pattern": "prompts/**",
+      "reason": "prompt files that may be read by code or tools"
+    },
+    {
+      "pattern": "public/**",
+      "reason": "static assets served by the app"
+    },
+    {
+      "pattern": "rag-sidecar/**",
+      "reason": "Python sidecar code, contracts and generated schemas"
+    },
+    {
+      "pattern": "scripts/**",
+      "reason": "build, CI, config and RAG scripts"
+    },
+    {
+      "pattern": "src/**",
+      "reason": "application code"
+    },
+    {
+      "pattern": "supabase/**",
+      "reason": "SQL setup files and migrations"
+    },
+    {
+      "pattern": "tests/**",
+      "reason": "test suites and fixtures"
+    },
+    {
+      "pattern": "voice-agent/**",
+      "reason": "voice agent service code shipped with the release"
+    },
+    {
+      "pattern": ".eslintignore",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": ".gitignore",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": ".npmrc",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": ".nvmrc",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": ".vercelignore",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "LICENSE",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "components.json",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "docker-compose.backends.yml",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "eslint.config.mjs",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "next.config.js",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "package-lock.json",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "package.json",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "postcss.config.mjs",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "tailwind.config.ts",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "tsconfig.json",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "tsconfig.node.json",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "tsconfig.typecheck-new.json",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "vercel.json",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": "vitest.config.ts",
+      "reason": "top-level build, tool or runtime configuration file"
+    },
+    {
+      "pattern": ".planning/phases/05.3-evaluation-gates-and-online-monitoring/05.3-57-GATES.md",
+      "reason": "pre-registration of the nightly-prod gate tier (plan 05.3-57)"
+    },
+    {
+      "pattern": "eval/config/release-carry-forward.json",
+      "reason": "the carry rule itself (D-73)"
+    },
+    {
+      "pattern": "rag-sidecar/src/rag_sidecar/contracts/release_gate.py",
+      "reason": "the release gate and carry rule contract (D-73)"
+    },
+    {
+      "pattern": "scripts/ci/release-carry.mjs",
+      "reason": "the carry classifier and decision (D-73)"
+    },
+    {
+      "pattern": "scripts/ci/release-carry-cli.mjs",
+      "reason": "the carry decision command line (D-73)"
+    },
+    {
+      "pattern": "scripts/ci/post-release-status.mjs",
+      "reason": "maps a gate result to the commit status (D-73)"
+    },
+    {
+      "pattern": "scripts/ci/promote-production.mjs",
+      "reason": "promotion and its provenance rule (D-73)"
+    },
+    {
+      "pattern": ".github/workflows/rag-release-gate.yml",
+      "reason": "the release gate workflow (D-73)"
+    },
+    {
+      "pattern": "eval/src/rag_eval/release_gate.py",
+      "reason": "builds the release gate result (D-73)"
+    },
+    {
+      "pattern": "eval/src/rag_eval/nightly_run.py",
+      "reason": "the nightly run and the running judge fingerprint (D-73)"
+    },
+    {
+      "pattern": "eval/src/rag_eval/release_fingerprint.py",
+      "reason": "records the gate input fingerprint (D-73)"
+    }
+  ],
+  "fingerprint_files": [
+    {
+      "name": "quality_gates",
+      "path": "eval/config/quality-gates.json"
+    },
+    {
+      "name": "release_gate",
+      "path": "eval/config/release-gate.json"
+    },
+    {
+      "name": "noise",
+      "path": "eval/config/noise.json"
+    },
+    {
+      "name": "judge",
+      "path": "eval/config/judge.json"
+    },
+    {
+      "name": "judge_calibration",
+      "path": "eval/config/judge-calibration.json"
+    },
+    {
+      "name": "golden",
+      "path": "eval/fixtures/golden.jsonl"
+    },
+    {
+      "name": "golden_manifest",
+      "path": "eval/fixtures/golden.manifest.json"
+    },
+    {
+      "name": "gate_population",
+      "path": "eval/config/gate-population.json"
+    },
+    {
+      "name": "eval_env",
+      "path": "eval/config/rag-eval-env.json"
+    },
+    {
+      "name": "carry_rule",
+      "path": "eval/config/release-carry-forward.json"
+    },
+    {
+      "name": "eval_lock",
+      "path": "eval/uv.lock"
+    },
+    {
+      "name": "sidecar_lock",
+      "path": "rag-sidecar/uv.lock"
+    },
+    {
+      "name": "node_lock",
+      "path": "package-lock.json"
+    },
+    {
+      "name": "model_families",
+      "path": "config/rag/model-families.json"
+    }
+  ],
+  "fingerprint_recorded": [
+    "judge_running",
+    "effective_config"
+  ],
+  "max_age_days": 7,
+  "non_affecting": [
+    {
+      "pattern": ".planning/**",
+      "reason": "GSD planning documents; read by no gate, harness, fixture or build step"
+    },
+    {
+      "pattern": ".claude/**",
+      "reason": "agent tooling and skills; read by no gate, harness, fixture or build step"
+    },
+    {
+      "pattern": ".cursor/**",
+      "reason": "editor agent rules; read by no gate, harness, fixture or build step"
+    },
+    {
+      "pattern": "docs/**",
+      "reason": "prose documentation; read by no gate, harness, fixture or build step"
+    },
+    {
+      "pattern": "*.md",
+      "reason": "top-level prose documents only; read by no gate, harness, fixture or build step"
+    }
+  ],
+  "provenance": {
+    "source": "owner_decision"
+  },
+  "schema_version": 1
+}

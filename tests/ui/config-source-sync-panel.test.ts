@@ -19,7 +19,7 @@ interface SourceSyncModule {
   buildSourceSyncRowView: (row: Row, locale: Locale, limits?: Row, now?: number) => Record<string, any>;
   buildPausedRunView: (run: Row, locale: Locale, now?: number, limits?: Row) => Record<string, any>;
   mapSourceSyncError: (result: Row, locale: Locale, context?: string, appUrl?: string) => Record<string, any>;
-  sourceSyncSortRows: (rows: Row[]) => Row[];
+  sourceSyncMergeRows: (rows: Row[]) => Row[];
 }
 
 function loadModule(): SourceSyncModule {
@@ -274,13 +274,19 @@ describe('mapSourceSyncError', () => {
   });
 });
 
-describe('sourceSyncSortRows', () => {
-  it('orders paused, overdue, failed or incomplete, then the rest; then provider and owner', () => {
-    const { sourceSyncSortRows } = loadModule();
+describe('sourceSyncMergeRows (D-06.3-16: newest first across pages)', () => {
+  it('keeps the server order (newest first, id tiebreak) and never regroups a page by state', () => {
+    const { sourceSyncMergeRows } = loadModule();
     const failed = rowA({ id: 'f', provider_name: 'Provider F', states: ['failed'] });
     const overdue = rowA({ id: 'o', provider_name: 'Provider O', states: ['overdue'] });
-    const order = sourceSyncSortRows([rowA(), failed, overdue, rowB(), rowC()]).map((r) => r.id);
-    expect(order).toEqual([CONN_B, 'o', 'f', CONN_A, CONN_C]);
+    const order = sourceSyncMergeRows([rowA(), failed, overdue, rowB(), rowC()]).map((r) => r.id);
+    expect(order).toEqual([CONN_A, 'f', 'o', CONN_B, CONN_C]);
+  });
+
+  it('an appended page keeps its rows after the earlier ones and drops a row already shown', () => {
+    const { sourceSyncMergeRows } = loadModule();
+    const order = sourceSyncMergeRows([rowA(), rowB(), rowB(), rowC()]).map((r) => r.id);
+    expect(order).toEqual([CONN_A, CONN_B, CONN_C]);
   });
 });
 
@@ -390,7 +396,7 @@ describe('SourceSyncPanel in a fake DOM', () => {
     expect(table).toBeTruthy();
     expect(table!.querySelector('caption')!.textContent).toBe('Connections and their reconcile status');
     const rowHeaders = table!.querySelectorAll('th').filter((th) => th.getAttribute('scope') === 'row');
-    expect(rowHeaders.map((th) => th.querySelector('div')!.textContent)).toEqual(['Provider B', 'Provider A']);
+    expect(rowHeaders.map((th) => th.querySelector('div')!.textContent)).toEqual(['Provider A', 'Provider B']); // D-06.3-16: server order, never regrouped
     const group = env.root.querySelector('[role="group"]');
     expect(group).toBeTruthy();
     expect(group!.getAttribute('aria-label')).toBe('Paused run for Provider B');
@@ -699,6 +705,19 @@ describe('Remove documents', () => {
     await flush();
     expect(env.status.textContent).toBe('This run was already confirmed or dismissed. The list was reloaded.');
     expect(env.calls.filter((c) => c.path.startsWith('admin/source-sync/connections?')).length).toBe(2);
+  });
+
+  it('an unknown code on a failed Dismiss renders in a font-mono lang="en" span (D-06.3-18)', async () => {
+    const env = await mounted(listResponder(() => [rowB()], { '/dismiss': () => ({ ok: false, status: 418, body: { success: false, error: 'odd_code' } }) }));
+    byText(env.root.querySelector('[role="group"]')!, 'button', 'Dismiss run')!.click();
+    await flush();
+    const group = env.root.querySelector('[role="group"]')!;
+    const line = group.querySelectorAll('[role="alert"]').find((el) => el.textContent.includes('odd_code'))!;
+    expect(line).toBeTruthy();
+    const code = line.querySelectorAll('span').find((el) => el.textContent === 'odd_code')!;
+    expect(code.className).toContain('font-mono');
+    expect(code.getAttribute('lang')).toBe('en');
+    expect(code.getAttribute('translate')).toBe('no');
   });
 
   it('Dismiss run shows its in-flight text and disables the sibling button', async () => {
