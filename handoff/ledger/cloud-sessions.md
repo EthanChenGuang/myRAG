@@ -1851,3 +1851,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 17:44Z TRAIN 84 MERGED: PR #213 head 36afc24d (32/32 green) -> main b428cba1 (merge commit). Migration 1033 on main, not live anywhere. Builder 2C4mx archived. 1033 desk 5jvXa told (needs 1032 first + owner go).
 - 17:44Z TRAIN 85 builder session_01Jf64a3DwAco2wWUFp7kVkA started on main b428cba1: fix/finance-ingest-22p05 81b8c25a. After merge: retry finance jobs 0d5b88d9, 035222b5 and legal B117.
 - MIGRATION MAP: 1033 on main (train 84); 1034 next free.
+- 18:37Z TRAIN 85 MERGED: PR #214 head 7dbd250f (32/32 green) -> main e1c31e7f. No SQL. Builder 3DwAc archived. 10-05 told: retry B117 + B161 on e1c31e7f (A02 v3 waits for 1032+1033 legal). 11-05 (session_01Jf64a1gV31r2cFeeMatdwG) told: retry finance jobs 0d5b88d9, 035222b5.
+- 18:37Z 1033 desk 5jvXa shows a pending tool approval (owner must approve/deny in that session).
+- Prod release target moves from cbe81ee7 to latest main (e1c31e7f or later); plan update pending.
