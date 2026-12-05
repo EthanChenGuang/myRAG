@@ -327,6 +327,46 @@ for (const mode of MODES) {
       assert.equal(await retryAudits(id), 1);
     });
 
+    it('no terminal ledger advance moves a soft-deleted version, and the retry refuses it', async () => {
+      for (const terminal of ['failed', 'quarantined', 'ready', 'needs_review']) {
+        const label = next(`advance-deleted-${terminal}`);
+        const worker = next(`worker-advance-${terminal}`);
+        const id = await begin(ctx, label);
+        await writeChunks(ctx, id, 2);
+        const jobId = await queuedJob(id, `guards/${label}.md`, worker);
+        await rows(ctx.db, "SELECT outcome FROM rag_soft_delete_document($1, $2::uuid, 'config_upload')", [ctx.key, await lineageOf(id)]);
+
+        const job = (
+          await rows(ctx.db, "SELECT status, locked_by FROM rag_advance_ingestion_job($1, $2, $3, $3, NULL, 1, '{}'::jsonb)", [jobId, worker, terminal])
+        )[0];
+        assert.deepEqual(job, { status: terminal, locked_by: null }, terminal);
+        const doc = await documentRow(id);
+        assert.equal(doc?.status, 'deleted', terminal);
+        assert.equal(doc?.is_current, false, terminal);
+        assert.deepEqual(await rows(ctx.db, 'SELECT DISTINCT status FROM document_chunks WHERE document_id = $1', [id]), [{ status: 'deleted' }], terminal);
+
+        if (terminal === 'failed' || terminal === 'needs_review') {
+          const refused = await failure('SELECT id FROM rag_retry_ingestion_job($1, $2)', [jobId, ADMIN]);
+          assert.match(refused?.message ?? '', /^ingest_refused: document_deleted/, terminal);
+          assert.equal(refused?.code, '22023', terminal);
+          assert.equal(await statusOf(id), 'deleted', terminal);
+        }
+      }
+    });
+
+    it('the three ledger functions stay service role only', async () => {
+      const grants = await rows(
+        ctx.db,
+        `SELECT p.proname, r.rolname, has_function_privilege(r.rolname, p.oid, 'EXECUTE') AS can
+           FROM pg_proc p CROSS JOIN pg_roles r
+          WHERE p.pronamespace = 'public'::regnamespace
+            AND p.proname IN ('rag_fail_ingestion_job', 'rag_advance_ingestion_job', 'rag_retry_ingestion_job')
+            AND r.rolname IN ('anon', 'authenticated', 'service_role') ORDER BY 1, 2`,
+      );
+      assert.equal(grants.length, 9, 'three functions times three roles');
+      for (const grant of grants) assert.equal(grant.can, grant.rolname === 'service_role', `${String(grant.proname)} ${String(grant.rolname)}`);
+    });
+
     it('a superseded ready version is still withdrawn as failed (needs_review_empty path)', async () => {
       const label = next('mark-ready');
       const first = await begin(ctx, label);
