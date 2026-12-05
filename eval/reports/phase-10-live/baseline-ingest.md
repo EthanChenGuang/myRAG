@@ -121,4 +121,5 @@ Stack stopped 2026-12-05T10:2xZ: processes running: 0 (the sidecar's pid file he
 env files in the checkout: 0
 
 plan 10-05 stopped: G2-3 FAIL (publish statement timeout, product defect)
-waiting for the owner: decision 46 for plan 10-05 (a: a repair on trunk (publish of large versions within the statement timeout), then the 6 jobs are re-queued and ranks 2 and 3 run; b: the end of the phase)
+decision 46 (10-05), second stop: (a) 2026-12-05T11:03 (typed by the owner in the orchestrator session, relayed by the orchestrator; a choice of route, not a start)
+waiting for the owner: OS-05-1 second resume (after migration 1031, function-level statement_timeout on the publish and writer RPCs, is live on the legal database, and the owner's start phrase in the executor session)
