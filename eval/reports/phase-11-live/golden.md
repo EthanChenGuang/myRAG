@@ -40,4 +40,10 @@ Price file: `prices-11-06.md` (page prices equal the planning prices). Estimate 
 
 Route check (`env-present MYRAG_EVAL_ANTHROPIC_KEY`, presence and the guard of rule V-16): ok.
 
+## Task 2 (prepared ahead)
+
+reviewer named: yes [owner 2026-12-05T12:05, relayed by the orchestrator]
+
+Reviewer role: the owner (decision 6 (a): reads Italian and English). No name is written in any file.
+
 waiting for the owner: OS-06-1 (the word)

@@ -14,7 +14,7 @@ Branch `exec/11-06`, tip after this file is pushed. The plan stopped at its firs
 2. To start, type exactly `start golden draft` in this session (session_01Jf64a1JyUo44U6vcak2m4N), or in a continuation session the orchestrator names. A word relayed by another session does not count.
 3. After your word, the session runs, in order: the preflight, `providers` (one tiny request per model), `draft` (one batch), `checks`, `spotcheck` (one batch), at most one `redraft` with its round-2 spot check, then `checks` again. It backs up every file to the bucket (`eval-artifacts/golden/11-06/`) and writes the counts, the G3-1, G3-2, G3-3 draft, G3-4 and G3-8 readings, and the spend. A batch can take up to 24 hours. If the session has to end before then, a continuation session collects the batch without asking you again.
 
-## Step 2 (later): name the reviewer. About 1 minute
+## Step 2: name the reviewer (done 2026-12-05T12:05: the owner reviews; recorded as `reviewer named: yes`)
 
 Tell the orchestrator, and nobody else, who the finance reviewer is (decision 6, second part). The name is written to no file. The orchestrator relays only "the owner has named the reviewer", and the record gets `reviewer named: yes`. The review pack can be built before you do this.
 
