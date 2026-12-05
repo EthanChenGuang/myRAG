@@ -1778,3 +1778,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 03:06Z quick 261205-igf DONE exec/quick-ingest-guard-followups af34d739 -> train 77. MR-01/MR-02/LR-01..03/IN-03 fixed; IN-01 deferred. No migration (1030 free). No live SQL.
 - 03:06Z SPAWN train 77 builder session_01Jf64a5w1HB9tJ8z6pGVyN9 (w1HB9), base 320ca897, with /gsd-code-review. Archive Y4MjB when idle.
 - 04:40Z train 77 PR #206 5cc1b62d RED: ts-db (10/12) cancelled at 40m limit (same shard 8m on train 76) -> likely hang from igf changes (rescan skip loop / widened write retry / status.ts resume). Log lost (BlobNotFound). Sent to w1HB9 priority now for /gsd-debug; no timeout raise, no skip.
+- 05:00Z w1HB9: shard 10 not reproducible (full shard 623 s locally, 0 fail; no file hangs; diff paths not on shard). Cause unknown (log lost), likely runner stall. Fix 880a07f5: --test-timeout=900000 on ts-db/ts-tsx so a hang fails by name. New head 880a07f5, CI running.
