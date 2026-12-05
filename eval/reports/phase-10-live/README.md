@@ -95,6 +95,7 @@ decision 35: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建
 decision 36: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
 decision 38: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
 decision 43: (a) [owner 2026-11-30 10:31Z in the dispatch session, words "按建议" (as recommended), relayed by the orchestrator]
+decision 48: (b) [owner 2026-12-05 23:04Z in the orchestrator session, words "48 选 b", relayed by the orchestrator; Amendment 2 of 10-GATES.md, commit 36ecae57]
 
 Note: with `ft-pilot`, `ft-stage1` and `gpu` not approved, the fine-tune arms are recorded as not run (rule V-11), so decisions 26, 28 and 29 have no step to act on until those caps are approved; with `prompt` and `public-dev` not approved those arms are recorded as not run.
 
