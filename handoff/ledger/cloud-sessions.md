@@ -1768,3 +1768,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:51Z SPAWN quick-batch ingest gaps session_01Jf64a1nfMtUhU979k398Cd (1nfMt) on exec/quick-ingest-gaps from 6e57e246.
 - MIGRATION MAP: 1029 exec/quick-ingest-gaps. Next free 1030.
 - 00:51Z TyoAa preflight (read-only): preconditions true x4; 1028 not live on legal; batch 0dd25ee0 has exactly 21 failed dead-lettered jobs (20 images, 1 chunk; 5 with chunks up to 1837). Waiting for owner phrases in that session.
+- 01:19Z quick 261205-iwg DONE exec/quick-ingest-gaps e89038ac -> train 76. 1029_ingest_writer_guards (setter status guard, mark-failed skips failed chunks, rehydrate refusal -> failed job / 409 writer_refused). Live: 1029-live.sql (legal right after 1028). Archive 1nfMt once its turn ends.
+- 01:20Z SPAWN train 76 builder session_01Jf64a5C8KwH6iBbmRTZZ2M (C8Kwh), base 6e57e246, with /gsd-code-review on 1029.
