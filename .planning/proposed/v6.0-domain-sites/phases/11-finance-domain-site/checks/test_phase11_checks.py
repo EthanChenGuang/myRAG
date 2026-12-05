@@ -442,5 +442,420 @@ class StepOs062Registration(unittest.TestCase):
             fx.close()
 
 
+# ---------------------------------------------------------------- the machine read of rule G3-5 (task 2 of plan 11-09)
+
+KIND_FIELDS = {'fl': ('general', 'fact_lookup'), 'tv': ('table', 'table_value'), 'cv': ('multi_step_calc', 'computed_value')}
+
+
+def draft_item(kind, serial):
+    category, tag = KIND_FIELDS[kind]
+    return {'question': f'Synthetic question {serial} of the invented set, kind {kind}?', 'category': category,
+            'tags': [tag], 'language': 'en', 'evidence_language': 'en', 'provenance': 'claude_draft', 'review_status': 'approved'}
+
+
+def qkey(item):
+    return hashlib.sha256(item['question'].encode('utf-8')).hexdigest()[:16]
+
+
+def read_line(item, verdict='ok', basis=None, kind=None):
+    return {'question_key': qkey(item), 'type': kind or K.item_kind(item), 'verdict': verdict,
+            'basis': basis or ('read' if verdict in ('ok', 'error') else 'cut')}
+
+
+def jsonl(path, lines):
+    write(path, ''.join(json.dumps(line) + '\n' for line in lines))
+    return path
+
+
+def file_sha(path):
+    with open(path, 'rb') as handle:
+        return hashlib.sha256(handle.read()).hexdigest()
+
+
+def rejection(lines):
+    seen, wrong = {}, {}
+    for line in lines:
+        if line['verdict'] in ('ok', 'error'):
+            seen[line['type']] = seen.get(line['type'], 0) + 1
+            wrong[line['type']] = wrong.get(line['type'], 0) + (line['verdict'] == 'error')
+    high = sorted(kind for kind in seen if seen[kind] >= 10 and wrong[kind] / seen[kind] > 0.10)
+    return 'high (' + ', '.join(high) + ')' if high else 'none above 10%'
+
+
+def review_record(read_path, lines, draft_path=None, note=FIXED_NOTE, **override):
+    said = {'machine-read items': len(lines), 'machine-read ok': sum(l['verdict'] == 'ok' for l in lines),
+            'machine-read error': sum(l['verdict'] == 'error' for l in lines), 'machine-read none': sum(l['verdict'] == 'none' for l in lines),
+            'machine-read file sha256': file_sha(read_path), 'G3-5 rejection': rejection(lines)}
+    if draft_path:
+        said['draft file sha256'] = file_sha(draft_path)
+    said.update(override)
+    body = ''.join(f'- `{label}: {found}`\n' for label, found in said.items() if found is not None)
+    return body + (f'- `{note}`\n' if note else '')
+
+
+class ReviewCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def files(self, items, lines, **override):
+        draft = jsonl(os.path.join(self.dir, 'draft-checked.jsonl'), items)
+        read = jsonl(os.path.join(self.dir, 'machine-read.jsonl'), lines)
+        record = os.path.join(self.dir, 'golden.md')
+        write(record, review_record(read, lines, draft, **override))
+        return draft, read, record
+
+    def review(self, items, lines, *extra, record=True, **override):
+        draft, read, path = self.files(items, lines, **override)
+        args = ['golden-review', '--machine-read', read, '--draft', draft, '--draft-sha-record', path]
+        return run(*(args + (['--record', path] if record else []) + list(extra)))
+
+
+def small_draft():
+    items = [draft_item('fl', n) for n in range(3)] + [draft_item('tv', n) for n in range(3)] + [draft_item('cv', n) for n in range(2)]
+    return items, [read_line(item) for item in items]
+
+
+class MachineReadReview(ReviewCase):
+    def test_complete_file_passes_and_prints_the_verdicts(self):
+        items, lines = small_draft()
+        lines[1] = read_line(items[1], 'error')
+        lines[4] = read_line(items[4], 'none', 'expired')
+        code, out = self.review(items, lines)
+        self.assertEqual(code, 0, out)
+        self.assertIn('machine read fl: ok 2, error 1, none 0', out)
+        self.assertIn('machine read tv: ok 2, error 0, none 1', out)
+        self.assertIn('machine read cv: ok 2, error 0, none 0', out)
+        self.assertIn('G3-5 rejection: none above 10%', out)
+
+    def test_missing_item_fails(self):
+        items, lines = small_draft()
+        code, out = self.review(items, lines[:-1])
+        self.assertEqual(code, 1, out)
+
+    def test_extra_key_fails(self):
+        items, lines = small_draft()
+        code, out = self.review(items, lines + [read_line(draft_item('fl', 99))])
+        self.assertEqual(code, 1, out)
+
+    def test_duplicate_key_fails(self):
+        items, lines = small_draft()
+        code, out = self.review(items, lines + [lines[0]])
+        self.assertEqual(code, 1, out)
+
+    def test_bad_verdict_or_basis_fails(self):
+        items, lines = small_draft()
+        for bad in ({'verdict': 'maybe', 'basis': 'read'}, {'verdict': 'ok', 'basis': 'cut'}, {'verdict': 'none', 'basis': 'read'},
+                    {'verdict': 'none', 'basis': 'lost'}):
+            with self.subTest(bad=bad):
+                changed = [dict(lines[0], **bad)] + lines[1:]
+                code, out = self.review(items, changed)
+                self.assertEqual(code, 1, out)
+        for basis in ('cut', 'refusal', 'format', 'errored', 'expired', 'canceled', 'not sent (cap)'):
+            with self.subTest(basis=basis):
+                changed = [dict(lines[0], verdict='none', basis=basis)] + lines[1:]
+                code, out = self.review(items, changed)
+                self.assertEqual(code, 0, out)
+
+    def test_type_must_be_that_of_the_draft_item(self):
+        items, lines = small_draft()
+        code, out = self.review(items, [dict(lines[0], type='tv')] + lines[1:])
+        self.assertEqual(code, 1, out)
+
+    def test_record_lines_must_follow_the_file(self):
+        items, lines = small_draft()
+        for label in ('machine-read items', 'machine-read ok', 'machine-read error', 'machine-read none'):
+            with self.subTest(label=label):
+                wrong = {'machine-read items': 9, 'machine-read ok': 7, 'machine-read error': 1, 'machine-read none': 1}[label]
+                code, out = self.review(items, lines, **{label: wrong})
+                self.assertEqual(code, 1, out)
+                self.assertIn(label, out)
+        code, out = self.review(items, lines, **{'machine-read file sha256': '0' * 64})
+        self.assertEqual(code, 1, out)
+        self.assertIn('machine-read file sha256', out)
+
+    def test_rejection_line_is_recomputed_from_the_verdicts(self):
+        fl = [draft_item('fl', n) for n in range(10)]
+        tv = [draft_item('tv', n) for n in range(9)]
+        cv = [draft_item('cv', n) for n in range(10)]
+        extra = [draft_item('cv', 50 + n) for n in range(4)]
+        lines = ([read_line(item, 'error' if n < 2 else 'ok') for n, item in enumerate(fl)]
+                 + [read_line(item, 'error' if n < 5 else 'ok') for n, item in enumerate(tv)]
+                 + [read_line(item, 'error' if n < 1 else 'ok') for n, item in enumerate(cv)]
+                 + [read_line(item, 'none', 'cut') for item in extra])
+        code, out = self.review(fl + tv + cv + extra, lines)
+        self.assertEqual(code, 0, out)
+        self.assertIn('G3-5 rejection: high (fl)', out)
+        code, out = self.review(fl + tv + cv + extra, lines, **{'G3-5 rejection': 'none above 10%'})
+        self.assertEqual(code, 1, out)
+        self.assertIn('G3-5 rejection', out)
+
+    def test_draft_must_be_the_recorded_one(self):
+        items, lines = small_draft()
+        code, out = self.review(items, lines, **{'draft file sha256': '1' * 64})
+        self.assertEqual(code, 1, out)
+        self.assertIn('draft file sha256', out)
+
+    def test_no_reviewer_line_and_no_decision_is_read(self):
+        items, lines = small_draft()
+        code, out = self.review(items, lines)
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(self.dir, 'golden.md'), encoding='utf-8') as handle:
+            self.assertNotIn('reviewer named', handle.read())
+
+    def test_fixed_line_is_required(self):
+        items, lines = small_draft()
+        code, out = self.review(items, lines, note=None)
+        self.assertEqual(code, 1, out)
+        self.assertIn('golden v1 review', out)
+        code, out = self.review(items, lines, note=FIXED_NOTE.replace('claude-fable-5-2', 'claude-opus-5-5'))
+        self.assertEqual(code, 1, out)
+
+    def test_returned_option_is_gone(self):
+        for command in (['golden-review', '--draft', 'd.jsonl'],
+                        ['golden-freeze', '--all', 'a', '--dev', 'b', '--test', 'c', '--draft', 'd', '--record', 'r']):
+            with self.subTest(command=command[0]):
+                code, out = run(*command, '--returned', 'marks.csv')
+                self.assertEqual(code, 2, out)
+
+
+def frozen_id(kind, serial, split):
+    salt = 0
+    while True:
+        candidate = f'fn1-{kind}-enen-m-{serial:04d}-{salt:x}'
+        if K.split_of(candidate) == split:
+            return candidate
+        salt += 1
+
+
+class MachineReadFreeze(ReviewCase):
+    def freeze_files(self, items, lines, frozen, **override):
+        draft, read, record = self.files(items, lines)
+        whole = jsonl(os.path.join(self.dir, 'golden-v1.jsonl'), frozen)
+        dev = jsonl(os.path.join(self.dir, 'dev.jsonl'), [item for item in frozen if item.get('split') == 'dev'])
+        test = jsonl(os.path.join(self.dir, 'test.jsonl'), [item for item in frozen if item.get('split') == 'test'])
+        said = {'sha256': file_sha(whole), 'dev file sha256': file_sha(dev), 'test file sha256': file_sha(test),
+                'dev items': sum(item.get('split') == 'dev' for item in frozen),
+                'test items': sum(item.get('split') == 'test' for item in frozen), 'items approved by a reader': 0}
+        said.update(override)
+        with open(record, 'a', encoding='utf-8') as handle:
+            handle.write(''.join(f'- `{label}: {found}`\n' for label, found in said.items() if found is not None))
+        return ['golden-freeze', '--all', whole, '--dev', dev, '--test', test, '--machine-read', read, '--draft', draft,
+                '--draft-sha-record', record, '--record', record]
+
+    def setup_set(self):
+        items = [draft_item('fl', n) for n in range(4)] + [draft_item('tv', n) for n in range(4)] + [draft_item('cv', n) for n in range(4)]
+        lines = [read_line(item) for item in items]
+        return items, lines
+
+    def freeze_of(self, items, picks):
+        frozen = []
+        for serial, index in enumerate(picks, 1):
+            item = dict(items[index])
+            kind = K.item_kind(item)
+            item['split'] = 'dev' if serial % 2 else 'test'
+            item['id'] = frozen_id(kind, serial, item['split'])
+            frozen.append(item)
+        return frozen
+
+    def freeze(self, items, lines, frozen, **override):
+        return run(*self.freeze_files(items, lines, frozen, **override))
+
+    def test_ok_items_with_marker_m_pass(self):
+        items, lines = self.setup_set()
+        code, out = self.freeze(items, lines, self.freeze_of(items, range(0, 12, 2)))
+        self.assertEqual(code, 0, out)
+
+    def test_item_judged_error_fails(self):
+        items, lines = self.setup_set()
+        lines[2] = read_line(items[2], 'error')
+        code, out = self.freeze(items, lines, self.freeze_of(items, range(0, 12, 2)))
+        self.assertEqual(code, 1, out)
+        self.assertIn('G3-5', out)
+        self.assertIn('error', out)
+
+    def test_item_without_verdict_fails(self):
+        items, lines = self.setup_set()
+        lines[4] = read_line(items[4], 'none', 'refusal')
+        code, out = self.freeze(items, lines, self.freeze_of(items, range(0, 12, 2)))
+        self.assertEqual(code, 1, out)
+        self.assertIn('G3-5', out)
+        self.assertIn('without a verdict', out)
+
+    def test_item_not_in_the_checked_draft_fails(self):
+        items, lines = self.setup_set()
+        frozen = self.freeze_of(items, range(0, 12, 2))
+        frozen[0]['question'] = 'Synthetic question that the draft never held?'
+        code, out = self.freeze(items, lines, frozen)
+        self.assertEqual(code, 1, out)
+        self.assertIn('G3-5', out)
+        self.assertIn('no item of the checked draft', out)
+
+    def test_marker_h_fails(self):
+        items, lines = self.setup_set()
+        frozen = self.freeze_of(items, range(0, 12, 2))
+        salt = 0
+        while K.split_of(f'fn1-fl-enen-h-0001-{salt:x}') != frozen[0]['split']:
+            salt += 1
+        frozen[0]['id'] = f'fn1-fl-enen-h-0001-{salt:x}'
+        code, out = self.freeze(items, lines, frozen)
+        self.assertEqual(code, 1, out)
+        self.assertIn('G3-7', out)
+        self.assertIn('amendment 2', out.lower())
+
+    def test_approved_by_a_reader_must_read_zero(self):
+        items, lines = self.setup_set()
+        frozen = self.freeze_of(items, range(0, 12, 2))
+        code, out = self.freeze(items, lines, frozen, **{'items approved by a reader': 3})
+        self.assertEqual(code, 1, out)
+        self.assertIn('items approved by a reader', out)
+        code, out = self.freeze(items, lines, frozen, **{'items approved by a reader': None})
+        self.assertEqual(code, 1, out)
+
+    def test_machine_read_file_must_be_the_recorded_one(self):
+        items, lines = self.setup_set()
+        frozen = self.freeze_of(items, range(0, 12, 2))
+        args = self.freeze_files(items, lines, frozen)
+        jsonl(args[args.index('--machine-read') + 1], lines[:-1] + [read_line(items[-1], 'none', 'cut')])
+        code, out = run(*args)
+        self.assertEqual(code, 1, out)
+        self.assertIn('machine-read file sha256', out)
+        args = self.freeze_files(items, lines[:-1], frozen)
+        code, out = run(*args)
+        self.assertEqual(code, 1, out)
+
+    def test_id_and_half_rules_still_hold(self):
+        items, lines = self.setup_set()
+        base = self.freeze_of(items, range(0, 12, 2))
+        cases = {}
+        wrong_split = [dict(item) for item in base]
+        wrong_split[0]['split'] = 'test' if wrong_split[0]['split'] == 'dev' else 'dev'
+        cases['hash split'] = wrong_split
+        wrong_kind = [dict(item) for item in base]
+        wrong_kind[0]['category'] = 'table'
+        cases['category'] = wrong_kind
+        twice = [dict(item) for item in base]
+        twice[1]['id'] = twice[0]['id']
+        twice[1]['split'] = twice[0]['split']
+        cases['id twice'] = twice
+        native = [dict(item) for item in base]
+        native[0]['native_review'] = 'yes'
+        cases['native_review'] = native
+        status = [dict(item) for item in base]
+        status[0]['review_status'] = 'pending'
+        cases['review_status'] = status
+        for name, frozen in cases.items():
+            with self.subTest(case=name):
+                code, out = self.freeze(items, lines, frozen)
+                self.assertEqual(code, 1, out)
+        args = self.freeze_files(items, lines, base)
+        dev = args[args.index('--dev') + 1]
+        jsonl(dev, [item for item in base if item['split'] == 'dev'][:-1])
+        code, out = run(*args)
+        self.assertEqual(code, 1, out)
+        self.assertIn('half file', out)
+
+
+TABLE = '| set | value |\n|-----|-------|\n| all | 0.5 |\n'
+
+
+class ReviewNote(unittest.TestCase):
+    def note(self, body, golden=f'- `{FIXED_NOTE}`\n'):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, gold = os.path.join(tmp, 'baseline-eval.md'), os.path.join(tmp, 'golden.md')
+            write(record, body)
+            write(gold, golden)
+            return run('review-note', '--record', record, '--golden-record', gold)
+
+    def test_note_under_every_table_passes(self):
+        body = f'# eval\n\n{TABLE}{FIXED_NOTE}\nG3-5 rejection: high (tv)\n\ntext\n\n{TABLE}\n- `{FIXED_NOTE}`\n'
+        code, out = self.note(body)
+        self.assertEqual(code, 0, out)
+        self.assertIn('tables with the review note: 2 of 2', out)
+
+    def test_table_without_the_note_fails(self):
+        body = f'# eval\n\n{TABLE}{FIXED_NOTE}\n\n{TABLE}\nG3-5 rejection: high (tv)\n{FIXED_NOTE}\n'
+        code, out = self.note(body)
+        self.assertEqual(code, 1, out)
+        self.assertIn('1 of 2', out)
+
+    def test_record_without_a_table_fails(self):
+        code, out = self.note(f'# eval\n\n{FIXED_NOTE}\n')
+        self.assertEqual(code, 1, out)
+
+    def test_note_text_must_be_the_registered_one(self):
+        for said in (FIXED_NOTE.replace('claude-fable-5-2', 'claude-opus-5-5'), FIXED_NOTE.replace(', no human review', '')):
+            with self.subTest(said=said):
+                code, out = self.note(f'{TABLE}{said}\n')
+                self.assertEqual(code, 1, out)
+
+    def test_golden_record_must_carry_the_note(self):
+        code, out = self.note(f'{TABLE}{FIXED_NOTE}\n', golden='# golden\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn('golden v1 review', out)
+
+
+OPERATORS = {'&&', '||', ';', '|', '>', '<', '>>', '(', ')', '}', '&', ';;', '|&', '2>', '>&'}
+
+
+def automated_lines(*plans):
+    found = []
+    for plan in plans:
+        with open(os.path.join(os.path.dirname(os.path.dirname(HELPER)), plan), encoding='utf-8') as handle:
+            found += re.findall(r'<automated>(.*?)</automated>', handle.read(), re.S)
+    return found
+
+
+def helper_calls(line):
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    tokens = list(lexer)
+    calls, index = [], 0
+    while index < len(tokens):
+        if tokens[index] == 'python3' and tokens[index + 1:index + 2] == ['-I'] and tokens[index + 2:index + 3] in (['$K'], ['${K}']):
+            end = index + 3
+            while end < len(tokens) and tokens[end] not in OPERATORS:
+                end += 1
+            call = tokens[index + 3:end]
+            if call and call[-1] == '2' and end < len(tokens) and tokens[end].startswith('>'):
+                call = call[:-1]
+            calls.append(call)
+            index = end
+        else:
+            index += 1
+    return calls
+
+
+class VerifyLinesParse(unittest.TestCase):
+    PLANS = ('11-06-PLAN.md', '11-07-PLAN.md')
+
+    def test_helper_calls_of_plans_11_06_and_11_07_parse(self):
+        import contextlib
+        import io
+        parser = K.build_parser()
+        calls = [call for line in automated_lines(*self.PLANS) for call in helper_calls(line)]
+        refused = []
+        for call in calls:
+            try:
+                with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+                    parser.parse_args(call)
+            except SystemExit:
+                refused.append(' '.join(call)[:160])
+        self.assertEqual(refused, [])
+        self.assertGreaterEqual(len(calls), 150)
+        print(f'\nVerifyLinesParse: {len(calls)} helper calls parsed', file=sys.stderr)
+
+    def test_automated_lines_pass_bash_n(self):
+        lines = automated_lines(*self.PLANS)
+        self.assertGreaterEqual(len(lines), 7)
+        for number, line in enumerate(lines):
+            with self.subTest(line=number):
+                done = subprocess.run(['bash', '-n', '-c', line], capture_output=True, text=True, check=False)
+                self.assertEqual(done.returncode, 0, done.stderr)
+
+
 if __name__ == '__main__':
     unittest.main()
