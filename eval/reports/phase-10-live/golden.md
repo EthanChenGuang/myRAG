@@ -113,5 +113,24 @@ Delivery (route (a), orchestrator decision under the owner's standing rule, 2026
 
 Return path: the marked file goes back unedited to `eval-artifacts/legal-golden/review/returned.csv`; the session saves it as `eval/golden/private/legal/golden/review/returned.csv`.
 
-waiting for the reviewer's marks: `eval/golden/private/legal/golden/review/returned.csv` (columns `review_key`, `mark` = `approve` or `reject`, `note`), at least 150 marked items
 owner answer, point_in_time TEST shortfall: (a) accept [owner 2026-12-04T15:22Z in the executor session, words "a, accept the point_in_time shortfall"]: the set is frozen as it is, G3-3 reads FAIL for that slice and the slice rules of G4 and G8 do not read it; no extra draft
+
+## Task 2 (Amendment 1): machine read, step OS-06-2
+
+Amendment 1 of `10-GATES.md` (owner decision 47, 2026-12-05): the human review is replaced by one machine read of every checked item. Branch fast-forwarded to `exec/10-24` (`a4e79139`: plan branch with Amendment 1 and the helper of plan 10-24). `stop-answers --plan 10-06`: ok.
+
+review pack of 2026-12-04: not used (Amendment 1)
+review vendor rows: E-06
+reader prompt sha256: 5d1fc7c4fa3ccf266d0f0e3be54de59f98d8bc3671e8a10e1c976aad80e04889
+reader model: claude-fable-5-2, effort medium, Message Batches, direct API (E-06)
+
+Reader prompt: the system text of the last spot-check round of 2026-12-04, unchanged (`eval/golden/private/legal/golden/review/reader-prompt.txt`, private). Each request carries the item and its whole source units (decision items with Epigrafe, Motivazione and Dispositivo; point-in-time items with both versions; refusal kinds 1 to 3 with the manifest facts their kind rests on), nothing truncated, and asks for the structured verdict `{"verdict": "ok" | "error", "reason": "..."}`. `max_tokens` 800 (round 1), 2,000 (round 2, technical resends only); no temperature, thinking, tool_choice or fallbacks; client `anthropic.Anthropic(api_key=<resolved>, base_url="https://api.anthropic.com", max_retries=0)` under `env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u FT_ANTHROPIC_API_KEY`.
+
+Driver subcommands `review` and `review-collect` tested offline in fake mode on 2026-12-05 (no network, scratch output): bound computed, a cap below the bound refused, verdict and usage lines written in the helper's shape, a real run refused without the saved preflight of OS-06-2.
+
+counted input tokens OS-06-2 round 1: 2568892 (677 requests, free token-counting endpoint)
+upper bound OS-06-2 round 1: $21.11
+recommended cap machine-review: $35.00
+start phrase: `start OS-06-2 machine review cap $<amount>`
+
+waiting for the owner: OS-06-2

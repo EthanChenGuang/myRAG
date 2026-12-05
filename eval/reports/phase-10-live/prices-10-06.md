@@ -41,3 +41,18 @@ price E-06 Anthropic claude-opus-5-5 output_tokens: 0.00002
 - `estimate OS-06-1 Anthropic claude-opus-5-5 input_tokens: 273000`
 - `estimate OS-06-1 Anthropic claude-opus-5-5 output_tokens: 12000`
 - `estimate total OS-06-1 (route B): $7.10`
+
+## Step OS-06-2 (Amendment 1: machine read of the checked draft)
+
+Batch prices read on Anthropic's own price page, `https://platform.claude.com/docs/en/about-claude/pricing` (section "Batch processing", row "Claude Fable 5.2": batch input $4 / MTok, batch output $20 / MTok), on 2026-12-05.
+
+price E-06 Anthropic claude-fable-5-2 batch_input_tokens: 0.000004
+price E-06 Anthropic claude-fable-5-2 batch_output_tokens: 0.00002
+
+### Estimate OS-06-2 (the plan's counts)
+
+- `estimate OS-06-2 Anthropic claude-fable-5-2 batch_input_tokens: 3385000` (677 reads x about 5,000)
+- `estimate OS-06-2 Anthropic claude-fable-5-2 batch_output_tokens: 338500` (677 reads x about 500)
+- `estimate total OS-06-2: $20.31`
+- `upper bound OS-06-2 round 1: $21.11` (677 requests; 2,568,892 input tokens counted with the free token-counting endpoint on 2026-12-05, x $0.000004 = $10.28; plus 677 x 800 `max_tokens` x $0.00002 = $10.83)
+- round 2 reserve: $3.00; round 1 bound plus reserve: $24.11
