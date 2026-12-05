@@ -4,6 +4,7 @@ import { setUploadAccess as setAccessLabel } from '../access/documents';
 import { assertTenantScope, scopeKey, type TenantScope } from '../tenant/scope';
 import { kickVectorSync } from '../sync/kick';
 import { HASH_NORMALIZATION_VERSION } from './hash';
+import { stripNulDeep } from './nul-text';
 import type { ChunkKind, DocTypeOrigin, IngestSource } from './types';
 
 type Row = Record<string, unknown>;
@@ -516,7 +517,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
       await callOne('rag_set_document_fields', {
         p_document_id: documentId,
         p_tenant_key: identity().tenantKey,
-        p_fields: fields,
+        p_fields: stripNulDeep(fields),
       });
     },
 
@@ -579,7 +580,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
       const row = await callOne('rag_write_chunks', {
         p_document_id: documentId,
         p_tenant_key: identity().tenantKey,
-        p_chunks: chunks,
+        p_chunks: stripNulDeep(chunks),
         p_embeddings: options.embeddings,
         p_final: options.final,
         p_total: options.total,
@@ -592,8 +593,8 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
         p_document_id: documentId,
         p_tenant_key: identity().tenantKey,
         p_profile_id: args.profileId,
-        p_parents: args.parents,
-        p_children: args.children,
+        p_parents: stripNulDeep(args.parents),
+        p_children: stripNulDeep(args.children),
         p_embeddings: args.embeddings,
         p_final: args.final ?? true,
         p_total: args.total ?? args.children.length,
@@ -765,7 +766,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
       const row = await callOne('rag_write_chunk_identifiers', {
         p_tenant_key: identity().tenantKey,
         p_document_id: documentId,
-        p_rows: rows.map((entry) => ({ chunk_id: entry.chunkId, raw: entry.raw, norm: entry.norm })),
+        p_rows: stripNulDeep(rows.map((entry) => ({ chunk_id: entry.chunkId, raw: entry.raw, norm: entry.norm }))),
       });
       return { chunksWritten: integer(row, 'chunks_written') ?? 0, documentChanged: row.document_changed === true };
     },
@@ -775,7 +776,7 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
         p_tenant_key: identity().tenantKey,
         p_document_id: documentId,
         p_chunking_profile_id: chunkingProfileId,
-        p_rows: rows,
+        p_rows: stripNulDeep(rows),
       });
       return { rowsWritten: integer(row, 'rows_written') ?? 0, rowsDeleted: integer(row, 'rows_deleted') ?? 0 };
     },

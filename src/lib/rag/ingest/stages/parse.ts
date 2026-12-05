@@ -12,6 +12,7 @@ import {
   type ArtifactContext,
 } from '../artifacts';
 import { imageContextOf, validImageUrl } from '../image-options';
+import { countNul, stripNul, stripNulDeep } from '../nul-text';
 import { buildParserChain, parseWithFallback, type ChainOutcome } from '../parsers/chain';
 import type { ParseArtifact, PendingJob } from '../parsers/shared';
 import { profileFor } from '../profiles/load';
@@ -210,14 +211,16 @@ export async function applyParseResult(ctx: StageContext, parsed: Parsed): Promi
   const document = requireDocument(ctx, 'parse');
   const { result } = parsed;
   ctx.state.parseJob = null;
-  ctx.work.parseText = stripBom(result.markdown);
-  ctx.work.parseChunks = result.chunks.length > 0 ? result.chunks : null;
+  const removedNul = countNul(result.markdown);
+  ctx.work.parseText = stripNul(stripBom(result.markdown));
+  ctx.work.parseChunks = result.chunks.length > 0 ? stripNulDeep(result.chunks) : null;
   ctx.work.pictures = result.pictures.length > 0 ? result.pictures : null;
   ctx.work.parserVersion = result.parser_version;
   ctx.state.parserVersion = result.parser_version;
   ctx.parserUsed = result.parser;
   for (const code of [...(result.warnings ?? []), ...parsed.warnings]) warn(ctx, code);
   if (result.partial) warn(ctx, 'parse_partial');
+  if (removedNul > 0 || ctx.work.parseChunks !== (result.chunks.length > 0 ? result.chunks : null)) warn(ctx, 'nul_removed');
   await ctx.writer.setFields(document.id, { parser_used: result.parser, parser_version: result.parser_version });
 
   for (const artifact of parsed.artifacts) {

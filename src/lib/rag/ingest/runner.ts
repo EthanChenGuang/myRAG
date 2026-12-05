@@ -1,5 +1,6 @@
 import { ParseResultSchema } from '@/lib/rag-eval/contracts.generated';
 import { PARSE_ARTIFACT, PARSE_CHUNKS_ARTIFACT, PICTURES_ARTIFACT, isArtifactName, loadArtifact, originalName, versionPrefix } from './artifacts';
+import { stripNul, stripNulDeep } from './nul-text';
 import { ObjectStoreError } from './object-store';
 import { saveContextState } from './state-store';
 import { IngestWriterError, createIngestWriter } from './writer';
@@ -299,7 +300,7 @@ async function loadParseChunks(ctx: StageContext): Promise<ParseResultChunks | n
   if (!stored) return null;
   try {
     const parsed = ParseResultSchema.shape.chunks.safeParse(JSON.parse(new TextDecoder('utf-8').decode(stored.bytes)));
-    return parsed.success && parsed.data.length > 0 ? parsed.data : null;
+    return parsed.success && parsed.data.length > 0 ? stripNulDeep(parsed.data) : null;
   } catch {
     return null;
   }
@@ -348,7 +349,7 @@ export async function rehydrateFromStore(ctx: StageContext): Promise<RehydrateRe
   if (reached(last, 'parse')) {
     const parsed = await loadArtifact(ctx, PARSE_ARTIFACT);
     if (parsed) {
-      ctx.work.parseText = new TextDecoder('utf-8').decode(parsed.bytes);
+      ctx.work.parseText = stripNul(new TextDecoder('utf-8').decode(parsed.bytes));
       ctx.work.parserVersion = ctx.work.parserVersion ?? 'stored';
       ctx.work.parseChunks = await loadParseChunks(ctx);
       if (ctx.config.pdfImageChunks) ctx.work.pictures = await loadPictures(ctx);
