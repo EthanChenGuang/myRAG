@@ -531,7 +531,7 @@ Stale classes of not-current versions:
 
 | Class | What it is | Default |
 |-------|------------|---------|
-| `failed` | status `failed`; publish and both chunk writers refuse it | purged |
+| `failed` | status `failed`; publish and both chunk writers refuse it | purged, except a version whose ingestion job can still be retried (job `failed` or `needs_review`, not deleted): `rag_retry_ingestion_job` resumes that version from its job cursor, so it is counted as `excluded` |
 | `superseded` | ready, replaced by a newer version | purged only with `--include-superseded` |
 | `in_flight` | status `processing`; may still publish | counted only |
 | `held` | `pending_review`, `quarantined` or a publish hold | counted only |

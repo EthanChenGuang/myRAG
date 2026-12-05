@@ -17,6 +17,7 @@ BEGIN
      OR pg_catalog.to_regprocedure('public.rag_purge_hook_lexical_stats(text, uuid, uuid[])') IS NULL
      OR pg_catalog.to_regclass('public.chunking_profiles') IS NULL
      OR pg_catalog.to_regclass('public.chunking_build_runs') IS NULL
+     OR pg_catalog.to_regclass('public.ingestion_jobs') IS NULL
      OR pg_catalog.to_regclass('public.rag_rollouts') IS NULL
      OR pg_catalog.to_regclass('public.rag_rebuild_runs') IS NULL
      OR pg_catalog.to_regclass('public.rag_rebuild_items') IS NULL
@@ -476,7 +477,8 @@ $$;
 
 -- One bounded batch of a purge for one tenant. p_apply = false counts, p_apply = true deletes the same id sets, so the dry counts equal the
 -- deleted counts when nothing else writes. Stale scope: every chunk, parent, table row and saved rebuild vector of not-current versions
--- of the asked classes (failed, superseded); a superseded version that a supersession link or pending candidate names, or that a rebuild
+-- of the asked classes (failed, superseded); a failed version whose ingestion job can still be retried is never in scope and is counted
+-- as excluded; a superseded version that a supersession link or pending candidate names, or that a rebuild
 -- run not rolled back lists, is never in scope and is counted as excluded; superseded is refused while a rebuild_run rollout is active;
 -- the documents row stays. Profile scope: every chunk of a retired profile (current and not-current versions), its parents
 -- that no remaining chunk references, its table rows for documents that keep no chunk of it, and the saved rebuild vectors of the deleted
@@ -580,7 +582,9 @@ BEGIN
   IF p_scope = 'stale' THEN
     -- A not-current version of the tenant whose class is asked, that is not protected, and that still has a chunk, a parent or a table row.
     -- Protected (counted as excluded): a version of a lineage a supersession link retires or names, a version a pending supersession
-    -- candidate names, a version in rag_rebuild_items of a run that is not rolled back.
+    -- candidate names, a version in rag_rebuild_items of a run that is not rolled back; a failed version whose ingestion job can still be
+    -- retried (job failed or needs_review, not deleted): rag_retry_ingestion_job (1028, 1030) resumes that version from its job cursor,
+    -- which can be past the write stage, so a purged version would publish without chunks.
     SELECT pg_catalog.array_agg(x.id ORDER BY x.id) INTO v_docs
       FROM (
         SELECT d.id
@@ -601,6 +605,11 @@ BEGIN
                OR EXISTS (SELECT 1 FROM public.rag_rebuild_items ri JOIN public.rag_rebuild_runs rr ON rr.id = ri.run_id
                            WHERE ri.tenant_key = p_tenant_key AND rr.state <> 'rolled_back'
                              AND (ri.document_id = d.id OR ri.new_document_id = d.id))))
+           AND NOT (
+             public.rag_chunking_version_class(d.status, d.is_current, d.superseded_by, d.metadata) = 'failed'
+             AND EXISTS (SELECT 1 FROM public.ingestion_jobs j
+                          WHERE j.tenant_key = p_tenant_key AND j.document_id = d.id AND j.deleted_at IS NULL
+                            AND j.status IN ('failed', 'needs_review')))
            AND (EXISTS (SELECT 1 FROM public.document_chunks c WHERE c.document_id = d.id AND c.tenant_key = p_tenant_key)
              OR EXISTS (SELECT 1 FROM public.document_parents dp WHERE dp.document_id = d.id AND dp.tenant_key = p_tenant_key)
              OR EXISTS (SELECT 1 FROM public.rag_table_rows t WHERE t.document_id = d.id AND t.tenant_key = p_tenant_key))
@@ -723,6 +732,26 @@ BEGIN
     v_by_class := pg_catalog.jsonb_set(
       v_by_class, ARRAY['superseded'],
       COALESCE(v_by_class -> 'superseded', '{"documents": 0, "chunks": 0, "chunks_with_vector": 0, "parents": 0}'::jsonb)
+        || pg_catalog.jsonb_build_object('excluded', v_excluded));
+  END IF;
+
+  IF p_scope = 'stale' AND 'failed' = ANY (p_classes) THEN
+    SELECT pg_catalog.count(*) INTO v_excluded
+      FROM public.documents d
+     WHERE d.tenant_key = p_tenant_key
+       AND d.id > v_after
+       AND (NOT v_more OR d.id <= v_last)
+       AND NOT d.is_current
+       AND public.rag_chunking_version_class(d.status, d.is_current, d.superseded_by, d.metadata) = 'failed'
+       AND EXISTS (SELECT 1 FROM public.ingestion_jobs j
+                    WHERE j.tenant_key = p_tenant_key AND j.document_id = d.id AND j.deleted_at IS NULL
+                      AND j.status IN ('failed', 'needs_review'))
+       AND (EXISTS (SELECT 1 FROM public.document_chunks c WHERE c.document_id = d.id AND c.tenant_key = p_tenant_key)
+         OR EXISTS (SELECT 1 FROM public.document_parents dp WHERE dp.document_id = d.id AND dp.tenant_key = p_tenant_key)
+         OR EXISTS (SELECT 1 FROM public.rag_table_rows t WHERE t.document_id = d.id AND t.tenant_key = p_tenant_key));
+    v_by_class := pg_catalog.jsonb_set(
+      v_by_class, ARRAY['failed'],
+      COALESCE(v_by_class -> 'failed', '{"documents": 0, "chunks": 0, "chunks_with_vector": 0, "parents": 0}'::jsonb)
         || pg_catalog.jsonb_build_object('excluded', v_excluded));
   END IF;
 

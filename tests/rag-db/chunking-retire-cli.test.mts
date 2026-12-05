@@ -346,7 +346,7 @@ describe('chunking retire CLI, in-process on the two-tenant database', () => {
   purgeSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
   staleSuite('multi-tenant', () => ({ fixture, a, b, h, host, run }));
 
-  test('the queued context refuses a purged failed version after its job is retried (document_not_processing)', async () => {
+  test('purge --stale keeps a failed version whose job can be retried, and the retried job reaches its queued context', async () => {
     const { getIngestDeps } = await import('@/lib/rag/ingest/deps');
     const ledger = await import('@/lib/rag/ingest/ledger');
     const { buildQueuedContext } = await import('@/lib/rag/ingest/queued-context');
@@ -378,6 +378,7 @@ describe('chunking retire CLI, in-process on the two-tenant database', () => {
     await fixture.db.query('UPDATE ingestion_jobs SET retries = max_retries WHERE id = $1', [job]);
     await h.query(`SELECT * FROM rag_fail_ingestion_job($1, 'guard-worker', 'transient', true, 'boom')`, [job]);
     assert.equal((await h.query('SELECT status FROM documents WHERE id = $1', [doc]))[0]?.status, 'failed');
+    const chunksBefore = Number((await h.query('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [doc]))[0]?.n);
 
     const purged = await run(['purge', '--stale', '--tenant', a.key, '--apply', '--database-host', host]);
     assert.equal(purged.code, 0, purged.text);
@@ -388,8 +389,10 @@ describe('chunking retire CLI, in-process on the two-tenant database', () => {
     const scope = await scopeFromIngestionJob(job, { db: getIngestDeps().db, signal });
     assert.ok(scope);
     const built = await buildQueuedContext({ job: row, scope, signal, deadlineMs: 5_000, withOriginal: false, store: nullStateStore });
-    assert.deepEqual(built, { ok: false, reason: 'document_not_processing' });
-    assert.equal((await h.query('SELECT status FROM documents WHERE id = $1', [doc]))[0]?.status, 'failed');
+    // 1028: the retry resumes the version (processing) with the rows the purge kept; the fixture stores no queued input artifact.
+    assert.deepEqual(built, { ok: false, reason: 'queued_input_missing' });
+    assert.equal((await h.query('SELECT status FROM documents WHERE id = $1', [doc]))[0]?.status, 'processing');
+    assert.equal(Number((await h.query('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [doc]))[0]?.n), chunksBefore);
   });
 });
 

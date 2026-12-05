@@ -59,13 +59,14 @@ for (const mode of MODES) {
       over.apply === undefined ? false : over.apply,
     ];
     const run = async (tenant: string, classes: string[], apply: boolean, limit = 200) => {
-      const totals: Record<string, number> = { documents: 0, chunks: 0, parents: 0, table_rows: 0, saved_vectors: 0, excluded: 0 };
+      const totals: Record<string, number> = { documents: 0, chunks: 0, parents: 0, table_rows: 0, saved_vectors: 0, excluded: 0, failed_excluded: 0 };
       let after: string | null = null;
       for (let guard = 0; guard < 500; guard += 1) {
         const row: Record<string, unknown> | undefined = (await h.query(BATCH, args(tenant, classes, { apply, limit, after })))[0];
         for (const key of ['documents', 'chunks', 'parents', 'table_rows', 'saved_vectors']) totals[key] = (totals[key] ?? 0) + Number(row?.[key] ?? 0);
         const byClass = (row?.by_class ?? {}) as Record<string, Record<string, number>>;
         totals.excluded = (totals.excluded ?? 0) + Number(byClass.superseded?.excluded ?? 0);
+        totals.failed_excluded = (totals.failed_excluded ?? 0) + Number(byClass.failed?.excluded ?? 0);
         if (!row?.has_more) return totals;
         after = String(row.next_after);
       }
@@ -289,7 +290,7 @@ for (const mode of MODES) {
       }
     });
 
-    test('a purged failed version stays failed after its job is retried', async () => {
+    test('a failed version whose job can be retried stays out of the stale purge, and a retry resumes it with its rows', async () => {
       const failedJobDoc = await h.seedNeutral(a, 'tsajob', GENERAL, { publish: false });
       const job = String(
         (
@@ -306,30 +307,21 @@ for (const mode of MODES) {
       assert.equal(failedJob?.status, 'failed');
       assert.ok(failedJob?.dead_letter_at);
       assert.equal((await h.query('SELECT status FROM documents WHERE id = $1', [failedJobDoc]))[0]?.status, 'failed');
+      const chunksBefore = await n('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [failedJobDoc]);
+      assert.ok(chunksBefore > 0, 'the failed version has chunk rows');
 
+      // rag_retry_ingestion_job (1028, 1030) resumes the version from the job cursor, which can be past the write stage: a purged version
+      // would then publish without chunks, so the purge leaves it alone and counts it as excluded.
+      const dry = await run(a.key, ['failed'], false);
+      assert.ok((dry.failed_excluded ?? 0) >= 1, JSON.stringify(dry));
       await run(a.key, ['failed'], true);
-      assert.equal(await n('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [failedJobDoc]), 0);
+      assert.equal(await n('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [failedJobDoc]), chunksBefore);
+
       const retried = (await h.query('SELECT status FROM rag_retry_ingestion_job($1, $2)', [job, admin]))[0];
       assert.equal(retried?.status, 'queued');
-      const row = (await h.query('SELECT status, is_current, md5(t::text) AS d FROM documents t WHERE id = $1', [failedJobDoc]))[0];
-      assert.deepEqual({ status: row?.status, current: row?.is_current }, { status: 'failed', current: false });
-      for (const table of ['document_chunks', 'document_parents', 'rag_table_rows']) {
-        assert.equal(await n(`SELECT count(*)::int AS n FROM public.${table} WHERE document_id = $1`, [failedJobDoc]), 0, table);
-      }
-      assert.match(String((await h.errorOf('SELECT * FROM rag_publish_document_version($1, $2)', [failedJobDoc, a.key]))?.message), /document_not_publishable/);
-      const writeChunks = await h.errorOf(
-        `SELECT * FROM rag_write_chunks(p_document_id => $1, p_tenant_key => $2, p_chunks => '[]'::jsonb, p_embeddings => '{}'::jsonb, p_final => true, p_total => 0)`,
-        [failedJobDoc, a.key],
-      );
-      assert.match(String(writeChunks?.message), /document_not_writable/);
-      const writeProfile = await h.errorOf(
-        `SELECT * FROM rag_write_profile_chunks(p_document_id => $1, p_tenant_key => $2, p_profile_id => 'p-rp-a', p_parents => '[]'::jsonb,
-           p_children => '[]'::jsonb, p_embeddings => NULL, p_final => true, p_total => 0)`,
-        [failedJobDoc, a.key],
-      );
-      assert.match(String(writeProfile?.message), /document_not_writable/);
-      await h.query('SELECT id FROM rag_claim_ingestion_job($1, $2)', [job, 'stale-worker-2']);
-      assert.equal((await h.query('SELECT md5(t::text) AS d FROM documents t WHERE id = $1', [failedJobDoc]))[0]?.d, row?.d, 'a claim changed the documents row');
+      const row = (await h.query('SELECT status, is_current FROM documents t WHERE id = $1', [failedJobDoc]))[0];
+      assert.deepEqual({ status: row?.status, current: row?.is_current }, { status: 'processing', current: false });
+      assert.equal(await n('SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1', [failedJobDoc]), chunksBefore);
     });
 
     test('with superseded opted in, only the normally superseded version goes; the protected kinds are counted as excluded', async () => {
