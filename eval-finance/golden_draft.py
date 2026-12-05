@@ -343,15 +343,23 @@ def draft_prompt(slot, rows_by_path):
                      "language. `value`: the key figure or term of the answer as written in the quote, or an empty "
                      "string if the answer is not a figure.")
     elif kind in ('tv', 'xt'):
-        lines.append("The passage is a table. Write one question asking for the value of one cell, naming the row, "
-                     "the column (period or measure) and the issuer or report. `quote`: the whole table row that "
-                     "holds the value, copied exactly from its first `|` to its last `|`. `value`: the cell's value "
-                     "exactly as written in that row. `expected_answer`: a short answer in the question language that "
-                     "states the value as written.")
+        lines.append("The passage is a table. Write one question asking for the value of one cell. The question must "
+                     "name the issuer or report, the statement or table the cell belongs to (what the table measures, "
+                     "as its heading or the text around it says; say whether it is the group's consolidated or the "
+                     "parent's separate statements when the passage shows it), the row and the column (period), so "
+                     "that only one cell of the whole document can answer it. Do not ask about a table whose header "
+                     "is unclear or garbled. `quote`: the whole table row that holds the value, copied exactly from "
+                     "its first `|` to its last `|`. `value`: the cell's value exactly as written in that row. "
+                     "`expected_answer`: a short answer in the question language that states the value as written, "
+                     "with its unit and scale when the table states them (for example millions of dollars), and no "
+                     "interpretation the table does not state.")
     elif kind == 'cv':
         lines.append("The passage is a table. Write one question whose answer needs one arithmetic operation over 2 "
                      "to 4 numeric cells of the table (sum, difference, product, ratio, percent, percent_change, "
-                     "mean). `difference` is the first operand minus the rest; `percent` is the first over the second "
+                     "mean) that a finance analyst would naturally ask (a total, a change between periods, a "
+                     "margin, a share), never over dates, page numbers or identifiers. The question must name the "
+                     "issuer, the statement or table and the rows and periods so that only those cells answer it. "
+                     "`difference` is the first operand minus the rest; `percent` is the first over the second "
                      "times 100; `percent_change` is from the first operand to the second. `quotes`: the whole table "
                      "rows that hold the operands, each copied exactly from its first `|` to its last `|`. "
                      "`operands`: each operand cell exactly as written in its row (one number per entry, in the "
@@ -374,14 +382,17 @@ def draft_prompt(slot, rows_by_path):
         lines.append(f"Kind 2, near miss: ask about the document's issuer or body for a line item, segment, metric or "
                      f"year that its reports in this corpus do not state. The corpus holds this group's documents for "
                      f"the years {slot.get('years') or 'shown'}. Prefer a year outside those years, or a specific "
-                     f"figure the passage's kind of document does not report. `named_entity`: the issuer or body. "
+                     f"figure the passage's kind of document does not report. Annual reports also restate two or three "
+                     f"prior years as comparatives, so a year counts as not covered only when it is at least four "
+                     f"years before the first year above or after the last. `named_entity`: the issuer or body. "
                      f"`asked_year`: the year asked (four digits) or an empty string. `asked_term`: the line item or "
                      f"metric asked, as written in the question. `why`: one sentence.")
     elif kind == 'n3':
         first = (slot.get('years') or [None])[0]
         lines.append(f"Kind 3, wrong time: ask about the document's issuer or body for a period before its first "
-                     f"report in this corpus (first fiscal year in the corpus: {first or 'unknown'}), so a year "
-                     f"before that one. `named_entity`: the issuer or body. `asked_year`: the year asked (four "
+                     f"report in this corpus (first fiscal year in the corpus: {first or 'unknown'}). Annual reports "
+                     f"restate two or three prior years as comparatives, so ask about a year at least five years "
+                     f"before that first year, and a figure that would only be in that old year's own report. `named_entity`: the issuer or body. `asked_year`: the year asked (four "
                      f"digits). `asked_term`: the figure or topic asked. `why`: one sentence.")
     if p:
         lines += ['', 'Passage:', '<<<', p['text'], '>>>']
@@ -569,7 +580,7 @@ def collect_part(G, part, client, poll):
 
 # ------------------------------------------------------------------ numbers (computed values)
 
-NUMBER = re.compile(r'\(?-?[0-9][0-9.,\s  \']*[0-9]\)?|\(?-?[0-9]\)?')
+NUMBER = re.compile(r'\(?-?[0-9][0-9.,  \']*[0-9]\)?|\(?-?[0-9]\)?')
 
 
 def decimal_mark(context):
@@ -615,7 +626,7 @@ def parse_number(source_text, lang, context=''):
         else:
             tail = parts[1]
             if len(tail) == 3:
-                mark = decimal_mark(context)
+                mark = decimal_mark(context) or ('.' if lang == 'en' else None)
                 if mark is None:
                     return None  # thousands separator or decimal mark: not readable without doubt
                 body = parts[0] + tail if mark != sep else parts[0] + '.' + tail
@@ -965,8 +976,8 @@ def refusal_check(refusal, meta, a, manifest, names, file_text):
     if not group_rows:
         return 'refusal'
     if kind == 'n3':
-        return None if asked is not None and years and asked < min(years) else 'refusal'
-    if asked is not None and years and asked not in years:
+        return None if asked is not None and years and asked <= min(years) - 4 else 'refusal'
+    if asked is not None and years and (asked <= min(years) - 4 or asked > max(years)):
         return None
     if term and len(term) >= 3 and not any(term.casefold() in file_text(row).casefold() for row in group_rows):
         return None
@@ -1061,12 +1072,12 @@ def context_around(path, quote, width=6000):
     at = text.find(quote)
     if at < 0:
         return ''
-    start = max(0, at - width // 2)
-    chunk = text[start:at + len(quote) + width // 2]
-    while ntok(chunk) > PASSAGE_CUT and len(chunk) > len(quote) + 200:
-        cut = (len(chunk) - len(quote)) // 8
-        chunk = chunk[cut:len(chunk) - cut]
-    return chunk
+    side = width // 2
+    while True:
+        chunk = text[max(0, at - side):at + len(quote) + side]
+        if ntok(chunk) <= PASSAGE_CUT or side < 100:
+            return chunk
+        side = side * 3 // 4
 
 
 def run_spot(a, entries, part):
