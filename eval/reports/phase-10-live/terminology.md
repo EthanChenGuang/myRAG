@@ -116,6 +116,9 @@ build file sha256: s1-eurovoc.csv 50e1f614c93776b08623255c24fca90162d62da08241dd
 build strata sha256: aa638ba9a2bc17ff3192736391ed06931f6ac511dfd12491a88b9c4205803831
 TRAIN frequency table sha256: 47e43b6f4eca46a0121a3450a2b4f65fda87f83a3919967043b36349ec2169c2
 
+Build script committed on `exec/10-09` as `.planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/tools/build_terms.py` (code only; no corpus text or term list), at the orchestrator's request, so plan 10-22 or an upload session can rebuild the same files.
+build script sha256: 842332e6fea31d8aee5ef502d4b7a7170862effcd9a6a0224066e9e2b57c0d82
+
 Private bucket copy: not made in this run. The plan stores the source files, `build/`, `build-before-review/` and `build_terms.py` under `terminology/` in `eval-artifacts`; this run's brief allows the legal project read-only, so the upload waits for the orchestrator's go (asked 2026-12-05T22:05Z; the orchestrator answered `no upload for now`, queued 2026-12-05T22:02Z, while it asks the owner; a later session uploads if the owner allows). The build is deterministic from the two pinned inputs.
 
 build recorded
