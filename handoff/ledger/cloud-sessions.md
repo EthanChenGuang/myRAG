@@ -1765,3 +1765,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:02Z SPAWN train 75 builder YqgXm (opus) base cab2650f: fix/legal-ingest-advance b6cdae65, fix/phase11-checks-none-line 3317b2a0.
 - 00:50Z TRAIN 75 MERGED PR #204 head 6428590f -> main 6e57e246 (32/32 green). fix/legal-ingest-advance b6cdae65 (1028) + fix/phase11-checks-none-line 3317b2a0. Live SQL: .planning/debug/legal-ingest-advance-500/train75-live.sql (LEGAL only). Builder YqgXm archived.
 - 00:51Z SPAWN owner desk LEGAL session_01Jf64a4TyoAaa36P7jCWaoB (TyoAa): read-only preflight now; applies train75-live.sql only on owner phrase 「法律库 1028 可以执行」, re-queues 21 jobs only on 「重新排队 21 个任务」 typed in that session.
+- 00:51Z SPAWN quick-batch ingest gaps session_01Jf64a1nfMtUhU979k398Cd (1nfMt) on exec/quick-ingest-gaps from 6e57e246.
+- MIGRATION MAP: 1029 exec/quick-ingest-gaps. Next free 1030.
