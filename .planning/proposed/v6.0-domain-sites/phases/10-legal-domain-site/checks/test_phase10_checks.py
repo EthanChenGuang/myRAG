@@ -183,5 +183,319 @@ class StepCaps(unittest.TestCase):
             self.assertEqual(steps, frozenset({'OS-06-2'}))
 
 
+MODEL = 'claude-fable-5-2'
+
+
+def write(path, body):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as handle:
+        handle.write(body)
+    return path
+
+
+def jsonl(path, items):
+    return write(path, ''.join(json.dumps(item) + '\n' for item in items))
+
+
+def file_sha(path):
+    with open(path, 'rb') as handle:
+        return hashlib.sha256(handle.read()).hexdigest()
+
+
+def salted_id(code, marker, serial, split):
+    salt = 0
+    while True:
+        item_id = f'lg1-{code}-{marker}-{serial:04d}-{salt:x}'
+        if K.split_of(item_id) == split:
+            return item_id
+        salt += 1
+
+
+class GoldenFixture(Patched):
+    """A draft of 12 synthetic items over two types and the machine reader's file of rule G3-5 (Amendment 1)."""
+    TYPES = ['rule_lookup'] * 10 + ['decision'] * 2
+    CODES = {'rule_lookup': 'rl', 'decision': 'dc'}
+
+    def setUp(self):
+        super().setUp()
+        self.draft_items = [{'question': f'Neutral synthetic question number {n} about the sample clause?', 'type': kind,
+                             'answer': f'Synthetic answer {n}.'} for n, kind in enumerate(self.TYPES)]
+        self.keys = [K.question_key(item['question']) for item in self.draft_items]
+        self.draft = jsonl(os.path.join(self.dir, 'draft-checked.jsonl'), self.draft_items)
+        # Round 1: items 3 and 4 unread, item 5 an error; round 2 resolves item 3 to ok and leaves item 4 unread.
+        verdicts = ['ok'] * 12
+        verdicts[3] = verdicts[4] = 'unread'
+        verdicts[5] = 'error'
+        self.lines = [self.line(n, 1, verdict) for n, verdict in enumerate(verdicts)]
+        self.lines += [self.line(3, 2, 'ok'), self.line(4, 2, 'unread')]
+        self.machine = os.path.join(self.dir, 'review', 'machine-review.jsonl')
+        self.record_lines = {'draft file sha256': file_sha(self.draft), 'machine-read items': '12 of 12', 'machine errors': '1',
+                             'unread items': '1', 'items approved by a reader': '0', 'G3-5 machine errors': 'none above 10%'}
+        self.record = os.path.join(self.dir, 'golden.md')
+
+    def line(self, n, round_, verdict, **extra):
+        return {'question_key': self.keys[n], 'type': self.TYPES[n], 'round': round_, 'model': MODEL, 'verdict': verdict, **extra}
+
+    def write_all(self):
+        jsonl(self.machine, self.lines)
+        write(self.record, '# golden v1\n\n' + ''.join(f'{label}: {value}\n' for label, value in self.record_lines.items()))
+
+    def review(self, *extra):
+        self.write_all()
+        return run_cli('golden-review', '--machine-read', self.machine, '--draft', self.draft, '--draft-sha-record', self.record,
+                       '--record', self.record, *extra)
+
+
+class MachineReview(GoldenFixture):
+    """Task 2: golden-review --machine-read (rule G3-5 as restated by Amendment 1)."""
+
+    def assert_fails(self, needle=None):
+        passed, fails = self.review()
+        self.assertFalse(passed, 'passed but should fail')
+        if needle:
+            self.assertTrue(any(needle in line for line in fails), fails)
+
+    def test_passes(self):
+        passed, fails = self.review()
+        self.assertTrue(passed, fails)
+
+    def test_high_type_named(self):
+        self.lines[7]['verdict'] = 'error'
+        self.record_lines['machine errors'] = '2'
+        self.record_lines['G3-5 machine errors'] = 'high (rule_lookup)'
+        passed, fails = self.review()
+        self.assertTrue(passed, fails)
+
+    def test_type_below_ten_reads_not_named(self):
+        self.lines[10]['verdict'] = 'error'
+        self.lines[11]['verdict'] = 'error'
+        self.record_lines['machine errors'] = '3'
+        passed, fails = self.review()
+        self.assertTrue(passed, fails)
+
+    def test_wrong_reading_line_fails(self):
+        self.lines[7]['verdict'] = 'error'
+        self.record_lines['machine errors'] = '2'
+        self.assert_fails('G3-5 machine errors')
+
+    def test_round_two_ok_over_error_fails(self):
+        self.lines.append(self.line(5, 2, 'ok'))
+        self.assert_fails('G3-5')
+
+    def test_round_two_ok_over_ok_fails(self):
+        self.lines.append(self.line(0, 2, 'error'))
+        self.assert_fails('G3-5')
+
+    def test_round_two_without_round_one_fails(self):
+        self.lines = [line for line in self.lines if not (line['question_key'] == self.keys[6] and line['round'] == 1)]
+        self.lines.append(self.line(6, 2, 'ok'))
+        self.assert_fails('G3-5')
+
+    def test_round_three_fails(self):
+        self.lines.append(self.line(4, 3, 'ok'))
+        self.assert_fails('G3-5')
+
+    def test_two_lines_in_one_round_fail(self):
+        self.lines.append(self.line(0, 1, 'ok'))
+        self.assert_fails('G3-5')
+
+    def test_draft_key_without_line_fails(self):
+        self.lines = [line for line in self.lines if line['question_key'] != self.keys[8]]
+        self.record_lines['machine-read items'] = '11 of 12'
+        self.assert_fails('G3-5')
+
+    def test_key_outside_draft_fails(self):
+        self.lines.append({**self.line(0, 1, 'ok'), 'question_key': '0123456789abcdef'})
+        self.assert_fails('G3-5')
+
+    def test_other_verdict_word_fails(self):
+        self.lines[1]['verdict'] = 'approve'
+        self.assert_fails('G3-5')
+
+    def test_other_model_fails(self):
+        self.lines[2]['model'] = 'another-model'
+        self.assert_fails('G3-5')
+
+    def test_record_count_differs_fails(self):
+        self.record_lines['unread items'] = '2'
+        self.assert_fails('unread items')
+
+    def test_record_without_approval_line_fails(self):
+        del self.record_lines['items approved by a reader']
+        self.assert_fails('items approved by a reader')
+
+    def test_approved_line_not_zero_fails(self):
+        self.record_lines['items approved by a reader'] = '3'
+        self.assert_fails('items approved by a reader')
+
+    def test_draft_hash_differs_fails(self):
+        self.record_lines['draft file sha256'] = '0' * 64
+        self.assert_fails('draft file sha256')
+
+    def test_record_option_required(self):
+        self.write_all()
+        passed, _ = run_cli('golden-review', '--machine-read', self.machine, '--draft', self.draft, '--draft-sha-record', self.record)
+        self.assertFalse(passed)
+
+    def test_exactly_one_mode(self):
+        self.write_all()
+        returned = write(os.path.join(self.dir, 'returned.csv'), 'review_key,mark\n')
+        passed, _ = run_cli('golden-review', '--machine-read', self.machine, '--returned', returned, '--draft', self.draft,
+                            '--record', self.record)
+        self.assertFalse(passed)
+        passed, _ = run_cli('golden-review', '--draft', self.draft, '--record', self.record)
+        self.assertFalse(passed)
+
+
+class MachineFreeze(GoldenFixture):
+    """Task 2: golden-freeze --machine-read (rules G3-5 and G3-7 as restated by Amendment 1, D-49)."""
+
+    def setUp(self):
+        super().setUp()
+        self.final = {0: 'ok', 1: 'ok', 2: 'ok', 3: 'ok', 4: 'unread', 5: 'error', 6: 'ok', 7: 'ok', 8: 'ok', 9: 'ok', 10: 'ok', 11: 'ok'}
+        self.frozen = [n for n, verdict in self.final.items() if verdict == 'ok']
+        self.items = [self.item(n, serial) for serial, n in enumerate(self.frozen, 1)]
+
+    def item(self, n, serial, marker='m', split=None):
+        split = split or ('dev' if serial % 3 else 'test')
+        source = self.draft_items[n]
+        return {'id': salted_id(self.CODES[source['type']], marker, serial, split), 'question': source['question'],
+                'type': source['type'], 'split': split, 'provenance': 'claude_draft', 'review_status': 'approved'}
+
+    def freeze(self, items=None, dev=None, test=None, record_extra=None):
+        items = self.items if items is None else items
+        whole = jsonl(os.path.join(self.dir, 'golden-v1.jsonl'), items)
+        dev_path = jsonl(os.path.join(self.dir, 'dev', 'golden-v1.dev.jsonl'),
+                         [i for i in items if i['split'] == 'dev'] if dev is None else dev)
+        test_path = jsonl(os.path.join(self.dir, 'test', 'golden-v1.test.jsonl'),
+                          [i for i in items if i['split'] == 'test'] if test is None else test)
+        with open(dev_path) as d, open(test_path) as t:
+            dev_count, test_count = sum(1 for _ in d), sum(1 for _ in t)
+        self.record_lines.update({'sha256': file_sha(whole), 'dev file sha256': file_sha(dev_path),
+                                  'test file sha256': file_sha(test_path), 'dev items': str(dev_count), 'test items': str(test_count)})
+        self.record_lines.update(record_extra or {})
+        self.write_all()
+        return run_cli('golden-freeze', '--all', whole, '--dev', dev_path, '--test', test_path, '--machine-read', self.machine,
+                       '--record', self.record, '--draft', self.draft, '--draft-sha-record', self.record)
+
+    def test_passes(self):
+        passed, fails = self.freeze()
+        self.assertTrue(passed, fails)
+
+    def test_error_item_frozen_fails(self):
+        passed, fails = self.freeze(self.items + [self.item(5, 20)])
+        self.assertFalse(passed)
+        self.assertTrue(any('G3-5' in line for line in fails), fails)
+
+    def test_unread_item_frozen_fails(self):
+        passed, fails = self.freeze(self.items + [self.item(4, 21)])
+        self.assertFalse(passed)
+        self.assertTrue(any('G3-5' in line for line in fails), fails)
+
+    def test_marker_h_fails(self):
+        self.items[0] = self.item(self.frozen[0], 1, marker='h')
+        passed, fails = self.freeze()
+        self.assertFalse(passed)
+        self.assertTrue(any('G3-7' in line for line in fails), fails)
+
+    def test_native_review_fails(self):
+        self.items[1]['native_review'] = {'status': 'approved'}
+        passed, _ = self.freeze()
+        self.assertFalse(passed)
+
+    def test_reader_approval_line_not_zero_fails(self):
+        passed, fails = self.freeze(record_extra={'items approved by a reader': '1'})
+        self.assertFalse(passed)
+        self.assertTrue(any('items approved by a reader' in line for line in fails), fails)
+
+    def test_provenance_changed_fails(self):
+        self.items[2]['provenance'] = 'human'
+        passed, fails = self.freeze()
+        self.assertFalse(passed)
+        self.assertTrue(any('D-49' in line for line in fails), fails)
+
+    def test_hash_split_differs_fails(self):
+        self.items[3]['split'] = 'test' if self.items[3]['split'] == 'dev' else 'dev'
+        passed, fails = self.freeze()
+        self.assertFalse(passed)
+        self.assertTrue(any('G3-7' in line for line in fails), fails)
+
+    def test_halves_do_not_add_up_fails(self):
+        dev = [i for i in self.items if i['split'] == 'dev'][1:]
+        passed, _ = self.freeze(dev=dev)
+        self.assertFalse(passed)
+
+    def test_recorded_hash_differs_fails(self):
+        passed, fails = self.freeze(record_extra={'sha256': '1' * 64})
+        self.assertFalse(passed)
+        self.assertTrue(any('"sha256"' in line for line in fails), fails)
+
+    def test_recorded_count_differs_fails(self):
+        passed, fails = self.freeze(record_extra={'dev items': '99'})
+        self.assertFalse(passed)
+        self.assertTrue(any('dev items' in line for line in fails), fails)
+
+    def test_exactly_one_mode(self):
+        self.freeze()
+        returned = write(os.path.join(self.dir, 'returned.csv'), 'review_key,mark\n')
+        base = ['golden-freeze', '--all', os.path.join(self.dir, 'golden-v1.jsonl'), '--dev', os.path.join(self.dir, 'dev', 'golden-v1.dev.jsonl'),
+                '--test', os.path.join(self.dir, 'test', 'golden-v1.test.jsonl'), '--record', self.record, '--draft', self.draft]
+        self.assertFalse(run_cli(*base, '--machine-read', self.machine, '--returned', returned)[0])
+        self.assertFalse(run_cli(*base)[0])
+
+
+class ReviewerMode(GoldenFixture):
+    """Regression: the reviewer mode (--returned) behaves as before the amendment."""
+
+    def setUp(self):
+        super().setUp()
+        self.marks = {self.keys[n]: ('approve' if n < 6 else 'reject') for n in range(12)}
+        self.returned = write(os.path.join(self.dir, 'returned.csv'),
+                              'review_key,mark,note\n' + ''.join(f'{key},{mark},\n' for key, mark in self.marks.items()))
+        self.items = []
+        for serial, n in enumerate(range(10), 1):
+            approved = self.marks[self.keys[n]] == 'approve'
+            split = 'dev' if serial % 3 else 'test'
+            source = self.draft_items[n]
+            item = {'id': salted_id(self.CODES[source['type']], 'h' if approved else 'm', serial, split), 'question': source['question'],
+                    'type': source['type'], 'split': split, 'provenance': 'claude_draft', 'review_status': 'approved'}
+            if approved:
+                item['native_review'] = {'status': 'approved'}
+            self.items.append(item)
+
+    def run_review(self, minimum='5'):
+        write(self.record, f'draft file sha256: {file_sha(self.draft)}\n')
+        return run_cli('golden-review', '--returned', self.returned, '--min', minimum, '--draft', self.draft, '--draft-sha-record', self.record)
+
+    def run_freeze(self):
+        whole = jsonl(os.path.join(self.dir, 'golden-v1.jsonl'), self.items)
+        dev = jsonl(os.path.join(self.dir, 'dev.jsonl'), [i for i in self.items if i['split'] == 'dev'])
+        test = jsonl(os.path.join(self.dir, 'test.jsonl'), [i for i in self.items if i['split'] == 'test'])
+        write(self.record, f'draft file sha256: {file_sha(self.draft)}\nsha256: {file_sha(whole)}\ndev file sha256: {file_sha(dev)}\n'
+                           f'test file sha256: {file_sha(test)}\ndev items: {sum(1 for i in self.items if i["split"] == "dev")}\n'
+                           f'test items: {sum(1 for i in self.items if i["split"] == "test")}\n')
+        return run_cli('golden-freeze', '--all', whole, '--dev', dev, '--test', test, '--returned', self.returned, '--record', self.record,
+                       '--min', '5', '--draft', self.draft, '--draft-sha-record', self.record)
+
+    def test_review_passes(self):
+        passed, fails = self.run_review()
+        self.assertTrue(passed, fails)
+
+    def test_review_too_few_marks_fails(self):
+        passed, fails = self.run_review('150')
+        self.assertFalse(passed)
+        self.assertTrue(any('at least 150' in line for line in fails), fails)
+
+    def test_freeze_passes(self):
+        passed, fails = self.run_freeze()
+        self.assertTrue(passed, fails)
+
+    def test_freeze_marker_without_approval_fails(self):
+        self.items[7]['id'] = salted_id('rl', 'h', 8, self.items[7]['split'])
+        passed, fails = self.run_freeze()
+        self.assertFalse(passed)
+        self.assertTrue(any('D-20' in line for line in fails), fails)
+
+
 if __name__ == '__main__':
     unittest.main()
