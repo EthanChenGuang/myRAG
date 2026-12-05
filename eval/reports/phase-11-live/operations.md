@@ -430,6 +430,145 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-04T21:00 | POST | rag-fin.laoxiang.app: /api/chat x4 (zh, en, it, out of domain in English; fresh ghost chat ids) | OS-04-2 smoke after Amendment 1, sent by the session | 200 x4 |
 | 2026-12-04T23:09 | GET | Supabase Management API: api-keys (finance reference) | plan 11-04 close: service role key into the bucket-copy process (answer not saved) | 200 |
 | 2026-12-04T23:09 | POST (write) | finance project storage (service role) | plan 11-04 close: last copy of PRIV/site and PRIV/preflight to eval-artifacts site/11-04/ | 200 |
+| 2026-12-05T11:14 | POST | finance project storage (eval-artifacts), list | 11-05 list site/11-04/ | 200 |
+| 2026-12-05T11:14 | POST | finance project storage (eval-artifacts), list | 11-05 list finance-corpus prefix | 200 |
+| 2026-12-05T11:14 | POST | finance project storage (eval-artifacts), list | 11-05 list carry | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download corpus SHA256SUMS | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download corpus SHA256SUMS.parts | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download corpus carry archive | 200 |
+| 2026-12-05T11:14 | GET | finance project storage (eval-artifacts), object | 11-05 download plan 11-04 private archive (latest | 200 |
+| 2026-12-05T11:16 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:19 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:29 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:30 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:30 | local process | backfill command (dry-run) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T11:34 | local process | backfill command (dry-run) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T11:34 | POST | Supabase Management API: database/query (read only) | 11-05 dryrun-failures.request.json | 201 |
+| 2026-12-05T11:34 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T11:35 | local process | backfill command (dry-run-2) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T11:39 | local process | backfill command (dry-run-2) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T11:39 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
+| 2026-12-05T11:40 | POST | finance project storage (eval-artifacts), object | 11-05 upload backup/11-05/priv-11-05-20261205T114008Z.tar.gz | 200 |
+| 2026-12-05T12:02 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:12 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:13 | local process | backfill command (dry-run-3) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:17 | local process | backfill command (dry-run-3) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T12:17 | POST | Supabase Management API: database/query (read only) | 11-05 dryrun3-failures.request.json | 201 |
+| 2026-12-05T12:17 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:17 | local process | backfill command (dry-run-4) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:21 | local process | backfill command (dry-run-4) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T12:21 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:21 | local process | backfill command (dry-run-5) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:22 | local process | backfill command (dry-run-5) | 11-05 npm run rag:backfill against the finance project: exit 2 | n/a |
+| 2026-12-05T12:22 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes-after-dryrun.request.json | 201 |
+| 2026-12-05T12:23 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:23 | local process | backfill command (rank-1) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:28 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T12:28 | local process | backfill command (rank-1) | 11-05 npm run rag:backfill against the finance project: interrupted by the session (embed_failed: provider calls bypass the proxy) | n/a |
+| 2026-12-05T12:29 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | local process | backfill command (rank-1-resume) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:35 | local process | backfill command (rank-1-resume) | 11-05 npm run rag:backfill against the finance project: interrupted by the session (application not running: NODE_OPTIONS form) | n/a |
+| 2026-12-05T12:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T12:35 | local process | backfill command (rank-1-resume2) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T12:45 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T12:46 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T14:08 | POST | Supabase Management API: database/query (read only) | 11-05 publish-timeout-job.request.json | 400 |
+| 2026-12-05T14:08 | POST | Supabase Management API: database/query (read only) | 11-05 publish-timeout-job.request.json | 201 |
+| 2026-12-05T15:48 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-not-ready.request.json | 201 |
+| 2026-12-05T15:48 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T15:48 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, callback_transient | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, embed_failed | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, embed_failed | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, embed_failed | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, embed_failed | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, embed_failed | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, embed_failed | 200 |
+| 2026-12-05T15:48 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry failed job, embed_failed | 200 |
+| 2026-12-05T15:48 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T15:50 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T15:52 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T15:54 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T15:56 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T15:58 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:00 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:02 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:04 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:06 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:08 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:10 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:12 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:15 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:17 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:19 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:21 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:23 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:25 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:27 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:29 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:31 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 201 |
+| 2026-12-05T16:33 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 502 |
+| 2026-12-05T16:33 | POST | Supabase Management API: database/query (read only) | 11-05 rank1-status.request.json | 504 |
+| 2026-12-05T16:33 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T16:33 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:33 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T16:33 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:35 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:37 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:39 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:41 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:43 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:45 | GET | rest:ingestion_jobs | 11-05 batch status | 200 |
+| 2026-12-05T16:45 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T16:45 | GET | rest:ingestion_jobs | 11-05 failed jobs of the batch | 200 |
+| 2026-12-05T16:46 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T16:46 | local process | backfill command (rank-2) | 11-05 npm run rag:backfill against the finance project: started | n/a |
+| 2026-12-05T16:49 | local process | backfill command (rank-2) | 11-05 npm run rag:backfill against the finance project: exit 0 | n/a |
+| 2026-12-05T16:49 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
+| 2026-12-05T18:37 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:38 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:39 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry on stack e1c31e7f | 200 |
+| 2026-12-05T18:39 | POST | rest:rpc/rag_retry_ingestion_job | 11-05 retry on stack e1c31e7f | 200 |
+| 2026-12-05T18:39 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:39 | GET | rest:ingestion_jobs | 11-05 two retried jobs | 200 |
+| 2026-12-05T18:40 | GET | rest:ingestion_jobs | 11-05 two retried jobs | 200 |
+| 2026-12-05T18:40 | POST | Supabase Management API: database/query (read only) | 11-05 embed-bytes.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 tenant-documents.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 org-counts-R.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 org-counts-E.request.json | 201 |
+| 2026-12-05T18:41 | POST | Supabase Management API: database/query (read only) | 11-05 org-counts-L.request.json | 201 |
+| 2026-12-05T18:42 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:42 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:43 | GET | Supabase Management API: api-keys (finance reference) | 11-05 env.sh: URL, anon and service role key into the local process (answer not saved) | 200 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 columns.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 chunk-kinds.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 token-columns.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 measure-languages.request.json | 201 |
+| 2026-12-05T18:44 | POST | Supabase Management API: database/query (read only) | 11-05 db-size.request.json | 201 |
+| 2026-12-05T18:45 | POST | finance project storage (eval-artifacts), object | 11-05 upload backup/11-05/backup-11-05.tar.gz | 200 |
 
 ## Write runs
 

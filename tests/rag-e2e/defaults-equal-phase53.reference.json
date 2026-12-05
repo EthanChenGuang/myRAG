@@ -1,5 +1,5 @@
 {
- "recorded_at_commit": "1022cb7d427fafbf0f42c2d1b24a042a3a77d00d",
+ "recorded_at_commit": "1bcea2b763801cbe702270effae625aa71c61dda",
  "note": "Recorded with every Phase 5.3 switch unset (prechunked, single-tenant, fake citation generator). Ids, scores and answer hashes only; see the 05.3-48 SUMMARY for why this commit and not the pre-phase commit.",
  "switches": {
   "RAG_MONITOR": "unset",
@@ -799,22 +799,7 @@
      "similarity": 0.5730433042152694
     },
     {
-     "chunk_id": "d9a00fbe-aa1f-49c2-ac05-15114d218241",
-     "final_score": 0.5570736791448078,
-     "similarity": 0.5570736791448078
-    },
-    {
-     "chunk_id": "d9a8caae-f25a-47e1-9db8-734acbc98e6c",
-     "final_score": 0.5570736791448078,
-     "similarity": 0.5570736791448078
-    },
-    {
-     "chunk_id": "d513053d-8947-4bc3-82d9-2f35455fd7ab",
-     "final_score": 0.5570736791448078,
-     "similarity": 0.5570736791448078
-    },
-    {
-     "chunk_id": "014c6804-5664-4b9e-9d65-469dd1ee0a60",
+     "chunk_id": "73373bdc-7d06-43c3-8cbe-7eff13f1cccf",
      "final_score": 0.5570736791448078,
      "similarity": 0.5570736791448078
     },
@@ -824,17 +809,12 @@
      "similarity": 0.5570736791448078
     },
     {
-     "chunk_id": "461d8349-d2f4-4a6e-a01c-ef0d662c9080",
+     "chunk_id": "014c6804-5664-4b9e-9d65-469dd1ee0a60",
      "final_score": 0.5570736791448078,
      "similarity": 0.5570736791448078
     },
     {
-     "chunk_id": "5aa24f80-0835-4fd9-ba4f-2cd8c835afa4",
-     "final_score": 0.5570736791448078,
-     "similarity": 0.5570736791448078
-    },
-    {
-     "chunk_id": "73373bdc-7d06-43c3-8cbe-7eff13f1cccf",
+     "chunk_id": "d9a00fbe-aa1f-49c2-ac05-15114d218241",
      "final_score": 0.5570736791448078,
      "similarity": 0.5570736791448078
     },
@@ -849,12 +829,27 @@
      "similarity": 0.5570736791448078
     },
     {
-     "chunk_id": "1795aa6d-215f-4162-bf55-85ccdfb40606",
-     "final_score": 0.5567062368113518,
-     "similarity": 0.5567062368113518
+     "chunk_id": "d513053d-8947-4bc3-82d9-2f35455fd7ab",
+     "final_score": 0.5570736791448078,
+     "similarity": 0.5570736791448078
     },
     {
-     "chunk_id": "58cda636-c8c3-4a71-8b07-453466dbefc0",
+     "chunk_id": "461d8349-d2f4-4a6e-a01c-ef0d662c9080",
+     "final_score": 0.5570736791448078,
+     "similarity": 0.5570736791448078
+    },
+    {
+     "chunk_id": "d9a8caae-f25a-47e1-9db8-734acbc98e6c",
+     "final_score": 0.5570736791448078,
+     "similarity": 0.5570736791448078
+    },
+    {
+     "chunk_id": "5aa24f80-0835-4fd9-ba4f-2cd8c835afa4",
+     "final_score": 0.5570736791448078,
+     "similarity": 0.5570736791448078
+    },
+    {
+     "chunk_id": "1795aa6d-215f-4162-bf55-85ccdfb40606",
      "final_score": 0.5567062368113518,
      "similarity": 0.5567062368113518
     },
@@ -869,21 +864,6 @@
      "similarity": 0.5567062368113518
     },
     {
-     "chunk_id": "80ec7c20-a571-47ed-8022-bcaa885207e3",
-     "final_score": 0.5567062368113518,
-     "similarity": 0.5567062368113518
-    },
-    {
-     "chunk_id": "82af0545-f079-483b-8d0e-40a04307faa5",
-     "final_score": 0.5567062368113518,
-     "similarity": 0.5567062368113518
-    },
-    {
-     "chunk_id": "8c551f45-8d4b-4da5-a549-2b58347c9643",
-     "final_score": 0.5567062368113518,
-     "similarity": 0.5567062368113518
-    },
-    {
      "chunk_id": "e6e255d3-bab9-41bb-bf16-f463cdf40d4d",
      "final_score": 0.5567062368113518,
      "similarity": 0.5567062368113518
@@ -894,27 +874,47 @@
      "similarity": 0.5567062368113518
     },
     {
+     "chunk_id": "82af0545-f079-483b-8d0e-40a04307faa5",
+     "final_score": 0.5567062368113518,
+     "similarity": 0.5567062368113518
+    },
+    {
+     "chunk_id": "58cda636-c8c3-4a71-8b07-453466dbefc0",
+     "final_score": 0.5567062368113518,
+     "similarity": 0.5567062368113518
+    },
+    {
      "chunk_id": "9d584bd0-b807-4bd5-aab8-27d9fff68d73",
      "final_score": 0.5567062368113518,
      "similarity": 0.5567062368113518
     },
     {
-     "chunk_id": "027e4370-4632-45aa-9171-39acab32db9e",
+     "chunk_id": "80ec7c20-a571-47ed-8022-bcaa885207e3",
+     "final_score": 0.5567062368113518,
+     "similarity": 0.5567062368113518
+    },
+    {
+     "chunk_id": "8c551f45-8d4b-4da5-a549-2b58347c9643",
+     "final_score": 0.5567062368113518,
+     "similarity": 0.5567062368113518
+    },
+    {
+     "chunk_id": "e31dff89-3d9a-4a7a-b635-b845808161fd",
      "final_score": 0.5558570093938281,
      "similarity": 0.5558570093938281
     },
     {
-     "chunk_id": "2dfe70d4-39dc-4dc1-b29b-62f7e1073bb4",
-     "final_score": 0.5558570093938281,
-     "similarity": 0.5558570093938281
-    },
-    {
-     "chunk_id": "a898419c-26ed-4a96-91df-81752b2149c1",
+     "chunk_id": "b560dea0-2ae8-4d52-92da-f63464470895",
      "final_score": 0.5558570093938281,
      "similarity": 0.5558570093938281
     },
     {
      "chunk_id": "524084d2-efff-421d-8157-3c7cd7578b10",
+     "final_score": 0.5558570093938281,
+     "similarity": 0.5558570093938281
+    },
+    {
+     "chunk_id": "2dfe70d4-39dc-4dc1-b29b-62f7e1073bb4",
      "final_score": 0.5558570093938281,
      "similarity": 0.5558570093938281
     }
@@ -927,47 +927,7 @@
    "answer_sha256": "26a67986cc93366c739b823e4c8ea9f23e9c1f40b6a4fe816e7b7e4eda075397",
    "candidates": [
     {
-     "chunk_id": "59a6fd53-11f8-4955-9086-5835a4150d91",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
-     "chunk_id": "e6ab4430-f432-4402-9f9d-5ad319d64774",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
-     "chunk_id": "b96993eb-56b9-4eda-9996-4409c464ad82",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
-     "chunk_id": "eddf84bf-2ca0-40f7-817e-e72a4fdf8cf1",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
      "chunk_id": "c91b0b7c-14e9-4708-8297-cb6de0d101d0",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
-     "chunk_id": "f96669cb-6cd1-4d53-8c7e-dc4ac5ab6b61",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
-     "chunk_id": "221a6260-b828-413c-b476-78365ce5e618",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
-     "chunk_id": "22413e4b-9a61-4dd0-9006-88264bc6d7dc",
-     "final_score": 0.5342118184819044,
-     "similarity": 0.5342118184819044
-    },
-    {
-     "chunk_id": "26f0fcae-e321-47d1-a0cd-6cb61e894647",
      "final_score": 0.5342118184819044,
      "similarity": 0.5342118184819044
     },
@@ -977,7 +937,47 @@
      "similarity": 0.5342118184819044
     },
     {
-     "chunk_id": "f9c30fe3-8120-4fbe-8cea-9751fb7c0197",
+     "chunk_id": "221a6260-b828-413c-b476-78365ce5e618",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "eddf84bf-2ca0-40f7-817e-e72a4fdf8cf1",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "26f0fcae-e321-47d1-a0cd-6cb61e894647",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "b96993eb-56b9-4eda-9996-4409c464ad82",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "f96669cb-6cd1-4d53-8c7e-dc4ac5ab6b61",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "e6ab4430-f432-4402-9f9d-5ad319d64774",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "59a6fd53-11f8-4955-9086-5835a4150d91",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "22413e4b-9a61-4dd0-9006-88264bc6d7dc",
+     "final_score": 0.5342118184819044,
+     "similarity": 0.5342118184819044
+    },
+    {
+     "chunk_id": "fdef70fd-1862-400f-9d61-5a066e2a6cd4",
      "final_score": 0.5290848824129094,
      "similarity": 0.5290848824129094
     },
@@ -992,17 +992,7 @@
      "similarity": 0.5290848824129094
     },
     {
-     "chunk_id": "8e632c95-50f4-4382-9ee1-1953eb25ec09",
-     "final_score": 0.5290848824129094,
-     "similarity": 0.5290848824129094
-    },
-    {
      "chunk_id": "987e74e5-af10-4212-a667-9026277102af",
-     "final_score": 0.5290848824129094,
-     "similarity": 0.5290848824129094
-    },
-    {
-     "chunk_id": "b36b9c5c-2838-4ec8-9ff4-7c122894a375",
      "final_score": 0.5290848824129094,
      "similarity": 0.5290848824129094
     },
@@ -1012,7 +1002,7 @@
      "similarity": 0.5290848824129094
     },
     {
-     "chunk_id": "fdef70fd-1862-400f-9d61-5a066e2a6cd4",
+     "chunk_id": "8e632c95-50f4-4382-9ee1-1953eb25ec09",
      "final_score": 0.5290848824129094,
      "similarity": 0.5290848824129094
     },
@@ -1027,14 +1017,14 @@
      "similarity": 0.5290848824129094
     },
     {
-     "chunk_id": "216a137d-4dd2-4399-a8e3-54be44a570bf",
-     "final_score": 0.5247287623341786,
-     "similarity": 0.5247287623341786
+     "chunk_id": "b36b9c5c-2838-4ec8-9ff4-7c122894a375",
+     "final_score": 0.5290848824129094,
+     "similarity": 0.5290848824129094
     },
     {
-     "chunk_id": "ef4dd79f-c146-4010-b777-5d35b184a542",
-     "final_score": 0.5247287623341786,
-     "similarity": 0.5247287623341786
+     "chunk_id": "f9c30fe3-8120-4fbe-8cea-9751fb7c0197",
+     "final_score": 0.5290848824129094,
+     "similarity": 0.5290848824129094
     },
     {
      "chunk_id": "fa40d5b0-d9f0-41c6-9739-19b51acdbc57",
@@ -1042,12 +1032,22 @@
      "similarity": 0.5247287623341786
     },
     {
-     "chunk_id": "bf9e092f-8f43-421c-a7af-bbb695c53f2c",
+     "chunk_id": "d2b6600b-6660-4832-a8b4-ba864087a35c",
      "final_score": 0.5247287623341786,
      "similarity": 0.5247287623341786
     },
     {
-     "chunk_id": "e33165e4-519d-4b09-b280-30a8ee23e37a",
+     "chunk_id": "2ac1260e-cb6c-426a-a73b-473718a4ff17",
+     "final_score": 0.5247287623341786,
+     "similarity": 0.5247287623341786
+    },
+    {
+     "chunk_id": "5fb4a5de-e815-462e-89cc-746c171f3c7e",
+     "final_score": 0.5247287623341786,
+     "similarity": 0.5247287623341786
+    },
+    {
+     "chunk_id": "ef4dd79f-c146-4010-b777-5d35b184a542",
      "final_score": 0.5247287623341786,
      "similarity": 0.5247287623341786
     }
@@ -1060,42 +1060,7 @@
    "answer_sha256": "d7200a1c868e7a19e76414f18fef0004bc2defe0242b069334d09b9df7ce05fc",
    "candidates": [
     {
-     "chunk_id": "8f2f8262-953c-472e-b13b-c12f4e4bfdd0",
-     "final_score": 0.6301725907059511,
-     "similarity": 0.6301725907059511
-    },
-    {
-     "chunk_id": "c9811434-614a-4d2d-b38a-2f74fff25117",
-     "final_score": 0.6301725907059511,
-     "similarity": 0.6301725907059511
-    },
-    {
-     "chunk_id": "87d40bde-4c94-46c8-88d6-d44db6bfb16c",
-     "final_score": 0.6301725907059511,
-     "similarity": 0.6301725907059511
-    },
-    {
-     "chunk_id": "59a864af-34d2-4a00-930c-84636d920f7e",
-     "final_score": 0.6301725907059511,
-     "similarity": 0.6301725907059511
-    },
-    {
      "chunk_id": "49b4dfcb-cff6-4d7e-8c1c-a076b43b437d",
-     "final_score": 0.6301725907059511,
-     "similarity": 0.6301725907059511
-    },
-    {
-     "chunk_id": "a0811137-a358-45f1-b12f-07bf71473fdb",
-     "final_score": 0.6301725907059511,
-     "similarity": 0.6301725907059511
-    },
-    {
-     "chunk_id": "0fe52c80-31af-4b81-af88-2b6c2ce2eb47",
-     "final_score": 0.6301725907059511,
-     "similarity": 0.6301725907059511
-    },
-    {
-     "chunk_id": "15ec4c93-4a61-4212-bba0-853dd6ec2054",
      "final_score": 0.6301725907059511,
      "similarity": 0.6301725907059511
     },
@@ -1105,19 +1070,44 @@
      "similarity": 0.6301725907059511
     },
     {
+     "chunk_id": "c9811434-614a-4d2d-b38a-2f74fff25117",
+     "final_score": 0.6301725907059511,
+     "similarity": 0.6301725907059511
+    },
+    {
+     "chunk_id": "15ec4c93-4a61-4212-bba0-853dd6ec2054",
+     "final_score": 0.6301725907059511,
+     "similarity": 0.6301725907059511
+    },
+    {
+     "chunk_id": "8f2f8262-953c-472e-b13b-c12f4e4bfdd0",
+     "final_score": 0.6301725907059511,
+     "similarity": 0.6301725907059511
+    },
+    {
      "chunk_id": "951bda85-0ddc-4289-9938-10f7f3ee7989",
      "final_score": 0.6301725907059511,
      "similarity": 0.6301725907059511
     },
     {
-     "chunk_id": "b6ffd10f-2835-4d59-a23e-3607393e6a78",
-     "final_score": 0.6301725531447232,
-     "similarity": 0.6301725531447232
+     "chunk_id": "a0811137-a358-45f1-b12f-07bf71473fdb",
+     "final_score": 0.6301725907059511,
+     "similarity": 0.6301725907059511
     },
     {
-     "chunk_id": "f4abc3f6-e49b-4b7d-aed2-7ac10dff815c",
-     "final_score": 0.6301725531447232,
-     "similarity": 0.6301725531447232
+     "chunk_id": "59a864af-34d2-4a00-930c-84636d920f7e",
+     "final_score": 0.6301725907059511,
+     "similarity": 0.6301725907059511
+    },
+    {
+     "chunk_id": "0fe52c80-31af-4b81-af88-2b6c2ce2eb47",
+     "final_score": 0.6301725907059511,
+     "similarity": 0.6301725907059511
+    },
+    {
+     "chunk_id": "87d40bde-4c94-46c8-88d6-d44db6bfb16c",
+     "final_score": 0.6301725907059511,
+     "similarity": 0.6301725907059511
     },
     {
      "chunk_id": "d3cc9aee-0f19-4060-9be2-60a5ad2b8759",
@@ -1125,27 +1115,7 @@
      "similarity": 0.6301725531447232
     },
     {
-     "chunk_id": "1864ca6e-3a03-4b84-97c0-3cc827647315",
-     "final_score": 0.6301725531447232,
-     "similarity": 0.6301725531447232
-    },
-    {
-     "chunk_id": "2f685a7c-6267-4517-a13d-686bbadc85ba",
-     "final_score": 0.6301725531447232,
-     "similarity": 0.6301725531447232
-    },
-    {
-     "chunk_id": "74a9f907-756e-4348-80c7-3a5cb00c5822",
-     "final_score": 0.6301725531447232,
-     "similarity": 0.6301725531447232
-    },
-    {
-     "chunk_id": "872e2fb5-7010-4025-8648-23a3e338f85f",
-     "final_score": 0.6301725531447232,
-     "similarity": 0.6301725531447232
-    },
-    {
-     "chunk_id": "b26c53ba-8e75-497b-ad25-f4e5a8a31875",
+     "chunk_id": "b6ffd10f-2835-4d59-a23e-3607393e6a78",
      "final_score": 0.6301725531447232,
      "similarity": 0.6301725531447232
     },
@@ -1155,12 +1125,47 @@
      "similarity": 0.6301725531447232
     },
     {
+     "chunk_id": "872e2fb5-7010-4025-8648-23a3e338f85f",
+     "final_score": 0.6301725531447232,
+     "similarity": 0.6301725531447232
+    },
+    {
+     "chunk_id": "74a9f907-756e-4348-80c7-3a5cb00c5822",
+     "final_score": 0.6301725531447232,
+     "similarity": 0.6301725531447232
+    },
+    {
      "chunk_id": "c8f91584-be33-4f2a-a74a-5c94f488ca94",
      "final_score": 0.6301725531447232,
      "similarity": 0.6301725531447232
     },
     {
-     "chunk_id": "6ef38402-585a-44b5-89b1-098ec22dca43",
+     "chunk_id": "b26c53ba-8e75-497b-ad25-f4e5a8a31875",
+     "final_score": 0.6301725531447232,
+     "similarity": 0.6301725531447232
+    },
+    {
+     "chunk_id": "2f685a7c-6267-4517-a13d-686bbadc85ba",
+     "final_score": 0.6301725531447232,
+     "similarity": 0.6301725531447232
+    },
+    {
+     "chunk_id": "f4abc3f6-e49b-4b7d-aed2-7ac10dff815c",
+     "final_score": 0.6301725531447232,
+     "similarity": 0.6301725531447232
+    },
+    {
+     "chunk_id": "1864ca6e-3a03-4b84-97c0-3cc827647315",
+     "final_score": 0.6301725531447232,
+     "similarity": 0.6301725531447232
+    },
+    {
+     "chunk_id": "b39bd94a-e4da-422e-a81c-5f8d10620d34",
+     "final_score": 0.6291044527914839,
+     "similarity": 0.6291044527914839
+    },
+    {
+     "chunk_id": "240f1bf4-e8c4-458e-a77f-bea4b561f729",
      "final_score": 0.6291044527914839,
      "similarity": 0.6291044527914839
     },
@@ -1170,17 +1175,12 @@
      "similarity": 0.6291044527914839
     },
     {
-     "chunk_id": "b39bd94a-e4da-422e-a81c-5f8d10620d34",
-     "final_score": 0.6291044527914839,
-     "similarity": 0.6291044527914839
-    },
-    {
-     "chunk_id": "3903a75f-156a-416d-bce8-5fce33007308",
-     "final_score": 0.6291044527914839,
-     "similarity": 0.6291044527914839
-    },
-    {
      "chunk_id": "2f15254b-23f8-48c5-8b57-619c534da1db",
+     "final_score": 0.6291044527914839,
+     "similarity": 0.6291044527914839
+    },
+    {
+     "chunk_id": "4080cbb9-e8ef-4632-bc90-f926a4866f6a",
      "final_score": 0.6291044527914839,
      "similarity": 0.6291044527914839
     }
@@ -4734,6 +4734,16 @@
    "answer_sha256": "9f87ae03e2d0766efbd108320308894ddfe9377319ab3e7e80f345436691d948",
    "candidates": [
     {
+     "chunk_id": "b233f9c4-5391-403d-989d-160410041b49",
+     "final_score": 0.6519195852375524,
+     "similarity": 0.6519195852375524
+    },
+    {
+     "chunk_id": "d5dfbdf8-3882-4a9e-b3c3-95fb4a1f459a",
+     "final_score": 0.6519195852375524,
+     "similarity": 0.6519195852375524
+    },
+    {
      "chunk_id": "8d27019d-30e2-44a1-b36c-5f42eeccfa0d",
      "final_score": 0.6519195852375524,
      "similarity": 0.6519195852375524
@@ -4744,17 +4754,12 @@
      "similarity": 0.6519195852375524
     },
     {
-     "chunk_id": "9a44bc65-819e-4ba3-ad32-80fefe971a7e",
-     "final_score": 0.6519195852375524,
-     "similarity": 0.6519195852375524
-    },
-    {
-     "chunk_id": "147d9958-c264-40f1-a555-b036a67dcc4e",
-     "final_score": 0.6519195852375524,
-     "similarity": 0.6519195852375524
-    },
-    {
      "chunk_id": "18ea527f-e674-443b-8733-056d57229d6b",
+     "final_score": 0.6519195852375524,
+     "similarity": 0.6519195852375524
+    },
+    {
+     "chunk_id": "9a44bc65-819e-4ba3-ad32-80fefe971a7e",
      "final_score": 0.6519195852375524,
      "similarity": 0.6519195852375524
     },
@@ -4764,32 +4769,22 @@
      "similarity": 0.6519195852375524
     },
     {
-     "chunk_id": "53106af1-9772-4ab4-b215-fff4d0d4c276",
-     "final_score": 0.6519195852375524,
-     "similarity": 0.6519195852375524
-    },
-    {
-     "chunk_id": "d5dfbdf8-3882-4a9e-b3c3-95fb4a1f459a",
-     "final_score": 0.6519195852375524,
-     "similarity": 0.6519195852375524
-    },
-    {
-     "chunk_id": "b233f9c4-5391-403d-989d-160410041b49",
-     "final_score": 0.6519195852375524,
-     "similarity": 0.6519195852375524
-    },
-    {
      "chunk_id": "8ba12306-e6a4-4df3-8b0e-f3d4fcda471e",
      "final_score": 0.6519195852375524,
      "similarity": 0.6519195852375524
     },
     {
-     "chunk_id": "633d8493-8e10-48bf-910a-09e6fdc39db2",
-     "final_score": 0.6508458881057713,
-     "similarity": 0.6508458881057713
+     "chunk_id": "147d9958-c264-40f1-a555-b036a67dcc4e",
+     "final_score": 0.6519195852375524,
+     "similarity": 0.6519195852375524
     },
     {
-     "chunk_id": "42701c43-c19c-41a7-80fe-f20b10d7d73b",
+     "chunk_id": "53106af1-9772-4ab4-b215-fff4d0d4c276",
+     "final_score": 0.6519195852375524,
+     "similarity": 0.6519195852375524
+    },
+    {
+     "chunk_id": "02b4c689-664c-4064-a06e-43fc25a74a23",
      "final_score": 0.6508458881057713,
      "similarity": 0.6508458881057713
     },
@@ -4799,12 +4794,17 @@
      "similarity": 0.6508458881057713
     },
     {
-     "chunk_id": "8c4ab9c0-bba3-485b-b645-d1bc8900c570",
+     "chunk_id": "3984c0a7-3ceb-4a4e-84c7-9fd9b7868632",
      "final_score": 0.6508458881057713,
      "similarity": 0.6508458881057713
     },
     {
-     "chunk_id": "02b4c689-664c-4064-a06e-43fc25a74a23",
+     "chunk_id": "64f52ffa-b56d-487c-921e-36ef55b88b38",
+     "final_score": 0.6508458881057713,
+     "similarity": 0.6508458881057713
+    },
+    {
+     "chunk_id": "8c4ab9c0-bba3-485b-b645-d1bc8900c570",
      "final_score": 0.6508458881057713,
      "similarity": 0.6508458881057713
     },
@@ -4814,7 +4814,7 @@
      "similarity": 0.6508458881057713
     },
     {
-     "chunk_id": "64f52ffa-b56d-487c-921e-36ef55b88b38",
+     "chunk_id": "633d8493-8e10-48bf-910a-09e6fdc39db2",
      "final_score": 0.6508458881057713,
      "similarity": 0.6508458881057713
     },
@@ -4829,7 +4829,7 @@
      "similarity": 0.6508458881057713
     },
     {
-     "chunk_id": "3984c0a7-3ceb-4a4e-84c7-9fd9b7868632",
+     "chunk_id": "42701c43-c19c-41a7-80fe-f20b10d7d73b",
      "final_score": 0.6508458881057713,
      "similarity": 0.6508458881057713
     },
@@ -4839,12 +4839,12 @@
      "similarity": 0.6497774705091979
     },
     {
-     "chunk_id": "12e0d848-b96f-4e65-aabe-2227cacc0cf5",
+     "chunk_id": "9b579798-659c-4ed4-a662-723f49274713",
      "final_score": 0.6497774705091979,
      "similarity": 0.6497774705091979
     },
     {
-     "chunk_id": "2ae65379-7f5e-4926-9287-3be5b31724d1",
+     "chunk_id": "cd75eccd-1762-4c15-b1ef-807db0bf494b",
      "final_score": 0.6497774705091979,
      "similarity": 0.6497774705091979
     },
@@ -4854,7 +4854,7 @@
      "similarity": 0.6497774705091979
     },
     {
-     "chunk_id": "55a67fa7-4689-451a-adb0-322defd6252e",
+     "chunk_id": "12e0d848-b96f-4e65-aabe-2227cacc0cf5",
      "final_score": 0.6497774705091979,
      "similarity": 0.6497774705091979
     }
@@ -4872,22 +4872,7 @@
      "similarity": 0.5619820765224842
     },
     {
-     "chunk_id": "39dec2d6-879d-4bf1-bd96-a50d42b65e88",
-     "final_score": 0.500000715255684,
-     "similarity": 0.500000715255684
-    },
-    {
      "chunk_id": "55c0db06-3ff9-4850-8be2-db3626b16012",
-     "final_score": 0.500000715255684,
-     "similarity": 0.500000715255684
-    },
-    {
-     "chunk_id": "4b4daf91-cc16-4108-ad6e-bf99ec4c1730",
-     "final_score": 0.500000715255684,
-     "similarity": 0.500000715255684
-    },
-    {
-     "chunk_id": "89222e75-781f-4710-9fab-8b4c22a6df48",
      "final_score": 0.500000715255684,
      "similarity": 0.500000715255684
     },
@@ -4902,6 +4887,31 @@
      "similarity": 0.500000715255684
     },
     {
+     "chunk_id": "e3fe3bc4-32e0-4bb5-88ea-9a2f9c30e665",
+     "final_score": 0.500000715255684,
+     "similarity": 0.500000715255684
+    },
+    {
+     "chunk_id": "89222e75-781f-4710-9fab-8b4c22a6df48",
+     "final_score": 0.500000715255684,
+     "similarity": 0.500000715255684
+    },
+    {
+     "chunk_id": "39dec2d6-879d-4bf1-bd96-a50d42b65e88",
+     "final_score": 0.500000715255684,
+     "similarity": 0.500000715255684
+    },
+    {
+     "chunk_id": "633edce1-a9f5-4f65-87e1-1b280e232b7b",
+     "final_score": 0.500000715255684,
+     "similarity": 0.500000715255684
+    },
+    {
+     "chunk_id": "4b4daf91-cc16-4108-ad6e-bf99ec4c1730",
+     "final_score": 0.500000715255684,
+     "similarity": 0.500000715255684
+    },
+    {
      "chunk_id": "93940487-d350-4ea7-92bc-9734c8639fa9",
      "final_score": 0.500000715255684,
      "similarity": 0.500000715255684
@@ -4912,32 +4922,7 @@
      "similarity": 0.500000715255684
     },
     {
-     "chunk_id": "e3fe3bc4-32e0-4bb5-88ea-9a2f9c30e665",
-     "final_score": 0.500000715255684,
-     "similarity": 0.500000715255684
-    },
-    {
-     "chunk_id": "633edce1-a9f5-4f65-87e1-1b280e232b7b",
-     "final_score": 0.500000715255684,
-     "similarity": 0.500000715255684
-    },
-    {
-     "chunk_id": "db00e333-1dbe-405d-8fa8-1b7b112c0e05",
-     "final_score": 0.49515437935423323,
-     "similarity": 0.49515437935423323
-    },
-    {
-     "chunk_id": "f39580b6-2749-4216-ad80-6c872f344b50",
-     "final_score": 0.49515437935423323,
-     "similarity": 0.49515437935423323
-    },
-    {
-     "chunk_id": "218b7285-9646-43cb-806e-2fd696373dec",
-     "final_score": 0.49515437935423323,
-     "similarity": 0.49515437935423323
-    },
-    {
-     "chunk_id": "236a5c78-3181-4ba4-a3bc-30e23301ffda",
+     "chunk_id": "8a5114c5-51d5-4890-9a10-f4cae35cc83f",
      "final_score": 0.49515437935423323,
      "similarity": 0.49515437935423323
     },
@@ -4947,17 +4932,22 @@
      "similarity": 0.49515437935423323
     },
     {
-     "chunk_id": "860fca1d-ea45-44a4-983b-c854c21dfb2f",
-     "final_score": 0.49515437935423323,
-     "similarity": 0.49515437935423323
-    },
-    {
-     "chunk_id": "8a5114c5-51d5-4890-9a10-f4cae35cc83f",
+     "chunk_id": "f39580b6-2749-4216-ad80-6c872f344b50",
      "final_score": 0.49515437935423323,
      "similarity": 0.49515437935423323
     },
     {
      "chunk_id": "8d6bc2ba-b90e-4f2e-92ad-1ce456dc4d7a",
+     "final_score": 0.49515437935423323,
+     "similarity": 0.49515437935423323
+    },
+    {
+     "chunk_id": "860fca1d-ea45-44a4-983b-c854c21dfb2f",
+     "final_score": 0.49515437935423323,
+     "similarity": 0.49515437935423323
+    },
+    {
+     "chunk_id": "236a5c78-3181-4ba4-a3bc-30e23301ffda",
      "final_score": 0.49515437935423323,
      "similarity": 0.49515437935423323
     },
@@ -4972,14 +4962,14 @@
      "similarity": 0.49515437935423323
     },
     {
-     "chunk_id": "0e6b4092-47f7-4c51-988f-643d6f3cfd4b",
-     "final_score": 0.4806538751079623,
-     "similarity": 0.4806538751079623
+     "chunk_id": "db00e333-1dbe-405d-8fa8-1b7b112c0e05",
+     "final_score": 0.49515437935423323,
+     "similarity": 0.49515437935423323
     },
     {
-     "chunk_id": "84b49bd2-2e02-48c2-8afa-b98dbc20aab3",
-     "final_score": 0.4806538751079623,
-     "similarity": 0.4806538751079623
+     "chunk_id": "218b7285-9646-43cb-806e-2fd696373dec",
+     "final_score": 0.49515437935423323,
+     "similarity": 0.49515437935423323
     },
     {
      "chunk_id": "af5515b2-b5ad-4c9a-8a33-a09d53a41b64",
@@ -4987,7 +4977,17 @@
      "similarity": 0.4806538751079623
     },
     {
-     "chunk_id": "07f0845e-5365-42b3-9ef7-e11805b9e586",
+     "chunk_id": "c3fc5a9d-1cd4-458b-8612-311c0d725c92",
+     "final_score": 0.4806538751079623,
+     "similarity": 0.4806538751079623
+    },
+    {
+     "chunk_id": "0e6b4092-47f7-4c51-988f-643d6f3cfd4b",
+     "final_score": 0.4806538751079623,
+     "similarity": 0.4806538751079623
+    },
+    {
+     "chunk_id": "6746a2a0-53a0-43cb-ba0f-527f82788708",
      "final_score": 0.4806538751079623,
      "similarity": 0.4806538751079623
     }
@@ -5000,12 +5000,17 @@
    "answer_sha256": "c79aac55237f9cda52dde77c101dd7b5ad7dd1764cdbc50cb5664d19968affa2",
    "candidates": [
     {
+     "chunk_id": "d61efb78-782f-4454-b068-6d9793c20ca1",
+     "final_score": 0.5710248179234064,
+     "similarity": 0.5710248179234064
+    },
+    {
      "chunk_id": "14ad7dd7-63f5-4c8e-8ff8-128fcb741dcb",
      "final_score": 0.5710248179234064,
      "similarity": 0.5710248179234064
     },
     {
-     "chunk_id": "ccd7c1f9-8d81-432a-91f9-97e28ce747c1",
+     "chunk_id": "a16d3c4c-8a38-4e2b-96b6-5a9f70fe3c31",
      "final_score": 0.5710248179234064,
      "similarity": 0.5710248179234064
     },
@@ -5015,22 +5020,7 @@
      "similarity": 0.5710248179234064
     },
     {
-     "chunk_id": "7058f22d-f858-4a08-9261-517ec40edb35",
-     "final_score": 0.5710248179234064,
-     "similarity": 0.5710248179234064
-    },
-    {
-     "chunk_id": "d61efb78-782f-4454-b068-6d9793c20ca1",
-     "final_score": 0.5710248179234064,
-     "similarity": 0.5710248179234064
-    },
-    {
      "chunk_id": "fb375eb9-1c2b-437c-ae34-f1937344b6f2",
-     "final_score": 0.5710248179234064,
-     "similarity": 0.5710248179234064
-    },
-    {
-     "chunk_id": "cfc4838f-c507-47f0-bf0e-d56faac079af",
      "final_score": 0.5710248179234064,
      "similarity": 0.5710248179234064
     },
@@ -5045,32 +5035,22 @@
      "similarity": 0.5710248179234064
     },
     {
-     "chunk_id": "a16d3c4c-8a38-4e2b-96b6-5a9f70fe3c31",
+     "chunk_id": "cfc4838f-c507-47f0-bf0e-d56faac079af",
      "final_score": 0.5710248179234064,
      "similarity": 0.5710248179234064
     },
     {
-     "chunk_id": "fdd88f93-182e-4603-9741-52cd7dd9ddf1",
-     "final_score": 0.5667368680302397,
-     "similarity": 0.5667368680302397
+     "chunk_id": "ccd7c1f9-8d81-432a-91f9-97e28ce747c1",
+     "final_score": 0.5710248179234064,
+     "similarity": 0.5710248179234064
     },
     {
-     "chunk_id": "c7925ea8-45f6-4663-bbd3-929cdfdaae69",
-     "final_score": 0.5667368680302397,
-     "similarity": 0.5667368680302397
+     "chunk_id": "7058f22d-f858-4a08-9261-517ec40edb35",
+     "final_score": 0.5710248179234064,
+     "similarity": 0.5710248179234064
     },
     {
-     "chunk_id": "ed19a8a6-6fc4-4ab5-89d8-559ae4f331c9",
-     "final_score": 0.5667368680302397,
-     "similarity": 0.5667368680302397
-    },
-    {
-     "chunk_id": "195edb76-8576-4314-8495-82d3ad49856d",
-     "final_score": 0.5667368680302397,
-     "similarity": 0.5667368680302397
-    },
-    {
-     "chunk_id": "413dd0cb-cb85-4ada-8f89-d91c5f46905e",
+     "chunk_id": "87e0421a-daa1-4009-ae1b-e7fb29957552",
      "final_score": 0.5667368680302397,
      "similarity": 0.5667368680302397
     },
@@ -5080,12 +5060,27 @@
      "similarity": 0.5667368680302397
     },
     {
-     "chunk_id": "5db85c20-0eff-4712-be94-0085a5b2bffa",
+     "chunk_id": "c7925ea8-45f6-4663-bbd3-929cdfdaae69",
      "final_score": 0.5667368680302397,
      "similarity": 0.5667368680302397
     },
     {
-     "chunk_id": "87e0421a-daa1-4009-ae1b-e7fb29957552",
+     "chunk_id": "413dd0cb-cb85-4ada-8f89-d91c5f46905e",
+     "final_score": 0.5667368680302397,
+     "similarity": 0.5667368680302397
+    },
+    {
+     "chunk_id": "fdd88f93-182e-4603-9741-52cd7dd9ddf1",
+     "final_score": 0.5667368680302397,
+     "similarity": 0.5667368680302397
+    },
+    {
+     "chunk_id": "195edb76-8576-4314-8495-82d3ad49856d",
+     "final_score": 0.5667368680302397,
+     "similarity": 0.5667368680302397
+    },
+    {
+     "chunk_id": "ed19a8a6-6fc4-4ab5-89d8-559ae4f331c9",
      "final_score": 0.5667368680302397,
      "similarity": 0.5667368680302397
     },
@@ -5095,9 +5090,19 @@
      "similarity": 0.5667368680302397
     },
     {
+     "chunk_id": "5db85c20-0eff-4712-be94-0085a5b2bffa",
+     "final_score": 0.5667368680302397,
+     "similarity": 0.5667368680302397
+    },
+    {
      "chunk_id": "ae270070-0304-475c-9bbc-1e4217bc9239",
      "final_score": 0.5667368680302397,
      "similarity": 0.5667368680302397
+    },
+    {
+     "chunk_id": "90984cc9-ab75-4e58-9454-f724b8495549",
+     "final_score": 0.5659203000403739,
+     "similarity": 0.5659203000403739
     },
     {
      "chunk_id": "e6c1aef5-50e5-4c04-8378-3b1e0246351c",
@@ -5105,7 +5110,7 @@
      "similarity": 0.5659203000403739
     },
     {
-     "chunk_id": "3402e692-a09e-4e57-aa38-8485dc651068",
+     "chunk_id": "52e8b2b6-08e2-4203-89a5-f85910d9f6d1",
      "final_score": 0.5659203000403739,
      "similarity": 0.5659203000403739
     },
@@ -5115,12 +5120,7 @@
      "similarity": 0.5659203000403739
     },
     {
-     "chunk_id": "8835247b-8184-46f1-877e-06af3d0ec2cb",
-     "final_score": 0.5659203000403739,
-     "similarity": 0.5659203000403739
-    },
-    {
-     "chunk_id": "8ea89ac0-ac81-415d-b366-64b0bbc7437a",
+     "chunk_id": "48e1dfdd-380e-448d-9523-49a72cfbb639",
      "final_score": 0.5659203000403739,
      "similarity": 0.5659203000403739
     }
@@ -6513,12 +6513,12 @@
      "similarity": 0.5937493331731203
     },
     {
-     "chunk_id": "a02d2035-bc1c-4086-8953-6fb1b5b2ac29",
+     "chunk_id": "556d3508-6a99-477c-ab30-d1d68775f27d",
      "final_score": 0.40966022014619086,
      "similarity": 0.40966022014619086
     },
     {
-     "chunk_id": "556d3508-6a99-477c-ab30-d1d68775f27d",
+     "chunk_id": "a02d2035-bc1c-4086-8953-6fb1b5b2ac29",
      "final_score": 0.40966022014619086,
      "similarity": 0.40966022014619086
     },
@@ -7010,12 +7010,12 @@
      "similarity": 0.6241547161255336
     },
     {
-     "chunk_id": "e47aa52b-8edf-46fa-a736-4e221938d062",
+     "chunk_id": "d52ef9e6-a277-45dc-8fc3-536c45fb773c",
      "final_score": 0.6233116496557793,
      "similarity": 0.6233116496557793
     },
     {
-     "chunk_id": "d52ef9e6-a277-45dc-8fc3-536c45fb773c",
+     "chunk_id": "e47aa52b-8edf-46fa-a736-4e221938d062",
      "final_score": 0.6233116496557793,
      "similarity": 0.6233116496557793
     }
@@ -7043,12 +7043,12 @@
      "similarity": 0.6326263194372933
     },
     {
-     "chunk_id": "9251e7e6-df95-4249-b7da-a849ef5db6a8",
+     "chunk_id": "a5d6e1e4-cbf7-4cb4-a834-e6a41bc5e2b3",
      "final_score": 0.6287503667173986,
      "similarity": 0.6287503667173986
     },
     {
-     "chunk_id": "a5d6e1e4-cbf7-4cb4-a834-e6a41bc5e2b3",
+     "chunk_id": "9251e7e6-df95-4249-b7da-a849ef5db6a8",
      "final_score": 0.6287503667173986,
      "similarity": 0.6287503667173986
     },
@@ -8456,12 +8456,17 @@
      "similarity": 0.5467268498702744
     },
     {
-     "chunk_id": "e56969dd-5d74-4223-ad34-b51e02883f96",
+     "chunk_id": "09097eba-ce43-4acd-9cc3-2a2b475f8b90",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "dcccbe37-3a1a-45e9-9c6a-ba8cb60ccf3e",
+     "chunk_id": "2b4c987a-bdaf-47f6-8dff-b355c03e9cd8",
+     "final_score": 0.3336194653964679,
+     "similarity": 0.3336194653964679
+    },
+    {
+     "chunk_id": "e56969dd-5d74-4223-ad34-b51e02883f96",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
     },
@@ -8471,7 +8476,7 @@
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "f786d2d4-1662-4f8d-9453-aa792dccd5bc",
+     "chunk_id": "f3455a3b-ff86-4f69-bb8e-3d90a86f08c2",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
     },
@@ -8496,11 +8501,6 @@
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "8e02b319-ed1d-445e-bf78-dfc0e669fe5e",
-     "final_score": 0.3336194653964679,
-     "similarity": 0.3336194653964679
-    },
-    {
      "chunk_id": "a3fc2aef-1148-46d4-b881-f1cc735f9e3e",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
@@ -8516,17 +8516,17 @@
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "f3455a3b-ff86-4f69-bb8e-3d90a86f08c2",
-     "final_score": 0.3336194653964679,
-     "similarity": 0.3336194653964679
-    },
-    {
      "chunk_id": "da99e772-ae47-4390-9775-95d745989d88",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "007325e6-c14a-4370-abfe-ee6dc450d181",
+     "chunk_id": "8e02b319-ed1d-445e-bf78-dfc0e669fe5e",
+     "final_score": 0.3336194653964679,
+     "similarity": 0.3336194653964679
+    },
+    {
+     "chunk_id": "f786d2d4-1662-4f8d-9453-aa792dccd5bc",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
     },
@@ -8536,17 +8536,17 @@
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "09097eba-ce43-4acd-9cc3-2a2b475f8b90",
-     "final_score": 0.3336194653964679,
-     "similarity": 0.3336194653964679
-    },
-    {
      "chunk_id": "29cdaba8-ec1e-49c6-9a75-42e77345e9d2",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "2b4c987a-bdaf-47f6-8dff-b355c03e9cd8",
+     "chunk_id": "007325e6-c14a-4370-abfe-ee6dc450d181",
+     "final_score": 0.3336194653964679,
+     "similarity": 0.3336194653964679
+    },
+    {
+     "chunk_id": "dcccbe37-3a1a-45e9-9c6a-ba8cb60ccf3e",
      "final_score": 0.3336194653964679,
      "similarity": 0.3336194653964679
     },
@@ -8556,22 +8556,22 @@
      "similarity": 0.3336194653964679
     },
     {
-     "chunk_id": "e0a022a1-8a57-4805-85cf-ad434b08b268",
-     "final_score": 0.3336194455112025,
-     "similarity": 0.3336194455112025
-    },
-    {
-     "chunk_id": "d876e494-fb5c-4a99-ba49-4208cd58fd8b",
-     "final_score": 0.3336194455112025,
-     "similarity": 0.3336194455112025
-    },
-    {
-     "chunk_id": "b94e64dc-f0ee-4cca-b882-2e1b653a8a7a",
-     "final_score": 0.3336194455112025,
-     "similarity": 0.3336194455112025
-    },
-    {
      "chunk_id": "4ecbdeac-0e09-4762-98b4-e7a98c636750",
+     "final_score": 0.3336194455112025,
+     "similarity": 0.3336194455112025
+    },
+    {
+     "chunk_id": "b31a5f1e-9670-4d82-b092-ef0c406c1ff7",
+     "final_score": 0.3336194455112025,
+     "similarity": 0.3336194455112025
+    },
+    {
+     "chunk_id": "b3d244d9-bf73-4da6-aab0-391797032f16",
+     "final_score": 0.3336194455112025,
+     "similarity": 0.3336194455112025
+    },
+    {
+     "chunk_id": "61d342ad-fdab-469e-87cc-9464952f05b2",
      "final_score": 0.3336194455112025,
      "similarity": 0.3336194455112025
     }
@@ -8589,6 +8589,31 @@
      "similarity": 0.5044728667876981
     },
     {
+     "chunk_id": "dd071096-4d5c-4b77-a4ba-d9747389f3c4",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "752db1fc-23fe-40fb-9e6e-62bf764ab5b7",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "01c4f92f-3308-4336-9fdf-70fd38f1165b",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "502ad80b-c416-423e-9dc3-64dba83e2aeb",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "572ee4ad-4cfd-41e3-b707-99f726be192b",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
      "chunk_id": "dd65a3be-b782-4c2f-84eb-1091cf4909ad",
      "final_score": 0.5012262166277308,
      "similarity": 0.5012262166277308
@@ -8599,42 +8624,12 @@
      "similarity": 0.5012262166277308
     },
     {
-     "chunk_id": "c8c05f7e-f82d-4fde-9eb4-955042638115",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "f1278bdd-ad24-491c-a725-71d533277d7f",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "c4c472c8-d831-42eb-837e-4764b0d6d5e6",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "e0866009-07f3-4e28-904b-774ab105dbe1",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "d3f6469a-3c87-4c96-9a0f-aedda4a926ee",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "01c4f92f-3308-4336-9fdf-70fd38f1165b",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
      "chunk_id": "11ebfa4a-24fc-4782-ad28-c31280a6ccc2",
      "final_score": 0.5012262166277308,
      "similarity": 0.5012262166277308
     },
     {
-     "chunk_id": "173f411f-3c5c-4b19-b3a9-3d56d20a5dfb",
+     "chunk_id": "f8e9f465-8973-4268-bf1c-f3999aa0b5ed",
      "final_score": 0.5012262166277308,
      "similarity": 0.5012262166277308
     },
@@ -8649,6 +8644,31 @@
      "similarity": 0.5012262166277308
     },
     {
+     "chunk_id": "c8c05f7e-f82d-4fde-9eb4-955042638115",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "4f6519b4-f94c-44e5-9102-3177a2af42ea",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "f1278bdd-ad24-491c-a725-71d533277d7f",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "e0866009-07f3-4e28-904b-774ab105dbe1",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "c4c472c8-d831-42eb-837e-4764b0d6d5e6",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
      "chunk_id": "457f3d22-e51e-4ff8-8f9d-ef44324e5573",
      "final_score": 0.5012262166277308,
      "similarity": 0.5012262166277308
@@ -8659,37 +8679,22 @@
      "similarity": 0.5012262166277308
     },
     {
-     "chunk_id": "4f6519b4-f94c-44e5-9102-3177a2af42ea",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "502ad80b-c416-423e-9dc3-64dba83e2aeb",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "549c184c-3262-4ab0-ba6e-21a79e68d59a",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "572ee4ad-4cfd-41e3-b707-99f726be192b",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "67f0629f-f320-42ae-afcc-58f747cd1732",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "752db1fc-23fe-40fb-9e6e-62bf764ab5b7",
+     "chunk_id": "d3f6469a-3c87-4c96-9a0f-aedda4a926ee",
      "final_score": 0.5012262166277308,
      "similarity": 0.5012262166277308
     },
     {
      "chunk_id": "7d8bc0f9-7fd4-4736-ba58-c27a297afccc",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "173f411f-3c5c-4b19-b3a9-3d56d20a5dfb",
+     "final_score": 0.5012262166277308,
+     "similarity": 0.5012262166277308
+    },
+    {
+     "chunk_id": "67f0629f-f320-42ae-afcc-58f747cd1732",
      "final_score": 0.5012262166277308,
      "similarity": 0.5012262166277308
     },
@@ -8700,11 +8705,6 @@
     },
     {
      "chunk_id": "88821b91-37f0-4b09-a8d8-86b3088e7861",
-     "final_score": 0.5012262166277308,
-     "similarity": 0.5012262166277308
-    },
-    {
-     "chunk_id": "8fe2a8b2-c9e6-4a58-95a5-44dbc0299381",
      "final_score": 0.5012262166277308,
      "similarity": 0.5012262166277308
     }
@@ -8722,77 +8722,12 @@
      "similarity": 0.5344008525848907
     },
     {
+     "chunk_id": "c604e1c1-9e99-4f36-adc7-60bdc81df274",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
      "chunk_id": "dbb2b4e9-808d-4cde-9232-e48ec5840ac5",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "dd2f45a8-71f4-4f0e-af64-a24dc5d7b2b2",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "d4068f9a-bf40-47da-81a1-3359bb9a1c5f",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "ef6bc332-06a4-44b0-bb7f-2522a4ed979d",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "d16080b6-f7ec-4661-a6d9-a83a66c2b6d6",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "ee76275e-303a-4358-9e5a-9ecd2ffcb22b",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "d173834a-661d-49b4-91ce-63fd7486530b",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "c060b232-0d93-4945-9ee0-91fe60d02ee6",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "00fa3b3d-9743-46c4-b49e-0b109cd8eda2",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "02e2a9e8-d42c-4921-995b-046ed5534bb6",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "28977d10-7e54-47ee-afc7-39d1b7c5f497",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "2ab6d81c-b27a-4054-8a84-21883a4663b5",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "2b7acf02-892a-48ad-a737-8fd3db846ff4",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "38917276-fe0c-4f99-8182-91a34f9a1be6",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "5693be5d-b2e9-49f2-b85b-71e32a890b28",
      "final_score": 0.5344008525848907,
      "similarity": 0.5344008525848907
     },
@@ -8802,7 +8737,87 @@
      "similarity": 0.5344008525848907
     },
     {
+     "chunk_id": "d4068f9a-bf40-47da-81a1-3359bb9a1c5f",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "28977d10-7e54-47ee-afc7-39d1b7c5f497",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "e224e3f7-fdcb-4203-9509-c0322788f7a5",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "2ab6d81c-b27a-4054-8a84-21883a4663b5",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "00fa3b3d-9743-46c4-b49e-0b109cd8eda2",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "ef6bc332-06a4-44b0-bb7f-2522a4ed979d",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "2b7acf02-892a-48ad-a737-8fd3db846ff4",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "5693be5d-b2e9-49f2-b85b-71e32a890b28",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "d16080b6-f7ec-4661-a6d9-a83a66c2b6d6",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "02e2a9e8-d42c-4921-995b-046ed5534bb6",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
      "chunk_id": "707a6bab-6499-4c1e-afef-da2941ad9c2f",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "d173834a-661d-49b4-91ce-63fd7486530b",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "38917276-fe0c-4f99-8182-91a34f9a1be6",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "c060b232-0d93-4945-9ee0-91fe60d02ee6",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "9bb74c8c-dc49-4856-a186-7c0d5c5a4ced",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "e742ef10-8d50-4b83-bae5-6ed75b714d45",
+     "final_score": 0.5344008525848907,
+     "similarity": 0.5344008525848907
+    },
+    {
+     "chunk_id": "9aeaefe3-2e45-45f8-8b4f-af1379903060",
      "final_score": 0.5344008525848907,
      "similarity": 0.5344008525848907
     },
@@ -8817,27 +8832,12 @@
      "similarity": 0.5344008525848907
     },
     {
-     "chunk_id": "9aeaefe3-2e45-45f8-8b4f-af1379903060",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
      "chunk_id": "9b38963c-465a-434d-a57a-f407bfdd8041",
      "final_score": 0.5344008525848907,
      "similarity": 0.5344008525848907
     },
     {
-     "chunk_id": "9bb74c8c-dc49-4856-a186-7c0d5c5a4ced",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
      "chunk_id": "a1181ff0-b4d5-4a2f-bf5a-a1116835f25b",
-     "final_score": 0.5344008525848907,
-     "similarity": 0.5344008525848907
-    },
-    {
-     "chunk_id": "c604e1c1-9e99-4f36-adc7-60bdc81df274",
      "final_score": 0.5344008525848907,
      "similarity": 0.5344008525848907
     }
@@ -9095,12 +9095,12 @@
      "similarity": 0.6081637377641368
     },
     {
-     "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
+     "chunk_id": "2ecf5f5b-88ec-495e-9a8d-d7be7e46f9b0",
      "final_score": 0.35051890316718803,
      "similarity": 0.35051890316718803
     },
     {
-     "chunk_id": "2ecf5f5b-88ec-495e-9a8d-d7be7e46f9b0",
+     "chunk_id": "31aa17b0-eaf2-40f8-b6c1-03c2135bf431",
      "final_score": 0.35051890316718803,
      "similarity": 0.35051890316718803
     },
@@ -10358,15 +10358,15 @@
    "item_id": "zh-scoped-compound-005",
    "refused": false,
    "refusal_reason": null,
-   "answer_sha256": "40420542498487c94b41a683e80b3f490e9cc34b34ccf73ff98a19f6b66569ac",
+   "answer_sha256": "7ebedc061583adbe32f84e2f1a73f9147878b765265e08d5e6efefcde106e86c",
    "candidates": [
     {
-     "chunk_id": "9e8e79ff-2dd9-465e-a0a4-ffaedb13769b",
+     "chunk_id": "bdfd5da3-dbb5-47ea-b987-567edf152b93",
      "final_score": 0.7046350768861049,
      "similarity": 0.7046350768861049
     },
     {
-     "chunk_id": "bdfd5da3-dbb5-47ea-b987-567edf152b93",
+     "chunk_id": "9e8e79ff-2dd9-465e-a0a4-ffaedb13769b",
      "final_score": 0.7046350768861049,
      "similarity": 0.7046350768861049
     },

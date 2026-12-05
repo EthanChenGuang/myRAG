@@ -1566,7 +1566,7 @@
       "label": "Callback read timeout (seconds)",
       "type": "number",
       "requires": [],
-      "default": "55"
+      "default": "110"
     },
     {
       "name": "RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS",

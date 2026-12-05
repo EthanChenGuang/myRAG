@@ -30,19 +30,19 @@ logger = logging.getLogger(__name__)
 _DEFAULT_CONNECT_TIMEOUT = 10.0
 _DEFAULT_READ_TIMEOUT = 40.0
 _MAX_CALLBACK_RETRIES = 3
-# The advance and parse-external routes run a slice of up to 40 s (ADVANCE_SLICE_MS, PARSE_SLICE_MS) and then finish the step in flight
-# (an embed batch and its chunk write can take tens of seconds): wait longer than the slice, below the routes' 60 s limit. A read timeout
-# equal to the slice aborted the request while the app was still answering, and the app then marked the version failed.
-# A translate slice starts chunks for half its deadline and then finishes the one in flight (one model call, at most 30 s): the same wait.
-_SLICE_READ_TIMEOUT = 55.0
-# RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS overrides both waits (advance, parse-external and translate), for an app whose routes may run
-# longer than 60 s or a database whose chunk write outlasts the slice; unset keeps 55 s.
+# The advance and parse-external routes run a slice of up to 40 s (ADVANCE_SLICE_MS, PARSE_SLICE_MS) and then finish the step in flight;
+# since migration 1031 that step can be one whole-version writer of up to 60 s (publish of a large version took 44 to 55 s live). The wait
+# covers one slice plus that writer plus a margin, and stays above the routes' 60 s limit: where the platform cuts a request at 60 s the
+# sidecar sees the platform's answer instead of aborting first. A read timeout below the slice plus its writer aborted the request while
+# the publish still committed, and the job was dead-lettered next to a ready version. A translate slice uses the same wait.
+_SLICE_READ_TIMEOUT = 110.0
+# RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS overrides both waits (advance, parse-external and translate); unset keeps 110 s.
 CALLBACK_READ_TIMEOUT_ENV = "RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS"
 _MAX_CALLBACK_READ_TIMEOUT = 3600.0
 
 
 def callback_read_timeout(environ: Mapping[str, str] | None = None) -> float:
-    """The read timeout of the slice callbacks: the environment's value in (0, 3600] seconds, else the 55 s default."""
+    """The read timeout of the slice callbacks: the environment's value in (0, 3600] seconds, else the 110 s default."""
     raw = (os.environ if environ is None else environ).get(CALLBACK_READ_TIMEOUT_ENV, "").strip()
     if raw == "":
         return _SLICE_READ_TIMEOUT

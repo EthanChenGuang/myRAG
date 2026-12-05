@@ -1020,7 +1020,7 @@ RAG_INGEST_WORKER_CONCURRENCY=2
 RAG_INGEST_JOB_RETENTION_DAYS=90
 # Read timeout of the sidecar's advance, parse-external and translate callbacks to the app, in seconds (sidecar)
 # Callback read timeout (seconds)
-RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=55
+RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=110
 # Sidecar maintenance loop interval (seconds); off via RAG_INGEST_MAINTENANCE=off
 # Maintenance interval (seconds)
 RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS=3600

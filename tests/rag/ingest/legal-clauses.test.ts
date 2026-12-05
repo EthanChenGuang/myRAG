@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chunkLegalClauses, type LegalChunkOptions } from '@/lib/rag/ingest/chunkers/legal-clauses';
+import { chunkDocument } from '@/lib/rag/ingest/chunkers';
 import { getProcessingProfile } from '@/lib/rag/ingest/profiles/load';
 import { buildEmbeddingText } from '@/lib/rag/ingest/text/embedding-text';
 import { countTokens } from '@/lib/rag/ingest/text/tokens';
@@ -164,5 +165,46 @@ describe('legal clause chunker', () => {
       expect(embeddingTokens(chunk)).toBeLessThanOrEqual(200);
     }
     expect(chunks.every((chunk) => chunk.section_path[chunk.section_path.length - 1] === '第5条')).toBe(true);
+  });
+});
+
+describe('legal clause chunker: over-long section path (RAG_SECTION_PATH_FIT)', () => {
+  // A preamble paragraph that the source renders as a heading line sits above a clause: the path alone exceeds the profile budget.
+  const longHeading = `(${Array.from({ length: 900 }, (_, i) => `preamble word ${i}`).join(' ')})`;
+  const body = Array.from({ length: 40 }, (_, i) => `${i + 1}. Paragraph ${i} of the clause states a plain rule in several ordinary words for the reader.`);
+  const markdown = lines('# Code title', '', '## Annex five', '', `### ${longHeading}`, '', '#### Art. 1', '', 'Definitions', '', ...body.flatMap((line) => [line, '']));
+  const profile = getProcessingProfile('contract_legal').chunker;
+  const PROFILE_OPTIONS: LegalChunkOptions = {
+    maxTokens: profile.max_tokens,
+    overlapTokens: profile.overlap_tokens,
+    minChunkTokens: profile.min_chunk_tokens,
+    repeatTableHeader: profile.repeat_table_header,
+    clause_patterns: profile.clause_patterns ?? [],
+    lead_in_phrases: profile.lead_in_phrases ?? [],
+  };
+  const bodyTokens = countTokens(body.join('\n'));
+
+  it('on: a clause under a path longer than max_tokens is cut into a bounded number of real chunks, not single tokens', () => {
+    expect(countTokens(longHeading)).toBeGreaterThan(profile.max_tokens);
+    const { chunks } = chunkLegalClauses(markdown, { ...PROFILE_OPTIONS, sectionPathFit: true });
+    const clauseChunks = chunks.filter((chunk) => chunk.section_path.at(-1) === 'Art. 1');
+    expect(clauseChunks.length).toBeGreaterThan(0);
+    expect(chunks.length).toBeLessThanOrEqual(Math.ceil(bodyTokens / (profile.max_tokens / 2)) + 3);
+    expect(clauseChunks.every((chunk) => countTokens(chunk.content) > 32)).toBe(true);
+    expect(chunks.every((chunk) => embeddingTokens(chunk) <= profile.max_tokens)).toBe(true);
+    expect(clauseChunks[0]?.section_path.slice(0, 2)).toEqual(['Code title', 'Annex five']);
+    expect(clauseChunks[0]?.section_path[2]?.startsWith('(preamble word 0')).toBe(true);
+    for (const line of body) expect(chunks.some((chunk) => chunk.content.includes(line))).toBe(true);
+  });
+
+  it('on: chunkDocument passes the switch to the legal_clauses chunker', () => {
+    const { chunks } = chunkDocument(profile, { markdown }, { sectionPathFit: true });
+    expect(chunks.length).toBeLessThanOrEqual(Math.ceil(bodyTokens / (profile.max_tokens / 2)) + 3);
+  });
+
+  it('off (default): the path is kept whole, as today', () => {
+    const { chunks } = chunkLegalClauses(markdown, PROFILE_OPTIONS);
+    expect(chunks.filter((chunk) => chunk.section_path.at(-1) === 'Art. 1').every((chunk) => chunk.section_path[2] === longHeading)).toBe(true);
+    expect(chunkLegalClauses(markdown, { ...PROFILE_OPTIONS, sectionPathFit: false })).toEqual(chunkLegalClauses(markdown, PROFILE_OPTIONS));
   });
 });
