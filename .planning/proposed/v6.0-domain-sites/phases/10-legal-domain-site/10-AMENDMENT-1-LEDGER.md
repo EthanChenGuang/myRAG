@@ -27,10 +27,10 @@ Plan 10-06 stopped at task 2, waiting for a lawyer's marked review file (`eval-a
 
 ## Step OS-06-2: cost, bound, cap, start phrase
 
-- Model `claude-opus-5-5`, effort `medium`, Message Batches (half price: $2.00 input, $10.00 output per 1 M tokens; list price $4.00 and $20.00), direct API, row E-06.
-- Expected: 677 reads x about 5,000 input tokens = 3,385,000 x $0.000002 = $6.77; x about 800 output tokens (thinking included) = 541,600 x $0.00001 = $5.42; **about $12.19**.
-- Upper bound, registered rule: before each batch the driver counts the input tokens with the free token-counting endpoint and computes counted input x $0.000002 + requests x `max_tokens` x $0.00001 (`max_tokens` 3,000 in round 1, 8,000 in round 2 for the few items left without a verdict); it refuses the batch when spend so far plus the bound exceeds the cap. At 10,000 input tokens per read, round 1 is bounded by $13.54 + $20.31 = **$33.85**.
-- **Cap recommendation: $35.00** (`machine-review`, decision 47).
+- Model `claude-fable-5-2` (mirrors Phase 11 Amendment 2, the owner's reader choice there; orchestrator instruction 2026-12-05T22:31Z), effort `medium`, `max_tokens` 800, one technical second pass at 2,000, Message Batches (half price: $4.00 input, $20.00 output per 1 M tokens; list price $8.00 and $40.00), direct API, row E-06.
+- Expected: 677 reads x about 5,000 input tokens = 3,385,000 x $0.000004 = $13.54; x about 500 output tokens = 338,500 x $0.00002 = $6.77; **about $20.31**.
+- Upper bound, registered rule: before each batch the driver counts the input tokens with the free token-counting endpoint and computes counted input x $0.000004 + requests x `max_tokens` x $0.00002 (`max_tokens` 800 in round 1; 2,000 in round 2, only for requests that did not succeed or were cut at `max_tokens`); it refuses the batch when spend so far plus the bound exceeds the cap. Round 1: **$24.37** at 5,000 input tokens per read, $37.91 at 10,000.
+- **Cap recommendation: $35.00** (`machine-review`, decision 47; same as Phase 11), or, when the counted round-1 bound plus $3.00 reserved for round 2 is above $35.00, that sum rounded up to the next $5.00; the 10-06 session states the counted figure before the owner types the phrase.
 - **Start phrase** (typed by the owner in the 10-06 session): `start OS-06-2 machine review cap $35`
 - Key: `MYRAG_EVAL_ANTHROPIC_KEY` only, resolved by `rag_eval.golden_review.credentials.resolve_anthropic_key`, under `env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u FT_ANTHROPIC_API_KEY`; no part of the key is recorded.
 
@@ -40,7 +40,7 @@ Plan 10-06 stopped at task 2, waiting for a lawyer's marked review file (`eval-a
 2. `check_pushed`: plain `--run-head` files read against the last non-amendment gates commit (keeps the OS-06-1 checks of task 1 and `spend` passing); new `--step-head OS-06-2=<file>` reads against the amendment.
 3. `preflight_head(dir, step)`: reads against `gates_commit(step)` (OS-06-1's saved preflight keeps passing; OS-06-2's must hold the amendment).
 4. `STEP_CAPS['OS-06-2'] = ['47']`.
-5. `golden-review --machine-read <file>`: one final verdict per draft key (highest round), none outside the draft, verdict in `ok|error|unread`, model `claude-opus-5-5`, record lines recomputed (`machine-read items`, `machine errors`, `unread items`, `items approved by a reader: 0`, `G3-5 machine errors: ...`).
+5. `golden-review --machine-read <file>`: one final verdict per draft key (highest round), none outside the draft, verdict in `ok|error|unread`, model `claude-fable-5-2`, record lines recomputed (`machine-read items`, `machine errors`, `unread items`, `items approved by a reader: 0`, `G3-5 machine errors: ...`).
 6. `golden-freeze --machine-read <file>`: every frozen item `ok`, marker `m`, no `native_review`; all hash, half, split, count and provenance checks kept; `--returned` mode unchanged; exactly one of the two modes.
 7. Tests in `checks/test_phase10_checks.py` (new), RED before each change.
 
