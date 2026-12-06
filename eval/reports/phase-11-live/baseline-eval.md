@@ -111,3 +111,349 @@ owner started OS-07-1: 2026-12-06T08:58
 owner word OS-07-1: start exp2 exp3
 
 The owner typed `start exp2 exp3` in this session (session_01Jf64a5Smtu8YFSysrHZma3) at 2026-12-06T08:58 UTC.
+
+Preflight: `ok preflight` at 2026-12-06T08:58, head 31c9f3e5c804faabd947c5204108cf30c05ff185 (the commit that records the owner's word), saved as `PRIV/preflight/preflight-OS-07-1.txt` and in the bucket. Both scripts started from that head (`run-head.txt` of exp2 and exp3).
+
+Runs: exp2 08:59 to 10:09 UTC, exit 0; exp3 10:09 to 10:17 UTC, exit 0. Each host answered its check with the fixed test word before its first paid call (openrouter.ai, api.deepinfra.com, api.voyageai.com: reached; no host was skipped). No call was refused by a cap; no arm reads `not run (cap)`. exp2 usage lines: 1,788 (arm 0 question embeddings 19,110 tokens; `BAAI/bge-m3` 11,341,146; `Qwen/Qwen3-Embedding-8B` 12,811,325; `Qwen/Qwen3-Embedding-4B` 12,811,325; `voyage-4-large` 12,742,149; `voyage-finance-2` 7,617,724). exp3 usage lines: 358 (`rerank-3` 8,144,236 tokens: 357 item calls on their top 50 and the host check). Every line is `reported_by: response` with step OS-07-1; no generation call was made (rule V-16). Voyage's free allowance is not counted, so the amounts are upper bounds of what is billed.
+
+exp2 spend: $2.94
+exp3 spend: $0.41
+actual OS-07-1: $3.35
+
+The estimate was $4.83 (exp2 $2.94, exp3 $1.89 as an upper bound); exp3 came in well under its bound because the real pool chunks are far smaller than the 50 largest chunks of R.
+
+Result files (private, and in the bucket as `exp/11-07/results-11-07.tar.gz`, sha256 79e153f590a2776f21bb5161700d52faae91cf02d704e47f78aba091b77df4c0; the vectors and the export are not uploaded): exp2 `results.json`, `tables.json`, `ranks.jsonl`, `top-arm0.jsonl`, `usage.jsonl`, `run-head.txt`; exp3 `results.json`, `tables.json`, `usage.jsonl`, `run-head.txt`.
+
+## Readings (rules G4-2 to G4-5; the lines printed by `K readings --rules g4`, copied unchanged)
+
+not read (cell below 30): en->zh
+not read (cell below 30): it->zh
+not read (cell below 30): zh->en
+not read (cell below 30): zh->it
+not read (cell below 30): zh->zh
+G4-3 text-embedding-3-small: reference
+G4-2 bm25-base all: shown worse
+G4-2 bm25-base same: shown better
+G4-2 bm25-base cross: shown worse
+G4-2 bm25-base q:zh: shown worse
+G4-2 bm25-base q:en: shown worse
+G4-2 bm25-base q:it: no difference shown
+G4-2 bm25-stemmed all: shown worse
+G4-2 bm25-stemmed same: shown better
+G4-2 bm25-stemmed cross: shown worse
+G4-2 bm25-stemmed q:zh: shown worse
+G4-2 bm25-stemmed q:en: shown worse
+G4-2 bm25-stemmed q:it: shown worse
+G4-4 rrf-bm25+text-embedding-3-small all: no difference shown
+G4-4 rrf-bm25+text-embedding-3-small same: shown better
+G4-4 rrf-bm25+text-embedding-3-small cross: shown worse
+G4-4 rrf-bm25+text-embedding-3-small q:zh: no difference shown
+G4-4 rrf-bm25+text-embedding-3-small q:en: no difference shown
+G4-4 rrf-bm25+text-embedding-3-small q:it: no difference shown
+G4-3 BAAI/bge-m3 all: no difference shown
+G4-3 BAAI/bge-m3 same: no difference shown
+G4-3 BAAI/bge-m3 cross: no difference shown
+G4-3 BAAI/bge-m3 q:zh: no difference shown
+G4-3 BAAI/bge-m3 q:en: no difference shown
+G4-3 BAAI/bge-m3 q:it: shown better
+G4-3 BAAI/bge-m3: not worth a database profile
+G4-3 Qwen/Qwen3-Embedding-8B all: shown better
+G4-3 Qwen/Qwen3-Embedding-8B same: shown better
+G4-3 Qwen/Qwen3-Embedding-8B cross: shown better
+G4-3 Qwen/Qwen3-Embedding-8B q:zh: no difference shown
+G4-3 Qwen/Qwen3-Embedding-8B q:en: no difference shown
+G4-3 Qwen/Qwen3-Embedding-8B q:it: shown better
+G4-3 Qwen/Qwen3-Embedding-8B: worth a database profile
+G4-3 Qwen/Qwen3-Embedding-4B all: no difference shown
+G4-3 Qwen/Qwen3-Embedding-4B same: no difference shown
+G4-3 Qwen/Qwen3-Embedding-4B cross: shown better
+G4-3 Qwen/Qwen3-Embedding-4B q:zh: no difference shown
+G4-3 Qwen/Qwen3-Embedding-4B q:en: no difference shown
+G4-3 Qwen/Qwen3-Embedding-4B q:it: no difference shown
+G4-3 Qwen/Qwen3-Embedding-4B: worth a database profile
+G4-3 voyage-4-large all: shown better
+G4-3 voyage-4-large same: shown better
+G4-3 voyage-4-large cross: shown better
+G4-3 voyage-4-large q:zh: shown better
+G4-3 voyage-4-large q:en: shown better
+G4-3 voyage-4-large q:it: shown better
+G4-3 voyage-4-large: worth a database profile
+G4-3 voyage-finance-2 all: not applicable
+G4-3 voyage-finance-2 same: not applicable
+G4-3 voyage-finance-2 cross: not applicable
+G4-3 voyage-finance-2 q:zh: not applicable
+G4-3 voyage-finance-2 q:en: not applicable
+G4-3 voyage-finance-2 q:it: not applicable
+G4-3 voyage-finance-2 en->en: shown better
+G4-3 voyage-finance-2: not worth a database profile
+G4-3 intfloat/multilingual-e5-large: not run (dropped by G1-6)
+G4-4 rrf-bm25+BAAI/bge-m3 all: no difference shown
+G4-4 rrf-bm25+BAAI/bge-m3 same: shown better
+G4-4 rrf-bm25+BAAI/bge-m3 cross: shown worse
+G4-4 rrf-bm25+BAAI/bge-m3 q:zh: no difference shown
+G4-4 rrf-bm25+BAAI/bge-m3 q:en: no difference shown
+G4-4 rrf-bm25+BAAI/bge-m3 q:it: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-8B all: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-8B same: shown better
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-8B cross: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-8B q:zh: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-8B q:en: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-8B q:it: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-4B all: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-4B same: shown better
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-4B cross: shown worse
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-4B q:zh: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-4B q:en: no difference shown
+G4-4 rrf-bm25+Qwen/Qwen3-Embedding-4B q:it: no difference shown
+G4-4 rrf-bm25+voyage-4-large all: shown better
+G4-4 rrf-bm25+voyage-4-large same: shown better
+G4-4 rrf-bm25+voyage-4-large cross: no difference shown
+G4-4 rrf-bm25+voyage-4-large q:zh: shown better
+G4-4 rrf-bm25+voyage-4-large q:en: no difference shown
+G4-4 rrf-bm25+voyage-4-large q:it: shown better
+G4-4 rrf-bm25+voyage-finance-2 all: not applicable
+G4-4 rrf-bm25+voyage-finance-2 same: not applicable
+G4-4 rrf-bm25+voyage-finance-2 cross: not applicable
+G4-4 rrf-bm25+voyage-finance-2 q:zh: not applicable
+G4-4 rrf-bm25+voyage-finance-2 q:en: not applicable
+G4-4 rrf-bm25+voyage-finance-2 q:it: not applicable
+G4-4 rrf-bm25+voyage-finance-2 en->en: shown better
+G4-5 rrf-pool: reference
+G4-5 rerank-3@25 all: shown better
+G4-5 rerank-3@25 same: shown better
+G4-5 rerank-3@25 cross: shown better
+G4-5 rerank-3@25 q:zh: shown better
+G4-5 rerank-3@25 q:en: shown better
+G4-5 rerank-3@25 q:it: shown better
+G4-5 rerank-3@50 all: shown better
+G4-5 rerank-3@50 same: shown better
+G4-5 rerank-3@50 cross: shown better
+G4-5 rerank-3@50 q:zh: shown better
+G4-5 rerank-3@50 q:en: shown better
+G4-5 rerank-3@50 q:it: shown better
+G4-5 rerank-v5.0-pro@25: not run (no price line)
+G4-5 rerank-v5.0-pro@50: not run (no price line)
+
+Every set above holds at least 30 answerable DEV items unless it stands in a `not read (cell below 30)` line. The five short cells are those `golden.md` names (`G3-3`): no Chinese tables exist in DEV, and the machine read dropped cross-lingual table items from Chinese questions. The pooled sets `all`, `same`, `cross`, `q:zh`, `q:en` and `q:it` are all read.
+
+## Tables (task 2)
+
+Every table reads all 357 DEV items (280 answerable, 77 no-answer), each with the marker `m`; no item carries a reader's approval, so no group of reader-approved items is shown. A slice below 30 answerable items shows `not read (cell below 30)`.
+
+### Arm 0 (`text-embedding-3-small` on the stored vectors of R, 42,167 chunks)
+
+Overall and per question language (answerable DEV items):
+
+| set | n | Recall@10 | Recall@50 | doc@1 | doc@10 | MRR | nDCG@10 |
+|---|---|---|---|---|---|---|---|
+| all | 280 | 0.625 | 0.786 | 0.614 | 0.871 | 0.394 | 0.436 |
+| zh | 70 | 0.686 | 0.843 | 0.643 | 0.929 | 0.447 | 0.480 |
+| en | 109 | 0.661 | 0.826 | 0.615 | 0.872 | 0.396 | 0.451 |
+| it | 101 | 0.545 | 0.703 | 0.594 | 0.832 | 0.355 | 0.389 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+Per directed pair (question language -> evidence language):
+
+| cell | n | Recall@10 | Recall@50 | doc@1 | doc@10 | MRR | nDCG@10 |
+|---|---|---|---|---|---|---|---|
+| zh->zh | 15 | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) |
+| en->en | 58 | 0.724 | 0.879 | 0.828 | 0.983 | 0.445 | 0.505 |
+| it->it | 49 | 0.633 | 0.755 | 0.857 | 1.000 | 0.476 | 0.502 |
+| zh->en | 29 | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) |
+| zh->it | 26 | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) |
+| en->zh | 18 | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) |
+| en->it | 33 | 0.394 | 0.636 | 0.212 | 0.606 | 0.208 | 0.241 |
+| it->zh | 17 | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) |
+| it->en | 35 | 0.400 | 0.600 | 0.286 | 0.657 | 0.197 | 0.236 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+Per category:
+
+| category | n | Recall@10 | Recall@50 | doc@1 | doc@10 | MRR | nDCG@10 |
+|---|---|---|---|---|---|---|---|
+| cross_lingual | 158 | 0.570 | 0.747 | 0.456 | 0.791 | 0.327 | 0.368 |
+| general | 45 | 0.889 | 0.978 | 0.800 | 0.956 | 0.630 | 0.688 |
+| multi_step_calc | 24 | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) |
+| table | 53 | 0.604 | 0.774 | 0.811 | 0.981 | 0.387 | 0.430 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+Per type:
+
+| type | n | Recall@10 | Recall@50 | doc@1 | doc@10 | MRR | nDCG@10 |
+|---|---|---|---|---|---|---|---|
+| fl | 45 | 0.889 | 0.978 | 0.800 | 0.956 | 0.630 | 0.688 |
+| tv | 53 | 0.604 | 0.774 | 0.811 | 0.981 | 0.387 | 0.430 |
+| cv | 24 | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) | not read (cell below 30) |
+| xf | 107 | 0.617 | 0.794 | 0.449 | 0.776 | 0.352 | 0.395 |
+| xt | 51 | 0.471 | 0.647 | 0.471 | 0.824 | 0.273 | 0.311 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+G3-5 rejection: high (cv, tv, xt)
+
+No-answer AUROC per question language from the own top-1 score of each arm (cosine, BM25 or RRF score; no-answer items: zh 24, en 27, it 26; candidates on the DEV index):
+
+| arm | zh | en | it |
+|---|---|---|---|
+| text-embedding-3-small | 0.857 | 0.793 | 0.794 |
+| bm25-base | 0.601 | 0.785 | 0.776 |
+| bm25-stemmed | 0.600 | 0.779 | 0.754 |
+| rrf-bm25+text-embedding-3-small | 0.725 | 0.711 | 0.732 |
+| BAAI/bge-m3 | 0.899 | 0.848 | 0.851 |
+| Qwen/Qwen3-Embedding-8B | 0.871 | 0.898 | 0.880 |
+| Qwen/Qwen3-Embedding-4B | 0.865 | 0.880 | 0.816 |
+| voyage-4-large | 0.934 | 0.958 | 0.909 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+### Arm 1, fusion and candidates against the reference
+
+Recall@10: the reference row gives its value on all 42,167 chunks; every other row gives the paired difference against the reference (mean and 95% bootstrap interval). Lexical arms and `rrf-bm25+text-embedding-3-small` are read against arm 0 on all chunks; the candidates and their fusions against the reference scored again on the DEV index (`voyage-finance-2` against the reference on the English chunks of the index):
+
+| arm | all | same | cross | q:zh | q:en | q:it | en->en | it->it | it->en | en->it |
+|---|---|---|---|---|---|---|---|---|---|---|
+| text-embedding-3-small | 0.625 | 0.697 | 0.570 | 0.686 | 0.661 | 0.545 | 0.724 | 0.633 | 0.400 | 0.394 |
+| bm25-base | -0.207 [-0.279, -0.136] | +0.139 [+0.049, +0.230] | -0.475 [-0.557, -0.392] | -0.414 [-0.543, -0.286] | -0.202 [-0.321, -0.083] | -0.069 [-0.178, +0.040] | +0.069 [-0.069, +0.224] | +0.224 [+0.102, +0.367] | -0.229 [-0.400, -0.086] | -0.273 [-0.455, -0.091] |
+| bm25-stemmed | -0.257 [-0.329, -0.186] | +0.107 [+0.016, +0.197] | -0.538 [-0.620, -0.456] | -0.486 [-0.614, -0.357] | -0.229 [-0.339, -0.110] | -0.129 [-0.248, -0.010] | +0.052 [-0.086, +0.190] | +0.163 [+0.020, +0.306] | -0.314 [-0.486, -0.143] | -0.333 [-0.485, -0.182] |
+| rrf-bm25+text-embedding-3-small | -0.025 [-0.079, +0.029] | +0.148 [+0.082, +0.221] | -0.158 [-0.234, -0.089] | -0.014 [-0.100, +0.071] | -0.064 [-0.156, +0.028] | +0.010 [-0.079, +0.089] | +0.138 [+0.034, +0.241] | +0.163 [+0.061, +0.265] | -0.057 [-0.200, +0.086] | -0.212 [-0.394, -0.061] |
+| BAAI/bge-m3 | +0.036 [-0.021, +0.093] | +0.025 [-0.041, +0.090] | +0.044 [-0.038, +0.127] | -0.029 [-0.157, +0.100] | -0.018 [-0.101, +0.055] | +0.139 [+0.050, +0.228] | -0.034 [-0.138, +0.069] | +0.041 [-0.061, +0.143] | +0.257 [+0.086, +0.429] | +0.061 [-0.091, +0.212] |
+| Qwen/Qwen3-Embedding-8B | +0.121 [+0.064, +0.179] | +0.082 [+0.016, +0.156] | +0.152 [+0.070, +0.234] | +0.100 [-0.014, +0.214] | +0.055 [-0.018, +0.128] | +0.208 [+0.109, +0.307] | +0.052 [-0.034, +0.138] | +0.102 [-0.020, +0.245] | +0.286 [+0.114, +0.457] | +0.121 [-0.061, +0.303] |
+| Qwen/Qwen3-Embedding-4B | +0.043 [-0.011, +0.096] | -0.008 [-0.074, +0.057] | +0.082 [+0.006, +0.158] | +0.057 [-0.057, +0.171] | -0.018 [-0.092, +0.055] | +0.099 [+0.000, +0.198] | -0.052 [-0.155, +0.052] | +0.000 [-0.102, +0.102] | +0.171 [-0.029, +0.371] | +0.030 [-0.121, +0.182] |
+| voyage-4-large | +0.282 [+0.229, +0.339] | +0.238 [+0.156, +0.320] | +0.316 [+0.234, +0.399] | +0.229 [+0.114, +0.343] | +0.275 [+0.193, +0.358] | +0.327 [+0.228, +0.426] | +0.259 [+0.155, +0.379] | +0.224 [+0.102, +0.347] | +0.429 [+0.257, +0.600] | +0.455 [+0.273, +0.636] |
+| voyage-finance-2 | not applicable | not applicable | not applicable | not applicable | not applicable | not applicable | +0.172 [+0.069, +0.276] | not applicable | not applicable | not applicable |
+| intfloat/multilingual-e5-large | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) | not run (dropped by G1-6) |
+| rrf-bm25+BAAI/bge-m3 | -0.014 [-0.071, +0.043] | +0.156 [+0.090, +0.221] | -0.146 [-0.228, -0.063] | -0.043 [-0.143, +0.057] | -0.092 [-0.183, +0.000] | +0.089 [-0.010, +0.188] | +0.121 [+0.034, +0.224] | +0.204 [+0.102, +0.327] | +0.029 [-0.143, +0.200] | -0.273 [-0.455, -0.091] |
+| rrf-bm25+Qwen/Qwen3-Embedding-8B | +0.025 [-0.036, +0.086] | +0.172 [+0.107, +0.246] | -0.089 [-0.177, +0.000] | +0.100 [-0.014, +0.214] | -0.028 [-0.110, +0.055] | +0.030 [-0.079, +0.139] | +0.155 [+0.069, +0.259] | +0.204 [+0.082, +0.327] | -0.086 [-0.286, +0.114] | -0.242 [-0.424, -0.091] |
+| rrf-bm25+Qwen/Qwen3-Embedding-4B | -0.004 [-0.061, +0.057] | +0.115 [+0.049, +0.189] | -0.095 [-0.177, -0.013] | +0.029 [-0.086, +0.143] | -0.055 [-0.147, +0.028] | +0.030 [-0.079, +0.129] | +0.086 [-0.017, +0.190] | +0.143 [+0.041, +0.265] | -0.057 [-0.229, +0.114] | -0.242 [-0.424, -0.061] |
+| rrf-bm25+voyage-4-large | +0.107 [+0.050, +0.168] | +0.238 [+0.164, +0.311] | +0.006 [-0.076, +0.089] | +0.157 [+0.057, +0.271] | +0.037 [-0.055, +0.128] | +0.149 [+0.040, +0.257] | +0.224 [+0.121, +0.345] | +0.286 [+0.163, +0.408] | +0.086 [-0.086, +0.257] | -0.121 [-0.273, +0.030] |
+| rrf-bm25+voyage-finance-2 | not applicable | not applicable | not applicable | not applicable | not applicable | not applicable | +0.172 [+0.052, +0.293] | not applicable | not applicable | not applicable |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+The reference scored again on the DEV index (its own metrics, the base of the candidate rows):
+
+| set | n | Recall@10 | Recall@50 | doc@1 | doc@10 | MRR | nDCG@10 |
+|---|---|---|---|---|---|---|---|
+| all | 280 | 0.654 | 0.811 | 0.643 | 0.882 | 0.408 | 0.455 |
+| same | 122 | 0.713 | 0.844 | 0.844 | 0.975 | 0.492 | 0.538 |
+| cross | 158 | 0.608 | 0.785 | 0.487 | 0.810 | 0.343 | 0.391 |
+| q:zh | 70 | 0.714 | 0.843 | 0.686 | 0.943 | 0.469 | 0.504 |
+| q:en | 109 | 0.679 | 0.844 | 0.633 | 0.881 | 0.411 | 0.468 |
+| q:it | 101 | 0.584 | 0.752 | 0.624 | 0.842 | 0.363 | 0.406 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+Stemmed variant against `bm25-base`, per set (reported only; paired Recall@10):
+
+| set | n | Recall@10 difference |
+|---|---|---|
+| zh->zh | 15 | not read (cell below 30) |
+| en->en | 58 | -0.017 [-0.069, +0.034] |
+| it->it | 49 | -0.061 [-0.143, +0.000] |
+| zh->en | 29 | not read (cell below 30) |
+| zh->it | 26 | not read (cell below 30) |
+| en->zh | 18 | not read (cell below 30) |
+| en->it | 33 | -0.061 [-0.152, +0.000] |
+| it->zh | 17 | not read (cell below 30) |
+| it->en | 35 | -0.086 [-0.200, +0.029] |
+| all | 280 | -0.050 [-0.079, -0.021] |
+| same | 122 | -0.033 [-0.074, +0.000] |
+| cross | 158 | -0.063 [-0.108, -0.025] |
+| q:zh | 70 | -0.071 [-0.143, -0.014] |
+| q:en | 109 | -0.028 [-0.064, +0.009] |
+| q:it | 101 | -0.059 [-0.109, -0.010] |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+G4-6: RRF score reported for AUROC only; not proposed as a refusal signal
+
+Per cell, arm 0: mean cosine of the best gold chunk, and the share of answerable items whose top-1 cosine is below 0.65 (reported only):
+
+| set | n | gold similarity | top-1 below 0.65 |
+|---|---|---|---|
+| zh->zh | 15 | not read (cell below 30) | not read (cell below 30) |
+| en->en | 58 | 0.663 | 0.172 |
+| it->it | 49 | 0.683 | 0.143 |
+| zh->en | 29 | not read (cell below 30) | not read (cell below 30) |
+| zh->it | 26 | not read (cell below 30) | not read (cell below 30) |
+| en->zh | 18 | not read (cell below 30) | not read (cell below 30) |
+| en->it | 33 | 0.620 | 0.152 |
+| it->zh | 17 | not read (cell below 30) | not read (cell below 30) |
+| it->en | 35 | 0.609 | 0.286 |
+| all | 280 | 0.628 | 0.364 |
+| same | 122 | 0.676 | 0.139 |
+| cross | 158 | 0.591 | 0.538 |
+| q:zh | 70 | 0.603 | 0.586 |
+| q:en | 109 | 0.637 | 0.257 |
+| q:it | 101 | 0.635 | 0.327 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+Mean top-1 cosine of arm 0 on the no-answer items: zh 0.484, en 0.509, it 0.557.
+
+### exp3: rerankers on the pool (top 50 of the RRF of arm 1 and arm 0)
+
+Paired differences against the pool (mean and 95% bootstrap interval):
+
+| arm | set | n | Recall@10 | MRR | nDCG@10 |
+|---|---|---|---|---|---|
+| rrf-pool | all | 280 | 0.600 | 0.373 | 0.416 |
+| rrf-pool | same | 122 | 0.844 | 0.568 | 0.629 |
+| rrf-pool | cross | 158 | 0.411 | 0.222 | 0.252 |
+| rrf-pool | q:zh | 70 | 0.671 | 0.421 | 0.466 |
+| rrf-pool | q:en | 109 | 0.596 | 0.342 | 0.392 |
+| rrf-pool | q:it | 101 | 0.554 | 0.372 | 0.407 |
+| rrf-pool | en->en | 58 | 0.862 | 0.503 | 0.584 |
+| rrf-pool | it->it | 49 | 0.796 | 0.602 | 0.640 |
+| rrf-pool | it->en | 35 | 0.343 | 0.200 | 0.227 |
+| rrf-pool | en->it | 33 | 0.182 | 0.105 | 0.112 |
+| rerank-3@25 | all | 280 | +0.111 [+0.075, +0.150] | +0.301 [+0.256, +0.347] | +0.259 [+0.219, +0.300] |
+| rerank-3@25 | same | 122 | +0.049 [+0.016, +0.090] | +0.276 [+0.216, +0.338] | +0.226 [+0.175, +0.279] |
+| rerank-3@25 | cross | 158 | +0.158 [+0.101, +0.215] | +0.321 [+0.256, +0.386] | +0.284 [+0.226, +0.346] |
+| rerank-3@25 | q:zh | 70 | +0.114 [+0.043, +0.200] | +0.319 [+0.222, +0.417] | +0.265 [+0.182, +0.352] |
+| rerank-3@25 | q:en | 109 | +0.119 [+0.064, +0.183] | +0.330 [+0.259, +0.402] | +0.289 [+0.224, +0.355] |
+| rerank-3@25 | q:it | 101 | +0.099 [+0.050, +0.158] | +0.258 [+0.185, +0.334] | +0.222 [+0.157, +0.291] |
+| rerank-3@25 | en->en | 58 | +0.034 [+0.000, +0.086] | +0.324 [+0.239, +0.412] | +0.260 [+0.191, +0.333] |
+| rerank-3@25 | it->it | 49 | +0.082 [+0.020, +0.163] | +0.233 [+0.138, +0.335] | +0.203 [+0.117, +0.298] |
+| rerank-3@25 | it->en | 35 | +0.086 [+0.000, +0.200] | +0.218 [+0.099, +0.350] | +0.180 [+0.078, +0.293] |
+| rerank-3@25 | en->it | 33 | +0.152 [+0.030, +0.273] | +0.219 [+0.103, +0.343] | +0.210 [+0.096, +0.336] |
+| rerank-3@50 | all | 280 | +0.196 [+0.150, +0.243] | +0.362 [+0.315, +0.410] | +0.328 [+0.284, +0.373] |
+| rerank-3@50 | same | 122 | +0.098 [+0.049, +0.156] | +0.317 [+0.252, +0.383] | +0.270 [+0.212, +0.329] |
+| rerank-3@50 | cross | 158 | +0.272 [+0.203, +0.342] | +0.397 [+0.330, +0.463] | +0.372 [+0.309, +0.436] |
+| rerank-3@50 | q:zh | 70 | +0.129 [+0.057, +0.214] | +0.326 [+0.229, +0.423] | +0.279 [+0.194, +0.368] |
+| rerank-3@50 | q:en | 109 | +0.229 [+0.156, +0.312] | +0.408 [+0.334, +0.482] | +0.377 [+0.309, +0.448] |
+| rerank-3@50 | q:it | 101 | +0.208 [+0.139, +0.287] | +0.338 [+0.259, +0.420] | +0.308 [+0.234, +0.385] |
+| rerank-3@50 | en->en | 58 | +0.069 [+0.017, +0.138] | +0.357 [+0.267, +0.450] | +0.294 [+0.218, +0.375] |
+| rerank-3@50 | it->it | 49 | +0.163 [+0.061, +0.265] | +0.296 [+0.189, +0.409] | +0.272 [+0.172, +0.381] |
+| rerank-3@50 | it->en | 35 | +0.200 [+0.086, +0.343] | +0.290 [+0.160, +0.427] | +0.267 [+0.145, +0.395] |
+| rerank-3@50 | en->it | 33 | +0.364 [+0.212, +0.545] | +0.328 [+0.204, +0.460] | +0.348 [+0.219, +0.484] |
+| rerank-v5.0-pro@25 | all | — | not run (no price line) | | |
+| rerank-v5.0-pro@50 | all | — | not run (no price line) | | |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+No-answer AUROC and the false-refusal rate at a false-answer rate of at most 5% (reported only; no threshold is proposed):
+
+| score | language | no-answer n | AUROC | false-answer rate | false-refusal rate |
+|---|---|---|---|---|---|
+| rerank-3@25 | all | 77 | 0.964 | 0.039 | 0.093 |
+| rerank-3@25 | zh | 24 | 0.965 | 0.042 | 0.086 |
+| rerank-3@25 | en | 27 | 0.977 | 0.037 | 0.037 |
+| rerank-3@25 | it | 26 | 0.945 | 0.038 | 0.149 |
+| rerank-3@50 | all | 77 | 0.980 | 0.039 | 0.046 |
+| rerank-3@50 | zh | 24 | 0.989 | 0.042 | 0.029 |
+| rerank-3@50 | en | 27 | 0.985 | 0.037 | 0.000 |
+| rerank-3@50 | it | 26 | 0.961 | 0.038 | 0.089 |
+| dense cosine (arm 0 top-1) | all | 77 | 0.812 | 0.039 | 0.832 |
+| dense cosine (arm 0 top-1) | zh | 24 | 0.857 | 0.042 | 0.643 |
+| dense cosine (arm 0 top-1) | en | 27 | 0.793 | 0.037 | 0.936 |
+| dense cosine (arm 0 top-1) | it | 26 | 0.794 | 0.038 | 0.505 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+
+Latency rerank-3: 357 calls, p50 0.24 s, p95 2.36 s per call (50 passages).
+
+
+arms recorded
