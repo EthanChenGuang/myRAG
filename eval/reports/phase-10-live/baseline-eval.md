@@ -253,4 +253,12 @@ Summary sent to the owner and the orchestrator (2026-12-06):
 - The later waves end in the legal scorecard against the general default configuration (DOM-01, `DOMAIN-SCORECARD.md`), which needs the reviewer's real set (owner decision X2); these DEV comparisons select arms and are not that verdict.
 - Question: plan Phase 9 now (with the capability order) or not yet, and any change to the candidates or to the v2 plans 10-08 to 10-23.
 
-waiting for the owner: checkpoint of task 4
+Checkpoint answer (2026-12-06T11:43Z): orchestrator decision under the owner's standing authority, not an owner signature. The owner said in the orchestrator session at 11:43Z that they are away and that the sessions should go on by their own recommendations; the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm) relayed: "plan Phase 9 now", with this session's recommended capability order, and no change to the candidate models or to plans 10-08 to 10-23. Planning only: no paid run above $3.00 and no live step that needs the owner's phrase. The owner may overturn it.
+
+Recommended capability order for Phase 9 (this session's recommendation, read from the record above):
+1. C, reference resolution: the one capability rule G4-8 confirms (3 of 26 arm-0 misses, every norm_reference miss); small count.
+2. B, version awareness: not confirmed by the misses rule, but version@1 is 0.115 for arm 0 on the 26 point_in_time items (the asked past version first on 3 of 26) and point_in_time is the weakest type (Recall@10 0.673); the slice is small and machine-read with a high error rate (G3-5), so it is planned second, not first.
+3. A, unit integrity: no evidence in this set (unit split 0; every frozen quote fits one chunk).
+Beside the capabilities, the largest measured gain is the hosted reranker (Voyage `rerank-3` or `rerank-3-lite`), which the v2 site arms already hold; no plan change is asked for it.
+
+owner checkpoint recorded (orchestrator decision under the owner's standing authority, 2026-12-06T11:43Z)
