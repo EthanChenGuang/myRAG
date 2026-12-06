@@ -1952,3 +1952,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:04Z TRAIN 89 MERGED (main 84f47625, by owner). Train 90 PR #219 open (head 23ba74f5), CI running.
 - 09:05Z OWNER approved (this session, via question answer 'Deploy 496b390e to prod'). prod-site-release FF 036062be -> 496b390e (normal push). Vercel prod deploy dpl_9hjbUPxVr6kVYKPUFcGNUekWQrXT building (staged; no custom domain). Rollback target dpl_ESY1iRj6MyeTVbEVnp6e5S9dE27T (036062be). Next: promote-production after READY.
 - 09:06Z RULE: Fable quota reset passed (09:00Z). New planning/research sessions use model fable again; running opus planners finish on opus (owner instruction 2026-12-05 ~22:30Z).
+- 09:07Z OWNER approved (in this session): "全绿后合并 train 90" — merge PR #219 (head 23ba74f5) as merge commit once every check is green.
