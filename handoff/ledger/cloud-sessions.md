@@ -2113,3 +2113,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 18:12Z HOTFIX #224 merged (32/32 green) main 1eb202e04. OWNER consented (this session). prod-site-release pushed; Vercel prod deploy dpl_Eb2jCNyzWixrUH5x8xMXMyuyTRFk building. Rollback target dpl_Gk3memCat5N7dV5zchKn7ojJBKeC.
 - 18:11Z quick map-verdict DONE fix/08.1-05-script-b123 9d64b41f (S=540955c3). SPAWN 2dsoN exec 08.1-05 on exec/08.1-05-mrev2 (replaces 2mMGP).
 - 18:13Z durations 2BCSR DONE ci/refresh-test-durations (only test-durations.json, +59 files). Max shard DB 1711->1806s, tsx 1113->1022s; self-test 9/0. -> train 95. Archive.
+- 18:16Z verify 1yH6B: local Supabase signed-in run (owner set accept-edits there). New defect fixed: fix/verify-sidebar-stuck-skeleton b6be16d1 (RED 3aa307da) -> train 95. Found setup bug: DROP POLICY ... ON storage (no table) fails fresh install -> DECISION: fix/verify-setup-storage-policies quick.
