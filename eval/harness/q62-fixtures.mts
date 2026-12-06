@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { PGlite } from '@electric-sql/pglite';
 import { loadCorpus, type CorpusDocument, type LoadedCorpus } from './corpus.mts';
 import type { FakeEdge } from './fake-edge.mts';
+import { isFixtureItem } from './fixture-provenance.mts';
 import type { DeploymentMode, EmptyFixtureDatabase, TerminologySeedRow } from './pglite-supabase.mts';
 import type { IngestInput, IngestResult } from '@/lib/rag/ingest/types';
 import type { TenantScope } from '@/lib/rag/tenant/scope';
@@ -118,18 +119,9 @@ export interface IsolatedFixtureTenant {
 
 export type Q62Tenant = IsolatedFixtureTenant;
 
-/** The provenance of the fixture golden items. */
-export const FIXTURE_PROVENANCE = 'synthetic_fixture';
+export { FIXTURE_PROVENANCE, isFixtureItem } from './fixture-provenance.mts';
 
 type RoutedItem = { category: string; tags?: readonly string[] | null; provenance?: string | null };
-
-/**
- * Only fixture items reach an isolated fixture tenant: provenance synthetic_fixture, or none. A live golden set may use the same category
- * names or tags for its own items; those stay with every other item.
- */
-export function isFixtureItem(item: { provenance?: string | null }): boolean {
-  return item.provenance === undefined || item.provenance === null || item.provenance === FIXTURE_PROVENANCE;
-}
 
 /** A q62 item runs against the q62 tenant; an item tagged q62_compare is a compare item whatever its category, never a q62 item. */
 export function isQ62Item(item: RoutedItem): boolean {
