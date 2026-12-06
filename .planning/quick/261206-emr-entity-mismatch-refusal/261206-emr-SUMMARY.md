@@ -68,7 +68,8 @@ not a registered measurement.
 
 ## Gates run
 - `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors; `npm run typecheck:new`: clean
-- vitest full suite in 4 foreground shards (env.ts changed): see final report for the counts
+- vitest full suite, shards 1 and 2 of 4: 558 files, 11737 tests passed; shards 3 and 4 stopped on the orchestrator's
+  instruction (targeted gates are enough, the full suite belongs to the train CI)
 - targeted before that: tests/rag/generation, tests/ui, tests/rag/lang (texts-equality included), tests/scripts,
   rag-pipeline-doc, env-template-groups, config, eval-env-pin, eval-nightly-run-config, agents-guide, eval-route,
   embed/voice answer rules, chat-cache-hit, params-hash, sentinel-neutralize: all pass
