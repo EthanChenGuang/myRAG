@@ -2,7 +2,8 @@
 
 The database is reached through the two RPC client modules only; under `retrieval/` only `token.py` uses `hmac`; the eval worker is
 referenced by no other module (so `main.py` cannot serve it); no module under `retrieval/` reads the environment, settings come
-through `SidecarSettings`.
+through `SidecarSettings`. Plan 08-20: only `retrieval/router.py` (the verified `/v1/retrieve` route) constructs the RPC client
+with `allow_remote=True`; every other construction stays loopback-only.
 
 Stage-2 WR-04 adds structural checks under `retrieval/`: only `rpc_client.py` imports an HTTP client (httpx, requests, urllib,
 urllib3, aiohttp, http.client, also through __import__ or import_module), no module imports another Supabase client module
@@ -28,6 +29,7 @@ SIDECAR_SRC = Path(__file__).resolve().parent.parent / "src" / "rag_sidecar"
 
 RPC_CLIENTS = frozenset({"ingest/ledger_client.py", "retrieval/rpc_client.py"})
 HMAC_MODULES = frozenset({"retrieval/token.py"})
+ALLOW_REMOTE_MODULES = frozenset({"retrieval/router.py"})
 EVAL_APP_MODULE = "retrieval/eval_app.py"
 RETRIEVAL_DIR = "retrieval/"
 
@@ -46,6 +48,8 @@ STORAGE_AUTH_PATH_RE = re.compile(r"(?:storage|auth)/v1")
 PATH_SEGMENT_LITERAL_RE = re.compile(r"""["'](?:/(?:rest|storage|auth)/?|(?:rest|storage|auth)/)["']""")
 HMAC_RE = re.compile(r"\bhmac\b|\bcompare_digest\b")
 EVAL_APP_RE = re.compile(r"eval_app\b")
+# Plan 08-20 (T-08-45): the remote-database opt-in of RetrievalRpcClient, as a keyword argument or a dict key.
+ALLOW_REMOTE_TRUE_RE = re.compile(r"""\ballow_remote\s*=\s*True\b|["']allow_remote["']\s*:\s*True\b""")
 ENV_READ_RE = re.compile(
     r"\bos\.(?:environ|environb|getenv|getenvb|putenv)\b|\bgetenv\s*\(|\bfrom\s+os\s+import\s+[^\n]*\b(?:environ|getenv)\b"
 )
@@ -77,6 +81,8 @@ def scan_retrieval_boundary(root: Path) -> list[str]:
             violations.append(f"{rel}: references the eval worker {EVAL_APP_MODULE}")
         if in_retrieval and ENV_READ_RE.search(text):
             violations.append(f"{rel}: reads the environment; {RETRIEVAL_DIR} takes settings through SidecarSettings")
+        if rel not in ALLOW_REMOTE_MODULES and ALLOW_REMOTE_TRUE_RE.search(text):
+            violations.append(f"{rel}: allow_remote=True only allowed in {', '.join(sorted(ALLOW_REMOTE_MODULES))} (the verified retrieve route)")
     return violations
 
 
@@ -142,6 +148,7 @@ def test_allow_lists_are_the_declared_modules():
     assert RPC_CLIENTS == frozenset({"ingest/ledger_client.py", "retrieval/rpc_client.py"})
     assert HMAC_MODULES == frozenset({"retrieval/token.py"})
     assert HTTP_CLIENT_MODULES == frozenset({"retrieval/rpc_client.py"})
+    assert ALLOW_REMOTE_MODULES == frozenset({"retrieval/router.py"})
     assert (SIDECAR_SRC / EVAL_APP_MODULE).is_file()
     for rel in sorted(RPC_CLIENTS):
         assert POSTGREST_PREFIX in (SIDECAR_SRC / rel).read_text(encoding="utf-8"), rel
@@ -256,8 +263,6 @@ def test_a_split_api_path_segment_under_retrieval_is_reported(line: str):
 
 
 # --- Plan 08-20 (T-08-45): the remote-database opt-in of the retrieval RPC client belongs to the /v1/retrieve router -------------
-
-ALLOW_REMOTE_MODULES = frozenset({"retrieval/router.py"})
 
 
 @pytest.mark.parametrize(

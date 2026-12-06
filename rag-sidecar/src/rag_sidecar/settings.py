@@ -86,11 +86,14 @@ class SidecarSettings(BaseModel):
 
     @property
     def retrieve_token_secret_configured(self) -> bool:
-        """PYR-04 (D-11): POST /v1/retrieve verifies tokens only with a secret of 32 or more characters; a shorter one reads as unset."""
-        return (
-            self.retrieve_token_secret is not None
-            and len(self.retrieve_token_secret.get_secret_value()) >= self.min_secret_length
-        )
+        """PYR-04 (D-11): POST /v1/retrieve verifies tokens only with a secret of 32 or more characters; a shorter one reads as unset.
+
+        Counted in UTF-16 code units, as mintRetrieveToken and verify_retrieve_token count it, so all three agree on every secret.
+        """
+        if self.retrieve_token_secret is None:
+            return False
+        units = len(self.retrieve_token_secret.get_secret_value().encode("utf-16-le", "surrogatepass")) // 2
+        return units >= self.min_secret_length
 
     @property
     def vectara_configured(self) -> bool:
