@@ -330,3 +330,204 @@ def test_the_rank_stages_log_nothing(caplog):
         served(copy.deepcopy(body), *TWO_ROWS)
     own = [entry for entry in caplog.records if entry.name.startswith("rag_sidecar")]
     assert own == []
+
+
+# --- shared vectors (plan 08-22 Task 2): tests/fixtures/python-parity/rank.json, recorded by TS ----------------------------------
+
+import asyncio  # noqa: E402
+import math  # noqa: E402
+import re  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from rag_sidecar.retrieval.jsnum import to_fixed  # noqa: E402
+from rag_sidecar.retrieval.models import FusedHitOut, RankPlan  # noqa: E402
+from rag_sidecar.retrieval.refusal import (  # noqa: E402
+    Cell,
+    FloorCandidate,
+    Floors,
+    GateCandidate,
+    RefusalRecord,
+    RerankerDescriptor,
+    decide_refusal,
+    floor_similarity,
+    has_image,
+    similarity_floor,
+    translated_floor_count,
+)
+
+RANK_VECTOR_FILE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "python-parity" / "rank.json"
+RANK_VECTORS: dict[str, list[dict[str, Any]]] = json.loads(RANK_VECTOR_FILE.read_text(encoding="utf-8"))
+RETRIEVAL_DIR = Path(core_module.__file__).resolve().parent
+
+
+def _cases(section: str):
+    return [pytest.param(case, id=case["name"]) for case in RANK_VECTORS[section]]
+
+
+def _wire(record: RefusalRecord) -> dict[str, Any]:
+    return {
+        "decision": record.decision,
+        "basis": record.basis,
+        "reason": record.reason,
+        "top_score": record.top_score,
+        "threshold": record.threshold,
+        "cell_key": record.cell_key,
+    }
+
+
+def _wire_hit(spec: dict[str, Any], index: int) -> dict[str, Any]:
+    """The wire fused hit a spec stands for; python-parity-rank.test.ts builds the same object."""
+    row: dict[str, Any] = {
+        "hit": {
+            "rank": index + 1,
+            "chunk_id": spec["chunk_id"],
+            "document_id": f"d{index}",
+            "parent_id": None,
+            "content": f"body {index}",
+            "metadata": spec.get("metadata", {}),
+            "chunk_index": 0,
+            "section_path": [],
+            "chunk_kind": None,
+            "similarity": spec["similarity"],
+            "lexical_score": None,
+            "doc_type": None,
+            "language": spec.get("language"),
+            "document": {"filename": spec.get("filename", "fixture.md"), "created_at": None, "metadata": {}, "content_preview": ""},
+        },
+        "score": 1 / (60 + index + 1),
+        "ranks": {"dense:0": index + 1},
+    }
+    if spec.get("standalone_similarity") is not None:
+        row["standalone_similarity"] = spec["standalone_similarity"]
+    if "translated_similarity" in spec:
+        row["translated_similarity"] = spec["translated_similarity"]
+    return row
+
+
+@pytest.mark.parametrize("case", _cases("refusal_gate"))
+def test_vector_refusal_gate(case):
+    i = case["input"]
+    reranker = i["reranker"]
+    record = decide_refusal(
+        enabled=i["enabled"],
+        fixture_cells_allowed=i["profile"] == "eval",
+        reranker=RerankerDescriptor(reranker["id"], reranker["model"], reranker["score_semantics"]) if reranker else None,
+        rerank_status=i["rerank_status"],
+        reranked=[GateCandidate(c["score"], c["language"]) for c in i["reranked"]],
+        query_language=i["query_language"],
+        cells={
+            c["key"]: Cell(c["key"], c["status"], c["threshold"], c["source"], c["tokenizer_version"], c["rerank_text_version"])
+            for c in i["cells"]
+        },
+        lexical_version=i["versions"]["lexical"],
+        rerank_text_version=i["versions"]["rerank_text"],
+        rag_mode=i["rag_mode"],
+    )
+    assert _wire(record) == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("similarity_floor"))
+def test_vector_similarity_floor(case):
+    i = case["input"]
+    record = similarity_floor(
+        [FloorCandidate(c["similarity"], c["has_image"]) for c in i["candidates"]],
+        Floors(text=i["floors"]["text"], image=i["floors"]["image"]),
+    )
+    assert _wire(record) == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("floor_similarity"))
+def test_vector_floor_similarity(case):
+    i = case["input"]
+    if i["op"] == "count":
+        rows = [(row.get("standalone_similarity"), row.get("translated_similarity")) for row in i["rows"]]
+        assert {"value": translated_floor_count(rows)} == case["expected"]
+        return
+    value = floor_similarity(
+        i.get("similarity"),
+        i.get("standalone_similarity"),
+        i.get("translated_similarity"),
+        standalone=i.get("standalone") is True,
+        translated=i.get("translated") is True,
+    )
+    assert {"value": value} == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("has_image"))
+def test_vector_has_image(case):
+    i = case["input"]
+    assert has_image(i["metadata"], i["filename"]) is case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("to_fixed"))
+def test_vector_to_fixed(case):
+    i = case["input"]
+    assert to_fixed(i["value"], i["digits"]) == case["expected"]
+
+
+def _untimed(record: Any) -> dict[str, Any]:
+    return {
+        "name": record.name,
+        "status": record.status,
+        "reason": record.reason,
+        "candidates_in": record.candidates_in,
+        "candidates_out": record.candidates_out,
+        "detail": record.detail,
+        "counts": record.counts,
+    }
+
+
+@pytest.mark.parametrize("case", [c for c in _cases("rank_stage") if c.values[0]["expected"]["decision"]["kind"] == "python"])
+def test_vector_rank_stage(case):
+    expected = case["expected"]
+    plan = RankPlan.model_validate(expected["decision"]["plan"])
+    hits = [FusedHitOut.model_validate(_wire_hit(spec, index)) for index, spec in enumerate(case["input"]["hits"])]
+    records: list[Any] = []
+    result = asyncio.run(core_module.run_rank(plan, hits, capped_from=len(hits), records=records, started_at=0.0))
+    assert result.refusal.decision.model_dump() == expected["refusal"]["decision"]
+    assert result.refusal.gate.model_dump() == expected["refusal"]["gate"]
+    assert result.rerank.status == expected["decision"]["plan"]["rerank"]["status"]
+    assert [_untimed(r) for r in records] == expected["stages"]
+
+
+def test_vector_rank_stage_covers_served_and_declined_cases():
+    kinds = {case["expected"]["decision"]["kind"] for case in RANK_VECTORS["rank_stage"]}
+    assert kinds == {"python", "ts"}
+
+
+@pytest.mark.parametrize("value, expected", [(math.nan, "NaN"), (math.inf, "Infinity"), (-math.inf, "-Infinity")])
+def test_to_fixed_non_finite(value, expected):
+    assert to_fixed(value, 4) == expected
+
+
+@pytest.mark.parametrize("digits", [-1, 101])
+def test_to_fixed_digits_out_of_range(digits):
+    with pytest.raises(ValueError):
+        to_fixed(0.5, digits)
+
+
+ROUND_CALL = re.compile(r"(?<![\w.])round\(")
+FIXED_SPEC = re.compile(r"""(['"])[^'"\n]*\.\d+[fFeEgG%][^'"\n]*\1""")
+
+
+def _formatting_findings(root: Path) -> list[str]:
+    findings = []
+    for path in sorted(root.rglob("*.py")):
+        if path.name == "jsnum.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for pattern in (ROUND_CALL, FIXED_SPEC):
+            findings.extend(f"{path.name}:{m.group(0)}" for m in pattern.finditer(text))
+    return findings
+
+
+def test_no_module_under_retrieval_rounds_or_formats_a_score():
+    assert _formatting_findings(RETRIEVAL_DIR) == []
+
+
+def test_the_formatting_scan_reports_a_planted_round(tmp_path):
+    planted = tmp_path / "core.py"
+    planted.write_text((RETRIEVAL_DIR / "core.py").read_text(encoding="utf-8") + "\nx = round(0.5, 2)\ny = f'{x:.4f}'\n", encoding="utf-8")
+    findings = _formatting_findings(tmp_path)
+    assert any("round(" in f for f in findings)
+    assert any(".4f" in f for f in findings)

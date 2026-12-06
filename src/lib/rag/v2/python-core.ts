@@ -421,7 +421,7 @@ function checkTracking(result: RetrievalCoreReply, request: RetrievalCoreRequest
   });
 }
 
-function toRankedHit(hit: RetrievalCoreHit): RankedHit {
+export function toRankedHit(hit: RetrievalCoreHit): RankedHit {
   return {
     rank: hit.rank,
     chunkId: hit.chunk_id,
