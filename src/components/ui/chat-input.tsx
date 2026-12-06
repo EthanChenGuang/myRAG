@@ -18,7 +18,7 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState, isComposerTextareaDisabled } from '@/lib/chat-composer-state';
+import { getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isRefusedComposerValue } from '@/lib/chat-composer-state';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -468,7 +468,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           isLikelyImageData: newValue.includes('base64') || newValue.includes('data:')
         });
         // Prevent setting the value if it's likely corrupted with image data
-        if (newValue.includes('data:image') || newValue.includes('base64')) {
+        if (isRefusedComposerValue(newValue)) {
           console.error('[ChatInput] Blocked setting input value that appears to contain image data');
           return;
         }
@@ -1133,32 +1133,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       (window._pendingThreeDRequests && Object.keys(window._pendingThreeDRequests).length > 0);
   }, [hasLoadingPlaceholders, parentIsLoading]);
 
-  // Add a more comprehensive check for active chat content
-  const hasActiveChatContent = useMemo(() => {
-    return isMediaLoading || // Include the media loading state from the event
-      currentChat?.messages?.some(msg => {
-        // Check if message is from assistant (AI)
-        if (msg.role === 'assistant') {
-          // Check for array content (might have media)
-          if (Array.isArray(msg.content)) {
-            // Look for ANY loading media or processing states
-            return msg.content.some(part =>
-              part.type === 'loading_image' ||
-              part.type === 'loading_video' ||
-              part.type === 'generated_image' ||
-              part.type === 'generated_video'
-            );
-          }
-          // Check for string content with processing indicator
-          else if (typeof msg.content === 'string') {
-            return msg.content.includes('processing') ||
-              msg.content.includes('loading') ||
-              msg.content.includes('generating');
-          }
-        }
-        return false;
-      }) || false;
-  }, [currentChat?.messages, isMediaLoading]); // Add isMediaLoading to dependencies
+  const hasActiveChatContent = useMemo(
+    () => hasPendingAssistantMedia(currentChat?.messages, isMediaLoading),
+    [currentChat?.messages, isMediaLoading]
+  );
 
   // CRITICAL FIX: Enhanced input clearing mechanism with state reset
   const clearInputField = useCallback(() => {
@@ -1417,17 +1395,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     const handlePaste = (e: ClipboardEvent) => {
       // Check if we have files in the clipboard
       const clipboardItems = e.clipboardData?.items;
-      if (!clipboardItems) {
-        // If pasting text, trigger caret positioning after the input updates
-        setShouldMoveCaret(true);
-        return;
-      }
+      // A text paste stays native: the browser leaves the caret after the pasted text.
+      if (!clipboardItems) return;
 
       // Look for image files
-      let hasImageFile = false;
       for (let i = 0; i < clipboardItems.length; i++) {
         if (clipboardItems[i].type.startsWith('image/')) {
-          hasImageFile = true;
           e.preventDefault(); // Prevent the default paste behavior
 
           // Get the file from clipboard
@@ -1440,11 +1413,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           }
           break;
         }
-      }
-
-      // If pasting text (no image files found), trigger caret positioning
-      if (!hasImageFile) {
-        setShouldMoveCaret(true);
       }
     };
 
@@ -4672,9 +4640,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       ref={textareaRef}
                       tabIndex={0}
                       rows={1}
-                      value={isGenerating3D ? "" : (input.length > 10000 ? "" : input)}
+                      value={isGenerating3D ? "" : input}
                       onChange={optimizedHandleInputChange}
                       placeholder={isGenerating3D ? t('generate3DModel') : t('messagePlaceholder')}
+                      aria-label={t('messagePlaceholder')}
                       spellCheck={false}
                       disabled={isComposerTextareaDisabled({ isResponding: parentIsLoading, isProcessingDoc, isRecording, isTranscribing, isMediaLoading })}
                       className="w-full resize-none bg-transparent px-3 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 max-h-[250px] overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent py-2 sm:py-3 leading-6 sm:leading-relaxed min-h-[42px] mobile-textarea relative z-10 text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words"

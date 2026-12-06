@@ -43,7 +43,7 @@ describe('composer textarea while a response is pending or streaming', () => {
     const paste = src.slice(src.indexOf('const handlePaste = (e: ClipboardEvent)'), src.indexOf("textarea.addEventListener('paste', handlePaste)"));
     const prevents = paste.match(/e\.preventDefault\(\)/g) ?? [];
     expect(prevents.length).toBe(1);
-    expect(paste).toMatch(/type\.startsWith\('image\/'\)\) \{\s*hasImageFile = true;\s*e\.preventDefault\(\)/);
+    expect(paste).toMatch(/type\.startsWith\('image\/'\)\) \{\s*e\.preventDefault\(\)/);
   });
 
   it('keeps text typed or pasted during the stream when the awaited submit returns', () => {

@@ -41,3 +41,47 @@ export interface ComposerTextareaLockInput {
 export function isComposerTextareaDisabled(input: ComposerTextareaLockInput): boolean {
   return input.isProcessingDoc || input.isRecording || input.isTranscribing || input.isMediaLoading;
 }
+
+export interface ComposerChatMessage {
+  role: string;
+  content: unknown;
+}
+
+interface ComposerMediaPart {
+  type?: string;
+  generated_images?: unknown;
+}
+
+function isPendingMediaPart(part: ComposerMediaPart | null | undefined): boolean {
+  if (!part) return false;
+  if (part.type === 'loading_image' || part.type === 'loading_video') return true;
+  return part.type === 'generated_image' &&
+    (!Array.isArray(part.generated_images) || part.generated_images.length === 0);
+}
+
+/**
+ * Sending is blocked only while media is really being generated: the media-loading signal, a loading placeholder, or
+ * a generated image still without its result. Answer text is never inspected (an answer that mentions "generating"
+ * must not lock the chat), and finished images and videos do not count.
+ */
+export function hasPendingAssistantMedia(messages: readonly ComposerChatMessage[] | undefined, isMediaLoading: boolean): boolean {
+  if (isMediaLoading) return true;
+  return (messages ?? []).some(msg =>
+    msg.role === 'assistant' &&
+    Array.isArray(msg.content) &&
+    msg.content.some((part: ComposerMediaPart | null | undefined) => isPendingMediaPart(part))
+  );
+}
+
+export const COMPOSER_LONG_VALUE_CHARS = 10000;
+
+const INLINE_BASE64_DATA_URL = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,/i;
+
+/**
+ * A long new composer value is refused only when it carries an inline base64 data URL (image data pasted as text).
+ * Long text that merely mentions "base64" or "data:" is accepted, so a long paste is never dropped silently.
+ */
+export function isRefusedComposerValue(value: string): boolean {
+  if (value.length <= COMPOSER_LONG_VALUE_CHARS) return false;
+  return INLINE_BASE64_DATA_URL.test(value);
+}
