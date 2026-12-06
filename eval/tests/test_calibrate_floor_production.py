@@ -58,7 +58,7 @@ class Row:
     split: str
     answerable: bool
     similarity: float | None
-    language: str = "lang_a"
+    language: str = "en"
     floor: float | None = None
     translated: bool = False
     candidate_language: str | None = None
@@ -90,7 +90,7 @@ def _rows(
 def _write_golden(tmp_path: Path, rows: list[Row]) -> Path:
     items = [
         _golden_item(r.item_id, r.split, r.answerable).model_copy(
-            update={"language": "en", "provenance": r.provenance, "review_status": r.review_status}
+            update={"language": r.language, "provenance": r.provenance, "review_status": r.review_status}
         )
         for r in rows
     ]
@@ -292,3 +292,327 @@ def test_floor_gate_evaluate_turns_a_fixture_fit_into_void_contract_evidence(tmp
         json.dumps(json.loads(SPEC.read_text(encoding="utf-8")), sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
     assert isinstance(raw["text"]["threshold"], float)
+
+
+# ---------- Task 2: classes, basis, population, served rates, cells, ledger, restart rule, live inputs
+
+from rag_eval.regression import LedgerLine, read_ledger  # noqa: E402
+
+TENANT_KEY = "tenant-synthetic-key-001"
+LIVE_URL = "http://fake.invalid"
+SPEC_SHA = hashlib.sha256(
+    json.dumps(json.loads(SPEC.read_text(encoding="utf-8")), sort_keys=True, separators=(",", ":")).encode("utf-8")
+).hexdigest()
+
+LIVE_DEV_ANSWERABLE = [0.30 + 0.02 * i for i in range(24)]
+LIVE_DEV_NO_ANSWER = [0.05 + 0.02 * i for i in range(12)]
+LIVE_TEST_ANSWERABLE = [0.40 + 0.03 * i for i in range(8)]
+LIVE_TEST_NO_ANSWER = [0.10 + 0.03 * i for i in range(4)]
+
+
+def _live_rows(**fields) -> list[Row]:
+    fields.setdefault("provenance", "production")
+    return _rows(LIVE_DEV_ANSWERABLE, LIVE_DEV_NO_ANSWER, LIVE_TEST_ANSWERABLE, LIVE_TEST_NO_ANSWER, prefix="lv", **fields)
+
+
+def _registry(tmp_path: Path, *, switch: str = "off", model: str = "fake-embed-small", threshold=0.65, translated=None) -> Path:
+    status = {
+        "schema_version": 1,
+        "switch": switch,
+        "serving": {"id": "openai-3-small-1536", "model": model, "dims": 1536, "status": "active"},
+        "profiles": [
+            {
+                "id": "openai-3-small-1536",
+                "model": model,
+                "dims": 1536,
+                "status": "active",
+                "storage": "legacy_column",
+                "context_threshold": threshold,
+                "context_threshold_translated": translated,
+                "context_threshold_calibrated": None,
+                "context_threshold_translated_calibrated": None,
+                "calibration_id": None,
+                "recorded_at": None,
+                "recorded_by": None,
+                "has_previous": False,
+                "fitted_on": None,
+                "gate_spec_sha256": None,
+            }
+        ],
+        "chunking_profiles": {"general": "legacy"},
+        "chunking_changed": "unknown",
+    }
+    path = tmp_path / "floor-status.json"
+    path.write_text(json.dumps(status), encoding="utf-8")
+    return path
+
+
+def _live(tmp_path: Path, rows: list[Row], runner: FakeRunner | None = None, **kwargs):
+    kwargs.setdefault("base_url", LIVE_URL)
+    kwargs.setdefault("gate_spec", SPEC)
+    kwargs.setdefault("registry_status", _registry(tmp_path))
+    kwargs.setdefault("tenant_key", TENANT_KEY)
+    return _fit(tmp_path, rows, runner, **kwargs)
+
+
+def _class_rows() -> list[Row]:
+    text = _rows(prefix="tx", floor=None)
+    for r in text:
+        r.floor = r.similarity
+    translated = _rows([0.30, 0.32, 0.34, 0.36, 0.38, 0.50], [0.05, 0.08, 0.31], [0.33, 0.60], [0.02], prefix="tr", translated=True)
+    for r in translated:
+        r.floor, r.similarity = r.similarity, 0.99
+    return text + translated
+
+
+def test_classes_fit_text_and_translated_blocks_on_their_own_dev_items(tmp_path, guarded_files):
+    rows = _class_rows()
+    fit = _fit(tmp_path, rows).production_floor
+    text_rows = [r for r in rows if not r.translated]
+    tr_rows = [r for r in rows if r.translated]
+    floor_of = lambda rs, split, a: [r.floor for r in rs if r.split == split and r.answerable == a]  # noqa: E731
+    assert fit.basis == "floor_similarity" and fit.text.basis == "floor_similarity"
+    assert fit.text.threshold == pytest.approx(fit_threshold(floor_of(text_rows, "dev", True), floor_of(text_rows, "dev", False), 0.05).threshold)
+    assert fit.translated is not None and fit.translated.basis == "floor_similarity"
+    assert fit.translated.threshold == pytest.approx(fit_threshold(floor_of(tr_rows, "dev", True), floor_of(tr_rows, "dev", False), 0.05).threshold)
+    assert fit.text.dev.answerable_count == 6 and fit.translated.dev.answerable_count == 6
+
+
+def test_a_trace_without_floor_similarity_in_a_floor_similarity_run_is_excluded_and_counted(tmp_path, guarded_files):
+    rows = _class_rows()
+    blank = next(r for r in rows if not r.translated and r.split == "dev" and r.answerable)
+    blank.floor = None
+    fit = _fit(tmp_path, rows).production_floor
+    assert fit.text.dev.answerable_count == 5
+    assert fit.text.excluded_no_similarity == 1
+
+
+def test_query_layer_on_without_floor_similarity_is_basis_unverified(tmp_path, guarded_files):
+    rows = _rows()
+    fit = _fit(tmp_path, rows, FakeRunner(rows, env={**DEFAULT_ENV, "RAG_QUERY_LAYER": "true"})).production_floor
+    assert fit.basis == "similarity"
+    assert fit.basis_verified is False
+
+
+def test_query_layer_off_reads_similarity_and_is_basis_verified(tmp_path, guarded_files):
+    fit = _fit(tmp_path, _rows()).production_floor
+    assert fit.basis == "similarity" and fit.basis_verified is True
+
+
+def test_live_population_counts_only_approved_items_of_the_spec_provenances(tmp_path, guarded_files):
+    rows = _live_rows()
+    extra = _rows([0.5], [], [], [], prefix="sx", provenance="synthetic_fixture")
+    draft = _rows([0.5], [], [], [], prefix="dx", provenance="human", review_status="draft")
+    fit = _live(tmp_path, rows + extra + draft).production_floor
+    counts = fit.population_counts
+    assert counts.counted == len(rows)
+    assert counts.excluded.get("population", 0) == 2
+    assert counts.violations == 0
+    assert fit.population == "real"
+    assert fit.text.dev.answerable_count == len(LIVE_DEV_ANSWERABLE)
+
+
+def test_served_both_judges_each_class_at_its_own_value_and_text_only_at_the_text_value(tmp_path, guarded_files):
+    rows = _class_rows()
+    fit = _fit(tmp_path, rows).production_floor
+    t_text, t_tr = fit.text.threshold, fit.translated.threshold
+    dev = [r for r in rows if r.split == "dev" and r.floor is not None]
+    def fr(at):
+        ans = [r for r in dev if r.answerable]
+        return sum(1 for r in ans if r.floor < at(r)) / len(ans)
+    assert fit.served_both.dev.false_refusal_rate == pytest.approx(fr(lambda r: t_tr if r.translated else t_text))
+    assert fit.served_text_only.dev.false_refusal_rate == pytest.approx(fr(lambda r: t_text))
+    assert fit.served_both.incumbent_dev.false_refusal_rate == pytest.approx(fr(lambda r: INCUMBENT))
+
+
+def test_without_a_translated_class_both_served_blocks_are_equal(tmp_path, guarded_files):
+    fit = _fit(tmp_path, _rows()).production_floor
+    assert fit.translated is None
+    assert fit.served_both == fit.served_text_only
+
+
+def test_cells_by_language_and_pairing_and_split_with_the_gated_minimum(tmp_path, guarded_files):
+    rows = _rows(prefix="ce", language="en") + _rows(prefix="cz", language="zh", candidate_language="en")
+    fit = _fit(tmp_path, rows).production_floor
+    keys = {(c.dimension, c.key, c.split) for c in fit.cells_text_only}
+    assert {("language", "en", "dev"), ("language", "zh", "dev"), ("pairing", "same", "dev"), ("pairing", "cross", "test")} <= keys
+    cross_dev = next(c for c in fit.cells_text_only if (c.dimension, c.key, c.split) == ("pairing", "cross", "dev"))
+    assert cross_dev.answerable_count == 6 and cross_dev.gated is False
+    assert all(not c.gated for c in fit.cells_text_only if c.split == "test")
+
+
+def test_a_cell_with_twenty_dev_answerable_items_is_gated(tmp_path, guarded_files):
+    fit = _live(tmp_path, _live_rows()).production_floor
+    same_dev = next(c for c in fit.cells_text_only if (c.dimension, c.key, c.split) == ("pairing", "same", "dev"))
+    assert same_dev.answerable_count == 24 and same_dev.gated is True
+
+
+def test_live_run_appends_exactly_one_ledger_line_before_the_fit(tmp_path, guarded_files):
+    ledger = tmp_path / "ledger.jsonl"
+    result = _live(tmp_path, _live_rows(), ledger_path=ledger)
+    lines = read_ledger(ledger)
+    assert len(lines) == 1
+    line = lines[0]
+    assert isinstance(line, LedgerLine)
+    assert line.config_name == "04-similarity-floor.holdout" and line.golden_set == "private" and line.split == "test"
+    assert line.registered is True and line.plan_sha256 == SPEC_SHA
+    assert line.run_id == f"{SPEC_SHA[:12]}-04-similarity-floor.holdout-1"
+    assert result.production_floor.test_split.ledger_run_id == line.run_id
+
+
+def test_a_fixture_run_writes_no_ledger_line_and_no_attempts_file(tmp_path, guarded_files):
+    _fit(tmp_path, _rows(), gate_spec=SPEC)
+    assert not (tmp_path / "ledger.jsonl").exists()
+    assert not (tmp_path / "attempts").exists()
+
+
+def test_a_non_empty_out_directory_is_refused(tmp_path, guarded_files):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "left.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(CalibrationError, match="floor_fit_refused: out_dir_not_empty"):
+        _live(tmp_path, _live_rows(), out=out)
+    assert not (tmp_path / "ledger.jsonl").exists()
+
+
+def _attempts(tmp_path: Path) -> int:
+    path = tmp_path / "attempts" / f"{SPEC_SHA}.json"
+    return json.loads(path.read_text(encoding="utf-8"))["starts"] if path.is_file() else 0
+
+
+def test_first_run_whose_harness_fails_leaves_no_ledger_line_and_a_count_of_one(tmp_path, guarded_files):
+    rows = _live_rows()
+    with pytest.raises(HarnessError):
+        _live(tmp_path, rows, FakeRunner(rows, fail=True), out=tmp_path / "out-1")
+    assert _attempts(tmp_path) == 1
+    assert not (tmp_path / "ledger.jsonl").exists()
+
+
+def test_second_start_is_accepted_when_no_ledger_line_exists(tmp_path, guarded_files):
+    rows = _live_rows()
+    with pytest.raises(HarnessError):
+        _live(tmp_path, rows, FakeRunner(rows, fail=True), out=tmp_path / "out-1")
+    result = _live(tmp_path, rows, out=tmp_path / "out-2")
+    assert result.production_floor is not None
+    assert _attempts(tmp_path) == 2
+    assert len(read_ledger(tmp_path / "ledger.jsonl")) == 1
+
+
+def test_third_start_is_refused(tmp_path, guarded_files):
+    rows = _live_rows()
+    for n in (1, 2):
+        with pytest.raises(HarnessError):
+            _live(tmp_path, rows, FakeRunner(rows, fail=True), out=tmp_path / f"out-{n}")
+    runner = FakeRunner(rows)
+    with pytest.raises(CalibrationError, match="floor_fit_refused: restart_already_used"):
+        _live(tmp_path, rows, runner, out=tmp_path / "out-3")
+    assert runner.calls == []
+    assert _attempts(tmp_path) == 2
+    assert not (tmp_path / "ledger.jsonl").exists()
+
+
+def test_start_after_a_ledger_line_is_refused_whatever_the_count(tmp_path, guarded_files):
+    rows = _live_rows()
+    _live(tmp_path, rows, out=tmp_path / "out-1")
+    before = (tmp_path / "ledger.jsonl").read_text(encoding="utf-8")
+    (tmp_path / "attempts" / f"{SPEC_SHA}.json").unlink()
+    runner = FakeRunner(rows)
+    with pytest.raises(CalibrationError, match="floor_fit_refused: holdout_already_used"):
+        _live(tmp_path, rows, runner, out=tmp_path / "out-2")
+    assert runner.calls == []
+    assert (tmp_path / "ledger.jsonl").read_text(encoding="utf-8") == before
+
+
+def test_refusals_exit_2_from_the_cli(tmp_path, capsys, guarded_files):
+    rows = _live_rows()
+    _live(tmp_path, rows, out=tmp_path / "out-1")
+    golden = tmp_path / "golden.jsonl"
+    code = cli_main([
+        "refusal", "--floor-only", "--run-config", str(_no_reranker_config(tmp_path)), "--out", str(tmp_path / "out-2"),
+        "--golden", str(golden), "--base-url", LIVE_URL, "--gate-spec", str(SPEC), "--registry-status", str(_registry(tmp_path)),
+        "--tenant-key", TENANT_KEY, "--ledger", str(tmp_path / "ledger.jsonl"), "--attempts-dir", str(tmp_path / "attempts"),
+    ])
+    assert code == 2
+    assert "floor_fit_refused: holdout_already_used" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("missing", ["--gate-spec", "--registry-status", "--tenant-key"])
+def test_base_url_without_a_live_input_exits_2(tmp_path, capsys, missing):
+    args = {"--gate-spec": str(SPEC), "--registry-status": str(_registry(tmp_path)), "--tenant-key": TENANT_KEY}
+    args.pop(missing)
+    argv = ["refusal", "--floor-only", "--run-config", str(_no_reranker_config(tmp_path)), "--out", str(tmp_path / "out"), "--base-url", LIVE_URL]
+    for key, value in args.items():
+        argv += [key, value]
+    assert cli_main(argv) == 2
+    assert missing in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flag", [["--gate-spec", "x.json"], ["--tenant-key", "k"], ["--multi-tenant-judgment", "owner_accepted_deployment_wide"]])
+def test_live_flags_need_floor_only(tmp_path, flag):
+    golden, _, scores = _rr_world(tmp_path)
+    argv = ["refusal", "--run-config", str(_no_reranker_config(tmp_path)), "--out", str(tmp_path / "out"), "--golden", str(golden), *flag]
+    assert cli_main(argv) == 2
+
+
+def test_registry_switch_differing_from_the_traces_is_profile_unverified(tmp_path, guarded_files):
+    fit = _live(tmp_path, _live_rows(), registry_status=_registry(tmp_path, switch="on")).production_floor
+    assert fit.profile_verified is False
+
+
+def test_registry_model_differing_from_the_traces_with_the_switch_off_is_profile_unverified(tmp_path, guarded_files):
+    fit = _live(tmp_path, _live_rows(), registry_status=_registry(tmp_path, model="other-embed")).production_floor
+    assert fit.profile_verified is False
+
+
+def test_matching_registry_is_profile_verified_and_reads_the_incumbent_from_the_row(tmp_path, guarded_files):
+    fit = _live(tmp_path, _live_rows(), registry_status=_registry(tmp_path, threshold=0.6)).production_floor
+    assert fit.profile_verified is True
+    assert fit.text.incumbent_threshold == 0.6
+    assert fit.fitted_on.chunking_profiles == {"general": "legacy"}
+
+
+def test_multi_tenant_traces_without_the_owner_judgment(tmp_path, guarded_files):
+    rows = _live_rows()
+    fit = _live(tmp_path, rows, FakeRunner(rows, deployment_mode="multi-tenant")).production_floor
+    assert fit.fitted_on.deployment_mode == "multi-tenant"
+    assert fit.fitted_on.multi_tenant_judgment == "not_applicable"
+    accepted = _live(
+        tmp_path, rows, FakeRunner(rows, deployment_mode="multi-tenant"), out=tmp_path / "out-b", ledger_path=tmp_path / "l2.jsonl",
+        attempts_dir=tmp_path / "a2", multi_tenant_judgment="owner_accepted_deployment_wide",
+    ).production_floor
+    assert accepted.fitted_on.multi_tenant_judgment == "owner_accepted_deployment_wide"
+
+
+def test_the_tenant_key_appears_nowhere_but_its_sha256_does(tmp_path, guarded_files, capsys):
+    rows = _live_rows()
+    golden = _write_golden(tmp_path, rows)
+    code = cli_main([
+        "refusal", "--floor-only", "--run-config", str(_no_reranker_config(tmp_path)), "--out", str(tmp_path / "out"),
+        "--golden", str(golden), "--gate-spec", str(SPEC), "--registry-status", str(_registry(tmp_path)),
+        "--tenant-key", TENANT_KEY, "--ledger", str(tmp_path / "ledger.jsonl"), "--attempts-dir", str(tmp_path / "attempts"),
+    ])
+    assert code == 0
+    printed = capsys.readouterr()
+    result = (tmp_path / "out" / refusal_module.RESULT_NAME).read_text(encoding="utf-8")
+    assert TENANT_KEY not in result and TENANT_KEY not in printed.out + printed.err
+    assert hashlib.sha256(TENANT_KEY.encode("utf-8")).hexdigest() in result
+    gate = _gate()
+    gate.main(["evaluate", "--result", str(tmp_path / "out" / refusal_module.RESULT_NAME), "--spec", str(SPEC), "--out", str(tmp_path / "ev.json")])
+    assert TENANT_KEY not in (tmp_path / "ev.json").read_text(encoding="utf-8")
+
+
+def test_run_facts_are_read_from_the_traces(tmp_path, guarded_files):
+    rows = _rows()
+    env = {**DEFAULT_ENV, "RAG_REFUSAL_FLOOR": "legacy_rule"}
+    fit = _fit(tmp_path, rows, FakeRunner(rows, env=env, config_hashes=(HASH_A, "b" * 64))).production_floor
+    assert fit.facts.pipelines == ["v2"]
+    assert fit.facts.refusal_floors == ["legacy_rule"]
+    assert fit.facts.config_hash_count == 2
+    assert fit.fitted_on.lexical_switches["RAG_LEXICAL_SEARCH"] == "false"
+
+
+def test_a_gate_decided_trace_is_counted_in_a_live_run(tmp_path, guarded_files):
+    rows = _live_rows()
+    refusal = TraceRefusal(decision="answer", basis="rerank_threshold", reason="above_threshold")
+    fit = _live(tmp_path, rows, FakeRunner(rows, refusal=refusal)).production_floor
+    assert fit.facts.gate_decided == len(rows)
