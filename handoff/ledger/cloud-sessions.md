@@ -1992,3 +1992,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:42Z OWNER said in this session: 全绿后合并 train 92.
 - 10:50Z TRAIN 92 PR #221 opened, ci/merge-train-92 1df3ca1a, no SQL, local gates pass; CI running. Owner pre-approved merge on green.
 - 10:57Z SELF-CHECK: PR #221 CI 3 ok/10 running/18 queued. Archived 3ERBf (unpushed false). Nudged 1RA3e (bg shards). Re-armed trig_01JPHz6y9tjmqa9Gg4UyJmn3 11:27Z.
+- 11:00Z PHASE 8 (4vAPU): owner chose sidecar host lambda-eu-west-1 (D-22, a02be3b9). Lambda->pooler p50 1.8ms; dub1->sidecar 13.8/17.7ms. Cost $0. Waiting on owner teardown (aws.sh down, railway.sh down, Vercel probe project delete), then 08-18 SUMMARY, 08-20.
