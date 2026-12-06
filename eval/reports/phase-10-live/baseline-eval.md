@@ -74,3 +74,166 @@ Rebuild steps (for a fresh session, if the scratch directory is lost before the 
 owner started OS-07-1: 2026-12-06T08:57
 
 The owner typed "start OS-07-1" in this executor session at 2026-12-06T08:57Z; the session then ran the preflight and the two commands of the step in that session.
+
+Run notes (all spend below is in the usage files):
+- First start 2026-12-06T08:58:04Z: arm 0 and `bge-m3` completed; during `voyage-law-2` (6th batch) a connection reset of the proxy tunnel ended the run (exit 1). The script's retry covered HTTP and URL errors only. Fix, scratch only: `providers.py` also retries a reset connection; `exp2.py` saves its vector cache when an exception ends a candidate. 
+- Second start 09:10:59Z: killed by the container's memory limit while loading the cache (the loader re-read the whole cached array once per row). Fix, scratch only: the array is read once. No call was made by this start.
+- Third start 09:21:20Z: completed at about 10:03Z. Arm 0 and `bge-m3` came from their caches (no second call); 4 batches of `voyage-law-2` that had been paid but not cached were sent again (134,496 tokens, $0.0161, counted).
+- exp3 started 10:03Z and completed 10:11Z without error.
+- Script hashes after the fixes: `exp2.py` `2eb7ce5e5ed1`, `providers.py` `3438dcf3b0cb` (the others unchanged); no metric, arm, order, cap or reading changed. Both scripts wrote `run-head.txt` `d39380e404f5ead42a7f4f5c7e9013764085f130` (the commit with the owner's start line, gates and price file).
+
+exp2 spend: $1.90
+exp3 spend: $1.06
+actual OS-07-1: $2.96
+
+exp2 usage: 1,026 lines (`text-embedding-3-small` 1,257,369 tokens $0.0251; `bge-m3` 9,987,758 $0.0999; `voyage-law-2` 13,680,060 $1.6416; `Qwen3-Embedding-8B` 13,036,735 $0.1304). exp3 usage: 1,172 lines (`rerank-3` 15,127,854 tokens $0.7564; `rerank-3-lite` 15,127,854 $0.3026). List prices; Voyage's free tokens not counted.
+
+golden v1 human review: none (Amendment 1, owner decision 47)
+G3-5 machine errors: high (point_in_time)
+
+Golden v1 was read by one machine reader, with no human review (Amendment 1); the point_in_time type had a high machine error rate (17 of 59 read items dropped), and its DEV slice holds 26 items, below the floor of 30. Its readings below are shown but carry that weight.
+
+## Step OS-07-1: results
+
+### Arms
+
+| arm | paid | status |
+|---|---|---|
+| arm0 text-embedding-3-small (stored vectors) | yes | run |
+| arm1 BM25 Italian stemming (local) | no | run |
+| dlicari/distil-ita-legal-bert | no | not run (dropped by G1-5) |
+| BAAI/bge-m3 | yes | run |
+| voyage-law-2 | yes | run |
+| voyage-4-large | yes | not run (cap) |
+| Qwen/Qwen3-Embedding-8B | yes | run |
+| RRF arm1 + arm0 | no | run |
+| RRF arm1 + voyage-law-2 | no | run |
+| Voyage rerank-3 | yes | run |
+| Voyage rerank-3-lite | yes | run |
+| Cohere rerank-v5.0-pro | yes | not run (no Cohere key is reachable through the proxy of the session, and the vendor page shows no price for the model) |
+| Voyage rerank-2.5 | yes | not run (optional arm R5, not added by the owner) |
+| local_bm25 (pool statistics) | no | run |
+
+### Arm 0 (G4-1), DEV answerable items
+
+| slice | n | doc@1 | doc@10 | unit@10 | Recall@10 | Recall@50 | MRR | nDCG@10 | version@1 | ref_exact@1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| all | 233 | 0.884 | 0.944 | 0.906 | 0.861 | 0.948 | 0.687 | 0.713 | 0.115 | 0.741 |
+| tier:A | 41 | 0.829 | 0.902 | 0.878 | 0.793 | 0.902 | 0.624 | 0.620 | 0.115 | 1.000 |
+| tier:B | 121 | 0.893 | 0.942 | 0.926 | 0.901 | 0.967 | 0.759 | 0.786 |  | 0.684 |
+| tier:C | 41 | 0.878 | 0.951 | 0.927 | 0.878 | 0.976 | 0.662 | 0.693 |  | 0.857 |
+| tier:D | 30 | 0.933 | 1.000 | 0.833 | 0.767 | 0.900 | 0.519 | 0.576 |  |  |
+| type:decision | 30 | 0.933 | 1.000 | 0.833 | 0.767 | 0.900 | 0.519 | 0.576 |  |  |
+| type:definition | 30 | 0.867 | 0.933 | 0.933 | 0.867 | 0.933 | 0.699 | 0.738 |  |  |
+| type:multi_unit | 30 | 0.900 | 1.000 | 1.000 | 0.900 | 0.967 | 0.742 | 0.732 |  |  |
+| type:norm_reference | 27 | 0.852 | 0.889 | 0.889 | 0.889 | 0.963 | 0.758 | 0.788 |  | 0.741 |
+| type:paraphrase | 30 | 0.867 | 0.933 | 0.867 | 0.867 | 1.000 | 0.552 | 0.620 |  |  |
+| type:point_in_time | 26 | 0.731 | 0.846 | 0.808 | 0.673 | 0.846 | 0.604 | 0.552 | 0.115 |  |
+| type:rule_lookup | 60 | 0.950 | 0.967 | 0.950 | 0.950 | 0.983 | 0.809 | 0.843 |  |  |
+
+Refusal (233 answerable, 60 no-answer), top dense cosine: AUROC 0.688, false-refusal rate at a false-answer rate of at most 5%: 0.953
+
+### Arm 1 (G4-2), same items
+
+| slice | n | doc@1 | doc@10 | unit@10 | Recall@10 | Recall@50 | MRR | nDCG@10 | version@1 | ref_exact@1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| all | 233 | 0.725 | 0.906 | 0.807 | 0.747 | 0.826 | 0.564 | 0.593 | 0.462 | 0.481 |
+| tier:A | 41 | 0.732 | 0.902 | 0.805 | 0.732 | 0.841 | 0.491 | 0.520 | 0.462 | 1.000 |
+| tier:B | 121 | 0.711 | 0.868 | 0.777 | 0.736 | 0.802 | 0.621 | 0.636 |  | 0.421 |
+| tier:C | 41 | 0.610 | 0.951 | 0.829 | 0.732 | 0.829 | 0.443 | 0.497 |  | 0.571 |
+| tier:D | 30 | 0.933 | 1.000 | 0.900 | 0.833 | 0.900 | 0.601 | 0.652 |  |  |
+| type:decision | 30 | 0.933 | 1.000 | 0.900 | 0.833 | 0.900 | 0.601 | 0.652 |  |  |
+| type:definition | 30 | 0.767 | 1.000 | 0.967 | 0.900 | 0.933 | 0.617 | 0.680 |  |  |
+| type:multi_unit | 30 | 0.767 | 1.000 | 0.967 | 0.783 | 0.833 | 0.726 | 0.676 |  |  |
+| type:norm_reference | 27 | 0.556 | 0.963 | 0.852 | 0.852 | 0.889 | 0.597 | 0.657 |  | 0.481 |
+| type:paraphrase | 30 | 0.400 | 0.567 | 0.267 | 0.233 | 0.433 | 0.143 | 0.161 |  |  |
+| type:point_in_time | 26 | 0.731 | 0.846 | 0.808 | 0.712 | 0.827 | 0.505 | 0.518 | 0.462 |  |
+| type:rule_lookup | 60 | 0.817 | 0.933 | 0.850 | 0.833 | 0.900 | 0.660 | 0.699 |  |  |
+
+Refusal, top BM25 score: AUROC 0.705, false-refusal rate at false-answer rate at most 5%: 0.845
+
+### Dense, BM25 and fusion arms against arm 0 (overall; paired differences, 95% interval)
+
+| arm | doc@1 | doc@10 | unit@10 | Recall@10 | Recall@50 | MRR | nDCG@10 | AUROC | FR@FA≤5% |
+|---|---|---|---|---|---|---|---|---|---|
+| arm 0 `text-embedding-3-small` (stored vectors) | 0.884 | 0.944 | 0.906 | 0.861 | 0.948 | 0.687 | 0.713 | 0.688 | 0.953 |
+| arm 1 BM25, Italian stemming | 0.725 | 0.906 | 0.807 | 0.747 | 0.826 | 0.564 | 0.593 | 0.705 | 0.845 |
+| `BAAI/bge-m3` | 0.837 | 0.979 | 0.906 | 0.869 | 0.933 | 0.710 | 0.735 | 0.848 | 0.704 |
+| `voyage-law-2` | 0.914 | 0.974 | 0.931 | 0.891 | 0.961 | 0.752 | 0.774 | 0.791 | 0.768 |
+| `Qwen/Qwen3-Embedding-8B` @1024 | 0.914 | 0.983 | 0.923 | 0.891 | 0.942 | 0.767 | 0.783 | 0.880 | 0.459 |
+| RRF arm 1 + arm 0 | 0.850 | 0.974 | 0.871 | 0.833 | 0.948 | 0.659 | 0.689 | 0.740 | 1.000 |
+| RRF arm 1 + `voyage-law-2` (best candidate) | 0.850 | 0.979 | 0.897 | 0.861 | 0.948 | 0.669 | 0.703 | 0.717 | 1.000 |
+
+| arm | Recall@10 diff | reading | doc@1 diff | reading | unit@10 diff | reading |
+|---|---|---|---|---|---|---|
+| arm 1 BM25, Italian stemming | -0.114 [-0.170, -0.058] | shown worse | -0.159 [-0.219, -0.099] | shown worse | -0.099 [-0.150, -0.047] | shown worse |
+| `BAAI/bge-m3` | +0.009 [-0.036, +0.054] | no difference shown | -0.047 [-0.103, +0.009] | no difference shown | +0.000 [-0.043, +0.043] | no difference shown |
+| `voyage-law-2` | +0.030 [-0.009, +0.069] | no difference shown | +0.030 [-0.009, +0.069] | no difference shown | +0.026 [-0.009, +0.060] | no difference shown |
+| `Qwen/Qwen3-Embedding-8B` @1024 | +0.030 [-0.009, +0.069] | no difference shown | +0.030 [-0.017, +0.077] | no difference shown | +0.017 [-0.021, +0.056] | no difference shown |
+| RRF arm 1 + arm 0 | -0.028 [-0.067, +0.011] | no difference shown | -0.034 [-0.073, +0.004] | no difference shown | -0.034 [-0.073, +0.000] | no difference shown |
+| RRF arm 1 + `voyage-law-2` (best candidate) | +0.000 [-0.043, +0.043] | no difference shown | -0.034 [-0.086, +0.017] | no difference shown | -0.009 [-0.047, +0.030] | no difference shown |
+
+Slices with at least 30 items where a candidate is shown worse than arm 0 on Recall@10, doc@1 or unit@10: `BAAI/bge-m3`: type:definition; `voyage-law-2`: none; `Qwen/Qwen3-Embedding-8B` @1024: none
+
+### Rerankers (G4-5), on the top 50 of each RRF pool; paired differences against the pool order
+
+| reranker @ pool @ K | Recall@10 | MRR | nDCG@10 | Recall@10 diff | MRR diff | nDCG@10 diff | AUROC (rerank score) | FR@FA≤5% |
+|---|---|---|---|---|---|---|---|---|
+| RRF(arm 1, arm 0) (pool, RRF score) | 0.833 | 0.659 | 0.689 | | | | 0.740 (reported only) | 1.000 (reported only) |
+| rerank-3 @ RRF(arm 1, arm 0) @ K25 | 0.910 | 0.874 | 0.874 | +0.077 [+0.045, +0.112] shown better | +0.215 [+0.173, +0.259] shown better | +0.185 [+0.150, +0.223] shown better | 0.955 | 0.305 |
+| rerank-3 @ RRF(arm 1, arm 0) @ K50 | 0.931 | 0.894 | 0.894 | +0.099 [+0.064, +0.137] shown better | +0.235 [+0.191, +0.282] shown better | +0.206 [+0.167, +0.248] shown better | 0.960 | 0.288 |
+| rerank-3-lite @ RRF(arm 1, arm 0) @ K25 | 0.910 | 0.859 | 0.860 | +0.077 [+0.045, +0.112] shown better | +0.200 [+0.158, +0.244] shown better | +0.171 [+0.137, +0.208] shown better | 0.953 | 0.296 |
+| rerank-3-lite @ RRF(arm 1, arm 0) @ K50 | 0.931 | 0.882 | 0.883 | +0.099 [+0.064, +0.137] shown better | +0.223 [+0.179, +0.269] shown better | +0.194 [+0.157, +0.234] shown better | 0.956 | 0.283 |
+| local_bm25 @ RRF(arm 1, arm 0) @ K25 | 0.721 | 0.478 | 0.517 | -0.112 [-0.161, -0.064] shown worse | -0.181 [-0.229, -0.135] shown worse | -0.172 [-0.215, -0.130] shown worse | 0.575 | 0.854 |
+| local_bm25 @ RRF(arm 1, arm 0) @ K50 | 0.594 | 0.420 | 0.438 | -0.238 [-0.300, -0.178] shown worse | -0.238 [-0.289, -0.189] shown worse | -0.251 [-0.298, -0.204] shown worse | 0.590 | 0.850 |
+| RRF(arm 1, voyage-law-2) (pool, RRF score) | 0.861 | 0.669 | 0.703 | | | | 0.717 (reported only) | 1.000 (reported only) |
+| rerank-3 @ RRF(arm 1, voyage-law-2) @ K25 | 0.916 | 0.885 | 0.882 | +0.056 [+0.030, +0.086] shown better | +0.215 [+0.171, +0.261] shown better | +0.179 [+0.144, +0.216] shown better | 0.959 | 0.288 |
+| rerank-3 @ RRF(arm 1, voyage-law-2) @ K50 | 0.946 | 0.902 | 0.904 | +0.086 [+0.054, +0.122] shown better | +0.233 [+0.188, +0.280] shown better | +0.202 [+0.164, +0.241] shown better | 0.963 | 0.279 |
+| rerank-3-lite @ RRF(arm 1, voyage-law-2) @ K25 | 0.912 | 0.874 | 0.869 | +0.052 [+0.028, +0.079] shown better | +0.204 [+0.162, +0.248] shown better | +0.166 [+0.133, +0.201] shown better | 0.955 | 0.288 |
+| rerank-3-lite @ RRF(arm 1, voyage-law-2) @ K50 | 0.942 | 0.889 | 0.891 | +0.082 [+0.049, +0.116] shown better | +0.220 [+0.176, +0.265] shown better | +0.188 [+0.152, +0.225] shown better | 0.956 | 0.279 |
+| local_bm25 @ RRF(arm 1, voyage-law-2) @ K25 | 0.700 | 0.471 | 0.503 | -0.161 [-0.210, -0.114] shown worse | -0.199 [-0.245, -0.154] shown worse | -0.199 [-0.239, -0.161] shown worse | 0.547 | 0.901 |
+| local_bm25 @ RRF(arm 1, voyage-law-2) @ K50 | 0.588 | 0.422 | 0.436 | -0.273 [-0.328, -0.217] shown worse | -0.248 [-0.297, -0.201] shown worse | -0.267 [-0.311, -0.224] shown worse | 0.564 | 0.897 |
+
+Refusal from the dense cosine (arm 0 top score): AUROC 0.688, false-refusal rate at a false-answer rate of at most 5% 0.953.
+
+Latency per call (seconds): rerank-3 p50 0.176, p95 0.306 (586 calls at K = 50); rerank-3-lite p50 0.154, p95 0.247 (586 calls at K = 50); local_bm25 p50 0.005, p95 0.012 (586 calls at K = 50). K = 25 has no call of its own (the K = 50 scores, pointwise).
+
+version@1 (26 `point_in_time` items, superseded versions in the candidate set): arm 0 0.115; arm 1 BM25, Italian stemming 0.462; `BAAI/bge-m3` 0.308; `voyage-law-2` 0.308; `Qwen/Qwen3-Embedding-8B` @1024 0.231; RRF arm 1 + arm 0 0.308; RRF arm 1 + `voyage-law-2` (best candidate) 0.577
+
+Note on the tables: the `all` rows' version@1 and ref_exact@1 are means over the 26 `point_in_time` and the 27 `norm_reference` items only, not over 233.
+
+### Readings
+
+G4-1: arm 0 table and refusal line under "Arm 0 (G4-1)" above; Recall@10 0.861, doc@1 0.884, unit@10 0.906, version@1 0.115; no threshold.
+G4-2: arm 1 table under "Arm 1 (G4-2)" above; shown worse than arm 0 on Recall@10 (-0.114 [-0.170, -0.058]), doc@1 and unit@10.
+G4-3: worth a database profile: `BAAI/bge-m3` no (not shown better on Recall@10 or unit@10, and shown worse in the definition slice, 30 items); `voyage-law-2` no (no difference shown on Recall@10 or unit@10); `Qwen/Qwen3-Embedding-8B` @1024 no (no difference shown on Recall@10 or unit@10); `voyage-4-large` not run (cap). Spend $1.90 of $3.00.
+G4-4: RRF arm 1 + arm 0 against arm 0: Recall@10 -0.028 [-0.067, +0.011], no difference shown; RRF arm 1 + `voyage-law-2` against arm 0: Recall@10 +0.000 [-0.043, +0.043], no difference shown (doc@1 and unit@10 no difference shown for both).
+G4-5: rerank table under "Rerankers (G4-5)" above: `rerank-3` and `rerank-3-lite` shown better than the pool on Recall@10, MRR and nDCG@10 on both pools at K 25 and 50 (best: `rerank-3` on RRF(arm 1, `voyage-law-2`) at K 50, Recall@10 0.946, +0.086); refusal from the rerank score AUROC 0.953 to 0.963 and false-refusal rate 0.279 to 0.305 at a false-answer rate of at most 5%, against 0.688 and 0.953 from the dense cosine; `local_bm25` shown worse; latency p50 0.18 s, p95 0.31 s (`rerank-3`). Cohere and `rerank-2.5` not run (reasons in the arms table). Spend $1.06 of $10.00.
+G4-6: RRF score reported for AUROC only; not proposed as a refusal signal
+
+## Task 3: failure report and capability priorities
+
+Misses: the answerable DEV items whose arm-0 gold rank (best rank of a gold chunk in the top 50, `exp2/ranks.jsonl`) is null or above 10; one line each in `eval/golden/private/legal/exp2/misses.jsonl` with the three facts rule G4-7 reads (`wrong_version_in_top10`, `norm_reference`, `quote_in_single_chunk`), saved by `exp2.py` in `arm0-facts.jsonl`, and the cause in the registered order, first match wins.
+
+arm-0 misses at rank 10: 26
+cause wrong version: 0
+cause reference not matched: 3
+cause unit split: 0
+cause not retrieved at 50: 9
+cause retrieved below 10: 14
+cause other: 0
+
+Per question type (misses of the type / answerable items of the type): rule_lookup 3/60 (not retrieved at 50 1, retrieved below 10 2); norm_reference 3/27 (reference not matched 3); multi_unit 0/30; point_in_time 5/26 (retrieved below 10 2, not retrieved at 50 3); definition 4/30 (retrieved below 10 2, not retrieved at 50 2); decision 7/30 (retrieved below 10 4, not retrieved at 50 3); paraphrase 4/30 (retrieved below 10 4).
+
+Capabilities (rule G4-8; GAP-ANALYSIS.md: A unit integrity, B version awareness, C reference resolution), in order of count:
+capability C: confirmed (reference not matched 3 of 26 misses, 11.5%; and 3 of 3 norm_reference misses, 100%)
+capability A: not confirmed by the baseline (unit split 0 of 26)
+capability B: not confirmed by the baseline (wrong version 0 of 26; no type at 30%)
+
+What the baseline cannot show:
+- The cause of C is assigned by the registered order: every norm_reference miss reads "reference not matched", whatever else happened, and the count is 3, so its confirmation rests on 3 items.
+- Capability B reads only rank-10 misses. version@1 is a separate reading: with the superseded versions in the candidate set, arm 0 puts the asked past version of the article first on 3 of 26 point_in_time items (0.115; BM25 0.462). The misses rule does not see that, because a current-version chunk of the article in the top 10 counts as a hit for the current half of the question. G4-8 is applied as registered; the version@1 reading is reported beside it for the owner.
+- Retrieval level only, in memory, on the DEV half of a machine-read set (no human review, Amendment 1); no production question mix; the slices hold 26 to 60 items.
+- Unit split reads 0 because every frozen quote fits in one chunk; the drafting kept quotes under 60 words, so the set cannot show splits of longer units.
+
+failure report recorded
