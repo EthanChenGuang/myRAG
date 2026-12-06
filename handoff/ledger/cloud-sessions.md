@@ -2139,3 +2139,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:08Z TRAIN 95: second fix ts-db(7/12) eval-v2-overlay stale key list (RAG_REFUSAL_FLOOR_CALIBRATED from 04-51); new head 9d9c8b884 (includes 9c2d9addf); CI re-running.
 - 19:10Z VERIFY prod after #224 (678f6bc4): signed-out public routes PASS on desktop/Pixel 7/iPhone 15; real /shared skipped; theme and embed live debug fail until train 95 deploys; /embed/chat.js 403 open. Told it not to start setup-storage fix (quota rule).
 - 19:10Z 1yH6B stopped. Setup-storage fix not started; resume note: delete the 8 lines single-tenant-setup.sql 220,226,232,238,262,268,274,280 (`DROP POLICY IF EXISTS ... ON storage;`), multi-tenant clean. Good /gsd-fast candidate after Tuesday.
+- 19:36Z TRAIN 95 MERGED: PR #225 head 9d9c8b884, 32/32 green, main 6fa754bda. Owner items: train95-live.sql at owner desk (prod/medical/finance 1034+1035+1036; legal 1034+1036, needs 1026), prod deploy needs consent.
