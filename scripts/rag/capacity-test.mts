@@ -7,7 +7,7 @@
  * search functions (hybrid_search_chunks and rag_bm25_search_chunks, untouched).
  *
  *   node --import tsx scripts/rag/capacity-test.mts run --size 1x --live 35000 [--vectors no] [--variant-ratio 8.5] [--stale-ratio 2.2]
- *       [--other-tenant-ratio 0.3] [--repeats 3] [--legs dense_off,bm25,...] [--skip-explain]
+ *       [--other-tenant-ratio 0.3] [--hnsw-mem 1GB] [--repeats 3] [--legs dense_off,bm25,...] [--skip-explain]
  *   node --import tsx scripts/rag/capacity-test.mts report --sizes 1x,10x [--out <file.md>]
  *
  * Each run builds the database in memory, measures it and writes eval/out/capacity/<size>/measure.json (git-ignored); nothing persists. Text is generated from invented syllables only (no domain strings).
@@ -286,6 +286,10 @@ async function build(db: PGlite, args: Args): Promise<Record<string, number>> {
   if (plan.vectors) {
     t = Date.now();
     // The setup file's definition (pgvector defaults m = 16, ef_construction = 64).
+    // --hnsw-mem lowers maintenance_work_mem for the build when the whole database and the graph do not fit in RAM together.
+    const mem = args['hnsw-mem'] ?? '1GB';
+    if (!/^[0-9]+(MB|GB)$/.test(mem)) throw new Error('[Capacity] --hnsw-mem must look like 512MB or 1GB');
+    await db.exec(`SET maintenance_work_mem = '${mem}'`);
     await db.exec('CREATE INDEX idx_document_chunks_embedding ON public.document_chunks USING hnsw (embedding public.vector_cosine_ops)');
     timings.hnsw_ms = Date.now() - t;
     console.log(`[Capacity] HNSW built in ${Math.round(timings.hnsw_ms / 1000)} s`);
