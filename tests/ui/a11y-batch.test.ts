@@ -31,7 +31,7 @@ describe('long input diagnostics', () => {
   const input = read('src/components/ui/chat-input.tsx');
 
   it('does not log an error with a stack on every keystroke past 10,000 characters', () => {
-    const diag = input.slice(input.indexOf('// Diagnostic: Monitor input prop for suspicious content'), input.indexOf('const [isMountAutofocused'));
+    const diag = input.slice(input.indexOf('// Diagnostic:'), input.indexOf('const [isMountAutofocused'));
     expect(diag).not.toMatch(/stack: new Error\(\)\.stack/);
     expect(diag).toMatch(/longInputLoggedRef/);
     const handler = input.slice(input.indexOf('const optimizedHandleInputChange'), input.indexOf('// Check if input is long for UI layout purposes'));

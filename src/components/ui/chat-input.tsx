@@ -461,12 +461,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       // Safety check: prevent setting extremely long values that might be image data
       if (newValue.length > 10000) {
-        console.error('[ChatInput] Attempted to set extremely long input value:', {
-          length: newValue.length,
-          preview: newValue.substring(0, 100) + '...',
-          isBase64: newValue.includes('data:image'),
-          isLikelyImageData: newValue.includes('base64') || newValue.includes('data:')
-        });
         // Prevent setting the value if it's likely corrupted with image data
         if (newValue.includes('data:image') || newValue.includes('base64')) {
           console.error('[ChatInput] Blocked setting input value that appears to contain image data');
@@ -503,17 +497,15 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     return input.includes('\n') || input.length > 40;
   }, [input]);
 
-  // Diagnostic: Monitor input prop for suspicious content
+  // Diagnostic: note once when the input crosses 10,000 characters (a legitimate long paste is allowed), not on
+  // every keystroke; no text and no stack go to the console.
+  const longInputLoggedRef = useRef(false);
   useEffect(() => {
-    if (input.length > 10000) {
-      console.error('[ChatInput] Detected extremely long input prop:', {
-        length: input.length,
-        preview: input.substring(0, 200) + '...',
-        hasBase64: input.includes('base64'),
-        hasDataUrl: input.includes('data:'),
-        hasImageData: input.includes('data:image'),
-        stack: new Error().stack
-      });
+    if (input.length > 10000 && !longInputLoggedRef.current) {
+      longInputLoggedRef.current = true;
+      console.warn('[ChatInput] Long input:', { length: input.length, hasImageData: input.includes('data:image') });
+    } else if (input.length <= 10000) {
+      longInputLoggedRef.current = false;
     }
   }, [input]);
 
