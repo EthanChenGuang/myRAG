@@ -330,7 +330,7 @@ def self_test(body):
     faults = (
         ('two plans of one wave own a file', lambda text: text.replace('`tests/rag-db/reference-aliases.test.mts` (new)', '`tests/rag-db/reference-aliases.test.mts` (new), `src/lib/env.ts`', 1), 'both own `src/lib/env.ts`'),
         ('a pattern meets a path of the same wave', lambda text: text.replace('`tests/rag-e2e/phase9-defaults-probe.mts` (new)', '`rag-sidecar/schemas/x.json`', 1), 'both own `rag-sidecar/schemas/'),
-        ('a wave before its dependency', lambda text: text.replace('| 09-24 | Proposal', '| 09-24 | Proposal', 1).replace('| 6 | 09-22 | CAP-05 |', '| 5 | 09-22 | CAP-05 |', 1), 'a wave comes after every dependency'),
+        ('a wave before its dependency', lambda text: text.replace('| 09-24 | Proposal', '| 09-24 | Proposal', 1).replace('| 6 | 09-04, 09-22 | CAP-05 |', '| 5 | 09-04, 09-22 | CAP-05 |', 1), 'a wave comes after every dependency'),
         ('a plan without a row', lambda text: re.sub(r'^\| 09-21 \| Upload routes.*\n', '', text, count=1, flags=re.M), '09-21: no row in the plan table'),
         ('a shared file missing from the hot files', lambda text: re.sub(r'^\| `package\.json` \|.*\n', '', text, count=1, flags=re.M), '`package.json` is owned by'),
         ('a hot-file row with a wrong wave', lambda text: text.replace('09-09 (2), 09-21 (3)', '09-09 (2), 09-21 (4)', 1), '09-21 is wave 3'),
