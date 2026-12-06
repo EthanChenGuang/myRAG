@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { initialThemePreference, resolveTheme } from '@/lib/theme-default';
 
 type Theme = 'dark' | 'light' | 'system';
 
@@ -30,16 +31,19 @@ export function ThemeProvider({
   storageKey = 'ui-theme',
   ...props
 }: ThemeProviderProps) {
-  const getInitialTheme = () => {
+  const getInitialTheme = (): Theme => {
     if (typeof window === 'undefined') {
       return defaultTheme;
     }
-    const savedTheme = window.localStorage.getItem(storageKey) as Theme | null;
-    return savedTheme || defaultTheme;
+    let saved: string | null = null;
+    try { saved = window.localStorage.getItem(storageKey); } catch { saved = null; }
+    return initialThemePreference(saved, defaultTheme);
   };
 
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>('dark');
+  const [resolvedTheme, setResolvedTheme] = useState<'dark' | 'light'>(() =>
+    typeof window === 'undefined' ? 'dark' : resolveTheme(getInitialTheme(), window.matchMedia('(prefers-color-scheme: dark)').matches)
+  );
 
   // Handle system theme detection and changes
   useEffect(() => {
@@ -47,10 +51,9 @@ export function ThemeProvider({
       return;
     }
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    
+
     const updateResolvedTheme = () => {
-      const systemTheme = mediaQuery.matches ? 'dark' : 'light';
-      setResolvedTheme(theme === 'system' ? systemTheme : theme as 'dark' | 'light');
+      setResolvedTheme(resolveTheme(theme, mediaQuery.matches));
     };
 
     updateResolvedTheme();
@@ -58,28 +61,32 @@ export function ThemeProvider({
     return () => mediaQuery.removeEventListener('change', updateResolvedTheme);
   }, [theme]);
 
-  // When theme changes, update localStorage and document class
+  // When theme changes, update the document class. It is computed from the live media query, not from resolvedTheme
+  // state, which still holds its initial value during the first commit and would flash the wrong theme.
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const root = window.document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(resolvedTheme);
-    
-    // Set background color CSS variable
-    if (resolvedTheme === 'light') {
-      root.style.setProperty('--bg-color', '#FFF1E5');
-    } else {
-      root.style.setProperty('--bg-color', '#1A1A1A');
-    }
-    
-    window.localStorage.setItem(storageKey, theme);
-  }, [theme, resolvedTheme, storageKey]);
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const resolved = resolveTheme(theme, mediaQuery.matches);
+      const root = window.document.documentElement;
+      root.classList.remove('light', 'dark');
+      root.classList.add(resolved);
+      root.style.setProperty('--bg-color', resolved === 'light' ? '#FFF1E5' : '#1A1A1A');
+    };
+    apply();
+    mediaQuery.addEventListener('change', apply);
+    return () => mediaQuery.removeEventListener('change', apply);
+  }, [theme]);
 
+  // Consumers style on `theme === 'dark'`; they get the theme on screen. The stored preference ('system' included)
+  // stays internal.
   const value = {
-    theme,
-    setTheme: (theme: Theme) => {
-      setTheme(theme);
+    theme: resolvedTheme as Theme,
+    setTheme: (next: Theme) => {
+      // Only an explicit choice is stored; the deployment default is never written for the visitor.
+      try { window.localStorage.setItem(storageKey, next); } catch { /* storage blocked: keep the in-memory choice */ }
+      setTheme(next);
     },
     resolvedTheme,
   };

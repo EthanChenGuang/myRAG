@@ -30,7 +30,7 @@ interface MobileToolbarProps {
 export function MobileToolbarFixed({ className }: MobileToolbarProps) {
   const [isPermanentDocProcessing, setIsPermanentDocProcessing] = React.useState(false);
   const [permanentDoc, setPermanentDoc] = React.useState<ProcessedDocument | null>(null);
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const { currentChatId, chats } = useChatStore(
     useShallow((s) => ({ currentChatId: s.currentChatId, chats: s.chats }))
   );
@@ -42,7 +42,7 @@ export function MobileToolbarFixed({ className }: MobileToolbarProps) {
   const hideDocumentDashboard = process.env.NEXT_PUBLIC_HIDE_DOCUMENT_DASHBOARD === 'true';
   const readOnlyDocDashboardEnabled = process.env.NEXT_PUBLIC_READ_ONLY_DOCUMENTS_ENABLED === 'true';
   const showDocuments = !hideDocumentDashboard && (isAdmin || readOnlyDocDashboardEnabled);
-  const isDarkMode = theme === 'dark';
+  const isDarkMode = resolvedTheme === 'dark';
   const [open, setOpen] = React.useState(false);
   const [textSizeModalOpen, setTextSizeModalOpen] = React.useState(false);
 
@@ -66,7 +66,7 @@ export function MobileToolbarFixed({ className }: MobileToolbarProps) {
   };
 
   const handleThemeToggle = () => {
-    setTheme(theme === 'light' ? 'dark' : 'light');
+    setTheme(resolvedTheme === 'light' ? 'dark' : 'light');
   };
 
   const handleTextSizeClick = () => {
@@ -186,7 +186,7 @@ export function MobileToolbarFixed({ className }: MobileToolbarProps) {
             >
               <span>{t('themeLabel')}</span>
               <div className="flex-shrink-0 flex items-center justify-center">
-                {theme === 'light' ? (
+                {resolvedTheme === 'light' ? (
                   <Sun className="h-5 w-5" />
                 ) : (
                   <Moon className="h-5 w-5" />
