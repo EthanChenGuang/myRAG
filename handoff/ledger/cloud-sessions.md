@@ -2060,3 +2060,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:01Z 04-48 DONE exec/04-48 4e37ce029 -> train 95. Migration 1034 (floor calibration writer/rollback/status), PGlite only; no request-path change; gates pass. Hosted apply + record-floor are 04-52 owner steps.
 - MIGRATION MAP: 1034 exec/04-48 (done). Next free 1035.
 - 13:03Z 04-48 session 1JJnz archived. 04-50 SPAWNED session_01Jf64a3BUqM9V2B1Y1tKK1n exec/04-50 (main 0c33d0a05 + plan/calibrated-similarity-floor + exec/04-48), opus -> train 95. Train 94 #223: 15 success / 16 in progress.
+- 13:03Z 10-12 (3zES7, exec/10-12 3872a5ae2): owner typed after-outcome; OS-12-1 $0.00; l2-v2-dense 20/20; l3-lexical aborted 57014 (lexical ts_rank_cd leg unbounded, 10.47 s seq scan vs 8 s timeout). STOPPED V-14, awaits owner decision 46 (a repair+continue / b end). Recommend (a).
+- 13:03Z DECISION on owner's behalf: start /gsd-debug fix/lexical-leg-bounded-rank (session_01Jf64a3BhUv67kdMw1gRhtK, opus) to bound the ts_rank_cd leg in product code (next free migration >=1035). Applying to the legal project stays an owner step (owner may overturn).
+- MIGRATION MAP: 1035+ may be claimed by fix/lexical-leg-bounded-rank (placeholder first).
