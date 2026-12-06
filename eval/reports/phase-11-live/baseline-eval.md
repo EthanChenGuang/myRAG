@@ -511,3 +511,33 @@ Hand-off note (rule G4-9): `.planning/proposed/v6.0-domain-sites/phases/11-finan
 hand-off note sha256: 33ebc8564487d4f39c044353c335e42f8c2fa6dbb7ac9d06d8b35975690e5b9f
 
 failure report recorded
+
+## Owner checkpoint (task 4, owner step O-16)
+
+Summary sent to the owner (counts and readings only). First: golden v1 has no human review. One model drafted it, a model of the same vendor read every item, and no person checked either. `G3-5 rejection: high (cv, tv, xt)`: the reader judged more than one in ten drafted items of these types wrong, so the frozen items of these types are the ones to trust least.
+
+- Arm 0 (`text-embedding-3-small`, stored vectors): Recall@10 0.625 overall (zh 0.686, en 0.661, it 0.545). Same-language pairs: en->en 0.724, it->it 0.633. Cross-language pairs: en->it 0.394, it->en 0.400. Five cells hold fewer than 30 items and are not read: zh->zh, zh->en, zh->it, en->zh, it->zh.
+- Shown better than arm 0 (G4-3, Recall@10, DEV index): `voyage-4-large` on every pooled set (+0.28 on `all`) and `Qwen/Qwen3-Embedding-8B` (`all`, `same`, `cross`, `q:it`); both read `worth a database profile`. `Qwen/Qwen3-Embedding-4B` (`cross` only) also reads `worth a database profile`. `BAAI/bge-m3` is better on `q:it` only and reads `not worth a database profile`. `voyage-finance-2` is better on `en->en` (+0.17) and reads `not worth a database profile`, since the rule reads only `all` and `cross`. Not run: `intfloat/multilingual-e5-large` (dropped by G1-6) and Cohere `rerank-v5.0-pro` (no price line).
+- G4-2 (BM25): better on `same`, worse on `all` and `cross`; the stemmed variant is no better. G4-4: `rrf-bm25+voyage-4-large` is better on `all`; the other fusions are better on `same` and worse or no different on `cross`.
+- G4-5 (`rerank-3` on the pool): better on every pooled set at K 25 and K 50 (K 50 Recall@10 +0.196 on `all`, +0.272 on `cross`).
+- Refusal (G4-6, reported only): the `rerank-3@50` score gives no-answer AUROC 0.980 and a false-refusal rate of 0.046 at a false-answer rate of at most 5%. The arm-0 cosine gives 0.812 and 0.832. Among answerable items, 36% have a top-1 cosine below 0.65 (54% of cross-language items).
+- Misses: 105 arm-0 misses at rank 10. Causes: cross-lingual 47, wrong period or version 21, retrieved below 10 14, not retrieved at 50 13, table 10, value split 0. Priorities confirmed: X, P, T. S is not confirmed.
+- Spend: exp2 $2.94 of $5.00, exp3 $0.41 of $5.00.
+- Hand-off note: `handoffs/11-07-capability-gaps.md` (sha256 in the line above).
+
+Later waves the owner chooses from (`11-PLAN-INDEX.md`, "Still later"), each with what the baseline says about it:
+1. Site route tracer and the query-side ladder on R (v2 dense, lexical, BM25, reranker): G4-2 shows BM25 worse across languages and better within one language; G4-4 shows `rrf-bm25+voyage-4-large` better on `all`; G4-5 shows `rerank-3` better on every pooled set.
+2. Organisation L, the second ingest: nothing measured.
+3. Terminology (three-language dictionary, lexical dictionary arm, expansion arms): `priority X` confirmed (47 of 105).
+4. Tables (row serialisation, header repeat, table lookup), quantity tokens, calculation tool and check: `priority S` not confirmed; `priority T` confirmed (type `cv`).
+5. Query translation, the translated refusal floor, document translation: `priority X` confirmed. The corpus line `languages at or below 20% of documents: none` means today's 20% rule fires for no language.
+6. Embedding on the site, the `voyage-finance-2` binding, a reranker on the site, `RAG_REGISTRY_TEXTS`: `worth a database profile` for `voyage-4-large`, `Qwen/Qwen3-Embedding-8B` and `Qwen/Qwen3-Embedding-4B`; `voyage-finance-2` better on `en->en`; `rerank-3` better (G4-5).
+7. Section rules and attributes for annual reports, fine-tuning, the finance system prompt: `priority P` confirmed (21 of 105).
+8. The reviewer's real set, Reference B, the scorecard registration, reads and verdict, the settings decision and go-live: nothing measured. The verdict needs the reviewer's real set, and that needs a computer.
+9. Chinese issuers' reports when a route is admitted; a Docling sidecar host; `myrag-staging`: nothing measured. The Chinese-evidence cells are short because DEV has no Chinese tables.
+
+The later waves end in the finance scorecard against the general default configuration. That scorecard needs the reviewer's real set, which needs a computer. These DEV comparisons pick arms and explain misses; they are not that verdict. The scorecard's slice design stays open. With six pair slices and the 0.02 band, a slice needs 51 or more gated items to survive one lost item. The ways through (more items per pair, fewer pairs in the verdict, a minimum slice size from the milestone, a wider registered band) are decided when the scorecard is planned, not here.
+
+scorecard slice design: open (D-40)
+
+waiting for the owner: owner checkpoint
