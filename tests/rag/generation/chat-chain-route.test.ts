@@ -14,29 +14,34 @@ const h = await vi.hoisted(async () => {
   const fakes = await import('../../helpers/chat-route-fakes');
   const { MockLanguageModelV3, convertArrayToReadableStream } = await import('ai/test');
   const state = { deltas: ['ok'] as string[], finishReason: 'stop' as 'stop' | 'length' };
+  const streams = { count: 0 };
   const model = (modelId: string) =>
     new MockLanguageModelV3({
       modelId,
-      doStream: async () => ({
-        stream: convertArrayToReadableStream([
-          { type: 'stream-start' as const, warnings: [] },
-          { type: 'text-start' as const, id: 't1' },
-          ...state.deltas.map((delta) => ({ type: 'text-delta' as const, id: 't1', delta })),
-          { type: 'text-end' as const, id: 't1' },
-          {
-            type: 'finish' as const,
-            finishReason: { unified: state.finishReason, raw: state.finishReason },
-            usage: {
-              inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
-              outputTokens: { total: 1, text: 1, reasoning: 0 },
+      doStream: async () => {
+        streams.count += 1;
+        return {
+          stream: convertArrayToReadableStream([
+            { type: 'stream-start' as const, warnings: [] },
+            { type: 'text-start' as const, id: 't1' },
+            ...state.deltas.map((delta) => ({ type: 'text-delta' as const, id: 't1', delta })),
+            { type: 'text-end' as const, id: 't1' },
+            {
+              type: 'finish' as const,
+              finishReason: { unified: state.finishReason, raw: state.finishReason },
+              usage: {
+                inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+                outputTokens: { total: 1, text: 1, reasoning: 0 },
+              },
             },
-          },
-        ]),
-      }),
+          ]),
+        };
+      },
     });
   const session = { userId: null as string | null };
   return {
     state,
+    streams,
     model,
     session,
     params: [] as Array<Record<string, unknown>>,
@@ -89,6 +94,7 @@ const SWITCHES = [
   'RAG_SUPPORTED_LANGUAGES',
   'RAG_PRIMARY_LANGUAGE',
   'RAG_RETRIEVAL_LOG',
+  'RAG_ENTITY_MISMATCH_REFUSAL',
 ] as const;
 
 const PHASE_52_KEYS = ['sentences', 'notices', 'answerLanguage', 'truncated', 'refusalOrigin'];
@@ -151,6 +157,7 @@ describe('chat route: answer chain, finish metadata and checks input (05.2-09)',
     h.tasks.length = 0;
     h.state.deltas = ['ok'];
     h.state.finishReason = 'stop';
+    h.streams.count = 0;
     h.session.userId = SESSION_USER;
     h.exa.reset();
     vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -163,9 +170,9 @@ describe('chat route: answer chain, finish metadata and checks input (05.2-09)',
     vi.restoreAllMocks();
   });
 
-  async function post(data: Record<string, unknown>) {
+  async function post(data: Record<string, unknown>, question = QUESTION) {
     const { POST } = await fixture.loadRoute('chat');
-    const response = await POST(chatRequest({ messages: [{ role: 'user', content: QUESTION }], data }));
+    const response = await POST(chatRequest({ messages: [{ role: 'user', content: question }], data }));
     const chunks = parseSse(await response.text());
     for (const task of h.tasks.splice(0)) await task();
     return chunks;
@@ -248,5 +255,47 @@ describe('chat route: answer chain, finish metadata and checks input (05.2-09)',
     expect(textOf(web)).toBe('Annual plans have a window');
     expect(finishOf(web).notices).toEqual([{ kind: 'answer_truncated', text: notice, language: 'en' }]);
     expect(finishOf(web).truncated).toBe(true);
+  });
+
+  describe('RAG_ENTITY_MISMATCH_REFUSAL: no model call on a mismatch (quick 261206-emp)', () => {
+    const CODE_QUESTION = 'What is the refund window for plan QZ-4471?';
+    const ON = {
+      RAG_CITATIONS: 'true',
+      RAG_ENTITY_MISMATCH_REFUSAL: 'true',
+      RAG_SUPPORTED_LANGUAGES: 'zh,en,it',
+      RAG_PRIMARY_LANGUAGE: 'en',
+      RAG_RETRIEVAL_LOG: 'ids',
+    } as const;
+    const shape = (chunks: SseChunk[]) => chunks.map((chunk) => chunk.type);
+
+    it('streams the registry refusal through the same chain without calling the model', async () => {
+      setEnv(ON);
+      h.state.deltas = ['A model answer that must not appear.'];
+      const chunks = await post(body({ chatId: '66666666-6666-4666-8666-666666666666' }), CODE_QUESTION);
+      expect(h.streams.count).toBe(0);
+      expect(textOf(chunks)).toBe(fixedText('notices.no_information', 'en'));
+      const metadata = finishOf(chunks);
+      expect(metadata.refusal).toBe(true);
+      expect(metadata.refusalOrigin).toBe('model_relevance');
+      expect(h.finishInputs[0]!.refusedByModel).toBe(true);
+      expect(h.logRows.at(-1)).toMatchObject({ outcome: 'refused_no_context' });
+    });
+
+    it('keeps the stream shape of an answered turn', async () => {
+      setEnv(ON);
+      const answered = await post(body());
+      expect(h.streams.count).toBe(1);
+      const refused = await post(body(), CODE_QUESTION);
+      expect(h.streams.count).toBe(1);
+      expect(shape(refused)).toEqual(shape(answered));
+    });
+
+    it('switch off: the code question calls the model and streams its answer', async () => {
+      setEnv({ RAG_SUPPORTED_LANGUAGES: 'zh,en,it', RAG_PRIMARY_LANGUAGE: 'en' });
+      h.state.deltas = ['Model answer.'];
+      const chunks = await post(body(), CODE_QUESTION);
+      expect(h.streams.count).toBe(1);
+      expect(textOf(chunks)).toBe('Model answer.');
+    });
   });
 });

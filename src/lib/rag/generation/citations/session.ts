@@ -1,4 +1,4 @@
-import type { ModelMessage, StreamTextTransform, ToolSet } from 'ai';
+import type { LanguageModel, ModelMessage, StreamTextTransform, ToolSet } from 'ai';
 import { z } from 'zod/v3';
 import { stripCitationMarkers } from '@/lib/citations/marker-grammar';
 import { CitationRecordSchema, type CitationRecord } from '@/lib/rag-eval/contracts.generated';
@@ -79,6 +79,8 @@ export interface ClaudeStartInput {
   fetch?: typeof fetch;
   /** Phase 5.2 D-35: transforms after the marker and alias transforms (the output guard); absent adds none. */
   extraTransforms?: Array<StreamTextTransform<ToolSet>>;
+  /** RAG_ENTITY_MISMATCH_REFUSAL: the local refusal model; the Anthropic provider is then never called. */
+  model?: LanguageModel;
 }
 
 export interface CitationFinishMetadata {
@@ -379,6 +381,7 @@ export function createCitationSession(input: CitationSessionInput): CitationSess
         ...(typeof start.outputCap === 'number' ? { outputCap: start.outputCap } : {}),
         abortSignal: start.abortSignal,
         onError: start.onError,
+        ...(start.model ? { model: start.model } : {}),
         ...(recheck || (start.extraTransforms && start.extraTransforms.length > 0)
           ? { extraTransforms: [...(recheck ? [finishGateTransform(settleAccess)] : []), ...(start.extraTransforms ?? [])] }
           : {}),

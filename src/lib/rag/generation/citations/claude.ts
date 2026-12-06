@@ -3,6 +3,7 @@ import { createAnthropic, type AnthropicProvider } from '@ai-sdk/anthropic';
 import {
   streamText,
   type FilePart,
+  type LanguageModel,
   type ModelMessage,
   type StreamTextResult,
   type StreamTextTransform,
@@ -141,6 +142,8 @@ export function startClaudeCitationStream(
     tools?: ToolSet;
     onError?: (error: unknown) => void;
     extraTransforms?: Array<StreamTextTransform<ToolSet>>;
+    /** RAG_ENTITY_MISMATCH_REFUSAL: a local model in place of the Anthropic one when the turn was refused before generation. */
+    model?: LanguageModel;
   },
 ): ClaudeCitationStream {
   const { aliasMap } = input;
@@ -172,6 +175,7 @@ export function startClaudeCitationStream(
 
   const result = streamText({
     ...buildClaudeCitationRequest(input),
+    ...(input.model ? { model: input.model } : {}),
     ...(input.tools ? { tools: input.tools } : {}),
     ...(input.onError ? { onError: ({ error }: { error: unknown }) => input.onError?.(error) } : {}),
     experimental_transform: [

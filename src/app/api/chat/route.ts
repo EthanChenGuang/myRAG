@@ -114,6 +114,7 @@ import {
   type CitationLabeler,
   type ClaudeTurnFacts,
   assertQuestionLast,
+  entityRefusalModel,
   currentContextTokenBudget,
   finalizePromptBudget,
   fixedText,
@@ -4447,10 +4448,11 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
 
       // First streamText call with merged tools and reasoning
       let answerToolOutputUsed = false;
+      const answerWebSearchOffered = SUPPORTS_TOOLS && webSearchEnabled && Boolean(env.EXA_API_KEY);
       const citationTransformParams = () => {
         // Phase 5.2 D-35: the citation transforms unchanged with every 5.2 switch off
         const citationTransforms = answerTurn.transforms(citationSession.transforms(), {
-          webSearchOffered: SUPPORTS_TOOLS && webSearchEnabled && Boolean(env.EXA_API_KEY),
+          webSearchOffered: answerWebSearchOffered,
           aliases: () => citationSession.aliases(),
           guard: outputGuardSources,
           // Phase 5.2.1 D-72: the trailing block in block mode; in tool mode only the marker stripping, when it is needed
@@ -4849,7 +4851,14 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       markGenerationStart();
       if (citationSession.strategy === 'claude-citations' && claudeSystemText !== null) {
         try {
-          const claudeGuard = answerTurn.guardTransform(outputGuardSources);
+          // RAG_ENTITY_MISMATCH_REFUSAL: the same pre-generation check as the OpenRouter path; a mismatch keeps the direct stream
+          // with the local refusal model and the forced sentinel chain, so Anthropic is never called
+          const entityRefused =
+            answerTurn.decideEntityMismatch(outputGuardSources.blocks(), { webSearchOffered: answerWebSearchOffered }) !== null;
+          const claudeGuard = entityRefused ? null : answerTurn.guardTransform(outputGuardSources);
+          const entityChain = entityRefused
+            ? answerTurn.transforms([], { guard: outputGuardSources, webSearchOffered: answerWebSearchOffered })
+            : [];
           const history = modelMessages.filter((message) => message.role !== 'system');
           if (history.at(-1)?.role === 'user') history.pop();
           claudeStream = citationSession.startClaude({
@@ -4863,6 +4872,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
               claudeError = error;
             },
             ...(claudeGuard ? { extraTransforms: [claudeGuard] } : {}),
+            ...(entityRefused ? { extraTransforms: entityChain, model: entityRefusalModel(safeModelId) } : {}),
           });
         } catch {
           citationSession.fallback('error');
@@ -4926,6 +4936,15 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
         calcEvidenceBlocks = calcEvidenceBlocks.filter((block) => block.alias !== null && narrowed.aliases.has(block.alias));
         usedDocuments = narrowed.usedDocuments;
         retrievalResult = { ...retrievalResult, blocks: narrowed.blocks, usedDocuments: narrowed.usedDocuments };
+      }
+      // RAG_ENTITY_MISMATCH_REFUSAL: decided before the call; a mismatch streams through the same chain from the local refusal
+      // model, so no provider is called and the stream keeps its shape
+      if (
+        !claudeStream &&
+        !refineStream &&
+        answerTurn.decideEntityMismatch(outputGuardSources.blocks(), { webSearchOffered: answerWebSearchOffered }) !== null
+      ) {
+        streamParams.model = entityRefusalModel(safeModelId);
       }
       let result = claudeStream ? null : refineStream ?? (await startOpenRouterStream());
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
