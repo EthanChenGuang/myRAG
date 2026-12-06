@@ -23,7 +23,7 @@ describe('signed-out access to public pages', () => {
   });
 
   it('every signed-out redirect in AuthProvider goes through needsSignInRedirect', () => {
-    const redirects = provider.match(/router\.push\('\/auth'\)/g) ?? [];
+    const redirects = provider.match(/^(?!\s*\/\/).*router\.push\('\/auth'\)/gm) ?? [];
     const guarded = provider.match(/needsSignInRedirect\(window\.location\.pathname\)[\s\S]{0,200}?router\.push\('\/auth'\)/g) ?? [];
     expect(redirects.length).toBeGreaterThan(0);
     expect(guarded.length).toBe(redirects.length);
