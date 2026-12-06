@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/env';
+import { checkAdmin } from '@/lib/admin-route-auth';
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,27 +21,30 @@ export async function GET(request: NextRequest) {
       showSuggestions: env.NEXT_PUBLIC_SHOW_SUGGESTIONS !== 'false',
     };
 
-    // Override with URL parameters for live preview
+    // URL overrides are a preview tool for a verified admin. For everyone else the window shows the server
+    // configuration, so a crafted link cannot put its own title or welcome text in a customer's chat window.
     const liveConfig = { ...baseConfig };
-    
-    // Apply URL parameter overrides
-    if (searchParams.get('title')) {
-      liveConfig.chatTitle = searchParams.get('title')!;
-    }
-    if (searchParams.get('welcomeMessage')) {
-      liveConfig.welcomeMessage = searchParams.get('welcomeMessage')!;
-    }
-    if (searchParams.get('primaryColor')) {
-      liveConfig.primaryColor = searchParams.get('primaryColor')!;
-    }
-    if (searchParams.get('position')) {
-      liveConfig.chatPosition = searchParams.get('position')!;
-    }
-    if (searchParams.get('autoOpen')) {
-      liveConfig.autoOpen = searchParams.get('autoOpen') === 'true';
-    }
-    if (searchParams.get('showSuggestions')) {
-      liveConfig.showSuggestions = searchParams.get('showSuggestions') === 'true';
+    const admin = searchParams.size > 0 ? await checkAdmin(request) : { ok: false as const };
+
+    if (admin.ok) {
+      if (searchParams.get('title')) {
+        liveConfig.chatTitle = searchParams.get('title')!;
+      }
+      if (searchParams.get('welcomeMessage')) {
+        liveConfig.welcomeMessage = searchParams.get('welcomeMessage')!;
+      }
+      if (searchParams.get('primaryColor')) {
+        liveConfig.primaryColor = searchParams.get('primaryColor')!;
+      }
+      if (searchParams.get('position')) {
+        liveConfig.chatPosition = searchParams.get('position')!;
+      }
+      if (searchParams.get('autoOpen')) {
+        liveConfig.autoOpen = searchParams.get('autoOpen') === 'true';
+      }
+      if (searchParams.get('showSuggestions')) {
+        liveConfig.showSuggestions = searchParams.get('showSuggestions') === 'true';
+      }
     }
 
     // Force enable embed for live preview
