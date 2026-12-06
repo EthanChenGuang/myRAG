@@ -334,14 +334,14 @@ def test_the_rank_stages_log_nothing(caplog):
 
 # --- shared vectors (plan 08-22 Task 2): tests/fixtures/python-parity/rank.json, recorded by TS ----------------------------------
 
-import asyncio  # noqa: E402
-import math  # noqa: E402
-import re  # noqa: E402
-from pathlib import Path  # noqa: E402
+import asyncio
+import math
+import re
+from pathlib import Path
 
-from rag_sidecar.retrieval.jsnum import to_fixed  # noqa: E402
-from rag_sidecar.retrieval.models import FusedHitOut, RankPlan  # noqa: E402
-from rag_sidecar.retrieval.refusal import (  # noqa: E402
+from rag_sidecar.retrieval.jsnum import to_fixed
+from rag_sidecar.retrieval.models import FusedHitOut, RankPlan
+from rag_sidecar.retrieval.refusal import (
     Cell,
     FloorCandidate,
     Floors,
