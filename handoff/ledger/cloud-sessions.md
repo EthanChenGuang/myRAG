@@ -2148,3 +2148,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 20:42Z TRAIN 96 PR #226 head 1c0024a4c: chat-row-menu-touch, title-failure-spinner, 10-12, 08.1-16 (08.1-05-PLAN.md conflict union-resolved: check it), setup-storage fix (8 lines removed, not applied to a scratch PG). long-input-blank already on main. Fast gates OK. CI running; check 21:54Z.
 - 20:45Z OWNER: one more low-quota long task. Resumed 4vAPU (session_01Jf64a4vAPUkgmDDV2o1M5L) for 08-22 Task 2 only (no subagents, stop after, report).
 - 21:17Z OWNER allowed another low-quota long task. DISPATCH session_01Jf64a5pfnEHkFLj6d339Xp: 04-53 plan check (Task 1 scope) + execute Task 1 lexstats timeout fix on exec/04-53-t1, migration 1042, stop after T1. MIGRATION MAP: 1042 claimed by 04-53 T1.
+- 21:24Z 08-22 DONE (4vAPU) at 669d196a: Task 2 rank.json 94 TS vectors, Python matches; stage-1 571/0; smoke all_zero; gates ok. Next 08-22b (owner answer recorded). Stopped.
