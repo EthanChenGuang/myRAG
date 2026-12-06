@@ -17,7 +17,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from rag_sidecar.contracts.golden import CONVERSATIONAL
@@ -125,12 +125,15 @@ class NoAnswerCounts(_Model):
     sentinel_compliance: float | None
     not_covered_label_answers: int = Field(ge=0)
     conversational_excluded: int = Field(ge=0)
+    label_only_refused: int = Field(default=0, ge=0)
 
 
 class AnswerableCounts(_Model):
     gated: int = Field(ge=0)
     sentinel_refused: int = Field(ge=0)
     server_refused: int = Field(ge=0)
+    label_only_refused: int = Field(default=0, ge=0)
+    label_only_answered: int = Field(default=0, ge=0)
 
 
 class ItemOutcome(_Model):
@@ -138,6 +141,7 @@ class ItemOutcome(_Model):
     present: bool
     refused: bool | None = None
     refusal_origin: Code | None = None
+    label_only: Literal["refused", "answered"] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class PartOutcome(_Model):
@@ -183,6 +187,7 @@ class EvidenceRun(_Model):
     answerable: dict[Code, AnswerableCounts] = Field(default_factory=dict)
     false_answer_item_ids: list[Name] = Field(default_factory=list)
     d66: ItemOutcome
+    refusal_reading: Literal["o1", "label_only_v1"] | None = None
 
 
 class AnswerRulesRun(_Model):
