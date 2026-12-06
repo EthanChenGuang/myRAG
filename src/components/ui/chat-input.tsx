@@ -1397,17 +1397,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     const handlePaste = (e: ClipboardEvent) => {
       // Check if we have files in the clipboard
       const clipboardItems = e.clipboardData?.items;
-      if (!clipboardItems) {
-        // If pasting text, trigger caret positioning after the input updates
-        setShouldMoveCaret(true);
-        return;
-      }
+      // A text paste stays native: the browser leaves the caret after the pasted text.
+      if (!clipboardItems) return;
 
       // Look for image files
-      let hasImageFile = false;
       for (let i = 0; i < clipboardItems.length; i++) {
         if (clipboardItems[i].type.startsWith('image/')) {
-          hasImageFile = true;
           e.preventDefault(); // Prevent the default paste behavior
 
           // Get the file from clipboard
@@ -1420,11 +1415,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           }
           break;
         }
-      }
-
-      // If pasting text (no image files found), trigger caret positioning
-      if (!hasImageFile) {
-        setShouldMoveCaret(true);
       }
     };
 
@@ -4656,7 +4646,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       ref={textareaRef}
                       tabIndex={0}
                       rows={1}
-                      value={isGenerating3D ? "" : (input.length > 10000 ? "" : input)}
+                      value={isGenerating3D ? "" : input}
                       onChange={optimizedHandleInputChange}
                       placeholder={isGenerating3D ? t('generate3DModel') : t('messagePlaceholder')}
                       spellCheck={false}
