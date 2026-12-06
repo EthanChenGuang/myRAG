@@ -2161,3 +2161,4 @@ Signatures were NOT covered by this; they are asked for separately.
   - site DB audit session_01Jf64a45GYxfFMtLWLHCif5 (read-only via Management API; outputs site-catchup-<site>.sql on ops/site-db-audit).
   - Note: this session's Supabase connector reaches only prod. Prod schema_migrations last recorded 0927 on 12-03, so it is unreliable; trust the catalog.
   - Medical chat-input hotfix session_01Jf64a2hGCmPoDxovesoDXg is still running.
+- 22:48Z quick medical-chat-input-hotfix DONE fix/medical-chat-input 5eee47ef (base 036062be). tsc 0, typecheck:new ok, vitest 61/61. Not deployed; awaiting owner consent. Rollback dpl_7fRpipfV9P6AhkieTNUvXBDhUotk. Archived.
