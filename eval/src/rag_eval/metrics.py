@@ -32,6 +32,7 @@ from rag_eval.config_files import load_gate_population
 from rag_eval.matching import chunk_matches_span, normalize_text
 from rag_eval.identifiers import is_near_miss, normalize_identifier
 from rag_eval.ndcg import gold_unit_first_hits, ndcg_at_context_k
+from rag_eval.refusal_reading import RefusalReading, RefusalReadingConfig
 from rag_eval.refusal_text import is_refusal_answer
 from rag_eval.native_review import MIN_GATED_ITEMS, counts_in_gated_slices, report_only_reason
 from rag_eval.table_answer import extract_numbers, score_table_answer, value_present
@@ -276,6 +277,8 @@ def score_items(
     *,
     rank_field: Literal["kept", "candidates"] = "kept",
     doc_types: Mapping[str, str] | None = None,
+    refusal_reading: RefusalReading = "o1",
+    reading_config: RefusalReadingConfig | None = None,
 ) -> list[ItemResult]:
     by_id: dict[str, RagTrace] = {}
     for trace in traces:

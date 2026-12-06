@@ -15,3 +15,7 @@ def chunk_matches_span(document_name: str, chunk_text: str, span: GoldSpan) -> b
     if document_name.casefold() != span.document.casefold():
         return False
     return quote in normalize_text(chunk_text)
+
+
+def text_tokens(text: str) -> list[str]:
+    return []
