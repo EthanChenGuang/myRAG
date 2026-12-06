@@ -16,3 +16,8 @@ target ref8: e9539992
 - 2026-12-06 vercel rag-med, GET /v10/projects/rag-med/env (names and targets only, no value: 46 entries, 38 names with a preview target, 37 with a production target; `VOYAGE_API_KEY` present on preview and production; `RAG_EVAL_SECRET` present on both)
 - 2026-12-06 vercel rag-med, GET /v9/projects/rag-med (build settings: ignore command from `vercel.json`)
 - 2026-12-06 vercel rag-med, GET /v6/deployments limit=5 (production READY commit 036062be, branch medical-site-release)
+- 2026-12-06 owner start: the owner typed 「开始 08.1-07 TRACER（预览部署，上限 $6.00）」 in this executing session; `TRACER cap approved: $6.00 (2026-12-06)` appended to the decisions record, `TRACER owner start: 2026-12-06` written in the record.
+- 2026-12-06 transition check (arm procedure step a): branch exec/08.1-07-r2 on f694c327, registration ok; preconditions of task 1 as on 2026-12-05; no operations log on any origin branch ends with an open `deployment lock: taken`.
+deployment lock: taken
+- 2026-12-06 vercel rag-med, GET /v10/projects/rag-med/env (step 1, run values-read, step c: preview 38 names, production 37 names; values of plain registered switches only, kept privately under eval/out/phase-08.1/values-read-r2/; `RAG_CITATIONS` on production is not a plain value and was not read)
+- 2026-12-06 vercel rag-med, GET /v6/deployments limit=8 (no preview deployment of f694c327 yet; production READY dpl_3nbRee3dd79uVo9pDQcoDYAjqaLS commit 036062be)
