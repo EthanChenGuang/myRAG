@@ -100,6 +100,8 @@ async function loadProcessDocument() {
     assertLegacySplitterAllowed: () => undefined,
     assertCloudAllowed: () => ({ ok: true }),
     CloudRefused: class CloudRefused extends Error {},
+    countNul: (text: string) => text.split(String.fromCharCode(0)).length - 1,
+    stripNul: (text: string) => text.split(String.fromCharCode(0)).join(''),
     embedText: async () => {
       state.embedCalls += 1;
       return [0.1, 0.2];

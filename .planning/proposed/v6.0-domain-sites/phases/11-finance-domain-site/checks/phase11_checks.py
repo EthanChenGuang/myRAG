@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Phase 11 (Finance) check commands. Registered with 11-GATES.md (rule V-4); plans call them and never edit them.
+Plans 11-01 to 11-08 never edit this file; plan 11-09 changed it for gate amendment 2 (README, "Amendment 3").
 
 The finance copy of Legal's `phase10_checks.py` (11-CONTEXT A-12), cut to what plans 11-01 to 11-08 call, with the
 finance constants and the finance commands. Read-only: record files, private run files, saved answers and git. Every
@@ -101,13 +102,14 @@ UNANSWERED = re.compile(r'^(|\(?(open|pending|tbd|todo|unanswered|not answered|n
 # pattern would admit it. A longer value that matches the line's own pattern is a registered answer form (Amendment 2).
 PLACEHOLDER = re.compile(r'^\(?(open|pending|tbd|todo|unanswered|not answered|not decided|undecided|asked later|later|none|n/a)'
                          r'( yet)?\)?[.!]?$|^(|\?+|-+)$', re.IGNORECASE)
-# Rule V-5: owner decision 4 is recorded once per cap, `decision 4 (<cap id>): approved` or `not approved`.
-CAP_USD = {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00}
+# Rule V-5: owner decision 4 is recorded once per cap, `decision 4 (<cap id>): approved` or `not approved`. Gate
+# amendment 2 adds the sixth cap, `golden-machine-review` (step OS-06-2); its line stands in the plan's record (rule V-12).
+CAP_USD = {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00, 'golden-machine-review': 35.00}
 # The cap decisions each paid step spends under; the preflight of the step requires each to read `approved`.
 STEP_CAPS = {
     'OS-03-1': ['4/exp1'], 'OS-03-2': ['4/exp1'], 'OS-03-3': ['4/exp1'],
     'OS-05-1': ['4/baseline-ingest'], 'OS-05-2': ['4/baseline-ingest'],
-    'OS-06-1': ['4/golden-draft'], 'OS-07-1': ['4/exp2', '4/exp3'],
+    'OS-06-1': ['4/golden-draft'], 'OS-06-2': ['4/golden-machine-review'], 'OS-07-1': ['4/exp2', '4/exp3'],
 }
 # A cap of a step whose refusal leaves only a part of the step unrun: the step starts for its other cap when the record
 # carries the registered reading of that part and the owner's answer is `not approved` (rule V-5).
@@ -115,11 +117,13 @@ CAP_PART = {('OS-07-1', '4/exp3'): r'exp3: not run \(cap not approved\)'}
 # Rule V-16 (11-CONTEXT A-18): an LLM generation step runs on the direct Anthropic API with the key of
 # MYRAG_EVAL_ANTHROPIC_KEY. The steps that generate, each with the models registered for it; the units of a generation
 # usage line (the `batch_` units are Message Batches, at half the listed price); and the steps that run through the
-# application's own model path, each with the registered reason it is not on Anthropic.
+# application's own model path, each with the registered reason it is not on Anthropic. Gate amendment 2: step OS-06-2,
+# the machine read of rule G3-5, on `claude-fable-5-2` only.
 ANTHROPIC_PROVIDER, ANTHROPIC_ROW, ANTHROPIC_BASE = 'Anthropic', 'E-06', 'https://api.anthropic.com'
 ANTHROPIC_KEY_VARIABLE = 'MYRAG_EVAL_ANTHROPIC_KEY'
 ANTHROPIC_REFUSED = ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'FT_ANTHROPIC_API_KEY')
-ANTHROPIC_MODELS = {'OS-03-1': ('claude-haiku-5-5',), 'OS-06-1': ('claude-sonnet-5-5', 'claude-opus-5-5')}
+ANTHROPIC_MODELS = {'OS-03-1': ('claude-haiku-5-5',), 'OS-06-1': ('claude-sonnet-5-5', 'claude-opus-5-5'),
+                    'OS-06-2': ('claude-fable-5-2',)}
 GENERATION_UNITS = ('input_tokens', 'output_tokens', 'batch_input_tokens', 'batch_output_tokens')
 NOT_ON_ANTHROPIC = {
     'OS-04-2': 'the deployed site runs the product\'s own model path; on the empty knowledge base the strict refusal is produced before generation',
@@ -129,7 +133,9 @@ NOT_ON_ANTHROPIC = {
 SEC_CONTACT_VARIABLE = 'SEC_EDGAR_USER_AGENT'
 SESSION_VARIABLES = (SEC_CONTACT_VARIABLE, ANTHROPIC_KEY_VARIABLE)
 # Rule V-7 (11-CONTEXT D-12): the word the owner types to start each owner-started step, or the reply that ends it.
-STEP_WORDS = {'OS-04-1': 'release finance', 'OS-04-2': 'smoke done', 'OS-06-1': 'start golden draft', 'OS-07-1': 'start exp2 exp3'}
+# Gate amendment 2 adds the word of step OS-06-2.
+STEP_WORDS = {'OS-04-1': 'release finance', 'OS-04-2': 'smoke done', 'OS-06-1': 'start golden draft',
+              'OS-06-2': 'start golden machine review', 'OS-07-1': 'start exp2 exp3'}
 FAILS = []
 
 
@@ -211,8 +217,11 @@ def last_commit(*paths):
 # Gate amendments after a result (11-GATES.md, "Amendment <n>"): the commit that amended the gates and the steps that are
 # run again under it. Such a step must start from a checkout that holds the amendment. A step that closed before it, and
 # a run-head file, are read against the gates as registered when they ran: the last commit of 11-GATES.md that is not an
-# amendment. Only an owner decision 16 (a) adds a line here, in a commit of its own that names the amendment's hash.
-GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'})}
+# amendment. An entry is added only at an owner's decision, in a commit that names the amendment's hash: decision 16 (a)
+# for amendment 1 (step OS-04-2 asked again); the owner's decisions of 2026-12-05 for amendment 2 (11-CONTEXT A-20; the
+# machine read OS-06-2, and OS-07-1, which reads the set frozen under it and the note of `review-note`).
+# One line, which the self-test rewrites in its fixture repository.
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'})}
 
 
 def gates_commit(step=None):
@@ -312,6 +321,8 @@ NOT_RUN = {
     'OS-05-1': [[ENDS_PHASE % 'baseline-ingest']],
     'OS-05-2': [[ENDS_PHASE % 'baseline-ingest']],
     'OS-06-1': [[ENDS_PHASE % 'golden-draft']],
+    # Gate amendment 2: the machine read ends with the phase when either cap of plan 11-06 is refused.
+    'OS-06-2': [[ENDS_PHASE % '(?:golden-draft|golden-machine-review)']],
     'OS-07-1': [[ENDS_PHASE % 'exp2']],
 }
 
@@ -331,15 +342,23 @@ def plan_caps(step):
     return sorted({token for name, tokens in STEP_CAPS.items() if name[:5] == step[:5] for token in tokens if token.startswith('4/')})
 
 
-def cap_refused(step, said=''):
+def cap_answer(readme, record, number, part):
+    """The answer to a decision line: the README's line; for a line the README does not hold, the step's own record
+    (rule V-12 since gate amendment 2: the cap `golden-machine-review` is recorded in `golden.md`). A README line wins."""
+    answer = decision_answer(readme, number, part)
+    return answer if answer is not None else decision_answer(record or '', number, part)
+
+
+def cap_refused(step, said='', record=''):
     """True when the owner's answer to decision 4 does not approve a cap (and is an answer, not `open`).
 
-    The cap is the one the reading itself names (`... owner decision 4: <cap id>`), else any cap of the step's plan."""
+    The cap is the one the reading itself names (`... owner decision 4: <cap id>`), else any cap of the step's plan. The
+    answer is read from the README and, for a cap it holds no line of, from the record body given."""
     body = text(REC + '/README.md') if os.path.isfile(REC + '/README.md') else ''
     named = re.search(r'owner decision 4: ([a-z0-9-]+)', said)
     for token in (['4/' + named.group(1)] if named else plan_caps(step)):
         number, _, part = token.partition('/')
-        answer = decision_answer(body, number, part or None)
+        answer = cap_answer(body, record, number, part or None)
         if answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved']):
             return True
     return False
@@ -354,7 +373,7 @@ def not_run(body, step, preflight_dir=None):
     for alternative in NOT_RUN.get(step, []):
         if all(has_line(body, pattern) for pattern in alternative):
             said = re.search(LINE + alternative[0], body, re.M).group(0)
-            if 'cap not approved' in said and not cap_refused(step, said):
+            if 'cap not approved' in said and not cap_refused(step, said, body):
                 continue
             return alternative[0]
     return None
@@ -772,15 +791,17 @@ def cmd_preflight(args):
         check_decisions(args.decision_file, args.decisions)
     # Rule V-5: a step that spends under a cap starts only when the owner's answer approves that cap. A cap whose refusal
     # leaves one part of the step unrun (CAP_PART) may read `not approved` when the record carries that part's reading.
+    # A cap line is read from the README and, for a cap the README holds no line of, from the step's record (rule V-12).
     decided = text(args.decision_file) if os.path.isfile(args.decision_file) else ''
     for token in STEP_CAPS.get(args.step, []):
         number, _, part = token.partition('/')
-        answer = decision_answer(decided, number, part or None)
+        answer = cap_answer(decided, record, number, part or None)
         refused = answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved'])
         reading = CAP_PART.get((args.step, token))
         if reading and refused and has_line(record, reading):
             continue
-        check_decisions(args.decision_file, [token + '=approved'])
+        source = args.record if decision_answer(decided, number, part or None) is None and decision_answer(record, number, part or None) is not None else args.decision_file
+        check_decisions(source, [token + '=approved'])
     # Rule V-14: no run checkout holds an environment file.
     env_files = sorted(name for name in os.listdir('.') if name.startswith('.env'))
     if env_files:
@@ -1144,109 +1165,105 @@ def cmd_overlap(args):
     print(f'never-TRAIN groups: {len(marked)}; issuers known to a public list: {len(shared)}; groups on a public list: {len(on_list)}')
 
 
-REVIEWER_LANGS = {'a': {'it', 'en'}, 'b': {'zh', 'en'}, 'c': {'zh', 'it'}, 'd': {'zh', 'en', 'it'}}
-
-
-def review_rule(decision_file):
-    """Rule G3-5 (11-CONTEXT D-36): the languages the named reviewer reads (owner decision 6) and whether a second reader
-    reads the rest (owner decision 7 (a)). Returns (reviewer languages, second reader) or (None, False) without an answer."""
-    body = text(decision_file)
-    six, seven = decision_answer(body, '6') or '', decision_answer(body, '7') or ''
-    langs = next((found for letter, found in REVIEWER_LANGS.items() if answer_reads(six, [letter])), None)
-    if langs is None:
-        fail(f'decision 6 in {decision_file} names no reviewer languages ((a) it and en, (b) zh and en, (c) zh and it, (d) all three)')
-    if not answer_reads(seven, ['a', 'b']) and langs != set(LANGS):
-        fail(f'decision 7 in {decision_file} is not answered ((a) a second reader, (b) machine-checked only)')
-    return langs, answer_reads(seven, ['a'])
-
-
-def item_langs(item):
-    return {item.get('language'), item.get('evidence_language') or item.get('language')}
-
-
-def review_marks(path):
-    """The reviewer's returned file: `review_key`, `mark` (`approve` or `reject`) and `reader` (`reviewer` or `second`)."""
-    marks = {}
-    with open(path, encoding='utf-8-sig', newline='') as handle:
-        for row in csv.DictReader(handle):
-            if row.get('mark') in ('approve', 'reject') and row.get('review_key'):
-                marks[row['review_key']] = (row['mark'], row.get('reader') or 'reviewer')
-    return marks
+# Rule G3-5 since gate amendment 2 (11-CONTEXT A-20): no human marks. Every item of the checked draft is read once by
+# `claude-fable-5-2` (step OS-06-2); the machine-read file holds one line per draft item with `question_key`, `type`,
+# `verdict` (`ok`, `error`, or `none` when no reply gave one) and `basis` (`read` for `ok` and `error`; for `none` the
+# reason kind). The fixed line below stands in `golden.md` and under every table that reads golden v1 (group G4).
+REVIEW_LABEL = 'golden v1 review'
+REVIEW_NOTE = 'machine read by claude-fable-5-2, no human review (Amendment 2)'
+VERDICTS = ('ok', 'error', 'none')
+NONE_BASES = ('cut', 'refusal', 'format', 'errored', 'expired', 'canceled', 'not sent (cap)')
 
 
 def question_key(question):
     return hashlib.sha256(str(question).encode('utf-8')).hexdigest()[:16]
 
 
-def sample_size(decision_file):
-    """Owner decision 8: the review sample size, a number of at least 150 (rule G3-5)."""
-    answer = decision_answer(text(decision_file), '8') or ''
-    match = re.match(r'^([0-9]+)\b', answer)
-    if not match or int(match.group(1)) < 150:
-        fail(f'decision 8 in {decision_file} reads "{answer[:40]}": the review sample size is a number of at least 150')
-        return None
-    return int(match.group(1))
-
-
-def checked_marks(args):
-    """Marks of rule G3-5 that belong to the checked draft and were made by a reader who reads both sides of the item."""
-    try:
-        marks = review_marks(args.returned)
-    except OSError:
-        marks = {}
-        fail('missing file: ' + args.returned)
-    langs, second = review_rule(args.decision_file)
-    drafted = {question_key(item.get('question', '')): item for path in args.draft for item in rows(path)}
-    usable = {}
-    for key, (mark, reader) in marks.items():
-        item = drafted.get(key)
-        if item is None or langs is None:
+def machine_read(args):
+    """Rule G3-5 (gate amendment 2): the machine-read file against the checked draft (`--draft`, one or more files; with
+    `--draft-sha-record` the first must be the recorded one). Returns ({key: line}, {key: draft item}). A failing line is
+    named by its line number and key, never by item text."""
+    drafted = {}
+    for path in args.draft:
+        for item in rows(path):
+            drafted.setdefault(question_key(item.get('question', '')), item)
+    if args.draft_sha_record and value(args.draft_sha_record, args.draft_sha_label) != sha(args.draft[0]):
+        fail(f'the draft file is not the one recorded as "{args.draft_sha_label}" (G3-5)')
+    read = {}
+    for number, line in enumerate(rows(args.machine_read), 1):
+        key = line.get('question_key') if isinstance(line, dict) else None
+        name = f'{args.machine_read}: line {number}' + (f' (key {key})' if isinstance(key, str) else '')
+        if not isinstance(key, str) or not key:
+            fail(f'{name}: no `question_key` (G3-5)')
             continue
-        if reader == 'second' and not second:
-            fail('a mark names the reader `second`, and owner decision 7 does not read (a): no second reader was named')
-        elif reader == 'reviewer' and not item_langs(item) <= langs:
-            fail(f'a mark of the reviewer is on an item with a side in a language outside owner decision 6 (key {key})')
-        elif reader not in ('reviewer', 'second'):
-            fail(f'a mark names the reader "{reader}"; `reviewer` or `second` is expected')
-        else:
-            usable[key] = mark
-    return usable, langs, second
+        if key in read:
+            fail(f'{name}: the key stands twice; one line per item of the checked draft (G3-5)')
+            continue
+        verdict, basis, kind = line.get('verdict'), line.get('basis'), line.get('type')
+        if verdict not in VERDICTS:
+            fail(f'{name}: the verdict is not `ok`, `error` or `none` (G3-5)')
+        elif verdict in ('ok', 'error') and basis != 'read':
+            fail(f'{name}: a verdict `{verdict}` carries the basis `read` (G3-5)')
+        elif verdict == 'none' and basis not in NONE_BASES:
+            fail(f'{name}: a verdict `none` carries one of the bases {", ".join(NONE_BASES)} (G3-5)')
+        item = drafted.get(key)
+        if item is None:
+            fail(f'{name}: the key is that of no item of the checked draft (G3-5)')
+        elif kind not in TYPE_TAG or item_kind(item) != kind:
+            fail(f'{name}: the type is not the type code {item_kind(item)} of its draft item (G3-5)')
+        read[key] = line
+    missing = len(set(drafted) - set(read))
+    if missing:
+        fail(f'{missing} item(s) of the checked draft have no line in {args.machine_read}: the file holds exactly one line per draft item (G3-5)')
+    return read, drafted
 
 
-def reviewer_named(record):
-    """Rule G3-5 (11-CONTEXT A-17): no mark counts before the owner has named the reviewer to the orchestrator. The
-    record holds `reviewer named: yes [...]` and never the name."""
-    said = value(record, 'reviewer named', need=False) if record and os.path.isfile(record) else None
-    if said is None or plain(said) != 'yes':
-        fail(f'{record}: no line "reviewer named: yes [owner <UTC time>, relayed by the orchestrator]": the review is not counted before the owner has named the reviewer to the orchestrator (record "waiting for the owner: reviewer name"; the name itself is written to no file)')
+def check_review_note(record):
+    """Rule G3-5 and the preamble of group G4: the record carries `golden v1 review: <REVIEW_NOTE>`."""
+    said = value(record, REVIEW_LABEL)
+    if said is not None and plain(said) != REVIEW_NOTE:
+        fail(f'{record}: "{REVIEW_LABEL}: {plain(said)[:80]}" is not the registered line "{REVIEW_LABEL}: {REVIEW_NOTE}" (G3-5)')
 
 
 def cmd_golden_review(args):
-    """Rule G3-5: the returned marks are of the checked draft and reach the sample size of owner decision 8."""
-    usable, _, _ = checked_marks(args)
-    reviewer_named(args.record or args.draft_sha_record)
-    needed = args.min if args.min is not None else sample_size(args.decision_file)
-    if needed is not None and len(usable) < needed:
-        fail(f'{len(usable)} of the returned marks belong to an item of the draft and to a reader of its languages, at least {needed} needed (G3-5)')
-    if args.draft_sha_record and value(args.draft_sha_record, args.draft_sha_label) != sha(args.draft[0]):
-        fail(f'the draft file is not the one recorded as "{args.draft_sha_label}"')
-    if args.record and integer(args.record, 'reviewed items') != len(usable):
-        fail(f'{args.record}: "reviewed items" differs from the {len(usable)} usable marks of the returned file')
-    # Rule G3-5, rejection rate: per type over its usable marks; a type with at least REJECT_MIN marks and more than
-    # REJECT_SHARE of them `reject` is named. A reading: it stops nothing, and plan 11-07 says it beside that type.
-    drafted = {question_key(item.get('question', '')): item for path in args.draft for item in rows(path)}
-    marked, rejected = {}, {}
-    for key, mark in usable.items():
-        kind = item_kind(drafted[key])
-        marked[kind] = marked.get(kind, 0) + 1
-        rejected[kind] = rejected.get(kind, 0) + (mark == 'reject')
-    for kind in sorted(marked, key=str):
-        print(f'review marks {kind}: marked {marked[kind]}, approved {marked[kind] - rejected[kind]}, rejected {rejected[kind]}')
-    high = sorted(str(kind) for kind in marked if marked[kind] >= REJECT_MIN and rejected[kind] / marked[kind] > REJECT_SHARE)
+    """Rule G3-5 (gate amendment 2): the machine-read file covers the checked draft, line for line; the record lines and
+    the rejection reading follow it. Reads no `reviewer named` line and no owner decision."""
+    read, _ = machine_read(args)
+    counts, bases = {}, {}
+    for line in read.values():
+        kind, verdict = str(line.get('type')), line.get('verdict')
+        if verdict not in VERDICTS:
+            continue
+        counts.setdefault(kind, dict.fromkeys(VERDICTS, 0))[verdict] += 1
+        if verdict == 'none':
+            bases[line.get('basis')] = bases.get(line.get('basis'), 0) + 1
+    totals = {verdict: sum(found[verdict] for found in counts.values()) for verdict in VERDICTS}
+    for kind in sorted(counts):
+        print(f'machine read {kind}: ok {counts[kind]["ok"]}, error {counts[kind]["error"]}, none {counts[kind]["none"]}')
+    said = {'machine-read items': len(read), 'machine-read ok': totals['ok'], 'machine-read error': totals['error'],
+            'machine-read none': totals['none']}
+    for label, found in said.items():
+        print(f'{label}: {found}')
+    digest = sha(args.machine_read)
+    print(f'machine-read file sha256: {digest}')
+    for basis in NONE_BASES:
+        if bases.get(basis):
+            print(f'machine-read none ({basis}): {bases[basis]}')
+    # Rule G3-5, rejection rate: per type over its verdicts `ok` and `error` (`none` counts on neither side); a type with
+    # at least REJECT_MIN of them and more than REJECT_SHARE `error` is named. A reading: it stops nothing.
+    judged = {kind: found['ok'] + found['error'] for kind, found in counts.items()}
+    high = sorted(kind for kind in counts if judged[kind] >= REJECT_MIN and counts[kind]['error'] / judged[kind] > REJECT_SHARE)
     wanted = 'high (' + ', '.join(high) + ')' if high else 'none above 10%'
     print(f'G3-5 rejection: {wanted}')
-    if args.record and plain(value(args.record, 'G3-5 rejection') or '') != wanted:
-        fail(f'{args.record}: "G3-5 rejection" does not follow the returned marks, which give "{wanted}"')
+    if args.record:
+        for label, found in said.items():
+            if integer(args.record, label) not in (None, found):
+                fail(f'{args.record}: "{label}" differs from the machine-read file, which gives {found} (G3-5)')
+        if value(args.record, 'machine-read file sha256') not in (None, digest):
+            fail(f'{args.record}: "machine-read file sha256" is not the hash of {args.machine_read} (G3-5)')
+        check_review_note(args.record)
+        if plain(value(args.record, 'G3-5 rejection') or '') != wanted:
+            fail(f'{args.record}: "G3-5 rejection" does not follow the machine-read file, which gives "{wanted}"')
 
 
 REJECT_MIN, REJECT_SHARE = 10, 0.10
@@ -1383,12 +1400,11 @@ def id_parts(item):
 
 
 def cmd_golden_freeze(args):
-    """Rules G3-5 to G3-7 at the freeze: ids, halves, hashes, counts and the reviewer's approvals."""
-    usable, langs, second = checked_marks(args)
-    reviewer_named(args.record)
-    needed = args.min if args.min is not None else sample_size(args.decision_file)
-    if needed is not None and len(usable) < needed:
-        fail(f'{len(usable)} usable marks, at least {needed} needed (G3-5)')
+    """Rules G3-5 to G3-7 at the freeze (gate amendment 2): ids, halves, hashes and counts; every frozen item is an item
+    of the checked draft that the machine read judged `ok`, every id carries the marker `m`, and no reader approved one."""
+    read, _ = machine_read(args)
+    if value(args.record, 'machine-read file sha256') not in (None, sha(args.machine_read)):
+        fail(f'{args.record}: "machine-read file sha256" is not the hash of {args.machine_read} (G3-5)')
     items, dev, test = rows(args.all), rows(args.dev), rows(args.test)
     if not dev or not test or len(dev) + len(test) != len(items):
         fail('a half file is empty or the halves do not add up to the whole file')
@@ -1396,36 +1412,56 @@ def cmd_golden_freeze(args):
         fail('a half file does not hold exactly the items of its split')
     if len({i.get('id') for i in items}) != len(items):
         fail('an item id stands twice')
-    approved = 0
     for item in items:
+        line = read.get(question_key(item.get('question', '')))
+        name = item.get('id')
+        if line is None:
+            fail(f'item {name}: no item of the checked draft has its question, so the machine read gave it no verdict; only an item judged `ok` is frozen (G3-5)')
+        elif line.get('verdict') == 'error':
+            fail(f'item {name}: the machine read judged it `error`; it is dropped at the freeze, never frozen and never rewritten (G3-5)')
+        elif line.get('verdict') != 'ok':
+            fail(f'item {name}: without a verdict of the machine read (basis {line.get("basis")}); an item that was not read is dropped at the freeze (G3-5)')
         parts = id_parts(item)
-        key = question_key(item.get('question', ''))
-        by_reader = usable.get(key) == 'approve'
         if not parts or split_of(item['id']) != item.get('split'):
-            fail(f'item {item.get("id")}: the id does not follow rule G3-7, does not agree with the item\'s category, tag and languages, or its hash split is not its split')
+            fail(f'item {name}: the id does not follow rule G3-7, does not agree with the item\'s category, tag and languages, or its hash split is not its split')
             continue
-        kind, _, marker = parts
-        readable = langs is not None and (second or item_langs(item) <= langs)
-        if usable.get(key) == 'reject':
-            fail(f'item {item["id"]}: a reader rejected it; a rejected item is dropped at the freeze, never frozen and never rewritten (G3-5)')
-        if (marker == 'h') != by_reader:
-            fail(f'item {item["id"]}: the marker does not follow the returned mark (G3-7)')
-        elif kind in ('cv', 'n2', 'n3') and readable and not by_reader:
-            fail(f'item {item["id"]}: a computed-value item or a refusal of kind 2 or 3 that a reader could read is frozen without approval (G3-5)')
+        if parts[2] != 'm':
+            fail(f'item {name}: the marker is `{parts[2]}`; no reader approved an item of golden v1, so every frozen id carries `m` (G3-7 as read since gate amendment 2)')
         if item.get('native_review') is not None:
-            fail(f'item {item["id"]}: `native_review` is set; golden v1 carries the review in the id marker only (G3-8)')
+            fail(f'item {name}: `native_review` is set; golden v1 carries the review in the id marker only (G3-8)')
         if item.get('provenance') not in ('claude_draft', 'paraphrased') or item.get('review_status') != 'approved':
-            fail(f'item {item.get("id")}: provenance changed or item not approved (G3-7)')
-        approved += 1 if by_reader else 0
-    if not approved:
-        fail('no item carries a reader\'s approval')
+            fail(f'item {name}: provenance changed or item not approved (G3-7)')
     for label, path in (('sha256', args.all), ('dev file sha256', args.dev), ('test file sha256', args.test)):
         if value(args.record, label) != sha(path):
             fail(f'"{label}" differs from the file')
     if integer(args.record, 'dev items') != len(dev) or integer(args.record, 'test items') != len(test):
         fail('"dev items" or "test items" differs from the half files')
-    if integer(args.record, 'items approved by a reader') != approved:
-        fail(f'"items approved by a reader" differs from the {approved} frozen items with marker h')
+    approved = integer(args.record, 'items approved by a reader')
+    if approved not in (None, 0):
+        fail(f'"items approved by a reader" reads {approved}; it reads 0, because no reader approves an item of golden v1 (G3-7, gate amendment 2)')
+
+
+def cmd_review_note(args):
+    """The preamble of group G4 (gate amendment 2): the golden record carries the fixed line, the record holds at least
+    one table (a run of lines that start with `|`), and the first non-empty line after every table is the fixed line."""
+    check_review_note(args.golden_record)
+    lines = text(args.record).splitlines()
+    fixed = re.compile(LINE + re.escape(f'{REVIEW_LABEL}: {REVIEW_NOTE}') + r'`?\s*$')
+    tables = noted = index = 0
+    while index < len(lines):
+        if not lines[index].lstrip().startswith('|'):
+            index += 1
+            continue
+        while index < len(lines) and lines[index].lstrip().startswith('|'):
+            index += 1
+        tables += 1
+        after = next((line for line in lines[index:] if line.strip()), '')
+        noted += bool(fixed.match(after))
+    print(f'tables with the review note: {noted} of {tables}')
+    if not tables:
+        fail(f'{args.record}: holds no table; a record that reads golden v1 is checked on its tables, never passed on zero (G4)')
+    elif noted != tables:
+        fail(f'{args.record}: tables with the review note: {noted} of {tables}; the first line after every table is "{REVIEW_LABEL}: {REVIEW_NOTE}" (G4, rule G3-5)')
 
 
 PRICE = re.compile(r'^(?:[-*] )?`?price (E-[0-9]+) (\S+) (\S+) (\S+): \$?([0-9][0-9.eE+-]*)`?\s*$', re.M)
@@ -3426,7 +3462,7 @@ def build_parser():
             path('--file', required=True), path('--full', default='R'), path('--empty', default='E'),
             path('--min', type=int, default=5), path('--full-outcome', default='ok'), path('--empty-outcome', default='empty'))
     draft = (path('--draft', action='append', required=True), path('--draft-sha-record'), path('--draft-sha-label', default='draft file sha256'),
-             path('--decision-file', default=readme), path('--min', type=int))
+             path('--machine-read', required=True))
     command('golden-cells', cmd_golden_cells, 'composition per half against the floors, and the contract fields of a finance item (G3-3, G3-8)',
             path('--file', required=True), path('--record', required=True), path('--stage', required=True, choices=('draft', 'freeze')),
             path('--calc'), path('--count-label'))
@@ -3440,11 +3476,13 @@ def build_parser():
             path('names', nargs='+'), path('--absent-from', nargs='+', default=[]))
     command('ops-rows', cmd_ops_rows, 'the rows of the operations table equal the calls the plan\'s code logged, and the count line says so (V-9)',
             path('--operations', required=True), path('--calls', required=True), path('--label', required=True), path('--prefix'))
-    command('golden-review', cmd_golden_review, 'the returned marks belong to the checked draft and reach the sample size of decision 8 (G3-5)',
-            path('--returned', required=True), path('--record'), *draft)
-    command('golden-freeze', cmd_golden_freeze, 'ids, halves, hashes, counts and approvals at the freeze (G3-5 to G3-7)',
+    command('golden-review', cmd_golden_review, 'the machine-read file holds one well-formed line per item of the checked draft; its record lines, the fixed line and the rejection reading (G3-5, gate amendment 2)',
+            path('--record'), *draft)
+    command('golden-freeze', cmd_golden_freeze, 'ids, halves, hashes and counts at the freeze; every frozen item judged ok by the machine read, marker m, no reader approval (G3-5 to G3-7, gate amendment 2)',
             path('--all', required=True), path('--dev', required=True), path('--test', required=True),
-            path('--returned', required=True), path('--record', required=True), *draft)
+            path('--record', required=True), *draft)
+    command('review-note', cmd_review_note, 'the fixed line golden v1 review in the golden record and directly under every table of the record (G4, gate amendment 2)',
+            path('--record', required=True), path('--golden-record', required=True))
     command('miss-causes', cmd_miss_causes, 'failure causes in the registered order, per cell, and the priorities (G4-7, G4-8)',
             path('--ranks', required=True), path('--misses', required=True), path('--record', required=True))
     return parser
