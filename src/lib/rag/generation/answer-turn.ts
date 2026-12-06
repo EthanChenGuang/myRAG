@@ -9,6 +9,7 @@ import { buildAnswerTransforms, guardSlot, type CalcCheckSlotInput } from './ans
 import type { CalcBlockOptions } from './calc-block';
 import { emitNotice } from './notices';
 import { decideOutputCap as decideCap, effectiveMaxOutputTokens, type OutputCapDecision } from './output-cap';
+import { checkEntityMismatch, type EntityMismatchKind } from './entity-mismatch';
 import { sentinelTransform } from './sentinel';
 import { fixedText } from '../lang/texts';
 import { readSecurityConfig } from '../security/config';
@@ -54,6 +55,14 @@ export interface AnswerTurn {
    * (neither rule on, or no answer language). The stream chain and the whole-text twin both read it here.
    */
   sentinelRefusalText(webSearchOffered: boolean): string | null;
+  /**
+   * RAG_ENTITY_MISMATCH_REFUSAL: compares the asked entity with the kept text blocks once per turn, before generation; a
+   * mismatch takes the sentinel path. Null while the switch is off, without an answer language, outside strict mode, when
+   * webSearch is offered or when the entity is in the blocks. Later calls return the first decision.
+   */
+  decideEntityMismatch(blocks: readonly Pick<GuardContextBlock, 'text' | 'isImage'>[], options: { webSearchOffered: boolean }): EntityMismatchKind | null;
+  /** The decision of this turn; null before one was made or when none applies. */
+  entityMismatch(): EntityMismatchKind | null;
   /**
    * D-35, D-16, D-11: the answer chain, built once per request. With every Phase 5.2 switch off it returns `citationTransforms`
    * unchanged; the sentinel is installed only with RAG_CONTEXT_RELEVANCE_RULE or RAG_PARTIAL_ANSWER_RULE on.
@@ -192,9 +201,25 @@ export function createAnswerTurn(input: AnswerTurnInput): AnswerTurn {
   let chain: Array<StreamTextTransform<ToolSet>> | null = null;
   let collector: AnswerCollector | null = null;
   const sentinelEnabled = (input.config.contextRelevanceRule || input.config.partialAnswerRule) && answerLanguage !== null;
+  let entityDecided = false;
+  let entityKind: EntityMismatchKind | null = null;
   const sentinelRefusalText = (webSearchOffered: boolean): string | null => {
-    if (!sentinelEnabled || answerLanguage === null) return null;
+    if ((!sentinelEnabled && entityKind === null) || answerLanguage === null) return null;
     return fixedText(webSearchOffered ? 'notices.no_information_web' : 'notices.no_information', answerLanguage);
+  };
+  const decideEntityMismatch = (
+    blocks: readonly Pick<GuardContextBlock, 'text' | 'isImage'>[],
+    options: { webSearchOffered: boolean },
+  ): EntityMismatchKind | null => {
+    if (entityDecided) return entityKind;
+    if (!input.config.entityMismatchRefusal || input.ragMode !== 'strict' || options.webSearchOffered) return null;
+    if (answerLanguage === null) return null;
+    const texts = blocks.filter((block) => !block.isImage).map((block) => block.text);
+    if (texts.length === 0) return null;
+    entityDecided = true;
+    entityKind = checkEntityMismatch({ question: input.question, blocks: texts });
+    if (entityKind !== null) console.log('[Answer Rules] Entity mismatch before generation', { kind: entityKind });
+    return entityKind;
   };
   const guard = createTurnGuard({
     mode: input.config.outputGuard,
@@ -270,6 +295,10 @@ export function createAnswerTurn(input: AnswerTurnInput): AnswerTurn {
       return composedIds;
     },
     sentinelRefusalText,
+    decideEntityMismatch,
+    entityMismatch() {
+      return entityKind;
+    },
     transforms(citationTransforms: Array<StreamTextTransform<ToolSet>>, options: AnswerTransformOptions = {}) {
       if (chain) return chain;
       if (options.guard) guard.setSources(options.guard);
@@ -284,6 +313,16 @@ export function createAnswerTurn(input: AnswerTurnInput): AnswerTurn {
         ...(options.aliases ? { aliases: options.aliases } : {}),
       });
       collector = active;
+      let forced = false;
+      if (input.config.entityMismatchRefusal) {
+        let blocks: readonly GuardContextBlock[] = [];
+        try {
+          blocks = options.guard?.blocks?.() ?? [];
+        } catch {
+          blocks = [];
+        }
+        forced = decideEntityMismatch(blocks, { webSearchOffered: options.webSearchOffered === true }) !== null;
+      }
       const refusalText = sentinelRefusalText(options.webSearchOffered === true);
       const sentinel =
         refusalText !== null
@@ -291,6 +330,7 @@ export function createAnswerTurn(input: AnswerTurnInput): AnswerTurn {
               refusalText,
               onRefusal: () => active.markRefused(),
               onStripped: (count) => active.countStripped(count),
+              ...(forced ? { forced: true } : {}),
             })
           : null;
       const calcCheck =
@@ -591,6 +631,8 @@ export function answerTraceFields(turn: AnswerTurn, truncatedMarkers = 0): { rul
   const reason = collector.finishReason();
   if (reason !== null) rules.push(`finish_reason:${TRACE_KEY.test(reason) ? reason : 'other'}`);
   if (collector.refusedByModel()) rules.push('refusal_origin:model_relevance');
+  const entityKind = turn.entityMismatch();
+  if (entityKind !== null) rules.push(`entity_mismatch:${entityKind}`);
   const counts: Record<string, number> = { ...cap.counts };
   for (const notice of collector.notices()) {
     const key = `notice_${notice.kind}`;

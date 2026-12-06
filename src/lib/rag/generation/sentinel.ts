@@ -95,6 +95,8 @@ interface BlockState {
 interface SentinelCoreEvents {
   onRefusal?: () => void;
   onStripped?: (count: number) => void;
+  /** The turn was decided before generation (entity mismatch): the first text refuses and every model text is dropped. */
+  forced?: boolean;
 }
 
 /**
@@ -143,6 +145,7 @@ function createSentinelCore(refusalText: string, events: SentinelCoreEvents = {}
       firstBlockOpen = false;
     },
     push(id: string, delta: string): string {
+      if (events.forced) return refuse();
       if (!blocks.has(id)) this.startBlock(id);
       const block = blocks.get(id)!;
       if (block.matched) return '';
@@ -153,6 +156,7 @@ function createSentinelCore(refusalText: string, events: SentinelCoreEvents = {}
       const block = blocks.get(id);
       if (!block) return '';
       blocks.delete(id);
+      if (events.forced) return '';
       if (block.matched) return '';
       let out = block.matcher ? settle(block, block.matcher.flush()) : '';
       if (block.matched) return out;
@@ -204,6 +208,8 @@ export interface SentinelTransformOptions {
   onRefusal?: (info: { refusalOrigin: 'model_relevance' }) => void;
   /** Called with the number of later tokens stripped by one delta. */
   onStripped?: (count: number) => void;
+  /** Refuse whatever the model writes (decided before generation); a stream without text gets the refusal at its finish. */
+  forced?: boolean;
 }
 
 type Part = TextStreamPart<ToolSet>;
@@ -217,6 +223,7 @@ export function sentinelTransform(options: SentinelTransformOptions): StreamText
     const core = createSentinelCore(options.refusalText, {
       onRefusal: () => options.onRefusal?.({ refusalOrigin: 'model_relevance' }),
       onStripped: options.onStripped,
+      forced: options.forced === true,
     });
     const emit = (controller: TransformStreamDefaultController<Part>, id: string, text: string) => {
       if (text) controller.enqueue({ type: 'text-delta', id, text });
@@ -244,6 +251,12 @@ export function sentinelTransform(options: SentinelTransformOptions): StreamText
           case 'finish-step':
           case 'finish':
             endOpenBlocks(controller);
+            if (part.type === 'finish' && options.forced && !core.refused) {
+              const id = 'entity-mismatch-refusal';
+              controller.enqueue({ type: 'text-start', id });
+              controller.enqueue({ type: 'text-delta', id, text: core.push(id, '') });
+              controller.enqueue({ type: 'text-end', id });
+            }
             break;
           default:
             break;

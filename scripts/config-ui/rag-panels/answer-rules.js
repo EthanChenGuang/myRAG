@@ -98,6 +98,9 @@ const ANSWER_RULES_LABELS = {
     'RAG_PARTIAL_ANSWER_RULE.help': 'Strict mode. Balanced mode labels anything that is not from the documents.',
     RAG_CONTEXT_RELEVANCE_RULE: 'Do not answer from documents on a neighbouring subject',
     'RAG_CONTEXT_RELEVANCE_RULE.help': 'Strict mode gives the “information not available” text; other modes label a general answer.',
+    RAG_ENTITY_MISMATCH_REFUSAL: 'Refuse when the asked name or code is not the one in the documents',
+    'RAG_ENTITY_MISMATCH_REFUSAL.help':
+      'Strict mode, before the model answers: a code missing from the documents, or a document name with extra words in the question, gives the “information not available” text.',
     RAG_VERSION_LABELS: 'Label each document’s version and effective date, and answer from the latest',
     'RAG_VERSION_LABELS.help':
       'Two versions that disagree are sent to Versions and dates for your decision. Apply the version-label migration first.',
@@ -212,6 +215,8 @@ const ANSWER_RULES_LABELS = {
     'RAG_PARTIAL_ANSWER_RULE.help': '适用于严格模式。平衡模式会标注所有非文档内容。',
     RAG_CONTEXT_RELEVANCE_RULE: '不使用相邻主题的文档来回答',
     'RAG_CONTEXT_RELEVANCE_RULE.help': '严格模式给出“暂无相关信息”文本；其他模式会标注通用回答。',
+    RAG_ENTITY_MISMATCH_REFUSAL: '问到的名称或编号与文档不一致时拒答',
+    'RAG_ENTITY_MISMATCH_REFUSAL.help': '严格模式，在模型回答前检查：问题中的编号不在文档中，或文档里的名称在问题中多了词，就给出“暂无相关信息”文本。',
     RAG_VERSION_LABELS: '标注每份文档的版本和生效日期，并以最新版本作答',
     'RAG_VERSION_LABELS.help': '内容不一致的两个版本会送到“版本与日期”等待你决定。请先应用版本标签迁移。',
     RAG_CITATION_PER_SENTENCE: '要求每个事实句都有来源，并标记没有来源的句子',
@@ -319,6 +324,9 @@ const ANSWER_RULES_LABELS = {
     RAG_CONTEXT_RELEVANCE_RULE: 'Non rispondere con documenti su un argomento vicino',
     'RAG_CONTEXT_RELEVANCE_RULE.help':
       'La modalità rigorosa mostra il testo “informazione non disponibile”; le altre etichettano una risposta generale.',
+    RAG_ENTITY_MISMATCH_REFUSAL: 'Rifiuta quando il nome o il codice chiesto non è quello dei documenti',
+    'RAG_ENTITY_MISMATCH_REFUSAL.help':
+      'Modalità rigorosa, prima della risposta del modello: un codice assente dai documenti, o un nome dei documenti con parole in più nella domanda, dà il testo “informazione non disponibile”.',
     RAG_VERSION_LABELS: 'Etichetta versione e data di validità di ogni documento e rispondi dalla più recente',
     'RAG_VERSION_LABELS.help':
       "Due versioni in disaccordo vengono inviate a Versioni e date per la tua decisione. Applica prima la migrazione dell'etichetta di versione.",

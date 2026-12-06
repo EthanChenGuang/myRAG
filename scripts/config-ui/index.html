@@ -7353,6 +7353,15 @@
                                             </div>
                                             <div class="form-control mb-2">
                                                 <label class="label cursor-pointer justify-start gap-3">
+                                                    <input type="checkbox" id="RAG_ENTITY_MISMATCH_REFUSAL" name="RAG_ENTITY_MISMATCH_REFUSAL" class="checkbox checkbox-primary" aria-describedby="RAG_ENTITY_MISMATCH_REFUSAL-help">
+                                                    <span class="label-text min-w-0 break-words" data-rag-i18n="RAG_ENTITY_MISMATCH_REFUSAL">Refuse when the asked name or code is not the one in the documents</span>
+                                                </label>
+                                                <label class="label pl-8">
+                                                    <span id="RAG_ENTITY_MISMATCH_REFUSAL-help" class="label-text-alt min-w-0 break-words text-base-content/70"><span data-rag-i18n="RAG_ENTITY_MISMATCH_REFUSAL.help">Strict mode, before the model answers: a code missing from the documents, or a document name with extra words in the question, gives the “information not available” text.</span> <code translate="no">RAG_ENTITY_MISMATCH_REFUSAL</code></span>
+                                                </label>
+                                            </div>
+                                            <div class="form-control mb-2">
+                                                <label class="label cursor-pointer justify-start gap-3">
                                                     <input type="checkbox" id="RAG_VERSION_LABELS" name="RAG_VERSION_LABELS" class="checkbox checkbox-primary" aria-describedby="RAG_VERSION_LABELS-help">
                                                     <span class="label-text min-w-0 break-words" data-rag-i18n="RAG_VERSION_LABELS">Label each document’s version and effective date, and answer from the latest</span>
                                                 </label>

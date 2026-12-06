@@ -768,6 +768,9 @@ RAG_PARTIAL_ANSWER_RULE=false
 # Do not answer from documents on a neighbouring subject
 # Context relevance rule
 RAG_CONTEXT_RELEVANCE_RULE=false
+# Refuse when the asked name or code is not the one in the documents
+# Entity mismatch refusal
+RAG_ENTITY_MISMATCH_REFUSAL=false
 # One citation per factual sentence and marks on uncited sentences (needs RAG_CITATIONS or RAG_CLAUDE_CITATIONS)
 # Citation per sentence
 RAG_CITATION_PER_SENTENCE=false
