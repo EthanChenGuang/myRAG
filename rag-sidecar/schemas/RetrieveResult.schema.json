@@ -1,0 +1,596 @@
+{
+  "$defs": {
+    "RetrieveDedupeCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "candidates_in": {
+          "minimum": 0,
+          "title": "Candidates In",
+          "type": "integer"
+        },
+        "capped_from": {
+          "minimum": 0,
+          "title": "Capped From",
+          "type": "integer"
+        },
+        "deduped": {
+          "minimum": 0,
+          "title": "Deduped",
+          "type": "integer"
+        },
+        "rerank_input": {
+          "minimum": 0,
+          "title": "Rerank Input",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "candidates_in",
+        "deduped",
+        "rerank_input",
+        "capped_from"
+      ],
+      "title": "RetrieveDedupeCounts",
+      "type": "object"
+    },
+    "RetrieveFilterRetry": {
+      "additionalProperties": false,
+      "description": "One entry per variant that carried a retry, in variant order (VariantFilterRetry of the TS search stage).",
+      "properties": {
+        "retried": {
+          "title": "Retried",
+          "type": "boolean"
+        },
+        "retry_skipped_cap": {
+          "title": "Retry Skipped Cap",
+          "type": "boolean"
+        },
+        "sub_question_index": {
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Sub Question Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sub_question_index",
+        "retried",
+        "retry_skipped_cap"
+      ],
+      "title": "RetrieveFilterRetry",
+      "type": "object"
+    },
+    "RetrieveFusedHit": {
+      "additionalProperties": false,
+      "properties": {
+        "hit": {
+          "$ref": "#/$defs/RetrieveHit"
+        },
+        "ranks": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Ranks",
+          "type": "object"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "standalone_similarity": {
+          "title": "Standalone Similarity",
+          "type": "number"
+        },
+        "translated_similarity": {
+          "title": "Translated Similarity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "hit",
+        "score",
+        "ranks"
+      ],
+      "title": "RetrieveFusedHit",
+      "type": "object"
+    },
+    "RetrieveHit": {
+      "additionalProperties": false,
+      "description": "What mapRow returns, in snake_case.",
+      "properties": {
+        "chunk_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "chunk_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Chunk Index"
+        },
+        "chunk_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Chunk Kind"
+        },
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "doc_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Doc Type"
+        },
+        "document": {
+          "$ref": "#/$defs/RetrieveHitDocument"
+        },
+        "document_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "document_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Document Version"
+        },
+        "dup_cluster_id": {
+          "title": "Dup Cluster Id",
+          "type": "string"
+        },
+        "is_current": {
+          "title": "Is Current",
+          "type": "boolean"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Language"
+        },
+        "lexical_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lexical Score"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Id"
+        },
+        "rank": {
+          "minimum": 0,
+          "title": "Rank",
+          "type": "integer"
+        },
+        "section_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Path",
+          "type": "array"
+        },
+        "similarity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Similarity"
+        }
+      },
+      "required": [
+        "rank",
+        "chunk_id",
+        "document_id",
+        "parent_id",
+        "content",
+        "metadata",
+        "chunk_index",
+        "section_path",
+        "chunk_kind",
+        "similarity",
+        "lexical_score",
+        "doc_type",
+        "language",
+        "document"
+      ],
+      "title": "RetrieveHit",
+      "type": "object"
+    },
+    "RetrieveHitDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "content_preview": {
+          "title": "Content Preview",
+          "type": "string"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created At"
+        },
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "filename",
+        "created_at",
+        "metadata",
+        "content_preview"
+      ],
+      "title": "RetrieveHitDocument",
+      "type": "object"
+    },
+    "RetrieveRankResult": {
+      "additionalProperties": false,
+      "description": "Plan 08-22: the rank stages' outcome for a request that sent a RetrieveRankPlan (the rerank status and the refusal records).",
+      "properties": {
+        "refusal": {
+          "$ref": "#/$defs/RetrieveRefusalOutcome"
+        },
+        "rerank": {
+          "$ref": "#/$defs/RetrieveRerankOutcome"
+        }
+      },
+      "required": [
+        "rerank",
+        "refusal"
+      ],
+      "title": "RetrieveRankResult",
+      "type": "object"
+    },
+    "RetrieveRefusalOutcome": {
+      "additionalProperties": false,
+      "description": "The final routing record and the threshold gate's own record (RankStagesOutput.decision and .gate).",
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/RetrieveRefusalRecord"
+        },
+        "gate": {
+          "$ref": "#/$defs/RetrieveRefusalRecord"
+        }
+      },
+      "required": [
+        "decision",
+        "gate"
+      ],
+      "title": "RetrieveRefusalOutcome",
+      "type": "object"
+    },
+    "RetrieveRefusalRecord": {
+      "additionalProperties": false,
+      "description": "RefusalRecord of src/lib/rag/refusal/types.ts in snake_case; scores and thresholds as computed, never rounded.",
+      "properties": {
+        "basis": {
+          "enum": [
+            "rerank_threshold",
+            "similarity_floor",
+            "none"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "cell_key": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cell Key"
+        },
+        "decision": {
+          "enum": [
+            "refuse",
+            "answer",
+            "not_applied"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "^[a-z][a-z_]{0,63}$",
+          "title": "Reason",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Threshold"
+        },
+        "top_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Top Score"
+        }
+      },
+      "required": [
+        "decision",
+        "basis",
+        "reason",
+        "top_score",
+        "threshold",
+        "cell_key"
+      ],
+      "title": "RetrieveRefusalRecord",
+      "type": "object"
+    },
+    "RetrieveRerankOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "skipped",
+            "disabled"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "RetrieveRerankOutcome",
+      "type": "object"
+    },
+    "RetrieveStageRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "candidates_in": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidates In"
+        },
+        "candidates_out": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidates Out"
+        },
+        "counts": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Counts",
+          "type": "object"
+        },
+        "detail": {
+          "maxLength": 1024,
+          "title": "Detail",
+          "type": "string"
+        },
+        "ended_ms": {
+          "minimum": 0,
+          "title": "Ended Ms",
+          "type": "number"
+        },
+        "name": {
+          "enum": [
+            "search",
+            "fuse",
+            "dedupe",
+            "rerank",
+            "refusal"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "failed",
+            "timeout",
+            "aborted",
+            "disabled"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "started_ms": {
+          "minimum": 0,
+          "title": "Started Ms",
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "skipped",
+            "disabled",
+            "degraded",
+            "error",
+            "timeout",
+            "aborted"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "status",
+        "started_ms",
+        "ended_ms"
+      ],
+      "title": "RetrieveStageRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The core's reply; request_id echoes the payload's.",
+  "properties": {
+    "contract_version": {
+      "const": 1,
+      "title": "Contract Version",
+      "type": "integer"
+    },
+    "dedupe_counts": {
+      "$ref": "#/$defs/RetrieveDedupeCounts"
+    },
+    "dense_modes": {
+      "items": {
+        "anyOf": [
+          {
+            "enum": [
+              "ann",
+              "exact"
+            ],
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "maxItems": 16,
+      "title": "Dense Modes",
+      "type": "array"
+    },
+    "filter_retries": {
+      "items": {
+        "$ref": "#/$defs/RetrieveFilterRetry"
+      },
+      "maxItems": 16,
+      "title": "Filter Retries",
+      "type": "array"
+    },
+    "fused_hits": {
+      "items": {
+        "$ref": "#/$defs/RetrieveFusedHit"
+      },
+      "maxItems": 500,
+      "title": "Fused Hits",
+      "type": "array"
+    },
+    "rank": {
+      "$ref": "#/$defs/RetrieveRankResult"
+    },
+    "request_id": {
+      "pattern": "^([a-f0-9]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "rpc_calls": {
+      "minimum": 0,
+      "title": "Rpc Calls",
+      "type": "integer"
+    },
+    "stages": {
+      "items": {
+        "$ref": "#/$defs/RetrieveStageRecord"
+      },
+      "maxItems": 16,
+      "title": "Stages",
+      "type": "array"
+    }
+  },
+  "required": [
+    "contract_version",
+    "request_id",
+    "fused_hits",
+    "dedupe_counts",
+    "dense_modes",
+    "stages",
+    "rpc_calls"
+  ],
+  "title": "RetrieveResult",
+  "type": "object"
+}

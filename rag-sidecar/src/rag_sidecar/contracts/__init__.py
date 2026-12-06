@@ -384,6 +384,12 @@ from rag_sidecar.contracts.red_team_gate import (
     RunVerdictCoverage,
     ScanLatencyCell,
 )
+from rag_sidecar.contracts.retrieve import (
+    RetrieveRequest,
+    RetrieveResult,
+    RetrieveSearchPayload,
+    RetrieveTenantToken,
+)
 from rag_sidecar.contracts.release_gate import (
     CarriedFrom,
     CarryFingerprintFile,
@@ -1015,4 +1021,8 @@ __all__ = [
     "ConfigGateCheck",
     "ConfigChangeRecord",
     "WeeklyGatesSection",
+    "RetrieveRequest",
+    "RetrieveSearchPayload",
+    "RetrieveResult",
+    "RetrieveTenantToken",
 ]

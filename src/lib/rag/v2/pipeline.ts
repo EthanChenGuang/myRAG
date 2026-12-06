@@ -21,7 +21,7 @@ import { effectiveRetrievalParams } from './retrieval-params';
 import { evalFinalTopK, evalResultCap, fusedToCandidate, runContextStages } from './stages/context';
 import { documentBudgetOf } from '../context/pack';
 import { runQueryStages } from './stages/query';
-import { runRankStages } from './stages/rank';
+import { pythonRankPlan, runRankStages } from './stages/rank';
 import { resolveCalibratedFloor, type CalibratedFloorState } from '../refusal/calibrated-floor';
 import {
   embedForRetrieval,
@@ -31,7 +31,9 @@ import {
   speculativeSearchApplies,
   type QueryLexicalOptions,
   type SearchIdentifiers,
+  type SearchStagesInput,
 } from './stages/search';
+import { runPythonRetrievalCore, type PythonRetrievalCoreOutput } from './python-core';
 import { speculativeVariant, type SpeculativeHandle, type SpeculativeSeam } from '../query/speculative';
 import { lexicalOptionsOn, resolveLexicalOptions } from '../lexical/resolve-options';
 import {
@@ -444,7 +446,7 @@ async function runV2PipelineBody(
     translationPlan = await planTranslations(embedding.profile?.id ?? LEGACY_PROFILE.id);
     if (lexicalSwitchOn) queryLexical = await resolveQueryLexical();
 
-    const search = await runSearchStages({
+    const searchInput: SearchStagesInput = {
       input,
       scope,
       config,
@@ -487,7 +489,36 @@ async function runV2PipelineBody(
               .max_searches,
           }
         : {}),
-    });
+    };
+    // D-07: the sub-question coverage window of the rank stages (query layer only).
+    const rankCoverage = query.queryLayer
+      ? {
+          enabled: params.sub_question_coverage,
+          topK:
+            profile === 'voice'
+              ? (validResultCount(input.options?.maxResults) ?? VOICE_DEFAULT_MATCH_COUNT)
+              : evalFinalTopK(profile, input, params.final_top_k),
+        }
+      : undefined;
+    // Phase 8 D-31: the eval-only Python core seam; absent by default, so every other request runs runSearchStages as before.
+    const pythonCore = deps.retrievalCore && profile === 'eval' ? deps.retrievalCore : null;
+    // Plan 08-22: the rank plan is built before the call (Python keeps nothing between requests); withFilterRetries later changes
+    // neither the plan's presence, its standalone text nor its sub-question count.
+    const pythonRankDecision = pythonCore
+      ? pythonRankPlan({
+          input,
+          config,
+          profile,
+          embedding,
+          queryLanguage: query.queryLanguage,
+          stageOverrides: input.stageOverrides,
+          variants: query.variants,
+          ...(query.queryLayer ? { queryPlan, coverage: rankCoverage } : {}),
+        })
+      : undefined;
+    const search: PythonRetrievalCoreOutput = pythonCore
+      ? await runPythonRetrievalCore(searchInput, pythonCore, pythonRankDecision)
+      : await runSearchStages(searchInput);
     searchesCounted = search.searchesCounted;
     sourceRecheck = search.sourceRecheck;
     if (queryPlan && search.filterRetries) queryPlan = withFilterRetries(queryPlan, search.filterRetries);
@@ -530,18 +561,8 @@ async function runV2PipelineBody(
               },
             }
           : {}),
-        ...(query.queryLayer
-          ? {
-              queryPlan,
-              coverage: {
-                enabled: params.sub_question_coverage,
-                topK:
-                  profile === 'voice'
-                    ? (validResultCount(input.options?.maxResults) ?? VOICE_DEFAULT_MATCH_COUNT)
-                    : evalFinalTopK(profile, input, params.final_top_k),
-              },
-            }
-          : {}),
+        ...(query.queryLayer ? { queryPlan, coverage: rankCoverage } : {}),
+        ...(search.pythonRank ? { pythonRank: search.pythonRank } : {}),
       });
       refusal = rank.decision;
       if (identifierState && rank.identifierGuard) identifierState = { ...identifierState, nearMissDropped: rank.identifierGuard.dropped };

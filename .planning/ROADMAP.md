@@ -44,6 +44,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 6.2: Query Layer Additions** (INSERTED) - Complete decomposition, per-sub-question filters, comparison answers, translation glossary, query-language confidence, voice cross-language, speculative retrieval and Auto model routing behind switches
 - [ ] **Phase 6.3: Source Deletion Sync & Purge** (INSERTED) - Change-feed deletions, scheduled reconciliation with alerts, purge across every store, source-of-truth recheck at retrieval, SharePoint/OneDrive connector
 - [ ] **Phase 7: External Backends & Release Defaults** - Weaviate and Qdrant synced from Supabase behind tenant canaries; a full regression sets the defaults; Config UI and docs complete
+- [ ] **Phase 8: Python Retrieval Service** - Optional Python runtime for the retrieval v2 core in `rag-sidecar` (`POST /v1/retrieve`, switch `RAG_RETRIEVAL_RUNTIME=ts|python`, default `ts`, automatic fallback to TS v2 marked degraded); five stages, each gated by parity with TS v2 and per-stage latency within budget; TS v2 stays
 
 ## Phase Details
 
@@ -1075,3 +1076,50 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 6.2. Query Layer Additions (INSERTED) | 47/48 | In Progress — 1 without SUMMARY (06.2-33); 06.2-13 in train 60 | - |
 | 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 7. External Backends & Release Defaults | 53/56 | In Progress — 3 without SUMMARY (07-32, 33, 50); 07-22, 23, 26, 29 retired and 07-56 closed (quick/plan-reconcile, train 60) | - |
+
+### Phase 8: Python Retrieval Service
+
+**Goal:** The core of retrieval v2 can run in Python inside `rag-sidecar` as an optional retrieval service (`POST /v1/retrieve`), selected by a new switch whose default (`ts`) reproduces today's behaviour byte for byte. Next.js keeps tenant resolution, streaming chat, generation and citations. The phase proves, stage by stage, that the Python runtime returns the same results as TS v2 and stays within the latency budgets; it does not aim for higher scores. TS v2 is kept and both runtimes are held equal by eval. Source: owner brief 2026-12-02 (`handoff/briefs/python-retrieval-migration.md` on `ops/orchestrator-briefs`).
+**Requirements**: PYR-01 (stage 1: non-production Python dense-only retriever on the fixture tenant, RagTrace, zero per-item differences against TS v2 all-off, per-stage latency), PYR-02 (stage 2: Pydantic contracts for retrieve request, result and signed tenant token, generated Zod, CI parity, boundary rules for the Python path), PYR-03 (stage 3: Python query rewriting behind the same QueryTransformer contract, concurrent transform group, fixture parity), PYR-04 (stage 4: lexical/BM25 with the ts_rank_cd ladder, RRF, rerank, refusal; `/v1/retrieve` and the switch, default off, chat and embed only, TS fallback marked degraded), PYR-05 (stage 5: live latency against `eval/config/latency-budgets.json`, `rag_eval.ship_check`, owner decision on scope)
+**Depends on:** Phase 7 (and the shipped Phase 2, 4, 4.4 and 6 contracts it mirrors)
+**Success Criteria** (what must be TRUE):
+  1. Stage 1: a Python retriever calls `hybrid_search_chunks` (dense leg only) for the fixed fixture tenant on the in-process fixture database, emits a `RagTrace`, and `rag_eval.phase_compare` against TS v2 with every sub-switch off shows zero per-item differences, with per-stage latency reported. No production system is touched. The owner confirms the report before stage 2 starts.
+  2. Stage 2: retrieve request, result and the signed tenant token are Pydantic v2 models with generated Zod schemas and a CI parity check; `scripts/ci/check-rag-boundary.mjs` has explicit rules for the Python retrieval path; the token is short-lived, signed by Next.js and is the only tenant input Python accepts.
+  3. Stage 3: Python condense, expand, decompose, translate and HyDE run behind the same `QueryTransformer` contract, concurrently, and fixtures show the same query plans as the TS implementation; the migrate-or-not decisions for query_gate, protected words, glossary and semantic cache are recorded.
+  4. Stage 4: with `RAG_RETRIEVAL_RUNTIME=python` chat and embedded chat retrieve through `/v1/retrieve` with results equal to TS v2 on the fixture comparison; a Python failure or timeout falls back to TS v2 and marks the trace degraded; with the switch at its default nothing changes (paired differences zero); voice, legacy, ingestion, generation and SQL are untouched.
+  5. Stage 5: live per-stage latency is measured against `eval/config/latency-budgets.json` and `rag_eval.ship_check` has run; the owner decides whether to widen the scope. No default is flipped without the ship check and the owner's signature.
+  6. Every production-affecting action (sidecar deploy, Vercel variables, turning the switch on) happened only after a blocking owner checkpoint; the sidecar host platform and region were chosen by the owner before stage 4.
+**Plans:** 31 plans
+
+Plans (stage 1 in full detail; stage 2 in full detail; stages 3 to 5 outlined, to be re-planned or detailed after the owner checkpoints):
+- [ ] 08-01-PLAN.md — Stage 1 tracer: one fixture item through the Python core, the eval-only seam and the loopback worker
+- [ ] 08-02-PLAN.md — Stage 1: argument and fusion mirrors held to TS by shared vectors
+- [ ] 08-03-PLAN.md — Stage 1: stage semantics, loopback guard, worker authentication and bounds
+- [ ] 08-04-PLAN.md — Stage 1: `--python-retrieval` harness arm, call accounting, same-calls proof, seam refusals
+- [ ] 08-05-PLAN.md — Stage 1: `phase_compare` exact retrieval check, latency options, the stage-1 spec
+- [ ] 08-06-PLAN.md — Stage 1 gate, owner report and blocking owner stop
+- [ ] 08-07-PLAN.md — Stage 2: owner decision on the token and request contract
+- [ ] 08-08-PLAN.md — Stage 2: retrieve contracts in Pydantic with generated Zod
+- [ ] 08-09-PLAN.md — Stage 2: signed tenant token, TS mint and Python verify on shared vectors
+- [ ] 08-10-PLAN.md — Stage 2: boundary rules for the Python retrieval path
+- [ ] 08-11-PLAN.md — Stage 2 gate and Chinese report
+- [ ] 08-12-PLAN.md — Stage 3: owner decisions on migration scope, framework and packages
+- [ ] 08-13-PLAN.md — Stage 3 (outlined): Python transformer protocol, LLM seam, condense
+- [ ] 08-14-PLAN.md — Stage 3 (outlined): four more transforms and the concurrent group
+- [ ] 08-15-PLAN.md — Stage 3 (outlined): `--python-transforms` harness arm and the stage-3 spec
+- [ ] 08-16-PLAN.md — Stage 3 gate and Chinese report
+- [ ] 08-17-PLAN.md — Before stage 4: owner go-ahead, region read, host candidates, latency probe tool
+- [ ] 08-18-PLAN.md — Before stage 4: probe run and the owner's host and region choice
+- [ ] 08-19-PLAN.md — Before stage 4: owner decisions on the context stage, the fallback marking and the endpoints
+- [ ] 08-20-PLAN.md — Stage 4 tracer (outlined): `/v1/retrieve` with the signed token, end to end on fixtures
+- [ ] 08-21-PLAN.md — Stage 4 (outlined): lexical leg, per-variant search, BM25 ladder
+- [ ] 08-22-PLAN.md — Stage 4 (outlined): hosted rerank, refusal threshold, number formatting
+- [ ] 08-23-PLAN.md — Stage 4 (outlined): `RAG_RETRIEVAL_RUNTIME` and the token secret in every config place
+- [ ] 08-24-PLAN.md — Stage 4 (outlined): capability declaration and version handshake
+- [ ] 08-25-PLAN.md — Stage 4 (outlined): production hand-off, fallback, route canaries
+- [ ] 08-26-PLAN.md — Stage 4 (outlined): standing parity spec, CI job, documentation
+- [ ] 08-27-PLAN.md — Stage 4 gate and Chinese report
+- [ ] 08-28-PLAN.md — Stage 5 (outlined): runtime latency report tool
+- [ ] 08-29-PLAN.md — Stage 5 (outlined): deploy and configuration behind owner checkpoints
+- [ ] 08-30-PLAN.md — Stage 5 (outlined): live measurement window behind owner checkpoints
+- [ ] 08-31-PLAN.md — Stage 5: ship check, final Chinese report, owner decision on scope

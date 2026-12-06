@@ -272,6 +272,7 @@ from rag_sidecar.contracts.release_gate import (
     ReleaseGatePart,
     ReleaseGateResult,
 )
+from rag_sidecar.contracts.retrieve import RetrieveRequest, RetrieveResult, RetrieveSearchPayload, RetrieveTenantToken
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
     ConfigGateCheck,
@@ -605,6 +606,10 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (ReviewLedgerEntry, "serialization"),
     (ReviewReport, "serialization"),
     (PrepareReport, "serialization"),
+    (RetrieveRequest, "validation"),
+    (RetrieveSearchPayload, "validation"),
+    (RetrieveTenantToken, "validation"),
+    (RetrieveResult, "serialization"),
 ]
 
 

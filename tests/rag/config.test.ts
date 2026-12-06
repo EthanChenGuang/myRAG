@@ -1787,3 +1787,35 @@ describe('RAG_EMBED_ACCESS_GROUP and the access_scope stage name (04.3-01, D-07,
     expect(pinned).not.toHaveProperty('RAG_EMBED_ACCESS_GROUP');
   });
 });
+
+describe('RAG_RETRIEVAL_RUNTIME (08-23, D-03)', () => {
+  const FULL = {
+    RAG_PIPELINE: 'v2',
+    RAG_RETRIEVAL_RUNTIME: 'python',
+    RAG_SIDECAR_URL: 'https://sidecar.example.com',
+    RAG_SIDECAR_SECRET: 's'.repeat(32),
+    RAG_RETRIEVE_TOKEN_SECRET: 't'.repeat(32),
+  };
+
+  test('an empty env input resolves to ts with no [RAG Config] line naming the variable', () => {
+    expect(loadRagConfig({})).toMatchObject({ retrievalRuntime: { requested: 'ts', effective: 'ts', reason: null } });
+    expect(configWarnings().filter((line) => line.includes('RAG_RETRIEVAL_RUNTIME'))).toEqual([]);
+  });
+
+  test('the value and its three preconditions are part of the memo key', () => {
+    const full = loadRagConfig({ ...FULL });
+    expect(loadRagConfig({ ...FULL })).toBe(full);
+    expect(full).toMatchObject({ retrievalRuntime: { effective: 'python' } });
+    const variants = [
+      { ...FULL, RAG_RETRIEVAL_RUNTIME: 'ts' },
+      { ...FULL, RAG_SIDECAR_URL: '' },
+      { ...FULL, RAG_SIDECAR_SECRET: '' },
+      { ...FULL, RAG_RETRIEVE_TOKEN_SECRET: 't'.repeat(31) },
+    ];
+    for (const variant of variants) {
+      const config = loadRagConfig(variant);
+      expect(config).not.toBe(full);
+      expect(config).toMatchObject({ retrievalRuntime: { effective: 'ts' } });
+    }
+  });
+});

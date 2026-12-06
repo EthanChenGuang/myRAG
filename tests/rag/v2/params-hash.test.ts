@@ -537,6 +537,16 @@ describe('requestRetrievalConfigHash with every Phase 4.2 switch off (04.2-06, D
     expect(await requestRetrievalConfigHash(withAccess)).toBe(PINNED_REQUEST_OFF_HASH);
   });
 
+  it('the retrieval runtime settings are not inputs of the hash (08-23, D-08)', async () => {
+    const sidecar = { RAG_SIDECAR_URL: 'https://sidecar.example.com', RAG_SIDECAR_SECRET: 's'.repeat(32), RAG_RETRIEVE_TOKEN_SECRET: 't'.repeat(32) };
+    const python = requestInput({ RAG_RETRIEVAL_RUNTIME: 'python', ...sidecar });
+    expect(python.config).toMatchObject({ retrievalRuntime: { effective: 'python' } });
+    expect(await requestRetrievalConfigHash(python)).toBe(PINNED_REQUEST_OFF_HASH);
+    const noSidecar = requestInput({ RAG_RETRIEVAL_RUNTIME: 'python' });
+    expect(noSidecar.config).toMatchObject({ retrievalRuntime: { effective: 'ts' } });
+    expect(await requestRetrievalConfigHash(noSidecar)).toBe(PINNED_REQUEST_OFF_HASH);
+  });
+
   it('the revision-4 switches are not inputs of the hash (07-45)', async () => {
     const revision4 = requestInput({ RAG_ROLLOUTS: 'true', RAG_LANG_CONFIDENCE: 'calibrated' });
     expect(revision4.config.rollouts.enabled).toBe(true);

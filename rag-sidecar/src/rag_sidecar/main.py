@@ -44,6 +44,7 @@ from rag_sidecar.parse.converter import Converter, default_converter
 from rag_sidecar.parse.jobs import JobRunner, QueueFull
 from rag_sidecar.parse.upload import BODY_ALLOWANCE_BYTES, MalformedUpload, UploadTooLarge, read_upload
 from rag_sidecar.providers_test import build_providers_test_router
+from rag_sidecar.retrieval.router import RetrieveRpcClients, build_retrieve_router
 from rag_sidecar.security.router import build_hidden_text_router
 from rag_sidecar.settings import SidecarSettings, load_settings
 
@@ -126,6 +127,7 @@ def create_app(
     ledger_client: LedgerClient | None = None
     app_client: AppClient | None = None
     storage_client: StorageClient | None = None
+    retrieve_clients = RetrieveRpcClients(resolved)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -180,6 +182,7 @@ def create_app(
                 await app_client.aclose()
             if storage_client is not None:
                 await storage_client.aclose()
+            await retrieve_clients.aclose()
             if ingest_task is not None:
                 with contextlib.suppress(asyncio.CancelledError):
                     await ingest_task
@@ -388,6 +391,7 @@ def create_app(
     v1.include_router(build_langid_router(active_langid))
     v1.include_router(build_cache_router(resolved, cache_service))
     v1.include_router(build_providers_test_router(resolved))
+    v1.include_router(build_retrieve_router(resolved, retrieve_clients.get))
     app.include_router(v1)
     return app
 

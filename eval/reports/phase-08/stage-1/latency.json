@@ -1,0 +1,176 @@
+{
+  "v2-all-off": {
+    "analyze": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 1.0
+    },
+    "assemble": {
+      "n": 571,
+      "p50_ms": 1.0,
+      "p95_ms": 2.0
+    },
+    "attribute_resolve": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "compress": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "dedupe": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "diversify": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "embed": {
+      "n": 571,
+      "p50_ms": 2.0,
+      "p95_ms": 6.0
+    },
+    "expand_parents": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "fuse": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "generation": {
+      "n": 462,
+      "p50_ms": 1.0,
+      "p95_ms": 1.0
+    },
+    "refusal": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 1.0
+    },
+    "rerank": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "retrieval_total": {
+      "n": 571,
+      "p50_ms": 20.0,
+      "p95_ms": 37.0
+    },
+    "search": {
+      "n": 571,
+      "p50_ms": 17.0,
+      "p95_ms": 31.0
+    },
+    "terminology": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "translate": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    }
+  },
+  "python-dense": {
+    "analyze": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 1.0
+    },
+    "assemble": {
+      "n": 571,
+      "p50_ms": 1.0,
+      "p95_ms": 2.0
+    },
+    "attribute_resolve": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "compress": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "dedupe": {
+      "n": 571,
+      "p50_ms": 0.023193359375,
+      "p95_ms": 0.037353515625
+    },
+    "diversify": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "embed": {
+      "n": 571,
+      "p50_ms": 2.0,
+      "p95_ms": 6.0
+    },
+    "expand_parents": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "fuse": {
+      "n": 571,
+      "p50_ms": 0.07568359375,
+      "p95_ms": 0.14208984375
+    },
+    "generation": {
+      "n": 462,
+      "p50_ms": 1.0,
+      "p95_ms": 1.0
+    },
+    "python_runtime": {
+      "n": 571,
+      "p50_ms": 3.819091796875,
+      "p95_ms": 5.755126953125
+    },
+    "refusal": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 1.0
+    },
+    "rerank": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "retrieval_total": {
+      "n": 571,
+      "p50_ms": 26.0,
+      "p95_ms": 37.0
+    },
+    "search": {
+      "n": 571,
+      "p50_ms": 18.967041015625,
+      "p95_ms": 27.205322265625
+    },
+    "terminology": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    },
+    "translate": {
+      "n": 571,
+      "p50_ms": 0.0,
+      "p95_ms": 0.0
+    }
+  },
+  "python_retrieval": {
+    "worker_calls": 571,
+    "python_traces": 571,
+    "search_without_python": 0
+  }
+}

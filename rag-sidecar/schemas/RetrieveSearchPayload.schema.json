@@ -1,0 +1,1027 @@
+{
+  "$defs": {
+    "RetrieveCoreParams": {
+      "additionalProperties": false,
+      "properties": {
+        "dedupe_by_parent": {
+          "title": "Dedupe By Parent",
+          "type": "boolean"
+        },
+        "leg_weight_dense": {
+          "title": "Leg Weight Dense",
+          "type": "number"
+        },
+        "leg_weight_lexical": {
+          "title": "Leg Weight Lexical",
+          "type": "number"
+        },
+        "rerank_input_cap": {
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Rerank Input Cap",
+          "type": "integer"
+        },
+        "rrf_k": {
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Rrf K",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rrf_k",
+        "leg_weight_dense",
+        "leg_weight_lexical",
+        "rerank_input_cap",
+        "dedupe_by_parent"
+      ],
+      "title": "RetrieveCoreParams",
+      "type": "object"
+    },
+    "RetrieveDateRange": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        },
+        "include_undated": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Include Undated"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "To"
+        }
+      },
+      "title": "RetrieveDateRange",
+      "type": "object"
+    },
+    "RetrieveInvoiceFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_max": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Max"
+        },
+        "amount_min": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Amount Min"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "maxLength": 8,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "supplier": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supplier"
+        }
+      },
+      "title": "RetrieveInvoiceFilter",
+      "type": "object"
+    },
+    "RetrieveLexicalScoring": {
+      "additionalProperties": false,
+      "description": "Plan 08-21 Task 3 (D-28): BM25 lexical scoring as lexicalScoringArg sends it, present only while bm25 is the effective mode.\nk1 and b come from the server configuration; df_mode is set only for cluster document frequencies (D-49).",
+      "properties": {
+        "b": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "B",
+          "type": "number"
+        },
+        "df_mode": {
+          "anyOf": [
+            {
+              "const": "cluster",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Df Mode"
+        },
+        "k1": {
+          "maximum": 3,
+          "minimum": 0.5,
+          "title": "K1",
+          "type": "number"
+        }
+      },
+      "required": [
+        "k1",
+        "b"
+      ],
+      "title": "RetrieveLexicalScoring",
+      "type": "object"
+    },
+    "RetrieveRankPlan": {
+      "additionalProperties": false,
+      "description": "Plan 08-22 (PYR-04, D-23): the rank stages Python runs after dedupe, as TS resolved them (TS resolves, Python executes).",
+      "properties": {
+        "refusal": {
+          "$ref": "#/$defs/RetrieveRefusalPlan"
+        },
+        "rerank": {
+          "$ref": "#/$defs/RetrieveRerankRecord"
+        }
+      },
+      "required": [
+        "rerank",
+        "refusal"
+      ],
+      "title": "RetrieveRankPlan",
+      "type": "object"
+    },
+    "RetrieveRefusalCell": {
+      "additionalProperties": false,
+      "description": "One threshold cell (eval/config/refusal-thresholds.json) as TS loaded it; Python never reads the file.",
+      "properties": {
+        "key": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "rerank_text_version": {
+          "minimum": 0,
+          "title": "Rerank Text Version",
+          "type": "integer"
+        },
+        "source": {
+          "enum": [
+            "fixture",
+            "live"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "calibrated",
+            "uncalibrated",
+            "insufficient_data",
+            "failed_holdout"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Threshold"
+        },
+        "tokenizer_version": {
+          "minimum": 0,
+          "title": "Tokenizer Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "status",
+        "threshold",
+        "source",
+        "tokenizer_version",
+        "rerank_text_version"
+      ],
+      "title": "RetrieveRefusalCell",
+      "type": "object"
+    },
+    "RetrieveRefusalPlan": {
+      "additionalProperties": false,
+      "description": "Plan 08-22: what decideRefusal and similarityFloor read, resolved by TS. Floors are carried as parsed, never rounded.",
+      "properties": {
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/RetrieveRefusalCell"
+          },
+          "maxItems": 16,
+          "title": "Cells",
+          "type": "array"
+        },
+        "fixture_cells_allowed": {
+          "title": "Fixture Cells Allowed",
+          "type": "boolean"
+        },
+        "floor_image": {
+          "title": "Floor Image",
+          "type": "number"
+        },
+        "floor_standalone": {
+          "title": "Floor Standalone",
+          "type": "boolean"
+        },
+        "floor_text": {
+          "title": "Floor Text",
+          "type": "number"
+        },
+        "floor_translated": {
+          "title": "Floor Translated",
+          "type": "boolean"
+        },
+        "gate_languages": {
+          "items": {
+            "enum": [
+              "zh",
+              "en",
+              "it"
+            ],
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Gate Languages",
+          "type": "array"
+        },
+        "lexical_version": {
+          "minimum": 0,
+          "title": "Lexical Version",
+          "type": "integer"
+        },
+        "query_language": {
+          "anyOf": [
+            {
+              "enum": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Query Language"
+        },
+        "rag_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "strict",
+                "balanced",
+                "flexible",
+                "bypass"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rag Mode"
+        },
+        "rerank_text_version": {
+          "minimum": 0,
+          "title": "Rerank Text Version",
+          "type": "integer"
+        },
+        "threshold_enabled": {
+          "title": "Threshold Enabled",
+          "type": "boolean"
+        },
+        "timeout_ms": {
+          "maximum": 60000,
+          "minimum": 1,
+          "title": "Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "timeout_ms",
+        "threshold_enabled",
+        "fixture_cells_allowed",
+        "query_language",
+        "gate_languages",
+        "rag_mode",
+        "lexical_version",
+        "rerank_text_version",
+        "floor_text",
+        "floor_image",
+        "floor_standalone",
+        "floor_translated"
+      ],
+      "title": "RetrieveRefusalPlan",
+      "type": "object"
+    },
+    "RetrieveRerankRecord": {
+      "additionalProperties": false,
+      "description": "Plan 08-22: a rerank stage TS resolved without a vendor call. Python writes this record and refuses on its gate state.\nA disabled stage has reason disabled and no reranker; a skipped one has reason failed or timeout and its reranker.",
+      "properties": {
+        "action": {
+          "const": "record",
+          "title": "Action",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "reason": {
+          "enum": [
+            "disabled",
+            "failed",
+            "timeout"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "reranker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrieveRerankerDescriptor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "enum": [
+            "disabled",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "status",
+        "reason"
+      ],
+      "title": "RetrieveRerankRecord",
+      "type": "object"
+    },
+    "RetrieveRerankerDescriptor": {
+      "additionalProperties": false,
+      "description": "Plan 08-22: the hosted reranker a request resolved to; its scores are calibrated (descriptorFor in rank.ts).",
+      "properties": {
+        "id": {
+          "enum": [
+            "cohere",
+            "voyage"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "model"
+      ],
+      "title": "RetrieveRerankerDescriptor",
+      "type": "object"
+    },
+    "RetrieveScanArgs": {
+      "additionalProperties": false,
+      "description": "The resolved denseScanArgs of the TS side; Python forwards them and never recomputes them.",
+      "properties": {
+        "exact_scan_cutoff": {
+          "minimum": 0,
+          "title": "Exact Scan Cutoff",
+          "type": "integer"
+        },
+        "forced": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrieveScanForced"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "iterative_scan": {
+          "enum": [
+            "off",
+            "relaxed_order",
+            "strict_order"
+          ],
+          "title": "Iterative Scan",
+          "type": "string"
+        }
+      },
+      "required": [
+        "iterative_scan",
+        "exact_scan_cutoff"
+      ],
+      "title": "RetrieveScanArgs",
+      "type": "object"
+    },
+    "RetrieveScanForced": {
+      "additionalProperties": false,
+      "description": "Reserved (IN-03): forwarded as TS resolves it; build_hybrid_args ignores it, as buildRpcArgs does.",
+      "properties": {
+        "access_exact_cutoff": {
+          "minimum": 0,
+          "title": "Access Exact Cutoff",
+          "type": "integer"
+        },
+        "access_iterative_scan": {
+          "enum": [
+            "off",
+            "relaxed_order",
+            "strict_order"
+          ],
+          "title": "Access Iterative Scan",
+          "type": "string"
+        }
+      },
+      "required": [
+        "access_exact_cutoff",
+        "access_iterative_scan"
+      ],
+      "title": "RetrieveScanForced",
+      "type": "object"
+    },
+    "RetrieveSearchFilters": {
+      "additionalProperties": false,
+      "description": "The members of the TS RetrievalFilters that buildRpcArgs and scopeArgs read; each one can only narrow the search.",
+      "properties": {
+        "current_only": {
+          "const": true,
+          "title": "Current Only",
+          "type": "boolean"
+        },
+        "date_range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrieveDateRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "doc_types": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc Types"
+        },
+        "document_ids": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "maxItems": 1024,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Document Ids"
+        },
+        "effective_on": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective On"
+        },
+        "invoice": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrieveInvoiceFilter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "languages": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 16,
+                "type": "string"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Languages"
+        },
+        "scopes": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 256,
+                "type": "string"
+              },
+              "maxItems": 256,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scopes"
+        },
+        "scopes_include_untagged": {
+          "anyOf": [
+            {
+              "const": true,
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scopes Include Untagged"
+        },
+        "sources": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              "maxItems": 256,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sources"
+        }
+      },
+      "required": [
+        "current_only"
+      ],
+      "title": "RetrieveSearchFilters",
+      "type": "object"
+    },
+    "RetrieveStageTimeouts": {
+      "additionalProperties": false,
+      "properties": {
+        "dedupe": {
+          "maximum": 60000,
+          "minimum": 1,
+          "title": "Dedupe",
+          "type": "integer"
+        },
+        "fuse": {
+          "maximum": 60000,
+          "minimum": 1,
+          "title": "Fuse",
+          "type": "integer"
+        },
+        "search": {
+          "maximum": 60000,
+          "minimum": 1,
+          "title": "Search",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "search",
+        "fuse",
+        "dedupe"
+      ],
+      "title": "RetrieveStageTimeouts",
+      "type": "object"
+    },
+    "RetrieveTracking": {
+      "additionalProperties": false,
+      "description": "Plan 08-21: the fuse stage's standalone anchoring and similarity tracking (trackStandalone); translated_indexes is set only\nwhile the translated refusal floor is effective (trackTranslated). Indexes are variant indexes; a null standalone index reads\n0 for every hit, as standaloneVariantIndex -1 does.",
+      "properties": {
+        "standalone_index": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 16,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standalone Index"
+        },
+        "translated_indexes": {
+          "items": {
+            "exclusiveMaximum": 16,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 16,
+          "title": "Translated Indexes",
+          "type": "array"
+        }
+      },
+      "title": "RetrieveTracking",
+      "type": "object"
+    },
+    "RetrieveVariantRetry": {
+      "additionalProperties": false,
+      "description": "Plan 08-21 (D-08 of Phase 6.2): a filtered sub-question variant whose first search finds nothing is searched once more with\nthe shared filters, while the budget allows. Present exactly when the variant's own filters are not the shared ones.",
+      "properties": {
+        "filters": {
+          "$ref": "#/$defs/RetrieveSearchFilters"
+        },
+        "sub_question_index": {
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Sub Question Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sub_question_index",
+        "filters"
+      ],
+      "title": "RetrieveVariantRetry",
+      "type": "object"
+    },
+    "RetrieveVariantSearch": {
+      "additionalProperties": false,
+      "properties": {
+        "chunking_profile_override": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "maxLength": 128,
+                "type": "string"
+              },
+              "maxProperties": 64,
+              "propertyNames": {
+                "maxLength": 64
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chunking Profile Override"
+        },
+        "dense_factor": {
+          "default": 1.0,
+          "title": "Dense Factor",
+          "type": "number"
+        },
+        "dense_limit": {
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Dense Limit",
+          "type": "integer"
+        },
+        "dense_vector": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4096,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dense Vector"
+        },
+        "embedding_profile_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Embedding Profile Id",
+          "type": "string"
+        },
+        "filters": {
+          "$ref": "#/$defs/RetrieveSearchFilters"
+        },
+        "identifiers_norm": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 256,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Identifiers Norm"
+        },
+        "index": {
+          "exclusiveMaximum": 16,
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "lexical_languages": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 16,
+                "type": "string"
+              },
+              "maxItems": 64,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lexical Languages"
+        },
+        "lexical_limit": {
+          "maximum": 500,
+          "minimum": 0,
+          "title": "Lexical Limit",
+          "type": "integer"
+        },
+        "lexical_tokens": {
+          "items": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "maxItems": 256,
+          "title": "Lexical Tokens",
+          "type": "array"
+        },
+        "retry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrieveVariantRetry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "version_scope": {
+          "anyOf": [
+            {
+              "enum": [
+                "current",
+                "all"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/RetrieveVersionRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version Scope"
+        }
+      },
+      "required": [
+        "index",
+        "embedding_profile_id",
+        "dense_vector",
+        "lexical_tokens",
+        "dense_limit",
+        "lexical_limit",
+        "filters"
+      ],
+      "title": "RetrieveVariantSearch",
+      "type": "object"
+    },
+    "RetrieveVersionRange": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "To"
+        }
+      },
+      "title": "RetrieveVersionRange",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the app asks Python to search. No tenant, user, organization, access or profile member: those come from the token.",
+  "properties": {
+    "filter_retry_budget": {
+      "default": 0,
+      "maximum": 16,
+      "minimum": 0,
+      "title": "Filter Retry Budget",
+      "type": "integer"
+    },
+    "lexical_scoring": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RetrieveLexicalScoring"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "params": {
+      "$ref": "#/$defs/RetrieveCoreParams"
+    },
+    "rank": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RetrieveRankPlan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "request_id": {
+      "pattern": "^([a-f0-9]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "scan": {
+      "$ref": "#/$defs/RetrieveScanArgs"
+    },
+    "timeouts_ms": {
+      "$ref": "#/$defs/RetrieveStageTimeouts"
+    },
+    "tracking": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RetrieveTracking"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "variants": {
+      "items": {
+        "$ref": "#/$defs/RetrieveVariantSearch"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Variants",
+      "type": "array"
+    }
+  },
+  "required": [
+    "request_id",
+    "scan",
+    "params",
+    "timeouts_ms",
+    "variants"
+  ],
+  "title": "RetrieveSearchPayload",
+  "type": "object"
+}

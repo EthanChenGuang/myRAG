@@ -17853,6 +17853,349 @@
       "schema_version": 1,
       "sub_question_coverage": true
     },
+    "RetrieveRequest": {
+      "contract_version": 1,
+      "payload": "{\"request_id\":\"00000000000000000000000000000001\",\"scan\":{\"iterative_scan\":\"relaxed_order\",\"exact_scan_cutoff\":200,\"forced\":{\"access_exact_cutoff\":1000,\"access_iterative_scan\":\"strict_order\"}},\"params\":{\"rrf_k\":60,\"leg_weight_dense\":1.0,\"leg_weight_lexical\":0.5,\"rerank_input_cap\":75,\"dedupe_by_parent\":true},\"timeouts_ms\":{\"search\":15000,\"fuse\":1000,\"dedupe\":1000},\"variants\":[{\"index\":0,\"embedding_profile_id\":\"openai-3-small-1536\",\"dense_vector\":[0.25,-0.5,1e-07,0.03125],\"lexical_tokens\":[\"leave\",\"policy\"],\"lexical_languages\":[\"en\"],\"dense_limit\":75,\"lexical_limit\":75,\"dense_factor\":1.0,\"filters\":{\"current_only\":true,\"date_range\":{\"from\":\"2026-01-01\",\"to\":\"2026-12-31\",\"include_undated\":true},\"sources\":[\"upload\"],\"document_ids\":[\"11111111-1111-1111-1111-111111111111\"],\"doc_types\":[\"general\"],\"languages\":[\"en\"],\"invoice\":{\"supplier\":\"Sample Supplier\",\"amount_min\":10,\"amount_max\":99.5,\"currency\":\"EUR\"},\"scopes\":[\"region:north\"],\"scopes_include_untagged\":true,\"effective_on\":\"2026-06-01\"},\"chunking_profile_override\":{\"general\":\"legacy\"},\"version_scope\":\"current\",\"identifiers_norm\":[\"inv-0001\"],\"retry\":{\"sub_question_index\":2,\"filters\":{\"current_only\":true,\"date_range\":null,\"sources\":null,\"document_ids\":null,\"doc_types\":[\"general\",\"notice\"],\"languages\":null,\"invoice\":null,\"scopes\":null,\"scopes_include_untagged\":null,\"effective_on\":null}}}],\"filter_retry_budget\":3,\"tracking\":{\"standalone_index\":0,\"translated_indexes\":[0]},\"lexical_scoring\":{\"k1\":1.2,\"b\":0.75,\"df_mode\":\"cluster\"},\"rank\":{\"rerank\":{\"action\":\"record\",\"status\":\"skipped\",\"reason\":\"failed\",\"detail\":\"missing_key\",\"reranker\":{\"id\":\"cohere\",\"model\":\"rerank-v5.0-pro\"}},\"refusal\":{\"timeout_ms\":1000,\"threshold_enabled\":true,\"fixture_cells_allowed\":false,\"query_language\":\"en\",\"gate_languages\":[\"en\"],\"rag_mode\":\"strict\",\"lexical_version\":2,\"rerank_text_version\":1,\"cells\":[{\"key\":\"cohere|rerank-v5.0-pro|en|same|strict\",\"status\":\"calibrated\",\"threshold\":0.012502406394363397,\"source\":\"live\",\"tokenizer_version\":2,\"rerank_text_version\":1}],\"floor_text\":0.16227339146238678,\"floor_image\":0.5,\"floor_standalone\":true,\"floor_translated\":true}}}",
+      "token": "eyJ2IjoxLCJhdWQiOiJyYWctcmV0cmlldmUiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDAwMDA2MCwianRpIjoiMDAwMDAwMDAwMDAwMDAwMDExMTExMTExMTExMTExMTEiLCJ0ayI6Im86MTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIiwidWlkIjoiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwIiwib2lkIjoiMTExMTExMTEtMTExMS0xMTExLTExMTEtMTExMTExMTExMTExIiwicGYiOiJjaGF0IiwiYW0iOiJrZXlzIiwiYWsiOlsiYWxsIiwiZzoxMTExMTExMS0xMTExLTExMTEtMTExMS0xMTExMTExMTExMTEiXSwiYXNoIjoiNjY0MmZkNTQ4ZjMwNjdjNTEzMDQ3Y2Q0NWM0OGMzMmYyMGUxZjQ0MGVlMGM0ZmY3YWRkNGYyYmFiMTdmY2I1NCIsImJoIjoiZDUwY2Q2ODYzYmU1ZmM3YWUxZWU1YTVmZDJmN2UyOTE3Y2NkMzZmNzMzNGNhNjBlNGQxM2Q4MDgxOWFiN2Y3MCJ9.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "RetrieveResult": {
+      "contract_version": 1,
+      "dedupe_counts": {
+        "candidates_in": 3,
+        "capped_from": 2,
+        "deduped": 1,
+        "rerank_input": 2
+      },
+      "dense_modes": [
+        "exact"
+      ],
+      "filter_retries": [
+        {
+          "retried": true,
+          "retry_skipped_cap": false,
+          "sub_question_index": 2
+        }
+      ],
+      "fused_hits": [
+        {
+          "hit": {
+            "chunk_id": "00000000-0000-0000-0000-000000000000",
+            "chunk_index": 0,
+            "chunk_kind": "text",
+            "content": "Employees get twenty days of leave.",
+            "doc_type": "general",
+            "document": {
+              "content_preview": "Employees get",
+              "created_at": "2026-01-01T00:00:00+00:00",
+              "filename": "handbook.md",
+              "metadata": {}
+            },
+            "document_id": "11111111-1111-1111-1111-111111111111",
+            "document_version": 3,
+            "dup_cluster_id": "cluster-0",
+            "is_current": true,
+            "language": "en",
+            "lexical_score": 0.03125,
+            "metadata": {
+              "page": 1
+            },
+            "parent_id": "00000000-0000-0000-0000-000000000000",
+            "rank": 1,
+            "section_path": [
+              "Leave policy"
+            ],
+            "similarity": 0.8125
+          },
+          "ranks": {
+            "dense:0": 1,
+            "lexical:0": 1
+          },
+          "score": 0.03278688524590164,
+          "standalone_similarity": 0.8125,
+          "translated_similarity": 0.75
+        },
+        {
+          "hit": {
+            "chunk_id": "11111111-1111-1111-1111-111111111111",
+            "chunk_index": 1,
+            "chunk_kind": null,
+            "content": "Employees get twenty days of leave.",
+            "doc_type": null,
+            "document": {
+              "content_preview": "",
+              "created_at": null,
+              "filename": "handbook.md",
+              "metadata": {}
+            },
+            "document_id": "11111111-1111-1111-1111-111111111111",
+            "language": null,
+            "lexical_score": null,
+            "metadata": {},
+            "parent_id": null,
+            "rank": 2,
+            "section_path": [],
+            "similarity": null
+          },
+          "ranks": {
+            "dense:0": 2
+          },
+          "score": 0.016129032258064516
+        }
+      ],
+      "rank": {
+        "refusal": {
+          "decision": {
+            "basis": "none",
+            "cell_key": null,
+            "decision": "answer",
+            "reason": "above_similarity_floor",
+            "threshold": 0.16227339146238678,
+            "top_score": 0.8125
+          },
+          "gate": {
+            "basis": "none",
+            "cell_key": null,
+            "decision": "not_applied",
+            "reason": "reranker_unavailable",
+            "threshold": null,
+            "top_score": null
+          }
+        },
+        "rerank": {
+          "status": "skipped"
+        }
+      },
+      "request_id": "00000000000000000000000000000001",
+      "rpc_calls": 1,
+      "stages": [
+        {
+          "candidates_in": null,
+          "candidates_out": 3,
+          "counts": {
+            "dense": 2,
+            "lexical": 1
+          },
+          "ended_ms": 12.5,
+          "name": "search",
+          "started_ms": 0.0,
+          "status": "ok"
+        },
+        {
+          "candidates_in": null,
+          "candidates_out": 2,
+          "ended_ms": 12.75,
+          "name": "fuse",
+          "started_ms": 12.5,
+          "status": "ok"
+        },
+        {
+          "candidates_in": 2,
+          "candidates_out": 2,
+          "counts": {
+            "candidates_in": 3,
+            "capped_from": 2,
+            "deduped": 1,
+            "rerank_input": 2
+          },
+          "ended_ms": 13.0,
+          "name": "dedupe",
+          "started_ms": 12.75,
+          "status": "ok"
+        },
+        {
+          "candidates_in": 2,
+          "candidates_out": null,
+          "detail": "missing_key",
+          "ended_ms": 13.0,
+          "name": "rerank",
+          "reason": "failed",
+          "started_ms": 13.0,
+          "status": "skipped"
+        },
+        {
+          "candidates_in": 2,
+          "candidates_out": null,
+          "counts": {
+            "answered": 1,
+            "floor_translated_candidates": 0
+          },
+          "detail": "above_similarity_floor",
+          "ended_ms": 13.25,
+          "name": "refusal",
+          "started_ms": 13.0,
+          "status": "ok"
+        }
+      ]
+    },
+    "RetrieveSearchPayload": {
+      "filter_retry_budget": 3,
+      "lexical_scoring": {
+        "b": 0.75,
+        "df_mode": "cluster",
+        "k1": 1.2
+      },
+      "params": {
+        "dedupe_by_parent": true,
+        "leg_weight_dense": 1.0,
+        "leg_weight_lexical": 0.5,
+        "rerank_input_cap": 75,
+        "rrf_k": 60
+      },
+      "rank": {
+        "refusal": {
+          "cells": [
+            {
+              "key": "cohere|rerank-v5.0-pro|en|same|strict",
+              "rerank_text_version": 1,
+              "source": "live",
+              "status": "calibrated",
+              "threshold": 0.012502406394363397,
+              "tokenizer_version": 2
+            }
+          ],
+          "fixture_cells_allowed": false,
+          "floor_image": 0.5,
+          "floor_standalone": true,
+          "floor_text": 0.16227339146238678,
+          "floor_translated": true,
+          "gate_languages": [
+            "en"
+          ],
+          "lexical_version": 2,
+          "query_language": "en",
+          "rag_mode": "strict",
+          "rerank_text_version": 1,
+          "threshold_enabled": true,
+          "timeout_ms": 1000
+        },
+        "rerank": {
+          "action": "record",
+          "detail": "missing_key",
+          "reason": "failed",
+          "reranker": {
+            "id": "cohere",
+            "model": "rerank-v5.0-pro"
+          },
+          "status": "skipped"
+        }
+      },
+      "request_id": "00000000000000000000000000000001",
+      "scan": {
+        "exact_scan_cutoff": 200,
+        "forced": {
+          "access_exact_cutoff": 1000,
+          "access_iterative_scan": "strict_order"
+        },
+        "iterative_scan": "relaxed_order"
+      },
+      "timeouts_ms": {
+        "dedupe": 1000,
+        "fuse": 1000,
+        "search": 15000
+      },
+      "tracking": {
+        "standalone_index": 0,
+        "translated_indexes": [
+          0
+        ]
+      },
+      "variants": [
+        {
+          "chunking_profile_override": {
+            "general": "legacy"
+          },
+          "dense_factor": 1.0,
+          "dense_limit": 75,
+          "dense_vector": [
+            0.25,
+            -0.5,
+            1e-07,
+            0.03125
+          ],
+          "embedding_profile_id": "openai-3-small-1536",
+          "filters": {
+            "current_only": true,
+            "date_range": {
+              "from": "2026-01-01",
+              "include_undated": true,
+              "to": "2026-12-31"
+            },
+            "doc_types": [
+              "general"
+            ],
+            "document_ids": [
+              "11111111-1111-1111-1111-111111111111"
+            ],
+            "effective_on": "2026-06-01",
+            "invoice": {
+              "amount_max": 99.5,
+              "amount_min": 10,
+              "currency": "EUR",
+              "supplier": "Sample Supplier"
+            },
+            "languages": [
+              "en"
+            ],
+            "scopes": [
+              "region:north"
+            ],
+            "scopes_include_untagged": true,
+            "sources": [
+              "upload"
+            ]
+          },
+          "identifiers_norm": [
+            "inv-0001"
+          ],
+          "index": 0,
+          "lexical_languages": [
+            "en"
+          ],
+          "lexical_limit": 75,
+          "lexical_tokens": [
+            "leave",
+            "policy"
+          ],
+          "retry": {
+            "filters": {
+              "current_only": true,
+              "date_range": null,
+              "doc_types": [
+                "general",
+                "notice"
+              ],
+              "document_ids": null,
+              "effective_on": null,
+              "invoice": null,
+              "languages": null,
+              "scopes": null,
+              "scopes_include_untagged": null,
+              "sources": null
+            },
+            "sub_question_index": 2
+          },
+          "version_scope": "current"
+        }
+      ]
+    },
+    "RetrieveTenantToken": {
+      "ak": [
+        "all",
+        "g:11111111-1111-1111-1111-111111111111"
+      ],
+      "am": "keys",
+      "ash": "6642fd548f3067c513047cd45c48c32f20e1f440ee0c4ff7add4f2bab17fcb54",
+      "aud": "rag-retrieve",
+      "bh": "d50cd6863be5fc7ae1ee5a5fd2f7e2917ccd36f7334ca60e4d13d80819ab7f70",
+      "exp": 1800000060,
+      "iat": 1800000000,
+      "jti": "00000000000000001111111111111111",
+      "oid": "11111111-1111-1111-1111-111111111111",
+      "pf": "chat",
+      "tk": "o:11111111-1111-1111-1111-111111111111",
+      "uid": "00000000-0000-0000-0000-000000000000",
+      "v": 1
+    },
     "ReviewCheckDetails": {
       "check": "output_guard",
       "detector": "rules",
@@ -27609,6 +27952,179 @@
         "rrf_k": 60,
         "schema_version": 1,
         "sub_question_coverage": true
+      }
+    },
+    "RetrieveRequest:nulls": {
+      "model": "RetrieveRequest",
+      "value": {
+        "contract_version": 1,
+        "payload": "{\"request_id\":\"00000000000000000000000000000001\",\"scan\":{\"iterative_scan\":\"off\",\"exact_scan_cutoff\":0,\"forced\":null},\"params\":{\"rrf_k\":60,\"leg_weight_dense\":1.0,\"leg_weight_lexical\":0.5,\"rerank_input_cap\":75,\"dedupe_by_parent\":false},\"timeouts_ms\":{\"search\":15000,\"fuse\":1000,\"dedupe\":1000},\"variants\":[{\"index\":0,\"embedding_profile_id\":\"openai-3-small-1536\",\"dense_vector\":null,\"lexical_tokens\":[],\"lexical_languages\":null,\"dense_limit\":0,\"lexical_limit\":75,\"dense_factor\":1.0,\"filters\":{\"current_only\":true,\"date_range\":null,\"sources\":null,\"document_ids\":null,\"doc_types\":null,\"languages\":null,\"invoice\":null,\"scopes\":null,\"scopes_include_untagged\":null,\"effective_on\":null},\"chunking_profile_override\":null,\"version_scope\":null,\"identifiers_norm\":null,\"retry\":null}],\"filter_retry_budget\":0,\"tracking\":null,\"lexical_scoring\":null,\"rank\":null}",
+        "token": "eyJ2IjoxLCJhdWQiOiJyYWctcmV0cmlldmUiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDAwMDA2MCwianRpIjoiMDAwMDAwMDAwMDAwMDAwMDExMTExMTExMTExMTExMTEiLCJ0ayI6InM6ZGVmYXVsdCIsInVpZCI6bnVsbCwib2lkIjpudWxsLCJwZiI6ImVtYmVkIiwiYW0iOiJvZmYiLCJhayI6W10sImFzaCI6bnVsbCwiYmgiOiI0OTMwNzYzYjIyY2EzMmI4ODU4ODZhNjE5YmI3YjE4NGNhMTYwMTJmZDEwODg5ZDM1OGM1YTQ5ODVkYzU5MWQwIn0.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    "RetrieveResult:nulls": {
+      "model": "RetrieveResult",
+      "value": {
+        "contract_version": 1,
+        "dedupe_counts": {
+          "candidates_in": 1,
+          "capped_from": 1,
+          "deduped": 0,
+          "rerank_input": 1
+        },
+        "dense_modes": [
+          null
+        ],
+        "fused_hits": [
+          {
+            "hit": {
+              "chunk_id": "00000000-0000-0000-0000-000000000000",
+              "chunk_index": 0,
+              "chunk_kind": null,
+              "content": "Employees get twenty days of leave.",
+              "doc_type": null,
+              "document": {
+                "content_preview": "",
+                "created_at": null,
+                "filename": "handbook.md",
+                "metadata": {}
+              },
+              "document_id": "11111111-1111-1111-1111-111111111111",
+              "language": null,
+              "lexical_score": null,
+              "metadata": {},
+              "parent_id": null,
+              "rank": 1,
+              "section_path": [],
+              "similarity": null
+            },
+            "ranks": {
+              "lexical:0": 1
+            },
+            "score": 0.01639344262295082
+          }
+        ],
+        "request_id": "00000000000000000000000000000001",
+        "rpc_calls": 1,
+        "stages": [
+          {
+            "candidates_in": null,
+            "candidates_out": null,
+            "ended_ms": 1.0,
+            "name": "search",
+            "started_ms": 0.0,
+            "status": "ok"
+          },
+          {
+            "candidates_in": null,
+            "candidates_out": 1,
+            "ended_ms": 1.0,
+            "name": "fuse",
+            "started_ms": 1.0,
+            "status": "ok"
+          },
+          {
+            "candidates_in": 1,
+            "candidates_out": null,
+            "detail": "dedupe_failed",
+            "ended_ms": 2.0,
+            "name": "dedupe",
+            "reason": "failed",
+            "started_ms": 1.0,
+            "status": "skipped"
+          }
+        ]
+      }
+    },
+    "RetrieveSearchPayload:nulls": {
+      "model": "RetrieveSearchPayload",
+      "value": {
+        "filter_retry_budget": 0,
+        "lexical_scoring": null,
+        "params": {
+          "dedupe_by_parent": false,
+          "leg_weight_dense": 1.0,
+          "leg_weight_lexical": 0.5,
+          "rerank_input_cap": 75,
+          "rrf_k": 60
+        },
+        "rank": null,
+        "request_id": "00000000000000000000000000000001",
+        "scan": {
+          "exact_scan_cutoff": 0,
+          "forced": null,
+          "iterative_scan": "off"
+        },
+        "timeouts_ms": {
+          "dedupe": 1000,
+          "fuse": 1000,
+          "search": 15000
+        },
+        "tracking": null,
+        "variants": [
+          {
+            "chunking_profile_override": null,
+            "dense_factor": 1.0,
+            "dense_limit": 0,
+            "dense_vector": null,
+            "embedding_profile_id": "openai-3-small-1536",
+            "filters": {
+              "current_only": true,
+              "date_range": null,
+              "doc_types": null,
+              "document_ids": null,
+              "effective_on": null,
+              "invoice": null,
+              "languages": null,
+              "scopes": null,
+              "scopes_include_untagged": null,
+              "sources": null
+            },
+            "identifiers_norm": null,
+            "index": 0,
+            "lexical_languages": null,
+            "lexical_limit": 75,
+            "lexical_tokens": [],
+            "retry": null,
+            "version_scope": null
+          }
+        ]
+      }
+    },
+    "RetrieveTenantToken:admin_all": {
+      "model": "RetrieveTenantToken",
+      "value": {
+        "ak": [],
+        "am": "admin_all",
+        "ash": null,
+        "aud": "rag-retrieve",
+        "bh": "d50cd6863be5fc7ae1ee5a5fd2f7e2917ccd36f7334ca60e4d13d80819ab7f70",
+        "exp": 1800000060,
+        "iat": 1800000000,
+        "jti": "00000000000000001111111111111111",
+        "oid": null,
+        "pf": "embed",
+        "tk": "u:00000000-0000-0000-0000-000000000000",
+        "uid": "00000000-0000-0000-0000-000000000000",
+        "v": 1
+      }
+    },
+    "RetrieveTenantToken:nulls": {
+      "model": "RetrieveTenantToken",
+      "value": {
+        "ak": [],
+        "am": "off",
+        "ash": null,
+        "aud": "rag-retrieve",
+        "bh": "4930763b22ca32b885886a619bb7b184ca16012fd10889d358c5a4985dc591d0",
+        "exp": 1800000060,
+        "iat": 1800000000,
+        "jti": "00000000000000001111111111111111",
+        "oid": null,
+        "pf": "embed",
+        "tk": "s:default",
+        "uid": null,
+        "v": 1
       }
     },
     "ReviewItem:check_raised": {

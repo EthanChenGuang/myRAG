@@ -26,6 +26,8 @@ const SIGNATURES = [
   'rag_lexstats_status(text)',
   'rag_lexstats_check(text)',
 ];
+// 1042 gives rebuild and check a function-level statement_timeout of 120 s.
+const TIMEOUT_SIGNATURES = ['rag_lexstats_rebuild(text)', 'rag_lexstats_check(text)'];
 const TENANT_FUNCTIONS = SIGNATURES.filter((s) => s.startsWith('rag_lexstats_') && s.includes('(text'));
 
 function zipfWords(seed: number, n: number, vocabulary = 60): string {
@@ -267,7 +269,8 @@ for (const mode of MODES) {
         );
         assert.equal(r.rows.length, 1, `${signature}: exactly one function`);
         assert.equal(r.rows[0]?.secdef, false, signature);
-        assert.deepEqual(r.rows[0]?.cfg, ['search_path=""'], signature);
+        const expected = TIMEOUT_SIGNATURES.includes(signature) ? ['search_path=""', 'statement_timeout=120s'] : ['search_path=""'];
+        assert.deepEqual([...(r.rows[0]?.cfg ?? [])].sort(), expected, signature);
         for (const role of ['public', 'anon', 'authenticated']) {
           const ok = await db.query<{ ok: boolean }>("SELECT has_function_privilege($1, $2, 'EXECUTE') AS ok", [role, `public.${signature}`]);
           assert.equal(ok.rows[0]?.ok, false, `${role} EXECUTE ${signature}`);
