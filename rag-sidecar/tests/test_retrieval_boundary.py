@@ -5,13 +5,17 @@ referenced by no other module (so `main.py` cannot serve it); no module under `r
 through `SidecarSettings`. Plan 08-20: only `retrieval/router.py` (the verified `/v1/retrieve` route) constructs the RPC client
 with `allow_remote=True`; every other construction stays loopback-only.
 
-Stage-2 WR-04 adds structural checks under `retrieval/`: only `rpc_client.py` imports an HTTP client (httpx, requests, urllib,
+Stage-2 WR-04 adds structural checks under `retrieval/`; plan 08-22b (owner answer rerank-client-module) widens the first one to
+exactly two modules: only `rpc_client.py` (the database) and `rerank_client.py` (the rerank vendors) import an HTTP client (httpx, requests, urllib,
 urllib3, aiohttp, http.client, also through __import__ or import_module), no module imports another Supabase client module
 (`ingest/ledger_client.py`, `ingest/storage_client.py`), no module names the storage or auth API (`storage/v1`, `auth/v1`), and
-outside `rpc_client.py` no string literal is a bare `rest`, `storage` or `auth` path segment ("/rest/", "storage/", "/auth").
+outside `rpc_client.py` no string literal is a bare `rest`, `storage` or `auth` path segment ("/rest/", "storage/", "/auth"). Plan
+08-22b: a vendor rerank path (`/rerank`, `/v2/rerank`) appears only in `rerank_client.py`, which names no `rpc_client`,
+`supabase_headers` or `supabase_url`.
 The PostgREST check matches `rest/v1` with no surrounding slash. Limit: the scan reads text, so a path built from finer pieces
 ("/re" "st/v1", "/".join(["rest", "v1"]), chr() or decoded bytes), an HTTP client reached through a module outside these names,
-or a client object passed in from elsewhere is not detected; review catches those.
+or a client object passed in from elsewhere is not detected; a vendor path built from pieces or a vendor host passed to rpc_client.py
+is not detected either; review catches those.
 """
 
 from __future__ import annotations
@@ -34,9 +38,13 @@ EVAL_APP_MODULE = "retrieval/eval_app.py"
 RETRIEVAL_DIR = "retrieval/"
 
 POSTGREST_PREFIX = "rest/v1"
-HTTP_CLIENT_MODULES = frozenset({"retrieval/rpc_client.py"})
-PATH_SEGMENT_EXEMPT_MODULES: frozenset[str] = frozenset()  # 08-22b RED placeholder
-VENDOR_RERANK_MODULES: frozenset[str] = frozenset()  # 08-22b RED placeholder
+# Plan 08-22b (owner answer rerank-client-module, 2026-12-06): exactly two HTTP modules under retrieval/. rpc_client.py reaches the
+# database; rerank_client.py reaches the rerank vendors and nothing else (no Supabase name, no API path segment literal).
+HTTP_CLIENT_MODULES = frozenset({"retrieval/rpc_client.py", "retrieval/rerank_client.py"})
+PATH_SEGMENT_EXEMPT_MODULES = frozenset({"retrieval/rpc_client.py"})
+VENDOR_RERANK_MODULES = frozenset({"retrieval/rerank_client.py"})
+VENDOR_RERANK_PATH_RE = re.compile(r"/(?:v2/)?rerank\b")
+RERANK_CLIENT_DATABASE_RE = re.compile(r"\b(?:rpc_client|supabase_headers|supabase_url)\b")
 _HTTP_CLIENTS = r"(?:httpx|requests|urllib3?|aiohttp|http\.client)"
 HTTP_CLIENT_IMPORT_RE = re.compile(
     rf"^[ \t]*import[ \t]+[^\n#]*\b{_HTTP_CLIENTS}\b"
@@ -75,8 +83,12 @@ def scan_retrieval_boundary(root: Path) -> list[str]:
             violations.append(f"{rel}: another Supabase client module under {RETRIEVAL_DIR}; the database is reached through rpc_client.py")
         if in_retrieval and STORAGE_AUTH_PATH_RE.search(text):
             violations.append(f"{rel}: storage or auth API path under {RETRIEVAL_DIR}")
-        if in_retrieval and rel not in HTTP_CLIENT_MODULES and PATH_SEGMENT_LITERAL_RE.search(text):
+        if in_retrieval and rel not in PATH_SEGMENT_EXEMPT_MODULES and PATH_SEGMENT_LITERAL_RE.search(text):
             violations.append(f"{rel}: API path segment literal under {RETRIEVAL_DIR} (a split rest, storage or auth path)")
+        if in_retrieval and rel not in VENDOR_RERANK_MODULES and VENDOR_RERANK_PATH_RE.search(text):
+            violations.append(f"{rel}: vendor rerank path under {RETRIEVAL_DIR} only allowed in {', '.join(sorted(VENDOR_RERANK_MODULES))}")
+        if rel in VENDOR_RERANK_MODULES and RERANK_CLIENT_DATABASE_RE.search(text):
+            violations.append(f"{rel}: the rerank client reaches the database; only rpc_client.py does")
         if in_retrieval and rel not in HMAC_MODULES and HMAC_RE.search(text):
             violations.append(f"{rel}: hmac under {RETRIEVAL_DIR} only allowed in {', '.join(sorted(HMAC_MODULES))}")
         if rel != EVAL_APP_MODULE and EVAL_APP_RE.search(text):

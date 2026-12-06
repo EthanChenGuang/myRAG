@@ -30,6 +30,11 @@ BGE_M3_MODEL_DIR_ENV_VAR = "BGE_M3_MODEL_DIR"
 LANGID_MODEL_PATH_ENV_VAR = "LANGID_MODEL_PATH"
 REDIS_URL_ENV_VAR = "REDIS_URL"
 RETRIEVE_TOKEN_SECRET_ENV_VAR = "RAG_RETRIEVE_TOKEN_SECRET"
+# Plan 08-22b: the rerank vendors, under the app's variable names (a key is a platform secret; never logged or echoed).
+COHERE_API_KEY_ENV_VAR = "COHERE_API_KEY"
+VOYAGE_API_KEY_ENV_VAR = "VOYAGE_API_KEY"
+COHERE_BASE_URL_ENV_VAR = "COHERE_BASE_URL"
+VOYAGE_BASE_URL_ENV_VAR = "VOYAGE_BASE_URL"
 DEFAULT_VECTARA_BASE_URL = "https://api.vectara.io"
 DEFAULT_HHEM_MODEL_REVISION = "de9a5e6ba9ba49531a022dba17e35ffeb2a6fad8"
 
@@ -75,6 +80,10 @@ class SidecarSettings(BaseModel):
     langid_model_path: str | None = None
     redis_url: SecretStr | None = None
     retrieve_token_secret: SecretStr | None = None
+    cohere_api_key: SecretStr | None = None
+    voyage_api_key: SecretStr | None = None
+    cohere_base_url: str | None = None
+    voyage_base_url: str | None = None
 
     def model_post_init(self, __context: object) -> None:
         if not self.version:
@@ -215,4 +224,10 @@ def load_settings() -> SidecarSettings:
     values["redis_url"] = SecretStr(redis_url) if redis_url else None
     retrieve_secret = os.environ.get(RETRIEVE_TOKEN_SECRET_ENV_VAR)
     values["retrieve_token_secret"] = SecretStr(retrieve_secret) if retrieve_secret else None
+    for field, variable in (("cohere_api_key", COHERE_API_KEY_ENV_VAR), ("voyage_api_key", VOYAGE_API_KEY_ENV_VAR)):
+        key = (os.environ.get(variable) or "").strip()
+        values[field] = SecretStr(key) if key else None
+    for field, variable in (("cohere_base_url", COHERE_BASE_URL_ENV_VAR), ("voyage_base_url", VOYAGE_BASE_URL_ENV_VAR)):
+        base = (os.environ.get(variable) or "").strip()
+        values[field] = base or None
     return SidecarSettings(**values)

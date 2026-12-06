@@ -535,11 +535,11 @@ def test_the_formatting_scan_reports_a_planted_round(tmp_path):
 
 # --- plan 08-22b Task 4: rerank text, bodies, replies, completion and order (shared vectors) and the client (Python only) ----------
 
-from pydantic import SecretStr  # noqa: E402
+from pydantic import SecretStr
 
-from rag_sidecar.retrieval import rerank as rerank_module  # noqa: E402
-from rag_sidecar.retrieval import rerank_client as rerank_client_module  # noqa: E402
-from rag_sidecar.settings import SidecarSettings, load_settings  # noqa: E402
+from rag_sidecar.retrieval import rerank as rerank_module
+from rag_sidecar.retrieval import rerank_client as rerank_client_module
+from rag_sidecar.settings import SidecarSettings, load_settings
 
 LONE_SURROGATE_TOKEN = "<U+D800>"
 RERANK_KEY = "rerank-test-placeholder-key"
