@@ -5,28 +5,41 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { partitionIngestModeItems, selectRunnableGoldenItems } from '../eval/harness/ingest-mode.mts';
 import { isIsolatedQ62Item, isQ62CompareItem, isQ62Item, isDominantLanguageItem } from '../eval/harness/q62-fixtures.mts';
+import { isTableSplitItem } from '../eval/harness/table-split.mts';
+import { isTemplatedItem } from '../eval/harness/templated-fixtures.mts';
 
 /**
  * debug harness-q62-live-items: the Phase 6.2 routing categories (scoped_compound, glossary, version_compare) name fixture tenants of the
  * fixture golden set, but a live golden set may use the same category names for its own items. Only fixture items (provenance
  * synthetic_fixture, or no provenance) are routed to the isolated fixture tenants; a live item is kept by its category in every run.
+ * The same holds for the table_split and templated_collection categories of the inline ingest fixture mode.
  */
 
 const REPO_ROOT = path.join(__dirname, '..');
 const FIXTURE_GOLDEN = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
+const FIXTURE_INGEST_GOLDEN = path.join(REPO_ROOT, 'eval/fixtures/ingest/golden-ingest.jsonl');
 const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 const USER_ID = '44444444-4444-4444-8444-444444444444';
 
 type Item = { id: string; category: string; tags?: string[] | null; provenance?: string };
 
-const fixtureLines = (): Array<Record<string, unknown>> =>
+const fixtureLines = (file: string = FIXTURE_GOLDEN): Array<Record<string, unknown>> =>
   fs
-    .readFileSync(FIXTURE_GOLDEN, 'utf8')
+    .readFileSync(file, 'utf8')
     .split('\n')
     .filter((line) => line.trim() !== '')
     .map((line) => JSON.parse(line) as Record<string, unknown>);
 
-const LIVE_CATEGORIES = ['general', 'glossary', 'version_compare', 'scoped_compound', 'glossary', 'version_compare'] as const;
+const LIVE_CATEGORIES = [
+  'general',
+  'glossary',
+  'version_compare',
+  'scoped_compound',
+  'glossary',
+  'version_compare',
+  'table_split',
+  'templated_collection',
+] as const;
 
 function liveItems(): Array<Record<string, unknown>> {
   const base = fixtureLines().find((line) => line.id === 'en-general-001') as Record<string, unknown>;
@@ -53,6 +66,8 @@ describe('live golden items with fixture category names', () => {
       expect(isDominantLanguageItem(item), item.id).toBe(false);
       expect(isQ62CompareItem(item), item.id).toBe(false);
       expect(isIsolatedQ62Item(item), item.id).toBe(false);
+      expect(isTableSplitItem(item), item.id).toBe(false);
+      expect(isTemplatedItem(item), item.id).toBe(false);
     }
   });
 
@@ -65,7 +80,21 @@ describe('live golden items with fixture category names', () => {
     const items = liveItems() as Item[];
     const groups = partitionIngestModeItems(items);
     expect(groups.main.map((item) => item.id)).toEqual(items.map((item) => item.id));
-    expect([...groups.q62, ...groups.dominantLanguage, ...groups.q62Compare]).toEqual([]);
+    expect([...groups.q62, ...groups.dominantLanguage, ...groups.q62Compare, ...groups.tableSplit, ...groups.templated]).toEqual([]);
+  });
+
+  test('table_split and templated_collection fixture items stay isolated and are still left out where their tenants do not load', () => {
+    const fixtures = fixtureLines(FIXTURE_INGEST_GOLDEN) as Item[];
+    const table = fixtures.filter((item) => item.category === 'table_split');
+    const templated = fixtures.filter((item) => item.category === 'templated_collection');
+    expect(table.length).toBeGreaterThan(0);
+    expect(templated.length).toBeGreaterThan(0);
+    for (const item of table) expect(isTableSplitItem(item), item.id).toBe(true);
+    for (const item of templated) expect(isTemplatedItem(item), item.id).toBe(true);
+    const kept = new Set(selectRunnableGoldenItems(fixtures, { tableSplitRunnable: false, isolatedRunnable: true }).map((item) => item.id));
+    for (const item of [...table, ...templated]) expect(kept.has(item.id), item.id).toBe(false);
+    expect(isTableSplitItem({ category: 'table_split' })).toBe(true);
+    expect(isTemplatedItem({ category: 'templated_collection' })).toBe(true);
   });
 
   test('fixture items of the same categories stay isolated and are still left out without the isolated tenants', () => {
@@ -78,7 +107,7 @@ describe('live golden items with fixture category names', () => {
   });
 });
 
-describe('a --base-url run over a live golden file with glossary and version_compare items', () => {
+describe('a --base-url run over a live golden file with glossary, version_compare, table_split and templated_collection items', () => {
   let server: http.Server;
   let url = '';
   let previousSecret: string | undefined;
