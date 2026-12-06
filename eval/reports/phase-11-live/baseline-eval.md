@@ -105,4 +105,9 @@ Commands of part B, each run as `source "$S/env.sh" && <command>` after the owne
 2. `"$S/venv/bin/python" -I "$S/exp2.py" run $COMMON --cap 5.00` (question embeddings of arm 0; arm 0; arm 1 and the stemmed variant; the reference on the DEV index; the candidates by rising estimate; the fusions)
 3. `"$S/venv/bin/python" -I "$S/exp3.py" run $C3 --priv "$Y" --exp2-priv "$X" --cap 5.00` (the pool; `rerank-3` at K 25 and 50; refusal and latency readings)
 
-waiting for the owner: OS-07-1 (the word)
+## Step OS-07-1 (task 2, part B)
+
+owner started OS-07-1: 2026-12-06T08:58
+owner word OS-07-1: start exp2 exp3
+
+The owner typed `start exp2 exp3` in this session (session_01Jf64a5Smtu8YFSysrHZma3) at 2026-12-06T08:58 UTC.
