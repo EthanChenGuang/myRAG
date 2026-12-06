@@ -100,3 +100,11 @@ Function URL access: the owner's AWS CLI 2.24.20 did not support `--invoked-via-
 | project `rag-latency-probe` (Vercel Authentication on all deployments, dub1, one env var holding the two REST root URLs, no key) | Vercel, owner's team | 2026-12-05 | deleted by the owner on 2026-12-05/06; recreated on 2026-12-06 for the Railway reverse direction; pending |
 
 Cost so far: $0. One function run of about 40 s fits inside the plan's included usage.
+
+## Task 3: owner's choice (D-22, D-30)
+
+2026-12-06, typed in the executor session: 「选 lambda-eu-west-1」.
+
+The sidecar host for the Python retrieval service in development is **AWS Lambda, on demand with a Function URL, region eu-west-1 (Ireland)**. Production may move to Lightsail container Nano in eu-west-1 (always on, $7/mo) by redeploying; no code depends on the host apart from the deploy descriptor. The Docling sidecar is not affected: it parses at ingest time and is latency-insensitive.
+
+Consequence for stage 4: an on-demand Lambda scales to zero, so the first request after idle has a cold start. Stage 5 latency measurement must report cold and warm requests separately, or keep the function warm.
