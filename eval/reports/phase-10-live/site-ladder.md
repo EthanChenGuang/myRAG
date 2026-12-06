@@ -67,11 +67,17 @@ Tracer runs (organisation R, `subset-20.jsonl`):
 
 Cause (product and database performance defect, recorded, not patched): on organisation R (62,797 current chunks of the legacy profile) the lexical leg of `hybrid_search_chunks` reads every chunk whose `lexical_tsv` matches the OR tsquery of a question and ranks it with `ts_rank_cd` before its LIMIT. A read-only `EXPLAIN ANALYZE` of that core query for the first tracer question (Management API, 12:1xZ) used a sequential scan: 27,526 of 62,797 rows matched, 10.47 s, above the `authenticator` role's `statement_timeout=8s` that every PostgREST call of the application runs under. Migration 1026 (`medical_lexical_latency`, live-profile partial index) is not applied on the legal project (its migrations end at 1022), and would not remove this cost here: every row of R is a live row of the one profile. Every arm with `RAG_LEXICAL_SEARCH=true` (l3, l4 through the candidate pass, l5l, l5v and their `-ts` twins) sends this leg, so a repeat of `l3-lexical` would time out the same way; it was not repeated, so the one repeat of rule G8-2 is not spent.
 
-G8-4: FAIL (tracer `l3-lexical`: 0 of 20; lexical leg statement timeout 57014 on R)
+earlier attempt (2026-12-06T12:05): G8-4: FAIL (tracer `l3-lexical`: 0 of 20; lexical leg statement timeout 57014 on R)
 step OS-12-1 continued by the session: 2026-12-06T12:05Z
 actual OS-12-1: $0.00 (usage file: `l2-v2-dense.attempt-1` 4660 tokens and `l2-v2-dense` 5428 tokens of `openai/text-embedding-3-small`, basis `query_bytes`; `l3-lexical.attempt-1` holds no trace, one question embedding below $0.0001 not on a trace)
 
-plan 10-12 stopped: G8-4 (l3-lexical: lexical leg of hybrid_search_chunks exceeds the 8 s statement timeout on R, product defect)
-waiting for the owner: decision 46 (plan 10-12 stopped: G8-4, lexical leg timeout on R; (a) go on after a repair, or (b) end the plan)
+plan 10-12 resumed after: G8-4 (l3-lexical: lexical leg of hybrid_search_chunks exceeds the 8 s statement timeout on R, product defect) (owner decision 46 (a))
+earlier attempt (2026-12-06T12:05): waiting for the owner: decision 46 (plan 10-12 stopped: G8-4, lexical leg timeout on R; (a) go on after a repair, or (b) end the plan)
 
-Recommendation for decision 46: (a), with a repair that leaves R's index unchanged: a product change that bounds the lexical leg's cost (for example ranking only a capped candidate set taken from the GIN match, as `rag_bm25_search_chunks` does with its candidate pass, or dropping registry stopwords from the tsquery), applied as a migration on the legal project, or the owner's choice to raise the statement timeout of the roles the application uses on the legal project. Either changes the deployed site's database, which this plan may not do; it is the owner's call. `l2-v2-dense` needs no change.
+earlier attempt (2026-12-06T12:05): Recommendation for decision 46: (a), with a repair that leaves R's index unchanged: a product change that bounds the lexical leg's cost (for example ranking only a capped candidate set taken from the GIN match, as `rag_bm25_search_chunks` does with its candidate pass, or dropping registry stopwords from the tsquery), applied as a migration on the legal project, or the owner's choice to raise the statement timeout of the roles the application uses on the legal project. Either changes the deployed site's database, which this plan may not do; it is the owner's call. `l2-v2-dense` needs no change.
+
+## Decision 46 (a) for the lexical-leg stop
+
+decision 46 (10-12): (a) 2026-12-06T13:05 (the owner's answer "a", typed in this session)
+State at 13:05Z: the repair is not in place. Branch `fix/lexical-leg-bounded-rank` holds only the reservation of migration 1035 (`42c83cfea`); the legal project's migrations end at 1022 and the `authenticator` role keeps `statement_timeout=8s`. Running task 1 again now would send `l3-lexical` into the same timeout and spend the one repeat of rule G8-2, so the tracer is not re-run yet.
+waiting for the owner: repair of the lexical leg on the legal project (migration 1035 from `fix/lexical-leg-bounded-rank` applied by an owner step, or a raised statement timeout) before task 1 runs again
