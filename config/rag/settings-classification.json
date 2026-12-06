@@ -802,6 +802,14 @@
       "side": "query"
     },
     {
+      "name": "RAG_RETRIEVAL_RUNTIME",
+      "side": "query"
+    },
+    {
+      "name": "RAG_RETRIEVE_TOKEN_SECRET",
+      "side": "query"
+    },
+    {
       "name": "RAG_ROLLOUTS",
       "side": "query"
     },
