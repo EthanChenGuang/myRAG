@@ -1,0 +1,10 @@
+{
+  "bare_label": true,
+  "decided": "2026-12-06",
+  "decision": "eval/decisions/05.3-refusal-reading-prereg.md",
+  "items": "all",
+  "label_key": "labels.not_covered",
+  "reading": "label_only_v1",
+  "schema_version": 1,
+  "units": "every"
+}
