@@ -386,9 +386,10 @@ for (const mode of MODES) {
       const results = await search(db, tenantA, calls[0]!, 'cluster');
       await db.exec(sql('0938_bm25_search_df_mode.sql'));
       await db.exec(sql('0938_bm25_search_df_mode.sql'));
-      // 1026 rebuilds the function on the 0938 body (its operator rule: re-run it after 0938); 1035 then rebuilds hybrid_search_chunks on 1026.
+      // 1026 rebuilds the function on the 0938 body (its operator rule: re-run it after 0938); 1035 then rebuilds hybrid_search_chunks on 1026 and 1036 this function on 1026.
       await db.exec(sql('1026_medical_lexical_latency.sql'));
       await db.exec(sql('1035_lexical_leg_bounded_rank.sql'));
+      await db.exec(sql('1036_bm25_first_pass_bounded.sql'));
       assert.deepEqual(await bm25Catalog(db), catalog);
       assert.deepEqual(await search(db, tenantA, calls[0]!, 'cluster'), results);
 
@@ -398,7 +399,7 @@ for (const mode of MODES) {
       assert.deepEqual(await bm25Catalog(db), catalog, 'a stopped 0936 leaves the function as it was');
 
       for (const sequence of [
-        ['0932_access_bm25_search.sql', '0936_identifier_document_filter.sql', '0938_bm25_search_df_mode.sql', '1026_medical_lexical_latency.sql', '1035_lexical_leg_bounded_rank.sql'],
+        ['0932_access_bm25_search.sql', '0936_identifier_document_filter.sql', '0938_bm25_search_df_mode.sql', '1026_medical_lexical_latency.sql', '1035_lexical_leg_bounded_rank.sql', '1036_bm25_first_pass_bounded.sql'],
         [
           '0904_bm25_search_chunks.sql',
           '0932_access_bm25_search.sql',
@@ -406,6 +407,7 @@ for (const mode of MODES) {
           '0938_bm25_search_df_mode.sql',
           '1026_medical_lexical_latency.sql',
           '1035_lexical_leg_bounded_rank.sql',
+          '1036_bm25_first_pass_bounded.sql',
         ],
       ]) {
         for (const file of sequence) await db.exec(sql(file));
