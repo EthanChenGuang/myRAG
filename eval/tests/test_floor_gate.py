@@ -501,3 +501,141 @@ def test_jq_parity_on_every_registered_expression(tmp_path, variant):
         for key, expression in SPEC_RAW["translated_expressions"].items():
             assert _jq(expression, path) == json.dumps(stored["gate"]["translated_expressions"][key]), key
     assert copy.deepcopy(stored) == stored
+
+
+# ---------- Task 3: verify-spec and the decision record
+
+TOKEN = r"^[A-Za-z0-9_.:/=+ -]{0,128}$"
+
+
+def _registration(tmp_path: Path, *, drop: str | None = None, sha: str = SPEC_SHA) -> Path:
+    parts = [f"04-50 gate spec: sha256={sha}"]
+    parts += list(SPEC_RAW["expressions"].values()) + list(SPEC_RAW["translated_expressions"].values())
+    parts += [SPEC_RAW["bound_note"], SPEC_RAW["restart_rule"]]
+    body = "\n\n".join(f"`{p}`" if p.startswith(".") or p.startswith("(") or p.startswith("[") else p for p in parts if p != drop)
+    path = tmp_path / "prereg.md"
+    path.write_text(f"# Registration\n\n{body}\n", encoding="utf-8")
+    return path
+
+
+def test_verify_spec_accepts_a_registration_that_quotes_everything(tmp_path):
+    assert _gate().main(["verify-spec", "--spec", str(SPEC), "--registration", str(_registration(tmp_path))]) == 0
+
+
+def test_verify_spec_needs_the_sha256_line(tmp_path):
+    assert _gate().main(["verify-spec", "--spec", str(SPEC), "--registration", str(_registration(tmp_path, sha=HEX))]) == 12
+
+
+@pytest.mark.parametrize("key", ["G5A", "GT4", "bound_note", "restart_rule"])
+def test_verify_spec_needs_every_registered_string_verbatim(tmp_path, key):
+    text = {**SPEC_RAW["expressions"], **SPEC_RAW["translated_expressions"], "bound_note": SPEC_RAW["bound_note"], "restart_rule": SPEC_RAW["restart_rule"]}[key]
+    assert _gate().main(["verify-spec", "--spec", str(SPEC), "--registration", str(_registration(tmp_path, drop=text))]) == 12
+
+
+def _decide(tmp_path: Path, *args: str, ledger_lines: int = 0) -> tuple[int, dict, str]:
+    ledger = _ledger(tmp_path / "decision-ledger.jsonl", ledger_lines)
+    out_json, out_md = tmp_path / "record.json", tmp_path / "record.md"
+    code = _gate().main(["decision", *args, "--spec", str(SPEC), "--ledger", str(ledger), "--out-json", str(out_json), "--out-md", str(out_md)])
+    record = json.loads(out_json.read_text(encoding="utf-8")) if out_json.is_file() else {}
+    md = out_md.read_text(encoding="utf-8") if out_md.is_file() else ""
+    return code, record, md
+
+
+def _tokens_only(value) -> bool:
+    import re
+
+    if isinstance(value, str):
+        return re.fullmatch(TOKEN, value) is not None
+    if isinstance(value, dict):
+        return all(_tokens_only(k) and _tokens_only(v) for k, v in value.items())
+    if isinstance(value, list):
+        return all(_tokens_only(v) for v in value)
+    return True
+
+
+def test_without_a_ledger_line_status_pending_owner_stays_pending_owner(tmp_path):
+    code, record, md = _decide(tmp_path, "--status", "pending_owner")
+    assert code == 0
+    assert record["status"] == "pending_owner"
+    assert (record["gate"], record["record"], record["ship_check"]) == ("not_run", "not_run", "not_run")
+    assert record["shipped_defaults_changed"] is False and record["spec_sha256"] == SPEC_SHA
+    assert record["owner_signature"] == ""
+    assert "Owner signature" in md
+    assert _tokens_only(record)
+
+
+def test_owner_declined_without_evidence(tmp_path):
+    _, record, _ = _decide(tmp_path, "--status", "owner_declined")
+    assert record["status"] == "owner_declined"
+
+
+def test_no_evidence_and_a_ledger_line_for_the_spec_gives_not_recorded_fit_incomplete(tmp_path):
+    _, record, _ = _decide(tmp_path, "--status", "pending_owner", ledger_lines=1)
+    assert record["status"] == "not_recorded"
+    assert record["reasons"] == ["fit_incomplete"]
+    assert record["gate"] == "void"
+
+
+def _evidence(tmp_path: Path, fit: dict) -> Path:
+    sub = tmp_path / "gate"
+    sub.mkdir()
+    run_gate(sub, fit)
+    return sub / "evidence.json"
+
+
+def test_void_evidence_is_not_recorded_with_its_false_codes(tmp_path):
+    ev = _evidence(tmp_path, _set(passing_fit(), "facts.gate_decided", 2))
+    _, record, _ = _decide(tmp_path, "--status", "pending_owner", "--evidence", str(ev))
+    assert record["status"] == "not_recorded" and record["gate"] == "void"
+    assert record["reasons"] == ["rerank_gate_off"]
+
+
+def test_failed_evidence_is_not_recorded_with_its_false_expressions(tmp_path):
+    ev = _evidence(tmp_path, _set(passing_fit(), "served_text_only.dev.correct_refusal_rate", 0.4))
+    _, record, _ = _decide(tmp_path, "--evidence", str(ev))
+    assert record["status"] == "not_recorded" and record["gate"] == "failed"
+    assert record["reasons"] == ["G5B"]
+
+
+def _floor_status(tmp_path: Path, value: float | None, translated: float | None = None) -> Path:
+    status = {
+        "schema_version": 1,
+        "switch": "off",
+        "serving": {"id": "openai-3-small-1536", "model": "fake-embed-small", "dims": 1536, "status": "active"},
+        "profiles": [
+            {
+                "id": "openai-3-small-1536", "model": "fake-embed-small", "dims": 1536, "status": "active", "storage": "legacy_column",
+                "context_threshold": 0.65, "context_threshold_translated": None,
+                "context_threshold_calibrated": value, "context_threshold_translated_calibrated": translated,
+                "calibration_id": HEX if value is not None else None, "recorded_at": None, "recorded_by": None,
+                "has_previous": False, "fitted_on": None, "gate_spec_sha256": None,
+            }
+        ],
+        "chunking_profiles": None,
+        "chunking_changed": "unknown",
+    }
+    path = tmp_path / "floor-status.json"
+    path.write_text(json.dumps(status), encoding="utf-8")
+    return path
+
+
+def test_passed_evidence_is_recorded_only_when_the_floor_status_shows_its_values(tmp_path):
+    ev = _evidence(tmp_path, passing_fit())
+    _, record, _ = _decide(tmp_path, "--status", "owner_declined", "--evidence", str(ev))
+    assert record["status"] == "pending_owner" and record["gate"] == "passed" and record["record"] == "not_run"
+    _, record, _ = _decide(tmp_path, "--evidence", str(ev), "--floor-status", str(_floor_status(tmp_path, 0.41)))
+    assert record["status"] == "pending_owner" and record["record"] == "not_run"
+    _, record, md = _decide(tmp_path, "--evidence", str(ev), "--floor-status", str(_floor_status(tmp_path, 0.42)))
+    assert record["status"] == "recorded" and record["record"] == "recorded" and record["calibration_id"] == HEX
+    assert record["measured"]["text_threshold"] == 0.42
+    assert record["shipped_defaults_changed"] is False
+    assert _tokens_only(record)
+    assert "no default" in md.lower()
+
+
+def test_ship_check_file_is_read(tmp_path):
+    ev = _evidence(tmp_path, passing_fit())
+    ship = tmp_path / "ship.json"
+    ship.write_text(json.dumps({"passed": False, "reasons": ["x"]}), encoding="utf-8")
+    _, record, _ = _decide(tmp_path, "--evidence", str(ev), "--ship-check", str(ship))
+    assert record["ship_check"] == "failed"
