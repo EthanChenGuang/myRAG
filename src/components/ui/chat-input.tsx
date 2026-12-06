@@ -19,6 +19,7 @@ import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
 import { getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isRefusedComposerValue } from '@/lib/chat-composer-state';
+import { isImeComposing } from '@/lib/ime-composition';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -4181,6 +4182,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
   // Add custom input handling to detect / symbol and Tab completion
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (isImeComposing(e)) return;
     // Handle Tab key for suggestion completion
     if (e.key === 'Tab' && showSuggestion && suggestionText) {
       e.preventDefault();

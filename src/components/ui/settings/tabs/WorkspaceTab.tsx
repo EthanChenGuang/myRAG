@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { isMultiTenant as checkMultiTenant } from '@/lib/deployment-mode';
 import { MyAccessGroups } from '@/components/ui/my-access-groups';
+import { isImeComposing } from '@/lib/ime-composition';
 
 // Custom comparison function for memo optimization
 const areEqual = (prevProps: any, nextProps: any) => {
@@ -254,6 +255,7 @@ export const WorkspaceTab = memo(function WorkspaceTab() {
                     className="h-8 text-lg font-medium flex-1 min-w-0"
                     autoFocus
                     onKeyDown={(e) => {
+                      if (isImeComposing(e)) return;
                       if (e.key === 'Enter') handleSaveName();
                       if (e.key === 'Escape') handleCancelEdit();
                     }}

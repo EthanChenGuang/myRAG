@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Globe, Check, AlertCircle } from 'lucide-react';
+import { isImeComposing } from '@/lib/ime-composition';
 
 interface UrlScraperProps {
     organizationId?: string | null;
@@ -70,6 +71,7 @@ export function UrlScraper({ organizationId, onComplete }: UrlScraperProps) {
     };
 
     const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (isImeComposing(e)) return;
         if (e.key === 'Enter' && !isLoading) {
             handleScrape();
         }
