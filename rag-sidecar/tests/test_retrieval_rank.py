@@ -13,10 +13,24 @@ from typing import Any
 
 import httpx
 import pytest
+from test_retrieval_core import (
+    CHUNK_A,
+    CHUNK_B,
+    _lexical_row,
+    _row,
+    _similarity_rows,
+    _variant_of,
+)
+from test_retrieve_route import (
+    AUTH,
+    envelope,
+    mock_client,
+    post,
+    route_app,
+    search_payload,
+)
 
 import rag_sidecar.retrieval.core as core_module
-from test_retrieval_core import CHUNK_A, CHUNK_B, _lexical_row, _row, _similarity_rows, _variant_of
-from test_retrieve_route import AUTH, envelope, mock_client, post, route_app, search_payload
 
 STAGES = ["search", "fuse", "dedupe", "rerank", "refusal"]
 GATE_LANGUAGES = ["zh", "en", "it"]

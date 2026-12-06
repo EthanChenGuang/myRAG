@@ -571,7 +571,7 @@ def test_result_round_trips_and_omits_unset_optional_hit_fields():
         ("a hit lacking chunk_id", lambda body: body["fused_hits"][0]["hit"].pop("chunk_id")),
         ("an unknown stage status", lambda body: body["stages"][0].update(status="OK")),
         ("an unknown failure reason", lambda body: body["stages"][0].update(reason="crashed")),
-        ("an unknown stage name", lambda body: body["stages"][0].update(name="rerank")),
+        ("an unknown stage name", lambda body: body["stages"][0].update(name="context")),
         ("a float count", lambda body: body["dedupe_counts"].update(deduped=0.5)),
         ("a negative candidates_out", lambda body: body["stages"][0].update(candidates_out=-1)),
         ("a NaN stage clock", lambda body: body["stages"][0].update(started_ms=math.nan)),
@@ -970,5 +970,5 @@ def test_the_default_samples_carry_rank_and_the_nulls_variants_do_not():
     built = build_samples()
     assert "rank" in built["samples"]["RetrieveSearchPayload"]
     assert "rank" in built["samples"]["RetrieveResult"]
-    assert "rank" not in built["variants"]["RetrieveSearchPayload:nulls"]["value"]
+    assert built["variants"]["RetrieveSearchPayload:nulls"]["value"].get("rank") is None
     assert "rank" not in built["variants"]["RetrieveResult:nulls"]["value"]

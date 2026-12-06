@@ -13,9 +13,19 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StrictBool, StrictInt, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    model_validator,
+)
 
+from rag_sidecar.contracts.languages import Language
 from rag_sidecar.contracts.omit import omit_none_schema
+from rag_sidecar.contracts.retrieval import RefusalCellSource, RefusalCellStatus
 
 UUID_PATTERN = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 TENANT_KEY_PATTERN = rf"^(s:default|[uo]:{UUID_PATTERN})$"
@@ -31,7 +41,7 @@ JTI_PATTERN = r"^[A-Za-z0-9_-]{16,128}$"
 IterativeScan = Literal["off", "relaxed_order", "strict_order"]
 StageRunStatus = Literal["ok", "skipped", "disabled", "degraded", "error", "timeout", "aborted"]
 StageFailureReason = Literal["failed", "timeout", "aborted", "disabled"]
-CoreStageName = Literal["search", "fuse", "dedupe"]
+CoreStageName = Literal["search", "fuse", "dedupe", "rerank", "refusal"]
 DenseMode = Literal["ann", "exact"]
 AccessMode = Literal["off", "admin_all", "keys"]
 TokenProfile = Literal["chat", "embed"]
@@ -60,6 +70,9 @@ MAX_OVERRIDE_ENTRIES = 64
 # Plan 08-21: a sub-question index (QueryVariant.subQuestionIndex) and the retry budget (max_searches minus the variants).
 MAX_SUB_QUESTION_INDEX = 255
 MAX_FILTER_RETRY_BUDGET = 16
+# Plan 08-22: the threshold cells TS sends for one request (the cells that can apply to its reranker, model and language).
+MAX_RANK_CELLS = 16
+MAX_GATE_LANGUAGES = 64
 # JavaScript's largest exact integer: a token time beyond it would not survive the TS side unchanged.
 MAX_SAFE_INTEGER = 2**53 - 1
 
@@ -231,6 +244,60 @@ class RetrieveLexicalScoring(_Contract):
     df_mode: Literal["cluster"] | None = None
 
 
+class RetrieveRerankerDescriptor(_Contract):
+    """Plan 08-22: the hosted reranker a request resolved to; its scores are calibrated (descriptorFor in rank.ts)."""
+
+    id: Literal["cohere", "voyage"]
+    model: Annotated[str, Field(min_length=1, max_length=128)]
+
+
+class RetrieveRerankRecord(_Contract):
+    """Plan 08-22: a rerank stage TS resolved without a vendor call. Python writes this record and refuses on its gate state.
+    A disabled stage has reason disabled and no reranker; a skipped one has reason failed or timeout and its reranker."""
+
+    action: Literal["record"]
+    status: Literal["disabled", "skipped"]
+    reason: Literal["disabled", "failed", "timeout"]
+    detail: Annotated[str, Field(max_length=256)] | None = None
+    reranker: RetrieveRerankerDescriptor | None = None
+
+
+class RetrieveRefusalCell(_Contract):
+    """One threshold cell (eval/config/refusal-thresholds.json) as TS loaded it; Python never reads the file."""
+
+    key: Annotated[str, Field(min_length=1, max_length=512)]
+    status: RefusalCellStatus
+    threshold: FiniteFloat | None
+    source: RefusalCellSource
+    tokenizer_version: Count
+    rerank_text_version: Count
+
+
+class RetrieveRefusalPlan(_Contract):
+    """Plan 08-22: what decideRefusal and similarityFloor read, resolved by TS. Floors are carried as parsed, never rounded."""
+
+    timeout_ms: TimeoutMs
+    threshold_enabled: StrictBool
+    fixture_cells_allowed: StrictBool
+    query_language: Language | None
+    gate_languages: Annotated[list[Language], Field(max_length=MAX_GATE_LANGUAGES)]
+    rag_mode: Literal["strict", "balanced", "flexible", "bypass"] | None
+    lexical_version: Count
+    rerank_text_version: Count
+    cells: Annotated[list[RetrieveRefusalCell], Field(max_length=MAX_RANK_CELLS)] = Field(default_factory=list)
+    floor_text: FiniteFloat
+    floor_image: FiniteFloat
+    floor_standalone: StrictBool
+    floor_translated: StrictBool
+
+
+class RetrieveRankPlan(_Contract):
+    """Plan 08-22 (PYR-04, D-23): the rank stages Python runs after dedupe, as TS resolved them (TS resolves, Python executes)."""
+
+    rerank: RetrieveRerankRecord
+    refusal: RetrieveRefusalPlan
+
+
 class RetrieveSearchPayload(_Contract):
     """What the app asks Python to search. No tenant, user, organization, access or profile member: those come from the token."""
 
@@ -242,6 +309,7 @@ class RetrieveSearchPayload(_Contract):
     filter_retry_budget: Annotated[StrictInt, Field(ge=0, le=MAX_FILTER_RETRY_BUDGET)] = 0
     tracking: RetrieveTracking | None = None
     lexical_scoring: RetrieveLexicalScoring | None = None
+    rank: RetrieveRankPlan | None = None
 
 
 class RetrieveRequest(_Contract):
@@ -321,6 +389,33 @@ class RetrieveStageRecord(_Contract):
     )
 
 
+class RetrieveRefusalRecord(_Contract):
+    """RefusalRecord of src/lib/rag/refusal/types.ts in snake_case; scores and thresholds as computed, never rounded."""
+
+    decision: Literal["refuse", "answer", "not_applied"]
+    basis: Literal["rerank_threshold", "similarity_floor", "none"]
+    reason: Annotated[str, Field(pattern=r"^[a-z][a-z_]{0,63}$")]
+    top_score: FiniteFloat | None
+    threshold: FiniteFloat | None
+    cell_key: Annotated[str, Field(max_length=512)] | None
+
+
+class RetrieveRerankOutcome(_Contract):
+    status: Literal["ok", "skipped", "disabled"]
+
+
+class RetrieveRefusalOutcome(_Contract):
+    """The final routing record and the threshold gate's own record (RankStagesOutput.decision and .gate)."""
+
+    decision: RetrieveRefusalRecord
+    gate: RetrieveRefusalRecord
+
+
+class RetrieveRankResult(_Contract):
+    rerank: RetrieveRerankOutcome
+    refusal: RetrieveRefusalOutcome
+
+
 class RetrieveResult(_Contract):
     """The core's reply; request_id echoes the payload's."""
 
@@ -334,6 +429,7 @@ class RetrieveResult(_Contract):
     filter_retries: Annotated[list[RetrieveFilterRetry], Field(max_length=MAX_VARIANTS)] | None = Field(
         default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
     )
+    rank: RetrieveRankResult | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
 
 
 # --- the signed tenant token --------------------------------------------------------------------------------------------

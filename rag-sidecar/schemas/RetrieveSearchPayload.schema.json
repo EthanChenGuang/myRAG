@@ -183,6 +183,286 @@
       "title": "RetrieveLexicalScoring",
       "type": "object"
     },
+    "RetrieveRankPlan": {
+      "additionalProperties": false,
+      "description": "Plan 08-22 (PYR-04, D-23): the rank stages Python runs after dedupe, as TS resolved them (TS resolves, Python executes).",
+      "properties": {
+        "refusal": {
+          "$ref": "#/$defs/RetrieveRefusalPlan"
+        },
+        "rerank": {
+          "$ref": "#/$defs/RetrieveRerankRecord"
+        }
+      },
+      "required": [
+        "rerank",
+        "refusal"
+      ],
+      "title": "RetrieveRankPlan",
+      "type": "object"
+    },
+    "RetrieveRefusalCell": {
+      "additionalProperties": false,
+      "description": "One threshold cell (eval/config/refusal-thresholds.json) as TS loaded it; Python never reads the file.",
+      "properties": {
+        "key": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "rerank_text_version": {
+          "minimum": 0,
+          "title": "Rerank Text Version",
+          "type": "integer"
+        },
+        "source": {
+          "enum": [
+            "fixture",
+            "live"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "calibrated",
+            "uncalibrated",
+            "insufficient_data",
+            "failed_holdout"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Threshold"
+        },
+        "tokenizer_version": {
+          "minimum": 0,
+          "title": "Tokenizer Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "status",
+        "threshold",
+        "source",
+        "tokenizer_version",
+        "rerank_text_version"
+      ],
+      "title": "RetrieveRefusalCell",
+      "type": "object"
+    },
+    "RetrieveRefusalPlan": {
+      "additionalProperties": false,
+      "description": "Plan 08-22: what decideRefusal and similarityFloor read, resolved by TS. Floors are carried as parsed, never rounded.",
+      "properties": {
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/RetrieveRefusalCell"
+          },
+          "maxItems": 16,
+          "title": "Cells",
+          "type": "array"
+        },
+        "fixture_cells_allowed": {
+          "title": "Fixture Cells Allowed",
+          "type": "boolean"
+        },
+        "floor_image": {
+          "title": "Floor Image",
+          "type": "number"
+        },
+        "floor_standalone": {
+          "title": "Floor Standalone",
+          "type": "boolean"
+        },
+        "floor_text": {
+          "title": "Floor Text",
+          "type": "number"
+        },
+        "floor_translated": {
+          "title": "Floor Translated",
+          "type": "boolean"
+        },
+        "gate_languages": {
+          "items": {
+            "enum": [
+              "zh",
+              "en",
+              "it"
+            ],
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Gate Languages",
+          "type": "array"
+        },
+        "lexical_version": {
+          "minimum": 0,
+          "title": "Lexical Version",
+          "type": "integer"
+        },
+        "query_language": {
+          "anyOf": [
+            {
+              "enum": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Query Language"
+        },
+        "rag_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "strict",
+                "balanced",
+                "flexible",
+                "bypass"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rag Mode"
+        },
+        "rerank_text_version": {
+          "minimum": 0,
+          "title": "Rerank Text Version",
+          "type": "integer"
+        },
+        "threshold_enabled": {
+          "title": "Threshold Enabled",
+          "type": "boolean"
+        },
+        "timeout_ms": {
+          "maximum": 60000,
+          "minimum": 1,
+          "title": "Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "timeout_ms",
+        "threshold_enabled",
+        "fixture_cells_allowed",
+        "query_language",
+        "gate_languages",
+        "rag_mode",
+        "lexical_version",
+        "rerank_text_version",
+        "floor_text",
+        "floor_image",
+        "floor_standalone",
+        "floor_translated"
+      ],
+      "title": "RetrieveRefusalPlan",
+      "type": "object"
+    },
+    "RetrieveRerankRecord": {
+      "additionalProperties": false,
+      "description": "Plan 08-22: a rerank stage TS resolved without a vendor call. Python writes this record and refuses on its gate state.\nA disabled stage has reason disabled and no reranker; a skipped one has reason failed or timeout and its reranker.",
+      "properties": {
+        "action": {
+          "const": "record",
+          "title": "Action",
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "reason": {
+          "enum": [
+            "disabled",
+            "failed",
+            "timeout"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "reranker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrieveRerankerDescriptor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "status": {
+          "enum": [
+            "disabled",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "status",
+        "reason"
+      ],
+      "title": "RetrieveRerankRecord",
+      "type": "object"
+    },
+    "RetrieveRerankerDescriptor": {
+      "additionalProperties": false,
+      "description": "Plan 08-22: the hosted reranker a request resolved to; its scores are calibrated (descriptorFor in rank.ts).",
+      "properties": {
+        "id": {
+          "enum": [
+            "cohere",
+            "voyage"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "model"
+      ],
+      "title": "RetrieveRerankerDescriptor",
+      "type": "object"
+    },
     "RetrieveScanArgs": {
       "additionalProperties": false,
       "description": "The resolved denseScanArgs of the TS side; Python forwards them and never recomputes them.",
@@ -691,6 +971,17 @@
     },
     "params": {
       "$ref": "#/$defs/RetrieveCoreParams"
+    },
+    "rank": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RetrieveRankPlan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "request_id": {
       "pattern": "^([a-f0-9]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",

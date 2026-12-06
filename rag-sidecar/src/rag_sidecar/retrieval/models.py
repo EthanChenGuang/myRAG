@@ -34,6 +34,14 @@ from rag_sidecar.contracts.retrieve import (
     RetrieveHitDocument,
     RetrieveInvoiceFilter,
     RetrieveLexicalScoring,
+    RetrieveRankPlan,
+    RetrieveRankResult,
+    RetrieveRefusalCell,
+    RetrieveRefusalOutcome,
+    RetrieveRefusalPlan,
+    RetrieveRefusalRecord,
+    RetrieveRerankOutcome,
+    RetrieveRerankRecord,
     RetrieveResult,
     RetrieveScanArgs,
     RetrieveScanForced,
@@ -77,6 +85,14 @@ __all__ = [
     "IterativeScan",
     "LexicalScoring",
     "Limit",
+    "RankPlan",
+    "RankResult",
+    "RefusalCell",
+    "RefusalOutcome",
+    "RefusalPlan",
+    "RefusalRecordOut",
+    "RerankOutcome",
+    "RerankRecord",
     "ScanForced",
     "SearchFilters",
     "StageFailureReason",
@@ -109,6 +125,14 @@ FusedHitOut = RetrieveFusedHit
 DedupeCounts = RetrieveDedupeCounts
 StageRecord = RetrieveStageRecord
 CoreResult = RetrieveResult
+RankPlan = RetrieveRankPlan
+RerankRecord = RetrieveRerankRecord
+RefusalPlan = RetrieveRefusalPlan
+RefusalCell = RetrieveRefusalCell
+RankResult = RetrieveRankResult
+RerankOutcome = RetrieveRerankOutcome
+RefusalOutcome = RetrieveRefusalOutcome
+RefusalRecordOut = RetrieveRefusalRecord
 
 
 class AccessFilter(BaseModel):

@@ -289,6 +289,133 @@
       "title": "RetrieveHitDocument",
       "type": "object"
     },
+    "RetrieveRankResult": {
+      "additionalProperties": false,
+      "properties": {
+        "refusal": {
+          "$ref": "#/$defs/RetrieveRefusalOutcome"
+        },
+        "rerank": {
+          "$ref": "#/$defs/RetrieveRerankOutcome"
+        }
+      },
+      "required": [
+        "rerank",
+        "refusal"
+      ],
+      "title": "RetrieveRankResult",
+      "type": "object"
+    },
+    "RetrieveRefusalOutcome": {
+      "additionalProperties": false,
+      "description": "The final routing record and the threshold gate's own record (RankStagesOutput.decision and .gate).",
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/RetrieveRefusalRecord"
+        },
+        "gate": {
+          "$ref": "#/$defs/RetrieveRefusalRecord"
+        }
+      },
+      "required": [
+        "decision",
+        "gate"
+      ],
+      "title": "RetrieveRefusalOutcome",
+      "type": "object"
+    },
+    "RetrieveRefusalRecord": {
+      "additionalProperties": false,
+      "description": "RefusalRecord of src/lib/rag/refusal/types.ts in snake_case; scores and thresholds as computed, never rounded.",
+      "properties": {
+        "basis": {
+          "enum": [
+            "rerank_threshold",
+            "similarity_floor",
+            "none"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "cell_key": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cell Key"
+        },
+        "decision": {
+          "enum": [
+            "refuse",
+            "answer",
+            "not_applied"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "^[a-z][a-z_]{0,63}$",
+          "title": "Reason",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Threshold"
+        },
+        "top_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Top Score"
+        }
+      },
+      "required": [
+        "decision",
+        "basis",
+        "reason",
+        "top_score",
+        "threshold",
+        "cell_key"
+      ],
+      "title": "RetrieveRefusalRecord",
+      "type": "object"
+    },
+    "RetrieveRerankOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "skipped",
+            "disabled"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "RetrieveRerankOutcome",
+      "type": "object"
+    },
     "RetrieveStageRecord": {
       "additionalProperties": false,
       "properties": {
@@ -340,7 +467,9 @@
           "enum": [
             "search",
             "fuse",
-            "dedupe"
+            "dedupe",
+            "rerank",
+            "refusal"
           ],
           "title": "Name",
           "type": "string"
@@ -429,6 +558,9 @@
       "maxItems": 500,
       "title": "Fused Hits",
       "type": "array"
+    },
+    "rank": {
+      "$ref": "#/$defs/RetrieveRankResult"
     },
     "request_id": {
       "pattern": "^([a-f0-9]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",

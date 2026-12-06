@@ -2,12 +2,17 @@
 
 Since plan 08-21 a variant with a lexical leg is searched through the BM25 ladder while the request carries lexical_scoring, and the
 calls of one round (first searches, retries) are gathered so that a failing call cancels the others before the stage fails (D-22).
+
+Since plan 08-22 a request with a rank plan also runs the rank stages after dedupe (run_rank): the rerank record TS resolved, then the
+refusal stage (threshold gate, then the similarity floor). The record and the floors come from the plan; nothing is kept between
+requests (D-22).
 """
 
 from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -29,10 +34,34 @@ from rag_sidecar.retrieval.models import (
     FusedHitOut,
     HybridRow,
     LexicalScoring,
+    RankPlan,
+    RankResult,
+    RefusalOutcome,
+    RefusalRecordOut,
+    RerankOutcome,
     StageRecord,
 )
+from rag_sidecar.retrieval.refusal import (
+    Cell,
+    FloorCandidate,
+    Floors,
+    RefusalRecord,
+    RerankerDescriptor,
+    decide_refusal,
+    floor_similarity,
+    has_image,
+    refusal_counts,
+    refusal_detail,
+    similarity_floor,
+    translated_floor_count,
+)
 from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient
-from rag_sidecar.retrieval.stages import SKIPPED, gather_cancelling, run_stage
+from rag_sidecar.retrieval.stages import (
+    SKIPPED,
+    gather_cancelling,
+    record_not_run,
+    run_stage,
+)
 
 HYBRID_SEARCH = "hybrid_search_chunks"
 
@@ -93,6 +122,135 @@ def _check_indexes(request: CoreRequest) -> None:
         raise UnsupportedArgumentError("tracking_index_unknown")
 
 
+def _check_rank(request: CoreRequest) -> None:
+    """What JSON Schema cannot say about a rank plan: a record consistent with its status, and unique cell keys. Nothing is sent
+    otherwise."""
+    rank = request.rank
+    if rank is None:
+        return
+    record = rank.rerank
+    if record.status == "disabled":
+        consistent = record.reason == "disabled" and record.reranker is None
+    else:
+        consistent = record.reason in ("failed", "timeout") and record.reranker is not None
+    if not consistent:
+        raise UnsupportedArgumentError("rank_record_inconsistent")
+    keys = [cell.key for cell in rank.refusal.cells]
+    if len(set(keys)) != len(keys):
+        raise UnsupportedArgumentError("rank_cell_duplicate")
+
+
+def _record_out(record: RefusalRecord) -> RefusalRecordOut:
+    return RefusalRecordOut(
+        decision=record.decision,
+        basis=record.basis,
+        reason=record.reason,
+        top_score=record.top_score,
+        threshold=record.threshold,
+        cell_key=record.cell_key,
+    )
+
+
+@dataclass(frozen=True)
+class _Refusal:
+    record: RefusalRecord
+    gate: RefusalRecord
+    floor_translated_candidates: int | None
+
+
+async def run_rank(
+    plan: RankPlan,
+    hits: Sequence[FusedHitOut],
+    *,
+    capped_from: int,
+    records: list[StageRecord],
+    started_at: float,
+) -> RankResult:
+    """The rank stages of runRankStages up to refusal, for a rerank record (no vendor call): the record TS resolved, then the refusal
+    stage on the hits in dedupe order. capped_from is the dedupe count a rerank call reports (unused by a record)."""
+    del capped_from
+    count = len(hits)
+    rerank = plan.rerank
+    record_not_run(
+        "rerank", records, started_at=started_at, status=rerank.status, reason=rerank.reason, candidates_in=count, detail=rerank.detail
+    )
+    # notRun: a disabled stage gives the gate no reranker; a skipped one its descriptor (cohere and voyage are calibrated).
+    descriptor = (
+        RerankerDescriptor(id=rerank.reranker.id, model=rerank.reranker.model, score_semantics="calibrated")
+        if rerank.status != "disabled" and rerank.reranker is not None
+        else None
+    )
+    refusal = plan.refusal
+    cells = {
+        cell.key: Cell(
+            key=cell.key,
+            status=cell.status,
+            threshold=cell.threshold,
+            source=cell.source,
+            tokenizer_version=cell.tokenizer_version,
+            rerank_text_version=cell.rerank_text_version,
+        )
+        for cell in refusal.cells
+    }
+    standalone = refusal.floor_standalone
+    translated = refusal.floor_translated
+
+    def decide() -> _Refusal:
+        gate = decide_refusal(
+            enabled=refusal.threshold_enabled,
+            fixture_cells_allowed=refusal.fixture_cells_allowed,
+            reranker=descriptor,
+            rerank_status=rerank.status,
+            reranked=[],
+            query_language=refusal.query_language,
+            cells=cells,
+            lexical_version=refusal.lexical_version,
+            rerank_text_version=refusal.rerank_text_version,
+            rag_mode=refusal.rag_mode,
+        )
+        if gate.decision != "not_applied":
+            return _Refusal(record=gate, gate=gate, floor_translated_candidates=None)
+        candidates = [
+            FloorCandidate(
+                similarity=floor_similarity(
+                    row.hit.similarity,
+                    row.standalone_similarity,
+                    row.translated_similarity,
+                    standalone=standalone,
+                    translated=translated,
+                ),
+                has_image=has_image(row.hit.metadata, row.hit.document.filename),
+            )
+            for row in hits
+        ]
+        record = similarity_floor(candidates, Floors(text=refusal.floor_text, image=refusal.floor_image))
+        observed = (
+            translated_floor_count((row.standalone_similarity, row.translated_similarity) for row in hits) if translated else None
+        )
+        return _Refusal(record=record, gate=gate, floor_translated_candidates=observed)
+
+    async def refusal_stage() -> _Refusal:
+        return decide()
+
+    outcome = await run_stage(
+        "refusal",
+        refusal.timeout_ms,
+        refusal_stage,
+        records,
+        on_fail="skip",
+        started_at=started_at,
+        candidates_in=count,
+        counts=lambda value: refusal_counts(value.record, value.floor_translated_candidates),
+        detail=lambda value: refusal_detail(value.record),
+    )
+    # A skipped refusal stage decides again outside the stage, as runRankStages does (the evidence read is legacy_rule only).
+    decided = decide() if outcome is SKIPPED else cast(_Refusal, outcome)
+    return RankResult(
+        rerank=RerankOutcome(status=rerank.status),
+        refusal=RefusalOutcome(decision=_record_out(decided.record), gate=_record_out(decided.gate)),
+    )
+
+
 def _search_counts(legs_by_variant: list[Legs]) -> dict[str, int]:
     return {
         "dense": sum(len(legs.dense) for legs in legs_by_variant),
@@ -106,6 +264,7 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
     records: list[StageRecord] = []
 
     _check_indexes(request)
+    _check_rank(request)
     variants = sorted(request.variants, key=lambda variant: variant.index)
     args_by_variant = [build_hybrid_args(request.tenant_key, variant, request.access, request.scan) for variant in variants]
     # A retry searches the shared filters with the same tenant, access, vector, tokens and limits; built here so an unsupported
@@ -210,24 +369,31 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
         counts=lambda value: value.counts.model_dump(),
     )
     capped = slice_cap(fused, request.params.rerank_input_cap) if deduped is SKIPPED else cast(DedupeResult, deduped)
+    fused_out = [
+        FusedHitOut(
+            hit=row.hit,
+            score=row.score,
+            ranks=dict(row.ranks),
+            standalone_similarity=row.standalone_similarity,
+            translated_similarity=row.translated_similarity,
+        )
+        for row in capped.hits
+    ]
+    rank = (
+        await run_rank(request.rank, fused_out, capped_from=capped.counts.capped_from, records=records, started_at=started_at)
+        if request.rank is not None
+        else None
+    )
 
     return CoreResult(
         contract_version=1,
         # The payload's id is echoed; a body of plans 08-01 to 08-06 carries none and gets a fresh one.
         request_id=request.request_id if request.request_id is not None else uuid.uuid4().hex,
-        fused_hits=[
-            FusedHitOut(
-                hit=row.hit,
-                score=row.score,
-                ranks=dict(row.ranks),
-                standalone_similarity=row.standalone_similarity,
-                translated_similarity=row.translated_similarity,
-            )
-            for row in capped.hits
-        ],
+        fused_hits=fused_out,
         dedupe_counts=capped.counts,
         dense_modes=[legs.dense_mode for legs in legs_by_variant],
         stages=records,
         rpc_calls=rpc.sent,
         filter_retries=searched.filter_retries,
+        rank=rank,
     )

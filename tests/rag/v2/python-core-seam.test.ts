@@ -1781,6 +1781,12 @@ describe('the generated Retrieve schemas accept and reject as the Pydantic contr
     ['an unknown scan member', ['scan', 'access'], 'keys'],
     ['an unknown variant member', ['variants', 0, 'profile'], 'chat'],
     ['an empty embedding profile id', ['variants', 0, 'embedding_profile_id'], ''],
+    ['an unknown rank action', ['rank', 'rerank', 'action'], 'call_later'],
+    ['a float rank lexical_version', ['rank', 'refusal', 'lexical_version'], 2.5],
+    ['a boolean cell threshold', ['rank', 'refusal', 'cells', 0, 'threshold'], true],
+    ['a rank reranker outside the hosted pair', ['rank', 'rerank', 'reranker', 'id'], 'local_bm25'],
+    ['an api_key member on the rank record', ['rank', 'rerank', 'api_key'], 'fixture'],
+    ['an integer floor_standalone', ['rank', 'refusal', 'floor_standalone'], 1],
     ...FORBIDDEN.map((field): [string, Path, unknown] => [`a ${field} field`, [field], 's:default']),
   ];
 
@@ -1795,6 +1801,18 @@ describe('the generated Retrieve schemas accept and reject as the Pydantic contr
     expect(RetrieveSearchPayloadSchema.safeParse(nulls).success).toBe(true);
     const many = Array.from({ length: 16 }, (_unused, index) => ({ ...firstVariant, index, dense_vector: new Array(4096).fill(0.5) }));
     expect(RetrieveSearchPayloadSchema.safeParse(withAt(payloadSample, ['variants'], many)).success).toBe(true);
+  });
+
+  it('plan 08-22: the default payload and result carry rank, the nulls variants none; the stage list names rerank and refusal', () => {
+    expect(at(payloadSample, ['rank', 'rerank', 'action'])).toBe('record');
+    expect(fixture.variants['RetrieveSearchPayload:nulls']!.value.rank ?? null).toBeNull();
+    const result = sample('RetrieveResult');
+    expect((result.stages as Array<{ name: string }>).map((entry) => entry.name)).toEqual(['search', 'fuse', 'dedupe', 'rerank', 'refusal']);
+    expect(RetrieveResultSchema.safeParse(result).success).toBe(true);
+    expect('rank' in fixture.variants['RetrieveResult:nulls']!.value).toBe(false);
+    expect(RetrieveResultSchema.safeParse(withAt(result, ['stages', 0, 'name'], 'context')).success).toBe(false);
+    expect(RetrieveResultSchema.safeParse(withAt(result, ['rank', 'refusal', 'decision', 'decision'], 'maybe')).success).toBe(false);
+    expect(RetrieveResultSchema.safeParse(withAt(result, ['rank', 'refusal', 'gate', 'reason'], 'Switch_off')).success).toBe(false);
   });
 
   it('the sample request payload is a RetrieveSearchPayload and the sample token binds its hash', async () => {

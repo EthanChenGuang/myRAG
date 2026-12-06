@@ -4811,10 +4811,47 @@ def _p8_search_payload(*, nulls: bool = False) -> RetrieveSearchPayload:
                     "filter_retry_budget": 3,
                     "tracking": {"standalone_index": 0, "translated_indexes": [0]},
                     "lexical_scoring": {"k1": 1.2, "b": 0.75, "df_mode": "cluster"},
+                    "rank": _p8_rank_plan(),
                 }
             ),
         }
     )
+
+
+def _p8_rank_plan() -> dict[str, Any]:
+    return {
+        "rerank": {
+            "action": "record",
+            "status": "skipped",
+            "reason": "failed",
+            "detail": "missing_key",
+            "reranker": {"id": "cohere", "model": "rerank-v5.0-pro"},
+        },
+        "refusal": {
+            "timeout_ms": 1000,
+            "threshold_enabled": True,
+            "fixture_cells_allowed": False,
+            "query_language": "en",
+            "gate_languages": ["en"],
+            "rag_mode": "strict",
+            "lexical_version": 2,
+            "rerank_text_version": 1,
+            "cells": [
+                {
+                    "key": "cohere|rerank-v5.0-pro|en|same|strict",
+                    "status": "calibrated",
+                    "threshold": 0.012502406394363397,
+                    "source": "live",
+                    "tokenizer_version": 2,
+                    "rerank_text_version": 1,
+                }
+            ],
+            "floor_text": 0.16227339146238678,
+            "floor_image": 0.5,
+            "floor_standalone": True,
+            "floor_translated": True,
+        },
+    }
 
 
 def _p8_payload_text(*, nulls: bool = False) -> str:
@@ -4941,9 +4978,50 @@ def _p8_retrieve_result(*, nulls: bool = False) -> RetrieveResult:
                     "candidates_out": 2,
                     "counts": {"candidates_in": 3, "deduped": 1, "rerank_input": 2, "capped_from": 2},
                 },
+                {
+                    "name": "rerank",
+                    "status": "skipped",
+                    "reason": "failed",
+                    "started_ms": 13.0,
+                    "ended_ms": 13.0,
+                    "candidates_in": 2,
+                    "candidates_out": None,
+                    "detail": "missing_key",
+                },
+                {
+                    "name": "refusal",
+                    "status": "ok",
+                    "started_ms": 13.0,
+                    "ended_ms": 13.25,
+                    "candidates_in": 2,
+                    "candidates_out": None,
+                    "counts": {"answered": 1, "floor_translated_candidates": 0},
+                    "detail": "above_similarity_floor",
+                },
             ],
             "rpc_calls": 1,
             "filter_retries": [{"sub_question_index": 2, "retried": True, "retry_skipped_cap": False}],
+            "rank": {
+                "rerank": {"status": "skipped"},
+                "refusal": {
+                    "decision": {
+                        "decision": "answer",
+                        "basis": "none",
+                        "reason": "above_similarity_floor",
+                        "top_score": 0.8125,
+                        "threshold": 0.16227339146238678,
+                        "cell_key": None,
+                    },
+                    "gate": {
+                        "decision": "not_applied",
+                        "basis": "none",
+                        "reason": "reranker_unavailable",
+                        "top_score": None,
+                        "threshold": None,
+                        "cell_key": None,
+                    },
+                },
+            },
         }
     )
 

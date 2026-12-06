@@ -15,7 +15,12 @@ import time
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Literal, TypeVar
 
-from rag_sidecar.retrieval.models import CoreStageName, StageRecord
+from rag_sidecar.retrieval.models import (
+    CoreStageName,
+    StageFailureReason,
+    StageRecord,
+    StageRunStatus,
+)
 
 T = TypeVar("T")
 
@@ -107,6 +112,25 @@ async def run_stage(
 
     records.append(record)
     return value
+
+
+def record_not_run(
+    name: CoreStageName,
+    records: list[StageRecord],
+    *,
+    started_at: float,
+    status: StageRunStatus,
+    reason: StageFailureReason,
+    candidates_in: int | None,
+    detail: str | None = None,
+) -> StageRecord:
+    """A stage that did not run (TS records it with startedAt = endedAt at the current time): one record at the current offset."""
+    at = offset_ms(started_at)
+    record = StageRecord(
+        name=name, status=status, reason=reason, started_ms=at, ended_ms=at, candidates_in=candidates_in, detail=detail
+    )
+    records.append(record)
+    return record
 
 
 async def gather_cancelling(awaitables: Sequence[Awaitable[Any]]) -> list[Any]:
