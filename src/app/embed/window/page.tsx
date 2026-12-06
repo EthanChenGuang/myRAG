@@ -213,7 +213,6 @@ export default function EmbedWindow() {
             aria-label="Message"
             autoComplete="off"
             placeholder="Type your message…"
-            disabled={isLoading}
             className="flex-1 px-4 py-2 border border-gray-300 rounded-full bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-opacity-50"
             style={{ 
               '--tw-ring-color': config.primaryColor + '80'
