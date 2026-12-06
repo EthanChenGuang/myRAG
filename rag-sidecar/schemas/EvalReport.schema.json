@@ -550,6 +550,14 @@
           "title": "Item Id",
           "type": "string"
         },
+        "label_only": {
+          "enum": [
+            "refused",
+            "answered"
+          ],
+          "title": "Label Only",
+          "type": "string"
+        },
         "language": {
           "enum": [
             "zh",
@@ -2985,6 +2993,14 @@
       ],
       "default": null,
       "title": "Raw Invalid Markers"
+    },
+    "refusal_reading": {
+      "enum": [
+        "o1",
+        "label_only_v1"
+      ],
+      "title": "Refusal Reading",
+      "type": "string"
     },
     "request_options": {
       "$ref": "#/$defs/RagRunOptions"
