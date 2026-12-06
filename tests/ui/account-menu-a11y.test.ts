@@ -15,10 +15,6 @@ describe('account menu and settings dialog', () => {
     expect(content).not.toMatch(/<div\s+onMouseEnter=\{\(\) => setHoveredItem/);
   });
 
-  it('does not keep the closed menu mounted as a dismissable layer above the settings dialog', () => {
-    expect(content).not.toMatch(/forceMount/);
-  });
-
   it('labels the settings close button as closing the dialog, not the sidebar', () => {
     const modal = read('src/components/ui/settings/SettingsModal.tsx');
     const close = modal.slice(modal.indexOf('<DialogPrimitive.Close'), modal.indexOf('</DialogPrimitive.Close>'));

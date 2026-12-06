@@ -140,6 +140,7 @@ export function UserMenu({ email, onSignOut }: UserMenuProps) {
             overflow: 'hidden',
             borderRadius: '12px'
           }}
+          forceMount
         >
           <div style={{
             padding: '8px',
