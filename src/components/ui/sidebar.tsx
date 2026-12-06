@@ -252,8 +252,10 @@ const ChatItem = React.memo(({
         <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
+              type="button"
+              aria-label="More options"
               className={cn(
-                "opacity-0 group-hover:opacity-100 p-1.5 rounded transition-all",
+                "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
                 isMenuOpen && "opacity-100"
               )}
               style={{
@@ -603,7 +605,7 @@ const FolderItem = React.memo(({
               <button
                 onClick={(e) => e.stopPropagation()}
                 className={cn(
-                  "opacity-0 group-hover:opacity-100 p-1.5 rounded transition-all",
+                  "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
                   isMenuOpen && "opacity-100"
                 )}
                 style={{
