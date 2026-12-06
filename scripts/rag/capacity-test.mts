@@ -6,11 +6,11 @@
  * (live legacy rows, variant rows of six inactive chunking profiles, stale failed rows, a second tenant), and times the legs of today's
  * search functions (hybrid_search_chunks and rag_bm25_search_chunks, untouched).
  *
- *   node --import tsx scripts/rag/capacity-test.mts build   --size 1x --live 35000 [--max-seconds 500]   (resumable: run again until "done")
- *   node --import tsx scripts/rag/capacity-test.mts measure --size 1x [--repeats 3]
- *   node --import tsx scripts/rag/capacity-test.mts report  --sizes 1x,10x [--out <file.md>]
+ *   node --import tsx scripts/rag/capacity-test.mts run --size 1x --live 35000 [--vectors no] [--variant-ratio 8.5] [--stale-ratio 2.2]
+ *       [--other-tenant-ratio 0.3] [--repeats 3] [--legs dense_off,bm25,...] [--skip-explain]
+ *   node --import tsx scripts/rag/capacity-test.mts report --sizes 1x,10x [--out <file.md>]
  *
- * Data lives under eval/out/capacity/<size>/ (git-ignored). Text is generated from invented syllables only (no domain strings).
+ * Each run builds the database in memory, measures it and writes eval/out/capacity/<size>/measure.json (git-ignored); nothing persists. Text is generated from invented syllables only (no domain strings).
  * Absolute times depend on the host and on PGlite (single-process WASM Postgres, no parallel workers, 128 MB shared_buffers);
  * read the growth ratios between sizes, not the absolute numbers.
  */
@@ -73,10 +73,12 @@ function sizeDir(size: string): string {
   return path.join(OUT_ROOT, size);
 }
 
-async function open(size: string): Promise<PGlite> {
-  const dir = path.join(sizeDir(size), 'pgdata');
-  fs.mkdirSync(dir, { recursive: true });
-  const db = new PGlite({ dataDir: dir, extensions: { vector, pg_trgm, auto_explain } });
+/**
+ * In memory: an on-disk PGlite data directory (NODEFS) made the schema load and every batch far too slow to be usable (measured:
+ * 10 documents in more than six minutes), so each size is built and measured in one process.
+ */
+async function open(): Promise<PGlite> {
+  const db = new PGlite({ extensions: { vector, pg_trgm, auto_explain } });
   await db.waitReady;
   return db;
 }
@@ -191,95 +193,83 @@ async function loadBatch(db: PGlite, plan: Record<string, number>, from: number,
        ) AS t`,
       [from, to, profile, status, current, withVector, salt],
     );
-  await rows('legacy', livePerDoc, 'ready', true, true, 0);
-  for (let k = 0; k < VARIANT_PROFILES.length; k += 1) await rows(VARIANT_PROFILES[k]!, variantPerProfile, 'ready', true, true, k + 1);
+  const vec = plan.vectors === 1;
+  await rows('legacy', livePerDoc, 'ready', true, vec, 0);
+  for (let k = 0; k < VARIANT_PROFILES.length; k += 1) await rows(VARIANT_PROFILES[k]!, variantPerProfile, 'ready', true, vec, k + 1);
   await rows('legacy', stalePerDoc, 'failed', false, false, 9);
 }
 
-async function build(args: Args): Promise<void> {
-  const size = args.size ?? '';
+/**
+ * Builds one size in memory. The HNSW and GIN indexes are dropped before the load and built once at the end: inserting a 1536-dim
+ * vector into an existing HNSW index cost about 100 ms per row in PGlite (500 ms per 1,000 rows without it). Every trigger stays on.
+ */
+async function build(db: PGlite, args: Args): Promise<Record<string, number>> {
   const live = num(args, 'live', 0);
-  if (!size || live <= 0) throw new Error('[Capacity] build needs --size and --live');
-  const maxSeconds = num(args, 'max-seconds', 500);
-  const batchDocs = num(args, 'batch-docs', 40);
-  const started = Date.now();
-  const db = await open(size);
-  try {
-    let plan = (await state(db, 'plan')) as Record<string, number> | null;
-    if (!plan) {
-      const livePerDoc = num(args, 'live-per-doc', DEFAULTS.livePerDoc);
-      const targetDocs = Math.ceil(live / livePerDoc);
-      plan = {
-        live,
-        livePerDoc,
-        variantRatio: num(args, 'variant-ratio', DEFAULTS.variantRatio),
-        staleRatio: num(args, 'stale-ratio', DEFAULTS.staleRatio),
-        otherTenantRatio: num(args, 'other-tenant-ratio', DEFAULTS.otherTenantRatio),
-        targetDocs,
-        totalDocs: targetDocs + Math.round(targetDocs * num(args, 'other-tenant-ratio', DEFAULTS.otherTenantRatio)),
-        deferHnsw: args['defer-hnsw'] === 'true' ? 1 : 0,
-      };
-      console.log('[Capacity] schema and migrations', plan);
-      await buildSchema(db, plan);
-      if (plan.deferHnsw) await db.exec('DROP INDEX IF EXISTS public.idx_document_chunks_embedding');
+  if (live <= 0) throw new Error('[Capacity] run needs --live');
+  const batchDocs = num(args, 'batch-docs', 100);
+  const livePerDoc = num(args, 'live-per-doc', DEFAULTS.livePerDoc);
+  const otherTenantRatio = num(args, 'other-tenant-ratio', DEFAULTS.otherTenantRatio);
+  const targetDocs = Math.ceil(live / livePerDoc);
+  const plan: Record<string, number> = {
+    live,
+    livePerDoc,
+    variantRatio: num(args, 'variant-ratio', DEFAULTS.variantRatio),
+    staleRatio: num(args, 'stale-ratio', DEFAULTS.staleRatio),
+    otherTenantRatio,
+    targetDocs,
+    totalDocs: targetDocs + Math.round(targetDocs * otherTenantRatio),
+    vectors: args.vectors === 'no' ? 0 : 1,
+  };
+  const timings: Record<string, number> = {};
+  let t = Date.now();
+  console.log('[Capacity] schema and migrations', plan);
+  await buildSchema(db, plan);
+  timings.schema_ms = Date.now() - t;
+  await db.exec('DROP INDEX IF EXISTS public.idx_document_chunks_embedding; DROP INDEX IF EXISTS public.idx_document_chunks_lexical_tsv;');
+  t = Date.now();
+  for (let docs = 0; docs < plan.totalDocs; docs += batchDocs) {
+    const to = Math.min(plan.totalDocs, docs + batchDocs);
+    await db.exec('BEGIN');
+    await loadBatch(db, plan, docs, to, plan.targetDocs);
+    await db.exec('COMMIT');
+    if (Math.floor(to / batchDocs) % 10 === 0 || to === plan.totalDocs) {
+      console.log(`[Capacity] docs ${to}/${plan.totalDocs} (${Math.round((Date.now() - t) / 1000)} s)`);
     }
-    const progress = (await state(db, 'progress')) as Record<string, number>;
-    let docs = progress.docs ?? 0;
-    const loadMs0 = progress.load_ms ?? 0;
-    const tLoad = Date.now();
-    while (docs < plan.totalDocs && (Date.now() - started) / 1000 < maxSeconds) {
-      const to = Math.min(plan.totalDocs, docs + batchDocs);
-      await db.exec('BEGIN');
-      await loadBatch(db, plan, docs, to, plan.targetDocs);
-      await setState(db, 'progress', { ...progress, docs: to, load_ms: loadMs0 + (Date.now() - tLoad) });
-      await db.exec('COMMIT');
-      docs = to;
-      console.log(`[Capacity] docs ${docs}/${plan.totalDocs} (${Math.round((Date.now() - started) / 1000)} s)`);
-    }
-    if (docs < plan.totalDocs) {
-      console.log('[Capacity] time budget reached; run build again to continue');
-      return;
-    }
-    const fin = (await state(db, 'finalize')) ?? {};
-    const timeLeft = () => (Date.now() - started) / 1000 < maxSeconds;
-    if (plan.deferHnsw && !fin.hnsw) {
-      if (!timeLeft()) return void console.log('[Capacity] run build again to build the HNSW index');
-      const t = Date.now();
-      await db.exec(`SET maintenance_work_mem = '1GB';
-        CREATE INDEX IF NOT EXISTS idx_document_chunks_embedding ON public.document_chunks USING hnsw (embedding public.vector_cosine_ops)`);
-      fin.hnsw = Date.now() - t;
-      await setState(db, 'finalize', fin);
-    }
-    if (!fin.lexstats) {
-      const t = Date.now();
-      await db.query('SELECT public.rag_lexstats_enable($1)', [TARGET_TENANT]);
-      await db.query('SELECT public.rag_lexstats_rebuild($1)', [TARGET_TENANT]);
-      fin.lexstats = Date.now() - t;
-      await setState(db, 'finalize', fin);
-    }
-    if (!fin.vacuum) {
-      const t = Date.now();
-      await db.exec('VACUUM ANALYZE public.document_chunks; VACUUM ANALYZE public.documents; ANALYZE;');
-      fin.vacuum = Date.now() - t;
-      await setState(db, 'finalize', fin);
-    }
-    const counts = await db.query<Record<string, string>>(
-      `SELECT count(*) FILTER (WHERE tenant_key = $1 AND is_current AND status = 'ready' AND chunking_profile_id = 'legacy')::text AS live,
-              count(*) FILTER (WHERE tenant_key = $1 AND is_current AND chunking_profile_id <> 'legacy')::text AS variant,
-              count(*) FILTER (WHERE tenant_key = $1 AND NOT is_current)::text AS stale,
-              count(*) FILTER (WHERE tenant_key <> $1)::text AS other_tenant,
-              count(*)::text AS total,
-              pg_size_pretty(pg_total_relation_size('public.document_chunks')) AS table_size,
-              pg_size_pretty(pg_relation_size('public.idx_document_chunks_embedding')) AS hnsw_size,
-              pg_size_pretty(pg_relation_size('public.idx_document_chunks_lexical_tsv')) AS gin_size
-       FROM public.document_chunks`,
-      [TARGET_TENANT],
-    );
-    await setState(db, 'counts', counts.rows[0]!);
-    console.log('[Capacity] done', counts.rows[0], fin);
-  } finally {
-    await db.close();
   }
+  timings.load_ms = Date.now() - t;
+  t = Date.now();
+  await db.exec("SET maintenance_work_mem = '1GB'; CREATE INDEX idx_document_chunks_lexical_tsv ON public.document_chunks USING gin (lexical_tsv);");
+  timings.gin_ms = Date.now() - t;
+  if (plan.vectors) {
+    t = Date.now();
+    // The setup file's definition (pgvector defaults m = 16, ef_construction = 64).
+    await db.exec('CREATE INDEX idx_document_chunks_embedding ON public.document_chunks USING hnsw (embedding public.vector_cosine_ops)');
+    timings.hnsw_ms = Date.now() - t;
+    console.log(`[Capacity] HNSW built in ${Math.round(timings.hnsw_ms / 1000)} s`);
+  }
+  t = Date.now();
+  await db.query('SELECT public.rag_lexstats_enable($1)', [TARGET_TENANT]);
+  await db.query('SELECT public.rag_lexstats_rebuild($1)', [TARGET_TENANT]);
+  timings.lexstats_ms = Date.now() - t;
+  t = Date.now();
+  await db.exec('VACUUM ANALYZE public.document_chunks; VACUUM ANALYZE public.documents; ANALYZE;');
+  timings.vacuum_ms = Date.now() - t;
+  const counts = await db.query<Record<string, string>>(
+    `SELECT count(*) FILTER (WHERE tenant_key = $1 AND is_current AND status = 'ready' AND chunking_profile_id = 'legacy')::text AS live,
+            count(*) FILTER (WHERE tenant_key = $1 AND is_current AND chunking_profile_id <> 'legacy')::text AS variant,
+            count(*) FILTER (WHERE tenant_key = $1 AND NOT is_current)::text AS stale,
+            count(*) FILTER (WHERE tenant_key <> $1)::text AS other_tenant,
+            count(*)::text AS total,
+            count(*) FILTER (WHERE embedding IS NOT NULL)::text AS with_vector,
+            pg_size_pretty(pg_total_relation_size('public.document_chunks')) AS table_size,
+            pg_size_pretty(coalesce(pg_relation_size(to_regclass('public.idx_document_chunks_embedding')), 0)) AS hnsw_size,
+            pg_size_pretty(pg_relation_size('public.idx_document_chunks_lexical_tsv')) AS gin_size
+     FROM public.document_chunks`,
+    [TARGET_TENANT],
+  );
+  await setState(db, 'counts', { ...counts.rows[0]!, ...plan, ...timings });
+  console.log('[Capacity] built', counts.rows[0], timings);
+  return plan;
 }
 
 // -------------------------------------------------------------------------------------------------------------- measure
@@ -347,13 +337,10 @@ function legSql(leg: Leg): string {
   }
 }
 
-async function measure(args: Args): Promise<void> {
-  const size = args.size ?? '';
-  if (!size) throw new Error('[Capacity] measure needs --size');
+async function measure(db: PGlite, args: Args, size: string, vectors: boolean): Promise<void> {
   const repeats = num(args, 'repeats', 3);
-  const only = args.legs ? (args.legs.split(',') as Leg[]) : LEGS;
-  const db = await open(size);
-  try {
+  const only = args.legs ? (args.legs.split(',') as Leg[]) : vectors ? LEGS : (['lexical_ts_rank_cd', 'bm25'] as Leg[]);
+  {
     const counts = await state(db, 'counts');
     if (!counts) throw new Error('[Capacity] build is not finished for this size');
     // The medical database's planner and memory settings (shared_buffers is fixed at PGlite's 128 MB).
@@ -413,7 +400,7 @@ async function measure(args: Args): Promise<void> {
     const long = questions.find((q) => q.kind === 'long')!;
     const plans: Record<string, string[]> = {};
     if (args['skip-explain'] !== 'true') {
-      for (const leg of ['dense_off', 'dense_relaxed', 'lexical_ts_rank_cd', 'bm25'] as Leg[]) {
+      for (const leg of (['dense_off', 'dense_relaxed', 'lexical_ts_rank_cd', 'bm25'] as Leg[]).filter((l) => only.includes(l))) {
         const notices: string[] = [];
         await db.exec(`LOAD 'auto_explain'; SET auto_explain.log_min_duration = 0; SET auto_explain.log_analyze = on;
           SET auto_explain.log_buffers = on; SET auto_explain.log_nested_statements = on; SET auto_explain.log_level = notice;
@@ -428,9 +415,20 @@ async function measure(args: Args): Promise<void> {
     }
     result.explain_question = { id: long.id, tokens: long.tokens.length };
     result.explain = plans;
+    fs.mkdirSync(sizeDir(size), { recursive: true });
     const outFile = path.join(sizeDir(size), 'measure.json');
     fs.writeFileSync(outFile, `${JSON.stringify(result, null, 2)}\n`);
     console.log(`[Capacity] wrote ${path.relative(REPO_ROOT, outFile)}`);
+  }
+}
+
+async function run(args: Args): Promise<void> {
+  const size = args.size ?? '';
+  sizeDir(size);
+  const db = await open();
+  try {
+    const plan = await build(db, args);
+    await measure(db, args, size, plan.vectors === 1);
   } finally {
     await db.close();
   }
@@ -473,10 +471,9 @@ function report(args: Args): void {
 }
 
 const { cmd, args } = parseArgs(process.argv.slice(2));
-if (cmd === 'build') await build(args);
-else if (cmd === 'measure') await measure(args);
+if (cmd === 'run') await run(args);
 else if (cmd === 'report') report(args);
 else {
-  console.error('usage: capacity-test.mts build|measure|report (see the header comment)');
+  console.error('usage: capacity-test.mts run|report (see the header comment)');
   process.exit(2);
 }
