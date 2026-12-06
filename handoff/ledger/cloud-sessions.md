@@ -2002,3 +2002,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:06Z SPAWN 4D86B plan F2 refusal reading (fable, plan/f2-refusal-reading; pre-registration commit first).
 - 11:06Z SPAWN 3547z ops owner to-do list (sonnet, handoff/owner-todo-2026-12-06.md).
 - 11:06Z Phase 8: 08-18 done (a4baa889); 4vAPU executing 08-20; told it to run 08-21 + 08-23 in parallel after 08-20.
+- 11:07Z Phase 8: 08-18 complete, all probe resources deleted (Vercel/Railway 404, Lambda 0 fn), cost <$0.05. 08-20 executing; 08-23 being detailed; 08-21 detailed after 08-20, then 08-21 || 08-23.
