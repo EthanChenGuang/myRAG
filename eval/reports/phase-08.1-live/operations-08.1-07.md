@@ -28,3 +28,9 @@ deployment lock: taken
 - 2026-12-06 vercel rag-med, POST /v2/deployments/dpl_oJQpUgiCksVaotvy1sdiWXHpTzWq/aliases (alias ragmed-tracer-0807.vercel.app on the preview)
 - 2026-12-06 vercel rag-med, PATCH env RAG_EVAL_SECRET (Preview entry only; rotated to a new value held privately by the session; production entry untouched)
 - 2026-12-06 vercel rag-med, GET env (eight registered keys share one entry for Preview and Production: RAG_PIPELINE, RAG_SUPPORTED_LANGUAGES, RAG_PRIMARY_LANGUAGE, RAG_QUERY_TRANSLATE, RAG_LEXICAL_TRANSLATION, RAG_DOC_TRANSLATION, RAG_EMBEDDING_PROFILES, RAG_INGEST_PIPELINE); no value changed, stopped for the owner
+- 2026-12-06 owner word "同意拆分": eight shared Preview+Production entries split into a production-only entry (value unchanged) and a preview copy; production values re-read and equal the step-1 read. To be merged back after the restore.
+- 2026-12-06 vercel rag-med, preview env set to REF-A (configs/m0-default.json; 25 changes over the registered key union; check equal)
+- 2026-12-06 vercel rag-med, POST /v13/deployments redeploy of dpl_oJQpUgiCksVaotvy1sdiWXHpTzWq -> dpl_2zCwXT1iHinLKBfwreJcf8UUvhp7 (preview, READY, f694c327); alias ragmed-tracer-0807.vercel.app moved to it
+- 2026-12-06 owner word: every read-only download under eval-artifacts/medical/phase-08.1/ needed for this test is allowed.
+- 2026-12-06T17:54:57Z supabase storage GET eval-artifacts/medical/phase-08.1/golden/golden-v1.goldenitem.jsonl (service role, read-only; 200; sha256 a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0, 476 lines; git-ignored)
+- 2026-12-06 REF-A probe, 1 item: eval route answered (bypass and eval secret accepted) with 500 retrieval failed; runtime log: stage embed failed, provider status 401 (embeddings go through OpenRouter with the preview's OPENROUTER_API_KEY). Stopped; no run started; spend about USD 0.00.
