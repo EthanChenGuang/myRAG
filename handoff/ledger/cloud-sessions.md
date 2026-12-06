@@ -2114,3 +2114,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 18:11Z quick map-verdict DONE fix/08.1-05-script-b123 9d64b41f (S=540955c3). SPAWN 2dsoN exec 08.1-05 on exec/08.1-05-mrev2 (replaces 2mMGP).
 - 18:13Z durations 2BCSR DONE ci/refresh-test-durations (only test-durations.json, +59 files). Max shard DB 1711->1806s, tsx 1113->1022s; self-test 9/0. -> train 95. Archive.
 - 18:16Z verify 1yH6B: local Supabase signed-in run (owner set accept-edits there). New defect fixed: fix/verify-sidebar-stuck-skeleton b6be16d1 (RED 3aa307da) -> train 95. Found setup bug: DROP POLICY ... ON storage (no table) fails fresh install -> DECISION: fix/verify-setup-storage-policies quick.
+- 18:16Z 08-22 (4vAPU): plan check REVISE (scope) -> split 08-22 / 08-22b (owner checkpoint: rerank module choice, sidecar text to Cohere/Voyage, 4 accepted differences) / 08-22c. Asked owner in that session.
+- 18:16Z 08.1-05 (2dsoN) CHECKPOINT exec/08.1-05-mrev2 d87445fa: all free steps done; map 158/158; estimate $37.70, upper $55.10. Owner phrase needed IN 2dsoN: 「开始医学机器审阅，上限 60 美元」.
