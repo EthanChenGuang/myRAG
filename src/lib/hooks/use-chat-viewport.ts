@@ -49,6 +49,21 @@ export function computeKeyboardInset({ innerHeight, visualHeight, visualOffsetTo
   return gap >= KEYBOARD_MIN_INSET_PX ? gap : 0;
 }
 
+export interface KeyboardSample extends ViewportSample {
+  baselineHeight: number;
+  editableFocused: boolean;
+}
+
+export interface KeyboardState {
+  open: boolean;
+  inset: number;
+}
+
+export function resolveKeyboardState(sample: KeyboardSample): KeyboardState {
+  const inset = computeKeyboardInset(sample);
+  return { open: inset > 0, inset };
+}
+
 /**
  * Keeps `--chat-kb-inset`, `--chat-vv-top` and `data-chat-keyboard` on <html> in step with the on-screen keyboard, and
  * `--chat-dock-h` with the composer dock's height, so the dock rides on the keyboard and the message list

@@ -103,3 +103,30 @@ export function isDuplicateSubmit({ now, last, text }: DuplicateSubmitInput): bo
   if (!last) return false;
   return now - last.at < SUBMIT_DEDUPE_WINDOW_MS && last.text === text;
 }
+
+export type ComposerEnterAction = 'send' | 'newline' | 'block' | 'ignore';
+
+export interface ComposerEnterInput {
+  key: string;
+  shiftKey: boolean;
+  composing: boolean;
+  touchKeyboard: boolean;
+  isResponding: boolean;
+}
+
+export function getComposerEnterAction(input: ComposerEnterInput): ComposerEnterAction {
+  if (input.key !== 'Enter' || input.composing) return 'ignore';
+  if (input.shiftKey) return 'newline';
+  if (input.isResponding) return 'block';
+  return 'send';
+}
+
+export interface TouchKeyboardProbe {
+  coarsePointer: boolean;
+  finePointerAvailable: boolean;
+  mobileUserAgent: boolean;
+}
+
+export function isTouchKeyboardDevice(_probe: TouchKeyboardProbe): boolean {
+  return false;
+}
