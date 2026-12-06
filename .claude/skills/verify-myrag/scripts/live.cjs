@@ -88,7 +88,10 @@ const checks = {
   'signup-renders': (id) => visit(id, '/auth/signup', async (s) => { await s.page.locator('#email').waitFor({ timeout: 20000 }); }),
   'verify-email-renders': (id) => visit(id, '/auth/verify-email'),
   'pricing-renders': (id) => visit(id, '/pricing', null, { stays: true }),
+  'pricing-stripe-renders': (id) => visit(id, '/pricing-stripe', null, { stays: true }),
   'source-unavailable-renders': (id) => visit(id, '/source-unavailable', null, { stays: true }),
+  'embed-window-stays': (id) => visit(id, '/embed/window', null, { stays: true }),
+  'embed-demo-stays': (id) => visit(id, '/embed/demo', null, { stays: true }),
   'shared-unknown-friendly': (id) => visit(id, '/shared/00000000-0000-4000-8000-000000000000', async (s) => {
     const text = await s.page.locator('body').innerText();
     assert(!/Application error|Unhandled Runtime Error/i.test(text), 'raw error page for an unknown share link');
