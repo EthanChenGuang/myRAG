@@ -707,6 +707,9 @@ RAG_REFUSAL_FLOOR=similarity
 # Let the refusal floor accept a match found by the translated question (query layer only)
 # Translated refusal floor
 RAG_REFUSAL_FLOOR_TRANSLATED=false
+# Use the value recorded for the embedding profile as the refusal floor (RAG_REFUSAL_FLOOR=similarity only)
+# Calibrated refusal floor
+RAG_REFUSAL_FLOOR_CALIBRATED=false
 # Context edge order
 RAG_CONTEXT_EDGE_ORDER=false
 # Context compression

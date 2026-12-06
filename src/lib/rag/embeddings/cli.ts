@@ -11,6 +11,9 @@ export type ParsedEmbeddingArgs =
   | { ok: true; command: 'activate'; profileId: string }
   | { ok: true; command: 'rollback' }
   | { ok: true; command: 'record-evidence'; profileId: string; evidencePath: string }
+  | { ok: true; command: 'record-floor'; profileId: string; evidencePath: string }
+  | { ok: true; command: 'rollback-floor'; profileId: string }
+  | { ok: true; command: 'floor-status'; json: boolean }
   | { ok: true; command: 'set-status'; profileId: string; status: SettableStatus }
   | { ok: true; command: 'bindings' }
   | { ok: true; command: 'bind'; docType: string; profileId: string; tenantKey: string | null }
@@ -54,6 +57,9 @@ export const USAGE = [
   '       npm run rag:embedding -- activate <profileId>',
   '       npm run rag:embedding -- rollback',
   '       npm run rag:embedding -- record-evidence <comparison.json> --target <profileId>',
+  '       npm run rag:embedding -- record-floor <evidence.json> --profile <profileId>',
+  '       npm run rag:embedding -- rollback-floor --profile <profileId>',
+  '       npm run rag:embedding -- floor-status [--json]',
   '       npm run rag:embedding -- set-status <profileId> available|backfilling|retired',
   '       npm run rag:embedding -- bindings',
   '       npm run rag:embedding -- bind <docType> <profileId> [--tenant <key>]',
@@ -174,6 +180,26 @@ export function parseEmbeddingArgs(argv: string[]): ParsedEmbeddingArgs {
       }
       return { ok: true, command: 'record-evidence', profileId, evidencePath };
     }
+    case 'record-floor': {
+      const [evidencePath, ...options] = rest;
+      if (!evidencePath || evidencePath.startsWith('--')) return { ok: false, error: 'record-floor needs <evidence.json> --profile <profileId>' };
+      const flags = parseFlags(command, options, ['--profile']);
+      if (!flags.ok) return flags;
+      const profileId = profileArgument(flags.values.get('--profile'));
+      if (profileId === null) return { ok: false, error: 'record-floor needs --profile <profileId>' };
+      return { ok: true, command: 'record-floor', profileId, evidencePath };
+    }
+    case 'rollback-floor': {
+      const flags = parseFlags(command, rest, ['--profile']);
+      if (!flags.ok) return flags;
+      const profileId = profileArgument(flags.values.get('--profile'));
+      if (profileId === null) return { ok: false, error: 'rollback-floor needs --profile <profileId>' };
+      return { ok: true, command: 'rollback-floor', profileId };
+    }
+    case 'floor-status':
+      if (rest.length === 0) return { ok: true, command: 'floor-status', json: false };
+      if (rest.length === 1 && rest[0] === '--json') return { ok: true, command: 'floor-status', json: true };
+      return { ok: false, error: 'floor-status takes only --json' };
     case 'activate': {
       const profileId = profileArgument(rest[0]);
       if (rest.length !== 1 || profileId === null) return { ok: false, error: 'activate needs one profile id' };
@@ -618,7 +644,7 @@ export async function main(
   }
   const ops = await import('./profile-ops');
   const bindingOps = await import('./binding-ops');
-  const { ProfileUnavailableError, isEmbeddingProfilesEnabled } = await import('./active-profile');
+  const { LEGACY_PROFILE, ProfileUnavailableError, isEmbeddingProfilesEnabled } = await import('./active-profile');
   const { isDomainEmbeddingsEnabled } = await import('./bindings');
   const scopeLabel = (tenantKey: string | null): string => tenantKey ?? 'deployment';
 
@@ -769,6 +795,84 @@ export async function main(
       const result = await ops.recordEmbeddingEvalEvidence(parsed.profileId, evidence.data, cliActor());
       if (!result.ok) return refused(result);
       io.out(`[Embedding] recorded eval evidence on ${result.profileId}`);
+      return 0;
+    }
+
+    if (parsed.command === 'record-floor') {
+      const { readFileSync } = await import('node:fs');
+      let raw: unknown;
+      try {
+        raw = JSON.parse(readFileSync(parsed.evidencePath, 'utf8')) as unknown;
+      } catch {
+        io.err('[Embedding] the evidence file cannot be read as JSON');
+        return 2;
+      }
+      const floorRefused = (code: string): number => {
+        io.err(`[Embedding] refused: floor_refused: ${code}`);
+        return 1;
+      };
+      const claimed = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+      if (claimed && (claimed.source === 'fixture' || claimed.population === 'fixture')) return floorRefused('fixture_evidence');
+      const { SimilarityFloorEvidenceSchema } = await import('@/lib/rag-eval/contracts.generated');
+      const evidence = SimilarityFloorEvidenceSchema.safeParse(raw);
+      if (!evidence.success) return floorRefused('invalid_evidence');
+      if (evidence.data.profile.id !== parsed.profileId) return floorRefused('profile_mismatch');
+      const result = await ops.recordSimilarityFloor(parsed.profileId, evidence.data, cliActor());
+      if (!result.ok) return refused(result);
+      io.out(
+        `[Embedding] recorded floor on ${result.profileId} context_threshold_calibrated=${result.contextThresholdCalibrated} context_threshold_translated_calibrated=${result.contextThresholdTranslatedCalibrated ?? 'none'} calibration_id=${result.calibrationId}`,
+      );
+      if (parsed.profileId !== LEGACY_PROFILE.id) warnWhenSwitchOff();
+      return 0;
+    }
+
+    if (parsed.command === 'rollback-floor') {
+      const result = await ops.rollbackSimilarityFloor(parsed.profileId, cliActor());
+      if (!result.ok) return refused(result);
+      io.out(`[Embedding] rolled back floor on ${result.profileId} restored=${result.restoredCalibrationId ?? 'none'}`);
+      return 0;
+    }
+
+    if (parsed.command === 'floor-status') {
+      const status = await ops.getSimilarityFloorStatus();
+      if (parsed.json) {
+        io.out(JSON.stringify(status));
+        return 0;
+      }
+      const shown = (value: string | number | null | undefined): string => (value === null || value === undefined ? 'none' : String(value));
+      io.out(`[Embedding] floor switch: ${status.switch}`);
+      io.out(
+        status.serving
+          ? `[Embedding] floor serving: ${status.serving.id} model=${status.serving.model} dims=${status.serving.dims} status=${status.serving.status}`
+          : '[Embedding] floor serving: none',
+      );
+      io.out(`[Embedding] floor chunking_changed: ${status.chunking_changed}`);
+      for (const profile of status.profiles) {
+        const fitted = profile.fitted_on;
+        io.out(
+          [
+            `[Embedding] floor profile ${profile.id}`,
+            `status=${profile.status}`,
+            `storage=${profile.storage}`,
+            `context_threshold=${shown(profile.context_threshold)}`,
+            `context_threshold_translated=${shown(profile.context_threshold_translated)}`,
+            `context_threshold_calibrated=${shown(profile.context_threshold_calibrated)}`,
+            `context_threshold_translated_calibrated=${shown(profile.context_threshold_translated_calibrated)}`,
+            `calibration_id=${shown(profile.calibration_id)}`,
+            `recorded_by=${shown(profile.recorded_by)}`,
+            `recorded_at=${shown(profile.recorded_at)}`,
+            `previous=${profile.has_previous ? 'yes' : 'no'}`,
+            `gate_spec_sha256=${shown(profile.gate_spec_sha256)}`,
+            `tenant_key_sha256=${shown(fitted?.tenant_key_sha256)}`,
+            `golden_manifest_sha256=${shown(fitted?.golden_manifest_sha256)}`,
+            `effective_config_sha256=${shown(fitted?.effective_config_sha256)}`,
+            `chunking_changed=${profile.calibration_id === null ? 'unknown' : ops.chunkingChangedFor(fitted, status.chunking_profiles)}`,
+          ].join(' '),
+        );
+      }
+      if (status.switch === 'off' && status.profiles.some((profile) => profile.id !== LEGACY_PROFILE.id && profile.calibration_id !== null)) {
+        io.out(`[Embedding] warning: ${SWITCH_OFF_WARNING}`);
+      }
       return 0;
     }
 

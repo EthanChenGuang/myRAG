@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import rawOutputCaps from '../../../../eval/config/output-caps.json';
 import glossaryPrompt from '../query/prompts/shared.glossary.v1.json';
+import type { CalibratedFloorState } from '../refusal/calibrated-floor';
 import terminologyPrompt from '../query/prompts/shared.terminology.v1.json';
 import type { AnswerConfig } from '../generation/answer-config';
 import { calcLimitsVersion } from '../calc/limits';
@@ -323,6 +324,8 @@ export interface RetrievalConfigHashInput {
   rerank_local_idf?: 'lucene';
   /** D-14: present only while RAG_TRANSLATION_GLOSSARY is effective for the request (glossaryHashBlock). */
   glossary?: RetrievalConfigHashGlossary | null;
+  /** D-34: present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective (calibratedFloorHashBlock). */
+  calibratedFloor?: RetrievalConfigHashCalibratedFloor | null;
 }
 
 export interface RetrievalConfigHashLexicalScoring {
@@ -438,6 +441,7 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.rerank_local_stats ? { rerank_local_stats: input.rerank_local_stats } : {}),
     ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
     ...(input.glossary ? { glossary: input.glossary } : {}),
+    ...(input.calibratedFloor ? { calibrated_floor: input.calibratedFloor } : {}),
   };
 }
 
@@ -450,3 +454,31 @@ export function glossaryHashBlock(stage: GlossaryHashStage): RetrievalConfigHash
   if (!stage.enabled) return undefined;
   return { version: stage.version ?? GLOSSARY_UNAVAILABLE, prompt_version: glossaryPrompt.version };
 }
+
+/** D-34: the calibrated similarity floor a request was decided under; present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective. */
+export interface RetrievalConfigHashCalibratedFloor {
+  profile_id: string | null;
+  state: 'served' | 'missing' | 'profile_mismatch' | 'unavailable';
+  context_threshold_calibrated?: number | null;
+  context_threshold_translated_calibrated?: number | null;
+}
+
+/** D-34: the only builder of the calibrated_floor block. Undefined while the switch is not effective, so the hash keeps its value. */
+export function calibratedFloorHashBlock(effective: boolean, state: CalibratedFloorState | undefined): RetrievalConfigHashCalibratedFloor | undefined {
+  if (!effective) return undefined;
+  const resolved: CalibratedFloorState = state ?? { kind: 'unavailable' };
+  switch (resolved.kind) {
+    case 'served':
+      return {
+        profile_id: resolved.profileId,
+        state: 'served',
+        context_threshold_calibrated: resolved.text,
+        context_threshold_translated_calibrated: resolved.translated,
+      };
+    case 'unavailable':
+      return { profile_id: null, state: 'unavailable' };
+    default:
+      return { profile_id: resolved.profileId, state: resolved.kind };
+  }
+}
+

@@ -57,6 +57,7 @@ const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
   RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK: 'false', // quick 261204-sgb (05.3 W-2)
   RAG_KEEP_WARM: 'false', // quick 261204-kwm (keep-warm ping)
   RAG_KEEP_WARM_SECRET: '', // quick 261204-kwm (keep-warm ping)
+  RAG_REFUSAL_FLOOR_CALIBRATED: 'false', // plan 04-49 (calibrated similarity floor switch)
   RAG_SECTION_OUTLINES: '', // quick 261127-074 (section outlines)
   RAG_SECTION_PATH_FIT: 'false', // quick section-outlines (section path fit switch)
 };

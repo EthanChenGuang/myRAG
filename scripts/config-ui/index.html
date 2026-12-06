@@ -6943,6 +6943,15 @@
                                                     <span class="label-text-alt min-w-0" id="rag-refusal-floor-translated-help">In strict mode the refusal floor may also accept a passage found by the translated question, not only by the question as asked. Needs translation here or in Voice transforms. Off by default.</span>
                                                 </label>
                                             </div>
+                                            <div class="form-control pl-8">
+                                                <label class="flex items-center gap-2 cursor-pointer">
+                                                    <input type="checkbox" id="RAG_REFUSAL_FLOOR_CALIBRATED" name="RAG_REFUSAL_FLOOR_CALIBRATED" autocomplete="off" class="checkbox checkbox-primary" aria-describedby="rag-refusal-floor-calibrated-help">
+                                                    <span class="label-text min-w-0">Use the calibrated refusal floor (<span translate="no">RAG_REFUSAL_FLOOR_CALIBRATED</span>)</span>
+                                                </label>
+                                                <label class="label pl-8">
+                                                    <span class="label-text-alt min-w-0" id="rag-refusal-floor-calibrated-help">In strict mode the refusal floor uses the value recorded for the embedding profile. Needs the similarity refusal floor. Without a recorded value the built-in value is used. Off by default.</span>
+                                                </label>
+                                            </div>
                                         </div>
 
 

@@ -73,6 +73,8 @@ from rag_sidecar.contracts import (
     JudgeReport,
     LatencyBudgets,
     ActivationEvidence,
+    SimilarityFloorEvidence,
+    SimilarityFloorStatus,
     BindingActivationEvidence,
     BindingArm,
     BindingCandidateResult,
@@ -1326,6 +1328,135 @@ def _activation_evidence() -> ActivationEvidence:
     )
 
 
+def _floor_rates(false_answer: float = 0.1) -> dict:
+    return {
+        "answerable_count": 40,
+        "no_answer_count": 20,
+        "false_refusal_rate": 0.05,
+        "false_refusal_rate_upper_bound": 0.12,
+        "false_answer_rate": false_answer,
+        "correct_refusal_rate": round(1 - false_answer, 6),
+    }
+
+
+def _floor_basis(threshold: float) -> dict:
+    return {
+        "basis": "similarity",
+        "status": "calibrated",
+        "threshold": threshold,
+        "incumbent_threshold": 0.65,
+        "target_false_refusal": _floor_rates(),
+        "dev": _floor_rates(),
+        "holdout": _floor_rates(),
+        "incumbent_dev": _floor_rates(0.2),
+        "incumbent_holdout": _floor_rates(0.2),
+        "holdout_pass_limit": 0.15,
+        "excluded_no_similarity": 0,
+    }
+
+
+def _floor_fitted_on() -> dict:
+    return {
+        "tenant_key_sha256": "b" * 64,
+        "tenant_source": "operator_declared",
+        "deployment_mode": "single-tenant",
+        "multi_tenant_judgment": "not_applicable",
+        "golden_manifest_sha256": "c" * 64,
+        "golden_item_count": 60,
+        "effective_config_sha256": "d" * 64,
+        "retrieval_config_hash_count": 1,
+        "retrieval_config_hashes_sha256": "e" * 64,
+        "chunking_profiles": {"general": "legacy"},
+        "lexical_version": 2,
+        "lexical_switches": {"RAG_LEXICAL_SEARCH": "true"},
+        "embedding_profiles_switch": "off",
+        "query_layer": False,
+        "translated_floor": False,
+    }
+
+
+def _similarity_floor_evidence() -> SimilarityFloorEvidence:
+    return SimilarityFloorEvidence.model_validate(
+        {
+            "schema_version": 1,
+            "kind": "similarity_floor",
+            "source": "fixture",
+            "population": "fixture",
+            "status": "calibrated",
+            "profile": {"id": "openai-3-small-1536", "model": "text-embedding-3-small", "dims": 1536},
+            "values": {"context_threshold_calibrated": 0.42, "context_threshold_translated_calibrated": None},
+            "text": _floor_basis(0.42),
+            "translated": None,
+            "translated_status": "not_applicable",
+            "served": {
+                "dev": _floor_rates(),
+                "holdout": _floor_rates(),
+                "incumbent_dev": _floor_rates(0.2),
+                "incumbent_holdout": _floor_rates(0.2),
+            },
+            "cells": [
+                {
+                    "dimension": "language",
+                    "key": "en",
+                    "split": "dev",
+                    "answerable_count": 10,
+                    "no_answer_count": 5,
+                    "incumbent_false_refusal_rate": 0.3,
+                    "false_refusal_rate": 0.1,
+                    "incumbent_false_answer_rate": 0.1,
+                    "false_answer_rate": 0.1,
+                    "gated": True,
+                }
+            ],
+            "xlg03_gap": "met",
+            "strict_cap_report": "not_met",
+            "gate": {
+                "spec_sha256": "a" * 64,
+                "spec_version": 1,
+                "passed": True,
+                "validity": {"min_items": True},
+                "expressions": {"false_refusal_drop": True},
+                "translated_expressions": None,
+            },
+            "fitted_on": _floor_fitted_on(),
+            "run": {"run_id": "run-001", "created_at": "2026-12-06T10:00:00Z", "item_count": 60, "edge_errors": 0},
+            "test_split": {"ledger_run_id": None, "evaluations": 0},
+            "created_at": "2026-12-06T10:05:00Z",
+        }
+    )
+
+
+def _similarity_floor_status() -> SimilarityFloorStatus:
+    return SimilarityFloorStatus.model_validate(
+        {
+            "schema_version": 1,
+            "switch": "off",
+            "serving": {"id": "openai-3-small-1536", "model": "text-embedding-3-small", "dims": 1536, "status": "active"},
+            "profiles": [
+                {
+                    "id": "openai-3-small-1536",
+                    "model": "text-embedding-3-small",
+                    "dims": 1536,
+                    "status": "active",
+                    "storage": "legacy_column",
+                    "context_threshold": 0.65,
+                    "context_threshold_translated": None,
+                    "context_threshold_calibrated": 0.42,
+                    "context_threshold_translated_calibrated": None,
+                    "calibration_id": "f" * 64,
+                    "recorded_at": "2026-12-06T10:05:00Z",
+                    "recorded_by": "cli:operator",
+                    "has_previous": False,
+                    "fitted_on": _floor_fitted_on(),
+                    "gate_spec_sha256": "a" * 64,
+                }
+            ],
+            "chunking_profiles": {"general": "legacy"},
+            "chunking_changed": "no",
+        }
+    )
+
+
 _BINDING_ID = "22222222-2222-4222-8222-222222222222"
 _BINDING_RUN_ID = "33333333-3333-4333-8333-333333333333"
 
@@ -1808,6 +1939,8 @@ def _models() -> dict[str, Any]:
         ),
         "EmbeddingProfileComparison": _profile_comparison(),
         "ActivationEvidence": _activation_evidence(),
+        "SimilarityFloorEvidence": _similarity_floor_evidence(),
+        "SimilarityFloorStatus": _similarity_floor_status(),
         "BindingActivationEvidence": _binding_activation_evidence(),
         "BindingDocTypeSlice": _binding_doc_type_slice(),
         "BindingCandidateResult": _binding_candidate(),
