@@ -72,3 +72,7 @@ pilot cost per item: $0.0272
 review path: works
 MREV projection after the pilot: steps 5 to 7 $37.40
 
+## Step 5: rest of the sample, benchmark questions and the notice
+
+MREV step 5 estimate: $8.08 (model call; anthropic; items=227; uncertain; no site change; run=sample-rest)
+
