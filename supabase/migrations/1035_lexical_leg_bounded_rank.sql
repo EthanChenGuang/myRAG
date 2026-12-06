@@ -6,8 +6,8 @@
 -- lexical_tsv is read), under the same filter text; at most a cap of them, those covering the rarest terms first, are read and ranked with
 -- ts_rank_cd (the BM25 path caps its first pass the same way). Cap: min(2000, max(500, 5 x p_lexical_limit)), the app's bm25CandidateLimit.
 -- With no more matching rows than the cap every match is ranked, so the rows, ranks and scores are the 1026 ones. The session setting
--- rag.lexical_candidate_limit overrides the cap: '0' ranks every match (the 1026 query text, the operator's rollback without a deploy:
--- ALTER ROLE service_role SET rag.lexical_candidate_limit = '0'), a positive integer is the cap (at least the limit, at most 100000).
+-- rag.lexical_candidate_limit overrides the cap for a session: '0' ranks every match (the 1026 query text), a positive integer is the cap
+-- (at least the limit, at most 100000). Rollback for the whole database: re-run 1026, which puts back the uncapped body.
 -- Body: the 1026 hybrid_search_chunks; the only edits are the four variables, the cap and term lines and the capped lexical query. The dense
 -- query, the signature, the filter text (so the BM25 parity of D-14) and rag_bm25_search_chunks (1026 body) are unchanged. Every overload of
 -- hybrid_search_chunks is dropped by catalog lookup first, so exactly one exists. Security mode, volatility, empty search_path and grants
