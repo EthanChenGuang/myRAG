@@ -484,3 +484,62 @@ def test_baseline_record_stores_the_set_version_manifest_hash_and_rag_mode():
     mixed = [*reports[:2], reports[2].model_copy(update={"golden_set_version": 2})]
     with pytest.raises(NonDeterministicRunError, match="golden_set_version"):
         record_baseline(mixed)
+
+
+# Quick 261206-f2r: the runner scores under the registered refusal reading
+
+
+F2R_ANSWER = "The documents do not say the question."
+
+
+def _f2r_inputs(tmp_path: Path):
+    golden, traces = _four_items()
+    traces = [
+        t.model_copy(update={"refused": False, "refusal_reason": None, "answer": F2R_ANSWER})
+        if t.item_id == "en-no_answer-001"
+        else t
+        for t in traces
+    ]
+    return _write_inputs(tmp_path, traces, golden)
+
+
+def test_score_cli_writes_the_registered_reading_and_marks_the_item(tmp_path: Path):
+    traces_path, golden_path, manifest_path, out = _f2r_inputs(tmp_path)
+    assert main(_score_args(traces_path, golden_path, manifest_path, out)) == 0
+    data = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert data.get("refusal_reading") == "label_only_v1"
+    item = next(row for row in data["items"] if row["item_id"] == "en-no_answer-001")
+    assert (item["refused"], item["label_only"]) == (True, "refused")
+    notes = [note for note in data["notes"] if "label_only_v1" in note]
+    assert len(notes) == 1
+    assert "eval/config/refusal-reading.json" in notes[0] and "1 refused" in notes[0] and "0 answered" in notes[0]
+
+
+def test_score_cli_with_reading_o1_writes_todays_report(tmp_path: Path):
+    traces_path, golden_path, manifest_path, out = _f2r_inputs(tmp_path)
+    assert main([*_score_args(traces_path, golden_path, manifest_path, out), "--refusal-reading", "o1"]) == 0
+    data = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert "refusal_reading" not in data
+    assert not any("label_only" in note for note in data["notes"])
+    item = next(row for row in data["items"] if row["item_id"] == "en-no_answer-001")
+    assert item["refused"] is False and "label_only" not in item
+
+
+def test_score_cli_exits_2_on_an_invalid_definition_file_unless_o1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    import rag_eval.refusal_reading as reading
+
+    broken = tmp_path / "broken.json"
+    broken.write_text('{"reading": "label_only_v9"}', encoding="utf-8")
+    monkeypatch.setattr(reading, "REFUSAL_READING_PATH", broken)
+    traces_path, golden_path, manifest_path, out = _f2r_inputs(tmp_path)
+    assert main(_score_args(traces_path, golden_path, manifest_path, out)) == 2
+    err = capsys.readouterr().err.strip().splitlines()
+    assert len(err) == 1 and err[0].startswith("error: refusal reading")
+    assert main([*_score_args(traces_path, golden_path, manifest_path, out), "--refusal-reading", "o1"]) == 0
+
+
+def test_build_report_without_the_argument_writes_no_reading():
+    data = _report().model_dump(mode="json")
+    assert "refusal_reading" not in data

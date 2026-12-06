@@ -332,3 +332,25 @@ def test_record_reports_without_a_usage_file_is_unchanged(tmp_path):
         argv += ["--report", path]
     assert main(argv) == 0
     assert out.exists()
+
+
+# Quick 261206-f2r: the refusal reading of a baseline
+
+
+def _f2r_reports(*readings: str) -> list[EvalReport]:
+    return [
+        _report(f"run-{i}").model_copy(update={"refusal_reading": reading}) for i, reading in enumerate(readings)
+    ]
+
+
+def test_f2r_baseline_records_the_reports_reading():
+    baseline = record_baseline(_f2r_reports("label_only_v1", "label_only_v1", "label_only_v1"))
+    assert baseline.refusal_reading == "label_only_v1"
+    assert baseline.model_dump(mode="json")["refusal_reading"] == "label_only_v1"
+    plain = record_baseline(_f2r_reports("o1", "o1", "o1"))
+    assert "refusal_reading" not in plain.model_dump(mode="json")
+
+
+def test_f2r_mixed_readings_are_refused():
+    with pytest.raises(NonDeterministicRunError, match="refusal_reading"):
+        record_baseline(_f2r_reports("o1", "label_only_v1", "o1"))
