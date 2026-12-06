@@ -18,7 +18,7 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState, isComposerTextareaDisabled } from '@/lib/chat-composer-state';
+import { getComposerState, isComposerTextareaDisabled, isDuplicateSubmit } from '@/lib/chat-composer-state';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -106,6 +106,7 @@ declare global {
     _pendingImageRequests?: Record<string, number>;
     _pendingThreeDRequests?: Record<string, number>;
     _lastSubmitTime?: number;
+    _lastSubmitText?: string;
     // Added to track initial viewport size for keyboard detection
     initialViewportHeight?: number;
     initialViewportWidth?: number;
@@ -2877,13 +2878,16 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     // Add a debounce flag to prevent duplicate submissions within a short time period
     const now = Date.now();
     const lastSubmitTime = (window as any)._lastSubmitTime || 0;
-    if (now - lastSubmitTime < 2000) { // 2 second debounce
-      console.log('Preventing rapid form resubmission within debounce period');
+    const lastSubmitText = (window as any)._lastSubmitText ?? '';
+    const submitText = input.trim();
+    if (isDuplicateSubmit({ now, last: lastSubmitTime ? { at: lastSubmitTime, text: lastSubmitText } : null, text: submitText })) {
+      console.log('Preventing duplicate form resubmission within debounce period');
       setIsSubmitting(false);
       document.body.classList.remove('form-submitting');
       return;
     }
     (window as any)._lastSubmitTime = now;
+    (window as any)._lastSubmitText = submitText;
 
     try {
       // Log the submission attempt
