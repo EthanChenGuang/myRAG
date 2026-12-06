@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { isRefusedComposerValue } from '@/lib/chat-composer-state';
 
 const root = path.resolve(__dirname, '../..');
 const src = readFileSync(path.join(root, 'src/components/ui/chat-input.tsx'), 'utf8');
@@ -15,6 +16,8 @@ describe('long text in the composer', () => {
 
   it('still refuses pasted image data in onChange', () => {
     const handler = src.slice(src.indexOf('const optimizedHandleInputChange'), src.indexOf('// Check if input is long for UI layout purposes'));
-    expect(handler).toMatch(/newValue\.includes\('data:image'\) \|\| newValue\.includes\('base64'\)/);
+    expect(handler).toMatch(/if \(isRefusedComposerValue\(newValue\)\)/);
+    expect(isRefusedComposerValue('x'.repeat(10001) + 'data:image/png;base64,AAAA')).toBe(true);
+    expect(isRefusedComposerValue('x'.repeat(10001))).toBe(false);
   });
 });
