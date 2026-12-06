@@ -112,6 +112,7 @@ Out of scope: any SQL change (the SQL functions are called as they are, not one 
 - **2026-12-04 to 2026-12-06, 08-18 (typed in the executor session):** 「探测：azure、aws、vercel」; 「现在开发阶段，尽量使用免费的方案」; 「同意。」; 「Azure跳过」; 「可不可以 Railway 测一次真实的延迟，在阿姆斯特丹的数据中心？」; 「选 lambda-eu-west-1」.
   - D-22: the sidecar host is AWS Lambda on demand with a Function URL in eu-west-1, chosen on the measurements in `08-HOST-PROBE.md`.
 - **2026-12-06, model roles (typed in the executor session):** 「1」. This was the answer to "plan on Opus while Fable is rate-limited (until 2026-12-13 09:00Z), or wait". Phase 8 planning continues on Opus until Fable is available again; each plan detailed this way says so.
+- **2026-12-06, 08-22b Task 3 (typed in the executor session):** 「1a；2 可以；3 接受」. This answers the three questions shown in this session: (1) a = `rerank-client-module`; (2) the sidecar may send query and candidate text to Cohere/Voyage; (3) the four accepted differences are accepted (no redirect following, usage entries over 64 or keys over 256 chars not carried, a non-finite score or usage fails the Python stage, a `resolveReranker` error declined before search). Decision: rerank-client-module (owner)
 </decisions>
 
 <canonical_refs>
