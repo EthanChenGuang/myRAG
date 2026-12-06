@@ -61,6 +61,18 @@ Measured from the Vercel probe project (dub1) against the candidate's public `/h
 | AWS Lambda Function URL (re-run) | eu-west-1 | on | 100 | 13.48 | 19.85 | 0 | 2026-12-06 |
 | AWS Lambda Function URL (re-run) | eu-west-1 | off | 100 | 18.52 | 26.51 | 0 | 2026-12-06 |
 
+The two Railway rows above ran in **US East (Virginia)**: the owner's dashboard showed it on 2026-12-06. The `multiRegionConfig` in `railway.json` did not apply, because multi-region needs the Pro plan. The owner then switched the single region to EU West (Amsterdam). Re-measured on 2026-12-06, together with the TCP target:
+
+| Target from Vercel dub1 | Reuse | n | p50 ms | p95 ms | Errors | Date |
+|---|---|---|---|---|---|---|
+| Supabase eu-west-1 pooler, TCP handshake | n/a | 100 | 2.24 | 2.95 | 0 | 2026-12-06 |
+| Railway EU West (Amsterdam) | on | 100 | 31.44 | 44.34 | 0 | 2026-12-06 |
+| Railway EU West (Amsterdam) | off | 100 | 70.72 | 79.35 | 0 | 2026-12-06 |
+| AWS Lambda Function URL, eu-west-1 | on | 100 | 13.80 | 17.66 | 0 | 2026-12-06 |
+| AWS Lambda Function URL, eu-west-1 | off | 100 | 18.63 | 22.56 | 0 | 2026-12-06 |
+
+An earlier TCP run (10:52Z) gave 2.14/3.01 ms to the pooler.
+
 Railway responses from the cloud container carried `x-railway-edge: iad1`. Railway routes traffic through its own edge, so the Vercel-to-Railway path may not go straight to Amsterdam. The region the owner sees in the Railway dashboard is still to be recorded.
 
 Cold starts: the function had been called a few minutes earlier, so these rows are warm. A cold start was not measured separately. On-demand Lambda scales to zero, so the first request after an idle period pays a start-up cost that these numbers do not show.
