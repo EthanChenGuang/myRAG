@@ -149,3 +149,18 @@ VACUUM (ANALYZE) public.document_chunks;
 
 Alternatively the owner can allow the desk to set the role-level timeout temporarily (it reverts it right after) and the desk runs the
 same statements. Expected after: HNSW ~1.4 GB, GIN smaller; TOAST/heap space is reused, not returned (VACUUM FULL not proposed).
+
+## 8. Maintenance done (2026-12-06, owner in the desk session: 「由你来执行。」)
+
+- 13:13Z `ALTER ROLE postgres SET statement_timeout = '6h'` (temporary); reset 14:36Z with `ALTER ROLE postgres RESET statement_timeout`
+  (rolconfig back to only search_path; the API session shows 2min again). App roles were never affected.
+- `REINDEX INDEX CONCURRENTLY idx_document_chunks_embedding` 13:14Z → 14:34Z (~80 min on Micro; the HTTP call got Cloudflare 524 at
+  ~2 min, the backend continued and swapped): **2,191 MB → 1,225 MB**, valid, no `_ccnew` left.
+- `REINDEX INDEX CONCURRENTLY idx_document_chunks_lexical_tsv` 14:34-14:35Z: **357 MB → 71 MB**, valid.
+- `VACUUM (ANALYZE) public.document_chunks` 14:35-14:36Z: dead tuples 136,176 → 0; analyzed.
+- Totals: table 9,842 → **8,585 MB** (heap 1,081 MB unchanged; space is reusable, not returned), indexes 2,771 → **1,519 MB**,
+  database 10 GB → 9,041 MB. Invalid indexes on document_chunks: 0.
+- Lexical leg after maintenance (3 runs, first cold): 13-token 6,567 → 919 / 921 ms; 9-token 852 → 520 / 605 ms.
+- Still open: HNSW 1.2 GB is above the 1 GB shared_buffers (cold dense lookups still read from disk); round 2 (12-09/10) removes two more
+  variant profiles (~160k rows), which should bring it below 1 GB after the same REINDEX. The 39 failed versions without a ready
+  version and the 2 stuck `processing` versions are unchanged.
