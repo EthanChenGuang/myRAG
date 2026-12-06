@@ -42,9 +42,18 @@ node chat-composer.cjs               # all composer checks; or name some: node c
 node shell.cjs                       # sidebar, new chat, theme, incognito, account menu, settings, language, toggles, upload, voice entry
 node pages.cjs                       # every route at 1280 px and 390 px + auth form behaviour
 node embed.cjs                       # embed window (contrast, send, Enter) and the widget script on /embed/demo
-./run-all.sh                         # all suites, then summarize.cjs -> artifacts/verify-myrag/matrix.md
-VERIFY_BASE_URL=https://<deployed-host> VERIFY_READONLY=1 ./run-all.sh   # read-only signed-out page suite only
+./run-all.sh                         # every suite on desktop, pixel7, iphone15, then summarize.cjs -> <VERIFY_OUT>/matrix.md
+VERIFY_DEVICE=pixel7 node shell.cjs  # one suite on one device (desktop | pixel7 | iphone15)
+VERIFY_BASE_URL=https://<deployed-host> VERIFY_DEVICE=iphone15 node live.cjs   # deployed site: read-only, signed out
 ```
+
+Devices: `desktop` (Chromium 1280x800), `pixel7` (Playwright "Pixel 7"), `iphone15` (Playwright "iPhone 15" profile; WebKit
+when installed, else Chromium with the same viewport, UA, touch and isMobile). Phones tap instead of click, and reach
+theme/incognito through "Open toolbar", web search/generation through the composer's "MCP Tools" sheet, New chat
+through the drawer. Evidence goes to `<VERIFY_OUT>/<device>/`.
+
+`live.cjs` is the only suite for a deployed site: it aborts every non-GET request, never signs in or sends, and
+reports the embed as not applicable when `/embed/chat.js` answers 403. Commit its evidence under `.planning/verify/`.
 
 Each script runs one browser per check, prints `PASS id` / `FAIL id - reason`, exits 1 on any failure, and finishes in
 under ~5 minutes (run suites in the foreground, one at a time; background jobs here die around 30 minutes).
