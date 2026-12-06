@@ -10,7 +10,7 @@ First, read from branch `ops/orchestrator-briefs`:
 Old-account sessions cannot be reached. Resume each piece of work with a new child session on the branch named in HANDOVER section 5, using the GSD command named there.
 
 Then, in order:
-1. Check that the train 95 prod deploy `dpl_DgjkTtUoLFz7nEEyDWQELkphce9Z` is READY. Tell me if it is not.
+1. Train 95 is live on prod (`dpl_DgjkTtUoLFz7nEEyDWQELkphce9Z`, READY 2026-12-06 19:50Z); nothing to do.
 2. Check the environment with get_environment and confirm the needed secret NAMES exist. Never read values. Never ask for keys in chat.
 3. Dispatch on Opus, in parallel:
    - merge train 96 (list in HANDOVER §5, including the /gsd-fast setup-storage fix);

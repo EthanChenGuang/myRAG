@@ -2143,3 +2143,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 19:36Z PAUSED 4vAPU 08-22 at 4d984e61: Tasks 1a/1b done (all_zero, stage-1 571/0, rank_python); resume Task 2 per 08-CHECKPOINT.md; 22b owner answer pending. Self-check trigger cancelled; all children stopped. Waiting on owner: prod deploy consent (train 95), SQL after Tue.
 - 19:37Z 4vAPU: OWNER answered 08-22b in that session (「1a；2 可以；3 接受」: rerank-client-module, sidecar text to Cohere/Voyage OK, 4 diffs accepted), logged at d817dee1. Resume order after Tue: 08-22 T2 → 22b → 22c → 08-24 → 08-25.
 - 19:45Z HANDOVER written for the new account (Tue 08:00): handoff/HANDOVER-2026-12-08.md + handoff/NEW-ACCOUNT-PROMPT-2026-12-08.md (owner request).
+- 19:50Z PROD DEPLOYED train 95: dpl_DgjkTtUoLFz7nEEyDWQELkphce9Z READY (main 6fa754bda, owner said 「部署」). curl /, /pricing, /auth, /embed/window, /source-unavailable = 200 (/ redirect is client-side). Rollback dpl_Eb2jCNyzWixrUH5x8xMXMyuyTRFk.
