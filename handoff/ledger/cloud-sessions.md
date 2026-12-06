@@ -2099,3 +2099,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 17:43Z DEBUG bm25-first-pass-unbounded RESOLVED fix/bm25-first-pass-bounded cc7cad4c3 (includes 1035 merge) -> train 95. Migration 1036 = session setting rag.bm25_first_pass_limit (unset = 1026 byte-identical). PGlite 12k chunks 521->209 ms, top-75 identical. Gates green. Owner desk later: apply 1035 then 1036 on legal+medical; turning on = owner decision after real-set ship check.
 - MIGRATION MAP: 1036 fix/bm25-first-pass-bounded. Phase 9 starts at 1037.
 - 17:44Z DECISION on owner's behalf: Fable 429 until Dec 13 09:00Z -> planning runs on Opus (via /gsd-plan-phase, noted in PLAN/SUMMARY) until reset (owner may overturn). Told 4vAPU (08-22).
+- 17:47Z OWNER RULE (this session): use Opus wherever Fable would be used, for orchestrator, all children and new sessions (standing-rules.md). Broadcast to all live children.
