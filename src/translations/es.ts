@@ -200,6 +200,8 @@ export const es = {
   messagePlaceholder: "Pregunta lo que quieras",
   sendPrompt: "Enviar prompt",
   searchingStatus: "Buscando en la base de conocimiento…",
+  answeringStatus: "Pensando…",
+  answerFailed: "No se pudo cargar la respuesta. Inténtalo de nuevo.",
   stopGenerating: "Detener generación",
   useVoice: "Dictar",
   stopRecording: "Detener grabación",

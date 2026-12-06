@@ -199,6 +199,8 @@ export const hr = {
   messagePlaceholder: "Pitaj bilo što",
   sendPrompt: "Pošalji upit",
   searchingStatus: "Pretraživanje baze znanja…",
+  answeringStatus: "Razmišljam…",
+  answerFailed: "Odgovor se nije mogao učitati. Pokušajte ponovno.",
   stopGenerating: "Zaustavi generiranje",
   useVoice: "Diktiraj",
   stopRecording: "Zaustavi snimanje",

@@ -200,6 +200,8 @@ export const yo = {
   messagePlaceholder: "Béèrè ohunkóhun",
   sendPrompt: "Firánṣẹ́ ìtọ́nisọ́nà",
   searchingStatus: "Ń ṣàwárí nínú ibi ìpamọ́ ìmọ̀…",
+  answeringStatus: "Ń ronú…",
+  answerFailed: "A kò lè gbé ìdáhùn náà wá. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
   stopGenerating: "Dá ìpilẹ̀ṣẹ̀ dúró",
   useVoice: "Lo ohùn",
   stopRecording: "Dá gbígbasilẹ̀ dúró",

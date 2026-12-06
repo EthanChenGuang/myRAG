@@ -200,6 +200,8 @@ export const sw = {
   messagePlaceholder: "Uliza chochote",
   sendPrompt: "Tuma swali",
   searchingStatus: "Inatafuta kwenye hifadhi ya maarifa…",
+  answeringStatus: "Inafikiri…",
+  answerFailed: "Jibu halikuweza kupakiwa. Tafadhali jaribu tena.",
   stopGenerating: "Acha kutengeneza",
   useVoice: "Diktei",
   stopRecording: "Acha kurekodi",

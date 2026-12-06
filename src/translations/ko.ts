@@ -200,6 +200,8 @@ export const ko = {
   messagePlaceholder: "무엇이든 물어보세요",
   sendPrompt: "프롬프트 전송",
   searchingStatus: "지식 베이스 검색 중…",
+  answeringStatus: "생각 중…",
+  answerFailed: "답변을 불러오지 못했습니다. 다시 시도해 주세요.",
   stopGenerating: "생성 중지",
   useVoice: "받아쓰기",
   stopRecording: "녹음 중지",

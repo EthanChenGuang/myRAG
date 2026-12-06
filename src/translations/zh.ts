@@ -204,6 +204,8 @@ export const zh = {
   sendPrompt: "发送提示",
   thinkingStatus: "思考中",
   searchingStatus: "正在检索知识库…",
+  answeringStatus: "正在思考…",
+  answerFailed: "回答加载失败，请重试。",
   stopGenerating: "停止生成",
   useVoice: "语音输入",
   stopRecording: "停止录音",

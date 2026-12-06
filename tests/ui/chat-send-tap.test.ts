@@ -43,7 +43,7 @@ describe('thinking indicator', () => {
     expect(msg).toMatch(/<ThinkingIndicator \/>/);
     const comp = read('src/components/ui/thinking-indicator.tsx');
     expect(comp).toMatch(/role="status"/);
-    expect(comp).toMatch(/t\('searchingStatus'\)/);
+    expect(comp).toMatch(/'answeringStatus' : 'searchingStatus'/);
   });
 
   it('stops animating for reduced motion', () => {

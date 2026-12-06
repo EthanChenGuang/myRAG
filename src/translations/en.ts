@@ -212,6 +212,8 @@ export const en = {
   sendPrompt: "Send prompt",
   thinkingStatus: "Thinking",
   searchingStatus: "Searching the knowledge base…",
+  answeringStatus: "Thinking…",
+  answerFailed: "The answer could not be loaded. Please try again.",
   stopGenerating: "Stop generating",
   useVoice: "Dictate",
   stopRecording: "Stop recording",

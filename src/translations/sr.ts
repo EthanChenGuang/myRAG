@@ -199,6 +199,8 @@ export const sr = {
   messagePlaceholder: "Питај било шта",
   sendPrompt: "Пошаљи упит",
   searchingStatus: "Претрага базе знања…",
+  answeringStatus: "Размишљам…",
+  answerFailed: "Одговор није могао да се учита. Покушајте поново.",
   stopGenerating: "Заустави генерисање",
   useVoice: "Диктирај",
   stopRecording: "Заустави снимање",

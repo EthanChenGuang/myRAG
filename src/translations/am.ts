@@ -200,6 +200,8 @@ export const am = {
   messagePlaceholder: "ማንኛውንም ነገር ጠይቁ",
   sendPrompt: "ፕሮምፕት ላክ",
   searchingStatus: "የእውቀት ማከማቻውን በመፈለግ ላይ…",
+  answeringStatus: "በማሰብ ላይ…",
+  answerFailed: "መልሱን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
   stopGenerating: "መፍጠር አቁም",
   useVoice: "ድምፅ ተጠቀም",
   stopRecording: "መመዝገብ አቁም",

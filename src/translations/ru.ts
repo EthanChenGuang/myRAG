@@ -200,6 +200,8 @@ export const ru = {
   messagePlaceholder: "Спросите что угодно",
   sendPrompt: "Отправить запрос",
   searchingStatus: "Поиск в базе знаний…",
+  answeringStatus: "Думаю…",
+  answerFailed: "Не удалось загрузить ответ. Попробуйте ещё раз.",
   stopGenerating: "Остановить генерацию",
   useVoice: "Диктовать",
   stopRecording: "Остановить запись",

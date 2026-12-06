@@ -206,6 +206,8 @@ export const ja = {
   messagePlaceholder: "何でも聞いてください",
   sendPrompt: "プロンプトを送信",
   searchingStatus: "ナレッジベースを検索中…",
+  answeringStatus: "考え中…",
+  answerFailed: "回答を読み込めませんでした。もう一度お試しください。",
   stopGenerating: "生成を停止",
   useVoice: "音声入力",
   stopRecording: "録音を停止",

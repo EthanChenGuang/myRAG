@@ -207,6 +207,8 @@ export const de = {
   messagePlaceholder: "Fragen Sie alles",
   sendPrompt: "Eingabe senden",
   searchingStatus: "Wissensdatenbank wird durchsucht…",
+  answeringStatus: "Denkt nach…",
+  answerFailed: "Die Antwort konnte nicht geladen werden. Bitte versuche es erneut.",
   stopGenerating: "Generierung stoppen",
   useVoice: "Diktieren",
   stopRecording: "Aufnahme stoppen",

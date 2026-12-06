@@ -2318,6 +2318,10 @@ export default function Home() {
           }
         };
 
+        // The server opens the response only after retrieval: swap the thinking placeholder for the
+        // streaming one now, so the waiting indicator moves from "searching" to "answering".
+        commitStreamingMessage();
+
         // Start reading the stream
         while (!streamClosed) {
           try {
@@ -2542,6 +2546,11 @@ export default function Home() {
         );
       } else {
         console.error('Error in form submit:', error);
+        toast({ title: t('error'), description: t('answerFailed'), variant: 'destructive' });
+        // Clear the waiting indicator; partial answer text stays as it was
+        setMessages(prevMessages =>
+          prevMessages.filter(msg => msg.id !== 'thinking' && !(msg.id === 'streaming' && isBlankContent(msg.content)))
+        );
       }
       setIsGeneratingImage(false);
 

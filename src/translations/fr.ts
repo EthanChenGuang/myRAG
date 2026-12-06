@@ -200,6 +200,8 @@ export const fr = {
   messagePlaceholder: "Demandez n'importe quoi",
   sendPrompt: "Envoyer la demande",
   searchingStatus: "Recherche dans la base de connaissances…",
+  answeringStatus: "Réflexion en cours…",
+  answerFailed: "La réponse n’a pas pu être chargée. Veuillez réessayer.",
   stopGenerating: "Arrêter la génération",
   useVoice: "Dicter",
   stopRecording: "Arrêter l'enregistrement",

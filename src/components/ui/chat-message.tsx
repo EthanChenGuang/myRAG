@@ -4774,7 +4774,7 @@ ChatMessage = function ({
                       ))}
                     {awaitingAnswerText && (
                       <div className="flex items-center gap-2 pt-3 ml-0.5">
-                        <ThinkingIndicator />
+                        <ThinkingIndicator phase="answering" />
                       </div>
                     )}
 

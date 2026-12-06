@@ -201,6 +201,8 @@ export const pt = {
   messagePlaceholder: "Pergunte qualquer coisa",
   sendPrompt: "Enviar prompt",
   searchingStatus: "Pesquisando na base de conhecimento…",
+  answeringStatus: "Pensando…",
+  answerFailed: "Não foi possível carregar a resposta. Tente novamente.",
   stopGenerating: "Parar geração",
   useVoice: "Ditar",
   stopRecording: "Parar gravação",

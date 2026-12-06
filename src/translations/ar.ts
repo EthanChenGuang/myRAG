@@ -205,6 +205,8 @@ export const ar = {
   messagePlaceholder: "اسأل أي شيء",
   sendPrompt: "إرسال الطلب",
   searchingStatus: "جارٍ البحث في قاعدة المعرفة…",
+  answeringStatus: "جارٍ التفكير…",
+  answerFailed: "تعذّر تحميل الإجابة. يُرجى المحاولة مرة أخرى.",
   stopGenerating: "إيقاف التوليد",
   useVoice: "الإملاء",
   stopRecording: "إيقاف التسجيل",

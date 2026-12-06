@@ -199,6 +199,8 @@ export const sl = {
   messagePlaceholder: "Vprašajte karkoli",
   sendPrompt: "Pošlji sporočilo",
   searchingStatus: "Iskanje po zbirki znanja…",
+  answeringStatus: "Razmišljam…",
+  answerFailed: "Odgovora ni bilo mogoče naložiti. Poskusite znova.",
   stopGenerating: "Ustavi generiranje",
   useVoice: "Diktiraj",
   stopRecording: "Ustavi snemanje",

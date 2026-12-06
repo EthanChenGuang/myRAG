@@ -22,3 +22,20 @@ describe('streaming state after a stream ends', () => {
     expect(commit).not.toMatch(/setIsStreaming\(true\)/);
   });
 });
+
+describe('waiting indicator phases and failures', () => {
+  it('swaps the thinking placeholder for the streaming one as soon as the response opens', () => {
+    const open = page.indexOf('// Start reading the stream');
+    const before = page.slice(page.lastIndexOf('const handleSseEvent', open), open);
+    // The server answers only after retrieval, so this commit moves the indicator from "searching" to "answering".
+    expect(before).toMatch(/\n\s*commitStreamingMessage\(\);\s*\n/);
+  });
+
+  it('clears the indicator and reports a failed request that was not aborted', () => {
+    const start = page.indexOf("console.error('Error in form submit:', error);");
+    const branch = page.slice(start, page.indexOf('setIsGeneratingImage(false);', start));
+    expect(start).toBeGreaterThan(-1);
+    expect(branch).toMatch(/toast\(\{ title: t\('error'\), description: t\('answerFailed'\), variant: 'destructive' \}\)/);
+    expect(branch).toMatch(/msg\.id !== 'thinking' && !\(msg\.id === 'streaming' && isBlankContent\(msg\.content\)\)/);
+  });
+});

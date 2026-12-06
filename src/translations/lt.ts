@@ -202,6 +202,8 @@ export const lt = {
   messagePlaceholder: "Klauskite bet ko",
   sendPrompt: "Siųsti užklausą",
   searchingStatus: "Ieškoma žinių bazėje…",
+  answeringStatus: "Galvojama…",
+  answerFailed: "Nepavyko įkelti atsakymo. Bandykite dar kartą.",
   stopGenerating: "Sustabdyti generavimą",
   useVoice: "Diktuoti",
   stopRecording: "Sustabdyti įrašymą",
