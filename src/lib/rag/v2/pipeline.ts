@@ -22,6 +22,7 @@ import { evalFinalTopK, evalResultCap, fusedToCandidate, runContextStages } from
 import { documentBudgetOf } from '../context/pack';
 import { runQueryStages } from './stages/query';
 import { runRankStages } from './stages/rank';
+import { resolveCalibratedFloor, type CalibratedFloorState } from '../refusal/calibrated-floor';
 import {
   embedForRetrieval,
   embedVariantTexts,
@@ -242,6 +243,20 @@ async function runV2PipelineBody(
     return pending;
   };
   let translationPlan: TranslationLegsPlan | null = null;
+  // D-34: one calibrated floor resolution per request and embedding profile, made only while RAG_REFUSAL_FLOOR_CALIBRATED is effective;
+  // the cache key, the rank stages and the result hash read the same one.
+  const calibratedFloors = new Map<string, Promise<CalibratedFloorState>>();
+  const resolveFloorFor = (embedded: QueryEmbedding): Promise<CalibratedFloorState> | null => {
+    if (!config.v2.refusalFloorCalibrated) return null;
+    const id = embedded.profile?.id ?? LEGACY_PROFILE.id;
+    let pending = calibratedFloors.get(id);
+    if (!pending) {
+      pending = resolveCalibratedFloor(embedded);
+      calibratedFloors.set(id, pending);
+    }
+    return pending;
+  };
+  let calibratedFloor: CalibratedFloorState | undefined;
   const cacheSeam: SemanticCacheSeam = {
     embed: async (text, embedSignal) => (await embedForRetrieval(input, [text], embedSignal, rolloutProfile))[0]!,
     retrievalConfigHash: async (embedded) =>
@@ -481,6 +496,7 @@ async function runV2PipelineBody(
     identifierRefusal = searchIdentifiers?.notFound === true && (input.options?.ragMode ?? 'strict') === 'strict';
     if (searchIdentifiers) identifierState = { ...searchIdentifiers, nearMissDropped: 0 };
     if (!identifierRefusal) {
+      calibratedFloor = (await resolveFloorFor(embedding)) ?? undefined;
       const rank = await runRankStages({
         input,
         config,
@@ -501,6 +517,7 @@ async function runV2PipelineBody(
             ? (validResultCount(input.options?.maxResults) ?? VOICE_DEFAULT_MATCH_COUNT)
             : evalFinalTopK(profile, input, params.final_top_k),
         embeddingProfileId: embedding.profile?.id ?? LEGACY_PROFILE.id,
+        ...(calibratedFloor ? { calibratedFloor } : {}),
         ...(searchIdentifiers && searchIdentifiers.asked.length > 0
           ? {
               identifiers: {

@@ -18,7 +18,25 @@ import {
   type LegacyPoolRule,
 } from '../../legacy/enhanced-retrieval';
 import { defaultQueryContext, type TemporalQueryContext } from '../../query/temporal-query-detector';
-import { emptyLegacyPool, evalFloorCalibration, floorsFromCalibration, legacyRuleFloor, similarityFloor, textFloorKey } from '../../refusal/floor';
+import {
+  emptyLegacyPool,
+  evalFloorCalibration,
+  floorsFromCalibration,
+  legacyRuleFloor,
+  similarityFloor,
+  textFloorKey,
+  type FloorCalibrationOptions,
+} from '../../refusal/floor';
+import {
+  CALIBRATED_TEXT_KEY,
+  CALIBRATED_TRANSLATED_KEY,
+  FLOOR_CALIBRATED,
+  FLOOR_CALIBRATION_EVAL_FIXTURE,
+  FLOOR_CALIBRATION_MISSING,
+  calibratedFloorCode,
+  type CalibratedFloorState,
+  type FloorCalibrationCode,
+} from '../../refusal/calibrated-floor';
 import { loadThresholds } from '../../refusal/thresholds';
 import type { RefusalRecord } from '../../refusal/types';
 import { LOCAL_BM25_LUCENE_POOL_MODEL, LOCAL_BM25_LUCENE_TENANT_MODEL, LOCAL_BM25_TENANT_MODEL } from '../../rerank/local-bm25';
@@ -78,6 +96,8 @@ export interface RankStagesInput {
     patterns: readonly RegExp[];
     filteredBy?: { norms: readonly string[]; spellings: readonly string[] };
   };
+  /** D-34: the request's one calibrated floor resolution; present only while config.v2.refusalFloorCalibrated is true. */
+  calibratedFloor?: CalibratedFloorState;
 }
 
 export interface RankRerankOutput extends ContextRerankInput {
@@ -143,6 +163,8 @@ interface RefusalOutcome {
    * identifier match, which compares with none).
    */
   floorTranslated?: { candidates: number; key?: string };
+  /** D-34, present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective and the similarity floor decided: its code and compared key. */
+  floorCalibrated?: { code: FloorCalibrationCode; key: string };
 }
 
 /** Phase 6 D-06 revision 1: the legacy keep rule's fixed floors, named in the refusal stage record. */
@@ -403,11 +425,40 @@ async function applyRefusal(
     return { record: full.decision === 'answer' ? full : record, gate, ...pool, evidenceRead: evidence.size };
   }
 
-  const calibration =
-    evalFloorCalibration(profile, { evalEntry: ctx.input.evalEntry === true }) ?? embedding.profile?.scoreCalibration ?? LEGACY_PROFILE.scoreCalibration;
+  const fixture = evalFloorCalibration(profile, { evalEntry: ctx.input.evalEntry === true });
+  let calibration: Record<string, unknown> = fixture ?? embedding.profile?.scoreCalibration ?? LEGACY_PROFILE.scoreCalibration;
   // Phase 6 D-06 revision 1: a plan with a translated variant may carry its own fitted text floor; every other request reads today's.
-  const floorOptions = { translated: translatedFloor && (ctx.variants ?? []).some((variant) => variant.kind === 'translated') };
-  const floors = floorsFromCalibration(calibration as Record<string, unknown>, floorOptions);
+  const floorOptions: FloorCalibrationOptions = {
+    translated: translatedFloor && (ctx.variants ?? []).some((variant) => variant.kind === 'translated'),
+  };
+  // D-34: only while the switch is effective; a harness fixture floor still wins, and every other doubt keeps today's value.
+  let calibratedCode: FloorCalibrationCode | undefined;
+  if (config.v2.refusalFloorCalibrated) {
+    const state: CalibratedFloorState = ctx.calibratedFloor ?? { kind: 'unavailable' };
+    if (fixture) {
+      calibratedCode = FLOOR_CALIBRATION_EVAL_FIXTURE;
+    } else if (state.kind === 'served') {
+      calibration = {
+        ...calibration,
+        ...(state.text !== null ? { [CALIBRATED_TEXT_KEY]: state.text } : {}),
+        ...(state.translated !== null ? { [CALIBRATED_TRANSLATED_KEY]: state.translated } : {}),
+      };
+      floorOptions.calibrated = true;
+    } else {
+      calibratedCode = calibratedFloorCode(state);
+    }
+  }
+  const floors = floorsFromCalibration(calibration, floorOptions);
+  const key = textFloorKey(calibration, floorOptions);
+  const floorCalibrated =
+    config.v2.refusalFloorCalibrated
+      ? {
+          floorCalibrated: {
+            code: calibratedCode ?? (key === CALIBRATED_TEXT_KEY || key === CALIBRATED_TRANSLATED_KEY ? FLOOR_CALIBRATED : FLOOR_CALIBRATION_MISSING),
+            key,
+          },
+        }
+      : {};
   const record = similarityFloor({
     floors,
     candidates: fusedHits.map((row) => ({
@@ -415,7 +466,7 @@ async function applyRefusal(
       hasImage: hitHasImage(row.hit),
     })),
   });
-  return { record, gate, ...observed(fusedHits, textFloorKey(calibration as Record<string, unknown>, floorOptions)) };
+  return { record, gate, ...observed(fusedHits, key), ...floorCalibrated };
 }
 
 function descriptorFor(provider: RerankerKind, model: string | null): GateInput['reranker'] {
@@ -678,7 +729,7 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
         if (record.decision === 'answer') return { answered: 1, ...extra };
         return { not_applied: 1, ...extra };
       },
-      detail: ({ record, gate, poolSize, exactMembers }) => {
+      detail: ({ record, gate, poolSize, exactMembers, floorCalibrated }) => {
         const base = record.basis !== 'none' ? record.basis : record.reason;
         const described =
           record === gate || config.v2.refusalFloor === 'similarity'
@@ -686,10 +737,15 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
             : poolSize === undefined
               ? `${base} floor=${config.v2.refusalFloor}`
               : `${base} floor=${config.v2.refusalFloor} pool=${poolSize}${exactMembers ? ` exact=${exactMembers}` : ''}`;
-        return degrade ? `${described} degrade=drop_top_candidate` : described;
+        // D-34: the calibration code, only while RAG_REFUSAL_FLOOR_CALIBRATED is effective and the similarity floor decided.
+        const calibratedDetail = floorCalibrated ? `${described} floor_cal=${floorCalibrated.code}` : described;
+        return degrade ? `${calibratedDetail} degrade=drop_top_candidate` : calibratedDetail;
       },
-      // Phase 6 D-06 revision 1: the threshold key name only, present only while the translated floor is effective.
-      attributes: ({ floorTranslated }) => (floorTranslated?.key ? { floor_threshold_key: floorTranslated.key } : undefined),
+      // Phase 6 D-06 revision 1, D-34: the threshold key name only, present only while the translated or the calibrated floor is effective.
+      attributes: ({ floorTranslated, floorCalibrated }) => {
+        const key = floorTranslated?.key ?? floorCalibrated?.key;
+        return key ? { floor_threshold_key: key } : undefined;
+      },
     },
   );
 
