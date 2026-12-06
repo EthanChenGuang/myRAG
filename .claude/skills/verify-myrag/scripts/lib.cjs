@@ -56,6 +56,8 @@ async function stubChat(page, answers, opts = {}) {
 
 /** Fail-soft API stubs for calls a signed-in chat page makes that the stub Supabase cannot answer usefully. */
 async function stubSideCalls(page) {
+  // Title generation calls a model on the server; never let a verification run reach it.
+  await page.route('**/api/title', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"title":"Verify chat"}' }));
   await page.route('**/api/chat/title', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"title":"Verify chat"}' }));
   await page.route('**/api/chat/followups**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"followups":[]}' }));
 }
@@ -118,7 +120,8 @@ async function runSuite(suite, checks, only) {
       results.push({ id, status: 'pass', ms: Date.now() - t0, note: note || '' });
       console.log(`PASS ${id}${note ? ' - ' + note : ''}`);
     } catch (e) {
-      results.push({ id, status: 'fail', ms: Date.now() - t0, note: String(e && e.message ? e.message : e).split('\n')[0].slice(0, 400) });
+      const full = String(e && e.message ? e.message : e);
+      results.push({ id, status: 'fail', ms: Date.now() - t0, note: full.split('\n')[0].slice(0, 400), detail: full.slice(0, 1500) });
       console.log(`FAIL ${id} - ${results.at(-1).note}`);
     }
   }
