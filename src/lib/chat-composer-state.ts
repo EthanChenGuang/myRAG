@@ -41,3 +41,15 @@ export interface ComposerTextareaLockInput {
 export function isComposerTextareaDisabled(input: ComposerTextareaLockInput): boolean {
   return input.isProcessingDoc || input.isRecording || input.isTranscribing || input.isMediaLoading;
 }
+
+export const SUBMIT_DEDUPE_WINDOW_MS = 2000;
+
+export interface DuplicateSubmitInput {
+  now: number;
+  last: { at: number; text: string } | null;
+  text: string;
+}
+
+export function isDuplicateSubmit(_input: DuplicateSubmitInput): boolean {
+  return false;
+}
