@@ -23,3 +23,8 @@ source: .planning/debug/unanswerable-false-answers.md (F1, F3; orchestrator deci
 101 calls, at most about 3k input and 500 output tokens each ($3/M in, $15/M out): upper bound 101 x $0.0165 = about
 $1.67, expected about $0.9. With the debug session's 58 calls (upper bound $0.96) the worst case is about $2.63, under
 $3. No judge.
+
+## Second live estimate (F1 only, after the F3 wording was reverted)
+10 items: the 4 controls the near-name clause refused, the 4 no-answer items still answered under F1+F3, and 2 no-answer
+items F1+F3 turned into refusals (en-no-answer-013, it-no-answer-014). Upper bound 10 x $0.0165 = $0.17; worst case for
+the whole task 169 calls x $0.0165 = about $2.79, under $3.
