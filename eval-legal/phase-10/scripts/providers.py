@@ -1,4 +1,4 @@
-import json, time, urllib.request, urllib.error, hashlib
+import json, time, urllib.request, urllib.error, hashlib, http.client
 import numpy as np
 HDR = {'Authorization': 'Bearer placeholder', 'Content-Type': 'application/json'}  # the proxy injects the real key
 
@@ -15,7 +15,7 @@ def post(url, body, tries=5, timeout=180):
             if e.code in (429, 500, 502, 503, 504) and a < tries - 1:
                 time.sleep(min(60, 5 * 2 ** a)); continue
             raise RuntimeError(f'HTTP {e.code} from {url}: {msg!r}')
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
             if a < tries - 1:
                 time.sleep(min(60, 5 * 2 ** a)); continue
             raise RuntimeError(f'network error from {url}: {e}')

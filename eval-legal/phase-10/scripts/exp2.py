@@ -49,18 +49,22 @@ def embed_all(name, texts, role, arm, cachefile, dim):
     row, prov, model, _, _ = providers.EMBED[name]
     done = {}
     if os.path.isfile(cachefile):
-        z = np.load(cachefile); done = {int(i): z['V'][k] for k, i in enumerate(z['idx'])}
+        z = np.load(cachefile); ZV, ZI = z['V'], z['idx']; done = {int(i): ZV[k].copy() for k, i in enumerate(ZI)}; del ZV
     todo = [i for i in range(len(texts)) if i not in done]
     counts = count_tokens(name, [texts[i] for i in todo]) if todo else []
     cmap = dict(zip(todo, counts))
-    for bi, b in enumerate(batches([texts[i] for i in todo], counts)):
-        ids = [todo[k] for k in b]
-        spend.reserve(prov, model, 'tokens', int(sum(cmap[i] for i in ids) * 1.05) + 16)
-        V, toks, sec = providers.embed(name, [texts[i] for i in ids], role, fake=a.fake, dim=dim)
-        spend.record(prov, model, 'tokens', toks, arm)
-        for i, v in zip(ids, V): done[i] = v
-        if bi % 20 == 0:
-            np.savez(cachefile, idx=np.array(list(done)), V=np.stack(list(done.values()))); log(name, role, len(done), 'of', len(texts), f'spent ${spend.spent:.4f}')
+    try:
+        for bi, b in enumerate(batches([texts[i] for i in todo], counts)):
+            ids = [todo[k] for k in b]
+            spend.reserve(prov, model, 'tokens', int(sum(cmap[i] for i in ids) * 1.05) + 16)
+            V, toks, sec = providers.embed(name, [texts[i] for i in ids], role, fake=a.fake, dim=dim)
+            spend.record(prov, model, 'tokens', toks, arm)
+            for i, v in zip(ids, V): done[i] = v
+            if bi % 20 == 0:
+                np.savez(cachefile, idx=np.array(list(done)), V=np.stack(list(done.values()))); log(name, role, len(done), 'of', len(texts), f'spent ${spend.spent:.4f}')
+    finally:
+        if done:
+            np.savez(cachefile, idx=np.array(list(done)), V=np.stack(list(done.values())))
     if done:
         np.savez(cachefile, idx=np.array(list(done)), V=np.stack(list(done.values())))
     return np.stack([done[i] for i in range(len(texts))])
