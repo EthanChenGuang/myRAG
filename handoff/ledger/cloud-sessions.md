@@ -1994,3 +1994,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:57Z SELF-CHECK: PR #221 CI 3 ok/10 running/18 queued. Archived 3ERBf (unpushed false). Nudged 1RA3e (bg shards). Re-armed trig_01JPHz6y9tjmqa9Gg4UyJmn3 11:27Z.
 - 11:00Z PHASE 8 (4vAPU): owner chose sidecar host lambda-eu-west-1 (D-22, a02be3b9). Lambda->pooler p50 1.8ms; dub1->sidecar 13.8/17.7ms. Cost $0. Waiting on owner teardown (aws.sh down, railway.sh down, Vercel probe project delete), then 08-18 SUMMARY, 08-20.
 - 11:01Z quick 261206-emr DONE fix/entity-mismatch-refusal c1a08ca4 (base cd03903f) -> train 93. RAG_ENTITY_MISMATCH_REFUSAL default off. Fixture: answerable newly refused 1/333 (retrieval miss), no-answer +12/36. Live $0.94: no-answer 27/29 refused, controls 0/36 entity fires; gated FA 0/72 under owner's F2 reading (label = refusal). Default flip needs real-retrieval recount + gate + owner. 1RA3e to archive when idle.
+- 11:02Z OWNER said in this session: 全绿后合并 train 93.
