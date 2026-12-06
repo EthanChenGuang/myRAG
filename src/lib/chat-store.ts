@@ -95,6 +95,10 @@ const emitChatEvent = (eventName: string, chatData: any) => {
 };
 
 // Helper function to update chat title in database
+// A title can settle before createChat has inserted the row and added it to state (a short first answer settles at
+// once; a failed title request can return within milliseconds). It is kept here and applied when the chat is added.
+const earlySettledTitles = new Map<string, string>();
+
 async function updateChatTitle(chatId: string, newTitle: string, userId: string, set: any) {
   try {
     const cleanTitle = cleanMarkdown(newTitle);
@@ -112,16 +116,19 @@ async function updateChatTitle(chatId: string, newTitle: string, userId: string,
     }
 
     // Update local state immediately
-    set((state: ChatStore) => ({
-      chats: state.chats.map((chat: Chat) =>
-        chat.id === chatId ? { ...chat, title: cleanTitle, titlePending: false } : chat
-      ),
-      filteredChats: state.searchQuery ?
-        state.filteredChats.map((chat: Chat) =>
+    set((state: ChatStore) => {
+      if (!state.chats.some((chat: Chat) => chat.id === chatId)) earlySettledTitles.set(chatId, cleanTitle);
+      return {
+        chats: state.chats.map((chat: Chat) =>
           chat.id === chatId ? { ...chat, title: cleanTitle, titlePending: false } : chat
-        ) :
-        state.filteredChats
-    }));
+        ),
+        filteredChats: state.searchQuery ?
+          state.filteredChats.map((chat: Chat) =>
+            chat.id === chatId ? { ...chat, title: cleanTitle, titlePending: false } : chat
+          ) :
+          state.filteredChats
+      };
+    });
 
     console.log(`[Chat Title] Successfully updated title for chat ${chatId}`);
   } catch (error) {
@@ -477,8 +484,18 @@ export const useChatStore = create<ChatStore>((set, get) => ({
           const deduplicatedChats = state.chats.filter(chat => chat.id !== data.id);
           // Only show spinner (titlePending: true) if we're waiting for async AI title
           // Creative content titles (Image Generation:, Video Generation:, 3D Generation) are already final
-          const isPendingAITitle = data.title === 'New Chat';
-          const chatWithPending = { ...data, titlePending: isPendingAITitle };
+          const earlyTitle = earlySettledTitles.get(data.id);
+          if (earlyTitle !== undefined) {
+            earlySettledTitles.delete(data.id);
+            // The update ran before the insert and matched no row: write the settled title now.
+            void supabase.from('chats').update({ title: earlyTitle }).eq('id', data.id).eq('user_id', user.id)
+              .then(({ error: titleError }: { error: unknown }) => { if (titleError) console.error('Error updating chat title:', titleError); });
+          }
+          // Pending only while an AI title was actually requested (short answers get their final title at once).
+          const isPendingAITitle = earlyTitle === undefined && data.title === 'New Chat' && hasEnoughContentForTitle(processedMessages);
+          const chatWithPending = earlyTitle !== undefined
+            ? { ...data, title: earlyTitle, titlePending: false }
+            : { ...data, titlePending: isPendingAITitle };
           const updatedChats = [chatWithPending, ...deduplicatedChats];
 
           return {
