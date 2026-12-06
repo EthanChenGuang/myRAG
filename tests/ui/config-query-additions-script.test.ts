@@ -353,6 +353,28 @@ describe('query-additions.js: translated refusal floor under translate', () => {
   });
 });
 
+describe('query-additions.js: calibrated refusal floor is not nested under translate (D-34)', () => {
+  const ID = 'RAG_REFUSAL_FLOOR_CALIBRATED';
+
+  it('stays enabled and undimmed with no parent-off line while translate is off', () => {
+    const page = loadPage({ models: LIST, config: D35 });
+    expect(page.select(ID)).not.toBeNull();
+    const help = page.doc.getElementById(page.select(ID).getAttribute('aria-describedby')!)!;
+    page.change('RAG_QUERY_TRANSLATE', false);
+    expect(page.select(ID).disabled).toBe(false);
+    expect(page.select(ID).classList.contains('opacity-60')).toBe(false);
+    expect(help.textContent).not.toContain('No effect while');
+    expect(page.select('RAG_REFUSAL_FLOOR_TRANSLATED').classList.contains('opacity-60')).toBe(true);
+    expect(page.configWrites).toEqual([]);
+  });
+
+  it('loads the saved value through the page fields (unchecked by default, checked when saved true)', () => {
+    expect(loadPage({ models: LIST, config: D35 }).select(ID)).not.toBeNull();
+    expect(loadPage({ models: LIST, config: D35 }).select(ID).checked).toBe(false);
+    expect(loadPage({ models: LIST, config: { ...D35, [ID]: 'true' } }).select(ID).checked).toBe(true);
+  });
+});
+
 describe('query-additions.js: Open glossary pointer', () => {
   it('selects the RAG administration tab, activates the Glossary tab and focuses it, with no request', () => {
     const page = loadPage({ models: LIST, config: D35 });

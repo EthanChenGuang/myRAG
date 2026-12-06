@@ -49,6 +49,13 @@ export const EMBED_RATING_STRINGS: Record<EmbedRatingLocale, EmbedRatingStrings>
   },
 };
 
+/** Generic copy for the embed window when it cannot start; details go to the server and browser logs only. */
+export const EMBED_UNAVAILABLE_STRINGS: Record<EmbedRatingLocale, { title: string; body: string; retry: string }> = {
+  en: { title: 'Chat Unavailable', body: 'The chat is not available right now. Please try again later.', retry: 'Try Again' },
+  zh: { title: '聊天暂不可用', body: '聊天功能暂时无法使用，请稍后再试。', retry: '重试' },
+  it: { title: 'Chat non disponibile', body: 'La chat non è disponibile al momento. Riprova più tardi.', retry: 'Riprova' },
+};
+
 export function embedRatingLocale(language: string | null | undefined): EmbedRatingLocale {
   const prefix = String(language ?? '').slice(0, 2).toLowerCase();
   return prefix === 'zh' || prefix === 'it' ? prefix : 'en';

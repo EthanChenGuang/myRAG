@@ -759,6 +759,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
+      "side": "query"
+    },
+    {
       "name": "RAG_REFUSAL_FLOOR_TRANSLATED",
       "side": "query"
     },

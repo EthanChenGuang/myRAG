@@ -432,6 +432,7 @@ def test_collect_counts_per_language_match_the_ceilings(tmp_path):
             "sentinel_compliance": 0.5,
             "not_covered_label_answers": 1,
             "conversational_excluded": 1,
+            "label_only_refused": 0,
         }
         assert (
             na["gated"]
@@ -445,6 +446,8 @@ def test_collect_counts_per_language_match_the_ceilings(tmp_path):
             "gated": 3,
             "sentinel_refused": 1,
             "server_refused": 0,
+            "label_only_refused": 0,
+            "label_only_answered": 0,
         }
         assert (
             entry["answerable"][lang]["gated"]
@@ -1169,3 +1172,98 @@ def test_answer_rules_artifact_without_the_item_is_not_present(tmp_path):
     }
     assert data["answer_rules_runs"][0]["run_config"] is None
     assert data["summary"]["d66"]["answer_rules_runs"] == 0
+
+
+# Quick 261206-f2r: label-only refusals and label-only replies to answerable items
+
+
+def _f2r_items_and_traces(*, answerable_mark: str = "answered") -> tuple[list[dict], list[dict]]:
+    items, traces = _items_and_traces()
+    for lang in LANGS:
+        refused = answerable_mark == "refused"
+        items.append(
+            _item(f"{lang}-na-label", lang, answerable=False, refused=True, label_only="refused")
+        )
+        traces.append(
+            {"item_id": f"{lang}-na-label", "query": MARKER, "refused": False, "refusal_origin": None,
+             "answer": f"{PACKS[lang]} {MARKER}"}
+        )  # fmt: skip
+        items.append(
+            _item(f"{lang}-a-label", lang, answerable=True, refused=refused, label_only=answerable_mark)
+        )
+        traces.append(
+            {"item_id": f"{lang}-a-label", "query": MARKER, "refused": False, "refusal_origin": None,
+             "answer": f"{PACKS[lang]} {MARKER}"}
+        )  # fmt: skip
+    return items, traces
+
+
+def _f2r_report_reading(run: Path, reading: str | None) -> None:
+    path = run / "nightly" / "report.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if reading is not None:
+        data["refusal_reading"] = reading
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_f2r_label_only_refusals_are_counted_apart(tmp_path):
+    items, traces = _f2r_items_and_traces()
+    reg = write_registration(tmp_path)
+    run = make_run(tmp_path / "runs", "run-1001", items=items, traces=traces, item_count=len(items))
+    _f2r_report_reading(run, "label_only_v1")
+    _, data, text = collect(tmp_path, reg, {"run-1001": run})
+    entry = run_of(data, "run-1001")
+    assert entry["refusal_reading"] == "label_only_v1"
+    assert "POPULATION_MISMATCH".lower() not in entry["invalid_reasons"]
+    assert "population_mismatch" not in entry["invalid_reasons"]
+    for lang in LANGS:
+        na = entry["no_answer"][lang]
+        assert na["label_only_refused"] == 1
+        assert na["server_refused"] == 1
+        assert na["sentinel_refused"] == 1
+        assert na["answered"] == 1
+        assert na["not_covered_label_answers"] == 1
+        assert na["gated"] == na["server_refused"] + na["sentinel_refused"] + na["label_only_refused"] + na["answered"]
+        assert na["sentinel_compliance"] == pytest.approx(1 / 3)
+        assert f"{lang}-na-label" not in entry["false_answer_item_ids"]
+        assert entry["answerable"][lang]["label_only_answered"] == 1
+        assert entry["answerable"][lang]["label_only_refused"] == 0
+    assert "Label-only refused" in text and "Label-only on answerable" in text
+
+
+def test_f2r_answerable_label_only_refusal_is_in_the_false_refusal_numerator(tmp_path):
+    items, traces = _f2r_items_and_traces(answerable_mark="refused")
+    reg = write_registration(tmp_path)
+    run = make_run(tmp_path / "runs", "run-1001", items=items, traces=traces, item_count=len(items))
+    _f2r_report_reading(run, "label_only_v1")
+    _, data, _ = collect(tmp_path, reg, {"run-1001": run})
+    entry = run_of(data, "run-1001")
+    assert "population_mismatch" not in entry["invalid_reasons"]
+    for lang in LANGS:
+        assert entry["answerable"][lang]["label_only_refused"] == 1
+        assert entry["answerable"][lang]["server_refused"] == 0
+        assert entry["answerable"][lang]["label_only_answered"] == 0
+
+
+def test_f2r_report_without_the_key_records_o1_and_zero_counts(tmp_path):
+    reg = write_registration(tmp_path)
+    run = make_run(tmp_path / "runs", "run-1001")
+    _, data, _ = collect(tmp_path, reg, {"run-1001": run})
+    entry = run_of(data, "run-1001")
+    assert entry["refusal_reading"] == "o1"
+    for lang in LANGS:
+        assert entry["no_answer"][lang]["label_only_refused"] == 0
+        assert entry["answerable"][lang]["label_only_answered"] == 0
+        assert entry["answerable"][lang]["label_only_refused"] == 0
+
+
+def test_f2r_d66_outcome_carries_the_marker(tmp_path):
+    items, traces = _items_and_traces()
+    for item in items:
+        if item["item_id"] == D66_ITEM:
+            item.update(refused=True, label_only="refused")
+    reg = write_registration(tmp_path)
+    run = make_run(tmp_path / "runs", "run-1001", items=items, traces=traces)
+    _f2r_report_reading(run, "label_only_v1")
+    _, data, _ = collect(tmp_path, reg, {"run-1001": run})
+    assert run_of(data, "run-1001")["d66"].get("label_only") == "refused"

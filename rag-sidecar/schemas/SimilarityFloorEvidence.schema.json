@@ -1,0 +1,686 @@
+{
+  "$defs": {
+    "FloorBasisBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "enum": [
+            "similarity",
+            "floor_similarity"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "dev": {
+          "$ref": "#/$defs/FloorRates"
+        },
+        "excluded_no_similarity": {
+          "minimum": 0,
+          "title": "Excluded No Similarity",
+          "type": "integer"
+        },
+        "holdout": {
+          "$ref": "#/$defs/FloorRates"
+        },
+        "holdout_pass_limit": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Holdout Pass Limit",
+          "type": "number"
+        },
+        "incumbent_dev": {
+          "$ref": "#/$defs/FloorRates"
+        },
+        "incumbent_holdout": {
+          "$ref": "#/$defs/FloorRates"
+        },
+        "incumbent_threshold": {
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Incumbent Threshold",
+          "type": "number"
+        },
+        "status": {
+          "enum": [
+            "calibrated",
+            "uncalibrated",
+            "insufficient_data"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "target_false_refusal": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Target False Refusal",
+          "type": "number"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Threshold"
+        }
+      },
+      "required": [
+        "basis",
+        "status",
+        "threshold",
+        "incumbent_threshold",
+        "target_false_refusal",
+        "dev",
+        "holdout",
+        "incumbent_dev",
+        "incumbent_holdout",
+        "holdout_pass_limit",
+        "excluded_no_similarity"
+      ],
+      "title": "FloorBasisBlock",
+      "type": "object"
+    },
+    "FloorCell": {
+      "additionalProperties": false,
+      "properties": {
+        "answerable_count": {
+          "minimum": 0,
+          "title": "Answerable Count",
+          "type": "integer"
+        },
+        "dimension": {
+          "enum": [
+            "language",
+            "pairing"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "false_answer_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "False Answer Rate",
+          "type": "number"
+        },
+        "false_refusal_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "False Refusal Rate",
+          "type": "number"
+        },
+        "gated": {
+          "title": "Gated",
+          "type": "boolean"
+        },
+        "incumbent_false_answer_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Incumbent False Answer Rate",
+          "type": "number"
+        },
+        "incumbent_false_refusal_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Incumbent False Refusal Rate",
+          "type": "number"
+        },
+        "key": {
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Key",
+          "type": "string"
+        },
+        "no_answer_count": {
+          "minimum": 0,
+          "title": "No Answer Count",
+          "type": "integer"
+        },
+        "split": {
+          "enum": [
+            "dev",
+            "test"
+          ],
+          "title": "Split",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dimension",
+        "key",
+        "split",
+        "answerable_count",
+        "no_answer_count",
+        "incumbent_false_refusal_rate",
+        "false_refusal_rate",
+        "incumbent_false_answer_rate",
+        "false_answer_rate",
+        "gated"
+      ],
+      "title": "FloorCell",
+      "type": "object"
+    },
+    "FloorFittedOn": {
+      "additionalProperties": false,
+      "properties": {
+        "chunking_profiles": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+              "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+              "type": "string"
+            }
+          },
+          "title": "Chunking Profiles",
+          "type": "object"
+        },
+        "deployment_mode": {
+          "enum": [
+            "single-tenant",
+            "multi-tenant"
+          ],
+          "title": "Deployment Mode",
+          "type": "string"
+        },
+        "effective_config_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Effective Config Sha256",
+          "type": "string"
+        },
+        "embedding_profiles_switch": {
+          "enum": [
+            "on",
+            "off"
+          ],
+          "title": "Embedding Profiles Switch",
+          "type": "string"
+        },
+        "golden_item_count": {
+          "minimum": 0,
+          "title": "Golden Item Count",
+          "type": "integer"
+        },
+        "golden_manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Golden Manifest Sha256",
+          "type": "string"
+        },
+        "lexical_switches": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+              "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+              "type": "string"
+            }
+          },
+          "title": "Lexical Switches",
+          "type": "object"
+        },
+        "lexical_version": {
+          "minimum": 0,
+          "title": "Lexical Version",
+          "type": "integer"
+        },
+        "multi_tenant_judgment": {
+          "enum": [
+            "not_applicable",
+            "owner_accepted_deployment_wide"
+          ],
+          "title": "Multi Tenant Judgment",
+          "type": "string"
+        },
+        "query_layer": {
+          "title": "Query Layer",
+          "type": "boolean"
+        },
+        "retrieval_config_hash_count": {
+          "minimum": 0,
+          "title": "Retrieval Config Hash Count",
+          "type": "integer"
+        },
+        "retrieval_config_hashes_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Retrieval Config Hashes Sha256",
+          "type": "string"
+        },
+        "tenant_key_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Tenant Key Sha256",
+          "type": "string"
+        },
+        "tenant_source": {
+          "const": "operator_declared",
+          "title": "Tenant Source",
+          "type": "string"
+        },
+        "translated_floor": {
+          "title": "Translated Floor",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tenant_key_sha256",
+        "tenant_source",
+        "deployment_mode",
+        "multi_tenant_judgment",
+        "golden_manifest_sha256",
+        "golden_item_count",
+        "effective_config_sha256",
+        "retrieval_config_hash_count",
+        "retrieval_config_hashes_sha256",
+        "chunking_profiles",
+        "lexical_version",
+        "lexical_switches",
+        "embedding_profiles_switch",
+        "query_layer",
+        "translated_floor"
+      ],
+      "title": "FloorFittedOn",
+      "type": "object"
+    },
+    "FloorGateBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "expressions": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+              "type": "boolean"
+            }
+          },
+          "title": "Expressions",
+          "type": "object"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "spec_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Spec Sha256",
+          "type": "string"
+        },
+        "spec_version": {
+          "minimum": 1,
+          "title": "Spec Version",
+          "type": "integer"
+        },
+        "translated_expressions": {
+          "anyOf": [
+            {
+              "patternProperties": {
+                "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Translated Expressions"
+        },
+        "validity": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+              "type": "boolean"
+            }
+          },
+          "title": "Validity",
+          "type": "object"
+        }
+      },
+      "required": [
+        "spec_sha256",
+        "spec_version",
+        "passed",
+        "validity",
+        "expressions",
+        "translated_expressions"
+      ],
+      "title": "FloorGateBlock",
+      "type": "object"
+    },
+    "FloorProfileRef": {
+      "additionalProperties": false,
+      "properties": {
+        "dims": {
+          "maximum": 4000,
+          "minimum": 1,
+          "title": "Dims",
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "model",
+        "dims"
+      ],
+      "title": "FloorProfileRef",
+      "type": "object"
+    },
+    "FloorRates": {
+      "additionalProperties": false,
+      "properties": {
+        "answerable_count": {
+          "minimum": 0,
+          "title": "Answerable Count",
+          "type": "integer"
+        },
+        "correct_refusal_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Correct Refusal Rate",
+          "type": "number"
+        },
+        "false_answer_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "False Answer Rate",
+          "type": "number"
+        },
+        "false_refusal_rate": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "False Refusal Rate",
+          "type": "number"
+        },
+        "false_refusal_rate_upper_bound": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "False Refusal Rate Upper Bound",
+          "type": "number"
+        },
+        "no_answer_count": {
+          "minimum": 0,
+          "title": "No Answer Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "answerable_count",
+        "no_answer_count",
+        "false_refusal_rate",
+        "false_refusal_rate_upper_bound",
+        "false_answer_rate",
+        "correct_refusal_rate"
+      ],
+      "title": "FloorRates",
+      "type": "object"
+    },
+    "FloorRunRef": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$",
+          "title": "Created At",
+          "type": "string"
+        },
+        "edge_errors": {
+          "minimum": 0,
+          "title": "Edge Errors",
+          "type": "integer"
+        },
+        "item_count": {
+          "minimum": 0,
+          "title": "Item Count",
+          "type": "integer"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "created_at",
+        "item_count",
+        "edge_errors"
+      ],
+      "title": "FloorRunRef",
+      "type": "object"
+    },
+    "FloorServedRates": {
+      "additionalProperties": false,
+      "description": "Rates over all items when each item is judged with the threshold its request class would be served.",
+      "properties": {
+        "dev": {
+          "$ref": "#/$defs/FloorRates"
+        },
+        "holdout": {
+          "$ref": "#/$defs/FloorRates"
+        },
+        "incumbent_dev": {
+          "$ref": "#/$defs/FloorRates"
+        },
+        "incumbent_holdout": {
+          "$ref": "#/$defs/FloorRates"
+        }
+      },
+      "required": [
+        "dev",
+        "holdout",
+        "incumbent_dev",
+        "incumbent_holdout"
+      ],
+      "title": "FloorServedRates",
+      "type": "object"
+    },
+    "FloorTestSplitUse": {
+      "additionalProperties": false,
+      "properties": {
+        "evaluations": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Evaluations",
+          "type": "integer"
+        },
+        "ledger_run_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ledger Run Id"
+        }
+      },
+      "required": [
+        "ledger_run_id",
+        "evaluations"
+      ],
+      "title": "FloorTestSplitUse",
+      "type": "object"
+    },
+    "FloorValues": {
+      "additionalProperties": false,
+      "properties": {
+        "context_threshold_calibrated": {
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Context Threshold Calibrated",
+          "type": "number"
+        },
+        "context_threshold_translated_calibrated": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context Threshold Translated Calibrated"
+        }
+      },
+      "required": [
+        "context_threshold_calibrated",
+        "context_threshold_translated_calibrated"
+      ],
+      "title": "FloorValues",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cells": {
+      "items": {
+        "$ref": "#/$defs/FloorCell"
+      },
+      "title": "Cells",
+      "type": "array"
+    },
+    "created_at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "fitted_on": {
+      "$ref": "#/$defs/FloorFittedOn"
+    },
+    "gate": {
+      "$ref": "#/$defs/FloorGateBlock"
+    },
+    "kind": {
+      "const": "similarity_floor",
+      "title": "Kind",
+      "type": "string"
+    },
+    "population": {
+      "enum": [
+        "real",
+        "fixture"
+      ],
+      "title": "Population",
+      "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/FloorProfileRef"
+    },
+    "run": {
+      "$ref": "#/$defs/FloorRunRef"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "served": {
+      "$ref": "#/$defs/FloorServedRates"
+    },
+    "source": {
+      "enum": [
+        "live",
+        "fixture"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "calibrated",
+        "uncalibrated",
+        "insufficient_data"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "strict_cap_report": {
+      "enum": [
+        "met",
+        "not_met"
+      ],
+      "title": "Strict Cap Report",
+      "type": "string"
+    },
+    "test_split": {
+      "$ref": "#/$defs/FloorTestSplitUse"
+    },
+    "text": {
+      "$ref": "#/$defs/FloorBasisBlock"
+    },
+    "translated": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FloorBasisBlock"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "translated_status": {
+      "enum": [
+        "not_applicable",
+        "recorded",
+        "insufficient_data",
+        "gate_failed"
+      ],
+      "title": "Translated Status",
+      "type": "string"
+    },
+    "values": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FloorValues"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "xlg03_gap": {
+      "enum": [
+        "met",
+        "not_met",
+        "insufficient_n"
+      ],
+      "title": "Xlg03 Gap",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "kind",
+    "source",
+    "population",
+    "status",
+    "profile",
+    "values",
+    "text",
+    "translated",
+    "translated_status",
+    "served",
+    "cells",
+    "xlg03_gap",
+    "strict_cap_report",
+    "gate",
+    "fitted_on",
+    "run",
+    "test_split",
+    "created_at"
+  ],
+  "title": "SimilarityFloorEvidence",
+  "type": "object"
+}

@@ -18819,6 +18819,212 @@
       ],
       "status": "ready"
     },
+    "SimilarityFloorEvidence": {
+      "cells": [
+        {
+          "answerable_count": 10,
+          "dimension": "language",
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.1,
+          "gated": true,
+          "incumbent_false_answer_rate": 0.1,
+          "incumbent_false_refusal_rate": 0.3,
+          "key": "en",
+          "no_answer_count": 5,
+          "split": "dev"
+        }
+      ],
+      "created_at": "2026-12-06T10:05:00Z",
+      "fitted_on": {
+        "chunking_profiles": {
+          "general": "legacy"
+        },
+        "deployment_mode": "single-tenant",
+        "effective_config_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "embedding_profiles_switch": "off",
+        "golden_item_count": 60,
+        "golden_manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "lexical_switches": {
+          "RAG_LEXICAL_SEARCH": "true"
+        },
+        "lexical_version": 2,
+        "multi_tenant_judgment": "not_applicable",
+        "query_layer": false,
+        "retrieval_config_hash_count": 1,
+        "retrieval_config_hashes_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "tenant_key_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "tenant_source": "operator_declared",
+        "translated_floor": false
+      },
+      "gate": {
+        "expressions": {
+          "false_refusal_drop": true
+        },
+        "passed": true,
+        "spec_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec_version": 1,
+        "translated_expressions": null,
+        "validity": {
+          "min_items": true
+        }
+      },
+      "kind": "similarity_floor",
+      "population": "fixture",
+      "profile": {
+        "dims": 1536,
+        "id": "openai-3-small-1536",
+        "model": "text-embedding-3-small"
+      },
+      "run": {
+        "created_at": "2026-12-06T10:00:00Z",
+        "edge_errors": 0,
+        "item_count": 60,
+        "run_id": "run-001"
+      },
+      "schema_version": 1,
+      "served": {
+        "dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        }
+      },
+      "source": "fixture",
+      "status": "calibrated",
+      "strict_cap_report": "not_met",
+      "test_split": {
+        "evaluations": 0,
+        "ledger_run_id": null
+      },
+      "text": {
+        "basis": "similarity",
+        "dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "excluded_no_similarity": 0,
+        "holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "holdout_pass_limit": 0.15,
+        "incumbent_dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_threshold": 0.65,
+        "status": "calibrated",
+        "target_false_refusal": 0.05,
+        "threshold": 0.42
+      },
+      "translated": null,
+      "translated_status": "not_applicable",
+      "values": {
+        "context_threshold_calibrated": 0.42,
+        "context_threshold_translated_calibrated": null
+      },
+      "xlg03_gap": "met"
+    },
+    "SimilarityFloorStatus": {
+      "chunking_changed": "no",
+      "chunking_profiles": {
+        "general": "legacy"
+      },
+      "profiles": [
+        {
+          "calibration_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "context_threshold": 0.65,
+          "context_threshold_calibrated": 0.42,
+          "context_threshold_translated": null,
+          "context_threshold_translated_calibrated": null,
+          "dims": 1536,
+          "fitted_on": {
+            "chunking_profiles": {
+              "general": "legacy"
+            },
+            "deployment_mode": "single-tenant",
+            "effective_config_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "embedding_profiles_switch": "off",
+            "golden_item_count": 60,
+            "golden_manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "lexical_switches": {
+              "RAG_LEXICAL_SEARCH": "true"
+            },
+            "lexical_version": 2,
+            "multi_tenant_judgment": "not_applicable",
+            "query_layer": false,
+            "retrieval_config_hash_count": 1,
+            "retrieval_config_hashes_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "tenant_key_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "tenant_source": "operator_declared",
+            "translated_floor": false
+          },
+          "gate_spec_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "has_previous": false,
+          "id": "openai-3-small-1536",
+          "model": "text-embedding-3-small",
+          "recorded_at": "2026-12-06T10:05:00Z",
+          "recorded_by": "cli:operator",
+          "status": "active",
+          "storage": "legacy_column"
+        }
+      ],
+      "schema_version": 1,
+      "serving": {
+        "dims": 1536,
+        "id": "openai-3-small-1536",
+        "model": "text-embedding-3-small",
+        "status": "active"
+      },
+      "switch": "off"
+    },
     "SourceSignalRequest": {
       "kind": "source_opened"
     },

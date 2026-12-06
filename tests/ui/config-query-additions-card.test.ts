@@ -172,6 +172,37 @@ describe('Query layer card: translated refusal floor (Phase 6 D-06 revision 1)',
   });
 });
 
+describe('Query layer card: calibrated refusal floor (D-34)', () => {
+  const ID = 'RAG_REFUSAL_FLOOR_CALIBRATED';
+
+  it('writes exactly one unchecked checkbox with id and name equal to the env name, a label and a wired help line', () => {
+    const section = card();
+    const tag = control(section, ID);
+    expect(attr(tag, 'name')).toBe(ID);
+    expect(attr(tag, 'autocomplete')).toBe('off');
+    expect(tag).toMatch(/type="checkbox"/);
+    expect(tag).toMatch(/class="checkbox checkbox-primary"/);
+    expect(/\bchecked\b/.test(tag)).toBe(false);
+    expect(html.split(`id="${ID}"`).length - 1).toBe(1);
+    const helpId = attr(tag, 'aria-describedby');
+    expect(helpId).toBe('rag-refusal-floor-calibrated-help');
+    expect(block(section, ID)).toContain(`(<span translate="no">${ID}</span>)`);
+    const help = new RegExp(`<span class="label-text-alt min-w-0" id="${helpId}">([^<]+)</span>`).exec(section);
+    expect(help).not.toBeNull();
+    expect(help![1]).toMatch(/refusal floor/i);
+    expect(help![1]).toMatch(/similarity refusal floor/i);
+    expect(help![1]).toMatch(/off by default/i);
+  });
+
+  it('is the row directly after the translated refusal floor row', () => {
+    const section = card();
+    const translated = block(section, 'RAG_REFUSAL_FLOOR_TRANSLATED');
+    const after = section.slice(section.indexOf(translated) + translated.length).trimStart();
+    expect(after.startsWith(block(section, ID))).toBe(true);
+    expect(block(section, ID).startsWith('<div class="form-control pl-8"')).toBe(true);
+  });
+});
+
 describe('RAG administration: Scope gate section', () => {
   it('sits directly after the Refusal calibration section', () => {
     const refusal = at(html, '<section id="rag-administration-refusal"');

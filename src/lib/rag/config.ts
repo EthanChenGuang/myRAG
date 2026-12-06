@@ -263,6 +263,8 @@ export interface V2Config {
   refusalFloor: RefusalFloorPolicy;
   /** Phase 6 D-06 revision 1: effective only with RAG_PIPELINE=v2, the query layer on and a translate transform in some profile. */
   refusalFloorTranslated: boolean;
+  /** D-34: effective only with RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity. */
+  refusalFloorCalibrated: boolean;
   edgeOrder: boolean;
   compression: boolean;
   tokenBudget: number;
@@ -396,6 +398,7 @@ export interface RagEnvInput {
   RAG_REFUSAL_THRESHOLD?: string;
   RAG_REFUSAL_FLOOR?: string;
   RAG_REFUSAL_FLOOR_TRANSLATED?: string;
+  RAG_REFUSAL_FLOOR_CALIBRATED?: string;
   RAG_CONTEXT_EDGE_ORDER?: string;
   RAG_CONTEXT_COMPRESSION?: string;
   RAG_CONTEXT_TOKEN_BUDGET?: string;
@@ -1223,6 +1226,27 @@ function parseRefusalFloorTranslated(env: RagEnvInput, queryLayer: QueryLayerCon
   return false;
 }
 
+/** D-34: an unmet need resolves to false with one warning that names the need only. */
+function parseRefusalFloorCalibrated(
+  env: RagEnvInput,
+  pipeline: string,
+  refusalFloor: RefusalFloorPolicy,
+  warnings: string[],
+): boolean {
+  if (!parseNamedFlag('RAG_REFUSAL_FLOOR_CALIBRATED', env.RAG_REFUSAL_FLOOR_CALIBRATED, warnings)) return false;
+  let need: 'pipeline' | 'similarity_floor' | null = null;
+  if (pipeline !== 'v2') need = 'pipeline';
+  else if (refusalFloor !== 'similarity') need = 'similarity_floor';
+  if (need === null) return true;
+  problem(
+    warnings,
+    `refusal-floor-calibrated:${need}`,
+    'RAG_REFUSAL_FLOOR_CALIBRATED needs RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity, using false',
+    { need },
+  );
+  return false;
+}
+
 function applyQueryLayerDisabledStages(queryLayer: QueryLayerConfig, cache: SemanticCacheConfig, disabled: Set<StageName>): void {
   if (cache.backend === 'off') disabled.add('semantic_cache');
   if (!queryLayer.enabled) {
@@ -1388,6 +1412,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_REFUSAL_THRESHOLD ?? '',
     env.RAG_REFUSAL_FLOOR ?? '',
     env.RAG_REFUSAL_FLOOR_TRANSLATED ?? '',
+    env.RAG_REFUSAL_FLOOR_CALIBRATED ?? '',
     env.RAG_CONTEXT_EDGE_ORDER ?? '',
     env.RAG_CONTEXT_COMPRESSION ?? '',
     env.RAG_CONTEXT_TOKEN_BUDGET ?? '',
@@ -1522,6 +1547,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
   const lexicalSearch = parseBooleanSwitch(env.RAG_LEXICAL_SEARCH, false, 'lexical-search', warnings);
   warnTerminologyWithoutLexical(terminology, lexicalSearch, warnings);
   const docAttributes = parseNamedFlag('RAG_DOC_ATTRIBUTES', env.RAG_DOC_ATTRIBUTES, warnings);
+  const refusalFloor = parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings);
   const v2: V2Config = {
     lexicalSearch,
     reranker: parseReranker(env.RAG_RERANKER, warnings),
@@ -1531,8 +1557,9 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     },
     voyageModelByLang: parseVoyageModelByLang(env.RAG_RERANK_VOYAGE_MODEL_BY_LANG, warnings),
     refusalThreshold: parseBooleanSwitch(env.RAG_REFUSAL_THRESHOLD, false, 'refusal-threshold', warnings),
-    refusalFloor: parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings),
+    refusalFloor,
     refusalFloorTranslated: parseRefusalFloorTranslated(env, queryLayer, warnings),
+    refusalFloorCalibrated: parseRefusalFloorCalibrated(env, pipeline, refusalFloor, warnings),
     edgeOrder: parseBooleanSwitch(env.RAG_CONTEXT_EDGE_ORDER, false, 'edge-order', warnings),
     compression: parseBooleanSwitch(env.RAG_CONTEXT_COMPRESSION, false, 'compression', warnings),
     tokenBudget: parseNonNegativeInt(env.RAG_CONTEXT_TOKEN_BUDGET, 6000, 1_000_000, 'token-budget', warnings),

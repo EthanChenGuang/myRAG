@@ -32,6 +32,7 @@ from rag_eval.config_files import load_gate_population
 from rag_eval.matching import chunk_matches_span, normalize_text
 from rag_eval.identifiers import is_near_miss, normalize_identifier
 from rag_eval.ndcg import gold_unit_first_hits, ndcg_at_context_k
+from rag_eval.refusal_reading import RefusalReading, RefusalReadingConfig, load_refusal_reading, text_refusal
 from rag_eval.refusal_text import is_refusal_answer
 from rag_eval.native_review import MIN_GATED_ITEMS, counts_in_gated_slices, report_only_reason
 from rag_eval.table_answer import extract_numbers, score_table_answer, value_present
@@ -276,6 +277,8 @@ def score_items(
     *,
     rank_field: Literal["kept", "candidates"] = "kept",
     doc_types: Mapping[str, str] | None = None,
+    refusal_reading: RefusalReading = "o1",
+    reading_config: RefusalReadingConfig | None = None,
 ) -> list[ItemResult]:
     by_id: dict[str, RagTrace] = {}
     for trace in traces:
@@ -286,6 +289,7 @@ def score_items(
         by_id[trace.item_id] = trace
 
     folded_doc_types = {name.casefold(): kind for name, kind in doc_types.items()} if doc_types else None
+    active_config = (reading_config or load_refusal_reading()) if refusal_reading == "label_only_v1" else None
     leg_ran = any(_lexical_leg_ran(trace) for trace in by_id.values())
 
     results: list[ItemResult] = []
@@ -295,6 +299,7 @@ def score_items(
             raise ValueError(f"no trace for golden item {item.id!r}")
         ranked = trace.kept if rank_field == "kept" else trace.candidates
         units = gold_unit_first_hits(trace, item, ranked=ranked)
+        refused, label_only = _reading_refusal(trace, item, refusal_reading, active_config)
         ranks = [] if trace.refused else [r for r in units if r is not None]
         results.append(
             ItemResult(
@@ -305,7 +310,7 @@ def score_items(
                 split=item.split,
                 provenance=item.provenance,
                 answerable=item.answerable,
-                refused=trace.refused or is_refusal_answer(trace.answer, item.language),
+                refused=refused,
                 span_count=len(units),
                 spans_hit_at_5=sum(1 for r in ranks if r <= 5),
                 spans_hit_at_10=sum(1 for r in ranks if r <= 10),
@@ -320,9 +325,29 @@ def score_items(
                 **_conversational_fields(trace, item),
                 **_templated_fields(trace, item, ranked, leg_ran=leg_ran),
                 **_subq_fields(item, ranked, refused=trace.refused),
+                **({"label_only": label_only} if label_only is not None else {}),
             )
         )
     return results
+
+
+def _reading_refusal(
+    trace: RagTrace, item: GoldenItem, reading: RefusalReading, config: RefusalReadingConfig | None
+) -> tuple[bool, Literal["refused", "answered"] | None]:
+    """L6 and L7 of eval/decisions/05.3-refusal-reading-prereg.md; reading o1 is the O-1 rule alone."""
+    if trace.refused:
+        return True, None
+    questions = [item.question, *(turn.content for turn in item.conversation if turn.role == "user")]
+    has_citations = bool(trace.citations) or bool(_CITATION_MARKER.search(trace.answer or ""))
+    kind = text_refusal(
+        trace.answer, item.language, questions, has_citations=has_citations, reading=reading, config=config
+    )
+    if kind == "exact":
+        return True, None
+    if kind != "label_only" or config is None:
+        return False, None
+    in_population = config.items == "all" or (not item.answerable and item.expected_behavior != CONVERSATIONAL)
+    return (True, "refused") if in_population else (False, "answered")
 
 
 def _mean(values: list[float]) -> MetricValue:
