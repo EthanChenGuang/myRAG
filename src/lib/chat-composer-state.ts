@@ -103,3 +103,30 @@ export function isRefusedComposerValue(value: string): boolean {
   if (value.length <= COMPOSER_LONG_VALUE_CHARS) return false;
   return INLINE_BASE64_DATA_URL.test(value);
 }
+
+export type ComposerEnterAction = 'send' | 'newline' | 'block' | 'ignore';
+
+export interface ComposerEnterInput {
+  key: string;
+  shiftKey: boolean;
+  composing: boolean;
+  touchKeyboard: boolean;
+  isResponding: boolean;
+}
+
+export function getComposerEnterAction(input: ComposerEnterInput): ComposerEnterAction {
+  if (input.key !== 'Enter' || input.composing) return 'ignore';
+  if (input.shiftKey) return 'newline';
+  if (input.isResponding) return 'block';
+  return 'send';
+}
+
+export interface TouchKeyboardProbe {
+  coarsePointer: boolean;
+  finePointerAvailable: boolean;
+  mobileUserAgent: boolean;
+}
+
+export function isTouchKeyboardDevice(_probe: TouchKeyboardProbe): boolean {
+  return false;
+}
