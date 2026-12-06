@@ -1997,3 +1997,8 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:02Z OWNER said in this session: 全绿后合并 train 93.
 - 11:03Z TRAIN 93 builder session_01Jf64a3ZYspaujyGidUBCjp started: fix/entity-mismatch-refusal c1a08ca4; local gates now, PR only after train 92 merges (I message it).
 - 11:04Z OWNER said in this session: 好，合并后部署到生产 (consent for prod deploy after trains 92+93 merge).
+- 11:06Z OWNER said in this session: clean up finished sessions, start more parallel work, full speed. Archived 1RA3e (emr, unpushed false).
+- 11:06Z SPAWN 1q3Ez quick entity-mismatch on voice-rag + Claude Citations (opus, base c1a08ca4, fix/entity-mismatch-paths).
+- 11:06Z SPAWN 4D86B plan F2 refusal reading (fable, plan/f2-refusal-reading; pre-registration commit first).
+- 11:06Z SPAWN 3547z ops owner to-do list (sonnet, handoff/owner-todo-2026-12-06.md).
+- 11:06Z Phase 8: 08-18 done (a4baa889); 4vAPU executing 08-20; told it to run 08-21 + 08-23 in parallel after 08-20.
