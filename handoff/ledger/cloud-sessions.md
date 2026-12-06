@@ -2023,3 +2023,4 @@ Signatures were NOT covered by this; they are asked for separately.
   - 12-06 apply round 1: purge 3 unused med-* profiles + ~100k stale rows, reindex/vacuum, re-measure (OWNER phrase 「开始清理医学库分块」 in 4znx1).
   - 12-06/07 08.1-07 tracer (OWNER phrase) -> 12-07 08.1-30 step 1 -> 12-08 08.1-31 step 2 -> 12-09 08.1-32 step 3 picks chunking winner.
   - 12-09/10 round 2: purge the two losing profiles of med-b2/c2/d2 (+ publish switch decision for the winner, OWNER).
+- 11:35Z VERIFY defect 1 fix/verify-ime-enter a402090a: IME Enter sent half-typed message (chat input, renames, workspace, scraper, embed). -> hotfix train 94 with chat-input fix (owner: fix and ship).
