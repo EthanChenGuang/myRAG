@@ -126,6 +126,10 @@ def _check_mismatches(
     return problems, tolerated
 
 
+def refusal_reading_note(report: EvalReport, baseline: Baseline) -> str | None:
+    return None
+
+
 def _is_gated(slice_name: str, noise: NoiseConfig) -> bool:
     return is_gated_slice(slice_name, noise)
 
