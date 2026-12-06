@@ -8,6 +8,7 @@ const SWITCHES = [
   'RAG_REGISTRY_TEXTS',
   'RAG_PARTIAL_ANSWER_RULE',
   'RAG_CONTEXT_RELEVANCE_RULE',
+  'RAG_ENTITY_MISMATCH_REFUSAL',
   'RAG_VERSION_LABELS',
   'RAG_CITATION_PER_SENTENCE',
   'RAG_CLAIM_CHECK',
@@ -24,6 +25,7 @@ const CHECKBOXES = [
   'RAG_REGISTRY_TEXTS',
   'RAG_PARTIAL_ANSWER_RULE',
   'RAG_CONTEXT_RELEVANCE_RULE',
+  'RAG_ENTITY_MISMATCH_REFUSAL',
   'RAG_VERSION_LABELS',
   'RAG_CITATION_PER_SENTENCE',
   'RAG_CLAIM_CHECK',
@@ -75,8 +77,8 @@ describe('Config UI: answer rules and output safety card (UI-SPEC 6.12, 12.3)', 
     expect(card()).toContain('>Answer rules and output safety</h3>');
   });
 
-  it('holds each of the fourteen switches exactly once on the page, id and name equal to the env name', () => {
-    expect(SWITCHES).toHaveLength(14);
+  it('holds each of the fifteen switches exactly once on the page, id and name equal to the env name', () => {
+    expect(SWITCHES).toHaveLength(15);
     const markup = card();
     for (const name of SWITCHES) {
       expect(html.match(new RegExp(`\\bid="${name}"`, 'g')), name).toHaveLength(1);

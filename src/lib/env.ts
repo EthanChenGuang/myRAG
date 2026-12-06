@@ -277,6 +277,7 @@ class EnvironmentConfig {
       RAG_REGISTRY_TEXTS: process.env.RAG_REGISTRY_TEXTS || 'false',
       RAG_PARTIAL_ANSWER_RULE: process.env.RAG_PARTIAL_ANSWER_RULE || 'false',
       RAG_CONTEXT_RELEVANCE_RULE: process.env.RAG_CONTEXT_RELEVANCE_RULE || 'false',
+      RAG_ENTITY_MISMATCH_REFUSAL: process.env.RAG_ENTITY_MISMATCH_REFUSAL || 'false',
       RAG_CITATION_PER_SENTENCE: process.env.RAG_CITATION_PER_SENTENCE || 'false',
       RAG_CLAIM_CHECK: process.env.RAG_CLAIM_CHECK || 'false',
       RAG_GROUNDEDNESS_LLM_JUDGE: process.env.RAG_GROUNDEDNESS_LLM_JUDGE || 'false',

@@ -24,6 +24,7 @@ const ENV_NAMES = [
   'RAG_REGISTRY_TEXTS',
   'RAG_PARTIAL_ANSWER_RULE',
   'RAG_CONTEXT_RELEVANCE_RULE',
+  'RAG_ENTITY_MISMATCH_REFUSAL',
   'RAG_CITATION_PER_SENTENCE',
   'RAG_CITATIONS',
   'RAG_VERSION_LABELS',
@@ -218,6 +219,57 @@ describe('eval route answer rules, output cap and whole-text chain (05.2-31)', (
     expect(trace.answer_language).toBe('en');
     expect(trace.answer_rules_parts).toEqual(['relevance']);
     expect(trace.finish_reason).toBe('stop');
+  });
+
+  it('entity mismatch: a code the blocks do not carry sends no model call and answers with the registry refusal', async () => {
+    env.RAG_ENTITY_MISMATCH_REFUSAL = 'true';
+    seed([chunkRow('1', 'The QR-5100 relay calibrates its phase offset against the reference beacon.', 0.92)]);
+    const calls: Captured[] = [];
+    const route = await loadRoute(() => capturing(plainModel('The relay calibrates against the beacon.'), calls));
+    const request = new NextRequest('http://localhost/api/internal/rag/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-rag-eval-secret': SECRET },
+      body: JSON.stringify({
+        schema_version: 1,
+        query: 'How does the QR-5200 relay settle its phase offset?',
+        rag_mode: 'strict',
+        include_answer: true,
+        options: { generator_model: PLAIN_MODEL },
+      }),
+    });
+    const { status, trace } = await post(route, request);
+
+    expect(status).toBe(200);
+    expect(RagTraceSchema.safeParse(trace).success).toBe(true);
+    expect(calls).toHaveLength(0);
+    expect(trace.answer).toBe(fixedText('notices.no_information', 'en'));
+    expect(trace.refused).toBe(true);
+    expect(trace.refusal_origin).toBe('model_relevance');
+  });
+
+  it('entity mismatch on, asked code in the blocks: the model answers as with the switch off', async () => {
+    env.RAG_ENTITY_MISMATCH_REFUSAL = 'true';
+    seed([chunkRow('1', 'The QR-5100 relay calibrates its phase offset against the reference beacon.', 0.92)]);
+    const calls: Captured[] = [];
+    const text = 'The relay calibrates against the beacon.';
+    const route = await loadRoute(() => capturing(plainModel(text), calls));
+    const request = new NextRequest('http://localhost/api/internal/rag/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-rag-eval-secret': SECRET },
+      body: JSON.stringify({
+        schema_version: 1,
+        query: 'How does the qr5100 relay settle its phase offset?',
+        rag_mode: 'strict',
+        include_answer: true,
+        options: { generator_model: PLAIN_MODEL },
+      }),
+    });
+    const { status, trace } = await post(route, request);
+
+    expect(status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(trace.answer).toBe(text);
+    expect(trace.refused).toBe(false);
   });
 
   it('guard enforce: the planted link is replaced and the blocked notice is the final paragraph', async () => {
