@@ -277,3 +277,12 @@ def test_target_false_refusal_is_a_rate_number():
     bad["text"]["target_false_refusal"] = _rates()
     with pytest.raises(ValidationError):
         Evidence.model_validate(bad)
+
+
+def test_void_multi_tenant_evidence_without_owner_judgment_validates():
+    """04-50: the gate writes void evidence for a multi-tenant run without the owner's judgment; only a passed gate needs it."""
+    Evidence, _ = _models()
+    value = evidence(status="uncalibrated", values=None)
+    value["fitted_on"]["deployment_mode"] = "multi-tenant"
+    value["gate"] = {**value["gate"], "passed": False, "validity": {"multi_tenant_judgment": False}}
+    assert Evidence.model_validate(value).gate.passed is False
