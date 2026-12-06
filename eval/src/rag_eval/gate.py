@@ -119,6 +119,13 @@ def _check_mismatches(
     for name, observed, recorded in checks:
         if observed != recorded:
             problems.append(f"{name} differs: report {observed!r}, baseline {recorded!r}")
+    if report.refusal_reading != baseline.refusal_reading:
+        refused = _label_only_refused(report)
+        if baseline.refusal_reading != "o1" or refused:
+            problems.append(
+                f"refusal_reading differs: report {report.refusal_reading}, baseline {baseline.refusal_reading} "
+                f"({refused} item(s) refused by the label-only clause)"
+            )
     version_problems, tolerated = _version_rule(report, baseline, manifest)
     problems.extend(version_problems)
     if problems:
@@ -126,8 +133,20 @@ def _check_mismatches(
     return problems, tolerated
 
 
+def _label_only_refused(report: EvalReport) -> int:
+    return sum(1 for item in report.items if item.label_only == "refused")
+
+
 def refusal_reading_note(report: EvalReport, baseline: Baseline) -> str | None:
-    return None
+    """The differing readings that cannot change a number: no item refused by the label-only clause, baseline on o1."""
+    if report.refusal_reading == baseline.refusal_reading:
+        return None
+    if baseline.refusal_reading != "o1" or _label_only_refused(report):
+        return None
+    return (
+        f"refusal readings differ (report {report.refusal_reading}, baseline {baseline.refusal_reading}): no item of "
+        f"the report was refused by the label-only clause, so its refusal flags equal reading {baseline.refusal_reading}"
+    )
 
 
 def _is_gated(slice_name: str, noise: NoiseConfig) -> bool:
@@ -681,6 +700,10 @@ def render_gate_markdown(
         return "\n".join(lines) + "\n"
     lines.append(f"Result: PASS (exit {EXIT_PASS})" if code == EXIT_PASS else f"Result: FAIL (exit {code})")
     lines.append("")
+    reading_note = refusal_reading_note(report, baseline) if report is not None and baseline is not None else None
+    if reading_note is not None:
+        lines.append(f"Note: {reading_note}")
+        lines.append("")
     lines.append("## Offenders")
     lines.append("")
     noise_offenders = [offender for offender in result.offenders if offender.kind != ABSOLUTE_ZERO]
@@ -876,6 +899,9 @@ def _main(argv: list[str] | None = None) -> int:
     _write_text(out_dir / "gate.json", result.model_dump_json(indent=2) + "\n")
     _write_text(out_dir / "gate.md", render_gate_markdown(result, report, baseline, noise))
 
+    reading_note = refusal_reading_note(report, baseline)
+    if reading_note is not None:
+        print(f"note: {reading_note}")
     if result.mismatches:
         print("error: report and baseline were produced from different data:", file=sys.stderr)
         for problem in result.mismatches:
