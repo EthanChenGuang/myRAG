@@ -15,3 +15,9 @@ price E-04 Voyage rerank-3 token: 0.00000005
 
 estimate OS-12-1 OpenAI openai/text-embedding-3-small token: 21712 (2 runs, each counted twice for one possible repeat, x the question bytes of subset-20.jsonl, floor 256: 4 x 5428; the bound of rule V-11)
 estimate total OS-12-1: $0.00
+
+### Step OS-12-2 (the Reference A probe and the ladder runs on R)
+
+estimate OS-12-2 OpenAI openai/text-embedding-3-small token: 656616 (2 x 1280 question bytes of items-5.jsonl, plus 2 x 81757 question bytes of the DEV file x 4 ladder runs that will run: l2-v2-dense, l3-lexical, l5l-local-rerank-ts, l5v-voyage-rerank-ts; l4-bm25 and the two BM25-base rerank arms do not run, statistics not ready; floor 256 per question; each run counted twice for one possible repeat)
+estimate OS-12-2 Voyage rerank-3 token: 33903616 (2 x 1 Voyage run x 293 DEV items x (75 rerank input, `rerank_input_cap` of eval/config/retrieval-params.json, no override in the arm file, x 768 chunk tokens + 256 question tokens))
+estimate total OS-12-2: $1.71
