@@ -2057,3 +2057,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:46Z PROD LIVE: dpl_EZixxZToPkhxa4ENtEtJ2tLBxvaG READY, myrag.laoxiang.app 200, serving train 93 0c33d0a0. Rollback target dpl_9hjbUPxVr6kVYKPUFcGNUekWQrXT. Told 1yH6B deployed (Phase B baseline).
 - 12:52Z Phase 8: 08-21 tasks 1-2 done (4d7d2426), lexical+variants 571/0, sidecar pytest 3855 pass; task 3 BM25 ladder started.
 - 12:53Z Phase 8: 08-23 DONE exec/08-23 d9130ddf: RAG_RETRIEVAL_RUNTIME (default ts) + RAG_RETRIEVE_TOKEN_SECRET synced; unused yet. Operator item: look at Config UI rows. Merges into exec/08-python-retrieval after 08-21 t3.
+- 13:01Z 04-48 DONE exec/04-48 4e37ce029 -> train 95. Migration 1034 (floor calibration writer/rollback/status), PGlite only; no request-path change; gates pass. Hosted apply + record-floor are 04-52 owner steps.
+- MIGRATION MAP: 1034 exec/04-48 (done). Next free 1035.
