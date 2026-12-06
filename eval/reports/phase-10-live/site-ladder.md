@@ -116,3 +116,424 @@ Runs of step OS-12-2 (organisation R; each run checked by the helper `run` for r
 No run was repeated; no run failed its checks.
 actual OS-12-2: $1.30 (usage file: `query_bytes` lines of `openai/text-embedding-3-small`, 1280 + 4 x 81757 tokens, $0.007; `rerank:usage_total_tokens` of `rerank-3`, 25,793,076 tokens, $1.290)
 R after: 62797 chunks, lexical version 2 (registered query `index-state`, 18:10:20Z; request and response saved under `runs/r-state/`)
+
+## Task 3: readings, leader and measured noise
+
+Readings (rule G8-9), from the four DEV reports of task 2. `rag_eval.phase_compare` ran over the private runs file of the arms `lexical` (l3 against l2), `rerank_local` (l5l-ts against its base rung l3), `rerank_voyage` (l5v-ts against l3) and `production_like` (l5v-ts against l2), and a second time with the rerank arms against l2. Arm `bm25` is not run (statistics not ready). Its overall rows, and the judged slices it computes, are those of the tables below. Tool results: `lexical` FAIL (overall and `language:it` recall_at_5, recall_at_10 and mrr dropped beyond the band 0.02); `rerank_local` FAIL (against l3 and against l2: overall, `language:it` and `category:version_compare` dropped); `rerank_voyage` PASS; `production_like` PASS. The per-category slices with at least 30 items and the item groups of the spec come from a scratch step over the same reports' per-item values, using the repository's paired bootstrap (`rag_eval.paired`). Its overall intervals equal those of `phase_compare`. The group `reviewed` has no item: golden v1 has no human review (Amendment 1). `category:version_compare` (26 items) and `category:exact_term` (27 items) are below 30 and appear only through their item groups and the tool's judged rows. Items paired: 293; answerable 233, no-answer 60.
+
+Seed and resamples of the tool: seed 20261123, 10000 resamples (`rag_eval.paired`; the comparison file does not print them). The reading is "shown better" when the interval's lower bound is above 0, "shown worse" when the upper bound is below 0, otherwise "no difference shown".
+Bootstrap: rag_eval.paired, seed 20261123, 10000 resamples, percentile 95% interval of the mean paired difference (on minus off).
+
+#### l3-lexical against l2-v2-dense
+
+| Slice | Metric | n | l2-v2-dense | l3-lexical | Paired diff | 95% CI | Reading |
+|---|---|---:|---:|---:|---:|---|---|
+| overall | recall_at_5 | 233 | 0.7682 | 0.6845 | -0.0837 | [-0.1288, -0.0408] | shown worse |
+| overall | recall_at_10 | 233 | 0.8155 | 0.7554 | -0.0601 | [-0.0987, -0.0215] | shown worse |
+| overall | mrr | 233 | 0.6717 | 0.5474 | -0.1243 | [-0.1720, -0.0765] | shown worse |
+| overall | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| overall | false_refusal_rate | 233 | 0.0386 | 0.0386 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:colloquial | recall_at_5 | 30 | 0.6333 | 0.3333 | -0.3000 | [-0.4667, -0.1333] | shown worse |
+| category:colloquial | recall_at_10 | 30 | 0.7333 | 0.5333 | -0.2000 | [-0.3667, -0.0667] | shown worse |
+| category:colloquial | mrr | 30 | 0.4906 | 0.2165 | -0.2741 | [-0.4055, -0.1497] | shown worse |
+| category:colloquial | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:colloquial | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:compound | recall_at_5 | 30 | 0.7333 | 0.6833 | -0.0500 | [-0.2000, +0.1000] | no difference shown |
+| category:compound | recall_at_10 | 30 | 0.8833 | 0.7333 | -0.1500 | [-0.2500, -0.0500] | shown worse |
+| category:compound | mrr | 30 | 0.7423 | 0.7194 | -0.0228 | [-0.1875, +0.1375] | no difference shown |
+| category:compound | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:compound | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:general | recall_at_5 | 90 | 0.8889 | 0.7889 | -0.1000 | [-0.1778, -0.0333] | shown worse |
+| category:general | recall_at_10 | 90 | 0.8889 | 0.8556 | -0.0333 | [-0.0889, +0.0222] | no difference shown |
+| category:general | mrr | 90 | 0.7098 | 0.5458 | -0.1640 | [-0.2383, -0.0916] | shown worse |
+| category:general | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:general | false_refusal_rate | 90 | 0.0111 | 0.0111 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:glossary | recall_at_5 | 30 | 0.8000 | 0.8000 | +0.0000 | [-0.1000, +0.1000] | no difference shown |
+| category:glossary | recall_at_10 | 30 | 0.8667 | 0.8333 | -0.0333 | [-0.1333, +0.0667] | no difference shown |
+| category:glossary | mrr | 30 | 0.6742 | 0.6087 | -0.0656 | [-0.1906, +0.0556] | no difference shown |
+| category:glossary | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:glossary | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | mrr | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | recall_at_5 | 60 | 0.9500 | 0.8667 | -0.0833 | [-0.1500, -0.0167] | shown worse |
+| group:rule_lookup | recall_at_10 | 60 | 0.9500 | 0.9000 | -0.0500 | [-0.1167, +0.0000] | no difference shown |
+| group:rule_lookup | mrr | 60 | 0.8081 | 0.6387 | -0.1694 | [-0.2556, -0.0839] | shown worse |
+| group:rule_lookup | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | false_refusal_rate | 60 | 0.0167 | 0.0167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:norm_reference | recall_at_5 | 27 | 0.8519 | 0.8148 | -0.0370 | [-0.1111, +0.0000] | no difference shown |
+| group:norm_reference | recall_at_10 | 27 | 0.8889 | 0.8889 | +0.0000 | [-0.1111, +0.1111] | no difference shown |
+| group:norm_reference | mrr | 27 | 0.7559 | 0.5648 | -0.1910 | [-0.3179, -0.0617] | shown worse |
+| group:norm_reference | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:norm_reference | false_refusal_rate | 27 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:multi_unit | recall_at_5 | 30 | 0.7333 | 0.6833 | -0.0500 | [-0.2000, +0.1000] | no difference shown |
+| group:multi_unit | recall_at_10 | 30 | 0.8833 | 0.7333 | -0.1500 | [-0.2500, -0.0500] | shown worse |
+| group:multi_unit | mrr | 30 | 0.7423 | 0.7194 | -0.0228 | [-0.1875, +0.1375] | no difference shown |
+| group:multi_unit | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:multi_unit | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:point_in_time | recall_at_5 | 26 | 0.4231 | 0.4615 | +0.0385 | [+0.0000, +0.0962] | no difference shown |
+| group:point_in_time | recall_at_10 | 26 | 0.4423 | 0.4615 | +0.0192 | [-0.0385, +0.0769] | no difference shown |
+| group:point_in_time | mrr | 26 | 0.5769 | 0.6474 | +0.0705 | [-0.0256, +0.1859] | no difference shown |
+| group:point_in_time | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:point_in_time | false_refusal_rate | 26 | 0.0769 | 0.0769 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:definition | recall_at_5 | 30 | 0.8000 | 0.8000 | +0.0000 | [-0.1000, +0.1000] | no difference shown |
+| group:definition | recall_at_10 | 30 | 0.8667 | 0.8333 | -0.0333 | [-0.1333, +0.0667] | no difference shown |
+| group:definition | mrr | 30 | 0.6742 | 0.6087 | -0.0656 | [-0.1906, +0.0556] | no difference shown |
+| group:definition | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:definition | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:decision | recall_at_5 | 30 | 0.7667 | 0.6333 | -0.1333 | [-0.3000, +0.0000] | no difference shown |
+| group:decision | recall_at_10 | 30 | 0.7667 | 0.7667 | +0.0000 | [-0.1333, +0.1333] | no difference shown |
+| group:decision | mrr | 30 | 0.5133 | 0.3600 | -0.1533 | [-0.2867, -0.0206] | shown worse |
+| group:decision | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:decision | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:paraphrase | recall_at_5 | 30 | 0.6333 | 0.3333 | -0.3000 | [-0.4667, -0.1333] | shown worse |
+| group:paraphrase | recall_at_10 | 30 | 0.7333 | 0.5333 | -0.2000 | [-0.3667, -0.0667] | shown worse |
+| group:paraphrase | mrr | 30 | 0.4906 | 0.2165 | -0.2741 | [-0.4055, -0.1497] | shown worse |
+| group:paraphrase | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:paraphrase | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | correct_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+
+#### l5l-local-rerank-ts against l3-lexical
+
+| Slice | Metric | n | l3-lexical | l5l-local-rerank-ts | Paired diff | 95% CI | Reading |
+|---|---|---:|---:|---:|---:|---|---|
+| overall | recall_at_5 | 233 | 0.6845 | 0.5408 | -0.1438 | [-0.1953, -0.0944] | shown worse |
+| overall | recall_at_10 | 233 | 0.7554 | 0.6202 | -0.1352 | [-0.1824, -0.0901] | shown worse |
+| overall | mrr | 233 | 0.5474 | 0.4276 | -0.1198 | [-0.1677, -0.0733] | shown worse |
+| overall | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| overall | false_refusal_rate | 233 | 0.0386 | 0.0386 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:colloquial | recall_at_5 | 30 | 0.3333 | 0.2000 | -0.1333 | [-0.3333, +0.0667] | no difference shown |
+| category:colloquial | recall_at_10 | 30 | 0.5333 | 0.2000 | -0.3333 | [-0.5333, -0.1333] | shown worse |
+| category:colloquial | mrr | 30 | 0.2165 | 0.0872 | -0.1292 | [-0.2609, +0.0052] | no difference shown |
+| category:colloquial | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:colloquial | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:compound | recall_at_5 | 30 | 0.6833 | 0.5833 | -0.1000 | [-0.2000, +0.0000] | no difference shown |
+| category:compound | recall_at_10 | 30 | 0.7333 | 0.6000 | -0.1333 | [-0.2167, -0.0500] | shown worse |
+| category:compound | mrr | 30 | 0.7194 | 0.5917 | -0.1278 | [-0.2583, -0.0000] | shown worse |
+| category:compound | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:compound | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:general | recall_at_5 | 90 | 0.7889 | 0.6667 | -0.1222 | [-0.2000, -0.0556] | shown worse |
+| category:general | recall_at_10 | 90 | 0.8556 | 0.7778 | -0.0778 | [-0.1333, -0.0222] | shown worse |
+| category:general | mrr | 90 | 0.5458 | 0.4242 | -0.1216 | [-0.1806, -0.0638] | shown worse |
+| category:general | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:general | false_refusal_rate | 90 | 0.0111 | 0.0111 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:glossary | recall_at_5 | 30 | 0.8000 | 0.4667 | -0.3333 | [-0.5333, -0.1333] | shown worse |
+| category:glossary | recall_at_10 | 30 | 0.8333 | 0.6000 | -0.2333 | [-0.4000, -0.0667] | shown worse |
+| category:glossary | mrr | 30 | 0.6087 | 0.3997 | -0.2089 | [-0.3822, -0.0414] | shown worse |
+| category:glossary | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:glossary | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | mrr | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | recall_at_5 | 60 | 0.8667 | 0.7333 | -0.1333 | [-0.2167, -0.0500] | shown worse |
+| group:rule_lookup | recall_at_10 | 60 | 0.9000 | 0.8000 | -0.1000 | [-0.1833, -0.0333] | shown worse |
+| group:rule_lookup | mrr | 60 | 0.6387 | 0.4859 | -0.1528 | [-0.2375, -0.0709] | shown worse |
+| group:rule_lookup | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | false_refusal_rate | 60 | 0.0167 | 0.0167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:norm_reference | recall_at_5 | 27 | 0.8148 | 0.6667 | -0.1481 | [-0.2963, -0.0370] | shown worse |
+| group:norm_reference | recall_at_10 | 27 | 0.8889 | 0.8148 | -0.0741 | [-0.2222, +0.0741] | no difference shown |
+| group:norm_reference | mrr | 27 | 0.5648 | 0.5617 | -0.0031 | [-0.1157, +0.1065] | no difference shown |
+| group:norm_reference | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:norm_reference | false_refusal_rate | 27 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:multi_unit | recall_at_5 | 30 | 0.6833 | 0.5833 | -0.1000 | [-0.2000, +0.0000] | no difference shown |
+| group:multi_unit | recall_at_10 | 30 | 0.7333 | 0.6000 | -0.1333 | [-0.2167, -0.0500] | shown worse |
+| group:multi_unit | mrr | 30 | 0.7194 | 0.5917 | -0.1278 | [-0.2583, -0.0000] | shown worse |
+| group:multi_unit | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:multi_unit | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:point_in_time | recall_at_5 | 26 | 0.4615 | 0.4038 | -0.0577 | [-0.1346, +0.0192] | no difference shown |
+| group:point_in_time | recall_at_10 | 26 | 0.4615 | 0.4038 | -0.0577 | [-0.1346, +0.0192] | no difference shown |
+| group:point_in_time | mrr | 26 | 0.6474 | 0.5353 | -0.1122 | [-0.2949, +0.0673] | no difference shown |
+| group:point_in_time | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:point_in_time | false_refusal_rate | 26 | 0.0769 | 0.0769 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:definition | recall_at_5 | 30 | 0.8000 | 0.4667 | -0.3333 | [-0.5333, -0.1333] | shown worse |
+| group:definition | recall_at_10 | 30 | 0.8333 | 0.6000 | -0.2333 | [-0.4000, -0.0667] | shown worse |
+| group:definition | mrr | 30 | 0.6087 | 0.3997 | -0.2089 | [-0.3822, -0.0414] | shown worse |
+| group:definition | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:definition | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:decision | recall_at_5 | 30 | 0.6333 | 0.5333 | -0.1000 | [-0.2000, +0.0000] | no difference shown |
+| group:decision | recall_at_10 | 30 | 0.7667 | 0.7333 | -0.0333 | [-0.1000, +0.0000] | no difference shown |
+| group:decision | mrr | 30 | 0.3600 | 0.3009 | -0.0591 | [-0.1167, -0.0139] | shown worse |
+| group:decision | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:decision | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:paraphrase | recall_at_5 | 30 | 0.3333 | 0.2000 | -0.1333 | [-0.3333, +0.0667] | no difference shown |
+| group:paraphrase | recall_at_10 | 30 | 0.5333 | 0.2000 | -0.3333 | [-0.5333, -0.1333] | shown worse |
+| group:paraphrase | mrr | 30 | 0.2165 | 0.0872 | -0.1292 | [-0.2609, +0.0052] | no difference shown |
+| group:paraphrase | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:paraphrase | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | correct_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+
+#### l5l-local-rerank-ts against l2-v2-dense
+
+| Slice | Metric | n | l2-v2-dense | l5l-local-rerank-ts | Paired diff | 95% CI | Reading |
+|---|---|---:|---:|---:|---:|---|---|
+| overall | recall_at_5 | 233 | 0.7682 | 0.5408 | -0.2275 | [-0.2876, -0.1695] | shown worse |
+| overall | recall_at_10 | 233 | 0.8155 | 0.6202 | -0.1953 | [-0.2532, -0.1395] | shown worse |
+| overall | mrr | 233 | 0.6717 | 0.4276 | -0.2441 | [-0.3045, -0.1855] | shown worse |
+| overall | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| overall | false_refusal_rate | 233 | 0.0386 | 0.0386 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:colloquial | recall_at_5 | 30 | 0.6333 | 0.2000 | -0.4333 | [-0.6333, -0.2333] | shown worse |
+| category:colloquial | recall_at_10 | 30 | 0.7333 | 0.2000 | -0.5333 | [-0.7000, -0.3667] | shown worse |
+| category:colloquial | mrr | 30 | 0.4906 | 0.0872 | -0.4034 | [-0.5622, -0.2495] | shown worse |
+| category:colloquial | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:colloquial | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:compound | recall_at_5 | 30 | 0.7333 | 0.5833 | -0.1500 | [-0.3000, +0.0000] | no difference shown |
+| category:compound | recall_at_10 | 30 | 0.8833 | 0.6000 | -0.2833 | [-0.4167, -0.1500] | shown worse |
+| category:compound | mrr | 30 | 0.7423 | 0.5917 | -0.1506 | [-0.3081, +0.0036] | no difference shown |
+| category:compound | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:compound | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:general | recall_at_5 | 90 | 0.8889 | 0.6667 | -0.2222 | [-0.3222, -0.1333] | shown worse |
+| category:general | recall_at_10 | 90 | 0.8889 | 0.7778 | -0.1111 | [-0.1889, -0.0333] | shown worse |
+| category:general | mrr | 90 | 0.7098 | 0.4242 | -0.2856 | [-0.3647, -0.2040] | shown worse |
+| category:general | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:general | false_refusal_rate | 90 | 0.0111 | 0.0111 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:glossary | recall_at_5 | 30 | 0.8000 | 0.4667 | -0.3333 | [-0.5333, -0.1333] | shown worse |
+| category:glossary | recall_at_10 | 30 | 0.8667 | 0.6000 | -0.2667 | [-0.4667, -0.0667] | shown worse |
+| category:glossary | mrr | 30 | 0.6742 | 0.3997 | -0.2745 | [-0.4725, -0.0750] | shown worse |
+| category:glossary | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:glossary | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | mrr | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | recall_at_5 | 60 | 0.9500 | 0.7333 | -0.2167 | [-0.3333, -0.1167] | shown worse |
+| group:rule_lookup | recall_at_10 | 60 | 0.9500 | 0.8000 | -0.1500 | [-0.2500, -0.0667] | shown worse |
+| group:rule_lookup | mrr | 60 | 0.8081 | 0.4859 | -0.3222 | [-0.4216, -0.2233] | shown worse |
+| group:rule_lookup | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | false_refusal_rate | 60 | 0.0167 | 0.0167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:norm_reference | recall_at_5 | 27 | 0.8519 | 0.6667 | -0.1852 | [-0.3333, -0.0370] | shown worse |
+| group:norm_reference | recall_at_10 | 27 | 0.8889 | 0.8148 | -0.0741 | [-0.2593, +0.1111] | no difference shown |
+| group:norm_reference | mrr | 27 | 0.7559 | 0.5617 | -0.1941 | [-0.3623, -0.0222] | shown worse |
+| group:norm_reference | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:norm_reference | false_refusal_rate | 27 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:multi_unit | recall_at_5 | 30 | 0.7333 | 0.5833 | -0.1500 | [-0.3000, +0.0000] | no difference shown |
+| group:multi_unit | recall_at_10 | 30 | 0.8833 | 0.6000 | -0.2833 | [-0.4167, -0.1500] | shown worse |
+| group:multi_unit | mrr | 30 | 0.7423 | 0.5917 | -0.1506 | [-0.3081, +0.0036] | no difference shown |
+| group:multi_unit | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:multi_unit | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:point_in_time | recall_at_5 | 26 | 0.4231 | 0.4038 | -0.0192 | [-0.1154, +0.0769] | no difference shown |
+| group:point_in_time | recall_at_10 | 26 | 0.4423 | 0.4038 | -0.0385 | [-0.1346, +0.0577] | no difference shown |
+| group:point_in_time | mrr | 26 | 0.5769 | 0.5353 | -0.0417 | [-0.2596, +0.1731] | no difference shown |
+| group:point_in_time | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:point_in_time | false_refusal_rate | 26 | 0.0769 | 0.0769 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:definition | recall_at_5 | 30 | 0.8000 | 0.4667 | -0.3333 | [-0.5333, -0.1333] | shown worse |
+| group:definition | recall_at_10 | 30 | 0.8667 | 0.6000 | -0.2667 | [-0.4667, -0.0667] | shown worse |
+| group:definition | mrr | 30 | 0.6742 | 0.3997 | -0.2745 | [-0.4725, -0.0750] | shown worse |
+| group:definition | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:definition | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:decision | recall_at_5 | 30 | 0.7667 | 0.5333 | -0.2333 | [-0.4000, -0.0667] | shown worse |
+| group:decision | recall_at_10 | 30 | 0.7667 | 0.7333 | -0.0333 | [-0.1667, +0.1000] | no difference shown |
+| group:decision | mrr | 30 | 0.5133 | 0.3009 | -0.2124 | [-0.3433, -0.0775] | shown worse |
+| group:decision | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:decision | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:paraphrase | recall_at_5 | 30 | 0.6333 | 0.2000 | -0.4333 | [-0.6333, -0.2333] | shown worse |
+| group:paraphrase | recall_at_10 | 30 | 0.7333 | 0.2000 | -0.5333 | [-0.7000, -0.3667] | shown worse |
+| group:paraphrase | mrr | 30 | 0.4906 | 0.0872 | -0.4034 | [-0.5622, -0.2495] | shown worse |
+| group:paraphrase | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:paraphrase | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | correct_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+
+#### l5v-voyage-rerank-ts against l3-lexical
+
+| Slice | Metric | n | l3-lexical | l5v-voyage-rerank-ts | Paired diff | 95% CI | Reading |
+|---|---|---:|---:|---:|---:|---|---|
+| overall | recall_at_5 | 233 | 0.6845 | 0.8884 | +0.2039 | [+0.1545, +0.2532] | shown better |
+| overall | recall_at_10 | 233 | 0.7554 | 0.8927 | +0.1373 | [+0.0966, +0.1803] | shown better |
+| overall | mrr | 233 | 0.5474 | 0.8873 | +0.3399 | [+0.2900, +0.3899] | shown better |
+| overall | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| overall | false_refusal_rate | 233 | 0.0386 | 0.0386 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:colloquial | recall_at_5 | 30 | 0.3333 | 0.8667 | +0.5333 | [+0.3667, +0.7000] | shown better |
+| category:colloquial | recall_at_10 | 30 | 0.5333 | 0.8667 | +0.3333 | [+0.1667, +0.5000] | shown better |
+| category:colloquial | mrr | 30 | 0.2165 | 0.8167 | +0.6002 | [+0.4579, +0.7335] | shown better |
+| category:colloquial | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:colloquial | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:compound | recall_at_5 | 30 | 0.6833 | 0.9333 | +0.2500 | [+0.1333, +0.3667] | shown better |
+| category:compound | recall_at_10 | 30 | 0.7333 | 0.9333 | +0.2000 | [+0.1000, +0.3167] | shown better |
+| category:compound | mrr | 30 | 0.7194 | 0.9500 | +0.2306 | [+0.1167, +0.3583] | shown better |
+| category:compound | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:compound | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:general | recall_at_5 | 90 | 0.7889 | 0.9444 | +0.1556 | [+0.0889, +0.2333] | shown better |
+| category:general | recall_at_10 | 90 | 0.8556 | 0.9556 | +0.1000 | [+0.0444, +0.1667] | shown better |
+| category:general | mrr | 90 | 0.5458 | 0.8879 | +0.3421 | [+0.2710, +0.4150] | shown better |
+| category:general | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:general | false_refusal_rate | 90 | 0.0111 | 0.0111 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:glossary | recall_at_5 | 30 | 0.8000 | 0.9333 | +0.1333 | [+0.0333, +0.2667] | shown better |
+| category:glossary | recall_at_10 | 30 | 0.8333 | 0.9333 | +0.1000 | [+0.0000, +0.2000] | no difference shown |
+| category:glossary | mrr | 30 | 0.6087 | 0.8944 | +0.2858 | [+0.1441, +0.4317] | shown better |
+| category:glossary | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:glossary | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | mrr | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | recall_at_5 | 60 | 0.8667 | 0.9667 | +0.1000 | [+0.0333, +0.1833] | shown better |
+| group:rule_lookup | recall_at_10 | 60 | 0.9000 | 0.9667 | +0.0667 | [+0.0167, +0.1333] | shown better |
+| group:rule_lookup | mrr | 60 | 0.6387 | 0.9389 | +0.3002 | [+0.2160, +0.3850] | shown better |
+| group:rule_lookup | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | false_refusal_rate | 60 | 0.0167 | 0.0167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:norm_reference | recall_at_5 | 27 | 0.8148 | 1.0000 | +0.1852 | [+0.0370, +0.3333] | shown better |
+| group:norm_reference | recall_at_10 | 27 | 0.8889 | 1.0000 | +0.1111 | [+0.0000, +0.2593] | no difference shown |
+| group:norm_reference | mrr | 27 | 0.5648 | 1.0000 | +0.4352 | [+0.2963, +0.5710] | shown better |
+| group:norm_reference | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:norm_reference | false_refusal_rate | 27 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:multi_unit | recall_at_5 | 30 | 0.6833 | 0.9333 | +0.2500 | [+0.1333, +0.3667] | shown better |
+| group:multi_unit | recall_at_10 | 30 | 0.7333 | 0.9333 | +0.2000 | [+0.1000, +0.3167] | shown better |
+| group:multi_unit | mrr | 30 | 0.7194 | 0.9500 | +0.2306 | [+0.1167, +0.3583] | shown better |
+| group:multi_unit | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:multi_unit | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:point_in_time | recall_at_5 | 26 | 0.4615 | 0.5000 | +0.0385 | [+0.0000, +0.0962] | no difference shown |
+| group:point_in_time | recall_at_10 | 26 | 0.4615 | 0.5000 | +0.0385 | [+0.0000, +0.0962] | no difference shown |
+| group:point_in_time | mrr | 26 | 0.6474 | 0.7692 | +0.1218 | [-0.0192, +0.2692] | no difference shown |
+| group:point_in_time | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:point_in_time | false_refusal_rate | 26 | 0.0769 | 0.0769 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:definition | recall_at_5 | 30 | 0.8000 | 0.9333 | +0.1333 | [+0.0333, +0.2667] | shown better |
+| group:definition | recall_at_10 | 30 | 0.8333 | 0.9333 | +0.1000 | [+0.0000, +0.2000] | no difference shown |
+| group:definition | mrr | 30 | 0.6087 | 0.8944 | +0.2858 | [+0.1441, +0.4317] | shown better |
+| group:definition | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:definition | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:decision | recall_at_5 | 30 | 0.6333 | 0.9000 | +0.2667 | [+0.1333, +0.4333] | shown better |
+| group:decision | recall_at_10 | 30 | 0.7667 | 0.9333 | +0.1667 | [+0.0333, +0.3000] | shown better |
+| group:decision | mrr | 30 | 0.3600 | 0.7859 | +0.4258 | [+0.3003, +0.5536] | shown better |
+| group:decision | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:decision | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:paraphrase | recall_at_5 | 30 | 0.3333 | 0.8667 | +0.5333 | [+0.3667, +0.7000] | shown better |
+| group:paraphrase | recall_at_10 | 30 | 0.5333 | 0.8667 | +0.3333 | [+0.1667, +0.5000] | shown better |
+| group:paraphrase | mrr | 30 | 0.2165 | 0.8167 | +0.6002 | [+0.4579, +0.7335] | shown better |
+| group:paraphrase | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:paraphrase | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | correct_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+
+#### l5v-voyage-rerank-ts against l2-v2-dense
+
+| Slice | Metric | n | l2-v2-dense | l5v-voyage-rerank-ts | Paired diff | 95% CI | Reading |
+|---|---|---:|---:|---:|---:|---|---|
+| overall | recall_at_5 | 233 | 0.7682 | 0.8884 | +0.1202 | [+0.0815, +0.1631] | shown better |
+| overall | recall_at_10 | 233 | 0.8155 | 0.8927 | +0.0773 | [+0.0451, +0.1116] | shown better |
+| overall | mrr | 233 | 0.6717 | 0.8873 | +0.2156 | [+0.1702, +0.2617] | shown better |
+| overall | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| overall | false_refusal_rate | 233 | 0.0386 | 0.0386 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:colloquial | recall_at_5 | 30 | 0.6333 | 0.8667 | +0.2333 | [+0.1000, +0.4000] | shown better |
+| category:colloquial | recall_at_10 | 30 | 0.7333 | 0.8667 | +0.1333 | [+0.0333, +0.2667] | shown better |
+| category:colloquial | mrr | 30 | 0.4906 | 0.8167 | +0.3261 | [+0.1941, +0.4630] | shown better |
+| category:colloquial | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:colloquial | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:compound | recall_at_5 | 30 | 0.7333 | 0.9333 | +0.2000 | [+0.0833, +0.3333] | shown better |
+| category:compound | recall_at_10 | 30 | 0.8833 | 0.9333 | +0.0500 | [-0.0167, +0.1167] | no difference shown |
+| category:compound | mrr | 30 | 0.7423 | 0.9500 | +0.2077 | [+0.1063, +0.3181] | shown better |
+| category:compound | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:compound | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:general | recall_at_5 | 90 | 0.8889 | 0.9444 | +0.0556 | [+0.0111, +0.1111] | shown better |
+| category:general | recall_at_10 | 90 | 0.8889 | 0.9556 | +0.0667 | [+0.0222, +0.1222] | shown better |
+| category:general | mrr | 90 | 0.7098 | 0.8879 | +0.1781 | [+0.1141, +0.2448] | shown better |
+| category:general | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:general | false_refusal_rate | 90 | 0.0111 | 0.0111 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:glossary | recall_at_5 | 30 | 0.8000 | 0.9333 | +0.1333 | [+0.0333, +0.2667] | shown better |
+| category:glossary | recall_at_10 | 30 | 0.8667 | 0.9333 | +0.0667 | [+0.0000, +0.1667] | no difference shown |
+| category:glossary | mrr | 30 | 0.6742 | 0.8944 | +0.2202 | [+0.1008, +0.3524] | shown better |
+| category:glossary | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| category:glossary | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | mrr | 0 | - | - | - | - | n/a (no item) |
+| category:no_answer | correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| category:no_answer | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | recall_at_5 | 60 | 0.9500 | 0.9667 | +0.0167 | [+0.0000, +0.0500] | no difference shown |
+| group:rule_lookup | recall_at_10 | 60 | 0.9500 | 0.9667 | +0.0167 | [+0.0000, +0.0500] | no difference shown |
+| group:rule_lookup | mrr | 60 | 0.8081 | 0.9389 | +0.1308 | [+0.0667, +0.1997] | shown better |
+| group:rule_lookup | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:rule_lookup | false_refusal_rate | 60 | 0.0167 | 0.0167 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:norm_reference | recall_at_5 | 27 | 0.8519 | 1.0000 | +0.1481 | [+0.0370, +0.2963] | shown better |
+| group:norm_reference | recall_at_10 | 27 | 0.8889 | 1.0000 | +0.1111 | [+0.0000, +0.2222] | no difference shown |
+| group:norm_reference | mrr | 27 | 0.7559 | 1.0000 | +0.2441 | [+0.1037, +0.3957] | shown better |
+| group:norm_reference | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:norm_reference | false_refusal_rate | 27 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:multi_unit | recall_at_5 | 30 | 0.7333 | 0.9333 | +0.2000 | [+0.0833, +0.3333] | shown better |
+| group:multi_unit | recall_at_10 | 30 | 0.8833 | 0.9333 | +0.0500 | [-0.0167, +0.1167] | no difference shown |
+| group:multi_unit | mrr | 30 | 0.7423 | 0.9500 | +0.2077 | [+0.1063, +0.3181] | shown better |
+| group:multi_unit | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:multi_unit | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:point_in_time | recall_at_5 | 26 | 0.4231 | 0.5000 | +0.0769 | [+0.0192, +0.1538] | shown better |
+| group:point_in_time | recall_at_10 | 26 | 0.4423 | 0.5000 | +0.0577 | [+0.0000, +0.1154] | no difference shown |
+| group:point_in_time | mrr | 26 | 0.5769 | 0.7692 | +0.1923 | [+0.0321, +0.3654] | shown better |
+| group:point_in_time | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:point_in_time | false_refusal_rate | 26 | 0.0769 | 0.0769 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:definition | recall_at_5 | 30 | 0.8000 | 0.9333 | +0.1333 | [+0.0333, +0.2667] | shown better |
+| group:definition | recall_at_10 | 30 | 0.8667 | 0.9333 | +0.0667 | [+0.0000, +0.1667] | no difference shown |
+| group:definition | mrr | 30 | 0.6742 | 0.8944 | +0.2202 | [+0.1008, +0.3524] | shown better |
+| group:definition | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:definition | false_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:decision | recall_at_5 | 30 | 0.7667 | 0.9000 | +0.1333 | [+0.0333, +0.2667] | shown better |
+| group:decision | recall_at_10 | 30 | 0.7667 | 0.9333 | +0.1667 | [+0.0333, +0.3000] | shown better |
+| group:decision | mrr | 30 | 0.5133 | 0.7859 | +0.2725 | [+0.1333, +0.4120] | shown better |
+| group:decision | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:decision | false_refusal_rate | 30 | 0.0000 | 0.0000 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:paraphrase | recall_at_5 | 30 | 0.6333 | 0.8667 | +0.2333 | [+0.1000, +0.4000] | shown better |
+| group:paraphrase | recall_at_10 | 30 | 0.7333 | 0.8667 | +0.1333 | [+0.0333, +0.2667] | shown better |
+| group:paraphrase | mrr | 30 | 0.4906 | 0.8167 | +0.3261 | [+0.1941, +0.4630] | shown better |
+| group:paraphrase | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:paraphrase | false_refusal_rate | 30 | 0.1333 | 0.1333 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:refusal_near | correct_refusal_rate | 30 | 0.0667 | 0.0667 | +0.0000 | [+0.0000, +0.0000] | no difference shown |
+| group:refusal_near | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_5 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | recall_at_10 | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | mrr | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | correct_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+| group:reviewed | false_refusal_rate | 0 | - | - | - | - | n/a (no item) |
+
+Stage latency (local process on this container against the legal project in eu-west-1, report only; never against a budget rule). Text-chat budgets of `eval/config/latency-budgets.json`, profile `chat`: total p50 1000 ms, p95 2000 ms; stages embed 200, search 400, rerank 600 (ms).
+
+| Run | retrieval total p50 / p95 | embed p95 | search p50 / p95 | rerank p95 |
+|---|---|---|---|---|
+| l2-v2-dense | 1139 / 1990 ms | 424 ms | 816 / 1546 ms | 0 ms |
+| l3-lexical | 2601 / 3707 ms | 485 ms | 2242 / 3346 ms | 0 ms |
+| l5l-local-rerank-ts | 2650 / 3832 ms | 450 ms | 2247 / 3417 ms | 74 ms |
+| l5v-voyage-rerank-ts | 2977 / 4413 ms | 948 ms | 2256 / 3361 ms | 779 ms |
+(local process, report only)
+
+Leader (rule G8-11). (a) Kept: the arms shown better than `l2-v2-dense` on `recall_at_10` and not worse beyond the noise band on any metric of any gated slice. `l3-lexical` is shown worse on `recall_at_10` (-0.0601, [-0.1009, -0.0215]). `l5l-local-rerank-ts` is shown worse (-0.1953, [-0.2532, -0.1352]). `l5v-voyage-rerank-ts` is shown better (+0.0773, [+0.0451, +0.1116]), and `phase_compare` lists no gated slice beyond the band against l2. It is the one arm kept. (b) The highest mean `recall_at_10` of the kept arms: `l5v-voyage-rerank-ts`, 0.8927. (c) No other arm is kept, so no tie.
+leader: l5v-voyage-rerank-ts (rule G8-11 step b)
+The leader sends question and chunk text to Voyage (row E-04, allowed). It is the production-like DEV preview of rule G8-8, not Reference B.
