@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "plan": "08.1-27",
+  "task": 3,
+  "golden_v1_reviewed": {
+    "items": 320,
+    "kept_consensus": 274,
+    "kept_owner": 16,
+    "kept_fixed": 9,
+    "dropped_consensus": 5,
+    "dropped_owner": 2,
+    "dropped_fix": 1,
+    "undecided": 0,
+    "mechanical": 13
+  },
+  "golden_v1r": {
+    "items": 299,
+    "sha256": "655d8142c2d735bcf8b5fbb6c976ffcf075f5cd98f55cef428ddb80849e6781b"
+  },
+  "reviewed_selection_population_v1r": {
+    "items": 299,
+    "answerable": 247,
+    "no_answer": 52
+  },
+  "fixed_items": {
+    "evidence": 4,
+    "answer": 2,
+    "wording": 3
+  },
+  "adjudication": {
+    "route": "machine",
+    "model": "claude-fable-5-2",
+    "decisions_by_source": {
+      "owner": 0,
+      "machine": 28,
+      "skip": 45
+    },
+    "merged_file_sha256": "635bf947cec9f481d3ea91b97f8acf3c21f1c33a10d90be2d70a8549fd429b3c"
+  },
+  "owner_decisions": {
+    "accept": 16,
+    "fix": 10,
+    "drop": 2,
+    "skip": 45,
+    "undecided": 0,
+    "minutes": null
+  },
+  "cross_review_audit": {
+    "outcome": "incomplete",
+    "rejected": 0,
+    "decided": 0,
+    "shown": 40,
+    "needed": 30,
+    "wilson": null
+  },
+  "consensus_drop_audit": {
+    "outcome": "incomplete",
+    "accepted": 0,
+    "decided": 0,
+    "shown": 5,
+    "needed": 5
+  },
+  "agreement": {
+    "all_accept": 274,
+    "all_reject": 5,
+    "mixed": 28,
+    "incomplete": 0
+  },
+  "results": "provisional (no reviewer)",
+  "spend_usd": {
+    "XREV-A": 18.66,
+    "XREV-R": 6.01,
+    "XREV-V": 1.07
+  },
+  "step_actual_usd": {
+    "XREV-A step 5": 0.56,
+    "XREV-A step 7": 0.43,
+    "XREV-R step 3": 0.21,
+    "LIVE-27 step 2": 0.0,
+    "LIVE-27 step 3": 0.0
+  },
+  "judge_spend_usd": {
+    "J-A": 10.84,
+    "J-B": 4.86,
+    "J-G": 6.0,
+    "translator": 2.53
+  },
+  "go_no_go_inputs": {
+    "keep_rate": 0.934,
+    "mixed_rate": 0.091,
+    "owner_accept_rate_on_mixed": 0.571,
+    "two_accept_accepted": 15,
+    "two_accept_total": 22
+  },
+  "measured_cost_per_judged_item_usd": {
+    "J-A": 0.0342,
+    "J-B": 0.0153,
+    "J-G": 0.0189,
+    "translation_per_queue_item": 0.0345
+  }
+}

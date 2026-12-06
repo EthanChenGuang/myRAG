@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import {
   checkUploadAccess,
   embedText,
+  countNul,
+  stripNul,
+  stripNulDeep,
   ingest,
   legacyApprovalRefusal,
   legacyWriteRefused,
@@ -144,6 +147,16 @@ async function storeAIResponseAsDocument(
   owner: { userId: string; organizationId?: string | null },
   accessGroups?: string[]
 ) {
+  const cleanMetadata = stripNulDeep(metadata);
+  const metadataCleaned = cleanMetadata !== metadata;
+  const removedNul = countNul(title) + countNul(content) + chunks.reduce((sum, chunk) => sum + countNul(chunk), 0);
+  if (removedNul > 0 || metadataCleaned) {
+    title = stripNul(title);
+    content = stripNul(content);
+    chunks = chunks.map((chunk) => stripNul(chunk));
+    metadata = cleanMetadata;
+    console.warn('[Ingest] nul_removed', { writer: 'ai_to_rag', removed: removedNul, metadata: metadataCleaned ? 1 : 0 });
+  }
   const documentId = uuidv4();
   const filename = `${title} - ${new Date().toISOString().split('T')[0]}.md`;
 

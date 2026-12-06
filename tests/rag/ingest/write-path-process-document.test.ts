@@ -29,6 +29,7 @@ const state = {
   checkAdminCalls: 0,
   adminGuardQueries: 0,
   adminGuardFails: false,
+  llamaText: 'Placeholder document body text.',
 };
 
 function routeAdmin() {
@@ -160,7 +161,7 @@ async function loadPost(pipeline: string | undefined): Promise<(req: Request) =>
       state.llamaCalls += 1;
       const json = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body, text: async () => '' });
       if (url.endsWith('/parsing/upload')) return json({ id: 'job-1', status: 'PENDING' });
-      if (url.endsWith('/result/markdown')) return json({ markdown: 'Placeholder document body text.', metadata: { total_pages: 1 }, chunks: ['Placeholder document body text.'] });
+      if (url.endsWith('/result/markdown')) return json({ markdown: state.llamaText, metadata: { total_pages: 1 }, chunks: [state.llamaText] });
       return json({ status: 'SUCCESS' });
     },
   }));
@@ -246,6 +247,7 @@ beforeEach(() => {
   state.checkAdminCalls = 0;
   state.adminGuardQueries = 0;
   state.adminGuardFails = false;
+  state.llamaText = 'Placeholder document body text.';
   ingestSpy.mockReset();
   ingestSpy.mockResolvedValue(readyResult);
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -283,6 +285,22 @@ describe('process-document write path: legacy', () => {
     expect(writesOf('documents')[0]).toMatchObject({ filename: 'notes.txt', user_id: USER_B });
     expect(String(writesOf('document_chunks')[0].content)).toBe('Document: notes.txt. Chunk 1 of 1. Content: Placeholder document body text.');
     expect(Object.keys(await response.json()).sort()).toEqual(['id', 'name', 'pages', 'successfulChunks', 'text', 'totalChunks', 'type']);
+  });
+
+  it('strips U+0000 from the parsed text before embedding and insert (22P05) and logs nul_removed with counts only', async () => {
+    const NUL = String.fromCharCode(0);
+    state.session = { id: USER_B };
+    state.llamaText = `Placeholder${NUL.repeat(3)} document body text.`;
+    const POST = await loadPost('legacy');
+    const warn = vi.mocked(console.warn);
+    const response = await POST(upload({}, { name: `notes${NUL}.txt` }));
+    expect(response.status).toBe(200);
+    for (const insert of state.inserts) expect(JSON.stringify(insert.rows)).not.toContain('\\u0000');
+    expect(writesOf('documents')[0]).toMatchObject({ content: 'Placeholder document body text.' });
+    expect(String(writesOf('document_chunks')[0].content)).toMatch(/Content: Placeholder document body text\.$/);
+    const logged = warn.mock.calls.find((call) => String(call[0]).includes('nul_removed'));
+    expect(logged).toBeDefined();
+    expect(JSON.stringify(logged)).not.toContain('Placeholder');
   });
 
   it('ignores upload_source and an admin cookie, never calls checkAdmin and keeps the legacy 400 for an oversized file', async () => {
