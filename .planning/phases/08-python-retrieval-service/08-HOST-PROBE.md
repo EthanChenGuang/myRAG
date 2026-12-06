@@ -39,6 +39,14 @@ Method: `scripts/rag/latency-probe.mjs` (nearest rank), GET on each Supabase pro
 
 The Vercel row is also the baseline for the app itself: the app's functions run in dub1, so this is the round trip TS retrieval pays today. A Vercel-hosted Python function would add no network hop between the app and the sidecar, apart from the function invocation itself.
 
+### Finding: the Supabase REST root is answered at the edge (2026-12-06)
+
+The unauthenticated `GET /rest/v1/` that answers 401 is served by Cloudflare's edge, not by the project in eu-west-1. The response carries `server: cloudflare`, `cf-ray: …-IAD` (seen from the US cloud container) and `sb-error-code: UNAUTHORIZED_MISSING_API_KEY`. So every "candidate to Supabase" row above measures the distance to the nearest Cloudflare POP, not to eu-west-1. That explains why Vercel dub1, Lambda eu-west-1 and Railway all show 7–10 ms p50. Research assumption A15 is therefore false. The rows stay for the record but cannot rank hosts.
+
+Railway (owner-run, 2026-12-06; label set by the probe, not verified as the actual region) to the same edge target: PROD on 7.92/19.39 and 8.59/22.72, off 23.72/34.64 and 22.82/35.60; medical on 7.41/14.22 and 9.48/24.15, off 22.96/35.52 and 21.81/38.23 (p50/p95 ms, n = 100, 0 errors).
+
+Replacement target: a TCP handshake to Supabase's eu-west-1 connection pooler (`aws-0-eu-west-1.pooler.supabase.com:6543`, an AWS ELB in eu-west-1). No bytes and no credential are sent. `probe/probe-core.cjs` accepts `tcp://host:port`. This measures pure network distance to eu-west-1; the edge-to-origin leg of the HTTPS RPC path is the same for every host.
+
 ### Vercel dub1 to candidate
 
 Measured from the Vercel probe project (dub1) against the candidate's public `/health` (n = 100, sequential).
@@ -47,6 +55,13 @@ Measured from the Vercel probe project (dub1) against the candidate's public `/h
 |---|---|---|---|---|---|---|---|
 | AWS Lambda Function URL | eu-west-1 | on | 100 | 12.39 | 16.56 | 0 | 2026-12-05 |
 | AWS Lambda Function URL | eu-west-1 | off | 100 | 18.36 | 21.51 | 0 | 2026-12-05 |
+
+| Railway (`*.up.railway.app`, region unverified) | europe-west4-drams3a requested | on | 100 | 89.95 | 110.67 | 0 | 2026-12-06 |
+| Railway (`*.up.railway.app`, region unverified) | europe-west4-drams3a requested | off | 100 | 116.70 | 128.56 | 0 | 2026-12-06 |
+| AWS Lambda Function URL (re-run) | eu-west-1 | on | 100 | 13.48 | 19.85 | 0 | 2026-12-06 |
+| AWS Lambda Function URL (re-run) | eu-west-1 | off | 100 | 18.52 | 26.51 | 0 | 2026-12-06 |
+
+Railway responses from the cloud container carried `x-railway-edge: iad1`. Railway routes traffic through its own edge, so the Vercel-to-Railway path may not go straight to Amsterdam. The region the owner sees in the Railway dashboard is still to be recorded.
 
 Cold starts: the function had been called a few minutes earlier, so these rows are warm. A cold start was not measured separately. On-demand Lambda scales to zero, so the first request after an idle period pays a start-up cost that these numbers do not show.
 
@@ -57,6 +72,7 @@ Function URL access: the owner's AWS CLI 2.24.20 did not support `--invoked-via-
 | Resource | Platform | Created | Deleted |
 |---|---|---|---|
 | Lambda function `rag-latency-probe`, its Function URL, IAM role `rag-latency-probe-lambda`, log group (run by the owner with `probe/aws.sh`) | AWS eu-west-1 | 2026-12-05 | pending |
-| project `rag-latency-probe` (Vercel Authentication on all deployments, dub1, one env var holding the two REST root URLs, no key) | Vercel, owner's team | 2026-12-05 | pending (kept for the reverse direction) |
+| Railway project `rag-latency-probe` (one service, public domain; run by the owner with `probe/railway.sh`) | Railway | 2026-12-06 | pending |
+| project `rag-latency-probe` (Vercel Authentication on all deployments, dub1, one env var holding the two REST root URLs, no key) | Vercel, owner's team | 2026-12-05 | deleted by the owner on 2026-12-05/06; recreated on 2026-12-06 for the Railway reverse direction; pending |
 
 Cost so far: $0. One function run of about 40 s fits inside the plan's included usage.

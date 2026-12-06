@@ -21,6 +21,15 @@ up)
   railway up --service $P --detach
   echo "wait about 1-2 minutes for the build, then run: bash railway.sh domain"
   ;;
+update)
+  : "${PROBE_TARGETS:?export PROBE_TARGETS first}"
+  { echo 'const core = (() => {'; sed 's#^module.exports = #return #' probe-core.cjs; echo '})();';
+    sed "s#require('./probe-core.cjs')#core#" aca-server.cjs; } > rw/server.cjs
+  cd rw
+  railway variables --service $P --set "PROBE_TARGETS=$PROBE_TARGETS" >/dev/null
+  railway up --service $P --detach
+  echo "wait about 1-2 minutes, then: bash railway.sh run"
+  ;;
 domain)
   cd rw
   railway domain --service $P
@@ -39,5 +48,5 @@ down)
   echo "check: railway list should no longer show $P"
   railway list
   ;;
-*) echo "usage: bash railway.sh up | domain | run | down"; exit 2;;
+*) echo "usage: bash railway.sh up | update | domain | run | down"; exit 2;;
 esac

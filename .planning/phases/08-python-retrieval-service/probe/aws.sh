@@ -30,7 +30,19 @@ up)
   echo "health: $(curl -s -o /dev/null -w '%{http_code}' "${URL}health")"
   echo "LAMBDA_URL=${URL}health"
   ;;
+update)
+  : "${PROBE_TARGETS:?export PROBE_TARGETS first}"
+  rm -rf build && mkdir build && cp lambda-index.cjs build/index.js && cp probe-core.cjs build/
+  (cd build && python3 -m zipfile -c ../probe.zip index.js probe-core.cjs)
+  python3 -c 'import json,os;print(json.dumps({"Variables":{"PROBE_TARGETS":os.environ["PROBE_TARGETS"]}}))' > build/env.json
+  aws lambda update-function-code --region $R --function-name $F --zip-file fileb://probe.zip >/dev/null
+  aws lambda wait function-updated-v2 --region $R --function-name $F
+  aws lambda update-function-configuration --region $R --function-name $F --environment file://build/env.json >/dev/null
+  aws lambda wait function-updated-v2 --region $R --function-name $F
+  echo updated
+  ;;
 run)
+  mkdir -p build
   for i in 1 2; do
     aws lambda invoke --region $R --function-name $F --cli-read-timeout 180 --payload '{}' \
       --cli-binary-format raw-in-base64-out build/out.json >/dev/null
@@ -47,5 +59,5 @@ down)
   echo "functions left: $(aws lambda list-functions --region $R --query "length(Functions[?FunctionName=='$F'])" --output text)"
   echo "role left: $(aws iam get-role --role-name $ROLE >/dev/null 2>&1 && echo yes || echo no)"
   ;;
-*) echo "usage: bash aws.sh up | run | down"; exit 2;;
+*) echo "usage: bash aws.sh up | update | run | down"; exit 2;;
 esac
