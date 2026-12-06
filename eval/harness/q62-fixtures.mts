@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { PGlite } from '@electric-sql/pglite';
 import { loadCorpus, type CorpusDocument, type LoadedCorpus } from './corpus.mts';
 import type { FakeEdge } from './fake-edge.mts';
+import { isFixtureItem } from './fixture-provenance.mts';
 import type { DeploymentMode, EmptyFixtureDatabase, TerminologySeedRow } from './pglite-supabase.mts';
 import type { IngestInput, IngestResult } from '@/lib/rag/ingest/types';
 import type { TenantScope } from '@/lib/rag/tenant/scope';
@@ -118,27 +119,31 @@ export interface IsolatedFixtureTenant {
 
 export type Q62Tenant = IsolatedFixtureTenant;
 
+export { FIXTURE_PROVENANCE, isFixtureItem } from './fixture-provenance.mts';
+
+type RoutedItem = { category: string; tags?: readonly string[] | null; provenance?: string | null };
+
 /** A q62 item runs against the q62 tenant; an item tagged q62_compare is a compare item whatever its category, never a q62 item. */
-export function isQ62Item(item: { category: string; tags?: readonly string[] | null }): boolean {
-  if (isQ62CompareItem(item)) return false;
+export function isQ62Item(item: RoutedItem): boolean {
+  if (!isFixtureItem(item) || isQ62CompareItem(item)) return false;
   return (Q62_CATEGORIES as readonly string[]).includes(item.category) || (item.tags ?? []).includes(Q62_OFF_DOMAIN_TAG);
 }
 
 /** An item tagged dominant_language runs against the dominant-language tenant and no other. */
-export function isDominantLanguageItem(item: { tags?: readonly string[] | null }): boolean {
-  return (item.tags ?? []).includes(DOMINANT_LANGUAGE_TAG);
+export function isDominantLanguageItem(item: { tags?: readonly string[] | null; provenance?: string | null }): boolean {
+  return isFixtureItem(item) && (item.tags ?? []).includes(DOMINANT_LANGUAGE_TAG);
 }
 
 /** An item tagged q62_compare runs against the compare tenant and no other (plan 06.2-57). */
-export function isQ62CompareItem(item: { tags?: readonly string[] | null }): boolean {
-  return (item.tags ?? []).includes(Q62_COMPARE_TAG);
+export function isQ62CompareItem(item: { tags?: readonly string[] | null; provenance?: string | null }): boolean {
+  return isFixtureItem(item) && (item.tags ?? []).includes(Q62_COMPARE_TAG);
 }
 
 /**
  * Every item served by an isolated Phase 6.2 tenant (q62, dominant-language or compare): the one predicate every check that keeps items
  * away from the main tenant uses.
  */
-export function isIsolatedQ62Item(item: { category: string; tags?: readonly string[] | null }): boolean {
+export function isIsolatedQ62Item(item: RoutedItem): boolean {
   return isQ62Item(item) || isDominantLanguageItem(item) || isQ62CompareItem(item);
 }
 

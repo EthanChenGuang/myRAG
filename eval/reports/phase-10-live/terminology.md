@@ -123,3 +123,47 @@ Private bucket copy: made 2026-12-05T22:07Z after the owner typed `同意` in th
 bucket copy: 10 of 10 files, sha256 match
 
 build recorded
+
+## Review and dry runs (plan 10-22)
+
+No thesaurus text, dictionary row, review pack or reviewer note is in this section; counts, hashes and record lines only. The reviewer is named by role only (lawyer reviewer); none was available.
+
+Gates commit: `7654c03d05b9e49010df6f71520cb417fdf7aec7` (last commit of `10-GATES.md`, `configs/` and `checks/`, 2026-12-05T23:19:07Z; it carries Amendment 2). `phase10_checks.py pushed`: ok, 2026-12-06T09:13Z, on `origin/exec/10-22`.
+
+Owner answers read (README): decision 24 answered, decision 35: (a) (`phase10_checks.py decisions 24 35`: ok); decision 41: (a) (`decisions 41=a`: ok); decision 48: (b) (`decisions 48=b`: ok, 2026-12-06T09:13Z). `phase10_checks.py stop-answers --record eval/reports/phase-10-live/terminology.md --plan 10-22`: ok, 2026-12-06T09:13Z (no outcome line stands in the record).
+
+### Task 1: the reviewer's table and sample review
+
+Decision 48 (b) (owner 2026-12-05T23:04Z, Amendment 2 of `10-GATES.md`, point (3)) is the owner's reply that no reviewer is available, and the owner's acceptance of the registered reading of rule G6-8 without a reviewer. No review pack was prepared or handed over, no sample was drawn, no mark was given or read and no abbreviation row was written; the session wrote no mark and no row.
+
+Build files of plan 10-09 fetched read-only from the private bucket (target check passed; calls in `operations-10-22.md`); each equals its recorded hash: `build/s1-eurovoc.csv`, `build/union.csv`, `build/union-dense.csv` (`50e1f614…`), `build/s3-abbreviation-candidates.csv` (`9dbea0ac…`, the reviewer's list, never imported), `build/train-df.json` (`47e43b6f…`), `build/g65-codes.json` (`724a2843…`), `build-before-review/s1-eurovoc.csv` (`50e1f614…`), `build-before-review/build-strata.csv` (`aa638ba9…`), `build_terms.py` (`842332e6…`).
+
+documents opened by the rebuild: 0 (no rebuild: without a reviewer the build of plan 10-09 stands unchanged; saved TRAIN frequency table not reopened)
+sample rows marked: 0
+abbreviation rows approved: 0
+workaround rows: 0
+
+G6-8: not met: no reviewer
+source 1 reviewed: not importable
+source 2 reviewed: not used (owner decision 34)
+source 3 reviewed: not importable
+
+No `s3-abbreviations.csv` is written and no build file holds an abbreviation or `workaround` row. Plan 10-17 imports nothing and reads `terminology arms: not run (G6-8 not met)` (rule G10-4; Amendment 2, point (3)).
+
+review recorded
+
+### Task 2: dry runs and the single-letter check
+
+No source reads `importable` (rules G6-8 and G6-10), so no file was sent: no route of the deployed site was called, no operator token was obtained, no Auth admin call and no deployment read was made, and nothing was written to the terminology store.
+
+dry run files: 0 (G6-8 not met)
+single-letter reading: not tested (no importable file)
+
+Final files (unchanged from plan 10-09; the candidates list is not an import file):
+final file sha256: s1-eurovoc.csv 50e1f614c93776b08623255c24fca90162d62da08241ddc2e3c9a8ff6c809868
+final file sha256: union.csv 50e1f614c93776b08623255c24fca90162d62da08241ddc2e3c9a8ff6c809868
+final file sha256: union-dense.csv 50e1f614c93776b08623255c24fca90162d62da08241ddc2e3c9a8ff6c809868
+
+Script: `build_terms.py` (sha256 `842332e6fea31d8aee5ef502d4b7a7170862effcd9a6a0224066e9e2b57c0d82`, the file plan 10-09 recorded) pushed to `ops/orchestrator-briefs` as `eval-legal/build_terms.py`. No bucket upload: the build, the review pack and the returned files are unchanged or do not exist, and this run writes nothing.
+
+terminology build recorded
