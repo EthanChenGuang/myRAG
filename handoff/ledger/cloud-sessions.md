@@ -1990,3 +1990,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:40Z TRAIN 92 builder started session_01Jf64a5EUxohVm481GsrszC on main f9bfe522: fix/unanswerable-false-answers, fix/harness-q62-live-items. entity-mismatch -> train 93.
 - 10:41Z DECISION (orchestrator): train 92 takes fix/unanswerable-false-answers with quick 261206-uaf SUMMARY as completion artifact (debug record stays diagnosed; F2 + zh lure via entity-mismatch, train 93).
 - 10:42Z OWNER said in this session: 全绿后合并 train 92.
+- 10:50Z TRAIN 92 PR #221 opened, ci/merge-train-92 1df3ca1a, no SQL, local gates pass; CI running. Owner pre-approved merge on green.
