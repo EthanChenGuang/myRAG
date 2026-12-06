@@ -1666,7 +1666,7 @@ def _f2r_item(item_id: str, *, answerable: bool = False, category: str | None = 
         "category": category,
         "answerable": answerable,
         "expected_answer": "answer" if answerable else None,
-        "gold_evidence": [{"document": DOC, "section": "s", "quote": "q"}] if answerable else [],
+        "gold_evidence": [{"document": DOC, "section": "s", "quote": "alpha fact"}] if answerable else [],
         "review_status": "approved",
         "provenance": "synthetic_fixture",
         "split": "dev",
