@@ -601,6 +601,8 @@ describe('unsaved changes guard (MEDIUM)', () => {
   it('boolean toggles are switches', async () => {
     const page = await mounted();
     expect(page.control('RAG_QUERY_LAYER')!.getAttribute('role')).toBe('switch');
+  });
+});
 
 describe('Phase 8 retrieval runtime rows (08-23 Task 3)', () => {
   const PHASE8_FIXTURE = [

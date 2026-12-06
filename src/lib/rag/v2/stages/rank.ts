@@ -751,13 +751,13 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
 export const PYTHON_RANK_TS_CODES = [
   'eval_degrade',
   'refusal_legacy_rule',
+  'refusal_floor_calibrated',
   'refusal_stage_disabled',
   'subq_coverage',
   'rerank_unresolved',
   'rerank_local',
   'rerank_budget',
   'rerank_hosted',
-  'refusal_floor_calibrated',
 ] as const;
 
 export type PythonRankTsCode = (typeof PYTHON_RANK_TS_CODES)[number];

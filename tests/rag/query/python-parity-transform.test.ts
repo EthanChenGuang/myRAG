@@ -15,6 +15,7 @@ import type { Lang } from '@/lib/rag/query/rewrite-gate';
 import { loadRagConfig, PROFILE_STAGE_DEFAULTS, resetRagConfigForTests } from '@/lib/rag/config';
 import { collectRequiredTerms, type RequiredTerm } from '@/lib/rag/query/completeness';
 import { effectiveQueryParams } from '@/lib/rag/query/query-params';
+import { DEFAULT_POST_CHECK_LIMITS } from '@/lib/rag/query/post-checks';
 import { runQueryLayer } from '@/lib/rag/query/run-layer';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import { createTraceCollector } from '@/lib/rag/trace/collector';
@@ -130,6 +131,7 @@ async function runTs(input: CondenseCaseInput): Promise<{ ts_computed: { termino
               variantMaxChars: input.limits.variant_max_chars,
               variantMaxRatio: input.limits.variant_max_ratio,
               maxSubQuestions: input.limits.max_sub_questions,
+              languageConfidenceThreshold: DEFAULT_POST_CHECK_LIMITS.languageConfidenceThreshold,
             },
           }
         : {}),
@@ -254,7 +256,7 @@ afterAll(() => {
 
 function limitsOf(limits: WireLimits | undefined) {
   return limits
-    ? { limits: { variantMaxChars: limits.variant_max_chars, variantMaxRatio: limits.variant_max_ratio, maxSubQuestions: limits.max_sub_questions } }
+    ? { limits: { variantMaxChars: limits.variant_max_chars, variantMaxRatio: limits.variant_max_ratio, maxSubQuestions: limits.max_sub_questions, languageConfidenceThreshold: DEFAULT_POST_CHECK_LIMITS.languageConfidenceThreshold } }
     : {};
 }
 

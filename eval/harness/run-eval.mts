@@ -262,6 +262,7 @@ export interface RunEvalOptions {
    * never the fake. The test seam is a stub language model, so no test reaches a model host.
    */
   liveQueryLlm?: { callCap: number; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
+  /**
    * Phase 8 stage 1: the retrieval core of every request is served by the loopback Python worker; in-process runs only. The run
    * fails unless the worker served every trace that searched (python-retrieval.json beside traces.jsonl).
    */

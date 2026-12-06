@@ -93,6 +93,7 @@ describe('pythonRankPlan: the decline codes, in order (plan 08-22)', () => {
     expect(PYTHON_RANK_TS_CODES).toEqual([
       'eval_degrade',
       'refusal_legacy_rule',
+      'refusal_floor_calibrated',
       'refusal_stage_disabled',
       'subq_coverage',
       'rerank_unresolved',
