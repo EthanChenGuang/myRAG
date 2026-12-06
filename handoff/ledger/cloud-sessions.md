@@ -1989,3 +1989,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:40Z TRAIN 91 MERGED: PR #220 32/32 green, REST merge commit -> main f9bfe522 (10-13, 10-22, 08.1-05-toplimit, 08.1-28-r09). No SQL. Builder 4wdwv archived. Note: stop-answers --plan 10-22/10-13 FAIL until owner writes "after outcome: run ..." for real-set.md; no phase 10 paid/live step before that.
 - 10:40Z TRAIN 92 builder started session_01Jf64a5EUxohVm481GsrszC on main f9bfe522: fix/unanswerable-false-answers, fix/harness-q62-live-items. entity-mismatch -> train 93.
 - 10:41Z DECISION (orchestrator): train 92 takes fix/unanswerable-false-answers with quick 261206-uaf SUMMARY as completion artifact (debug record stays diagnosed; F2 + zh lure via entity-mismatch, train 93).
+- 10:42Z OWNER said in this session: 全绿后合并 train 92.
