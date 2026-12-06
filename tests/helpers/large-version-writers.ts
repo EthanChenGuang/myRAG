@@ -51,7 +51,12 @@ const NAMES = new Set(
 );
 
 /** Functions that carry a statement_timeout of their own outside 1031 (1027: one bounded purge batch). */
-const OWN_TIMEOUTS: Record<string, string> = { rag_chunking_purge_batch: 'statement_timeout=120s' };
+const OWN_TIMEOUTS: Record<string, string> = {
+  rag_chunking_purge_batch: 'statement_timeout=120s',
+  // 1042 (plan 04-53): the lexstats rebuild and check.
+  rag_lexstats_rebuild: 'statement_timeout=120s',
+  rag_lexstats_check: 'statement_timeout=120s',
+};
 
 /** The expected proconfig of a service-role function with an empty search_path: 1031's and 1032's writers and OWN_TIMEOUTS also carry a timeout. */
 export function writerProconfig(nameOrSignature: string): string[] {
