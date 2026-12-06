@@ -2054,3 +2054,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:33Z SPAWN train 94 builder session_01Jf64a2jm2BGcUb5L8hhAsq (14 branches).
 - 12:34Z PLANS 04-48..04-52 ready plan/calibrated-similarity-floor 7a85460ca (checker PASS r2). Rulings: net false-answer rule, query-layer-on/translated-off void, deployment-wide value. SPAWN exec 04-48 session_01Jf64a1JJnzUCACWLaFTM31, exec 04-49 session_01Jf64a21n9L2xYSTjxcP5Dr (wave 15, parallel). 04-50/04-51 after; 04-52 owner.
 - 12:42Z TRAIN 94 PR #223 open head 24610688, 14 branches, no SQL; CI running. PROD: push did not trigger Vercel build; created production deployment dpl_EZixxZToPkhxa4ENtEtJ2tLBxvaG from prod-site-release 0c33d0a0.
+- 12:46Z PROD LIVE: dpl_EZixxZToPkhxa4ENtEtJ2tLBxvaG READY, myrag.laoxiang.app 200, serving train 93 0c33d0a0. Rollback target dpl_9hjbUPxVr6kVYKPUFcGNUekWQrXT. Told 1yH6B deployed (Phase B baseline).
