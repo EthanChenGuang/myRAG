@@ -1199,7 +1199,21 @@ export function generateTitle(
   console.log('[Title Gen] Starting AI title generation...');
 
 
-  if (hasEnoughContentForTitle(messages)) {
+  // The caller shows a spinner until the callback fires, so it fires exactly once: with the AI title, or with a title
+  // built from the question when no AI title is coming (short answer, service error, no title, network failure).
+  let settled = false;
+  const settle = (title: string | null | undefined) => {
+    if (settled || !onSmartTitleGenerated) return;
+    settled = true;
+    const finalTitle = title && title.trim() ? title : generateBasicTitle(messages);
+    Promise.resolve(onSmartTitleGenerated(finalTitle)).catch(error => {
+      console.error('[Title Gen] Error in callback:', error);
+    });
+  };
+
+  if (!hasEnoughContentForTitle(messages)) {
+    settle(null);
+  } else {
     // Check if we're running client-side or server-side
     const isClientSide = typeof window !== 'undefined';
 
@@ -1211,19 +1225,14 @@ export function generateTitle(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages })
       })
-        .then(res => res.json())
+        .then(res => (res.ok ? res.json() : null))
         .then(data => {
-          if (data.title) {
-            console.log('[Title Gen] API returned:', data.title);
-            if (onSmartTitleGenerated) {
-              Promise.resolve(onSmartTitleGenerated(data.title)).catch(error => {
-                console.error('[Title Gen] Error in callback:', error);
-              });
-            }
-          }
+          if (data?.title) console.log('[Title Gen] API returned:', data.title);
+          settle(data?.title);
         })
         .catch(error => {
           console.error('[Title Gen] API call failed:', error);
+          settle(null);
         });
     } else {
       // Server-side: Call function directly
@@ -1231,14 +1240,11 @@ export function generateTitle(
       generateSmartTitle(messages)
         .then(smartTitle => {
           console.log('[Title Gen] AI generated:', smartTitle);
-          if (onSmartTitleGenerated) {
-            Promise.resolve(onSmartTitleGenerated(smartTitle)).catch(error => {
-              console.error('[Title Gen] Error in callback:', error);
-            });
-          }
+          settle(smartTitle);
         })
         .catch(error => {
           console.error('[Title Gen] AI generation failed:', error);
+          settle(null);
         });
     }
   }
