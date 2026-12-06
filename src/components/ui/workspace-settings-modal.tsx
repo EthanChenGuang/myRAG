@@ -39,6 +39,7 @@ import { useLanguage } from '@/components/providers/language-provider';
 import { AccessGroupsAdmin, showAccessGroupsTab } from '@/components/ui/access-groups-admin';
 import { accessGroupText } from '@/components/ui/access-group-labels';
 import { accessGroupsMineUrl, readAccessGroupsMine, ACCESS_GROUPS_TIMEOUT_MS } from '@/lib/stores/access-groups-store';
+import { isImeComposing } from '@/lib/ime-composition';
 
 interface WorkspaceSettingsModalProps {
   isOpen: boolean;
@@ -422,6 +423,7 @@ export function WorkspaceSettingsModal({
                             autoFocus
                             disabled={isUpdatingName}
                             onKeyDown={(e) => {
+                              if (isImeComposing(e)) return;
                               if (e.key === 'Enter') handleSaveName();
                               if (e.key === 'Escape') handleCancelEdit();
                             }}
