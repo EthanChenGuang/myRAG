@@ -128,3 +128,4 @@ Every future fine-tune plan (medical re-runs, legal, finance) must build these i
   - Clarified 2026-12-06 by owner: the rule covers Claude Code session and sub-agent models only; paid API calls pinned to claude-fable-5-2 on MYRAG_EVAL_ANTHROPIC_KEY stay on Fable.
 
 - 2026-12-06 19:00Z OWNER RULE (quota save until Tuesday 08:00, when another account becomes available): run only important tasks that use little Claude quota. Spawn no new planning, execution or verification sessions. Stop running children at their next commit. The orchestrator only merges train 95 and asks the owner about it. Self-checks are thin and at most every 60–90 min.
+- 2026-12-07: 24% quota to Tue 08:00 — no new forward work; finish in-flight only; trains allowed.
