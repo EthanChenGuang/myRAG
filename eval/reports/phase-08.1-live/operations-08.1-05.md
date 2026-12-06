@@ -53,3 +53,5 @@ Model calls of label MREV (api.anthropic.com, Message Batches; counts and ids on
 
 - 2026-12-06T18:21:21Z: POST batch submission, step 4 pilot pass 1, reader claude-fable-5-2, 20 requests, batch msgbatch_015KgDmtRjZPF8CbQmYboLUb, status 200
 - 2026-12-06T18:23:23Z: GET batch results, step 4 pilot pass 1, ok=20, input 131321 / output 926 tokens, settled USD 0.543804, status 200
+- 2026-12-06T18:23:51Z: POST batch submission, step 5 sample-rest pass 1, reader claude-fable-5-2, 227 requests, batch msgbatch_01JhJayWWTJnLSRvrVVhhqZ3, status 200
+- 2026-12-06T18:25:53Z: GET batch results, step 5 sample-rest pass 1, ok=227, input 1234127 / output 10926 tokens, settled USD 5.155028, status 200

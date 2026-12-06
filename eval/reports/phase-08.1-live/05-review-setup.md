@@ -76,3 +76,12 @@ MREV projection after the pilot: steps 5 to 7 $37.40
 
 MREV step 5 estimate: $8.08 (model call; anthropic; items=227; uncertain; no site change; run=sample-rest)
 
+MREV step 5 actual: $5.16
+sample marks: items=216 approved=204 rejected=12 unread=0 sha256 c5f60a342cef6cab01f2e1b976987d7583607fd4e0db5c653ef508e95054ef4e
+benchmark marks: questions=30 yes=28 no=2 unread=0 sha256 719c44b691cbcbd466590a65b3fbe61d696aa1f221d26df582fd6b7e16fda02f
+notice wording: machine-checked sha256 e01022f57278d738093144b3e7d62cc7bd7c8f70e192771a5f02f71c7da64a77 (2026-12-06)
+
+## Step 6: draft
+
+MREV step 6 estimate: $17.05 (model call; anthropic; items=158; uncertain; no site change; run=draft)
+
