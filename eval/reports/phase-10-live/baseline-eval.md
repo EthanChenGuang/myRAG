@@ -237,3 +237,20 @@ What the baseline cannot show:
 - Unit split reads 0 because every frozen quote fits in one chunk; the drafting kept quotes under 60 words, so the set cannot show splits of longer units.
 
 failure report recorded
+
+## Task 4: upload and owner checkpoint
+
+Target check (2026-12-06T10:12Z): passed (reference prefix `aa0159ea`, not production, not medical). Uploaded to the private bucket `eval-artifacts`, prefix `legal-eval/10-07/`: every file of `exp2/`, `exp3/` and `preflight/` except `vectors-baseline.jsonl` (the same vectors as `vectors-baseline.npy`), text files gzipped, files over 45 MB in parts, with `MANIFEST.json` (SHA-256 of each uploaded file); 56 calls, all 200; the 32 files under 5 MB downloaded again with equal SHA-256. Lines in `operations.md` (purpose `10-07 upload`).
+exp1 (plan 10-03): not uploaded. Its private files lived only in the container of plan 10-03, which no longer exists, and nothing of them was in the bucket; the script `exp1.py` is on `ops/orchestrator-briefs` (`bec77ef4`) and its results are in `exp1.md`. Regenerating them would repeat paid step OS-03-2; not done.
+
+Summary sent to the owner and the orchestrator (2026-12-06):
+- Golden v1 DEV, 293 items (233 answerable), machine-read only (Amendment 1); `G3-5 machine errors: high (point_in_time)`: that type lost 17 of 59 read items and its DEV slice has 26 items (Recall@10 0.673, version@1 0.115 for arm 0), so its readings are the weakest in the record.
+- Baseline (arm 0, `text-embedding-3-small` as stored): Recall@10 0.861, doc@1 0.884, unit@10 0.906; refusal from dense cosine AUROC 0.688, false refusals 95% at 5% false answers.
+- Dense candidates: none shown better than arm 0 (`voyage-law-2` and Qwen3-8B +0.030 [-0.009, +0.069]); none worth a database profile by G4-3; `voyage-4-large` not run (cap). BM25 alone shown worse; RRF with BM25 no difference shown.
+- Rerankers: Voyage `rerank-3` and `rerank-3-lite` shown better on every pool and K (Recall@10 up to +0.099, MRR +0.235); as a refusal signal AUROC 0.96 and false refusals about 28% at 5% false answers; `rerank-3-lite` within about 0.01 of `rerank-3` at about 40% of the price; p95 0.31 s. `local_bm25` shown worse.
+- Capabilities: C (reference resolution) confirmed, on 3 items; A and B not confirmed by the baseline (version@1 0.115 reported beside it).
+- Spend: OS-07-1 $2.96 at list price (exp2 $1.90 of $3.00, exp3 $1.06 of $10.00).
+- The later waves end in the legal scorecard against the general default configuration (DOM-01, `DOMAIN-SCORECARD.md`), which needs the reviewer's real set (owner decision X2); these DEV comparisons select arms and are not that verdict.
+- Question: plan Phase 9 now (with the capability order) or not yet, and any change to the candidates or to the v2 plans 10-08 to 10-23.
+
+waiting for the owner: checkpoint of task 4
