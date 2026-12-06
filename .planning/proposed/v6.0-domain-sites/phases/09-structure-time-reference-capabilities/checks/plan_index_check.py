@@ -13,8 +13,8 @@ What it reads in the index (tables are found by their header row):
   Hot files          every path owned by two or more plans is in the table with those plans in rising wave order;
                      a row that reads `<plan> only` names paths only that plan owns
   Task outline       one row a plan; a checkpoint task only in a plan whose `Auto` is no, and the reverse
-  Migrations by role five roles, candidates distinct, none below 1036, each equal to its plan's row and path
-  Requirement coverage, Decision coverage (D-10 to D-49), Threat-id ranges (eight ids a plan, disjoint, after T-09-14)
+  Migrations by role five roles, candidates distinct, none below 1037 (D-50), each equal to its plan's row and path
+  Requirement coverage, Decision coverage (D-10 to D-50), Threat-id ranges (eight ids a plan, disjoint, after T-09-14)
 With --plans, for every 09-NN-PLAN.md beside the index: `wave`, `depends_on`, `autonomous` and `requirements` equal the
 row, every `files_modified` path is owned by the plan, no path is in two plans of one wave, and every threat id is in
 the plan's range.
@@ -29,10 +29,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PHASE = os.path.dirname(HERE)
 INDEX = os.path.join(PHASE, '09-PLAN-INDEX.md')
 FIRST_PLAN, LAST_PLAN = 2, 33
-FIRST_DECISION, LAST_DECISION = 10, 49
+FIRST_DECISION, LAST_DECISION = 10, 50
 BUILT, MEASURED = range(4, 11), range(1, 4)
-MIN_MIGRATION = 1036
-TAKEN = {1019, 1034, 1035}
+MIN_MIGRATION = 1037
+TAKEN = {1019, 1034, 1035, 1036}
 RANGE_SIZE, LAST_USED_THREAT = 8, 14
 ROOT_FILES = {'package.json', 'AGENTS.md', 'README_RAG_PIPELINE.md'}
 ROOTS = ('src/', 'scripts/', 'tests/', 'config/', 'eval/', 'rag-sidecar/', 'supabase/', '.planning/')
@@ -208,7 +208,7 @@ def check_migrations(found, plans):
             fail(f'migrations: role {role} or candidate {candidate} stands twice')
         roles[role] = (candidate, plan)
         if candidate < MIN_MIGRATION or candidate in TAKEN:
-            fail(f'migrations: candidate {candidate} of role {role} is taken or below {MIN_MIGRATION} (D-49)')
+            fail(f'migrations: candidate {candidate} of role {role} is taken or below {MIN_MIGRATION} (D-50)')
         if plan not in plans or plans[plan]['role'] != (role, candidate):
             fail(f'migrations: role {role} (candidate {candidate}) is not what the row of {plan} says')
         elif not any(re.match(rf'supabase/migrations/{candidate}_[a-z0-9_]+\.sql$', path) for path in plans[plan]['paths']):
@@ -239,8 +239,8 @@ def check_coverage(found, plans, body):
     if sorted(decisions) != list(range(FIRST_DECISION, LAST_DECISION + 1)):
         missing = sorted(set(range(FIRST_DECISION, LAST_DECISION + 1)) - set(decisions))
         fail(f'decision coverage: D-{FIRST_DECISION} to D-{LAST_DECISION} once each expected; missing or doubled: {missing or "a doubled row"}')
-    for stale in re.findall(r'D-10 to D-4[0-8]\b|candidate 103[0-5]\b|above 103[0-4]\b', body):
-        fail(f'stale text in the index: "{stale}" (D-49)')
+    for stale in re.findall(r'D-10 to D-4[0-9]\b|candidate 103[0-6]\b|above 103[0-5]\b', body):
+        fail(f'stale text in the index: "{stale}" (D-50)')
 
 
 def read_ranges(found, plans):
@@ -334,8 +334,8 @@ def self_test(body):
         ('a plan without a row', lambda text: re.sub(r'^\| 09-21 \| Upload routes.*\n', '', text, count=1, flags=re.M), '09-21: no row in the plan table'),
         ('a shared file missing from the hot files', lambda text: re.sub(r'^\| `package\.json` \|.*\n', '', text, count=1, flags=re.M), '`package.json` is owned by'),
         ('a hot-file row with a wrong wave', lambda text: text.replace('09-09 (2), 09-21 (3)', '09-09 (2), 09-21 (4)', 1), '09-21 is wave 3'),
-        ('a decision without a row', lambda text: re.sub(r'^\| D-49 .*\n', '', text, count=1, flags=re.M), 'decision coverage'),
-        ('a migration candidate that is taken', lambda text: text.replace('role 1 (candidate 1036)', 'role 1 (candidate 1035)', 1), 'is not what the row of 09-06 says'),
+        ('a decision without a row', lambda text: re.sub(r'^\| D-50 .*\n', '', text, count=1, flags=re.M), 'decision coverage'),
+        ('a migration candidate that is taken', lambda text: text.replace('role 1 (candidate 1037)', 'role 1 (candidate 1036)', 1), 'is not what the row of 09-06 says'),
         ('overlapping threat ranges', lambda text: text.replace('T-09-23 to T-09-30', 'T-09-22 to T-09-29', 1), 'in the ranges of'),
         ('a requirement the coverage table misses', lambda text: text.replace('| CAP-09 | 09-02, 09-10, 09-16;', '| CAP-09 | 09-02, 09-16;', 1), 'CAP-09: the coverage table lists'),
         ('a checkpoint task in an autonomous plan', lambda text: text.replace('| 09-04 | The probe and its reference', '| 09-04 | `checkpoint:human-verify` the probe and its reference', 1), '09-04: Auto is yes'),
