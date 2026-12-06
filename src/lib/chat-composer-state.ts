@@ -90,3 +90,13 @@ export function isDuplicateSubmit({ now, last, text }: DuplicateSubmitInput): bo
   if (!last) return false;
   return now - last.at < SUBMIT_DEDUPE_WINDOW_MS && last.text === text;
 }
+
+export const COMPOSER_LONG_VALUE_CHARS = 10000;
+
+/**
+ * Whether a new composer value is refused because it looks like inline image data pasted as text.
+ */
+export function isRefusedComposerValue(value: string): boolean {
+  if (value.length <= COMPOSER_LONG_VALUE_CHARS) return false;
+  return value.includes('data:image') || value.includes('base64');
+}
