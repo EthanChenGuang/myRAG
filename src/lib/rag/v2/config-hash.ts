@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import rawOutputCaps from '../../../../eval/config/output-caps.json';
 import glossaryPrompt from '../query/prompts/shared.glossary.v1.json';
+import type { CalibratedFloorState } from '../refusal/calibrated-floor';
 import terminologyPrompt from '../query/prompts/shared.terminology.v1.json';
 import type { AnswerConfig } from '../generation/answer-config';
 import { calcLimitsVersion } from '../calc/limits';
@@ -450,3 +451,17 @@ export function glossaryHashBlock(stage: GlossaryHashStage): RetrievalConfigHash
   if (!stage.enabled) return undefined;
   return { version: stage.version ?? GLOSSARY_UNAVAILABLE, prompt_version: glossaryPrompt.version };
 }
+
+/** D-34: the calibrated similarity floor a request was decided under; present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective. */
+export interface RetrievalConfigHashCalibratedFloor {
+  profile_id: string | null;
+  state: 'served' | 'missing' | 'profile_mismatch' | 'unavailable';
+  context_threshold_calibrated?: number | null;
+  context_threshold_translated_calibrated?: number | null;
+}
+
+/** D-34: the only builder of the calibrated_floor block. Undefined while the switch is not effective, so the hash keeps its value. */
+export function calibratedFloorHashBlock(_effective: boolean, _state: CalibratedFloorState | undefined): RetrievalConfigHashCalibratedFloor | undefined {
+  return undefined;
+}
+

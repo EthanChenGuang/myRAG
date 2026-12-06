@@ -230,5 +230,40 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
       const attributes = served.stages.find((entry) => entry.name === 'refusal')?.attributes as Record<string, unknown> | undefined;
       assert.equal(attributes?.floor_threshold_key, 'context_threshold_calibrated');
     });
+
+    test(`XLG-03: the same recorded value serves a question in another fixture language (${mode})`, async () => {
+      await recordFloor(RECORDED);
+      const sim = cosine(embedText(QUESTION_OTHER_LANGUAGE), embedText(A_MID_OTHER_LANGUAGE));
+      const off = await retrieve(scopeA, QUESTION_OTHER_LANGUAGE, undefined);
+      assert.equal(off.status, 'empty', `refused at 0.65 while off (best ${sim})`);
+      const served = await retrieve(scopeA, QUESTION_OTHER_LANGUAGE, 'true');
+      assert.equal(served.status, 'ok', `answered at the recorded value (${served.reason})`);
+      assert.equal(served.refusal?.threshold, RECORDED);
+      assert.ok(served.candidates.some((row) => row.chunk_id === chunkMidOther));
+    });
+
+    test(`tenant canary: the calibrated floor never answers tenant A from tenant B (${mode})`, async () => {
+      await recordFloor(RECORDED);
+      const served = await retrieve(scopeA, QUESTION, 'true');
+      assert.equal(served.status, 'ok');
+      const owners = await db.query<{ tenant_key: string }>('SELECT DISTINCT tenant_key FROM document_chunks WHERE id = ANY($1::uuid[])', [
+        served.candidates.map((row) => row.chunk_id),
+      ]);
+      assert.deepEqual(owners.rows.map((row) => row.tenant_key), [tenantA], "every kept chunk is tenant A's");
+      for (const id of chunksB) assert.ok(!served.candidates.some((row) => row.chunk_id === id), "tenant B's chunk never reaches tenant A");
+      for (const id of chunksB) assert.ok(!served.context.includes(id));
+      assert.ok(!served.context.includes(B_STRONG), "tenant B's text is not in tenant A's context");
+
+      const onlyB = await retrieve(scopeA, QUESTION_ONLY_IN_B, 'true');
+      assert.equal(onlyB.status, 'empty', 'a question whose only match is in tenant B stays refused for tenant A');
+      assert.equal(onlyB.reason, 'below_similarity_floor');
+      for (const id of chunksB) assert.ok(!onlyB.candidates.some((row) => row.chunk_id === id));
+
+      if (scopeB) {
+        const own = await retrieve(scopeB, QUESTION_ONLY_IN_B, 'true');
+        assert.equal(own.status, 'ok', "control: tenant B answers on its own chunk");
+        assert.ok(own.candidates.every((row) => row.chunk_id !== chunkMid && row.chunk_id !== chunkMidOther), "control: tenant B never sees tenant A's chunks");
+      }
+    });
   });
 }
