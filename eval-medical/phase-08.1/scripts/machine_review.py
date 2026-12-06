@@ -1272,14 +1272,17 @@ def finish_draft_read(a, final, _second, round_name):
         return
     pilot = require_pilot_works(work)
     n_docs = len(load_verdict_docs(input_path(work, "verdict_docs")))
-    proj = DRAFT_UNIT_UPPER * n_docs + Decimal(pilot["unit"]) * Decimal("1.5") * 3 * n_docs
-    cap = None
+    proj_role = {"drafter": DRAFT_UNIT_UPPER * n_docs,
+                 "reader": Decimal(pilot["unit"]) * Decimal("1.5") * 3 * n_docs}
+    proj = proj_role["drafter"] + proj_role["reader"]
+    cap = limits = None
     try:
-        cap, _l = limits_for(a)
+        cap, limits = limits_for(a)
     except SystemExit:
         pass
     line(f"top-up projection: ${usd(proj)}")
-    if cap is not None and settled(work) + proj > cap:
+    if cap is not None and (settled(work) + proj > cap
+                            or any(settled(work, r) + p > limits[r] for r, p in proj_role.items())):
         write_json(work / "topup.json", {"short": [], "not_made": "cap"})
         line("top-up: not made (cap)")
         return
