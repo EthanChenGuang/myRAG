@@ -58,7 +58,7 @@ Estimate (price file, `estimate total OS-07-1: $5.53` as an upper bound of every
 
 Tested offline on 2026-12-05 in fake mode (no network, output in the scratch directory): both scripts ran end to end, the arms list, `results.json`, `ranks.jsonl`, `usage.jsonl` and `run-head.txt` were written in the shapes the check helper reads; a real start without the saved preflight refused. A dry run of the preflight at `5b02e0af` printed `ok preflight`; it was kept in the scratch directory only.
 
-step OS-07-1: prepared, waiting for the owner (start phrase `start OS-07-1`)
+step OS-07-1: prepared (start phrase `start OS-07-1`)
 
 Commands of step OS-07-1, in this order, from `/home/user/myRAG` on branch `exec/10-07`:
 1. Preflight: `mkdir -p eval/golden/private/legal/preflight && python3 -I .planning/proposed/v6.0-domain-sites/phases/10-legal-domain-site/checks/phase10_checks.py preflight --step OS-07-1 --record eval/reports/phase-10-live/baseline-eval.md --prices eval/reports/phase-10-live/prices-10-07.md --decisions 12=approved --egress E-01 E-02 E-03 E-04 E-05 --must-allow E-01 E-02 | tee eval/golden/private/legal/preflight/preflight-OS-07-1.txt` (go on only when its last line reads `ok preflight`)
@@ -68,3 +68,9 @@ Commands of step OS-07-1, in this order, from `/home/user/myRAG` on branch `exec
 Deviation from the command form of the plan (`python3 -I "$S/exp2.py"`): the interpreter is the scratch virtual environment's (`numpy` 2.2.6, `tiktoken` 0.9.0, `tokenizers` 0.21.1, `snowballstemmer` 2.2.0, `huggingface_hub` 0.30.2, all scratch only); the system Python has none of them. Nothing is added to the repository.
 
 Rebuild steps (for a fresh session, if the scratch directory is lost before the owner's start): the five scripts are on `ops/orchestrator-briefs` under `eval-legal/phase-10/scripts/` (commit `76a93f93`; no key, no corpus or item text). In a new scratch directory `S`: copy them into `$S`; `uv venv $S/venv && uv pip install --python $S/venv/bin/python numpy==2.2.6 tiktoken==0.9.0 snowballstemmer==2.2.0 tokenizers==0.21.1 huggingface_hub==0.30.2`; download the four tokenizer files into `$S` as `tok-voyageai_voyage-law-2.json`, `tok-voyageai_voyage-4-large.json`, `tok-BAAI_bge-m3.json`, `tok-Qwen_Qwen3-Embedding-8B.json` from `https://huggingface.co/<model>/resolve/main/tokenizer.json` (row E-08, download only); then re-make the private inputs with the task 1 export (DEV half from the bucket with its hash checked, the 63-page read-only export, the manifest download, the document map, `vectors-baseline.npy`, `token-counts.json`), each call logged in `operations.md`. The commands of the step are then the same with the new `$S`.
+
+## Step OS-07-1: run
+
+owner started OS-07-1: 2026-12-06T08:57
+
+The owner typed "start OS-07-1" in this executor session at 2026-12-06T08:57Z; the session then ran the preflight and the two commands of the step in that session.
