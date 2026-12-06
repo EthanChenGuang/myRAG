@@ -9,7 +9,7 @@ import type { FusedHit } from '../fusion/rrf';
 import { StageError, stageSpec } from '../pipeline';
 import { effectiveVersionScope } from '../query/filters';
 import { scopeAccessFilter } from '../tenant/access';
-import { scopeKey } from '../tenant/scope';
+import type { TenantScope } from '../tenant/scope';
 import { sanitizeStageCounts, type TraceCollector } from '../trace/collector';
 import type { QueryVariant } from '../types';
 import { requestChunkingOverride } from './overrides';
@@ -29,21 +29,21 @@ export type RetrievalCoreVariant = RetrievalCoreSearchPayload['variants'][number
 export type RetrievalCoreFilters = RetrievalCoreVariant['filters'];
 
 /**
- * POST /v1/eval/retrieve-core request body (rag_sidecar.retrieval.models.CoreRequest): the search payload plus the eval-only
- * tenant_key and access, which the stage-4 service takes from the signed token instead.
+ * What the delegate sends (PYR-04, plan 08-20): the search payload only. The tenant key and the access reach Python through the
+ * signed token minted from the scope the delegate receives, never through a payload field.
  */
-export type RetrievalCoreRequest = RetrievalCoreSearchPayload & {
-  tenant_key: string;
-  access: { mode: 'off' | 'admin_all' | 'keys'; keys: string[] };
-};
+export type RetrievalCoreRequest = RetrievalCoreSearchPayload;
 
 /** The core's reply (rag_sidecar.contracts.retrieve.RetrieveResult), validated by the generated RetrieveResultSchema. */
 export type RetrievalCoreReply = RetrieveResult;
 export type RetrievalCoreHit = RetrievalCoreReply['fused_hits'][number]['hit'];
 export type RetrievalCoreStage = RetrievalCoreReply['stages'][number];
 
-/** Eval harness only (RagDeps.retrievalCore); absent in production. */
-export type RetrievalCoreDelegate = (request: RetrievalCoreRequest, ctx: { signal: AbortSignal }) => Promise<RetrievalCoreReply>;
+/** Eval harness only (RagDeps.retrievalCore); absent in production. `scope` is the request's scope, for the token. */
+export type RetrievalCoreDelegate = (
+  request: RetrievalCoreRequest,
+  ctx: { signal: AbortSignal; scope: TenantScope },
+) => Promise<RetrievalCoreReply>;
 
 /**
  * The closed refusal list (plan 08-04): the 17 conditions a member of SearchStagesInput drives, then the 8 the configuration drives,
@@ -365,8 +365,6 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
     stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).timeoutMs;
   const request: RetrievalCoreRequest = {
     request_id: collector.traceId,
-    tenant_key: scopeKey(scope),
-    access: access.mode === 'keys' ? { mode: 'keys', keys: [...access.keys] } : { mode: access.mode, keys: [] },
     scan: {
       iterative_scan: scan.iterativeScan,
       exact_scan_cutoff: scan.exactScanCutoff,
@@ -386,7 +384,7 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   };
 
   const t0 = collector.now();
-  const reply = checkReply(await delegate(request, { signal }), request);
+  const reply = checkReply(await delegate(request, { signal, scope }), request);
   const t1 = collector.now();
 
   let pythonStagesMs = 0;

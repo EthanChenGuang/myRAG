@@ -507,14 +507,27 @@ def test_request_sample_binds_the_payload_hash():
     RetrieveSearchPayload.model_validate_json(request["payload"])
 
 
-# --- The stage-1 eval worker on the contract definitions (Task 2) ----------------------------------------------------------
+# --- The retrieve route on the contract definitions (the stage-1 eval route moved here, plan 08-20) ------------------------------
 
 
-def _eval_body(**overrides: Any) -> dict[str, Any]:
-    body = _payload()
-    body.update(tenant_key="s:default", access={"mode": "off", "keys": []})
-    body.update(overrides)
-    return body
+def _signed_body(payload: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    import base64
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    secret = "test-only-retrieve-secret-0123456789abcdef"
+    text = json.dumps(payload)
+    now = int(time.time())
+    claims = {
+        "v": 1, "aud": "rag-retrieve", "iat": now, "exp": now + 60, "jti": "EBESExQVFhcYGRobHB0eHw", "tk": "s:default",
+        "uid": None, "oid": None, "pf": "chat", "am": "off", "ak": [], "ash": None,
+        "bh": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+    }
+    part0 = base64.urlsafe_b64encode(json.dumps(claims).encode("utf-8")).rstrip(b"=").decode("ascii")
+    signature = base64.urlsafe_b64encode(hmac.new(secret.encode(), part0.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
+    return {"contract_version": 1, "token": f"{part0}.{signature}", "payload": text}, secret
 
 
 def _stub_rows(_request) -> Any:
@@ -544,29 +557,37 @@ def _stub_rows(_request) -> Any:
     return httpx.Response(200, json=[row])
 
 
-def _serve(body: dict[str, Any]) -> Any:
+def _serve(payload: dict[str, Any]) -> Any:
     import asyncio
 
     import httpx
+    from fastapi import APIRouter, FastAPI
     from pydantic import SecretStr
 
-    from rag_sidecar.retrieval.eval_app import create_eval_app
+    from rag_sidecar.auth import SharedSecretMiddleware
+    from rag_sidecar.retrieval.router import build_retrieve_router
     from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient
     from rag_sidecar.settings import SidecarSettings
 
+    body, token_secret = _signed_body(payload)
     secret = "s" * 32
+    settings = SidecarSettings(secret=SecretStr(secret), retrieve_token_secret=SecretStr(token_secret))
     rpc = RetrievalRpcClient(
         base_url="http://127.0.0.1:54321",
         service_key="fixture",
         client=httpx.AsyncClient(transport=httpx.MockTransport(_stub_rows)),
     )
-    app = create_eval_app(SidecarSettings(secret=SecretStr(secret)), rpc_client=rpc)
+    app = FastAPI()
+    app.add_middleware(SharedSecretMiddleware, settings=settings)
+    v1 = APIRouter(prefix="/v1")
+    v1.include_router(build_retrieve_router(settings, lambda: rpc))
+    app.include_router(v1)
 
     async def run() -> httpx.Response:
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
             try:
-                return await http.post("/v1/eval/retrieve-core", json=body, headers={"x-sidecar-secret": secret})
+                return await http.post("/v1/retrieve", json=body, headers={"x-sidecar-secret": secret})
             finally:
                 await rpc._client.aclose()
 
@@ -591,25 +612,25 @@ def test_eval_models_are_the_contract_models():
     assert set(models.CoreRequest.model_fields) == set(retrieve.RetrieveSearchPayload.model_fields) | {"tenant_key", "access"}
 
 
-def test_eval_worker_echoes_the_request_id_in_a_contract_result():
-    response = _serve(_eval_body())
+def test_retrieve_route_echoes_the_request_id_in_a_contract_result():
+    response = _serve(_payload())
     assert response.status_code == 200
     result = RetrieveResult.model_validate(response.json())
     assert result.contract_version == 1 and result.request_id == "0" * 31 + "1"
     assert [row.hit.chunk_id for row in result.fused_hits] == [ZERO]
 
 
-def test_eval_worker_accepts_a_stage_one_body_without_request_id():
-    body = _eval_body()
-    del body["request_id"]
-    response = _serve(body)
-    assert response.status_code == 200
-    result = RetrieveResult.model_validate(response.json())
-    assert len(result.request_id) == 32
-
-
-@pytest.mark.parametrize("field", ["profile", "user_id", "organization_id", "access_keys", "tenant"])
-def test_eval_worker_rejects_extra_identity_fields(field):
-    response = _serve(_eval_body(**{field: "x"}))
+def test_retrieve_route_refuses_a_payload_without_request_id():
+    # The stage-1 eval route accepted a body without request_id; the contract payload requires it.
+    payload = _payload()
+    del payload["request_id"]
+    response = _serve(payload)
     assert response.status_code == 422
-    assert response.json() == {"error": "invalid_request"}
+    assert response.json() == {"error": "invalid_payload"}
+
+
+@pytest.mark.parametrize("field", ["profile", "user_id", "organization_id", "access_keys", "tenant", "tenant_key", "access"])
+def test_retrieve_route_rejects_identity_fields_in_the_payload(field):
+    response = _serve({**_payload(), field: "x"})
+    assert response.status_code == 422
+    assert response.json() == {"error": "invalid_payload"}

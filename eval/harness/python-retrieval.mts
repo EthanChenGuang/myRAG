@@ -9,6 +9,8 @@ import { buildChildEnv, killTree, resolvePythonLaunch } from './sidecar-worker.m
 
 // Phase 8 stage 1 (D-31): one long-lived Python retrieval worker per harness session, bound to 127.0.0.1, reaching the fixture
 // database through the fake edge. After the spawn only async spawn and fetch are used: the fake edge answers Python on this event loop.
+// Since plan 08-20 (PYR-04) the worker is the production sidecar app with a per-run shared secret and token secret, and retrieval goes
+// through the real contract: callPythonRetrieve mints a token from the request's scope and posts to the production retrieve route.
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const RAG_SIDECAR_SRC = path.join(REPO_ROOT, 'rag-sidecar', 'src');
@@ -16,7 +18,6 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost']);
 const HEALTH_POLL_MS = 100;
 const HEALTH_DEADLINE_MS = 30_000;
 const STDERR_TAIL_CHARS = 2_000;
-const RETRIEVE_CORE_PATH = '/v1/eval/retrieve-core';
 const QUERY_CONDENSE_PATH = '/v1/eval/query/condense';
 const QUERY_GROUP_PATH = '/v1/eval/query/group';
 const GUARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
@@ -26,7 +27,7 @@ export const PYTHON_RETRIEVAL_ACCOUNTING_FILE = 'python-retrieval.json';
 
 /** The three counts of the accounting file; the run fails unless worker_calls > 0, worker_calls === python_traces and search_without_python === 0. */
 export interface PythonRetrievalAccounting {
-  /** retrieve-core calls the worker answered with 200. */
+  /** retrieve calls the worker answered with 200 and a reply the generated schema accepts. */
   worker_calls: number;
   /** traces whose stage_status.python_runtime is ok. */
   python_traces: number;
@@ -146,7 +147,7 @@ export function pythonTransformsAccountingProblem(accounting: PythonTransformsAc
 
 export interface PythonRetrievalWorker {
   url: string;
-  /** Successful retrieve-core calls served so far. */
+  /** Successful retrieve calls served so far. */
   calls(): number;
   delegate: RetrievalCoreDelegate;
   /** Phase 8 stage 3: the worker's condense and group transform calls (fake query LLM only). */
@@ -158,13 +159,13 @@ export interface PythonRetrievalWorker {
   close(): Promise<void>;
 }
 
-/** A non-200 worker answer; carries the status and the error code only. */
+/** A failed worker call; carries the HTTP status (0 when there is none) and the error code or failure reason only. */
 export class PythonRetrievalWorkerError extends Error {
   readonly status: number;
   readonly code: string | null;
 
   constructor(status: number, code: string | null) {
-    super(`[Python Retrieval] worker answered ${status}${code ? ` (${code})` : ''}`);
+    super(status > 0 ? `[Python Retrieval] worker answered ${status}${code ? ` (${code})` : ''}` : `[Python Retrieval] worker call failed (${code ?? 'unknown'})`);
     this.name = 'PythonRetrievalWorkerError';
     this.status = status;
     this.code = code;
@@ -216,11 +217,15 @@ export async function startPythonRetrievalWorker(options: {
   assertLoopback(options.edgeUrl);
   const requestTimeoutMs = options.requestTimeoutMs ?? 120_000;
   const port = await freePort();
+  // Imported here, not at module load: the app modules read the env once, at first import, after the session applied its own.
+  const { callPythonRetrieve, RETRIEVE_TOKEN_SECRET_ENV } = await import('../../src/lib/rag/v2/python-runtime-client.ts');
   const secret = crypto.randomBytes(32).toString('hex');
+  const tokenSecret = crypto.randomBytes(32).toString('hex');
   const childEnv = buildChildEnv({
     NEXT_PUBLIC_SUPABASE_URL: options.edgeUrl,
     SUPABASE_SERVICE_ROLE_KEY: options.serviceKey,
     RAG_SIDECAR_SECRET: secret,
+    [RETRIEVE_TOKEN_SECRET_ENV]: tokenSecret,
   });
   const launch = resolvePythonLaunch();
   if (!launch.argsPrefix.length) childEnv.PYTHONPATH = RAG_SIDECAR_SRC;
@@ -309,17 +314,24 @@ export async function startPythonRetrievalWorker(options: {
   }
 
   let served = 0;
-  const delegate: RetrievalCoreDelegate = async (request, ctx) => {
-    const response = await fetch(`${url}${RETRIEVE_CORE_PATH}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-sidecar-secret': secret },
-      body: JSON.stringify(request),
-      signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(requestTimeoutMs)]),
+  // The eval profile measures the chat path; the token's profile claim admits chat and embed only.
+  const delegate: RetrievalCoreDelegate = async (request, ctx): Promise<RetrievalCoreReply> => {
+    const outcome = await callPythonRetrieve({
+      scope: ctx.scope,
+      profile: 'chat',
+      payload: request,
+      baseUrl: url,
+      sidecarSecret: secret,
+      tokenSecret,
+      signal: ctx.signal,
+      timeoutMs: requestTimeoutMs,
     });
-    if (response.status !== 200) throw new PythonRetrievalWorkerError(response.status, await errorCode(response));
-    const reply = (await response.json()) as RetrievalCoreReply;
+    if (!outcome.ok) {
+      const status = /^http_(\d+)$/.exec(outcome.reason);
+      throw new PythonRetrievalWorkerError(status ? Number(status[1]) : 0, outcome.reason);
+    }
     served += 1;
-    return reply;
+    return outcome.result;
   };
 
   const transformCounts = { answered: 0, failed: 0, refused: 0, unsupported: 0, transformErrors: 0 };

@@ -9,7 +9,7 @@ import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag
 import { resetActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
 import { getRagDeps, resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
 import { runRetrieval } from '@/lib/rag';
-import { mintScope, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
+import { mintScope, scopeKey, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
 import { mintAccessScope, scopeAccessFilter, type ScopeAccessFilter } from '@/lib/rag/tenant/access';
 import { StageError } from '@/lib/rag/pipeline';
 import type { Profile } from '@/lib/rag/types';
@@ -135,9 +135,12 @@ let rpcCalls: FakeRpcCall[] = [];
 // The argument bodies of every rpc call, recorded beside the fake (FakeRpcCall keeps the function name and the signal only).
 let rpcArgs: Array<{ fn: string; args: Record<string, unknown> }> = [];
 let delegateCalls: RetrievalCoreRequest[] = [];
+// The scope each delegate call received: the token's tenant and access come from it (plan 08-20), never from a payload field.
+let delegateScopes: TenantScope[] = [];
 
-const fakeDelegate: RetrievalCoreDelegate = async (request) => {
+const fakeDelegate: RetrievalCoreDelegate = async (request, ctx) => {
   delegateCalls.push(request);
+  delegateScopes.push(ctx.scope);
   return { ...structuredClone(FIXED_REPLY), request_id: request.request_id };
 };
 
@@ -188,6 +191,7 @@ beforeEach(() => {
   resetRagConfigForTests();
   resetV2StartupForTests();
   delegateCalls = [];
+  delegateScopes = [];
   captured.inputs = [];
   install();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -223,7 +227,9 @@ describe('Python core seam (Phase 8 D-31)', () => {
     const result = await retrieve('eval');
     expect(result.status).not.toBe('error');
     expect(delegateCalls).toHaveLength(1);
-    expect(delegateCalls[0]!.tenant_key).toBe('s:default');
+    expect(scopeKey(delegateScopes[0]!)).toBe('s:default');
+    expect(delegateCalls[0]).not.toHaveProperty('tenant_key');
+    expect(delegateCalls[0]).not.toHaveProperty('access');
     expect(hybridCalls()).toBe(0);
     expect(result.stages.map((stage) => stage.name)).toContain('python_runtime');
   });
@@ -691,19 +697,16 @@ describe('Python core replies: fail closed, no fallback, negative control (plan 
     expect((error as Error).message).not.toContain(marker);
   });
 
-  it('the seam sends the trace id as request_id, and the payload part parses with RetrieveSearchPayloadSchema', async () => {
+  it('the seam sends the trace id as request_id, and the whole request parses with RetrieveSearchPayloadSchema', async () => {
     const base = await capturedInput();
     const collector = freshCollector();
     const before = delegateCalls.length;
     await runPythonRetrievalCore({ ...base, collector }, fakeDelegate);
     const request = delegateCalls[before]!;
     expect(request.request_id).toBe(collector.traceId);
-    const payload: Record<string, unknown> = { ...request };
-    delete payload.tenant_key;
-    delete payload.access;
-    const parsed = RetrieveSearchPayloadSchema.safeParse(JSON.parse(JSON.stringify(payload)));
-    expect(parsed.success).toBe(true);
-    expect(RetrieveSearchPayloadSchema.safeParse(JSON.parse(JSON.stringify(request))).success).toBe(false);
+    // Plan 08-20: no tenant or access member; the schema (extra fields refused) accepts the request as sent.
+    expect(RetrieveSearchPayloadSchema.safeParse(JSON.parse(JSON.stringify(request))).success).toBe(true);
+    expect(RetrieveSearchPayloadSchema.safeParse({ ...JSON.parse(JSON.stringify(request)), tenant_key: 's:default' }).success).toBe(false);
   });
 
   it('negative control: swapping the first two fused hits shows in fusedHits and in the trace candidates', async () => {
@@ -822,7 +825,7 @@ const TENANT_ACCESS_CASES: ScopeCase[] = [
 ];
 
 /** The wire access the TS arguments imply: accessRpcArgs read backwards (no keys is off, p_access_all is admin_all). */
-function accessFromArgs(args: Record<string, unknown>): RetrievalCoreRequest['access'] {
+function accessFromArgs(args: Record<string, unknown>): { mode: ScopeAccessFilter['mode']; keys: string[] } {
   if (!('p_access_keys' in args)) {
     expect(args).not.toHaveProperty('p_access_all');
     return { mode: 'off', keys: [] };
@@ -894,9 +897,15 @@ describe('tenant and access fields of the seam, personal and org tenants, access
     await runPythonRetrievalCore({ ...ctx, collector: freshCollector() }, fakeDelegate);
     expect(delegateCalls).toHaveLength(before + 1);
     const request = delegateCalls[before]!;
-    expect(request.tenant_key).toBe(tenantKey);
-    expect(request.access).toEqual(accessFromArgs(tsArgs[0]!));
-    expect(request.access.mode).toBe(access.mode);
+    expect(request).not.toHaveProperty('tenant_key');
+    expect(request).not.toHaveProperty('access');
+    // The delegate receives the request's own scope; the token minted from it carries this tenant key and access.
+    const sentScope = delegateScopes[before]!;
+    expect(sentScope).toBe(scope);
+    expect(scopeKey(sentScope)).toBe(tenantKey);
+    const sentAccess = scopeAccessFilter(sentScope);
+    expect({ mode: sentAccess.mode, keys: sentAccess.mode === 'keys' ? [...sentAccess.keys] : [] }).toEqual(accessFromArgs(tsArgs[0]!));
+    expect(sentAccess.mode).toBe(access.mode);
 
     edge!.bodies.length = 0;
     const pyCollector = freshCollector();

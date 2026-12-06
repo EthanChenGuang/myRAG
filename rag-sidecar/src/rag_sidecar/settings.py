@@ -29,6 +29,7 @@ PROMPT_GUARD_MODEL_DIR_ENV_VAR = "PROMPT_GUARD_MODEL_DIR"
 BGE_M3_MODEL_DIR_ENV_VAR = "BGE_M3_MODEL_DIR"
 LANGID_MODEL_PATH_ENV_VAR = "LANGID_MODEL_PATH"
 REDIS_URL_ENV_VAR = "REDIS_URL"
+RETRIEVE_TOKEN_SECRET_ENV_VAR = "RAG_RETRIEVE_TOKEN_SECRET"
 DEFAULT_VECTARA_BASE_URL = "https://api.vectara.io"
 DEFAULT_HHEM_MODEL_REVISION = "de9a5e6ba9ba49531a022dba17e35ffeb2a6fad8"
 
@@ -73,6 +74,7 @@ class SidecarSettings(BaseModel):
     bge_m3_model_dir: str | None = None
     langid_model_path: str | None = None
     redis_url: SecretStr | None = None
+    retrieve_token_secret: SecretStr | None = None
 
     def model_post_init(self, __context: object) -> None:
         if not self.version:
@@ -81,6 +83,14 @@ class SidecarSettings(BaseModel):
     @property
     def secret_configured(self) -> bool:
         return self.secret is not None and len(self.secret.get_secret_value()) >= self.min_secret_length
+
+    @property
+    def retrieve_token_secret_configured(self) -> bool:
+        """PYR-04 (D-11): POST /v1/retrieve verifies tokens only with a secret of 32 or more characters; a shorter one reads as unset."""
+        return (
+            self.retrieve_token_secret is not None
+            and len(self.retrieve_token_secret.get_secret_value()) >= self.min_secret_length
+        )
 
     @property
     def vectara_configured(self) -> bool:
@@ -200,4 +210,6 @@ def load_settings() -> SidecarSettings:
     values["langid_model_path"] = langid_path or None
     redis_url = (os.environ.get(REDIS_URL_ENV_VAR) or "").strip()
     values["redis_url"] = SecretStr(redis_url) if redis_url else None
+    retrieve_secret = os.environ.get(RETRIEVE_TOKEN_SECRET_ENV_VAR)
+    values["retrieve_token_secret"] = SecretStr(retrieve_secret) if retrieve_secret else None
     return SidecarSettings(**values)

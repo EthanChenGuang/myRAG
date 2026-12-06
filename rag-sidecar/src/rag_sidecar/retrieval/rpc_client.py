@@ -1,4 +1,8 @@
-"""The one retrieval module that reaches PostgREST RPCs (D-12). Stage 1 accepts loopback hosts only (D-13)."""
+"""The one retrieval module that reaches PostgREST RPCs (D-12).
+
+Every construction is loopback-only (D-13) unless the caller opts in with allow_remote; only the /v1/retrieve router does, after the
+signed token is verified (PYR-04, T-08-45). With the opt-in the URL must still be a Supabase project API URL over https.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +26,7 @@ _CODE_PATTERN = re.compile(r"^[A-Za-z0-9_]{1,32}$")
 
 
 class NonLoopbackUrlError(ValueError):
-    """Stage 1 (D-13): the RPC base URL is not on 127.0.0.1 or localhost."""
+    """D-13: the RPC base URL is not on 127.0.0.1 or localhost, and the caller did not opt in with allow_remote."""
 
 
 class RetrievalRpcError(Exception):
@@ -48,7 +52,7 @@ def _error_code(payload: Any) -> str:
 
 
 def assert_loopback_url(url: str) -> str:
-    """D-13: stage 1 reaches 127.0.0.1 or localhost only. Stage 4 replaces the unconditional call with an explicit opt-in."""
+    """D-13: without the allow_remote opt-in the client reaches 127.0.0.1 or localhost only."""
     trimmed = (url or "").strip()
     parsed = urlparse(trimmed if "://" in trimmed else f"http://{trimmed}")
     try:
@@ -56,7 +60,7 @@ def assert_loopback_url(url: str) -> str:
     except ValueError:
         host = None
     if host not in _LOOPBACK_HOSTS:
-        raise NonLoopbackUrlError("retrieval rpc base URL must be a loopback host in stage 1")
+        raise NonLoopbackUrlError("retrieval rpc base URL must be a loopback host")
     return trimmed
 
 
@@ -69,11 +73,15 @@ class RetrievalRpcClient:
         client: httpx.AsyncClient | None = None,
         connect_timeout: float = _DEFAULT_CONNECT_TIMEOUT,
         read_timeout: float = _DEFAULT_READ_TIMEOUT,
+        allow_remote: bool = False,
     ) -> None:
-        # The loopback guard runs on the raw URL first, so every non-loopback host reads NonLoopbackUrlError, and again on
-        # the URL assert_supabase_api_url normalised (it accepts *.supabase.co, which stage 1 must never reach).
-        assert_loopback_url(base_url)
-        api = assert_loopback_url(assert_supabase_api_url(base_url, label="NEXT_PUBLIC_SUPABASE_URL"))
+        if allow_remote:
+            api = assert_supabase_api_url(base_url, label="NEXT_PUBLIC_SUPABASE_URL")
+        else:
+            # The loopback guard runs on the raw URL first, so every non-loopback host reads NonLoopbackUrlError, and again on
+            # the URL assert_supabase_api_url normalised (it accepts *.supabase.co, which only the opt-in may reach).
+            assert_loopback_url(base_url)
+            api = assert_loopback_url(assert_supabase_api_url(base_url, label="NEXT_PUBLIC_SUPABASE_URL"))
         if not service_key or not service_key.strip():
             raise ValueError("service key must not be empty")
         self._base_url = api.rstrip("/")

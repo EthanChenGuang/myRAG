@@ -10,7 +10,8 @@ import type { PythonRetrievalWorker } from '../eval/harness/python-retrieval.mts
 import type { FakeEdgeCall } from '../eval/harness/fake-edge.mts';
 
 // Phase 8 stage 1 (PYR-01, D-31): one fixture item served once by TS v2 and once with the Python retrieval core behind the eval-only
-// seam; the two traces must be equal exactly (D-16), apart from the python_runtime stage marker.
+// seam; the two traces must be equal exactly (D-16), apart from the python_runtime stage marker. Since plan 08-20 (PYR-04) the Python
+// arm reaches the core through the real contract: a token minted from the request's scope and POST /v1/retrieve on the production app.
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
@@ -180,15 +181,31 @@ describe('Python retrieval core arm (stage 1 tracer)', () => {
     expect(tsResponse.status).toBe(200);
     const tsTrace = (await tsResponse.json()) as Trace;
 
+    // Plan 08-20: the Python arm goes through the real contract; record what reaches the worker.
+    const realFetch = globalThis.fetch;
+    const workerPosts: Array<{ url: string; body: string }> = [];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith(worker!.url)) workerPosts.push({ url, body: String(init?.body ?? '') });
+      return realFetch(input, init);
+    });
     const restore = await installPythonRetrieval(worker!);
     let pyResponse: Response;
     try {
       pyResponse = await session.POST(tracerRequest(session));
     } finally {
       restore();
+      fetchSpy.mockRestore();
     }
     expect(pyResponse.status).toBe(200);
     const pyTrace = (await pyResponse.json()) as Trace;
+
+    expect(workerPosts.map((post) => post.url)).toEqual([`${worker!.url}/v1/retrieve`]);
+    const sent = JSON.parse(workerPosts[0]!.body) as Record<string, unknown>;
+    expect(Object.keys(sent).sort()).toEqual(['contract_version', 'payload', 'token']);
+    expect(typeof sent.token).toBe('string');
+    const payload = JSON.parse(sent.payload as string) as Record<string, unknown>;
+    for (const field of ['tenant_key', 'access', 'access_keys', 'profile', 'user_id']) expect(payload).not.toHaveProperty(field);
 
     expect(tsTrace.candidates.length).toBeGreaterThan(0);
     expect(pyTrace.candidates).toEqual(tsTrace.candidates);
