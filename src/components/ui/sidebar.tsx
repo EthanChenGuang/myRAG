@@ -60,6 +60,7 @@ import { useOrganizationStore } from '@/lib/stores/organization-store';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { syncSidebarButtonConfig, type SidebarButtonConfig } from '@/lib/sidebar-button-config';
 import './sidebar.css';
+import { isImeComposing } from '@/lib/ime-composition';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -209,6 +210,7 @@ const ChatItem = React.memo(({
               value={editingTitle}
               onChange={(e) => onEditingTitleChange(e.target.value)}
               onKeyDown={(e) => {
+                if (isImeComposing(e)) return;
                 if (e.key === 'Escape') {
                   onEditCancel();
                 } else if (e.key === 'Enter') {
@@ -566,6 +568,7 @@ const FolderItem = React.memo(({
                 value={editingName}
                 onChange={(e) => onEditingNameChange(e.target.value)}
                 onKeyDown={(e) => {
+                  if (isImeComposing(e)) return;
                   if (e.key === 'Escape') {
                     onEditCancel();
                   } else if (e.key === 'Enter') {
