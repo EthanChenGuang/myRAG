@@ -1,3 +1,5 @@
+> Superseded: use handoff/NEW-ACCOUNT-PROMPT-2026-12-08.md and handoff/HANDOVER-2026-12-08.md.
+
 # New-account orchestrator prompt (paste as the first message)
 
 You are the myRAG orchestrator (调度员) for repo EthanChenGuang/myRAG, taking over from an old Claude account that ran out of usage on 2026-12-03. Use the gsd-orchestrator skill.
