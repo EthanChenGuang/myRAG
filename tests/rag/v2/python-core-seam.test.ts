@@ -13,7 +13,7 @@ import { mintScope, scopeKey, withAccess, type TenantScope } from '@/lib/rag/ten
 import { mintAccessScope, scopeAccessFilter, type ScopeAccessFilter } from '@/lib/rag/tenant/access';
 import { StageError } from '@/lib/rag/pipeline';
 import type { Profile } from '@/lib/rag/types';
-import { RetrievalBackendError, type RpcClient } from '@/lib/rag/backend/supabase-rpc';
+import { RetrievalBackendError, type RpcClient, type RpcRequest, type RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import {
   assertStage1Supported,
   PYTHON_CORE_UNSUPPORTED_CODES,
@@ -131,6 +131,31 @@ const HYBRID_ROWS = [
   },
 ];
 
+/** One answer of the scripted edge: the HTTP status and the JSON body PostgREST would send. */
+type ScriptedAnswer = { status: number; body: unknown };
+/** Given the function name and the parsed arguments, the answer both arms see (the TS fake client and the HTTP edge). */
+type Responder = (fn: string, args: Record<string, unknown>) => ScriptedAnswer;
+
+/** While set, the TS search client answers from this responder instead of the HYBRID_ROWS fake. */
+let scripted: Responder | null = null;
+
+function scriptedRequest(fn: string, args: Record<string, unknown>, responder: Responder): RpcRequest {
+  const answer = responder(fn, structuredClone(args));
+  const response: RpcResponse =
+    answer.status >= 200 && answer.status < 300
+      ? { data: answer.body ?? null, error: null }
+      : { data: null, error: answer.body as RpcResponse['error'] };
+  const request: RpcRequest = {
+    abortSignal() {
+      return request;
+    },
+    then(onFulfilled, onRejected) {
+      return Promise.resolve(response).then(onFulfilled, onRejected);
+    },
+  };
+  return request;
+}
+
 let rpcCalls: FakeRpcCall[] = [];
 // The argument bodies of every rpc call, recorded beside the fake (FakeRpcCall keeps the function name and the signal only).
 let rpcArgs: Array<{ fn: string; args: Record<string, unknown> }> = [];
@@ -163,6 +188,7 @@ function install(): void {
   const recording: RpcClient = {
     rpc(fn, args) {
       rpcArgs.push({ fn, args: structuredClone(args) });
+      if (scripted) return scriptedRequest(fn, args, scripted);
       return rpc.client.rpc(fn, args);
     },
   };
@@ -193,6 +219,7 @@ beforeEach(() => {
   delegateCalls = [];
   delegateScopes = [];
   captured.inputs = [];
+  scripted = null;
   install();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -267,7 +294,12 @@ function withVariant(base: SearchStagesInput, variant: Partial<NonNullable<Searc
   return { ...base, variants: [{ text: 'neutral sample question', language: null, kind: 'original', ...variant }] };
 }
 
-type RefusalCase = { code: PythonCoreUnsupportedCode; name: string; build: (base: SearchStagesInput) => SearchStagesInput; setup?: () => void };
+type RefusalCase = {
+  code: PythonCoreUnsupportedCode;
+  name: string;
+  build: (base: SearchStagesInput) => SearchStagesInput;
+  setup?: () => void | Promise<void>;
+};
 
 const REFUSAL_CASES: RefusalCase[] = [
   { code: 'filters_missing', name: 'no filters', build: (b) => ({ ...b, filters: undefined }) },
@@ -324,7 +356,15 @@ const REFUSAL_CASES: RefusalCase[] = [
     build: (b) => b,
     setup: () => setRetrievalBackendForTests({ ...getRetrievalBackend(), id: 'fake-backend' } as never),
   },
-  { code: 'lexical_search', name: 'RAG_LEXICAL_SEARCH=true', build: (b) => withConfig(b, { RAG_LEXICAL_SEARCH: 'true' }) },
+  {
+    code: 'lexical_icu_unavailable',
+    name: 'RAG_LEXICAL_SEARCH=true while ICU cannot segment Chinese',
+    build: (b) => withConfig(b, { RAG_LEXICAL_SEARCH: 'true' }),
+    setup: async () => {
+      resetV2StartupForTests();
+      await verifyV2Startup({ icuSegmentsChinese: () => false });
+    },
+  },
   { code: 'lexical_scoring', name: 'bm25 lexical scoring', build: (b) => withV2(b, { lexicalScoring: { ...b.config.v2.lexicalScoring, mode: 'bm25' } }) },
   { code: 'identifier_filter', name: 'an effective identifier filter', build: (b) => withV2(b, { identifierFilter: true }) },
   { code: 'table_lookup', name: 'RAG_TABLE_LOOKUP=true', build: (b) => withConfig(b, { RAG_TABLE_LOOKUP: 'true' }) },
@@ -363,7 +403,7 @@ const EXPECTED_CODES = [
   'rollout',
   'stage_overrides',
   'backend_not_pgvector',
-  'lexical_search',
+  'lexical_icu_unavailable',
   'lexical_scoring',
   'identifier_filter',
   'table_lookup',
@@ -403,8 +443,15 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
 
   it.each(REFUSAL_CASES.map((entry) => [entry.code, entry.name, entry] as const))('refuses %s: %s', async (code, _name, entry) => {
     const base = await capturedInput();
-    entry.setup?.();
+    await entry.setup?.();
     expect(refusalCode(() => assertStage1Supported(entry.build(base)))).toBe(code);
+  });
+
+  it('lexical search passes assertStage1Supported while ICU is available: the tokens TS computed are sent', async () => {
+    const base = await capturedInput();
+    resetV2StartupForTests();
+    await verifyV2Startup({ icuSegmentsChinese: () => true });
+    expect(refusalCode(() => assertStage1Supported(withConfig(base, { RAG_LEXICAL_SEARCH: 'true' })))).toBeNull();
   });
 
   it('a refused request sends nothing to the delegate', async () => {
@@ -553,7 +600,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
     'config.v2.embedVersionScope': 'named in a comment; the rule is inside effectiveVersionScope; refused: version_scope',
     'config.v2.identifierFilter': 'refused: identifier_filter',
     'config.v2.lexicalDictionary': 'acts with lexical only; refused: lexical_options',
-    'config.v2.lexicalSearch': 'refused: lexical_search',
+    'config.v2.lexicalSearch': 'tokens sent per variant; the ICU-unavailable branch is refused: lexical_icu_unavailable',
     'config.v2.parentChild': 'sent as params.dedupe_by_parent',
     'config.v2.refusalFloorTranslated': 'acts with trackTranslated only; refused: track_translated',
     'config.v2.tableLookup': 'refused: table_lookup',
@@ -838,9 +885,18 @@ function accessFromArgs(args: Record<string, unknown>): { mode: ScopeAccessFilte
   return { mode: 'keys', keys: args.p_access_keys as string[] };
 }
 
-/** A loopback PostgREST stand-in: records the raw body of every rpc call and answers hybrid_search_chunks with HYBRID_ROWS. */
-async function startRecordingEdge(): Promise<{ url: string; bodies: Array<{ fn: string; raw: string }>; close: () => Promise<void> }> {
+/**
+ * A loopback PostgREST stand-in: records the raw body of every rpc call and answers hybrid_search_chunks with HYBRID_ROWS, or, while
+ * `edge.respond` is set, every call with the responder's answer (the same responder the TS fake client reads through `scripted`).
+ */
+async function startRecordingEdge(): Promise<{
+  url: string;
+  bodies: Array<{ fn: string; raw: string }>;
+  respond: Responder | null;
+  close: () => Promise<void>;
+}> {
   const bodies: Array<{ fn: string; raw: string }> = [];
+  const state: { respond: Responder | null } = { respond: null };
   const server = http.createServer((request, response) => {
     let raw = '';
     request.setEncoding('utf8');
@@ -854,6 +910,11 @@ async function startRecordingEdge(): Promise<{ url: string; bodies: Array<{ fn: 
         return;
       }
       bodies.push({ fn: match[1]!, raw });
+      if (state.respond) {
+        const answer = state.respond(match[1]!, JSON.parse(raw) as Record<string, unknown>);
+        response.writeHead(answer.status, { 'content-type': 'application/json' }).end(JSON.stringify(answer.body));
+        return;
+      }
       response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(match[1] === 'hybrid_search_chunks' ? HYBRID_ROWS : []));
     });
   });
@@ -862,9 +923,31 @@ async function startRecordingEdge(): Promise<{ url: string; bodies: Array<{ fn: 
   return {
     url: `http://127.0.0.1:${port}`,
     bodies,
+    get respond() {
+      return state.respond;
+    },
+    set respond(next: Responder | null) {
+      state.respond = next;
+    },
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
+
+/** A hybrid_search_chunks row of the given leg, rank and chunk (synthetic, neutral content). */
+function legRow(leg: 'dense' | 'lexical', rank: number, chunk: string, similarity: number | null, lexicalScore: number | null) {
+  return {
+    ...HYBRID_ROWS[0]!,
+    leg,
+    rank,
+    chunk_id: chunk,
+    similarity,
+    lexical_score: lexicalScore,
+    dense_mode: leg === 'dense' ? 'exact' : null,
+  };
+}
+
+const CHUNK_2 = '00000000-0000-4000-8000-000000000002';
+const CHUNK_3 = '00000000-0000-4000-8000-000000000003';
 
 describe('tenant and access fields of the seam, personal and org tenants, access on (WR-04)', () => {
   let edge: Awaited<ReturnType<typeof startRecordingEdge>> | undefined;
@@ -919,6 +1002,63 @@ describe('tenant and access fields of the seam, personal and org tenants, access
     const pyStages = untimed(pyCollector.stages().filter((stage) => stage.name !== 'python_runtime'));
     expect(pyStages).toEqual(untimed(tsCollector.stages()));
     expect(pyCollector.stages().find((stage) => stage.name === 'python_runtime')?.status).toBe('ok');
+  });
+});
+
+// Plan 08-21 Task 1: the lexical ts_rank_cd leg through the real worker. Both arms see the same rows of both legs, one chunk in both.
+describe('the lexical leg through the real Python core (plan 08-21)', () => {
+  let edge: Awaited<ReturnType<typeof startRecordingEdge>> | undefined;
+  let worker: PythonRetrievalWorker | undefined;
+
+  beforeAll(async () => {
+    edge = await startRecordingEdge();
+    worker = await startPythonRetrievalWorker({ edgeUrl: edge.url, serviceKey: 'placeholder-service-key' });
+  });
+
+  afterAll(async () => {
+    await worker?.close();
+    await edge?.close();
+  });
+
+  it('a lexical request sends the tokens TS computed and fuses a chunk of both legs into one entry', async () => {
+    const base = await capturedInput();
+    const responder: Responder = (fn) =>
+      fn === 'hybrid_search_chunks'
+        ? {
+            status: 200,
+            body: [
+              legRow('dense', 1, CHUNK, 0.9, null),
+              legRow('dense', 2, CHUNK_2, 0.8, null),
+              legRow('lexical', 1, CHUNK, null, 0.5),
+              legRow('lexical', 2, CHUNK_3, null, 0.25),
+            ],
+          }
+        : { status: 200, body: [] };
+    scripted = responder;
+    edge!.respond = responder;
+    const ctx = withConfig(base, { RAG_LEXICAL_SEARCH: 'true' });
+
+    rpcArgs = [];
+    const tsCollector = freshCollector();
+    const tsOut = await runSearchStages({ ...ctx, collector: tsCollector });
+    const tsArgs = rpcArgs.filter((call) => call.fn === 'hybrid_search_chunks').map((call) => call.args);
+    expect(tsArgs).toHaveLength(1);
+    expect((tsArgs[0]!.p_lexical_tokens as string[]).length).toBeGreaterThan(0);
+    expect(tsArgs[0]!.p_lexical_limit).toBe(ctx.params.candidate_pool_size);
+
+    edge!.bodies.length = 0;
+    const pyCollector = freshCollector();
+    const pyOut = await runPythonRetrievalCore({ ...ctx, collector: pyCollector }, worker!.delegate);
+    expect(edge!.bodies.map((body) => body.fn)).toEqual(['hybrid_search_chunks']);
+    expect(edge!.bodies.map((body) => JSON.stringify(JSON.parse(body.raw)))).toEqual(tsArgs.map((args) => JSON.stringify(args)));
+
+    expect(pyOut.fusedHits).toEqual(tsOut.fusedHits);
+    const both = pyOut.fusedHits.find((row) => row.hit.chunkId === CHUNK);
+    expect(both?.ranks).toEqual({ 'dense:0': 1, 'lexical:0': 1 });
+    expect(pyOut.dedupeCounts).toEqual(tsOut.dedupeCounts);
+    const pyStages = untimed(pyCollector.stages().filter((stage) => stage.name !== 'python_runtime'));
+    expect(pyStages).toEqual(untimed(tsCollector.stages()));
+    expect(pyCollector.stages().find((stage) => stage.name === 'search')?.counts).toEqual({ dense: 2, lexical: 2 });
   });
 });
 

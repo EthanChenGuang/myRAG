@@ -68,7 +68,7 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'rollout',
   'stage_overrides',
   'backend_not_pgvector',
-  'lexical_search',
+  'lexical_icu_unavailable',
   'lexical_scoring',
   'identifier_filter',
   'table_lookup',
@@ -192,7 +192,8 @@ export function assertStage1Supported(ctx: SearchStagesInput): void {
 
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
   if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') refuse('backend_not_pgvector');
-  if (config.v2.lexicalSearch) refuse('lexical_search');
+  // TS records a lexical search without ICU as a degraded search run without a stage timeout, which the Python core does not perform.
+  if (config.v2.lexicalSearch && !getV2StartupVerdict().icuAvailable) refuse('lexical_icu_unavailable');
   if (lexicalScoringArg(config).lexicalScoring !== undefined) refuse('lexical_scoring');
   if (config.v2.identifierFilter) refuse('identifier_filter');
   if (config.v2.tableLookup) refuse('table_lookup');

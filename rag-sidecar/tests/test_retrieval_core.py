@@ -413,3 +413,77 @@ def test_run_stage_does_not_swallow_cancellation():
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(run())
     assert records == []
+
+
+# --- plan 08-21 Task 1: the lexical ts_rank_cd leg (characterisation; the core needed no change) -----------------------------
+
+
+def _lexical_row(chunk_id: str, rank: int, score: float) -> dict[str, Any]:
+    row = _row(chunk_id, rank, 0.0)
+    row.update({"leg": "lexical", "similarity": None, "lexical_score": score, "dense_mode": None})
+    return row
+
+
+def _lexical_variant(tokens: list[str], lexical_limit: int = 75) -> dict[str, Any]:
+    variant = _variant(0, [0.25, -0.5, 0.125])
+    variant["lexical_tokens"] = tokens
+    variant["lexical_limit"] = lexical_limit
+    return variant
+
+
+def test_retrieval_core_lexical_rows_give_a_weighted_lexical_list_beside_the_dense_list():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(
+            200,
+            json=[_row(CHUNK_A, 1, 0.9), _row(CHUNK_B, 2, 0.7), _lexical_row(CHUNK_A, 1, 0.5), _lexical_row(CHUNK_C, 2, 0.25)],
+        )
+
+    params = dict(core_request_body()["params"], leg_weight_dense=1.0, leg_weight_lexical=0.5)
+    request = _request(params=params, variants=[_lexical_variant(["alpha", "beta"])])
+    result = _run_core(request, _client_for(handler))
+
+    assert len(seen) == 1
+    rows = {hit.hit.chunk_id: hit for hit in result.fused_hits}
+    assert rows[CHUNK_A].ranks == {"dense:0": 1, "lexical:0": 1}
+    assert rows[CHUNK_A].score == 1.0 / 61 + 0.5 / 61
+    assert rows[CHUNK_B].ranks == {"dense:0": 2}
+    assert rows[CHUNK_B].score == 1.0 / 62
+    assert rows[CHUNK_C].ranks == {"lexical:0": 2}
+    assert rows[CHUNK_C].score == 0.5 / 62
+    assert [hit.hit.chunk_id for hit in result.fused_hits] == [CHUNK_A, CHUNK_B, CHUNK_C]
+    search = result.stages[0]
+    assert search.counts == {"dense": 2, "lexical": 2}
+    assert search.candidates_out == 4
+
+
+def test_retrieval_core_sends_the_lexical_tokens_and_limit_as_received():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=[])
+
+    tokens = ["zeta", "alpha", "样本", "alpha"]
+    _run_core(_request(variants=[_lexical_variant(tokens, lexical_limit=42)]), _client_for(handler))
+
+    body = json.loads(seen[0].content)
+    assert body["p_lexical_tokens"] == tokens
+    assert body["p_lexical_limit"] == 42
+
+
+def test_retrieval_core_without_tokens_sends_one_call_and_builds_no_lexical_list():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=[_row(CHUNK_A, 1, 0.9)])
+
+    result = _run_core(_request(variants=[_lexical_variant([])]), _client_for(handler))
+
+    assert len(seen) == 1
+    assert json.loads(seen[0].content)["p_lexical_tokens"] == []
+    assert all(not any(key.startswith("lexical:") for key in hit.ranks) for hit in result.fused_hits)
+    assert result.stages[0].counts == {"dense": 1, "lexical": 0}
