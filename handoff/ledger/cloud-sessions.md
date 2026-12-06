@@ -2043,3 +2043,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:53Z VERIFY defect 4 fix/verify-embed-contrast 8c882dc7 -> train 94 (embed text near-invisible). DECISION (standing authority): fix default theme ignored + embed error screen leaking env var names -> fix/verify-default-theme, fix/verify-embed-error-text.
 - 11:56Z chat-input phone check fix/chat-input-send-paste ba421b12: iPhone 15 + Pixel 7 (Chromium profiles; WebKit not installed) main 10 fails, branch 14/14. -> train 94. 5G8w6 done.
 - 12:01Z MIGRATION MAP: 1034 plan/calibrated-similarity-floor (04-48 floor calibration). Floor work split into Phase 4 plans 04-48..04-52 (04-52 owner live step); switch RAG_REFUSAL_FLOOR_CALIBRATED default false.
+- 12:04Z TRAIN 93 RED ts-db (7/12): eval-v2-overlay allow-list test lacks RAG_ENTITY_MISMATCH_REFUSAL. Sent fix to builder 3ZYsp (priority now).
