@@ -3684,7 +3684,7 @@
         "RAG_PIPELINE=v2"
       ],
       "default": "ts",
-      "help": "ts keeps retrieval in the app. python sends search, fusion, rerank and the refusal check of chat and embedded chat to the sidecar retrieval service; it needs the sidecar URL, the sidecar secret and a retrieve token secret of at least 32 characters. Without them, or when the service fails, the app uses ts. Voice always uses ts."
+      "help": "ts keeps retrieval in the app. python sends search, fusion, rerank and the refusal check of chat and embedded chat to the sidecar retrieval service and needs Sidecar URL and Sidecar secret (Sidecar group) and Retrieve token secret (Security group, at least 32 characters). Without them, or when the service fails, the app uses ts. Voice always uses ts."
     },
     {
       "name": "RAG_RETRIEVE_TOKEN_SECRET",
@@ -3697,7 +3697,7 @@
       "requires": [],
       "default": "",
       "provider": "app",
-      "help": "Signs the tenant token sent with each request to the Python retrieval service; used only while the retrieval runtime is python. At least 32 characters; the sidecar needs the same value. Stays on the server; only its presence is reported. Generate one with openssl rand -hex 32."
+      "help": "Signs the tenant token sent with each request to the sidecar retrieval service; used only while Retrieval runtime is python. At least 32 characters; set the same value on the sidecar. Stays on the server; only its presence is reported. Generate one with openssl rand -hex 32."
     }
   ]
 }
