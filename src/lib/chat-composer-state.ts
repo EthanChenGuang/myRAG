@@ -47,26 +47,28 @@ export interface ComposerChatMessage {
   content: unknown;
 }
 
+interface ComposerMediaPart {
+  type?: string;
+  generated_images?: unknown;
+}
+
+function isPendingMediaPart(part: ComposerMediaPart | null | undefined): boolean {
+  if (!part) return false;
+  if (part.type === 'loading_image' || part.type === 'loading_video') return true;
+  return part.type === 'generated_image' &&
+    (!Array.isArray(part.generated_images) || part.generated_images.length === 0);
+}
+
 /**
- * Whether an assistant message in the chat still holds media that is being generated, which blocks sending.
+ * Sending is blocked only while media is really being generated: the media-loading signal, a loading placeholder, or
+ * a generated image still without its result. Answer text is never inspected (an answer that mentions "generating"
+ * must not lock the chat), and finished images and videos do not count.
  */
 export function hasPendingAssistantMedia(messages: readonly ComposerChatMessage[] | undefined, isMediaLoading: boolean): boolean {
-  return isMediaLoading ||
-    messages?.some(msg => {
-      if (msg.role === 'assistant') {
-        if (Array.isArray(msg.content)) {
-          return msg.content.some((part: { type?: string }) =>
-            part.type === 'loading_image' ||
-            part.type === 'loading_video' ||
-            part.type === 'generated_image' ||
-            part.type === 'generated_video'
-          );
-        } else if (typeof msg.content === 'string') {
-          return msg.content.includes('processing') ||
-            msg.content.includes('loading') ||
-            msg.content.includes('generating');
-        }
-      }
-      return false;
-    }) || false;
+  if (isMediaLoading) return true;
+  return (messages ?? []).some(msg =>
+    msg.role === 'assistant' &&
+    Array.isArray(msg.content) &&
+    msg.content.some((part: ComposerMediaPart | null | undefined) => isPendingMediaPart(part))
+  );
 }
