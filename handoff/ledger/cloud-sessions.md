@@ -2173,3 +2173,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:27Z OWNER DESK legal: 0993,1023,1024,1025,1027,1034,1036,0410 applied, verify OK.
 - 23:27Z OWNER DESK finance: 1033 indexes CONCURRENTLY, then 1026,1027,1033,1034,1035,1036,0410 applied, verify OK.
 - 23:29Z OWNER DESK medical: 1033 idx CONCURRENTLY, then 0993,1021,1023-1025,1028-1036,0410 applied, verify OK (29/29 md5). ALL FOUR DBs caught up to main 022b1a6f migrations. Next: site release branches -> main + deploy on owner consent.
+- 23:33Z PREP site release -> main 022b1a6f. legal/finance: ff 036062be->022b1a6f. medical: local merge d5be0b55 (main merged into 5eee47ef, conflicts resolved to main; tree = main + hotfix SUMMARY), NOT pushed. Vercel rag-leg prj_AZnsLF0LGy83cIqWAv7lqfLVvsgw, rag-fin prj_RGcXefUT6cybdAjoeWvzSAsJZys2. Awaiting owner consent.
