@@ -1670,3 +1670,9 @@ No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
 Branch (merged `--no-ff` onto main `f9bfe522`, then main `3fa5ed01` after train 92 merged): `fix/entity-mismatch-refusal` @ `c1a08ca4` (quick `261206-emr`, SUMMARY `.planning/quick/261206-emr-entity-mismatch-refusal/261206-emr-SUMMARY.md`; based on `fix/unanswerable-false-answers` `cd03903f`, already on main through train 92). No conflicts.
 
 No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 94: no migrations
+
+Branches (merged `--no-ff` onto main `0c33d0a0`, in this order): `exec/quick-vendor-pstack` @ `f9a8813a` (quick `261206-psk`, SUMMARY), `fix/entity-mismatch-paths` @ `468e9253` (quick `261206-emp`, SUMMARY), `fix/chat-input-send-paste` @ `ba421b12` (debug record, status resolved), `fix/verify-ime-enter` @ `a402090a`, `fix/verify-send-debounce-drop` @ `f952178c`, `fix/verify-long-input-blank` @ `e875f706`, `fix/verify-embed-contrast` @ `ccbb458c`, `fix/verify-embed-input-lock` @ `7f52d4dc`, `fix/verify-account-menu-a11y` @ `b3d6110e`, `fix/verify-settings-escape` @ `f1146a9a` (verification session branches: RED-then-fix commits and debug records, accepted as-is by the orchestrator), `exec/10-07` @ `3a55c145` (`10-07-SUMMARY.md`), `exec/11-07` @ `8eccf6f8` (`11-07-SUMMARY.md`), `fix/cross-lingual-floor` @ `a27ba21b` (debug record, status resolved; docs and probes only), `plan/f2-refusal-reading` @ `280d8a69` (plan only). Conflicts in `chat-input.tsx` imports, `chat-composer-state.ts` (both helpers kept) and the embed window `<input>` resolved as instructed; `tests/ui/chat-long-input.test.ts` follows the `isRefusedComposerValue` guard.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
