@@ -21,8 +21,8 @@ function load(env: RagEnvInput): RagConfig {
   return loadRagConfig(env);
 }
 
-function calibrated(config: RagConfig): unknown {
-  return (config.v2 as unknown as Record<string, unknown>).refusalFloorCalibrated;
+function calibrated(config: RagConfig): boolean {
+  return config.v2.refusalFloorCalibrated;
 }
 
 function floorWarnings(): string[] {

@@ -28,7 +28,7 @@ const SWITCHES: SwitchCase[] = [
   { name: 'RAG_ROUTING_FAST_MODEL', set: 'example/fast-model-1', read: (c) => c.modelRouting.fastModel, expected: 'example/fast-model-1' },
   { name: 'RAG_ROUTING_QUALITY_MODEL', set: 'example/quality-model-1', read: (c) => c.modelRouting.qualityModel, expected: 'example/quality-model-1' },
   { name: 'RAG_REFUSAL_FLOOR_TRANSLATED', set: 'true', read: (c) => c.v2.refusalFloorTranslated, expected: true },
-  { name: 'RAG_REFUSAL_FLOOR_CALIBRATED', set: 'true', read: (c) => (c.v2 as unknown as Record<string, unknown>).refusalFloorCalibrated, expected: true },
+  { name: 'RAG_REFUSAL_FLOOR_CALIBRATED', set: 'true', read: (c) => c.v2.refusalFloorCalibrated, expected: true },
 ];
 
 const NAMES = ['RAG_PIPELINE', 'RAG_QUERY_LAYER', ...SWITCHES.map((entry) => entry.name)];
