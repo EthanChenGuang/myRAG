@@ -18,7 +18,7 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isDuplicateSubmit, isRefusedComposerValue } from '@/lib/chat-composer-state';
+import { detectTouchKeyboard, getComposerEnterAction, getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isDuplicateSubmit, isRefusedComposerValue } from '@/lib/chat-composer-state';
 import { isImeComposing } from '@/lib/ime-composition';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
@@ -724,6 +724,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
   // Mobile tools integration
   const { isMobile, isTablet, isSmallMobile } = useMobileDetection();
+  const [isTouchKeyboard, setIsTouchKeyboard] = useState(false);
+  useEffect(() => {
+    setIsTouchKeyboard(detectTouchKeyboard());
+  }, [isMobile, isTablet]);
   const {
     isPrimaryModalOpen,
     isSecondaryModalOpen,
@@ -4245,22 +4249,20 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       setIsDocumentSelectorOpen(true);
     }
 
-    // The field stays editable while a response streams, but Enter must not queue a send or add a newline then.
-    if (e.key === "Enter" && !e.shiftKey && parentIsLoading) {
+    // Touch keyboards: Enter is a newline (send button only). Desktop: Enter sends, Shift+Enter is a newline, and
+    // Enter while a response streams neither queues a send nor adds a newline.
+    const enterAction = getComposerEnterAction({
+      key: e.key,
+      shiftKey: e.shiftKey,
+      composing: isImeComposing(e),
+      touchKeyboard: isTouchKeyboard,
+      isResponding: parentIsLoading,
+    });
+    if (enterAction === 'block') {
       e.preventDefault();
       return;
     }
-
-    // Add default enter key behavior
-    if (e.key === "Enter" && !e.shiftKey && !parentIsLoading && !isProcessingDoc) {
-      // Check if 3D generation is active with an image
-      if (isGenerating3D && threeDGenSettings?.imageFile) {
-        e.preventDefault();
-        formRef.current?.requestSubmit();
-        return;
-      }
-
-      // Normal submit for regular messages
+    if (enterAction === 'send' && !isProcessingDoc) {
       e.preventDefault();
       formRef.current?.requestSubmit();
     }
@@ -4642,6 +4644,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       onChange={optimizedHandleInputChange}
                       placeholder={isGenerating3D ? t('generate3DModel') : t('messagePlaceholder')}
                       aria-label={t('messagePlaceholder')}
+                      enterKeyHint={isTouchKeyboard ? 'enter' : 'send'}
                       spellCheck={false}
                       disabled={isComposerTextareaDisabled({ isResponding: parentIsLoading, isProcessingDoc, isRecording, isTranscribing, isMediaLoading })}
                       className="w-full resize-none bg-transparent px-3 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 max-h-[250px] overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent py-2 sm:py-3 leading-6 sm:leading-relaxed min-h-[42px] mobile-textarea relative z-10 text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words"
