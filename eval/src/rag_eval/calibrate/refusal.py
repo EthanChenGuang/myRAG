@@ -14,6 +14,16 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from rag_sidecar.contracts.baseline import NoiseConfig
 from rag_sidecar.contracts.eval_run import RagTrace, TraceRefusal
+from rag_sidecar.contracts.floor_evidence import (
+    FloorBasisBlock,
+    FloorCell,
+    FloorFittedOn,
+    FloorProfileRef,
+    FloorRates,
+    FloorRunRef,
+    FloorServedRates,
+    FloorTestSplitUse,
+)
 from rag_sidecar.contracts.golden import GoldenItem
 from rag_sidecar.contracts.retrieval import (
     FilterLanguage,
@@ -983,6 +993,7 @@ class CalibrationResult(BaseModel):
     floor_mode: FixtureMode | None = None
     floor_basis: FloorBasis = Field(default="dense", exclude_if=lambda value: value == "dense")
     translated_floor: TranslatedFloorFit | None = Field(default=None, exclude_if=lambda value: value is None)
+    production_floor: "ProductionFloorFit | None" = Field(default=None, exclude_if=lambda value: value is None)
     notes: list[str] = []
 
 
@@ -1595,3 +1606,267 @@ def run_refusal_calibration(
     (out_dir / RESULT_NAME).write_text(_stable_json(result.model_dump(mode="json")), encoding="utf-8")
     (out_dir / REPORT_NAME).write_text(render_report(result), encoding="utf-8")
     return result
+
+
+# ---------------------------------------------------------------- 04-50: production similarity floor fit (D-34)
+
+INCUMBENT_FLOOR = 0.65
+LEGACY_PROFILE_ID = "openai-3-small-1536"
+LEGACY_DIMS = 1536
+FIXTURE_TENANT = "fixture"
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class FloorFitInputs(BaseModel):
+    """The numbers the fit used; the gate checks them against the spec pins (spec_inputs_match)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    environment: Literal["fixture", "live"]
+    target_false_refusal: float
+    dev_minimums: dict[str, int]
+    holdout_minimums: dict[str, int]
+    noise_floor: float
+    incumbent_default: float
+
+
+class ProductionFloorFit(BaseModel):
+    """The floor-only fit: ids, hashes, counts and rates only; never question, chunk or document text."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source: Literal["fixture", "live"]
+    population: Literal["fixture", "real"]
+    inputs: FloorFitInputs
+    profile: FloorProfileRef
+    text: FloorBasisBlock
+    served_text_only: FloorServedRates
+    fitted_on: FloorFittedOn
+    run: FloorRunRef
+    test_split: FloorTestSplitUse
+
+
+def _floor_rates(judged: Sequence[tuple[bool, float, float | None]]) -> FloorRates:
+    """Rates over (answerable, score, threshold) triples; an item is refused when its score is below its threshold."""
+    answerable = [(s, t) for a, s, t in judged if a]
+    no_answer = [(s, t) for a, s, t in judged if not a]
+    false_refusals = sum(1 for s, t in answerable if t is not None and s < t)
+    correct_refusals = sum(1 for s, t in no_answer if t is not None and s < t)
+    return FloorRates(
+        answerable_count=len(answerable),
+        no_answer_count=len(no_answer),
+        false_refusal_rate=false_refusals / len(answerable) if answerable else 0.0,
+        false_refusal_rate_upper_bound=upper_bound(false_refusals, len(answerable)),
+        false_answer_rate=(len(no_answer) - correct_refusals) / len(no_answer) if no_answer else 0.0,
+        correct_refusal_rate=correct_refusals / len(no_answer) if no_answer else 0.0,
+    )
+
+
+def _at(scored: Sequence[tuple[bool, float]], threshold: float | None) -> FloorRates:
+    return _floor_rates([(a, s, threshold) for a, s in scored])
+
+
+def _pass_limit(target: float, noise_floor: float, test_answerable: int) -> float:
+    return min(1.0, target + max(noise_floor, 1 / test_answerable if test_answerable else 0.0))
+
+
+def _basis_block(
+    dev: Sequence[tuple[bool, float]],
+    test: Sequence[tuple[bool, float]],
+    *,
+    basis: Literal["similarity", "floor_similarity"],
+    config: RefusalCalibrationConfig,
+    environment: str,
+    noise_floor: float,
+    incumbent: float,
+    excluded: int,
+) -> FloorBasisBlock:
+    """The dev fit at the target with fit_threshold, its dev and holdout rates, and today's rates at the incumbent value."""
+    answerable = [s for a, s in dev if a]
+    no_answer = [s for a, s in dev if not a]
+    minimums = getattr(config.dev_minimums, environment)
+    target = config.target_false_refusal
+    threshold: float | None = None
+    status: Literal["calibrated", "uncalibrated", "insufficient_data"]
+    if len(answerable) < minimums.answerable or len(no_answer) < minimums.no_answer:
+        status = "insufficient_data"
+    else:
+        fit = fit_threshold(answerable, no_answer, target)
+        if math.isfinite(fit.threshold) and 0 < fit.threshold < 1:
+            threshold, status = fit.threshold, "calibrated"
+        else:
+            status = "uncalibrated"
+    test_answerable = sum(1 for a, _ in test if a)
+    return FloorBasisBlock(
+        basis=basis,
+        status=status,
+        threshold=threshold,
+        incumbent_threshold=incumbent,
+        target_false_refusal=target,
+        dev=_at(dev, threshold),
+        holdout=_at(test, threshold),
+        incumbent_dev=_at(dev, incumbent),
+        incumbent_holdout=_at(test, incumbent),
+        holdout_pass_limit=_pass_limit(target, noise_floor, test_answerable),
+        excluded_no_similarity=excluded,
+    )
+
+
+def run_floor_calibration(
+    run_config: Path,
+    out: Path,
+    *,
+    base_url: str | None = None,
+    runner: Runner | None = None,
+    golden: Path | None = None,
+    fixture_mode: str | None = None,
+    calibration_path: Path | None = None,
+    noise_path: Path | None = None,
+    ledger_path: Path | None = None,
+    attempts_dir: Path | None = None,
+) -> CalibrationResult:
+    """D-34 floor-only mode: fits the similarity floor on dev, checks it once on test; no reranker, no cells, no config file written."""
+    out_dir = Path(out)
+    golden_path = Path(golden) if golden else DEFAULT_GOLDEN
+    source: Literal["fixture", "live"] = "live" if base_url else "fixture"
+    base = _read_json(Path(run_config), "run-config")
+    try:
+        config = RefusalCalibrationConfig.model_validate(_read_json(Path(calibration_path or CALIBRATION_PATH), "calibration config"))
+        noise = NoiseConfig.model_validate(_read_json(Path(noise_path or NOISE_PATH), "noise config"))
+        golden_items = load_golden(golden_path)
+    except (OSError, ValueError) as exc:
+        raise CalibrationError(str(exc)) from exc
+    inputs = out_dir / INPUTS_DIR
+    inputs.mkdir(parents=True, exist_ok=True)
+    forced_text = _stable_json(calibration_run_config(base))
+    forced_path = inputs / "base-run-config.json"
+    forced_path.write_text(forced_text, encoding="utf-8")
+    run = (runner or _default_runner)(
+        run_config=forced_path,
+        golden=golden_path,
+        out=out_dir / HARNESS_DIR,
+        base_url=base_url,
+        fixture_mode=fixture_mode,
+        fixture_floor=False,
+    )
+    _assert_refusal_off(run.traces)
+    by_id = {item.id: item for item in golden_items}
+    scored: dict[str, list[tuple[bool, float]]] = {DEV_SPLIT: [], TEST_SPLIT: []}
+    excluded = 0
+    seen: set[str] = set()
+    for trace in run.traces:
+        item = by_id.get(trace.item_id) if trace.item_id else None
+        if item is None or item.id in seen or assign_split(item.id) != item.split:
+            continue
+        seen.add(item.id)
+        best = _best_dense(trace, IMAGE_FLOOR)
+        if best is None:
+            excluded += 1
+            continue
+        scored[item.split].append((item.answerable, best))
+    text = _basis_block(
+        scored[DEV_SPLIT],
+        scored[TEST_SPLIT],
+        basis="similarity",
+        config=config,
+        environment=source,
+        noise_floor=noise.floor,
+        incumbent=INCUMBENT_FLOOR,
+        excluded=excluded,
+    )
+    models = sorted({t.effective_config.embedding_model for t in run.traces})
+    dev_min = getattr(config.dev_minimums, source)
+    hold_min = getattr(config.holdout_minimums, source)
+    fit = ProductionFloorFit(
+        source=source,
+        population="real" if source == "live" else "fixture",
+        inputs=FloorFitInputs(
+            environment=source,
+            target_false_refusal=config.target_false_refusal,
+            dev_minimums={"answerable": dev_min.answerable, "no_answer": dev_min.no_answer},
+            holdout_minimums={"answerable": hold_min.answerable, "no_answer": hold_min.no_answer},
+            noise_floor=noise.floor,
+            incumbent_default=INCUMBENT_FLOOR,
+        ),
+        profile=FloorProfileRef(id=LEGACY_PROFILE_ID, model=models[0] if models else "unknown", dims=LEGACY_DIMS),
+        text=text,
+        served_text_only=FloorServedRates(
+            dev=text.dev, holdout=text.holdout, incumbent_dev=text.incumbent_dev, incumbent_holdout=text.incumbent_holdout
+        ),
+        fitted_on=FloorFittedOn(
+            tenant_key_sha256=_sha(FIXTURE_TENANT),
+            tenant_source="operator_declared",
+            deployment_mode="single-tenant",
+            multi_tenant_judgment="not_applicable",
+            golden_manifest_sha256=golden_sha256(golden_path),
+            golden_item_count=len(golden_items),
+            effective_config_sha256=_sha("\n".join(sorted({t.config_hash for t in run.traces}))),
+            retrieval_config_hash_count=len({t.retrieval_config_hash for t in run.traces}),
+            retrieval_config_hashes_sha256=_sha("\n".join(sorted({t.retrieval_config_hash or "" for t in run.traces}))),
+            chunking_profiles={},
+            lexical_version=0,
+            lexical_switches={},
+            embedding_profiles_switch="off",
+            query_layer=False,
+            translated_floor=False,
+        ),
+        run=FloorRunRef(run_id="unknown", created_at=_now_iso(), item_count=len(run.traces), edge_errors=0),
+        test_split=FloorTestSplitUse(ledger_run_id=None, evaluations=1),
+    )
+    result = CalibrationResult(
+        source=source,
+        run_config_name=str(base.get("name") or ""),
+        golden_sha256=golden_sha256(golden_path),
+        run_config_sha256=hashlib.sha256(forced_text.encode("utf-8")).hexdigest(),
+        target_false_refusal=config.target_false_refusal,
+        pass_rule=config.pass_rule,
+        noise_floor=noise.floor,
+        production_floor=fit,
+        notes=list(getattr(run, "notes", []) or []),
+    )
+    (out_dir / RESULT_NAME).write_text(_stable_json(result.model_dump(mode="json")), encoding="utf-8")
+    (out_dir / REPORT_NAME).write_text(render_floor_report(result), encoding="utf-8")
+    return result
+
+
+def _rates_line(label: str, rates: FloorRates) -> str:
+    return (
+        f"| {label} | {rates.answerable_count} | {rates.no_answer_count} | {_fmt(rates.false_refusal_rate)} | "
+        f"{_fmt(rates.false_answer_rate)} | {_fmt(rates.correct_refusal_rate)} |"
+    )
+
+
+def render_floor_report(result: CalibrationResult) -> str:
+    fit = result.production_floor
+    lines = [f"# Similarity floor fit (floor-only, {result.source})", ""]
+    if fit is None:
+        return "\n".join(lines) + "\n"
+    blocks = [("text", fit.text)] + ([("translated", fit.translated)] if getattr(fit, "translated", None) is not None else [])
+    for name, block in blocks:
+        lines += [
+            f"## {name} ({block.basis})",
+            "",
+            f"Status {block.status}, threshold {_fmt(block.threshold, 4)}, incumbent {_fmt(block.incumbent_threshold, 4)}, "
+            f"target {_fmt(block.target_false_refusal)}, holdout pass limit {_fmt(block.holdout_pass_limit)}, "
+            f"excluded without a similarity {block.excluded_no_similarity}.",
+            "",
+            "| Rates | Answerable | No answer | False refusal | False answer | Correct refusal |",
+            "|---|---|---|---|---|---|",
+            _rates_line("dev", block.dev),
+            _rates_line("holdout", block.holdout),
+            _rates_line("incumbent dev", block.incumbent_dev),
+            _rates_line("incumbent holdout", block.incumbent_holdout),
+            "",
+        ]
+    lines.append("A fixture fit proves wiring only.")
+    return "\n".join(lines) + "\n"
+
+
+CalibrationResult.model_rebuild()

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from rag_eval.calibrate import cache, dup_clusters, groundedness, groundedness_judge, refusal, scope, tokenizer
-from rag_eval.calibrate.refusal import CalibrationError, run_refusal_calibration
+from rag_eval.calibrate.refusal import CalibrationError, run_floor_calibration, run_refusal_calibration
 from rag_eval.harness_runner import HarnessError
 from rag_eval.paths import resolve_cli_path
 
@@ -14,7 +14,44 @@ EXIT_USAGE = 2
 EXIT_HARNESS = 3
 
 
+FLOOR_ONLY_CONFLICTS = (("write_thresholds", "--write-thresholds"), ("write_floor", "--write-floor"))
+
+
+def _floor_only(args: argparse.Namespace) -> int:
+    conflicts = [flag for name, flag in FLOOR_ONLY_CONFLICTS if getattr(args, name)]
+    if args.floor_basis == "translated":
+        conflicts.append("--floor-basis translated")
+    try:
+        if conflicts:
+            raise CalibrationError(f"--floor-only fits the production similarity floor only; it cannot be combined with {', '.join(conflicts)}")
+        result = run_floor_calibration(
+            resolve_cli_path(args.run_config),
+            resolve_cli_path(args.out),
+            base_url=args.base_url,
+            golden=resolve_cli_path(args.golden),
+            fixture_mode=args.fixture_mode,
+        )
+    except HarnessError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_HARNESS
+    except (CalibrationError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    fit = result.production_floor
+    if fit is not None:
+        text = fit.text
+        print(
+            f"floor-only fit ({fit.source}): text status {text.status} threshold {text.threshold} "
+            f"dev answerable {text.dev.answerable_count} no_answer {text.dev.no_answer_count} "
+            f"holdout answerable {text.holdout.answerable_count} no_answer {text.holdout.no_answer_count}"
+        )
+    print(f"wrote {resolve_cli_path(args.out) / refusal.RESULT_NAME} and {resolve_cli_path(args.out) / refusal.REPORT_NAME}")
+    return EXIT_OK
+
+
 def _refusal(args: argparse.Namespace) -> int:
+    if args.floor_only:
+        return _floor_only(args)
     try:
         result = run_refusal_calibration(
             resolve_cli_path(args.run_config),
@@ -258,6 +295,12 @@ def main(argv: list[str] | None = None) -> int:
         default="dense",
         help="translated: fit context_threshold_translated on the dev split from traces with a translated variant, reading floor_similarity; "
         "--write-floor then writes eval/config/fixture-score-calibration[.ingest].translated.json; no cells, no --write-thresholds (06.2-47)",
+    )
+    cmd.add_argument(
+        "--floor-only",
+        action="store_true",
+        help="D-34: fit only the production similarity floor on dev with fit_threshold and check it once on test; no reranker needed, "
+        "no cells, no config file written",
     )
     cmd.set_defaults(handler=_refusal)
     cmd = commands.add_parser("dup-clusters", help="fit the duplicate-cluster threshold precision first from labelled candidate pairs")
