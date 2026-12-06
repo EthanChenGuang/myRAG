@@ -478,7 +478,7 @@ function queryByDocument(hits: FusedHit[], variants: QueryVariant[], query: stri
   });
 }
 
-function sortedByScore(hits: FusedHit[], scores: RerankScore[]): Array<{ row: FusedHit; score: number; index: number }> {
+export function sortedByScore(hits: FusedHit[], scores: RerankScore[]): Array<{ row: FusedHit; score: number; index: number }> {
   const byIndex = new Map(scores.map((entry) => [entry.index, entry.score]));
   return hits
     .map((row, index) => ({ row, index, score: byIndex.get(index) ?? Number.NEGATIVE_INFINITY }))

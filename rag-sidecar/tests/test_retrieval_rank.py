@@ -531,3 +531,177 @@ def test_the_formatting_scan_reports_a_planted_round(tmp_path):
     findings = _formatting_findings(tmp_path)
     assert any("round(" in f for f in findings)
     assert any(".4f" in f for f in findings)
+
+
+# --- plan 08-22b Task 4: rerank text, bodies, replies, completion and order (shared vectors) and the client (Python only) ----------
+
+from pydantic import SecretStr  # noqa: E402
+
+from rag_sidecar.retrieval import rerank as rerank_module  # noqa: E402
+from rag_sidecar.retrieval import rerank_client as rerank_client_module  # noqa: E402
+from rag_sidecar.settings import SidecarSettings, load_settings  # noqa: E402
+
+LONE_SURROGATE_TOKEN = "<U+D800>"
+RERANK_KEY = "rerank-test-placeholder-key"
+
+
+def _expand(text: str) -> str:
+    return text.replace(LONE_SURROGATE_TOKEN, "\ud800")
+
+
+@pytest.mark.parametrize("case", _cases("rerank_text"))
+def test_vector_rerank_text(case):
+    i = case["input"]
+    text, prefix_length = rerank_module.rerank_text(i["section_path"], i["content"])
+    assert {"text": text, "prefix_length": prefix_length} == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("rerank_body"))
+def test_vector_rerank_body(case):
+    i = case["input"]
+    query = _expand(i["query"])
+    documents = [_expand(doc) for doc in i["documents"]]
+    if i["provider"] == "cohere":
+        body = rerank_module.cohere_body(i["model"], query, documents, i["want_spans"])
+    else:
+        body = rerank_module.voyage_body(i["model"], query, documents)
+    expected = case["expected"]
+    assert body == expected["body"].encode("utf-8")
+    assert expected["path"] == ("/v2/rerank" if i["provider"] == "cohere" else "/v1/rerank")
+    assert expected["authorization"] == f"Bearer {RERANK_KEY}"
+    assert expected["content_type"] == "application/json"
+
+
+def _reply(i: dict[str, Any]) -> dict[str, Any]:
+    if not 200 <= i["status"] <= 299:
+        return {"error": True}
+    try:
+        value = rerank_module.parse_js_json(i["body"].encode("utf-8"))
+        parse = rerank_module.parse_cohere_reply if i["provider"] == "cohere" else rerank_module.parse_voyage_reply
+        scores, usage = parse(value, i["n"])
+    except rerank_module.RerankReplyError:
+        return {"error": True}
+    return {"scores": scores, "usage": usage}
+
+
+@pytest.mark.parametrize("case", _cases("rerank_reply"))
+def test_vector_rerank_reply(case):
+    assert _reply(case["input"]) == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("complete_scores"))
+def test_vector_complete_scores(case):
+    i = case["input"]
+    try:
+        actual: dict[str, Any] = {"scores": rerank_module.complete_scores(i["n"], i["rows"])}
+    except rerank_module.RerankReplyError:
+        actual = {"error": True}
+    assert actual == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("rerank_order"))
+def test_vector_rerank_order(case):
+    i = case["input"]
+    assert {"order": rerank_module.ordered_indexes(i["n"], i["scores"])} == case["expected"]
+
+
+def test_rerank_module_is_pure():
+    text = Path(rerank_module.__file__).read_text(encoding="utf-8")
+    assert "httpx" not in text and "os.environ" not in text and "logging" not in text
+
+
+@pytest.mark.parametrize(
+    "provider, configured, expected",
+    [
+        ("cohere", None, "https://api.cohere.com"),
+        ("cohere", "  https://api.cohere.com//  ", "https://api.cohere.com"),
+        ("cohere", "http://127.0.0.1:8787/", "http://127.0.0.1:8787"),
+        ("cohere", "http://localhost:8787", "http://localhost:8787"),
+        ("cohere", "http://rerank.example.com", None),
+        ("cohere", "ftp://api.cohere.com", None),
+        ("voyage", None, "https://api.voyageai.com/v1"),
+        ("voyage", "https://api.voyageai.com/v1/", "https://api.voyageai.com/v1"),
+        ("voyage", "https://api.voyageai.com", None),
+        ("voyage", "http://127.0.0.1:8787/v1", "http://127.0.0.1:8787/v1"),
+    ],
+)
+def test_base_url_resolution(provider, configured, expected):
+    assert rerank_client_module.resolve_base_url(provider, configured) == expected
+
+
+def _settings(**over: Any) -> SidecarSettings:
+    return SidecarSettings(**over)
+
+
+def test_status_ready_missing_key_unconfigured():
+    ready = rerank_client_module.RerankClients(_settings(cohere_api_key=SecretStr(RERANK_KEY)))
+    assert ready.status("cohere") == "ready"
+    assert ready.status("voyage") == "rerank_key_missing"
+    bad = rerank_client_module.RerankClients(
+        _settings(cohere_api_key=SecretStr(RERANK_KEY), cohere_base_url="http://rerank.example.com")
+    )
+    assert bad.status("cohere") == "rerank_unconfigured"
+
+
+def _mock(handler):
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+@pytest.mark.parametrize("provider, path", [("cohere", "/v2/rerank"), ("voyage", "/v1/rerank")])
+def test_post_sends_exactly_the_body_and_two_headers(provider, path, caplog):
+    caplog.set_level(logging.DEBUG)
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=b'{"ok":true}')
+
+    settings = _settings(cohere_api_key=SecretStr(RERANK_KEY), voyage_api_key=SecretStr(RERANK_KEY))
+    clients = rerank_client_module.RerankClients(settings, client=_mock(handler))
+    body = rerank_module.cohere_body("m", "q", ["d"], False) if provider == "cohere" else rerank_module.voyage_body("m", "q", ["d"])
+    status, content = asyncio.run(clients.post(provider, body))
+    assert (status, content) == (200, b'{"ok":true}')
+    assert len(seen) == 1 and seen[0].url.path == path and seen[0].content == body
+    assert seen[0].headers["authorization"] == f"Bearer {RERANK_KEY}"
+    assert seen[0].headers["content-type"] == "application/json"
+    assert [r for r in caplog.records if r.name.startswith("rag_sidecar")] == []
+
+
+def test_post_does_not_follow_a_redirect():
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(302, headers={"location": "https://elsewhere.example/steal"})
+
+    clients = rerank_client_module.RerankClients(_settings(cohere_api_key=SecretStr(RERANK_KEY)), client=_mock(handler))
+    status, _ = asyncio.run(clients.post("cohere", b"{}"))
+    assert status == 302 and len(calls) == 1
+
+
+def test_transport_errors_map_to_one_class_without_text():
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused to secret-host", request=request)
+
+    clients = rerank_client_module.RerankClients(_settings(cohere_api_key=SecretStr(RERANK_KEY)), client=_mock(handler))
+    with pytest.raises(rerank_client_module.RerankTransportError) as info:
+        asyncio.run(clients.post("cohere", b"{}"))
+    assert "secret-host" not in str(info.value) and str(info.value) == ""
+
+
+def test_reprs_show_no_key():
+    settings = _settings(cohere_api_key=SecretStr(RERANK_KEY), voyage_api_key=SecretStr(RERANK_KEY))
+    assert RERANK_KEY not in repr(rerank_client_module.RerankClients(settings))
+    assert RERANK_KEY not in repr(settings)
+
+
+def test_load_settings_reads_the_four_variables(monkeypatch):
+    monkeypatch.setenv("COHERE_API_KEY", RERANK_KEY)
+    monkeypatch.setenv("VOYAGE_API_KEY", "")
+    monkeypatch.setenv("COHERE_BASE_URL", " https://api.cohere.com ")
+    monkeypatch.setenv("VOYAGE_BASE_URL", "")
+    settings = load_settings()
+    assert settings.cohere_api_key is not None and settings.cohere_api_key.get_secret_value() == RERANK_KEY
+    assert settings.voyage_api_key is None
+    assert settings.cohere_base_url == "https://api.cohere.com"
+    assert settings.voyage_base_url is None

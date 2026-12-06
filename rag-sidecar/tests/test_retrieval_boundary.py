@@ -35,6 +35,8 @@ RETRIEVAL_DIR = "retrieval/"
 
 POSTGREST_PREFIX = "rest/v1"
 HTTP_CLIENT_MODULES = frozenset({"retrieval/rpc_client.py"})
+PATH_SEGMENT_EXEMPT_MODULES: frozenset[str] = frozenset()  # 08-22b RED placeholder
+VENDOR_RERANK_MODULES: frozenset[str] = frozenset()  # 08-22b RED placeholder
 _HTTP_CLIENTS = r"(?:httpx|requests|urllib3?|aiohttp|http\.client)"
 HTTP_CLIENT_IMPORT_RE = re.compile(
     rf"^[ \t]*import[ \t]+[^\n#]*\b{_HTTP_CLIENTS}\b"
@@ -147,7 +149,9 @@ def test_environment_read_under_retrieval_is_reported(line: str):
 def test_allow_lists_are_the_declared_modules():
     assert RPC_CLIENTS == frozenset({"ingest/ledger_client.py", "retrieval/rpc_client.py"})
     assert HMAC_MODULES == frozenset({"retrieval/token.py"})
-    assert HTTP_CLIENT_MODULES == frozenset({"retrieval/rpc_client.py"})
+    assert HTTP_CLIENT_MODULES == frozenset({"retrieval/rpc_client.py", "retrieval/rerank_client.py"})
+    assert PATH_SEGMENT_EXEMPT_MODULES == frozenset({"retrieval/rpc_client.py"})
+    assert VENDOR_RERANK_MODULES == frozenset({"retrieval/rerank_client.py"})
     assert ALLOW_REMOTE_MODULES == frozenset({"retrieval/router.py"})
     assert (SIDECAR_SRC / EVAL_APP_MODULE).is_file()
     for rel in sorted(RPC_CLIENTS):
@@ -301,4 +305,64 @@ def test_the_default_construction_and_an_explicit_false_are_not_reported():
     with copied_tree() as root:
         plant(root, "retrieval/core.py", "client = RetrievalRpcClient(base_url=url, service_key=key, allow_remote=False)")
         plant(root, "ingest/worker.py", "client = RetrievalRpcClient(base_url=url, service_key=key)")
+        assert scan_retrieval_boundary(root) == []
+
+
+# --- plan 08-22b (owner answer rerank-client-module): the second HTTP module and the vendor rerank path ------------------------------
+
+
+def test_rerank_client_may_import_httpx_and_name_the_vendor_paths():
+    with copied_tree() as root:
+        plant(root, "retrieval/rerank_client.py", 'import httpx\nURL = f"{base}/v2/rerank"\nURL2 = f"{base}/rerank"')
+        assert scan_retrieval_boundary(root) == []
+
+
+@pytest.mark.parametrize("rel", ["retrieval/rerank.py", "retrieval/core.py", "retrieval/refusal.py"])
+def test_httpx_in_the_pure_rank_modules_is_reported(rel: str):
+    with copied_tree() as root:
+        plant(root, rel, "import httpx")
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1 and violations[0].startswith(f"{rel}:") and "HTTP client" in violations[0], violations
+
+
+@pytest.mark.parametrize(
+    "rel, line",
+    [
+        ("retrieval/core.py", 'URL = f"{base}/v2/rerank"'),
+        ("retrieval/core.py", 'URL = base + "/rerank"'),
+        ("retrieval/rerank.py", 'PATH = "/v2/rerank"'),
+    ],
+)
+def test_a_vendor_rerank_path_outside_rerank_client_is_reported(rel: str, line: str):
+    with copied_tree() as root:
+        plant(root, rel, line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1 and violations[0].startswith(f"{rel}:") and "rerank path" in violations[0], violations
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient",
+        "headers = supabase_headers(key)",
+        "base = settings.supabase_url",
+    ],
+)
+def test_rerank_client_reaching_the_database_is_reported(line: str):
+    with copied_tree() as root:
+        plant(root, "retrieval/rerank_client.py", line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1 and violations[0].startswith("retrieval/rerank_client.py:"), violations
+
+
+def test_the_path_segment_rule_still_applies_to_rerank_client():
+    with copied_tree() as root:
+        plant(root, "retrieval/rerank_client.py", 'URL = base + "/rest/" + "v1"')
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1 and "path segment" in violations[0], violations
+
+
+def test_the_word_rerank_alone_is_not_a_vendor_path():
+    with copied_tree() as root:
+        plant(root, "retrieval/core.py", 'reranked = rerank_scores\nstatus = "rerank"')
         assert scan_retrieval_boundary(root) == []

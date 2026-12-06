@@ -3664,5 +3664,893 @@
       },
       "expected": "0.0000"
     }
+  ],
+  "rerank_text": [
+    {
+      "name": "empty_section_path",
+      "input": {
+        "section_path": [],
+        "content": "plain body"
+      },
+      "expected": {
+        "text": "plain body",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "astral_in_path",
+      "input": {
+        "section_path": [
+          "A 𝄞",
+          "B"
+        ],
+        "content": "body"
+      },
+      "expected": {
+        "text": "A 𝄞 > B\nbody",
+        "prefix_length": 8
+      }
+    },
+    {
+      "name": "legacy_prefix_mixed_case",
+      "input": {
+        "section_path": [
+          "Intro"
+        ],
+        "content": "document: Guide.  CHUNK 2 OF 5. content: body text"
+      },
+      "expected": {
+        "text": "Intro\nbody text",
+        "prefix_length": 6
+      }
+    },
+    {
+      "name": "ws_ideographic_space",
+      "input": {
+        "section_path": [],
+        "content": "Document:　Guide.　Chunk　1　of　2.　Content:　body text"
+      },
+      "expected": {
+        "text": "body text",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "ws_no_break_space",
+      "input": {
+        "section_path": [],
+        "content": "Document: Guide. Chunk 1 of 2. Content: body text"
+      },
+      "expected": {
+        "text": "body text",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "ws_bom",
+      "input": {
+        "section_path": [],
+        "content": "Document:﻿Guide.﻿Chunk﻿1﻿of﻿2.﻿Content:﻿body text"
+      },
+      "expected": {
+        "text": "body text",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "ws_line_separator",
+      "input": {
+        "section_path": [],
+        "content": "Document: Guide. Chunk 1 of 2. Content: body text"
+      },
+      "expected": {
+        "text": "body text",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "not_ws_x1c",
+      "input": {
+        "section_path": [],
+        "content": "Document:\u001cGuide.\u001cChunk\u001c1\u001cof\u001c2.\u001cContent:\u001cbody text"
+      },
+      "expected": {
+        "text": "Document:\u001cGuide.\u001cChunk\u001c1\u001cof\u001c2.\u001cContent:\u001cbody text",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "not_ws_x85",
+      "input": {
+        "section_path": [],
+        "content": "Document:Guide.Chunk1of2.Content:body text"
+      },
+      "expected": {
+        "text": "Document:Guide.Chunk1of2.Content:body text",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "fullwidth_digits",
+      "input": {
+        "section_path": [],
+        "content": "Document: Guide. Chunk １ of ２. Content: body"
+      },
+      "expected": {
+        "text": "Document: Guide. Chunk １ of ２. Content: body",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "newline_in_document_name",
+      "input": {
+        "section_path": [],
+        "content": "Document: a\nb. Chunk 1 of 2. Content: body"
+      },
+      "expected": {
+        "text": "Document: a\nb. Chunk 1 of 2. Content: body",
+        "prefix_length": 0
+      }
+    },
+    {
+      "name": "kelvin_sign",
+      "input": {
+        "section_path": [],
+        "content": "Document: x. ChunK 1 of 2. Content: body"
+      },
+      "expected": {
+        "text": "body",
+        "prefix_length": 0
+      }
+    }
+  ],
+  "rerank_body": [
+    {
+      "name": "cohere_plain",
+      "input": {
+        "provider": "cohere",
+        "model": "rerank-v3.5",
+        "query": "neutral question",
+        "documents": [
+          "first",
+          "second"
+        ],
+        "want_spans": false
+      },
+      "expected": {
+        "path": "/v2/rerank",
+        "authorization": "Bearer rerank-test-placeholder-key",
+        "content_type": "application/json",
+        "body": "{\"model\":\"rerank-v3.5\",\"query\":\"neutral question\",\"documents\":[\"first\",\"second\"]}"
+      }
+    },
+    {
+      "name": "cohere_spans",
+      "input": {
+        "provider": "cohere",
+        "model": "rerank-v3.5",
+        "query": "neutral question",
+        "documents": [
+          "first"
+        ],
+        "want_spans": true
+      },
+      "expected": {
+        "path": "/v2/rerank",
+        "authorization": "Bearer rerank-test-placeholder-key",
+        "content_type": "application/json",
+        "body": "{\"model\":\"rerank-v3.5\",\"query\":\"neutral question\",\"documents\":[\"first\"],\"relevant_spans\":{\"mode\":\"enabled\"}}"
+      }
+    },
+    {
+      "name": "voyage_plain",
+      "input": {
+        "provider": "voyage",
+        "model": "rerank-2",
+        "query": "neutral question",
+        "documents": [
+          "first",
+          "second"
+        ],
+        "want_spans": false
+      },
+      "expected": {
+        "path": "/v1/rerank",
+        "authorization": "Bearer rerank-test-placeholder-key",
+        "content_type": "application/json",
+        "body": "{\"model\":\"rerank-2\",\"query\":\"neutral question\",\"documents\":[\"first\",\"second\"],\"truncation\":true,\"return_documents\":false}"
+      }
+    },
+    {
+      "name": "cohere_escapes",
+      "input": {
+        "provider": "cohere",
+        "model": "rerank-v3.5",
+        "query": "q \"quoted\" back\\slash\nline\ttab \u0001    😀 中文 perché",
+        "documents": [
+          "q \"quoted\" back\\slash\nline\ttab \u0001    😀 中文 perché",
+          "plain"
+        ],
+        "want_spans": false
+      },
+      "expected": {
+        "path": "/v2/rerank",
+        "authorization": "Bearer rerank-test-placeholder-key",
+        "content_type": "application/json",
+        "body": "{\"model\":\"rerank-v3.5\",\"query\":\"q \\\"quoted\\\" back\\\\slash\\nline\\ttab \\u0001    😀 中文 perché\",\"documents\":[\"q \\\"quoted\\\" back\\\\slash\\nline\\ttab \\u0001    😀 中文 perché\",\"plain\"]}"
+      }
+    },
+    {
+      "name": "voyage_escapes",
+      "input": {
+        "provider": "voyage",
+        "model": "rerank-2",
+        "query": "q \"quoted\" back\\slash\nline\ttab \u0001    😀 中文 perché",
+        "documents": [
+          "q \"quoted\" back\\slash\nline\ttab \u0001    😀 中文 perché"
+        ],
+        "want_spans": false
+      },
+      "expected": {
+        "path": "/v1/rerank",
+        "authorization": "Bearer rerank-test-placeholder-key",
+        "content_type": "application/json",
+        "body": "{\"model\":\"rerank-2\",\"query\":\"q \\\"quoted\\\" back\\\\slash\\nline\\ttab \\u0001    😀 中文 perché\",\"documents\":[\"q \\\"quoted\\\" back\\\\slash\\nline\\ttab \\u0001    😀 中文 perché\"],\"truncation\":true,\"return_documents\":false}"
+      }
+    },
+    {
+      "name": "cohere_lone_surrogate",
+      "input": {
+        "provider": "cohere",
+        "model": "rerank-v3.5",
+        "query": "before <U+D800> after",
+        "documents": [
+          "doc"
+        ],
+        "want_spans": false
+      },
+      "expected": {
+        "path": "/v2/rerank",
+        "authorization": "Bearer rerank-test-placeholder-key",
+        "content_type": "application/json",
+        "body": "{\"model\":\"rerank-v3.5\",\"query\":\"before \\ud800 after\",\"documents\":[\"doc\"]}"
+      }
+    }
+  ],
+  "rerank_reply": [
+    {
+      "name": "cohere_fake_edge_shape",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":1,\"relevance_score\":0.2},{\"index\":0,\"relevance_score\":0.9}],\"meta\":{\"billed_units\":{\"search_units\":1}}}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 1,
+            "score": 0.2
+          }
+        ],
+        "usage": {
+          "search_units": 1
+        }
+      }
+    },
+    {
+      "name": "cohere_spans",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.7,\"relevant_spans\":[{\"start\":0,\"end\":4,\"score\":0.5}]}]}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.7,
+            "spans": [
+              {
+                "start": 0,
+                "end": 4,
+                "score": 0.5
+              }
+            ]
+          }
+        ],
+        "usage": null
+      }
+    },
+    {
+      "name": "index_integral_float",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.9},{\"index\":1.0,\"relevance_score\":0.2}]}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 1,
+            "score": 0.2
+          }
+        ],
+        "usage": null
+      }
+    },
+    {
+      "name": "index_fraction",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.9},{\"index\":1.5,\"relevance_score\":0.2}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "index_negative",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.9},{\"index\":-1,\"relevance_score\":0.2}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "index_out_of_range",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.9},{\"index\":2,\"relevance_score\":0.2}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "index_duplicate",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.9},{\"index\":0,\"relevance_score\":0.2}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "index_missing",
+      "input": {
+        "provider": "cohere",
+        "n": 3,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.9},{\"index\":1,\"relevance_score\":0.2}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "index_boolean",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.9},{\"index\":true,\"relevance_score\":0.2}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "score_boolean",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":true}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "score_string",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":\"0.5\"}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "scores_integers",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":1},{\"index\":1,\"relevance_score\":0}]}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 1
+          },
+          {
+            "index": 1,
+            "score": 0
+          }
+        ],
+        "usage": null
+      }
+    },
+    {
+      "name": "score_nan_token",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":NaN}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "score_1e400",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":1e400}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "meta_null",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.5}],\"meta\":null}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "billed_units_string",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.5}],\"meta\":{\"billed_units\":{\"search_units\":\"1\"}}}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "cohere_top_level_array",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 200,
+        "body": "[{\"index\":0,\"relevance_score\":0.5}]"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "voyage_fake_edge_shape",
+      "input": {
+        "provider": "voyage",
+        "n": 2,
+        "status": 200,
+        "body": "{\"object\":\"list\",\"data\":[{\"index\":1,\"relevance_score\":0.3},{\"index\":0,\"relevance_score\":0.8}],\"model\":\"rerank-2\",\"usage\":{\"total_tokens\":12}}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.8
+          },
+          {
+            "index": 1,
+            "score": 0.3
+          }
+        ],
+        "usage": {
+          "total_tokens": 12
+        }
+      }
+    },
+    {
+      "name": "voyage_results_without_data",
+      "input": {
+        "provider": "voyage",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.5}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "voyage_results_and_data",
+      "input": {
+        "provider": "voyage",
+        "n": 1,
+        "status": 200,
+        "body": "{\"results\":[],\"data\":[{\"index\":0,\"relevance_score\":0.5}]}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.5
+          }
+        ],
+        "usage": null
+      }
+    },
+    {
+      "name": "voyage_object_null",
+      "input": {
+        "provider": "voyage",
+        "n": 1,
+        "status": 200,
+        "body": "{\"object\":null,\"data\":[{\"index\":0,\"relevance_score\":0.5}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "voyage_model_null",
+      "input": {
+        "provider": "voyage",
+        "n": 1,
+        "status": 200,
+        "body": "{\"model\":null,\"data\":[{\"index\":0,\"relevance_score\":0.5}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "voyage_usage_absent",
+      "input": {
+        "provider": "voyage",
+        "n": 1,
+        "status": 200,
+        "body": "{\"data\":[{\"index\":0,\"relevance_score\":0.5}],\"usage\":{}}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.5
+          }
+        ],
+        "usage": null
+      }
+    },
+    {
+      "name": "voyage_usage_integer",
+      "input": {
+        "provider": "voyage",
+        "n": 1,
+        "status": 200,
+        "body": "{\"data\":[{\"index\":0,\"relevance_score\":0.5}],\"usage\":{\"total_tokens\":7}}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.5
+          }
+        ],
+        "usage": {
+          "total_tokens": 7
+        }
+      }
+    },
+    {
+      "name": "voyage_usage_float",
+      "input": {
+        "provider": "voyage",
+        "n": 1,
+        "status": 200,
+        "body": "{\"data\":[{\"index\":0,\"relevance_score\":0.5}],\"usage\":{\"total_tokens\":7.5}}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.5
+          }
+        ],
+        "usage": {
+          "total_tokens": 7.5
+        }
+      }
+    },
+    {
+      "name": "utf8_bom_before_json",
+      "input": {
+        "provider": "cohere",
+        "n": 2,
+        "status": 200,
+        "body": "﻿{\"results\":[{\"index\":1,\"relevance_score\":0.2},{\"index\":0,\"relevance_score\":0.9}],\"meta\":{\"billed_units\":{\"search_units\":1}}}"
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 1,
+            "score": 0.2
+          }
+        ],
+        "usage": {
+          "search_units": 1
+        }
+      }
+    },
+    {
+      "name": "status_503_json",
+      "input": {
+        "provider": "cohere",
+        "n": 1,
+        "status": 503,
+        "body": "{\"results\":[{\"index\":0,\"relevance_score\":0.5}]}"
+      },
+      "expected": {
+        "error": true
+      }
+    }
+  ],
+  "complete_scores": [
+    {
+      "name": "unordered",
+      "input": {
+        "n": 3,
+        "rows": [
+          {
+            "index": 2,
+            "score": 0.1
+          },
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 1,
+            "score": 0.5
+          }
+        ]
+      },
+      "expected": {
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 1,
+            "score": 0.5
+          },
+          {
+            "index": 2,
+            "score": 0.1
+          }
+        ]
+      }
+    },
+    {
+      "name": "count_mismatch",
+      "input": {
+        "n": 3,
+        "rows": [
+          {
+            "index": 0,
+            "score": 0.9
+          }
+        ]
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "duplicate",
+      "input": {
+        "n": 2,
+        "rows": [
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 0,
+            "score": 0.1
+          }
+        ]
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "out_of_range",
+      "input": {
+        "n": 2,
+        "rows": [
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 5,
+            "score": 0.1
+          }
+        ]
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "negative_index",
+      "input": {
+        "n": 1,
+        "rows": [
+          {
+            "index": -1,
+            "score": 0.9
+          }
+        ]
+      },
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "name": "empty",
+      "input": {
+        "n": 0,
+        "rows": []
+      },
+      "expected": {
+        "scores": []
+      }
+    }
+  ],
+  "rerank_order": [
+    {
+      "name": "unordered",
+      "input": {
+        "n": 3,
+        "scores": [
+          {
+            "index": 2,
+            "score": 0.1
+          },
+          {
+            "index": 0,
+            "score": 0.9
+          },
+          {
+            "index": 1,
+            "score": 0.5
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "ties_keep_index_order",
+      "input": {
+        "n": 3,
+        "scores": [
+          {
+            "index": 0,
+            "score": 0.5
+          },
+          {
+            "index": 1,
+            "score": 0.5
+          },
+          {
+            "index": 2,
+            "score": 0.5
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "negative_zero_ties_zero",
+      "input": {
+        "n": 2,
+        "scores": [
+          {
+            "index": 0,
+            "score": -0.0
+          },
+          {
+            "index": 1,
+            "score": 0
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "fewer_rows_than_documents",
+      "input": {
+        "n": 3,
+        "scores": [
+          {
+            "index": 2,
+            "score": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "order": [
+          2,
+          0,
+          1
+        ]
+      }
+    }
   ]
 }
