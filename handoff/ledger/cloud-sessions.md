@@ -2018,3 +2018,8 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:31Z TRAIN 93 PR #222 opened (main 3fa5ed01 + fix/entity-mismatch-refusal), no SQL; CI running. Owner pre-approved merge + prod deploy.
 - 11:33Z OWNER asked why 385k variant rows exist / can we clean. SPAWN desk 4znx1 medical chunk cleanup: report-only now (keep med-b2/c2/d2 for 08.1-32), apply only on owner phrase 「开始清理医学库分块」 in that session.
 - 11:33Z OWNER said in this session: 好，排上容量测试. SPAWN quick retrieval capacity test (opus) exec/quick-retrieval-capacity: local 1x/10x/50x, $0, report + mitigations only.
+- 11:34Z OWNER asked to put the medical chunk cleanup on a schedule. SCHEDULE (targets, owner-gated steps marked):
+  - 12-06 report-only (desk 4znx1, running).
+  - 12-06 apply round 1: purge 3 unused med-* profiles + ~100k stale rows, reindex/vacuum, re-measure (OWNER phrase 「开始清理医学库分块」 in 4znx1).
+  - 12-06/07 08.1-07 tracer (OWNER phrase) -> 12-07 08.1-30 step 1 -> 12-08 08.1-31 step 2 -> 12-09 08.1-32 step 3 picks chunking winner.
+  - 12-09/10 round 2: purge the two losing profiles of med-b2/c2/d2 (+ publish switch decision for the winner, OWNER).
