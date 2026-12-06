@@ -493,13 +493,17 @@ class SpendTest(PaidStep):
 
 
 class ReadingATest(Repo):
+    TYPES = {'rule_lookup': 60, 'norm_reference': 27, 'multi_unit': 30, 'point_in_time': 26, 'definition': 30, 'decision': 30,
+             'paraphrase': 30}
+    DECLINED = 'paid step S25-1: not run (owner: not-now)\n'
+
     def numbers(self, **changes):
         part = {
             'pattern_order': {'sections': 100, 'ordered': 97}, 'later_pieces_l1': 40, 'later_pieces_l2': 90, 'simulation_run': 1,
             'primary': {'n': 233, 'control_misses': 30, 'gained': 5, 'lost': 1,
                         'overall': {'Recall@10': UP, 'unit@10': FLAT, 'doc@1': FLAT},
-                        'slices': {'type:rule_lookup': {'n': 60, 'Recall@10': FLAT, 'unit@10': FLAT, 'doc@1': FLAT},
-                                   'type:point_in_time': {'n': 26, 'Recall@10': FLAT, 'unit@10': FLAT, 'doc@1': FLAT}}},
+                        'slices': {'type:' + name: {'n': size, 'Recall@10': FLAT, 'unit@10': FLAT, 'doc@1': FLAT}
+                                   for name, size in self.TYPES.items()}},
             'l2': {'Recall@10': FLAT, 'unit@10': FLAT},
             'citation_need': {'s6_current': 0.1234, 'dev_gold_multi_unit': 0.2},
         }
@@ -510,8 +514,8 @@ class ReadingATest(Repo):
             node[keys[-1]] = new
         self.write(NUMBERS, json.dumps({'schema': 1, 'a': part}))
 
-    def record(self, outcome, order='PASS (97 of 100)', l2='no difference shown', need='0.123, 0.200'):
-        self.write(RECORD, WEIGHT + f'G9A-2: {order}\nA: {outcome}\nlead-in variant L2: {l2}\nA-citation need: {need}\n')
+    def record(self, outcome, order='PASS (97 of 100)', l2='no difference shown', need='0.123, 0.200', extra=''):
+        self.write(RECORD, WEIGHT + f'G9A-2: {order}\nA: {outcome}\nlead-in variant L2: {l2}\nA-citation need: {need}\n' + extra)
 
     def check(self, outcome, **record):
         self.record(outcome, **record)
@@ -541,10 +545,19 @@ class ReadingATest(Repo):
 
     def test_shown_worse_on_a_type_slice_of_thirty_items(self):
         worse = {'n': 30, 'Recall@10': FLAT, 'unit@10': FLAT, 'doc@1': DOWN}
-        self.numbers(**{'primary__slices': {'type:rule_lookup': worse}})
+        self.numbers(**{'primary__slices__type:definition': worse})
         self.assertPasses(self.check('not confirmed by the measurement'))
-        self.numbers(**{'primary__slices': {'type:rule_lookup': dict(worse, n=29), 'tier:a': dict(worse, n=200)}})
+        self.numbers(**{'primary__slices__type:norm_reference': dict(worse, n=27), 'primary__slices__tier:a': dict(worse, n=200)})
         self.assertPasses(self.check('confirmed'))
+
+    def test_the_seven_type_slices_must_be_there(self):
+        flat = {'n': 60, 'Recall@10': FLAT, 'unit@10': FLAT, 'doc@1': FLAT}
+        self.numbers(**{'primary__slices': {name: dict(flat, n=size) for name, size in self.TYPES.items()}})
+        self.assertFails(self.check('confirmed'), 'slices "type:<name>"')
+        self.numbers(**{'primary__slices__type:paraphrase': dict(flat, n=29)})
+        self.assertFails(self.check('confirmed'), 'add up to 233')
+        self.numbers(**{'primary__slices': {'type:rule_lookup': dict(flat, n=233)}})
+        self.assertFails(self.check('confirmed'), 'needs its 7 slices')
 
     def test_shown_worse_overall(self):
         self.numbers(**{'primary__overall': {'Recall@10': UP, 'unit@10': FLAT, 'doc@1': DOWN}})
@@ -570,10 +583,18 @@ class ReadingATest(Repo):
     def test_a_simulation_that_did_not_run_is_not_read(self):
         self.numbers(simulation_run=0, primary=None, l2=None)
         wanted = 'not read (simulation not run)'
-        self.assertPasses(self.check(wanted, l2='not read (no call was made)'))
-        self.assertFails(self.check('not confirmed by the measurement', l2='not read (no call was made)'), wanted)
+        self.assertPasses(self.check(wanted, l2='not read (no call was made)', extra=self.DECLINED))
+        self.assertFails(self.check('not confirmed by the measurement', l2='not read (no call was made)', extra=self.DECLINED), wanted)
+        self.assertFails(self.check(wanted, l2='not read (no call was made)'), 'needs the line "paid step S25-1: not run (owner: <answer>)"')
         self.numbers(simulation_run=2)
         self.assertFails(self.check('confirmed'), 'neither 0 nor 1')
+
+    def test_a_declined_step_cannot_stand_beside_a_simulation(self):
+        self.numbers()
+        self.assertFails(self.check('confirmed', extra=self.DECLINED), 'numbers of a simulation that ran')
+        self.numbers(later_pieces_l1=0, l2=None)
+        wanted = 'not confirmed by the measurement (no later piece carries a lead-in)'
+        self.assertPasses(self.check(wanted, l2='not read (no call was made)', extra=self.DECLINED))
 
     def test_the_l2_line_follows_its_pair(self):
         self.numbers(**{'l2': {'Recall@10': FLAT, 'unit@10': UP}})
@@ -596,6 +617,8 @@ class ReadingATest(Repo):
     def test_numbers_that_do_not_fit_fail(self):
         self.numbers(primary__n=200)
         self.assertFails(self.check('confirmed'), '233 expected')
+        self.numbers(primary__control_misses=230, primary__gained=1, primary__lost=4)
+        self.assertFails(self.check('confirmed'), 'do not fit the control misses')
         self.numbers(**{'primary__overall': {'Recall@10': pair(0.2, 0.1), 'unit@10': FLAT, 'doc@1': FLAT}})
         self.assertFails(self.check('confirmed'), 'lower bound above its upper bound')
         self.write(NUMBERS, '{"schema": 1}')
@@ -815,7 +838,7 @@ class RegisteredFilesTest(unittest.TestCase):
         'section heading patterns sha256:', 'inline marker patterns sha256:', 'embedding access: held', 'egress E-01: allowed',
         'egress E-02: allowed', 'preflight S25-1: ok head=', 'estimate S25-1', 'estimate total S25-1:', 'actual S25-1:',
         'over estimate S25-1:', 'paid step S25-1: not run (nothing to send)', 'paid step S25-1: not run (owner:',
-        'A: not read (simulation not run)', 'run head', 'owner started', 'owner go',
+        'A: not read (simulation not run)', 'type:<name>', 'G9A-2: FAIL (0 of 0)', 'run head', 'owner started', 'owner go',
         'owner-start breach', 'waiting for the owner:', 'answered:', 'stopped:', 'resumed after:', 'not made (',
         'waiting for the owner: A simulation above the cap', 'waiting for the owner: embedding access',
         'golden v1 human review:', 'G3-5 machine errors:', 'USD 2.00', 'USD 3.00', '1.05', '128', '20261128', '10,000',
@@ -848,6 +871,8 @@ class RegisteredFilesTest(unittest.TestCase):
         self.assertEqual((K.CAP_USD, K.ESTIMATE_FACTOR, K.PAID_STEP, K.PAID_PLAN), (2.00, 1.05, 'S25-1', '09-25'))
         self.assertLess(K.CAP_USD, K.AUTO_LIMIT_USD)
         self.assertEqual((K.ANSWERABLE, K.B_ITEMS, K.C_ITEMS, K.P_OTHER_ITEMS), (233, 26, 27, 267))
+        self.assertEqual(K.TYPE_SLICES, 7)
+        self.assertIn('the seven type slices', self.gates)
         self.assertEqual((K.PATTERN_ORDER_PERCENT, K.NET_PERCENT, K.SLICE_MIN, K.B_MIN_HITS_PERCENT, K.B_MIN_IN_SET), (95, 10, 30, 80, 21))
         self.assertEqual(K.GATE_AMENDMENTS, {})
         for registered in list(K.B_REGISTERED.values()) + list(K.C_REGISTERED.values()):

@@ -31,7 +31,8 @@ Commands by rule:
   V9-6  exits          every wait and every stop of a record has its answer
   G9A-1 export, inputs every downloaded file equals its manifest entry; the DEV half and the rank file are the frozen ones
   G9A-2 patterns       the pattern file hashes were in the pushed record before the first numbers existed
-  G9A   reading-a      the outcome line of A and the lines beside it, recomputed from the numbers file
+  G9A   reading-a      the outcome line of A and the lines beside it, recomputed from the numbers file (the seven
+                       `type:` slices of the primary pair must be there; a simulation that was not run needs its line)
   R9    reading-b, reading-c, reading-p
   G9    proof          one line per registered gate in the proof record, PASS for every gating rule
         line           one record line against a fixed value, a list of values or a pattern
@@ -77,6 +78,7 @@ EGRESS_ROWS = ('E-01', 'E-02')
 # Registered inputs and thresholds (09-GATES.md, common definitions, G9A and R9).
 DEV_SHA = '88139ac6570ac357ea8e1dc8b95462d5ae52a5ed0767dbe6a48cfdc968ff53f8'
 ANSWERABLE = 233
+TYPE_SLICES = 7
 PATTERN_ORDER_PERCENT = 95
 NET_PERCENT = 10
 SLICE_MIN = 30
@@ -604,11 +606,15 @@ def outcome_a(part):
     pair = part['primary']
     if pair['n'] != ANSWERABLE:
         raise ValueError(f'the primary pair has {pair["n"]} items, {ANSWERABLE} expected')
-    if min(pair['control_misses'], pair['gained'], pair['lost']) < 0 or pair['gained'] > pair['control_misses']:
+    if min(pair['control_misses'], pair['gained'], pair['lost']) < 0 or pair['gained'] > pair['control_misses'] \
+            or pair['lost'] > pair['n'] - pair['control_misses']:
         raise ValueError('the conversion counts of the primary pair do not fit the control misses')
+    types = [one for name, one in pair['slices'].items() if name.startswith('type:')]
+    if len(types) != TYPE_SLICES or sum(one['n'] for one in types) != ANSWERABLE:
+        raise ValueError(f'the primary pair needs its {TYPE_SLICES} slices "type:<name>" with sizes that add up to {ANSWERABLE} (rule G9A-6 c)')
     better = 'shown better' in {word(pair['overall'][metric]) for metric in ('Recall@10', 'unit@10')}
     needed = -(-pair['control_misses'] * NET_PERCENT // 100)
-    scopes = [pair['overall']] + [one for name, one in pair['slices'].items() if name.startswith('type:') and one['n'] >= SLICE_MIN]
+    scopes = [pair['overall']] + [one for one in types if one['n'] >= SLICE_MIN]
     worse = any(word(scope[metric]) == 'shown worse' for scope in scopes for metric in ('Recall@10', 'doc@1', 'unit@10'))
     return 'confirmed' if better and pair['gained'] - pair['lost'] >= needed and not worse else 'not confirmed by the measurement'
 
@@ -625,6 +631,11 @@ def cmd_reading_a(args):
     said = value(args.record, 'A')
     if said is not None and said.strip() != outcome:
         fail(f'{args.record}: "A: {said}" does not follow rules G9A-2 and G9A-6, which give "A: {outcome}" ({order["ordered"]} of {order["sections"]} sections in order)')
+    declined = has_line(text(args.record), r'paid step ' + re.escape(PAID_STEP) + r': not run \(owner: [^)]+\)')
+    if outcome == 'not read (simulation not run)' and not declined:
+        fail(f'{args.record}: "A: {outcome}" needs the line "paid step {PAID_STEP}: not run (owner: <answer>)" (rule G9A-6)')
+    if declined and outcome in ('confirmed', 'not confirmed by the measurement'):
+        fail(f'{args.record}: "paid step {PAID_STEP}: not run (owner: ...)" stands beside numbers of a simulation that ran (rule G9A-6)')
     if part.get('l2') is None:
         if outcome in ('confirmed', 'not confirmed by the measurement'):
             fail(f'{args.numbers}: the L2 pair is missing although the simulation ran (rule G9A-7)')
