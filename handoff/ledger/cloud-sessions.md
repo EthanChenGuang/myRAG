@@ -2100,3 +2100,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - MIGRATION MAP: 1036 fix/bm25-first-pass-bounded. Phase 9 starts at 1037.
 - 17:44Z DECISION on owner's behalf: Fable 429 until Dec 13 09:00Z -> planning runs on Opus (via /gsd-plan-phase, noted in PLAN/SUMMARY) until reset (owner may overturn). Told 4vAPU (08-22).
 - 17:47Z OWNER RULE (this session): use Opus wherever Fable would be used, for orchestrator, all children and new sessions (standing-rules.md). Broadcast to all live children.
+- 17:46Z 10-12 (3zES7) exec/10-12 5cf7bd50f: Task 1 done ($0). Task 2: dense DEV r@10 0.828 mrr 0.698; lexical after 1035 r@10 0.788 mrr 0.596, no 57014. lexstats enable/check time out (57014, 8 s role timeout, 62,797 chunks) -> BM25 arms skipped per G8-8; stale rag_lexical_stats_state row 'building' left on legal. Rerank -ts arms running. FINDING: lexstats enable cannot finish under role timeout at legal scale -> route to debug after 10-12.
+- 17:46Z 08.1-07 (GfbN): owner-run in that session; bypass secret + preview alias + Preview RAG_EVAL_SECRET rotated (owner OK there). Blocked: splitting 8 shared Preview/Prod env entries denied by classifier; asked owner in that session. $0.
+- 17:46Z 08.1-05 (2mMGP) asks whether the Fable rule covers the paid API reader claude-fable-5-2 (MYRAG_EVAL_ANTHROPIC_KEY, Message Batches) -> asked owner.
