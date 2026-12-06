@@ -9,6 +9,7 @@ import { buildAnswerTransforms, guardSlot, type CalcCheckSlotInput } from './ans
 import type { CalcBlockOptions } from './calc-block';
 import { emitNotice } from './notices';
 import { decideOutputCap as decideCap, effectiveMaxOutputTokens, type OutputCapDecision } from './output-cap';
+import type { EntityMismatchKind } from './entity-mismatch';
 import { sentinelTransform } from './sentinel';
 import { fixedText } from '../lang/texts';
 import { readSecurityConfig } from '../security/config';
@@ -54,6 +55,8 @@ export interface AnswerTurn {
    * (neither rule on, or no answer language). The stream chain and the whole-text twin both read it here.
    */
   sentinelRefusalText(webSearchOffered: boolean): string | null;
+  decideEntityMismatch(blocks: readonly Pick<GuardContextBlock, 'text' | 'isImage'>[], options: { webSearchOffered: boolean }): EntityMismatchKind | null;
+  entityMismatch(): EntityMismatchKind | null;
   /**
    * D-35, D-16, D-11: the answer chain, built once per request. With every Phase 5.2 switch off it returns `citationTransforms`
    * unchanged; the sentinel is installed only with RAG_CONTEXT_RELEVANCE_RULE or RAG_PARTIAL_ANSWER_RULE on.
@@ -270,6 +273,8 @@ export function createAnswerTurn(input: AnswerTurnInput): AnswerTurn {
       return composedIds;
     },
     sentinelRefusalText,
+    decideEntityMismatch: () => null,
+    entityMismatch: () => null,
     transforms(citationTransforms: Array<StreamTextTransform<ToolSet>>, options: AnswerTransformOptions = {}) {
       if (chain) return chain;
       if (options.guard) guard.setSources(options.guard);
