@@ -8,6 +8,7 @@ import { Open_Sans, Lato, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import "./chat-shell.css";
 import { ThemeProviderWrapper } from "@/components/theme-provider-wrapper";
+import { themeBootScript } from "@/lib/theme-default";
 import { AuthProvider, useAuth } from '@/components/providers/auth-provider';
 import { ModelProvider } from '@/components/providers/model-provider';
 import { ArtifactProvider } from '@/components/providers/artifact-provider';
@@ -250,15 +251,8 @@ export default function ClientLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
+              ${themeBootScript(process.env.NEXT_PUBLIC_DEFAULT_THEME)}
               try {
-                // Set correct theme
-                let theme = localStorage.getItem('ui-theme');
-                if (!theme) {
-                  theme = 'dark';
-                  localStorage.setItem('ui-theme', theme);
-                }
-                document.documentElement.classList.remove('light', 'dark');
-                document.documentElement.classList.add(theme);
                 
                 // Enhanced mobile viewport height handling
                 function setMobileViewportVars() {

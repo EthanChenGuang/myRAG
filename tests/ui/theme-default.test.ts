@@ -64,6 +64,11 @@ describe('first-visit theme', () => {
     expect(provider).toMatch(/setTheme: \(next: Theme\) => \{[\s\S]*?localStorage\.setItem\(storageKey, next\)/);
   });
 
+  it('consumers that style on theme === dark get the theme on screen, never the raw system preference', () => {
+    const provider = read('src/components/theme-provider.tsx');
+    expect(provider).toMatch(/const value = \{\s*theme: resolvedTheme as Theme,/);
+  });
+
   it('both theme toggles flip the theme on screen, not the stored preference', () => {
     for (const file of ['src/components/ui/theme-toggle.tsx', 'src/components/ui/mobile-toolbar-fixed.tsx']) {
       expect(read(file)).toMatch(/setTheme\(resolvedTheme === 'light' \? 'dark' : 'light'\)/);
