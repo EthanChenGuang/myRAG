@@ -2010,3 +2010,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:24Z OWNER (this session): install pstack from cursor/plugins into the repo -> chose 'vendor into repo'. SPAWN 1fFsQ /gsd-quick exec/quick-vendor-pstack (opus), pin cursor/plugins ab87fbc2 (pstack 0.15.51), harness/pstack Claude Code copy.
 - 11:24Z OWNER said in this session: 全绿后合并，继续全速推进 (pstack vendoring: merge via train on green).
 - 11:26Z OWNER said in this session: after deploy, verify every customer-facing feature of the MyRAG site with pstack verification skills, fix problems found, report. PLAN: after pstack vendored + deploy, spawn verification lead (opus): local build on eval/staging Supabase with test users for logged-in flows + public prod smoke; findings -> /gsd-debug fixes -> hotfix PRs.
+- 11:29Z TRAIN 92 MERGED PR #221 32/32 -> main 3fa5ed01 (unanswerable F1 wording, harness q62 live items). No SQL. Builder 5EUxo archived. Train 93 told to open PR.
+- 11:27Z OWNER asked status of medical site tuning + performance, full speed. Status: 08.1 14/33 done; lexical latency fix 1026 live on medical DB (65 s -> 1.1 s). SPAWN 2GfbN exec 08.1-07 tracer resume (opus) to owner start phrase; orchestrator will create rag-med PREVIEW deploy when it names the commit.
+- 11:27Z SPAWN 1yH6B verification lead (pstack verification) verify/customer-site.
