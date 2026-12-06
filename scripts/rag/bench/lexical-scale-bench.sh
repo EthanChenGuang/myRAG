@@ -42,7 +42,7 @@ load)
   Q -tAc "select count(*) from public.document_chunks"
   ;;
 index)
-  Q -c "SET maintenance_work_mem='3GB'" -c "CREATE INDEX idx_document_chunks_lexical_tsv ON public.document_chunks USING gin (lexical_tsv)" -c "VACUUM ANALYZE public.document_chunks" -c "ANALYZE public.documents"
+  Q -c "SET maintenance_work_mem='${MWM:-3GB}'" -c "CREATE INDEX idx_document_chunks_lexical_tsv ON public.document_chunks USING gin (lexical_tsv)" -c "VACUUM ANALYZE public.document_chunks" -c "ANALYZE public.documents"
   Q -tAc "select count(*), pg_size_pretty(pg_relation_size('public.document_chunks')), pg_size_pretty(pg_total_relation_size('public.document_chunks')), pg_size_pretty(pg_relation_size('public.idx_document_chunks_lexical_tsv')) from public.document_chunks"
   ;;
 stats)
@@ -50,7 +50,7 @@ stats)
   Q -c "SELECT public.rag_lexstats_enable('$TENANT')" -c "SET statement_timeout=0" -c "SELECT public.rag_lexstats_rebuild('$TENANT')" -c "SELECT public.rag_lexstats_check('$TENANT')" | tail -4
   ;;
 run)
-  exec /usr/bin/python3.12 "$(dirname "$0")/lexical-scale-run.py" "$2" "$3" "$4" "${5:-300}"
+  exec /usr/bin/python3.12 "$(dirname "$0")/lexical-scale-run.py" "$2" "$3" "$4" "${5:-300}" "${6:-0,1,2,3,4}"
   ;;
 report)
   Q -tA -F'|' <<'SQL'

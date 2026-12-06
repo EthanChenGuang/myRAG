@@ -6,6 +6,7 @@ import psycopg2
 
 scale, var, sizes = int(sys.argv[1]), sys.argv[2], [int(x) for x in sys.argv[3].split(',')]
 tmo = int(sys.argv[4]) if len(sys.argv) > 4 else 300
+qids = [int(x) for x in sys.argv[5].split(",")] if len(sys.argv) > 5 else list(range(5))
 TENANT, PROFILE = 's:default', 'openai-3-small-1536'
 con = psycopg2.connect(host='/var/run/postgresql', port=int(os.environ.get('PGPORT', 5544)), user='postgres', dbname=os.environ.get('PGDB', 'bench'))
 con.autocommit = True
@@ -21,7 +22,7 @@ else:
     sql = ("SELECT count(*) FROM public.rag_bm25_search_chunks(p_tenant_key => %s, p_profile_id => %s, p_query_embedding => NULL, "
            "p_lexical_tokens => %s, p_lexical_limit => 75, p_k1 => 1.2, p_b => 0.75, p_candidate_limit => " + ('1' if var == 'c' else '500') + ")")
 for n in sizes:
-    for qid in range(5):
+    for qid in qids:
         toks = [f'wlbk{(2 * qid + x) % 20}' for x in range(n)]
         cur.execute("SET statement_timeout = 0")
         cur.execute("SELECT count(*) FROM public.document_chunks c WHERE c.tenant_key = %s AND c.is_current AND c.lexical_tsv @@ public.rag_lexical_tsquery(%s)", (TENANT, toks))
