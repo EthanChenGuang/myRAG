@@ -2007,3 +2007,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:21Z NEW ITEM from owner desk 2LFuV (scheduling only): prod v2 strict refuses zh/it questions on English doc (below_similarity_floor). SPAWN 2MYnn /gsd-debug fix/cross-lingual-floor (opus): reproduce on fixtures, measure options a/b/c/d, $0 default, <$3 live with estimate; no default flip.
 - 11:22Z NEW ITEMS from 2LFuV (scheduling only): chat-input send button stuck disabled (substring match in hasActiveChatContent) + paste scroll. SPAWN 5G8w6 /gsd-debug fix/chat-input-send-paste (opus). Standalone hotfix PR candidate (UI).
 - 11:22Z OWNER said in this session: 修好后直接上线 (chat-input fix: hotfix PR off main, merge on green, deploy prod).
+- 11:24Z OWNER (this session): install pstack from cursor/plugins into the repo -> chose 'vendor into repo'. SPAWN 1fFsQ /gsd-quick exec/quick-vendor-pstack (opus), pin cursor/plugins ab87fbc2 (pstack 0.15.51), harness/pstack Claude Code copy.
