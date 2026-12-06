@@ -1,0 +1,30 @@
+{
+  "additionalProperties": false,
+  "description": "The retrieve endpoint's body: the signed token and the search payload as one JSON string, hashed byte for byte into the token's bh.",
+  "properties": {
+    "contract_version": {
+      "const": 1,
+      "title": "Contract Version",
+      "type": "integer"
+    },
+    "payload": {
+      "maxLength": 2000000,
+      "minLength": 1,
+      "title": "Payload",
+      "type": "string"
+    },
+    "token": {
+      "maxLength": 16384,
+      "minLength": 1,
+      "title": "Token",
+      "type": "string"
+    }
+  },
+  "required": [
+    "contract_version",
+    "token",
+    "payload"
+  ],
+  "title": "RetrieveRequest",
+  "type": "object"
+}

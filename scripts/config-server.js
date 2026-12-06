@@ -309,7 +309,7 @@ app.post('/api/config', async (req, res) => {
       return res.status(400).json({ success: false, error: 'hidden_text_needs_sidecar' });
     }
 
-    for (const name of ['RAG_EVAL_SECRET', 'RAG_SIDECAR_SECRET', 'RAG_VOICE_TOKEN_SECRET', 'VOYAGE_API_KEY', 'DEEPINFRA_API_KEY', 'COHERE_API_KEY', 'LAKERA_GUARD_API_KEY', 'RAG_EMBED_FEEDBACK_SECRET', 'RAG_VECTOR_SYNC_SECRET', 'RAG_MONITOR_WEBHOOK_SECRET', 'RAG_KEEP_WARM_SECRET']) {
+    for (const name of ['RAG_EVAL_SECRET', 'RAG_SIDECAR_SECRET', 'RAG_VOICE_TOKEN_SECRET', 'RAG_RETRIEVE_TOKEN_SECRET', 'VOYAGE_API_KEY', 'DEEPINFRA_API_KEY', 'COHERE_API_KEY', 'LAKERA_GUARD_API_KEY', 'RAG_EMBED_FEEDBACK_SECRET', 'RAG_VECTOR_SYNC_SECRET', 'RAG_MONITOR_WEBHOOK_SECRET', 'RAG_KEEP_WARM_SECRET']) {
       const value = fullValues[name];
       if (typeof value === 'string' && value.length > 0 && value.length < 32) {
         console.warn(`[Config] ${name} is ${value.length} characters; at least 32 are required or the endpoint answers 503`);
@@ -652,6 +652,7 @@ ${fullValues.RAG_SIDECAR_SECRET !== undefined ? `RAG_SIDECAR_SECRET=${fullValues
 
 # Retrieval pipeline
 ${fullValues.RAG_PIPELINE !== undefined ? `RAG_PIPELINE=${fullValues.RAG_PIPELINE}` : 'RAG_PIPELINE=legacy'}
+${fullValues.RAG_RETRIEVAL_RUNTIME !== undefined ? `RAG_RETRIEVAL_RUNTIME=${fullValues.RAG_RETRIEVAL_RUNTIME}` : 'RAG_RETRIEVAL_RUNTIME=ts'}
 ${fullValues.RAG_DISABLED_STAGES !== undefined ? `RAG_DISABLED_STAGES=${fullValues.RAG_DISABLED_STAGES}` : 'RAG_DISABLED_STAGES='}
 ${fullValues.RAG_STAGE_TIMEOUTS !== undefined ? `RAG_STAGE_TIMEOUTS=${fullValues.RAG_STAGE_TIMEOUTS}` : 'RAG_STAGE_TIMEOUTS='}
 ${fullValues.RAG_LEXICAL_SEARCH !== undefined ? `RAG_LEXICAL_SEARCH=${fullValues.RAG_LEXICAL_SEARCH}` : 'RAG_LEXICAL_SEARCH=false'}
@@ -696,6 +697,7 @@ ${fullValues.RAG_EMBED_TENANT !== undefined ? `RAG_EMBED_TENANT=${fullValues.RAG
 ${fullValues.RAG_EMBED_ACCESS_GROUP !== undefined ? `RAG_EMBED_ACCESS_GROUP=${fullValues.RAG_EMBED_ACCESS_GROUP}` : 'RAG_EMBED_ACCESS_GROUP='}
 ${fullValues.RAG_VOICE_TOKEN_SECRET !== undefined ? `RAG_VOICE_TOKEN_SECRET=${fullValues.RAG_VOICE_TOKEN_SECRET}` : 'RAG_VOICE_TOKEN_SECRET='}
 ${fullValues.RAG_VOICE_TOKEN_TTL_SECONDS !== undefined ? `RAG_VOICE_TOKEN_TTL_SECONDS=${fullValues.RAG_VOICE_TOKEN_TTL_SECONDS}` : 'RAG_VOICE_TOKEN_TTL_SECONDS=3600'}
+${fullValues.RAG_RETRIEVE_TOKEN_SECRET !== undefined ? `RAG_RETRIEVE_TOKEN_SECRET=${fullValues.RAG_RETRIEVE_TOKEN_SECRET}` : 'RAG_RETRIEVE_TOKEN_SECRET='}
 ${fullValues.VOICE_MAX_ACTIVE_ROOMS !== undefined ? `VOICE_MAX_ACTIVE_ROOMS=${fullValues.VOICE_MAX_ACTIVE_ROOMS}` : 'VOICE_MAX_ACTIVE_ROOMS=4'}
 
 # Vector backends (Phase 7)
@@ -1736,6 +1738,7 @@ RAG_SIDECAR_URL=${getEnvValue('RAG_SIDECAR_URL') || ''}
 RAG_SIDECAR_SECRET=${getEnvValue('RAG_SIDECAR_SECRET') || ''}
 # Retrieval pipeline
 RAG_PIPELINE=${getEnvValue('RAG_PIPELINE') || 'legacy'}
+RAG_RETRIEVAL_RUNTIME=${getEnvValue('RAG_RETRIEVAL_RUNTIME') || 'ts'}
 RAG_DISABLED_STAGES=${getEnvValue('RAG_DISABLED_STAGES') || ''}
 RAG_STAGE_TIMEOUTS=${getEnvValue('RAG_STAGE_TIMEOUTS') || ''}
 RAG_LEXICAL_SEARCH=${getEnvValue('RAG_LEXICAL_SEARCH') || 'false'}
@@ -1780,6 +1783,7 @@ RAG_EMBED_TENANT=${getEnvValue('RAG_EMBED_TENANT') || ''}
 RAG_EMBED_ACCESS_GROUP=${getEnvValue('RAG_EMBED_ACCESS_GROUP') || ''}
 RAG_VOICE_TOKEN_SECRET=${getEnvValue('RAG_VOICE_TOKEN_SECRET') || ''}
 RAG_VOICE_TOKEN_TTL_SECONDS=${getEnvValue('RAG_VOICE_TOKEN_TTL_SECONDS') || '3600'}
+RAG_RETRIEVE_TOKEN_SECRET=${getEnvValue('RAG_RETRIEVE_TOKEN_SECRET') || ''}
 VOICE_MAX_ACTIVE_ROOMS=${getEnvValue('VOICE_MAX_ACTIVE_ROOMS') || '4'}
 # Vector backends (Phase 7)
 RAG_RETRIEVAL_BACKEND=${getEnvValue('RAG_RETRIEVAL_BACKEND') || 'pgvector'}
@@ -2308,6 +2312,7 @@ RAG_SIDECAR_URL=${getEnvValue('RAG_SIDECAR_URL') || ''}
 RAG_SIDECAR_SECRET=${getEnvValue('RAG_SIDECAR_SECRET') || ''}
 # Retrieval pipeline
 RAG_PIPELINE=${getEnvValue('RAG_PIPELINE') || 'legacy'}
+RAG_RETRIEVAL_RUNTIME=${getEnvValue('RAG_RETRIEVAL_RUNTIME') || 'ts'}
 RAG_DISABLED_STAGES=${getEnvValue('RAG_DISABLED_STAGES') || ''}
 RAG_STAGE_TIMEOUTS=${getEnvValue('RAG_STAGE_TIMEOUTS') || ''}
 RAG_LEXICAL_SEARCH=${getEnvValue('RAG_LEXICAL_SEARCH') || 'false'}
@@ -2352,6 +2357,7 @@ RAG_EMBED_TENANT=${getEnvValue('RAG_EMBED_TENANT') || ''}
 RAG_EMBED_ACCESS_GROUP=${getEnvValue('RAG_EMBED_ACCESS_GROUP') || ''}
 RAG_VOICE_TOKEN_SECRET=${getEnvValue('RAG_VOICE_TOKEN_SECRET') || ''}
 RAG_VOICE_TOKEN_TTL_SECONDS=${getEnvValue('RAG_VOICE_TOKEN_TTL_SECONDS') || '3600'}
+RAG_RETRIEVE_TOKEN_SECRET=${getEnvValue('RAG_RETRIEVE_TOKEN_SECRET') || ''}
 VOICE_MAX_ACTIVE_ROOMS=${getEnvValue('VOICE_MAX_ACTIVE_ROOMS') || '4'}
 # Vector backends (Phase 7)
 RAG_RETRIEVAL_BACKEND=${getEnvValue('RAG_RETRIEVAL_BACKEND') || 'pgvector'}

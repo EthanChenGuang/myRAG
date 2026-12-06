@@ -1,0 +1,3668 @@
+{
+  "refusal_gate": [
+    {
+      "name": "switch_off",
+      "input": {
+        "enabled": false,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "switch_off",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "reranker_disabled",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": null,
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "reranker_disabled",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "status_skipped",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "skipped",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "reranker_unavailable",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "relative_semantics",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "relative"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "relative_scores",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "no_candidates",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "no_candidates",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "null_top_score",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": null,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "invalid_score",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "unknown_language",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": null,
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "unknown_language",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "no_cell",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_uncalibrated",
+        "top_score": 0.5,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "cell_uncalibrated",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": null,
+            "status": "uncalibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_uncalibrated",
+        "top_score": 0.5,
+        "threshold": null,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "cell_insufficient_data",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "insufficient_data",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_insufficient_data",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "cell_failed_holdout",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "failed_holdout",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_failed_holdout",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "stale_tokenizer_version",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 3,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_stale",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "stale_rerank_text_version",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 2
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_stale",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "fixture_cell_chat",
+      "input": {
+        "enabled": true,
+        "profile": "chat",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "fixture",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_fixture_only",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "fixture_cell_eval",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "fixture",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "live_cell_chat",
+      "input": {
+        "enabled": true,
+        "profile": "chat",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "calibrated_null_threshold",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": null,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "cell_uncalibrated",
+        "top_score": 0.5,
+        "threshold": null,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "pairing_same_top_language_null",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": null
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "pairing_same_equal",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "pairing_cross",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.005,
+            "language": "zh"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|cross",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "cross",
+            "threshold": 0.004,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.005,
+        "threshold": 0.004,
+        "cell_key": "cohere|rerank-v3.5|en|cross"
+      }
+    },
+    {
+      "name": "mode_cell_preferred_strict",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          },
+          {
+            "key": "cohere|rerank-v3.5|en|same|strict",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.9,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1,
+            "mode": "strict"
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": "strict"
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "rerank_threshold",
+        "reason": "below_threshold",
+        "top_score": 0.5,
+        "threshold": 0.9,
+        "cell_key": "cohere|rerank-v3.5|en|same|strict"
+      }
+    },
+    {
+      "name": "missing_mode_cell_falls_back",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": "strict"
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "bypass_uses_base_cell",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          },
+          {
+            "key": "cohere|rerank-v3.5|en|same|strict",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.9,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1,
+            "mode": "strict"
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": "bypass"
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "score_below_threshold",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.001,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "rerank_threshold",
+        "reason": "below_threshold",
+        "top_score": 0.001,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "score_equal_threshold_answers",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.012502406394363397,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_threshold",
+        "top_score": 0.012502406394363397,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "score_one_double_below_refuses",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0.012502406394363395,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "rerank_threshold",
+        "reason": "below_threshold",
+        "top_score": 0.012502406394363395,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "negative_score",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": -0.5,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "rerank_threshold",
+        "reason": "below_threshold",
+        "top_score": -0.5,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    },
+    {
+      "name": "zero_score",
+      "input": {
+        "enabled": true,
+        "profile": "eval",
+        "reranker": {
+          "id": "cohere",
+          "model": "rerank-v3.5",
+          "score_semantics": "calibrated"
+        },
+        "rerank_status": "ok",
+        "reranked": [
+          {
+            "score": 0,
+            "language": "en"
+          }
+        ],
+        "query_language": "en",
+        "cells": [
+          {
+            "key": "cohere|rerank-v3.5|en|same",
+            "provider": "cohere",
+            "model": "rerank-v3.5",
+            "query_language": "en",
+            "pairing": "same",
+            "threshold": 0.012502406394363397,
+            "status": "calibrated",
+            "source": "live",
+            "tokenizer_version": 2,
+            "rerank_text_version": 1
+          }
+        ],
+        "versions": {
+          "lexical": 2,
+          "rerank_text": 1
+        },
+        "rag_mode": null
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "rerank_threshold",
+        "reason": "below_threshold",
+        "top_score": 0,
+        "threshold": 0.012502406394363397,
+        "cell_key": "cohere|rerank-v3.5|en|same"
+      }
+    }
+  ],
+  "similarity_floor": [
+    {
+      "name": "empty",
+      "input": {
+        "candidates": [],
+        "floors": {
+          "text": 0.16227339146238678,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "no_candidates",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "all_null",
+      "input": {
+        "candidates": [
+          {
+            "similarity": null,
+            "has_image": false
+          },
+          {
+            "similarity": null,
+            "has_image": false
+          }
+        ],
+        "floors": {
+          "text": 0.16227339146238678,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "not_applied",
+        "basis": "none",
+        "reason": "no_dense_similarity",
+        "top_score": null,
+        "threshold": null,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "best_above",
+      "input": {
+        "candidates": [
+          {
+            "similarity": 0.1,
+            "has_image": false
+          },
+          {
+            "similarity": 0.3,
+            "has_image": false
+          }
+        ],
+        "floors": {
+          "text": 0.16227339146238678,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "top_score": 0.3,
+        "threshold": 0.16227339146238678,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "best_equal_floor_refuses",
+      "input": {
+        "candidates": [
+          {
+            "similarity": 0.16227339146238678,
+            "has_image": false
+          }
+        ],
+        "floors": {
+          "text": 0.16227339146238678,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "top_score": 0.16227339146238678,
+        "threshold": 0.16227339146238678,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "next_double_above_answers",
+      "input": {
+        "candidates": [
+          {
+            "similarity": 0.1622733914623868,
+            "has_image": false
+          }
+        ],
+        "floors": {
+          "text": 0.16227339146238678,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "top_score": 0.1622733914623868,
+        "threshold": 0.16227339146238678,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "image_rescue_above_image_floor",
+      "input": {
+        "candidates": [
+          {
+            "similarity": 0.55,
+            "has_image": true
+          },
+          {
+            "similarity": 0.2,
+            "has_image": false
+          }
+        ],
+        "floors": {
+          "text": 0.65,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "top_score": 0.55,
+        "threshold": 0.65,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "image_at_image_floor_no_rescue",
+      "input": {
+        "candidates": [
+          {
+            "similarity": 0.5,
+            "has_image": true
+          }
+        ],
+        "floors": {
+          "text": 0.65,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "top_score": 0.5,
+        "threshold": 0.65,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "negative_similarities",
+      "input": {
+        "candidates": [
+          {
+            "similarity": -0.3,
+            "has_image": false
+          },
+          {
+            "similarity": -0.1,
+            "has_image": false
+          }
+        ],
+        "floors": {
+          "text": 0.16227339146238678,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "top_score": -0.1,
+        "threshold": 0.16227339146238678,
+        "cell_key": null
+      }
+    },
+    {
+      "name": "nulls_mixed",
+      "input": {
+        "candidates": [
+          {
+            "similarity": null,
+            "has_image": false
+          },
+          {
+            "similarity": 0.2,
+            "has_image": false
+          },
+          {
+            "similarity": null,
+            "has_image": false
+          },
+          {
+            "similarity": 0.05,
+            "has_image": false
+          }
+        ],
+        "floors": {
+          "text": 0.16227339146238678,
+          "image": 0.5
+        }
+      },
+      "expected": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "top_score": 0.2,
+        "threshold": 0.16227339146238678,
+        "cell_key": null
+      }
+    }
+  ],
+  "floor_similarity": [
+    {
+      "name": "not_standalone_similarity",
+      "input": {
+        "op": "floor",
+        "similarity": 0.4,
+        "standalone": false,
+        "translated": false
+      },
+      "expected": {
+        "value": 0.4
+      }
+    },
+    {
+      "name": "not_standalone_null",
+      "input": {
+        "op": "floor",
+        "similarity": null,
+        "standalone": false,
+        "translated": false
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "name": "standalone_with",
+      "input": {
+        "op": "floor",
+        "similarity": 0.4,
+        "standalone_similarity": 0.3,
+        "standalone": true,
+        "translated": false
+      },
+      "expected": {
+        "value": 0.3
+      }
+    },
+    {
+      "name": "standalone_without",
+      "input": {
+        "op": "floor",
+        "similarity": 0.4,
+        "standalone": true,
+        "translated": false
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "name": "translated_larger",
+      "input": {
+        "op": "floor",
+        "similarity": 0.4,
+        "standalone_similarity": 0.3,
+        "translated_similarity": 0.35,
+        "standalone": true,
+        "translated": true
+      },
+      "expected": {
+        "value": 0.35
+      }
+    },
+    {
+      "name": "translated_equal_keeps_base",
+      "input": {
+        "op": "floor",
+        "similarity": 0.4,
+        "standalone_similarity": 0.3,
+        "translated_similarity": 0.3,
+        "standalone": true,
+        "translated": true
+      },
+      "expected": {
+        "value": 0.3
+      }
+    },
+    {
+      "name": "translated_smaller",
+      "input": {
+        "op": "floor",
+        "similarity": 0.4,
+        "standalone_similarity": 0.3,
+        "translated_similarity": 0.2,
+        "standalone": true,
+        "translated": true
+      },
+      "expected": {
+        "value": 0.3
+      }
+    },
+    {
+      "name": "translated_larger_floor_off",
+      "input": {
+        "op": "floor",
+        "similarity": 0.4,
+        "standalone_similarity": 0.3,
+        "translated_similarity": 0.35,
+        "standalone": true,
+        "translated": false
+      },
+      "expected": {
+        "value": 0.3
+      }
+    },
+    {
+      "name": "translated_floor_count_mixed",
+      "input": {
+        "op": "count",
+        "rows": [
+          {
+            "standalone_similarity": 0.3,
+            "translated_similarity": 0.35
+          },
+          {
+            "standalone_similarity": 0.3,
+            "translated_similarity": 0.3
+          },
+          {
+            "standalone_similarity": null,
+            "translated_similarity": 0.1
+          },
+          {
+            "standalone_similarity": 0.2
+          },
+          {
+            "translated_similarity": -0.1
+          }
+        ]
+      },
+      "expected": {
+        "value": 2
+      }
+    }
+  ],
+  "has_image": [
+    {
+      "name": "image_url_x",
+      "input": {
+        "metadata": {
+          "image_url": "x"
+        },
+        "filename": "noext"
+      },
+      "expected": true
+    },
+    {
+      "name": "image_url_empty_string",
+      "input": {
+        "metadata": {
+          "image_url": ""
+        },
+        "filename": "noext"
+      },
+      "expected": false
+    },
+    {
+      "name": "image_url_empty_list",
+      "input": {
+        "metadata": {
+          "image_url": []
+        },
+        "filename": "noext"
+      },
+      "expected": true
+    },
+    {
+      "name": "image_url_empty_object",
+      "input": {
+        "metadata": {
+          "image_url": {}
+        },
+        "filename": "noext"
+      },
+      "expected": true
+    },
+    {
+      "name": "image_url_zero",
+      "input": {
+        "metadata": {
+          "image_url": 0
+        },
+        "filename": "noext"
+      },
+      "expected": false
+    },
+    {
+      "name": "image_url_one",
+      "input": {
+        "metadata": {
+          "image_url": 1
+        },
+        "filename": "noext"
+      },
+      "expected": true
+    },
+    {
+      "name": "image_url_true",
+      "input": {
+        "metadata": {
+          "image_url": true
+        },
+        "filename": "noext"
+      },
+      "expected": true
+    },
+    {
+      "name": "image_url_false",
+      "input": {
+        "metadata": {
+          "image_url": false
+        },
+        "filename": "noext"
+      },
+      "expected": false
+    },
+    {
+      "name": "image_url_null",
+      "input": {
+        "metadata": {
+          "image_url": null
+        },
+        "filename": "noext"
+      },
+      "expected": false
+    },
+    {
+      "name": "image_url_absent",
+      "input": {
+        "metadata": {},
+        "filename": "noext"
+      },
+      "expected": false
+    },
+    {
+      "name": "filename_a.PNG",
+      "input": {
+        "metadata": {},
+        "filename": "a.PNG"
+      },
+      "expected": true
+    },
+    {
+      "name": "filename_a.jpeg",
+      "input": {
+        "metadata": {},
+        "filename": "a.jpeg"
+      },
+      "expected": true
+    },
+    {
+      "name": "filename_a.svg",
+      "input": {
+        "metadata": {},
+        "filename": "a.svg"
+      },
+      "expected": true
+    },
+    {
+      "name": "filename_a.png.txt",
+      "input": {
+        "metadata": {},
+        "filename": "a.png.txt"
+      },
+      "expected": false
+    },
+    {
+      "name": "filename_noext",
+      "input": {
+        "metadata": {},
+        "filename": "noext"
+      },
+      "expected": false
+    },
+    {
+      "name": "filename_A.WEBP",
+      "input": {
+        "metadata": {},
+        "filename": "A.WEBP"
+      },
+      "expected": true
+    }
+  ],
+  "rank_stage": [
+    {
+      "name": "all_off_answer",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "all_off_refuse",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.25
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.1
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "similarity_floor",
+            "counts": {
+              "refused": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "refuse",
+            "basis": "similarity_floor",
+            "reason": "below_similarity_floor",
+            "top_score": 0.25,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": []
+      }
+    },
+    {
+      "name": "threshold_on_reranker_none",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_RERANKER": "none"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "reranker_disabled",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "cohere_without_key",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "COHERE_API_KEY": ""
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "skipped",
+              "reason": "failed",
+              "detail": "missing_key",
+              "reranker": {
+                "id": "cohere",
+                "model": "rerank-v5.0-pro"
+              }
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "skipped",
+            "provider": "cohere",
+            "model": "rerank-v5.0-pro"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "skipped",
+            "reason": "failed",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "missing_key",
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "auto_none_hook",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "auto",
+          "COHERE_API_KEY": ""
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": {
+          "auto_no_key_fallback": "none"
+        },
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": "auto:none",
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "auto:none",
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "rerank_stage_disabled_cohere",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "COHERE_API_KEY": "cohere-test-placeholder-key",
+          "RAG_DISABLED_STAGES": "rerank"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "cohere",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "standalone_floor",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": {
+          "standalone": "neutral sample question",
+          "sub_questions": []
+        },
+        "variants": [
+          {
+            "text": "neutral sample question",
+            "language": "en",
+            "kind": "original"
+          }
+        ],
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "standalone_similarity": 0.2
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4,
+            "standalone_similarity": 0.25
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": true,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "similarity_floor",
+            "counts": {
+              "refused": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "refuse",
+            "basis": "similarity_floor",
+            "reason": "below_similarity_floor",
+            "top_score": 0.25,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": []
+      }
+    },
+    {
+      "name": "translated_floor",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_QUERY_LAYER": "true",
+          "RAG_QUERY_TRANSLATE": "true",
+          "RAG_REFUSAL_FLOOR_TRANSLATED": "true",
+          "RAG_SUPPORTED_LANGUAGES": "en,it",
+          "RAG_PRIMARY_LANGUAGE": "en"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": {
+          "standalone": "neutral sample question",
+          "sub_questions": []
+        },
+        "variants": [
+          {
+            "text": "neutral sample question",
+            "language": "en",
+            "kind": "original"
+          },
+          {
+            "text": "domanda neutra",
+            "language": "it",
+            "kind": "translated"
+          }
+        ],
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5,
+          "context_threshold_translated": 0.25
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "standalone_similarity": 0.2,
+            "translated_similarity": 0.28
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4,
+            "standalone_similarity": 0.1
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.25,
+              "floor_image": 0.5,
+              "floor_standalone": true,
+              "floor_translated": true
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold_translated",
+          "translated_floor": true
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1,
+              "floor_translated_candidates": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.28,
+            "threshold": 0.25,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "image_rescue",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.65,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.2
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.55,
+            "metadata": {
+              "image_url": "https://example.invalid/i.png"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.65,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.55,
+            "threshold": 0.65,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "zero_hits",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": []
+      },
+      "expected": {
+        "decision": {
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "record",
+              "status": "disabled",
+              "reason": "disabled",
+              "detail": null,
+              "reranker": null
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "disabled",
+            "provider": "none",
+            "model": null
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 0,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 0,
+            "candidates_out": null,
+            "detail": "no_candidates",
+            "counts": {
+              "not_applied": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "no_candidates",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": []
+      }
+    },
+    {
+      "name": "declined_legacy_rule",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_REFUSAL_FLOOR": "legacy_rule"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "refusal_legacy_rule"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor floor=legacy_rule pool=2",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.65,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "declined_local",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "local_bm25"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_local"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": 2,
+            "detail": "local_bm25:bm25-v2",
+            "counts": {
+              "rerank_input": 2,
+              "capped_from": 2
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "declined_degrade",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {
+          "degrade": "drop_top_candidate"
+        },
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "eval_degrade"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 1,
+            "candidates_out": null,
+            "detail": "above_similarity_floor degrade=drop_top_candidate",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.4,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "declined_coverage",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": {
+          "standalone": "neutral sample question",
+          "sub_questions": [
+            "first part",
+            "second part"
+          ]
+        },
+        "variants": [
+          {
+            "text": "neutral sample question",
+            "language": "en",
+            "kind": "original"
+          },
+          {
+            "text": "first part",
+            "language": "en",
+            "kind": "sub_question",
+            "subQuestionIndex": 0
+          }
+        ],
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": {
+          "enabled": true,
+          "topK": 8
+        },
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "subq_coverage"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "similarity_floor",
+            "counts": {
+              "refused": 1,
+              "subq_reserved": 0
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "refuse",
+            "basis": "similarity_floor",
+            "reason": "below_similarity_floor",
+            "top_score": 0,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": []
+      }
+    },
+    {
+      "name": "declined_refusal_stage_disabled",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_DISABLED_STAGES": "refusal"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "refusal_stage_disabled"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "disabled",
+            "reason": "disabled",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    },
+    {
+      "name": "declined_hosted",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "COHERE_API_KEY": "cohere-test-placeholder-key"
+        },
+        "profile": "eval",
+        "rag_mode": null,
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.4
+          }
+        ]
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "skipped",
+            "reason": "failed",
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 2,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "switch_off",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1"
+        ]
+      }
+    }
+  ],
+  "to_fixed": [
+    {
+      "name": "0.03125/4",
+      "input": {
+        "value": 0.03125,
+        "digits": 4
+      },
+      "expected": "0.0313"
+    },
+    {
+      "name": "one_sixty_first_written_long/4",
+      "input": {
+        "value": 0.01639344262295082,
+        "digits": 4
+      },
+      "expected": "0.0164"
+    },
+    {
+      "name": "0.01639344262295082/4",
+      "input": {
+        "value": 0.01639344262295082,
+        "digits": 4
+      },
+      "expected": "0.0164"
+    },
+    {
+      "name": "-1e-05/4",
+      "input": {
+        "value": -0.00001,
+        "digits": 4
+      },
+      "expected": "-0.0000"
+    },
+    {
+      "name": "-0.0/4",
+      "input": {
+        "value": -0.0,
+        "digits": 4
+      },
+      "expected": "0.0000"
+    },
+    {
+      "name": "2.5/0",
+      "input": {
+        "value": 2.5,
+        "digits": 0
+      },
+      "expected": "3"
+    },
+    {
+      "name": "-0.5/0",
+      "input": {
+        "value": -0.5,
+        "digits": 0
+      },
+      "expected": "-1"
+    },
+    {
+      "name": "0/7",
+      "input": {
+        "value": 0,
+        "digits": 7
+      },
+      "expected": "0.0000000"
+    },
+    {
+      "name": "1e-07/7",
+      "input": {
+        "value": 1e-7,
+        "digits": 7
+      },
+      "expected": "0.0000001"
+    },
+    {
+      "name": "1.005/2",
+      "input": {
+        "value": 1.005,
+        "digits": 2
+      },
+      "expected": "1.00"
+    },
+    {
+      "name": "0.000125/4",
+      "input": {
+        "value": 0.000125,
+        "digits": 4
+      },
+      "expected": "0.0001"
+    },
+    {
+      "name": "123.456/1",
+      "input": {
+        "value": 123.456,
+        "digits": 1
+      },
+      "expected": "123.5"
+    },
+    {
+      "name": "1e+21/2",
+      "input": {
+        "value": 1e+21,
+        "digits": 2
+      },
+      "expected": "1e+21"
+    },
+    {
+      "name": "-1.5e+21/3",
+      "input": {
+        "value": -1.5e+21,
+        "digits": 3
+      },
+      "expected": "-1.5e+21"
+    },
+    {
+      "name": "0.1/20",
+      "input": {
+        "value": 0.1,
+        "digits": 20
+      },
+      "expected": "0.10000000000000000555"
+    },
+    {
+      "name": "5e-324/4",
+      "input": {
+        "value": 5e-324,
+        "digits": 4
+      },
+      "expected": "0.0000"
+    }
+  ]
+}

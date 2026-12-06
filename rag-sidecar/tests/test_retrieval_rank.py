@@ -1,0 +1,533 @@
+"""Phase 8 stage 4 (PYR-04, plan 08-22): the rank stages of the Python core, the rerank record and the refusal stage after dedupe.
+
+Every case goes through POST /v1/retrieve with a stubbed PostgREST wire (no socket, no environment). TS resolves the rank plan; the
+core writes the rerank record it was handed and decides the refusal from the floors and gate state in that plan.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import logging
+from typing import Any
+
+import httpx
+import pytest
+from test_retrieval_core import (
+    CHUNK_A,
+    CHUNK_B,
+    _lexical_row,
+    _row,
+    _similarity_rows,
+    _variant_of,
+)
+from test_retrieve_route import (
+    AUTH,
+    envelope,
+    mock_client,
+    post,
+    route_app,
+    search_payload,
+)
+
+import rag_sidecar.retrieval.core as core_module
+
+STAGES = ["search", "fuse", "dedupe", "rerank", "refusal"]
+GATE_LANGUAGES = ["zh", "en", "it"]
+
+
+def refusal_plan(**overrides: Any) -> dict[str, Any]:
+    plan: dict[str, Any] = {
+        "timeout_ms": 1000,
+        "threshold_enabled": False,
+        "fixture_cells_allowed": True,
+        "query_language": "en",
+        "gate_languages": list(GATE_LANGUAGES),
+        "rag_mode": None,
+        "lexical_version": 2,
+        "rerank_text_version": 1,
+        "cells": [],
+        "floor_text": 0.65,
+        "floor_image": 0.5,
+        "floor_standalone": False,
+        "floor_translated": False,
+    }
+    plan.update(overrides)
+    return plan
+
+
+def record(status: str = "disabled", reason: str = "disabled", detail: str | None = None, reranker: Any = None) -> dict[str, Any]:
+    return {"action": "record", "status": status, "reason": reason, "detail": detail, "reranker": reranker}
+
+
+def rank_plan(rerank: dict[str, Any] | None = None, **refusal: Any) -> dict[str, Any]:
+    return {"rerank": rerank if rerank is not None else record(), "refusal": refusal_plan(**refusal)}
+
+
+def payload_with(rank: dict[str, Any] | None, **overrides: Any) -> dict[str, Any]:
+    body = search_payload()
+    if rank is not None:
+        body["rank"] = rank
+    body.update(overrides)
+    return body
+
+
+def rows_of(*rows: dict[str, Any]):
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json=list(rows))
+
+    return handler, calls
+
+
+def served(body: dict[str, Any], *rows: dict[str, Any]) -> dict[str, Any]:
+    handler, _calls = rows_of(*rows)
+    response = post(route_app(client=mock_client(handler)), envelope(body), AUTH)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def stage(result: dict[str, Any], name: str) -> dict[str, Any]:
+    return next(entry for entry in result["stages"] if entry["name"] == name)
+
+
+def untimed(entry: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in entry.items() if key not in ("started_ms", "ended_ms")}
+
+
+TWO_ROWS = (_row(CHUNK_A, 1, 0.91), _row(CHUNK_B, 2, 0.42))
+
+
+# --- the rerank record ------------------------------------------------------------------------------------------------------
+
+
+def test_a_record_plan_adds_the_rerank_and_refusal_stages_after_dedupe():
+    result = served(payload_with(rank_plan()), *TWO_ROWS)
+    assert [entry["name"] for entry in result["stages"]] == STAGES
+    rerank = stage(result, "rerank")
+    assert untimed(rerank) == {"name": "rerank", "status": "disabled", "reason": "disabled", "candidates_in": 2, "candidates_out": None}
+    assert rerank["started_ms"] == rerank["ended_ms"]
+    assert result["rank"]["rerank"] == {"status": "disabled"}
+
+
+def test_a_disabled_record_with_the_auto_none_detail_keeps_it():
+    result = served(payload_with(rank_plan(record(detail="auto:none"))), *TWO_ROWS)
+    rerank = stage(result, "rerank")
+    assert untimed(rerank) == {
+        "name": "rerank",
+        "status": "disabled",
+        "reason": "disabled",
+        "candidates_in": 2,
+        "candidates_out": None,
+        "detail": "auto:none",
+    }
+
+
+@pytest.mark.parametrize(("threshold_enabled", "reason"), [(True, "reranker_unavailable"), (False, "switch_off")])
+def test_a_skipped_record_is_written_as_record_skipped_writes_it(threshold_enabled, reason):
+    plan = rank_plan(
+        record("skipped", "failed", "missing_key", {"id": "cohere", "model": "rerank-v5.0-pro"}), threshold_enabled=threshold_enabled
+    )
+    result = served(payload_with(plan), *TWO_ROWS)
+    assert untimed(stage(result, "rerank")) == {
+        "name": "rerank",
+        "status": "skipped",
+        "reason": "failed",
+        "candidates_in": 2,
+        "candidates_out": None,
+        "detail": "missing_key",
+    }
+    assert result["rank"]["rerank"] == {"status": "skipped"}
+    gate = result["rank"]["refusal"]["gate"]
+    assert gate == {"decision": "not_applied", "basis": "none", "reason": reason, "top_score": None, "threshold": None, "cell_key": None}
+    assert result["rank"]["refusal"]["decision"]["decision"] == "answer"
+
+
+def test_a_disabled_record_with_the_threshold_on_reads_reranker_disabled():
+    result = served(payload_with(rank_plan(threshold_enabled=True)), *TWO_ROWS)
+    assert result["rank"]["refusal"]["gate"]["reason"] == "reranker_disabled"
+
+
+# --- the refusal stage ------------------------------------------------------------------------------------------------------
+
+
+def test_the_similarity_floor_answers_above_the_text_floor():
+    result = served(payload_with(rank_plan()), *TWO_ROWS)
+    refusal = result["rank"]["refusal"]
+    assert refusal["decision"] == {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "top_score": 0.91,
+        "threshold": 0.65,
+        "cell_key": None,
+    }
+    assert refusal["gate"]["reason"] == "switch_off"
+    assert untimed(stage(result, "refusal")) == {
+        "name": "refusal",
+        "status": "ok",
+        "candidates_in": 2,
+        "candidates_out": None,
+        "counts": {"answered": 1},
+        "detail": "above_similarity_floor",
+    }
+
+
+@pytest.mark.parametrize("floor", [0.91, 0.95])
+def test_the_similarity_floor_refuses_at_or_below_the_text_floor(floor):
+    result = served(payload_with(rank_plan(floor_text=floor)), *TWO_ROWS)
+    decision = result["rank"]["refusal"]["decision"]
+    assert decision == {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "top_score": 0.91,
+        "threshold": floor,
+        "cell_key": None,
+    }
+    refusal = stage(result, "refusal")
+    assert refusal["counts"] == {"refused": 1}
+    assert refusal["detail"] == "similarity_floor"
+
+
+@pytest.mark.parametrize(("image_url", "floor_image", "decision"), [("x", 0.5, "answer"), ("x", 0.6, "refuse"), ("", 0.5, "refuse")])
+def test_an_image_hit_above_the_image_floor_rescues_the_answer(image_url, floor_image, decision):
+    image = _row(CHUNK_A, 1, 0.6)
+    image["metadata"] = {"image_url": image_url}
+    result = served(payload_with(rank_plan(floor_text=0.95, floor_image=floor_image)), image)
+    assert result["rank"]["refusal"]["decision"]["decision"] == decision
+    assert result["rank"]["refusal"]["decision"]["top_score"] == 0.6
+
+
+def test_an_image_filename_counts_as_an_image():
+    image = _row(CHUNK_A, 1, 0.6)
+    image["document_filename"] = "Figure.PNG"
+    result = served(payload_with(rank_plan(floor_text=0.95)), image)
+    assert result["rank"]["refusal"]["decision"]["decision"] == "answer"
+
+
+def test_zero_hits_read_no_candidates():
+    result = served(payload_with(rank_plan()))
+    assert result["fused_hits"] == []
+    decision = result["rank"]["refusal"]["decision"]
+    assert decision["decision"] == "not_applied" and decision["reason"] == "no_candidates"
+    refusal = stage(result, "refusal")
+    assert refusal["counts"] == {"not_applied": 1}
+    assert refusal["detail"] == "no_candidates"
+    assert refusal["candidates_in"] == 0
+
+
+def test_lexical_only_hits_read_no_dense_similarity():
+    body = payload_with(rank_plan())
+    body["variants"][0]["lexical_tokens"] = ["alpha"]
+    result = served(body, _lexical_row(CHUNK_A, 1, 0.5))
+    assert result["rank"]["refusal"]["decision"]["reason"] == "no_dense_similarity"
+
+
+def _tracked_body(*, standalone: bool, translated: bool, tracking: bool = True, floor_text: float = 0.65) -> dict[str, Any]:
+    body = payload_with(rank_plan(floor_standalone=standalone, floor_translated=translated, floor_text=floor_text))
+    base = body["variants"][0]
+    body["variants"] = [{**base, "index": index, "dense_vector": [float(index), 1.0, 0.0]} for index in (0, 2)]
+    if tracking:
+        body["tracking"] = {"standalone_index": 0, "translated_indexes": [2] if translated else []}
+    return body
+
+
+def _tracked(body: dict[str, Any]) -> dict[str, Any]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=_similarity_rows(_variant_of(json.loads(request.content))))
+
+    response = post(route_app(client=mock_client(handler)), envelope(body), AUTH)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_standalone_floor_reads_the_standalone_similarity():
+    # standalone (variant 0): B 0.81, A 0.72; variant 2: A 0.66, C 0.93 (read only through the translated floor)
+    result = _tracked(_tracked_body(standalone=True, translated=False, floor_text=0.8))
+    decision = result["rank"]["refusal"]["decision"]
+    assert decision["decision"] == "answer" and decision["top_score"] == 0.81
+    assert "floor_translated_candidates" not in stage(result, "refusal")["counts"]
+
+
+def test_the_standalone_floor_reads_zero_without_a_standalone_similarity():
+    result = _tracked(_tracked_body(standalone=True, translated=False, tracking=False))
+    decision = result["rank"]["refusal"]["decision"]
+    assert decision["decision"] == "refuse" and decision["top_score"] == 0.0
+
+
+def test_the_translated_floor_reads_the_larger_translated_similarity_and_counts_it():
+    result = _tracked(_tracked_body(standalone=True, translated=True, floor_text=0.92))
+    decision = result["rank"]["refusal"]["decision"]
+    assert decision["decision"] == "answer" and decision["top_score"] == 0.93
+    assert stage(result, "refusal")["counts"] == {"answered": 1, "floor_translated_candidates": 1}
+
+
+def test_without_the_translated_floor_the_translated_similarity_is_not_read():
+    body = _tracked_body(standalone=True, translated=False, floor_text=0.92)
+    body["tracking"] = {"standalone_index": 0, "translated_indexes": [2]}
+    result = _tracked(body)
+    assert result["rank"]["refusal"]["decision"]["decision"] == "refuse"
+
+
+# --- a request without a rank plan --------------------------------------------------------------------------------------------
+
+
+def test_a_request_without_rank_returns_no_rank_and_three_stages():
+    result = served(payload_with(None), *TWO_ROWS)
+    assert "rank" not in result
+    assert [entry["name"] for entry in result["stages"]] == ["search", "fuse", "dedupe"]
+
+
+# --- cross-field rules, refused before any call ---------------------------------------------------------------------------------
+
+
+CELL = {
+    "key": "cohere|rerank-v5.0-pro|en|same",
+    "status": "calibrated",
+    "threshold": 0.25,
+    "source": "fixture",
+    "tokenizer_version": 2,
+    "rerank_text_version": 1,
+}
+
+
+@pytest.mark.parametrize(
+    ("name", "rank", "code"),
+    [
+        ("disabled with a failure reason", rank_plan(record("disabled", "failed")), "rank_record_inconsistent"),
+        ("disabled with a reranker", rank_plan(record(reranker={"id": "cohere", "model": "m"})), "rank_record_inconsistent"),
+        ("skipped with reason disabled", rank_plan(record("skipped", "disabled", "missing_key", {"id": "cohere", "model": "m"})), "rank_record_inconsistent"),
+        ("skipped without a reranker", rank_plan(record("skipped", "failed", "missing_key")), "rank_record_inconsistent"),
+        ("two cells with one key", rank_plan(cells=[CELL, dict(CELL)]), "rank_cell_duplicate"),
+    ],
+)
+def test_inconsistent_rank_plans_are_refused_before_any_call(name, rank, code):
+    handler, calls = rows_of(*TWO_ROWS)
+    response = post(route_app(client=mock_client(handler)), envelope(payload_with(rank)), AUTH)
+    assert response.status_code == 422, name
+    assert response.json() == {"error": "unsupported_argument", "code": code}
+    assert calls == []
+
+
+def test_run_rank_is_exported_for_the_vector_runner():
+    assert callable(getattr(core_module, "run_rank", None))
+
+
+# --- logging (T-08-46): the rank stages log nothing -------------------------------------------------------------------------------
+
+
+def test_the_rank_stages_log_nothing(caplog):
+    caplog.set_level(logging.DEBUG)
+    for body in (
+        payload_with(rank_plan()),
+        payload_with(rank_plan(record(detail="auto:none"))),
+        payload_with(rank_plan(record("skipped", "failed", "missing_key", {"id": "cohere", "model": "m"}), threshold_enabled=True)),
+        payload_with(rank_plan(floor_text=0.95)),
+    ):
+        served(copy.deepcopy(body), *TWO_ROWS)
+    own = [entry for entry in caplog.records if entry.name.startswith("rag_sidecar")]
+    assert own == []
+
+
+# --- shared vectors (plan 08-22 Task 2): tests/fixtures/python-parity/rank.json, recorded by TS ----------------------------------
+
+import asyncio
+import math
+import re
+from pathlib import Path
+
+from rag_sidecar.retrieval.jsnum import to_fixed
+from rag_sidecar.retrieval.models import FusedHitOut, RankPlan
+from rag_sidecar.retrieval.refusal import (
+    Cell,
+    FloorCandidate,
+    Floors,
+    GateCandidate,
+    RefusalRecord,
+    RerankerDescriptor,
+    decide_refusal,
+    floor_similarity,
+    has_image,
+    similarity_floor,
+    translated_floor_count,
+)
+
+RANK_VECTOR_FILE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "python-parity" / "rank.json"
+RANK_VECTORS: dict[str, list[dict[str, Any]]] = json.loads(RANK_VECTOR_FILE.read_text(encoding="utf-8"))
+RETRIEVAL_DIR = Path(core_module.__file__).resolve().parent
+
+
+def _cases(section: str):
+    return [pytest.param(case, id=case["name"]) for case in RANK_VECTORS[section]]
+
+
+def _wire(record: RefusalRecord) -> dict[str, Any]:
+    return {
+        "decision": record.decision,
+        "basis": record.basis,
+        "reason": record.reason,
+        "top_score": record.top_score,
+        "threshold": record.threshold,
+        "cell_key": record.cell_key,
+    }
+
+
+def _wire_hit(spec: dict[str, Any], index: int) -> dict[str, Any]:
+    """The wire fused hit a spec stands for; python-parity-rank.test.ts builds the same object."""
+    row: dict[str, Any] = {
+        "hit": {
+            "rank": index + 1,
+            "chunk_id": spec["chunk_id"],
+            "document_id": f"d{index}",
+            "parent_id": None,
+            "content": f"body {index}",
+            "metadata": spec.get("metadata", {}),
+            "chunk_index": 0,
+            "section_path": [],
+            "chunk_kind": None,
+            "similarity": spec["similarity"],
+            "lexical_score": None,
+            "doc_type": None,
+            "language": spec.get("language"),
+            "document": {"filename": spec.get("filename", "fixture.md"), "created_at": None, "metadata": {}, "content_preview": ""},
+        },
+        "score": 1 / (60 + index + 1),
+        "ranks": {"dense:0": index + 1},
+    }
+    if spec.get("standalone_similarity") is not None:
+        row["standalone_similarity"] = spec["standalone_similarity"]
+    if "translated_similarity" in spec:
+        row["translated_similarity"] = spec["translated_similarity"]
+    return row
+
+
+@pytest.mark.parametrize("case", _cases("refusal_gate"))
+def test_vector_refusal_gate(case):
+    i = case["input"]
+    reranker = i["reranker"]
+    record = decide_refusal(
+        enabled=i["enabled"],
+        fixture_cells_allowed=i["profile"] == "eval",
+        reranker=RerankerDescriptor(reranker["id"], reranker["model"], reranker["score_semantics"]) if reranker else None,
+        rerank_status=i["rerank_status"],
+        reranked=[GateCandidate(c["score"], c["language"]) for c in i["reranked"]],
+        query_language=i["query_language"],
+        cells={
+            c["key"]: Cell(c["key"], c["status"], c["threshold"], c["source"], c["tokenizer_version"], c["rerank_text_version"])
+            for c in i["cells"]
+        },
+        lexical_version=i["versions"]["lexical"],
+        rerank_text_version=i["versions"]["rerank_text"],
+        rag_mode=i["rag_mode"],
+    )
+    assert _wire(record) == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("similarity_floor"))
+def test_vector_similarity_floor(case):
+    i = case["input"]
+    record = similarity_floor(
+        [FloorCandidate(c["similarity"], c["has_image"]) for c in i["candidates"]],
+        Floors(text=i["floors"]["text"], image=i["floors"]["image"]),
+    )
+    assert _wire(record) == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("floor_similarity"))
+def test_vector_floor_similarity(case):
+    i = case["input"]
+    if i["op"] == "count":
+        rows = [(row.get("standalone_similarity"), row.get("translated_similarity")) for row in i["rows"]]
+        assert {"value": translated_floor_count(rows)} == case["expected"]
+        return
+    value = floor_similarity(
+        i.get("similarity"),
+        i.get("standalone_similarity"),
+        i.get("translated_similarity"),
+        standalone=i.get("standalone") is True,
+        translated=i.get("translated") is True,
+    )
+    assert {"value": value} == case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("has_image"))
+def test_vector_has_image(case):
+    i = case["input"]
+    assert has_image(i["metadata"], i["filename"]) is case["expected"]
+
+
+@pytest.mark.parametrize("case", _cases("to_fixed"))
+def test_vector_to_fixed(case):
+    i = case["input"]
+    assert to_fixed(i["value"], i["digits"]) == case["expected"]
+
+
+def _untimed(record: Any) -> dict[str, Any]:
+    return {
+        "name": record.name,
+        "status": record.status,
+        "reason": record.reason,
+        "candidates_in": record.candidates_in,
+        "candidates_out": record.candidates_out,
+        "detail": record.detail,
+        "counts": record.counts,
+    }
+
+
+@pytest.mark.parametrize("case", [c for c in _cases("rank_stage") if c.values[0]["expected"]["decision"]["kind"] == "python"])
+def test_vector_rank_stage(case):
+    expected = case["expected"]
+    plan = RankPlan.model_validate(expected["decision"]["plan"])
+    hits = [FusedHitOut.model_validate(_wire_hit(spec, index)) for index, spec in enumerate(case["input"]["hits"])]
+    records: list[Any] = []
+    result = asyncio.run(core_module.run_rank(plan, hits, capped_from=len(hits), records=records, started_at=0.0))
+    assert result.refusal.decision.model_dump() == expected["refusal"]["decision"]
+    assert result.refusal.gate.model_dump() == expected["refusal"]["gate"]
+    assert result.rerank.status == expected["decision"]["plan"]["rerank"]["status"]
+    assert [_untimed(r) for r in records] == expected["stages"]
+
+
+def test_vector_rank_stage_covers_served_and_declined_cases():
+    kinds = {case["expected"]["decision"]["kind"] for case in RANK_VECTORS["rank_stage"]}
+    assert kinds == {"python", "ts"}
+
+
+@pytest.mark.parametrize("value, expected", [(math.nan, "NaN"), (math.inf, "Infinity"), (-math.inf, "-Infinity")])
+def test_to_fixed_non_finite(value, expected):
+    assert to_fixed(value, 4) == expected
+
+
+@pytest.mark.parametrize("digits", [-1, 101])
+def test_to_fixed_digits_out_of_range(digits):
+    with pytest.raises(ValueError):
+        to_fixed(0.5, digits)
+
+
+ROUND_CALL = re.compile(r"(?<![\w.])round\(")
+FIXED_SPEC = re.compile(r"""(['"])[^'"\n]*\.\d+[fFeEgG%][^'"\n]*\1""")
+
+
+def _formatting_findings(root: Path) -> list[str]:
+    findings = []
+    for path in sorted(root.rglob("*.py")):
+        if path.name == "jsnum.py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for pattern in (ROUND_CALL, FIXED_SPEC):
+            findings.extend(f"{path.name}:{m.group(0)}" for m in pattern.finditer(text))
+    return findings
+
+
+def test_no_module_under_retrieval_rounds_or_formats_a_score():
+    assert _formatting_findings(RETRIEVAL_DIR) == []
+
+
+def test_the_formatting_scan_reports_a_planted_round(tmp_path):
+    planted = tmp_path / "core.py"
+    planted.write_text((RETRIEVAL_DIR / "core.py").read_text(encoding="utf-8") + "\nx = round(0.5, 2)\ny = f'{x:.4f}'\n", encoding="utf-8")
+    findings = _formatting_findings(tmp_path)
+    assert any("round(" in f for f in findings)
+    assert any(".4f" in f for f in findings)

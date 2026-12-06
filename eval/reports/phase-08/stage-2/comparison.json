@@ -1,0 +1,519 @@
+{
+  "noise_floor": 0.02,
+  "noise_k": 3.0,
+  "notes": [
+    "Fixture corpus only (prechunked): the stage-1 gate is the two equality checks and the latency against rule; absolute latency budgets are reported, not gated (D-32).",
+    "Every switch compared here defaults to off in src/lib/env.ts; the on runs set them for the app under test only.",
+    "Phase 8 stage 1 (D-16, D-31, D-32): python-dense runs the same base run config as v2-all-off with the harness flag --python-retrieval, so the Python core computes the RPC arguments, the hybrid_search_chunks call, the leg split, RRF and dedupe while TS keeps embedding, refusal and context. Each item's result and whole trace must equal v2-all-off exactly, scores included; every python-dense trace carries python_runtime ok and no v2-all-off trace carries it.",
+    "min_items 50 is a floor against an accidentally filtered run, far below the fixture golden set's size; the exact count is in the equal_retrieval measures."
+  ],
+  "passed": true,
+  "phase": "08",
+  "runs": [
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 3.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 6.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 34.0,
+            "search.p95_ms": 29.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-all-off",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "7953a538ed137c7d8ef2954b1bad21713ee33519fa20845486d9daa5bbe49e06",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-all-off",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-all-off",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.04833984375,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 7.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.16015625,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 8.077392578125,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 45.0,
+            "search.p95_ms": 31.141357421875,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-dense",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "feeec80d86287851ee7068c45950ec40b6beb1d599c37ba266dde1e68a41ff6b",
+      "switches": {}
+    }
+  ],
+  "schema_version": 2
+}

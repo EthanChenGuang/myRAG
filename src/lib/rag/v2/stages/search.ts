@@ -350,7 +350,7 @@ export const BACKEND_FIELD_UNSUPPORTED = 'backend_field_unsupported';
 export const TABLE_LOOKUP_NARROWED = 'narrowing_filters';
 export const TABLE_LIST_ID = 'table:0';
 /** Phase 6 D-08: the hard cap of searches when a caller gives variant filters without the layer's max_searches. */
-const MAX_SEARCHES_FALLBACK = 8;
+export const MAX_SEARCHES_FALLBACK = 8;
 /** D-31: fixed codes of the identifier_resolve and search stage details. */
 export const IDENTIFIER_FILTER_FALLBACK = 'identifier_filter_fallback';
 export const IDENTIFIER_RESOLVE_FAILED = 'identifier_resolve_failed';
@@ -560,7 +560,7 @@ function tableListRows(rows: TableLookupRow[]): { rows: TableLookupRow[]; attach
 }
 
 /** D-06: the standalone variant is the condensed one when present, else the original; never hyde, expanded or translated. */
-function standaloneVariantIndex(variants: readonly QueryVariant[]): number {
+export function standaloneVariantIndex(variants: readonly QueryVariant[]): number {
   const condensed = variants.findIndex((variant) => variant.kind === 'condensed');
   return condensed >= 0 ? condensed : variants.findIndex((variant) => variant.kind === 'original');
 }
