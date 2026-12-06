@@ -18,7 +18,7 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled } from '@/lib/chat-composer-state';
+import { getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isRefusedComposerValue } from '@/lib/chat-composer-state';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -468,7 +468,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           isLikelyImageData: newValue.includes('base64') || newValue.includes('data:')
         });
         // Prevent setting the value if it's likely corrupted with image data
-        if (newValue.includes('data:image') || newValue.includes('base64')) {
+        if (isRefusedComposerValue(newValue)) {
           console.error('[ChatInput] Blocked setting input value that appears to contain image data');
           return;
         }
