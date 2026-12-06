@@ -19,4 +19,11 @@ describe('chat row menu trigger', () => {
   it('has an accessible name', () => {
     expect(trigger).toMatch(/aria-label="More options"/);
   });
+
+  it('the folder row menu trigger is visible on touch screens and on keyboard focus too', () => {
+    const at = sidebar.indexOf("onMouseEnter={() => setHoveredItem('folder-menu-trigger')}");
+    const folder = sidebar.slice(sidebar.lastIndexOf('className={cn(', at), at);
+    expect(folder).toMatch(/\[@media\(hover:none\)\]:opacity-100/);
+    expect(folder).toMatch(/focus-visible:opacity-100/);
+  });
 });
