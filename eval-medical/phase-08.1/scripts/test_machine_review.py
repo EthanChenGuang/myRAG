@@ -575,5 +575,156 @@ class Inputs(Fixture):
         self.assertNotIn("have no chunk in the formal export", out)
 
 
+
+class MapVerdict(Fixture):
+    """The local subcommand map-verdict: VERDICT file names to document ids through the documents table."""
+
+    def setUp(self):
+        super().setUp()
+        self.names = [f"{n:06d}_FI.pdf" for n in range(101, 105)]
+        self.rows = [{"id": doc.upper() if n == 0 else doc, "filename": name, "status": "ready"}
+                     for n, (doc, name) in enumerate(zip(self.docs, self.names))]
+        self.list_path = self.tmp / "verdict-list.txt"
+        self.table_path = self.tmp / "documents.json"
+        self.out_path = self.work / "verdict-document-ids.txt"
+
+    def write(self, names, rows):
+        self.list_path.write_text("# verdict list\n\n" + "".join(n + "\n" for n in names), encoding="utf-8")
+        self.table_path.write_text(json.dumps(rows), encoding="utf-8")
+
+    def map(self):
+        return run("map-verdict", "--work", str(self.work), "--verdict-list", str(self.list_path),
+                   "--documents", str(self.table_path))
+
+    def inputs_bytes(self):
+        return (self.work / "inputs.json").read_bytes()
+
+    def assert_no_names_or_ids(self, out, names, rows):
+        for n in names:
+            self.assertNotIn(n, out)
+        for r in rows:
+            if isinstance(r, dict) and isinstance(r.get("id"), str) and r["id"]:
+                self.assertNotIn(r["id"].lower(), out.lower())
+
+    def refused(self, names, rows, a=0, b=0, c=0, d=0):
+        self.write(names, rows)
+        before = self.inputs_bytes()
+        code, out = self.map()
+        self.assertEqual(code, 1, out)
+        k = a + b + c + d
+        self.assertEqual(out.strip(), f"refused: verdict document map: {k} of {len(names)} entries not mapped "
+                                      f"(no row {a}, not in the formal export {b}, ambiguous {c}, duplicate {d})")
+        self.assertFalse(self.out_path.exists())
+        self.assertEqual(self.inputs_bytes(), before)
+        self.assert_no_names_or_ids(out, names, rows)
+
+    def test_maps_in_list_order_and_records(self):
+        self.packets()
+        order = [self.names[2], self.names[0], self.names[3], self.names[1]]
+        self.write(order, self.rows)
+        code, out = self.map()
+        self.assertEqual(code, 0, out)
+        ids = [self.docs[2], self.docs[0], self.docs[3], self.docs[1]]
+        expected = "".join(i + "\n" for i in ids).encode("utf-8")
+        self.assertEqual(self.out_path.read_bytes(), expected)
+        sha = mr.file_sha256(self.out_path)
+        self.assertEqual(out.strip(), f"verdict document map: documents=4 mapped=4 sha256 {sha} "
+                                      f"(list sha256 {mr.file_sha256(self.list_path)}; "
+                                      f"documents table sha256 {mr.file_sha256(self.table_path)})")
+        inputs = mr.read_json(self.work / "inputs.json")
+        self.assertEqual(inputs["verdict_list"]["sha256"], mr.file_sha256(self.list_path))
+        self.assertEqual(inputs["documents_table"]["sha256"], mr.file_sha256(self.table_path))
+        self.assertEqual(inputs["verdict_docs"], {"path": os.path.abspath(self.out_path), "sha256": sha})
+        self.assertEqual(self.step("pilot")[0], 0)
+        code, out = run("run", "--work", str(self.work), "--step", "draft", "--fake", "--dry-run", "--cap", "60.00")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"MREV step 6 estimate: \$[0-9]+\.[0-9]{2} \(model call; anthropic; items=4; ")
+        code, out2 = run("run", "--work", str(self.work), "--step", "draft", "--fake", "--dry-run", "--cap", "60.00",
+                         "--verdict-docs", str(self.out_path))
+        self.assertEqual(code, 0, out2)
+        self.assertEqual(mr.read_json(self.work / "inputs.json")["verdict_docs"]["sha256"], sha)
+
+    def test_shared_name_maps_to_the_id_with_chunks(self):
+        self.packets()
+        stray = str(uuid.UUID(int=9999))
+        rows = self.rows + [{"id": stray, "filename": self.names[1]}]
+        self.write([self.names[1]], rows)
+        code, out = self.map()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.out_path.read_bytes(), (self.docs[1] + "\n").encode("utf-8"))
+        self.assertIn("documents=1 mapped=1", out)
+
+    def test_refusals_with_counts(self):
+        self.packets()
+        stray = [str(uuid.UUID(int=8000 + n)) for n in range(2)]
+        self.refused(["000999_FI.pdf", self.names[0]], self.rows, a=1)
+        self.refused([self.names[0], "000998_RCP.pdf"], self.rows + [{"id": stray[0], "filename": "000998_RCP.pdf"},
+                                                                     {"id": stray[1], "filename": "000998_RCP.pdf"}], b=1)
+        self.refused([self.names[0]], self.rows + [{"id": self.docs[1], "filename": self.names[0]}], c=1)
+        self.refused([self.names[0], self.names[1], self.names[0]], self.rows, d=1)
+        self.refused([self.names[0].replace("_FI", "_fi"), self.names[1]], self.rows, a=1)
+        self.refused([self.names[0], "000777_FI.pdf", self.names[2], self.names[2]],
+                     self.rows + [{"id": stray[0], "filename": "000776_FI.pdf"}], a=1, d=1)
+
+    def test_same_id_twice_is_duplicate(self):
+        self.packets()
+        rows = self.rows + [{"id": self.docs[0], "filename": "000200_RCP.pdf"}]
+        self.refused([self.names[0], "000200_RCP.pdf"], rows, d=1)
+
+    def test_before_packets_refused(self):
+        self.write(self.names, self.rows)
+        code, out = self.map()
+        self.assertEqual(code, 1, out)
+        self.assertIn("refused: input chunks not recorded", out)
+        self.assertFalse(self.out_path.exists())
+
+    def test_rerun_same_and_other_bytes(self):
+        self.packets()
+        self.write(self.names, self.rows)
+        code, first = self.map()
+        self.assertEqual(code, 0, first)
+        stat = self.out_path.stat()
+        code, second = self.map()
+        self.assertEqual(code, 0, second)
+        self.assertEqual(first, second)
+        self.assertEqual(self.out_path.stat().st_mtime_ns, stat.st_mtime_ns)
+        self.assertEqual(self.out_path.stat().st_ino, stat.st_ino)
+        self.out_path.write_bytes(b"something else\n")
+        before = self.inputs_bytes()
+        code, out = self.map()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.strip(), "refused: verdict-document-ids.txt exists with other content")
+        self.assertEqual(self.out_path.read_bytes(), b"something else\n")
+        self.assertEqual(self.inputs_bytes(), before)
+
+    def test_bad_documents_table_and_empty_list(self):
+        self.packets()
+        message = "refused: the documents table is not a JSON list of rows with id and filename"
+        for rows in ({"id": self.docs[0], "filename": self.names[0]}, [{"filename": self.names[0]}],
+                     [{"id": self.docs[0]}], [{"id": "", "filename": self.names[0]}],
+                     [{"id": self.docs[0], "filename": 7}], ["a row"]):
+            self.write(self.names[:1], rows)
+            before = self.inputs_bytes()
+            code, out = self.map()
+            self.assertEqual(code, 1, out)
+            self.assertEqual(out.strip(), message)
+            self.assertFalse(self.out_path.exists())
+            self.assertEqual(self.inputs_bytes(), before)
+        self.write(self.names[:1], self.rows)
+        self.table_path.write_text("not json", encoding="utf-8")
+        code, out = self.map()
+        self.assertEqual((code, out.strip()), (1, message))
+        self.write([], self.rows)
+        code, out = self.map()
+        self.assertEqual(code, 1, out)
+        self.assertIn("refused:", out)
+        self.assertFalse(self.out_path.exists())
+
+
+class InstructionsGuard(unittest.TestCase):
+    def test_instructions_hash_unchanged(self):
+        self.assertEqual(mr.instructions_sha256(), "6ac0e2dc6716a72ba67dc3d6c79f74a68553a4f068f76d12948c0519b089f7cd")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
