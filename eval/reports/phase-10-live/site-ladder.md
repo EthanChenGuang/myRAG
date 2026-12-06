@@ -537,3 +537,17 @@ Stage latency (local process on this container against the legal project in eu-w
 Leader (rule G8-11). (a) Kept: the arms shown better than `l2-v2-dense` on `recall_at_10` and not worse beyond the noise band on any metric of any gated slice. `l3-lexical` is shown worse on `recall_at_10` (-0.0601, [-0.1009, -0.0215]). `l5l-local-rerank-ts` is shown worse (-0.1953, [-0.2532, -0.1352]). `l5v-voyage-rerank-ts` is shown better (+0.0773, [+0.0451, +0.1116]), and `phase_compare` lists no gated slice beyond the band against l2. It is the one arm kept. (b) The highest mean `recall_at_10` of the kept arms: `l5v-voyage-rerank-ts`, 0.8927. (c) No other arm is kept, so no tie.
 leader: l5v-voyage-rerank-ts (rule G8-11 step b)
 The leader sends question and chunk text to Voyage (row E-04, allowed). It is the production-like DEV preview of rule G8-8, not Reference B.
+
+Second run of the leader (rule G8-10, step OS-12-3). The estimate was committed and pushed before the run (price file at `a974fdcb0`), and the preflight returned `ok preflight` at head `a974fdcb0` (`preflight/preflight-OS-12-3.txt`).
+step OS-12-3 started by the session: 2026-12-06T18:12:36Z
+`ladder-repeat/l5v-voyage-rerank-ts` (18:12Z to 18:28Z): configuration verified: 4d88e69799a4 (l5v-voyage-rerank-ts); stage: lexical rank present, reranker status `ok` with rerank scores; items scored: 293 of 293; reranker tokens on its traces: 26,712,015. The check helper `run` gave ok. The leader does not set `RAG_LEXICAL_SCORING=bm25`, so the BM25 check does not apply.
+actual OS-12-3: $1.34 (usage file: `query_bytes` 81757 tokens of `openai/text-embedding-3-small`, $0.002; `rerank:usage_total_tokens` 26,712,015 tokens of `rerank-3`, $1.336)
+Measured noise. Mean per-item difference, second run minus first, over the 233 answerable items; no item differed:
+run-to-run difference (recall_at_10): 0.0000
+run-to-run difference (mrr): 0.0000
+The reranker's token count differs between the two runs (25,793,076 and 26,712,015) while every item's metrics are equal. This measured noise changes no band (rule G8-10).
+
+site arms spend so far: $2.63 (sum of the usage file `usage-10-12.jsonl` at the prices of the committed price file: OS-12-1 $0.00, OS-12-2 $1.30, OS-12-3 $1.34; share of plan 10-12: $6.00 of the $10.00 site-arm cap)
+No embedding profile, binding or chunking profile was activated (rule G8-14). The deployed site's environment was not changed: every arm ran in a local `npx next dev` process. Organisation R received no relex, rechunk, re-parse or tenant data. Its lexical statistics state row stayed `building` after the failed `enable` (see task 2). R before and after: 62797 chunks, lexical version 2.
+Run directories uploaded to the private bucket: `eval-artifacts/legal-site-arms/10-12/legal-10-12-runs-2026-12-06-final.tar.gz` (sha256 prefix `33089475f41a288d`, `.sha256` beside it; download hash equal). It holds the tracer, probe, ladder, ladder-repeat and readings directories, the usage file, the R state reads, the preflight outputs and the scratch wrapper, preload, statistics and readings scripts (no key value). Plans 10-14, 10-16 and 10-20 read the leader line and the readings in this record.
+site ladder recorded
