@@ -4643,6 +4643,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       value={isGenerating3D ? "" : input}
                       onChange={optimizedHandleInputChange}
                       placeholder={isGenerating3D ? t('generate3DModel') : t('messagePlaceholder')}
+                      aria-label={t('messagePlaceholder')}
                       spellCheck={false}
                       disabled={isComposerTextareaDisabled({ isResponding: parentIsLoading, isProcessingDoc, isRecording, isTranscribing, isMediaLoading })}
                       className="w-full resize-none bg-transparent px-3 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 max-h-[250px] overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent py-2 sm:py-3 leading-6 sm:leading-relaxed min-h-[42px] mobile-textarea relative z-10 text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words"
