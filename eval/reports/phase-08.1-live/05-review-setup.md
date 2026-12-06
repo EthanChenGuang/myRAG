@@ -1,0 +1,46 @@
+# Plan 08.1-05: machine review setup record (label MREV)
+
+Purpose: the record of the machine review that stands in the reviewer's place under the owner exception D-59 (gates paragraphs 52 and 54, section GM): the script that runs it, its private inputs, the reader packets, the verdict document map and the steps of label `MREV`.
+
+Privacy: this record holds counts, hashes, amounts and dated lines only; no question, answer, quote, passage, draft, notice text, model reason or any part of a key.
+
+Earlier work: the record of branch `exec/08.1-05` (a cap line of another label and one free read of 2026-11-30) is not continued, merged or copied (paragraph 52).
+
+Before this record existed, the first sitting of this plan made 16 of the calls of step 1 on 2026-12-06 about 13:01Z (3 listings, 13 downloads, each on `operations-08.1-05.md`) and stopped at the precondition; it made no model call.
+
+## Registration
+
+registered before run
+gates commit: f694c327aa750b1f118217f548e5732d0b9e2dd0
+gates file sha256: f96b50908ce02c54874590f9a74c36216be3d352e42e625ff6b08c5fb363ceee
+SHA256SUMS sha256: 80a4c8b649e9da08688572ca718145763121c030eb1420a5d58a9da31dae5837
+scripts commit: 540955c3106e4fdd49d696db799f64f851e2425a
+machine review script sha256: 536f917e85467ec002f07a877e060e0113d81aff59ffae6d0a3132d6bc48969c
+review route: machine only (reader claude-fable-5-2; drafter claude-opus-5-5; Message Batches; no human review; owner decision D-59)
+
+## Inputs (copied unchanged from their records)
+
+golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f
+verdict document list: 158 documents sha256 e1ccf779812ca89ab852f98d276fafbb80261c8b1ca09f50dbcd3e4aa648033a
+formal export: chunks=32524 sha256 00a34a5bc6136ec2ee1f33947f237f222926f144e31503daa4bc282d85f6c1f1
+benchmark sample pack sha256: 32bc3c642fa2308078cfefe62f20bf1140fcbe7b4a4c88cc29220bec608e47ae
+
+## Step 1: private restore
+
+MREV step 1 estimate: $0.00 (read; supabase; items=28; certain; read-only; run=private-restore)
+
+MREV step 1 actual: $0.00
+
+## Reader packets and the verdict document map (local, no call)
+
+sample: 216 (no-answer 69, multi-evidence 87, seeded 60)
+reader packets: golden=216 benchmark=30 notice=1 sha256 406b855d391f7591694b40c8008bf3b708edb775ba1492b15e7f76c63ebd71bc
+machine review instructions sha256: 6ac0e2dc6716a72ba67dc3d6c79f74a68553a4f068f76d12948c0519b089f7cd
+verdict document map: documents=158 mapped=158 sha256 7747631cf6e3d17d93d34b9cae900a230110a42245220b825fda509aaf9e0f50 (list sha256 e1ccf779812ca89ab852f98d276fafbb80261c8b1ca09f50dbcd3e4aa648033a; documents table sha256 d0118e254380619b9dd36083322c9462bc99dfa716f70d30b7c5c0270af91490)
+
+## Prices and projection
+
+Prices read on the provider pricing page on 2026-12-06: reader USD 8.00 in and 40.00 out, drafter USD 4.00 in and 20.00 out per million tokens, halved in a batch, equal to the registered prices. The local dry run of the pilot priced 20 requests at USD 0.80 (u = 0.0400).
+
+MREV projection before the start: estimate $37.70 upper bound $55.10 (2026-12-06)
+
