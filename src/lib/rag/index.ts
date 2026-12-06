@@ -371,6 +371,8 @@ export {
   type OutputCapDecision,
 } from './generation/output-cap';
 export { CLAUDE_MAX_OUTPUT_TOKENS } from './generation/citations/claude';
+export { NO_ANSWER_SENTINEL } from './generation/sentinel';
+export { checkEntityMismatch, type EntityMismatchKind } from './generation/entity-mismatch';
 export {
   answerFinishFields,
   answerTraceFields,

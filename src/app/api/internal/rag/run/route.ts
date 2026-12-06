@@ -74,6 +74,7 @@ import {
   detectMixedVersions,
   versionConflictTrace,
   applyAnswerPipelineToText,
+  NO_ANSWER_SENTINEL,
   attributeSourceChunks,
   buildSentenceRecords,
   CLAUDE_MAX_OUTPUT_TOKENS,
@@ -982,8 +983,24 @@ export async function POST(req: NextRequest) {
       const serverRefused = cacheHit
         ? cacheHit.answer.is_refusal
         : result.refusalCandidate || result.refusal?.decision === 'refuse' || (voiceResults !== null && voiceResults.length === 0);
+      // RAG_ENTITY_MISMATCH_REFUSAL: decided before generation; a mismatch sends no model call and takes the sentinel path
+      const entityMismatch =
+        !cacheHit && generatorModel !== null && !serverRefused && answerTurn
+          ? answerTurn.decideEntityMismatch(textBlocks, { webSearchOffered: answerRuleOptions.webSearchOffered })
+          : null;
       if (cacheHit) {
         if (includeAnswer) answer = cacheHit.answer.answer_text;
+      } else if (entityMismatch !== null && answerTurn) {
+        finishReason = 'stop';
+        answerTurn.setGuardSources(guardSources);
+        answerChain = applyAnswerPipelineToText(NO_ANSWER_SENTINEL, {
+          refusalText: answerTurn.sentinelRefusalText(answerRuleOptions.webSearchOffered),
+          finishReason,
+          language: answerTurn.answerLanguage,
+          channel: 'eval',
+          guard: answerTurn.guardPolicy(),
+        });
+        answer = answerChain.text;
       } else if (generatorModel !== null && !serverRefused && budgetPlan?.status === 'exceeded') {
         // D-84: the request would not fit the window, so it is not sent; the eval records the structured error
         answerError = PROMPT_BUDGET_EXCEEDED;

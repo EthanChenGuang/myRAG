@@ -168,11 +168,12 @@ function wordInsertion(question: string, blocks: readonly string[]): boolean {
 }
 
 /** Null when nothing can be compared (no block text) or the asked entity is in the blocks. */
-export function checkEntityMismatch(_input: EntityMismatchInput): EntityMismatchKind | null {
-  void lexicalStopwords;
-  void identifierMismatch;
-  void hanInsertion;
-  void wordInsertion;
+export function checkEntityMismatch(input: EntityMismatchInput): EntityMismatchKind | null {
+  const blocks = input.blocks.map(fold).filter((block) => block.trim() !== '');
+  if (blocks.length === 0) return null;
+  const question = fold(input.question);
+  if (identifierMismatch(question, blocks)) return 'identifier';
+  if (hanInsertion(question, blocks) || wordInsertion(question, blocks)) return 'name_insertion';
   return null;
 }
 
