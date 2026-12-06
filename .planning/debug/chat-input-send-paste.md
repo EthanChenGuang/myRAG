@@ -41,3 +41,21 @@ Bug 1's state is not involved in bug 2: the textarea's `disabled` uses `isCompos
 - `tests/ui/chat-send-pending-media.test.ts`: 2 tests failed on the old logic (answer text with "generating"; finished generated image/video).
 - `tests/ui/chat-composer-paste-lands.test.ts`: 3 tests failed on the old code (paste handler sets the caret flag; textarea hides values over 10,000; long text mentioning base64 refused).
 - `tests/ui/chat-composer-paste.test.ts`: the image-paste regex updated for the removed `hasImageFile` flag (same assertion: only image items call `preventDefault`).
+
+## Phone check (owner instruction 2026-12-06 11:45Z)
+
+Chromium with Playwright's `iPhone 15` (393x659) and `Pixel 7` (412x839) device profiles (isMobile, touch). WebKit is not installed in the cloud container and browsers are not installed here. Files: `chat-input-send-paste/build-harness.sh` bundles the real `ChatInput` into a static page; `chat-input-send-paste/phone-check.cjs` seeds a finished chat whose answer mentions "generating" and holds a finished generated image, then checks with touch taps and real clipboard pastes. It exits 1 on any failure.
+
+Run: `bash .planning/debug/chat-input-send-paste/build-harness.sh <dir>`, serve `<dir>`, then `BASE=http://127.0.0.1:<port>/index.html node .planning/debug/chat-input-send-paste/phone-check.cjs`.
+
+| Check (each device) | main | this branch |
+| --- | --- | --- |
+| send enabled after typing | FAIL | PASS |
+| send enabled after paste | FAIL | PASS |
+| long paste (2,870 chars) lands, textarea grows to 250 px and scrolls to the caret | PASS | PASS |
+| mid-draft paste keeps the caret after the pasted text | FAIL (caret 2902, end) | PASS (caret 18) |
+| next character goes to the caret | FAIL | PASS |
+| keyboard viewport (layout height x0.55): textarea keeps focus, caret line on screen | PASS | PASS |
+| touch tap on send submits the whole draft | FAIL (button disabled) | PASS |
+
+main: 10 failures over both devices, exit 1. This branch: 14/14, exit 0. The keyboard case shrinks the layout viewport; a real iOS visual-viewport keyboard is not emulated by Chromium.
