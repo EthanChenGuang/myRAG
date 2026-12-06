@@ -104,3 +104,9 @@ compute size: Micro today — raising it for the REINDEX is the owner's choice (
    1,090 ms after train70; 9-token: 2,363 ms before 1026) in a rolled-back transaction, plus table/index sizes.
 
 Owner phrase for step 2: **「开始清理医学库分块」** (typed by the owner in the desk session; a relayed phrase does not count).
+
+## 6. Schedule (orchestrator relay, owner asked for dates)
+
+- 2026-12-06: step 1, report only (this file).
+- Round 1: also 2026-12-06, run only after the owner types 「开始清理医学库分块」 in the desk session. It covers 1027, retiring and purging med-b-fixed2048 / med-c-struct2048 / med-d-qrd2048, the post-purge steps and the re-measure.
+- Round 2: target 2026-12-09/10, after plan 08.1-32 names the winning profile. Retire and purge the two losing profiles among med-b2-fixed2048 / med-c2-struct2048 / med-d2-qrd2048, using the same run sheet (§5) in a new desk session.
