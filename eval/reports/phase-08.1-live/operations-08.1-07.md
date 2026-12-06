@@ -34,3 +34,15 @@ deployment lock: taken
 - 2026-12-06 owner word: every read-only download under eval-artifacts/medical/phase-08.1/ needed for this test is allowed.
 - 2026-12-06T17:54:57Z supabase storage GET eval-artifacts/medical/phase-08.1/golden/golden-v1.goldenitem.jsonl (service role, read-only; 200; sha256 a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0, 476 lines; git-ignored)
 - 2026-12-06 REF-A probe, 1 item: eval route answered (bypass and eval secret accepted) with 500 retrieval failed; runtime log: stage embed failed, provider status 401 (embeddings go through OpenRouter with the preview's OPENROUTER_API_KEY). Stopped; no run started; spend about USD 0.00.
+- 2026-12-06 owner word "好了": the owner replaced the preview's OPENROUTER_API_KEY (Preview entry only); vercel redeploy -> dpl_FMvNCSx3ijQC5v5wJt8FbsjJ3dKA (preview, f694c327); REF-A probe ok
+- 2026-12-06 runner REF-A.1 to REF-A.3 (476 items each, preview, organisation scope; harness with the automation bypass header and the preview eval secret)
+- 2026-12-06 vercel rag-med, preview env set to REF-B (configs/ref-b-general-production.json; check equal); redeploy -> dpl_3YsxBn2Fm4Uw8AN4AuWpG2mSXncy; REF-B probe ok (rerank served, injection check ran)
+- 2026-12-06 runner REF-B.1 to REF-B.3 (476 items each)
+- 2026-12-06 vercel rag-med, preview env set to V0 (configs/v0-it-base.json; check equal); redeploy -> dpl_4icVn2U3gWVtTGhxDy7Y7ULvpCNh; V0 probe ok; runner V0 (476 items)
+- 2026-12-06 vercel rag-med, preview env set to DEP (configs/dep-site-recorded.json; check equal); redeploy -> dpl_GociChVSA8wtHUtMz5QTKg1h9BRs; DEP probe ok (rerank disabled); runner DEP (476 items)
+- 2026-12-06 vercel rag-med, preview env restored to the step-1 read (check equal); redeploy -> dpl_AB3GkKdkmd7Bf6EHW8VFsKRhDXqx; restore probe: every registered value equal to the step-1 read
+- 2026-12-06 vercel rag-med, eight split entries merged back to one Preview+Production entry each (values equal); preview and production values and names re-read: equal to the step-1 read (step 2 of the label, production part)
+- 2026-12-06 vercel rag-med, PATCH /v1/projects/rag-med/protection-bypass (automation bypass revoked; 0 left); DELETE alias ragmed-tracer-0807.vercel.app (already gone with the last redeploy: not_found)
+- 2026-12-06 local: baselines ref-a (without --allow-spread) and ref-b (refused for an mrr spread of 0.00018, rebuilt with --allow-spread); paired v0 and dep against both, ref-b.1 against ref-a
+- Left in place on purpose: the Preview `RAG_EVAL_SECRET` holds the session's rotated value (owner word "换新的"); the Preview `OPENROUTER_API_KEY` holds the key the owner entered.
+deployment lock: released
