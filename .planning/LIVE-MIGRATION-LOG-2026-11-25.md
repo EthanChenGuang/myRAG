@@ -1658,3 +1658,9 @@ No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
 Branches (merged `--no-ff` onto main `7c9c4df6`, in this order): `exec/10-13` @ `042d5395` (summary `10-13-SUMMARY.md`), `exec/10-22` @ `bd1aa1d5` (summary `10-22-SUMMARY.md`), `plan/08.1-05-toplimit` @ `c168f134` (plan revision, checker PASS), `plan/08.1-28-r09` @ `81585ca2` (plan revision, checker PASS). No conflicts; no gates file touched.
 
 No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 92: no migrations
+
+Branches (merged `--no-ff` onto main `f9bfe522`, in this order): `fix/unanswerable-false-answers` @ `cd03903f` (debug record `.planning/debug/unanswerable-false-answers.md`, status diagnosed; fix through quick `261206-uaf`, SUMMARY status done: F1 `instructions.partial_answer` wording in en/zh/it and the sidecar copy, behind `RAG_PARTIAL_ANSWER_RULE`, default off; `eval/config/language-confidence-calibration.json` re-written by its tool and `--check` up to date), `fix/harness-q62-live-items` @ `36770a77` (debug record `.planning/debug/harness-q62-live-items.md`, status resolved). No conflicts.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
