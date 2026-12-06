@@ -1345,7 +1345,7 @@ def _floor_basis(threshold: float) -> dict:
         "status": "calibrated",
         "threshold": threshold,
         "incumbent_threshold": 0.65,
-        "target_false_refusal": _floor_rates(),
+        "target_false_refusal": 0.05,
         "dev": _floor_rates(),
         "holdout": _floor_rates(),
         "incumbent_dev": _floor_rates(0.2),

@@ -41,7 +41,7 @@ def _basis(threshold: float | None, basis: str = "similarity", status: str = "ca
         "status": status,
         "threshold": threshold,
         "incumbent_threshold": 0.65,
-        "target_false_refusal": _rates(),
+        "target_false_refusal": 0.05,
         "dev": _rates(),
         "holdout": _rates(),
         "incumbent_dev": _rates(0.2),

@@ -50,7 +50,10 @@
           "type": "string"
         },
         "target_false_refusal": {
-          "$ref": "#/$defs/FloorRates"
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Target False Refusal",
+          "type": "number"
         },
         "threshold": {
           "anyOf": [

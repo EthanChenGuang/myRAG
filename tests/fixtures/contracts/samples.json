@@ -18961,14 +18961,7 @@
         },
         "incumbent_threshold": 0.65,
         "status": "calibrated",
-        "target_false_refusal": {
-          "answerable_count": 40,
-          "correct_refusal_rate": 0.9,
-          "false_answer_rate": 0.1,
-          "false_refusal_rate": 0.05,
-          "false_refusal_rate_upper_bound": 0.12,
-          "no_answer_count": 20
-        },
+        "target_false_refusal": 0.05,
         "threshold": 0.42
       },
       "translated": null,

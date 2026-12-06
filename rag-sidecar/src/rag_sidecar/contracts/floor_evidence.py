@@ -46,7 +46,7 @@ class FloorBasisBlock(_Contract):
     status: FloorStatusValue
     threshold: OpenUnit | None
     incumbent_threshold: OpenUnit
-    target_false_refusal: FloorRates
+    target_false_refusal: Rate
     dev: FloorRates
     holdout: FloorRates
     incumbent_dev: FloorRates
