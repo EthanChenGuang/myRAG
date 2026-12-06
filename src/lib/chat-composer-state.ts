@@ -85,3 +85,21 @@ export function isRefusedComposerValue(value: string): boolean {
   if (value.length <= COMPOSER_LONG_VALUE_CHARS) return false;
   return INLINE_BASE64_DATA_URL.test(value);
 }
+
+export const SUBMIT_DEDUPE_WINDOW_MS = 2000;
+
+export interface DuplicateSubmitInput {
+  now: number;
+  last: { at: number; text: string } | null;
+  text: string;
+}
+
+/**
+ * A second submit of the same text inside the window is a double click or a double Enter, so it is dropped. A
+ * different text is a new question: a fast answer (a cache hit, a refusal, a short reply) can finish well inside the
+ * window, and dropping the follow-up loses it, because the send button has already cleared the box.
+ */
+export function isDuplicateSubmit({ now, last, text }: DuplicateSubmitInput): boolean {
+  if (!last) return false;
+  return now - last.at < SUBMIT_DEDUPE_WINDOW_MS && last.text === text;
+}
