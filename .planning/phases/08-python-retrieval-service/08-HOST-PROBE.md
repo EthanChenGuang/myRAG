@@ -71,6 +71,18 @@ The two Railway rows above ran in **US East (Virginia)**: the owner's dashboard 
 | AWS Lambda Function URL, eu-west-1 | on | 100 | 13.80 | 17.66 | 0 | 2026-12-06 |
 | AWS Lambda Function URL, eu-west-1 | off | 100 | 18.63 | 22.56 | 0 | 2026-12-06 |
 
+Candidate to Supabase eu-west-1 pooler, TCP handshake. Owner-run on 2026-12-06 after updating to the TCP script; n = 100, 0 errors:
+
+| Candidate | Region | Run | p50 ms | p95 ms |
+|---|---|---|---|---|
+| Railway | EU West (Amsterdam) | 1 | 17.42 | 19.98 |
+| Railway | EU West (Amsterdam) | 2 | 17.62 | 19.81 |
+| AWS Lambda | eu-west-1 | 1 | 1.82 | 13.51 |
+| AWS Lambda | eu-west-1 | 2 | 1.83 | 11.10 |
+| Vercel function (baseline, TS today) | dub1 | 1 | 2.24 | 2.95 |
+
+Summary: each database round trip costs about 17.5 ms from Railway Amsterdam and about 2 ms from Lambda eu-west-1. Each call from the app to the sidecar costs about 31 ms to Railway and about 14 ms to Lambda with reuse on (71 vs 19 ms with reuse off). A retrieval request makes one app-to-sidecar call plus several sequential database calls, so Railway adds about 15 ms per database call on top of about 17 ms per request.
+
 An earlier TCP run (10:52Z) gave 2.14/3.01 ms to the pooler.
 
 Railway responses from the cloud container carried `x-railway-edge: iad1`. Railway routes traffic through its own edge, so the Vercel-to-Railway path may not go straight to Amsterdam. The region the owner sees in the Railway dashboard is still to be recorded.
