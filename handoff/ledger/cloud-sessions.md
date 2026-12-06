@@ -2083,3 +2083,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - MIGRATION MAP: 1035 fix/lexical-leg-bounded-rank (done). Phase 9 starts at 1036.
 - OWNER ITEM (desk, legal project qxtrsysycjypvnamozzt): apply 1026 (+CREATE INDEX CONCURRENTLY idx_document_chunks_live_profile first) then 1035; EXPLAIN in BEGIN/ROLLBACK; then 10-12 reruns lexical arms. Desk session to be created at 17:15Z resume (quota). Deferred: rag_bm25_search_chunks pass 1 same growth; AGENTS.md stale 'newest body' lines.
 - 13:34Z OWNER: 9% quota left, start one more. DESK session_01Jf64a2QTAhQoKBPKAAU7eE legal 1026+1035 (read-only preflight now; apply only on owner phrase 「应用法律库 1026 和 1035」).
+- 13:44Z OWNER asked for a low-token long task. BENCH session_01Jf64a55XhxTcRD2jfMpzKs (sonnet) bench/lexical-1035-scale: local PG16 timings of 1026 vs 1035 vs bm25 pass 1 at 63k/630k/3.15M chunks.
