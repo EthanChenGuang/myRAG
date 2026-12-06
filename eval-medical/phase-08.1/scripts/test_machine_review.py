@@ -417,6 +417,58 @@ class FakeFlow(Fixture):
         kept = mr.read_jsonl(self.work / "kept.jsonl")
         self.assertTrue(all("mrev:topup" not in k["tags"] for k in kept))
 
+    def _to_topup_decision(self, after_collect=None):
+        self.packets()
+        self.assertEqual(self.step("pilot")[0], 0)
+        self.assertEqual(self.step("draft", "--verdict-docs", str(self.verdict_path))[0], 0)
+        original = mr.collect
+
+        def wrapped(*args, **kw):
+            out = original(*args, **kw)
+            if after_collect:
+                after_collect()
+            return out
+        mr.collect = wrapped
+        try:
+            return self.step("draft-read")
+        finally:
+            mr.collect = original
+
+    def _add_spend(self, role, amount):
+        mr.write_jsonl(mr.spend_path(self.work), [{"step": "draft" if role == "drafter" else "sample-rest", "role": role,
+                                                   "usd": str(amount), "fake": True}], mode="a")
+
+    @NEEDS_EVAL
+    def test_topup_not_made_above_drafter_limit(self):
+        def fill_drafter():
+            limit = mr.role_limits(Decimal("60.00"))["drafter"]
+            self._add_spend("drafter", limit - mr.settled(self.work, "drafter") - mr.DRAFT_UNIT_UPPER * 4 + Decimal("0.01"))
+        code, out = self._to_topup_decision(fill_drafter)
+        self.assertEqual(code, 0, out)
+        self.assertLessEqual(mr.settled(self.work) + Decimal(out.split("top-up projection: $")[1].split()[0]), Decimal("60.00"))
+        self.assertIn("top-up: not made (cap)", out)
+        self.assertEqual(mr.read_json(self.work / "topup.json"), {"short": [], "not_made": "cap"})
+
+    @NEEDS_EVAL
+    def test_topup_not_made_above_reader_limit(self):
+        def fill_reader():
+            unit = Decimal(mr.read_json(self.work / "pilot.json")["unit"])
+            limit = mr.role_limits(Decimal("60.00"))["reader"]
+            self._add_spend("reader", limit - mr.settled(self.work, "reader") - unit * Decimal("1.5") * 3 * 4 + Decimal("0.01"))
+        code, out = self._to_topup_decision(fill_reader)
+        self.assertEqual(code, 0, out)
+        self.assertLessEqual(mr.settled(self.work) + Decimal(out.split("top-up projection: $")[1].split()[0]), Decimal("60.00"))
+        self.assertIn("top-up: not made (cap)", out)
+
+    @NEEDS_EVAL
+    def test_topup_made_at_role_limits(self):
+        def fill_drafter():
+            limit = mr.role_limits(Decimal("60.00"))["drafter"]
+            self._add_spend("drafter", limit - mr.settled(self.work, "drafter") - mr.DRAFT_UNIT_UPPER * 4)
+        code, out = self._to_topup_decision(fill_drafter)
+        self.assertEqual(code, 0, out)
+        self.assertIn("top-up: made (general, colloquial, no_answer)", out)
+
     @NEEDS_EVAL
     def test_split_refuses_unapproved(self):
         kept = self.tmp / "kept.jsonl"
