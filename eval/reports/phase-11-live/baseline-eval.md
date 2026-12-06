@@ -540,4 +540,6 @@ The later waves end in the finance scorecard against the general default configu
 
 scorecard slice design: open (D-40)
 
-waiting for the owner: owner checkpoint
+Executor's recommended order of the later waves, from the evidence above: 1 (the site route tracer and query-side ladder, needed to measure any arm through the application), 6 (embedding and reranker on the site: the largest measured gains, `voyage-4-large`, `Qwen/Qwen3-Embedding-8B` and `rerank-3`), 3 (terminology: `priority X`, 47 of 105 misses), 5 (query translation: `priority X`; the 20% rule fires for no language), 7 (section rules and attributes: `priority P`, 21 of 105), 4 (tables and quantities: `priority T` through type `cv`; `priority S` not confirmed), 2 (organisation L: nothing measured), 8 (the reviewer's real set and the scorecard verdict), 9 (Chinese issuers, Docling host, staging: nothing measured).
+
+owner checkpoint recorded [owner 2026-12-06T11:43, words as relayed by the orchestrator: the owner is away and the sessions should proceed on their own recommendations; relayed by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm). The wave order 1, 6, 3, 5, 7, 4, 2, 8, 9 is an orchestrator decision under that standing authority, on the executor's recommendation above, not an owner signature; the owner may overturn it. Planning only: no paid run above $3 and no live step that needs the owner's phrase.]
