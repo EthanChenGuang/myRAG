@@ -122,3 +122,9 @@ Not a flake: the same 27 gated items fail in runs 26 and 28 and in the local rep
 - src/app/api/internal/rag/run/route.ts, src/lib/rag-eval/trace.ts, src/lib/rag/generation/answer-rules.ts
 - config/rag/language-packs.json (`instructions.partial_answer`)
 - .planning/debug/release-gate-absolute-fail.md; 05.3-CONTEXT.md D-61..D-67; 05.3-55-PLAN.md
+
+## Follow-up (orchestrator decision 2026-12-06: F1 and F3)
+Quick task `.planning/quick/261206-uaf-unanswerable-answer-rule-wording/`: F1 wording kept (partial-answer rule), F3
+near-name wording tried and reverted (did not stop the lure, refused identifier format variants). Estimated gated
+false-answer rate with both rules on and F1: 3/72 (label = answer) or 1/72 (label = refusal); zh stays above 0.05 on the
+lure. Details and gates in the quick SUMMARY.
