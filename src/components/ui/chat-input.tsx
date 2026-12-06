@@ -18,7 +18,7 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState, isComposerTextareaDisabled } from '@/lib/chat-composer-state';
+import { getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled } from '@/lib/chat-composer-state';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -1133,32 +1133,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       (window._pendingThreeDRequests && Object.keys(window._pendingThreeDRequests).length > 0);
   }, [hasLoadingPlaceholders, parentIsLoading]);
 
-  // Add a more comprehensive check for active chat content
-  const hasActiveChatContent = useMemo(() => {
-    return isMediaLoading || // Include the media loading state from the event
-      currentChat?.messages?.some(msg => {
-        // Check if message is from assistant (AI)
-        if (msg.role === 'assistant') {
-          // Check for array content (might have media)
-          if (Array.isArray(msg.content)) {
-            // Look for ANY loading media or processing states
-            return msg.content.some(part =>
-              part.type === 'loading_image' ||
-              part.type === 'loading_video' ||
-              part.type === 'generated_image' ||
-              part.type === 'generated_video'
-            );
-          }
-          // Check for string content with processing indicator
-          else if (typeof msg.content === 'string') {
-            return msg.content.includes('processing') ||
-              msg.content.includes('loading') ||
-              msg.content.includes('generating');
-          }
-        }
-        return false;
-      }) || false;
-  }, [currentChat?.messages, isMediaLoading]); // Add isMediaLoading to dependencies
+  const hasActiveChatContent = useMemo(
+    () => hasPendingAssistantMedia(currentChat?.messages, isMediaLoading),
+    [currentChat?.messages, isMediaLoading]
+  );
 
   // CRITICAL FIX: Enhanced input clearing mechanism with state reset
   const clearInputField = useCallback(() => {
