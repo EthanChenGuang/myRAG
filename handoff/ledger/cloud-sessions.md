@@ -1953,3 +1953,12 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:05Z OWNER approved (this session, via question answer 'Deploy 496b390e to prod'). prod-site-release FF 036062be -> 496b390e (normal push). Vercel prod deploy dpl_9hjbUPxVr6kVYKPUFcGNUekWQrXT building (staged; no custom domain). Rollback target dpl_ESY1iRj6MyeTVbEVnp6e5S9dE27T (036062be). Next: promote-production after READY.
 - 09:06Z RULE: Fable quota reset passed (09:00Z). New planning/research sessions use model fable again; running opus planners finish on opus (owner instruction 2026-12-05 ~22:30Z).
 - 09:07Z OWNER approved (in this session): "全绿后合并 train 90" — merge PR #219 (head 23ba74f5) as merge commit once every check is green.
+- 09:12Z OWNER said (this session): clean up finished sessions; quota is ample, start more parallel sessions, full speed.
+- 09:12Z ARCHIVED 4GLK8 (train 89 builder; done, unpushed false).
+- 09:12Z READY scan (main + exec/ci/plan/fix): 22 ready, only 10-12 autonomous; rest owner-gated (03.3-26, 04.3-54, 04.4-15, 05.2-40, 05.2.1-25, 05.3-49/55/69, 06-52, 06.2-33, 06.3-25, 07-32, 08-18 (4vAPU), 08.1-05 (2mMGP), 08.1-07, 08.1-30, 10-07/11-07 running).
+- 09:12Z SPAWN exec 10-12 3zES7 opus (exec/10-12 from ci/merge-train-90 23ba74f5; auto steps <$3, V-14 wait otherwise).
+- 09:12Z SPAWN exec 10-13 1ENf6 opus (decision 48 b record: G14 not met, scorecard not built; $0).
+- 09:12Z SPAWN exec 10-22 5Cjo7 opus (decision 48 b no-reviewer record; dry runs only; $0).
+- 09:12Z SPAWN plan 08.1-28 R0-9 note 1FaLW fable (plan/08.1-28-r09; names train-89 product commits 80e1ecf1 af74fede 95920a4b 4104c97f).
+- 09:12Z SPAWN /gsd-debug unanswerable false answers 5vq74 opus (fix/unanswerable-false-answers from main 84f47625; release gate #28 0.375 vs 0.05 ceiling; no default changes without owner).
+- 09:12Z SPAWN /gsd-quick machine_review.py top-up role limits 3LQ6x opus (exec/quick-mrev-toplimit off ops; orchestrator cherry-picks).
