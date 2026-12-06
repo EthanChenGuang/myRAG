@@ -49,7 +49,8 @@ describe('checkEntityMismatch: identifiers', () => {
 });
 
 describe('checkEntityMismatch: names with an extra word', () => {
-  const hanBlock = '澄湾棋社的每周残局角在每周一把一道新的残局题贴在公告板上。';
+  const hanBlock = 'Document: synthetic.zh.md. Content: ## 澄湾棋社每周残局角\n\n澄湾棋社的每周残局角在每周一把一道新的残局题贴在公告板上。';
+  const wordBlock = '## Orrin Chess Circle puzzle corner\n\nThe Orrin Chess Circle pins a study to the noticeboard every Monday.';
 
   it('flags a Han name with an inserted character', () => {
     expect(checkEntityMismatch({ question: '澄湾围棋社把每周的题目贴在哪里？', blocks: [hanBlock] })).toBe('name_insertion');
@@ -60,7 +61,7 @@ describe('checkEntityMismatch: names with an extra word', () => {
   });
 
   it('keeps an insertion made only of registry stopwords', () => {
-    expect(checkEntityMismatch({ question: '澄湾的棋社把题目贴在哪里？', blocks: ['澄湾棋社把题目贴在公告板上。'] })).toBeNull();
+    expect(checkEntityMismatch({ question: '澄湾的棋社把题目贴在哪里？', blocks: [hanBlock] })).toBeNull();
   });
 
   it('keeps a question that drops a word of the block', () => {
@@ -71,7 +72,7 @@ describe('checkEntityMismatch: names with an extra word', () => {
     expect(
       checkEntityMismatch({
         question: 'Where does the Orrin Junior Chess Circle post puzzles?',
-        blocks: ['The Orrin Chess Circle pins a study to the noticeboard every Monday.'],
+        blocks: [wordBlock],
       }),
     ).toBe('name_insertion');
   });
@@ -80,8 +81,33 @@ describe('checkEntityMismatch: names with an extra word', () => {
     expect(
       checkEntityMismatch({
         question: 'Where does the Orrin Chess Circle post puzzles?',
-        blocks: ['The Orrin Chess Circle pins a study to the noticeboard every Monday.'],
+        blocks: [wordBlock],
       }),
+    ).toBeNull();
+  });
+
+  it('compares names only with heading lines', () => {
+    expect(
+      checkEntityMismatch({ question: '澄湾围棋社把每周的题目贴在哪里？', blocks: ['澄湾棋社的每周残局角在每周一把残局题贴在公告板上。'] }),
+    ).toBeNull();
+  });
+
+  it('keeps a Han insertion outside topic position', () => {
+    expect(checkEntityMismatch({ question: '北岸站的观测桅杆多久检查一次？', blocks: ['## 桅杆检查\n\n观测桅杆每月检查一次。'] })).toBeNull();
+  });
+
+  it('keeps a lower-case word between two parts of a heading name', () => {
+    expect(
+      checkEntityMismatch({
+        question: 'Lots go on one Talvoran tally under rule A. What total is counted?',
+        blocks: ['## Talvoran tally rule A: cap on each lot\n\nEach lot counts up to a cap.'],
+      }),
+    ).toBeNull();
+  });
+
+  it('folds the OCR look-alikes O/0 and I/L/1 in codes', () => {
+    expect(
+      checkEntityMismatch({ question: 'When was contract GV-MS-2024-0057 signed?', blocks: ['Contract number: GV-MS-2O24-0057, signed on a synthetic date.'] }),
     ).toBeNull();
   });
 
