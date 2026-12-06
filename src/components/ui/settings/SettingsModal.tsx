@@ -156,7 +156,7 @@ export const SettingsModal = memo(function SettingsModal({ isOpen, onOpenChange 
           onClick={() => onOpenChange(false)}
         >
           <X className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
-          <span className="sr-only">{t('closeSidebar')}</span>
+          <span className="sr-only">{t('close')}</span>
         </DialogPrimitive.Close>
 
         <DialogTitle className="sr-only">{t('settings')}</DialogTitle>
