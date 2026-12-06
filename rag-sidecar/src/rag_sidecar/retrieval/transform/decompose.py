@@ -10,7 +10,7 @@ from __future__ import annotations
 from .finish import DecomposeWire, finish_decompose
 from .llm import QueryLlm
 from .native import call_native
-from .prompts import load_prompt, render_prompt
+from .prompts import load_prompt, render_decompose_rules, render_prompt
 from .protocol import DEFAULT_POST_CHECK_LIMITS, DecomposeInput, DecomposeResult, NativeTransformSkip, UnsupportedTransformInput
 
 DECOMPOSE_PROMPT_ID = "llamaindex.subq"
@@ -18,13 +18,15 @@ DECOMPOSE_PROMPT_ID = "llamaindex.subq"
 
 def decompose_prompt(input: DecomposeInput) -> str:
     limits = input.limits or DEFAULT_POST_CHECK_LIMITS
-    return render_prompt(
+    rendered = render_prompt(
         load_prompt(DECOMPOSE_PROMPT_ID),
         {"query_str": input.query},
         language=input.language,
         max_items=limits.max_sub_questions,
         protected_tokens=input.protected_tokens,
     )
+    # A-13: template, shared suffix, then the rule block (the filter addendum is not ported).
+    return f"{rendered}\n\n{render_decompose_rules(input.language, limits.max_sub_questions)}"
 
 
 async def decompose(input: DecomposeInput, llm: QueryLlm) -> DecomposeResult:

@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from rag_sidecar.contracts.query import CompletenessResult, Lang, SubQuestionFilterTrace
 
 CheckedKind = Literal["condense", "expand", "translate", "decompose", "hyde"]
-PostCheckSkipReason = Literal["protected_token_lost", "length", "empty", "cap", "error"]
+# `language_mismatch`, `duplicate` and `single` (A-13) are internal: TS turns them into stage counts, never query_plan.skipped.
+PostCheckSkipReason = Literal["protected_token_lost", "length", "empty", "cap", "error", "language_mismatch", "duplicate", "single"]
 NativeTransform = Literal["expand", "hyde", "decompose"]
 TranslateSkipReason = Literal[
     "protected_token_lost", "length", "empty", "cap", "error", "glossary_term_lost", "invalid_output", "unavailable", "aborted"

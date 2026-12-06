@@ -36,6 +36,9 @@ from .protocol import (
     SubQuestionVariant,
 )
 
+# A-13: language_confidence_threshold of DEFAULT_POST_CHECK_LIMITS; the wire does not carry the QueryParams value yet.
+LANGUAGE_CONFIDENCE_THRESHOLD = 0.6
+
 # Upper bound on what the decomposer may return before D-15 cuts the list to max_sub_questions (WIRE_MAX_QUESTIONS in TS).
 WIRE_MAX_QUESTIONS = 16
 
@@ -87,6 +90,17 @@ def _failure(
     return None
 
 
+def is_other_language(text: str, reference: str, input: str | None = None, threshold: float = LANGUAGE_CONFIDENCE_THRESHOLD) -> bool:
+    """`isOtherLanguage` of rewrite-language.ts: the registry detector assigns the text, confidently and at or above the
+    threshold, to another language than the reference; a text equal to the checked input is never judged."""
+    from rag_sidecar.ingest.lang import detect_language_with_confidence
+
+    if input is not None and normalize_for_compare(text) == normalize_for_compare(input):
+        return False
+    detected = detect_language_with_confidence(text)
+    return detected.confident and detected.language is not None and detected.confidence >= threshold and detected.language != reference
+
+
 def finish_condense(input: CondenseInput, output: CondensedQuery) -> CondenseResult:
     """`finishCondense` then `checkCondensed`: pass-through keeps the original; a failed check falls back to it with a skip."""
     text = input.query if output.unchanged else output.standalone
@@ -116,10 +130,16 @@ def check_variant(
     protected_tokens: list[str],
     limits: PostCheckLimits,
     glossary_protected: list[str] | None = None,
+    language: str | None = None,
 ) -> PostCheckSkip | None:
     """`checkVariant`: None when the text passes, else the skip record (kind and reason only)."""
     reason = _failure(kind, text, source, protected_tokens, limits, glossary_protected or [])
-    return None if reason is None else PostCheckSkip(kind=kind, reason=reason)
+    if reason is not None:
+        return PostCheckSkip(kind=kind, reason=reason)
+    # A-13: expansions only; a translation is meant to be in another language and a HyDE passage drives the dense leg only.
+    if kind == "expand" and language is not None and is_other_language(text, language, source):
+        return PostCheckSkip(kind=kind, reason="language_mismatch")
+    return None
 
 
 def finish_expand(input: ExpandInput, queries: list[str]) -> ExpandResult:
@@ -135,7 +155,7 @@ def finish_expand(input: ExpandInput, queries: list[str]) -> ExpandResult:
         if len(variants) >= max_items:
             over_cap += 1
             continue
-        skip = check_variant("expand", text, input.query, input.protected_tokens, limits, input.glossary_protected)
+        skip = check_variant("expand", text, input.query, input.protected_tokens, limits, input.glossary_protected, input.language)
         if skip is not None:
             skipped.append(skip.model_copy(update={"index": index}))
             continue
@@ -189,15 +209,27 @@ class SubQuestionsCheck:
 
 
 def _per_question_checks(
-    questions: list[str], source: str, protected_tokens: list[str], limits: PostCheckLimits
+    questions: list[str],
+    source: str,
+    protected_tokens: list[str],
+    limits: PostCheckLimits,
+    language: str | None = None,
+    carries_filter: list[bool] | None = None,
 ) -> SubQuestionsCheck | tuple[list[str], list[PostCheckSkip]]:
-    non_empty = [question for question in questions if len(js_trim(question)) > 0]
+    entries = [
+        (question, carries_filter is not None and at < len(carries_filter) and carries_filter[at])
+        for at, question in enumerate(questions)
+        if len(js_trim(question)) > 0
+    ]
+    non_empty = [question for question, _ in entries]
     if not non_empty:
         return SubQuestionsCheck([], True, [])
     if len(non_empty) == 1 and normalize_for_compare(non_empty[0]) == normalize_for_compare(source):
         return SubQuestionsCheck([], True, [])
     skipped: list[PostCheckSkip] = []
     kept: list[str] = []
+    kept_filtered: list[bool] = []
+    seen: set[str] = set()
     for index, question in enumerate(non_empty):
         reason = _failure("decompose", question, source, [], limits, [])
         if reason is not None:
@@ -206,7 +238,20 @@ def _per_question_checks(
         if protected_tokens and not any(keeps_protected_tokens(question, [token]) for token in protected_tokens):
             skipped.append(PostCheckSkip(kind="decompose", reason="protected_token_lost", index=index))
             continue
+        if language is not None:
+            if is_other_language(question, language, source):
+                skipped.append(PostCheckSkip(kind="decompose", reason="language_mismatch", index=index))
+                continue
+            normalized = normalize_for_compare(question)
+            if normalized in seen:
+                skipped.append(PostCheckSkip(kind="decompose", reason="duplicate", index=index))
+                continue
+            seen.add(normalized)
         kept.append(question)
+        kept_filtered.append(entries[index][1])
+    # A-13 single rule, before the completeness repair: one filterless rewritten question is not a decomposition.
+    if language is not None and len(kept) == 1 and not kept_filtered[0]:
+        return SubQuestionsCheck([], True, [*skipped, PostCheckSkip(kind="decompose", reason="single")])
     return kept, skipped
 
 
@@ -228,11 +273,13 @@ def check_sub_questions(
     limits: PostCheckLimits,
     glossary_protected: list[str],
     required: list[RequiredTerm] | None,
+    language: str | None = None,
+    carries_filter: list[bool] | None = None,
 ) -> SubQuestionsCheck:
     """`checkSubQuestions`, or `checkSubQuestionsWithCompleteness` when required terms are given (D-04 order)."""
     from .completeness import check_decomposition_completeness
 
-    checked = _per_question_checks(questions, source, protected_tokens, limits)
+    checked = _per_question_checks(questions, source, protected_tokens, limits, language, carries_filter)
     if isinstance(checked, SubQuestionsCheck):
         return checked
     kept, skipped = checked
@@ -241,7 +288,16 @@ def check_sub_questions(
     repaired = check_decomposition_completeness(source, kept, required, limits.max_sub_questions)
     if repaired.completeness.action == "discarded":
         return SubQuestionsCheck([], False, skipped, repaired.completeness)
-    capped = _cap_and_union(repaired.sub_questions, skipped, protected_tokens, limits, glossary_protected)
+    # IN-02 of the 06-57 review: a sub-question the repair added is judged by the same language test as the model's own.
+    sub_questions = repaired.sub_questions
+    if language is not None:
+        sub_questions = []
+        for at, question in enumerate(repaired.sub_questions):
+            if at < len(kept) or not is_other_language(question, language, source):
+                sub_questions.append(question)
+            else:
+                skipped.append(PostCheckSkip(kind="decompose", reason="language_mismatch"))
+    capped = _cap_and_union(sub_questions, skipped, protected_tokens, limits, glossary_protected)
     return SubQuestionsCheck(capped.sub_questions, capped.not_compound, capped.skipped, repaired.completeness)
 
 
@@ -265,16 +321,19 @@ class DecomposeWire(BaseModel):
 def finish_decompose(input: DecomposeInput, output: DecomposeWire) -> DecomposeResult:
     """`finishDecompose` with the sub-question filter switch off: a returned filter is stripped and traced, texts go to D-15."""
     texts = [item if isinstance(item, str) else item.text for item in output.questions]
-    stripped = any(isinstance(item, DecomposeWireSpec) and item.filter is not None for item in output.questions)
+    carries = [isinstance(item, DecomposeWireSpec) and item.filter is not None for item in output.questions]
+    stripped = any(carries)
     limits = input.limits or DEFAULT_POST_CHECK_LIMITS
     try:
         checked = check_sub_questions(
-            texts, input.query, input.protected_tokens, limits, input.glossary_protected, input.required_terms
+            texts, input.query, input.protected_tokens, limits, input.glossary_protected, input.required_terms, input.language, carries
         )
     except Exception:
         if input.required_terms is None:
             raise
-        checked = check_sub_questions(texts, input.query, input.protected_tokens, limits, input.glossary_protected, None)
+        checked = check_sub_questions(
+            texts, input.query, input.protected_tokens, limits, input.glossary_protected, None, input.language, carries
+        )
         checked = SubQuestionsCheck(
             checked.sub_questions, checked.not_compound, [*checked.skipped, PostCheckSkip(kind="decompose", reason="error")]
         )

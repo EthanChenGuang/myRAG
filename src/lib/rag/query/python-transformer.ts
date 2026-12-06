@@ -88,7 +88,7 @@ const LangSchema = QueryPlanSchema.shape.language;
 const PostCheckSkipSchema = z
   .object({
     kind: z.enum(['condense', 'expand', 'translate', 'decompose', 'hyde']),
-    reason: z.enum(['protected_token_lost', 'length', 'empty', 'cap', 'error']),
+    reason: z.enum(['protected_token_lost', 'length', 'empty', 'cap', 'error', 'language_mismatch', 'duplicate', 'single']),
     index: z.number().int().nonnegative().nullable(),
     count: z.number().int().nonnegative().nullable(),
   })
