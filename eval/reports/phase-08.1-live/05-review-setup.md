@@ -85,3 +85,11 @@ notice wording: machine-checked sha256 e01022f57278d738093144b3e7d62cc7bd7c8f70e
 
 MREV step 6 estimate: $17.05 (model call; anthropic; items=158; uncertain; no site change; run=draft)
 
+MREV step 6 actual: $5.80
+drafts: documents=158 answered=158 abstained=0 items=474
+draft checks: items=474 quote_not_found=0 near_duplicate=28 personal_data=0 invalid=0 passed=446
+
+## Step 7: draft read
+
+MREV step 7 estimate: $17.60 (model call; anthropic; items=446; uncertain; no site change; run=draft-read)
+
