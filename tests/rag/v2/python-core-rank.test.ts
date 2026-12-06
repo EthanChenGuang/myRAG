@@ -98,7 +98,6 @@ describe('pythonRankPlan: the decline codes, in order (plan 08-22)', () => {
       'rerank_unresolved',
       'rerank_local',
       'rerank_budget',
-      'rerank_hosted',
     ]);
   });
 
@@ -134,9 +133,9 @@ describe('pythonRankPlan: the decline codes, in order (plan 08-22)', () => {
     expect(decide()).toEqual({ kind: 'ts', code: 'rerank_local' });
   });
 
-  it('a hosted reranker with a key is rerank_hosted; on voice (a deadline) rerank_budget', () => {
+  it('a hosted reranker with a key is a call (plan 08-22c); on voice (a deadline) rerank_budget', () => {
     useEnv({ RAG_RERANKER: 'cohere', COHERE_API_KEY: COHERE_KEY });
-    expect(decide()).toEqual({ kind: 'ts', code: 'rerank_hosted' });
+    expect(decide().kind).toBe('python');
     expect(decide({}, 'voice')).toEqual({ kind: 'ts', code: 'rerank_budget' });
   });
 });
@@ -269,7 +268,7 @@ describe('runRankStages with pythonRank (plan 08-22)', () => {
     const pyCollector = createTraceCollector({ profile: 'eval', tenantKey: 's:default' });
     const py = await run(pyCollector, {
       plan,
-      result: { rerank: { status: plan.rerankOutput.status }, refusal: { decision: toWire(ts.decision), gate: toWire(ts.gate) } },
+      result: { rerank: { status: plan.rerankOutput.status as 'skipped' | 'disabled' }, refusal: { decision: toWire(ts.decision), gate: toWire(ts.gate) } },
     });
     expect(py.decision).toEqual(ts.decision);
     expect(py.gate).toEqual(ts.gate);
@@ -376,8 +375,8 @@ function baseReply(request: RetrievalCoreRequest): RetrievalCoreReply {
 /** What the core answers for a record plan over the one hit (similarity 0.9), as run_rank writes it. */
 function rankedReply(request: RetrievalCoreRequest): RetrievalCoreReply {
   const reply = baseReply(request);
-  const rank = request.rank;
-  if (!rank) return reply;
+  if (!request.rank) return reply;
+  const rank = request.rank as typeof request.rank & { rerank: Extract<NonNullable<RetrievalCoreRequest['rank']>['rerank'], { action: 'record' }> };
   const floor = rank.refusal.floor_text;
   const answer = 0.9 > floor;
   const decision = {
@@ -517,7 +516,7 @@ describe('the seam with a rank plan (plan 08-22)', () => {
       'a gate decision the final record does not repeat',
       (reply: RetrievalCoreReply) => ({
         ...reply,
-        rank: { ...reply.rank!, refusal: { ...reply.rank!.refusal, gate: { ...reply.rank!.refusal.decision, decision: 'refuse' as const, basis: 'rerank_threshold' as const } } },
+        rank: { ...reply.rank!, refusal: { ...reply.rank!.refusal!, gate: { ...reply.rank!.refusal!.decision, decision: 'refuse' as const, basis: 'rerank_threshold' as const } } },
       }),
       'reply.rank.refusal:gate',
     ],
@@ -696,7 +695,15 @@ describe('the seam with a call action (plan 08-22c)', () => {
     ],
     ['scores of another length', (reply: RetrievalCoreReply) => ({ ...reply, rank: { ...reply.rank!, rerank: { status: 'ok' as const, scores: [0.9, 0.1], order: [0, 1] } } }), 'reply.rank.rerank'],
     ['spans the plan did not ask for', (reply: RetrievalCoreReply) => ({ ...reply, rank: { ...reply.rank!, rerank: { ...reply.rank!.rerank!, spans: [null] } } }), 'reply.rank.rerank.spans:unexpected'],
-    ['a skipped call carrying scores', (reply: RetrievalCoreReply) => ({ ...reply, rank: { ...reply.rank!, rerank: { status: 'skipped' as const, scores: [0.9], order: [0] } } }), 'reply.rank.rerank'],
+    ['a skipped status the stage record does not repeat', (reply: RetrievalCoreReply) => ({ ...reply, rank: { ...reply.rank!, rerank: { status: 'skipped' as const } } }), 'reply.stages.3.status:plan'],
+    [
+      'a skipped call carrying scores',
+      (reply: RetrievalCoreReply) => ({
+        ...stageAt(reply, 3, { status: 'skipped', reason: 'failed', candidates_out: null, counts: undefined, detail: undefined }),
+        rank: { ...reply.rank!, rerank: { status: 'skipped' as const, scores: [0.9], order: [0] } },
+      }),
+      'reply.rank.rerank:skipped',
+    ],
     ['an unserved reply with five stages', (reply: RetrievalCoreReply) => ({ ...reply, rank: { unserved: 'rerank_key_missing' as const } }), 'reply.stages:order'],
     ['an ok call without a detail', (reply: RetrievalCoreReply) => stageAt(reply, 3, { detail: undefined }), 'reply.stages.3.detail:unexpected'],
   ])('a call reply with %s is rejected', async (_name, mutate, code) => {

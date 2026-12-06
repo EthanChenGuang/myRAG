@@ -209,9 +209,17 @@ async function errorCode(response: Response): Promise<string | null> {
   return null;
 }
 
-/** Plan 08-22c RED placeholder. */
-export function pythonWorkerRerankEnv(_source: Readonly<Record<string, string | undefined>>): Record<string, string> {
-  return {};
+/** Plan 08-22c: the rerank settings the Python worker reads as platform secrets (SidecarSettings); nothing else is passed through. */
+export const PYTHON_WORKER_RERANK_ENV_NAMES = ['COHERE_API_KEY', 'COHERE_BASE_URL', 'VOYAGE_API_KEY', 'VOYAGE_BASE_URL'] as const;
+
+/** The four rerank names of `source` whose value is non-empty after trim (trimmed); the worker is started with these only. */
+export function pythonWorkerRerankEnv(source: Readonly<Record<string, string | undefined>>): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const name of PYTHON_WORKER_RERANK_ENV_NAMES) {
+    const value = source[name]?.trim();
+    if (value) env[name] = value;
+  }
+  return env;
 }
 
 export async function startPythonRetrievalWorker(options: {
@@ -228,6 +236,8 @@ export async function startPythonRetrievalWorker(options: {
   const secret = crypto.randomBytes(32).toString('hex');
   const tokenSecret = crypto.randomBytes(32).toString('hex');
   const childEnv = buildChildEnv({
+    // Plan 08-22c: only the four rerank names, whatever the caller passed; the worker's own variables below cannot be overridden.
+    ...pythonWorkerRerankEnv(options.rerankEnv ?? {}),
     NEXT_PUBLIC_SUPABASE_URL: options.edgeUrl,
     SUPABASE_SERVICE_ROLE_KEY: options.serviceKey,
     RAG_SIDECAR_SECRET: secret,

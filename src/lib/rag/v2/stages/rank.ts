@@ -514,6 +514,13 @@ function recordSkipped(collector: TraceCollector, hits: FusedHit[], reason: 'fai
   collector.record({ name: 'rerank', status: 'skipped', reason, startedAt: at, endedAt: at, candidatesIn: hits.length, detail });
 }
 
+/** The rerank record's usage counts: usage_<key lowercased, every other character as _> (plan 08-22c: shared with the seam). */
+export function rerankUsageCounts(usage: Record<string, number> | undefined | null): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const [key, amount] of Object.entries(usage ?? {})) counts[`usage_${key.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`] = amount;
+  return counts;
+}
+
 /** What the rerank stage of a request resolves to before any call (plan 08-22): shared by runRerankStage and pythonRankPlan. */
 export type RerankStep =
   | { kind: 'stage_disabled'; spec: StageSpec; provider: RerankerKind }
@@ -643,11 +650,7 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
       candidatesIn: hits.length,
       candidatesOut: (value) => value.scores.length,
       counts: (value) => {
-        const counts: Record<string, number> = { rerank_input: hits.length, capped_from: capturedFrom };
-        for (const [key, amount] of Object.entries(value.usage ?? {})) {
-          counts[`usage_${key.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`] = amount;
-        }
-        return counts;
+        return { rerank_input: hits.length, capped_from: capturedFrom, ...rerankUsageCounts(value.usage) };
       },
       detail: (value) => {
         const base = resolved.auto ? `auto:${resolved.provider}` : `${reranker.id}:${servedModel(value.localStats, value.model)}`;
@@ -709,20 +712,23 @@ export const PYTHON_RANK_TS_CODES = [
   'rerank_unresolved',
   'rerank_local',
   'rerank_budget',
-  'rerank_hosted',
 ] as const;
 
 export type PythonRankTsCode = (typeof PYTHON_RANK_TS_CODES)[number];
 
 /** The payload member `rank` (RetrieveRankPlan of rag_sidecar.contracts.retrieve). */
 export type PythonRankWire = NonNullable<z.input<typeof RetrieveSearchPayloadSchema>['rank']>;
-/** The result member `rank` (RetrieveRankResult). */
-export type PythonRankResult = NonNullable<RetrieveResult['rank']>;
+/** The result member `rank` (RetrieveRankResult) of a served reply: rerank and refusal present (plan 08-22c: not unserved). */
+type RankReplyMember = NonNullable<RetrieveResult['rank']>;
+export type PythonRankResult = Required<Pick<RankReplyMember, 'rerank' | 'refusal'>>;
 
 export interface PythonRankPlan {
   wire: PythonRankWire;
-  /** What notRun gives runRankStages for the rerank stage TS resolved (the record Python writes). */
-  rerankOutput: { status: 'skipped' | 'disabled'; provider: RerankerKind; model: string | null };
+  /**
+   * What notRun gives runRankStages for the rerank stage TS resolved (the record Python writes); for a call action (plan 08-22c) the
+   * provider and model of the call, and the status the reply then carries.
+   */
+  rerankOutput: { status: 'skipped' | 'disabled' | 'call'; provider: RerankerKind; model: string | null };
   /** The text floor's calibration key; the seam names it on the refusal record while the translated floor decided. */
   floorKey: TextFloorKey;
   translatedFloor: boolean;
@@ -756,7 +762,9 @@ function diversityIsOn(config: RagConfig, profile: Profile, stageOverrides: Stag
   return stageSpec(config, profile, 'diversify', 'skip', stageOverrides).enabled && config.v2.resultDiversity !== 'off';
 }
 
-function rerankRecord(step: RerankStep): { wire: PythonRankWire['rerank']; output: PythonRankPlan['rerankOutput'] } | PythonRankTsCode {
+function rerankRecord(
+  step: RerankStep,
+): { wire: PythonRankWire['rerank']; output: PythonRankPlan['rerankOutput'] } | PythonRankTsCode | 'hosted' {
   switch (step.kind) {
     case 'stage_disabled':
       return {
@@ -784,9 +792,25 @@ function rerankRecord(step: RerankStep): { wire: PythonRankWire['rerank']; outpu
       };
     }
     case 'run':
-      // Local BM25 needs the tokenizer (TS); a hosted call is plan 08-22c.
-      return step.resolved.provider === 'local_bm25' || step.reranker.id === 'local_bm25' ? 'rerank_local' : 'rerank_hosted';
+      // Local BM25 needs the tokenizer (TS); a hosted call is served by the sidecar (plan 08-22c), built by pythonRankPlan.
+      return step.resolved.provider === 'local_bm25' || step.reranker.id === 'local_bm25' ? 'rerank_local' : 'hosted';
   }
+}
+
+/** Plan 08-22c: the cells that can apply to a call: the loaded cells of its provider, model and query language. */
+function callCells(provider: string, model: string, queryLanguage: QueryLanguage | null): PythonRankWire['refusal']['cells'] {
+  if (queryLanguage === null) return [];
+  const prefix = `${provider}|${model}|${queryLanguage}|`;
+  return [...loadThresholds().cells.values()]
+    .filter((cell) => cell.key.startsWith(prefix))
+    .map((cell) => ({
+      key: cell.key,
+      status: cell.status,
+      threshold: cell.threshold,
+      source: cell.source,
+      tokenizer_version: cell.tokenizer_version,
+      rerank_text_version: cell.rerank_text_version,
+    }));
 }
 
 /**
@@ -809,10 +833,34 @@ export function pythonRankPlan(ctx: RankPlanInput): PythonRankDecision {
   } catch {
     return ts('rerank_unresolved');
   }
-  const record = rerankRecord(step);
-  if (typeof record === 'string') {
-    if (record === 'rerank_hosted' && v2ProfileSettings(profile, config).deadlineMs !== null) return ts('rerank_budget');
-    return ts(record);
+  const resolvedRecord = rerankRecord(step);
+  let record: Exclude<typeof resolvedRecord, string>;
+  let cells: PythonRankWire['refusal']['cells'] = [];
+  let wantSpans: boolean | undefined;
+  if (resolvedRecord === 'hosted') {
+    if (v2ProfileSettings(profile, config).deadlineMs !== null) return ts('rerank_budget');
+    const run = step as Extract<RerankStep, { kind: 'run' }>;
+    const provider = run.resolved.provider;
+    if (provider !== 'cohere' && provider !== 'voyage') return ts('rerank_unresolved');
+    wantSpans = v2ProfileSettings(profile, config).compression;
+    // Hosted rerankers are calibrated: the identifier-spelling strip of the pool scorer does not apply.
+    record = {
+      wire: {
+        action: 'call',
+        provider,
+        model: run.reranker.model,
+        query: ctx.queryPlan ? ctx.queryPlan.standalone : ctx.input.query,
+        want_spans: wantSpans,
+        timeout_ms: run.spec.timeoutMs,
+        detail: run.resolved.auto ? `auto:${provider}` : `${run.reranker.id}:${run.reranker.model}`,
+      },
+      output: { status: 'call', provider, model: run.reranker.model },
+    };
+    cells = callCells(provider, run.reranker.model, ctx.queryLanguage);
+  } else if (typeof resolvedRecord === 'string') {
+    return ts(resolvedRecord);
+  } else {
+    record = resolvedRecord;
   }
 
   const floor = similarityFloorInputs(ctx);
@@ -830,8 +878,8 @@ export function pythonRankPlan(ctx: RankPlanInput): PythonRankDecision {
           rag_mode: ctx.input.options?.ragMode ?? null,
           lexical_version: config.v2.lexicalVersion,
           rerank_text_version: RERANK_TEXT_VERSION,
-          // A record action leaves the gate without reranked candidates, so no cell can apply.
-          cells: [],
+          // A record action leaves the gate without reranked candidates, so no cell can apply; a call sends its model's cells.
+          cells,
           floor_text: floor.floors.text,
           floor_image: floor.floors.image,
           floor_standalone: floor.standalone,
@@ -841,6 +889,7 @@ export function pythonRankPlan(ctx: RankPlanInput): PythonRankDecision {
       rerankOutput: record.output,
       floorKey: floor.floorKey,
       translatedFloor: floor.translatedFloor,
+      ...(wantSpans !== undefined ? { wantSpans } : {}),
     },
   };
 }
@@ -853,6 +902,48 @@ function refusalRecordFrom(record: PythonRankResult['refusal']['decision']): Ref
     topScore: record.top_score,
     threshold: record.threshold,
     cellKey: record.cell_key,
+  };
+}
+
+/**
+ * The rerank stage Python served: a record action is notRun as TS resolved it; a call (plan 08-22c) that came back ok gives the
+ * reply's scores in the reply's order (the seam checked it against sortedByScore), with spans only when the plan asked for them.
+ */
+function servedRerank(hits: FusedHit[], served: PythonRankServed): RerankStageResult {
+  const { status, provider, model } = served.plan.rerankOutput;
+  if (status !== 'call') return notRun(hits, status, provider, model);
+  const reply = served.result.rerank;
+  if (!reply || reply.status !== 'ok' || !reply.scores || !reply.order) return notRun(hits, 'skipped', provider, model);
+  const scores = reply.scores;
+  const wantSpans = served.plan.wantSpans === true;
+  const scoreByChunk = new Map<string, number>();
+  const spansByChunk = new Map<string, RerankSpan[]>();
+  const prefixLengthByChunk = new Map<string, number>();
+  const ordered = reply.order.map((index) => ({ row: hits[index]!, index, score: scores[index]! }));
+  for (const entry of ordered) {
+    const chunkId = entry.row.hit.chunkId;
+    scoreByChunk.set(chunkId, entry.score);
+    const spans = reply.spans?.[entry.index];
+    if (wantSpans && spans && spans.length > 0) {
+      spansByChunk.set(chunkId, spans);
+      prefixLengthByChunk.set(chunkId, rerankText({ sectionPath: entry.row.hit.sectionPath, content: entry.row.hit.content }).prefixLength);
+    }
+  }
+  return {
+    hits: ordered.map((entry) => entry.row),
+    output: {
+      ran: true,
+      status: 'ok',
+      provider,
+      model,
+      scoreByChunk,
+      ...(spansByChunk.size > 0 ? { spansByChunk, prefixLengthByChunk } : {}),
+    },
+    gate: {
+      reranker: descriptorFor(provider, model),
+      status: 'ok',
+      reranked: ordered.map((entry) => ({ score: entry.score, language: gateLanguage(entry.row.hit.language) })),
+    },
   };
 }
 
@@ -874,9 +965,7 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
   // Plan 08-22: pythonRankPlan never serves the degrade control, and Python performs no identifier-match floor.
   if (served && degrade) throw new Error('[RAG Rank] a Python-served rank plan cannot carry the degrade control');
   if (served && ctx.identifiers?.filteredBy) throw new Error('[RAG Rank] a Python-served rank plan cannot carry an identifier filter');
-  const rerankStage = served
-    ? notRun(ctx.fusedHits, served.plan.rerankOutput.status, served.plan.rerankOutput.provider, served.plan.rerankOutput.model)
-    : await runRerankStage(ctx);
+  const rerankStage = served ? servedRerank(ctx.fusedHits, served) : await runRerankStage(ctx);
   const reranked = degrade ? dropTopCandidate(rerankStage) : rerankStage;
   const rankedHits = withFloorSimilarity(ctx, reranked.hits);
   const preRefusalHits = rankedHits;

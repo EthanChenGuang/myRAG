@@ -3485,8 +3485,44 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "rerank-v5.0-pro",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:rerank-v5.0-pro"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": false,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": null,
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "rerank-v5.0-pro"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -3585,8 +3621,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "auto:cohere"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -3705,8 +3842,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -3822,8 +4060,44 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "voyage",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "voyage:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "voyage",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -3943,8 +4217,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": true,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -4084,8 +4459,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -4199,8 +4675,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -4304,8 +4881,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -4771,8 +5449,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -5106,8 +5885,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -5218,8 +6098,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 60000,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {
@@ -5332,8 +6313,109 @@
       },
       "expected": {
         "decision": {
-          "kind": "ts",
-          "code": "rerank_hosted"
+          "kind": "python",
+          "plan": {
+            "rerank": {
+              "action": "call",
+              "provider": "cohere",
+              "model": "fake-quality-v1",
+              "query": "neutral sample question",
+              "want_spans": false,
+              "timeout_ms": 50,
+              "detail": "cohere:fake-quality-v1"
+            },
+            "refusal": {
+              "timeout_ms": 1000,
+              "threshold_enabled": true,
+              "fixture_cells_allowed": true,
+              "query_language": "en",
+              "gate_languages": [
+                "zh",
+                "en",
+                "it"
+              ],
+              "rag_mode": "strict",
+              "lexical_version": 2,
+              "rerank_text_version": 1,
+              "cells": [
+                {
+                  "key": "cohere|fake-quality-v1|en|cross",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|balanced",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|flexible",
+                  "status": "calibrated",
+                  "threshold": 0.012502406394363397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|cross|strict",
+                  "status": "calibrated",
+                  "threshold": 0.22273591256591319,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|balanced",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|flexible",
+                  "status": "failed_holdout",
+                  "threshold": 0.18004433872504397,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                },
+                {
+                  "key": "cohere|fake-quality-v1|en|same|strict",
+                  "status": "calibrated",
+                  "threshold": 0.6609496541628952,
+                  "source": "fixture",
+                  "tokenizer_version": 2,
+                  "rerank_text_version": 1
+                }
+              ],
+              "floor_text": 0.3,
+              "floor_image": 0.5,
+              "floor_standalone": false,
+              "floor_translated": false
+            }
+          },
+          "rerank_output": {
+            "status": "call",
+            "provider": "cohere",
+            "model": "fake-quality-v1"
+          },
+          "floor_key": "context_threshold",
+          "translated_floor": false
         },
         "stages": [
           {

@@ -471,6 +471,8 @@ export async function prepareInProcessEval(options: {
   pythonTransforms?: boolean;
   /** Eval tests only: the edge keeps the parsed RPC argument bodies in memory (FakeEdgeOptions.recordRpcArgs). */
   recordRpcArgs?: boolean;
+  /** Eval tests only (plan 08-22c): the edge keeps the raw rerank request bodies in memory (FakeEdgeOptions.recordRerankBodies). */
+  recordRerankBodies?: boolean;
 }): Promise<InProcessEval> {
   const {
     corpusDir,
@@ -566,7 +568,13 @@ export async function prepareInProcessEval(options: {
   try {
     // The ingest mode ingests the corpus through its own edge and hands it over: a second edge would have another URL than the
     // one the app modules saw when they were first imported.
-    edge = fixture.edge ?? (await startFakeEdge({ db: fixture.db, ...(options.recordRpcArgs ? { recordRpcArgs: true } : {}) }));
+    edge =
+      fixture.edge ??
+      (await startFakeEdge({
+        db: fixture.db,
+        ...(options.recordRpcArgs ? { recordRpcArgs: true } : {}),
+        ...(options.recordRerankBodies ? { recordRerankBodies: true } : {}),
+      }));
   } catch (error) {
     await fixture.db.close().catch(() => undefined);
     throw error;
@@ -860,6 +868,8 @@ export async function prepareInProcessEval(options: {
       const worker = await python.startPythonRetrievalWorker({
         edgeUrl: startedEdge.url,
         serviceKey: fixtureProcessEnv(startedEdge.url).SUPABASE_SERVICE_ROLE_KEY as string,
+        // Plan 08-22c: read after applyFixtureProcessEnv, so the run config's rerank keys and the edge's base URLs reach the worker.
+        rerankEnv: python.pythonWorkerRerankEnv(process.env),
       });
       pythonWorker = worker;
       if (options.pythonRetrieval) {

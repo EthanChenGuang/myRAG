@@ -6,6 +6,10 @@ calls of one round (first searches, retries) are gathered so that a failing call
 Since plan 08-22 a request with a rank plan also runs the rank stages after dedupe (run_rank): the rerank record TS resolved, then the
 refusal stage (threshold gate, then the similarity floor). The record and the floors come from the plan; nothing is kept between
 requests (D-22).
+
+Since plan 08-22c a call action runs the hosted rerank stage through RerankClients (retrieval/rerank_client.py, keys and base URLs from
+the sidecar settings only) with TS's stage timeout and skip rule; a provider that is not ready returns `unserved` after dedupe and TS
+ranks. The call is awaited inside its stage deadline and cancelled with it.
 """
 
 from __future__ import annotations
@@ -16,6 +20,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+from rag_sidecar.contracts.retrieve import (
+    MAX_RERANK_USAGE_ENTRIES,
+    MAX_RERANK_USAGE_KEY_CHARS,
+)
 from rag_sidecar.retrieval.args import UnsupportedArgumentError, build_hybrid_args
 from rag_sidecar.retrieval.bm25 import Bm25Search, lexical_detail, search_with_bm25
 from rag_sidecar.retrieval.fusion import (
@@ -38,23 +46,38 @@ from rag_sidecar.retrieval.models import (
     RankResult,
     RefusalOutcome,
     RefusalRecordOut,
+    RerankCall,
     RerankOutcome,
+    RerankSpan,
     StageRecord,
 )
 from rag_sidecar.retrieval.refusal import (
     Cell,
     FloorCandidate,
     Floors,
+    GateCandidate,
     RefusalRecord,
     RerankerDescriptor,
     decide_refusal,
     floor_similarity,
+    gate_language,
     has_image,
     refusal_counts,
     refusal_detail,
     similarity_floor,
     translated_floor_count,
 )
+from rag_sidecar.retrieval.rerank import (
+    cohere_body,
+    complete_scores,
+    ordered_indexes,
+    parse_cohere_reply,
+    parse_js_json,
+    parse_voyage_reply,
+    rerank_text,
+    voyage_body,
+)
+from rag_sidecar.retrieval.rerank_client import RerankClients
 from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient
 from rag_sidecar.retrieval.stages import (
     SKIPPED,
@@ -130,8 +153,8 @@ def _check_rank(request: CoreRequest) -> None:
         return
     record = rank.rerank
     if record.action == "call":
-        raise UnsupportedArgumentError("rank_call_unsupported")  # 08-22c RED: the Task 1a core refuses a call action
-    if record.status == "disabled":
+        consistent = True
+    elif record.status == "disabled":
         consistent = record.reason == "disabled" and record.reranker is None
     else:
         consistent = record.reason in ("failed", "timeout") and record.reranker is not None
@@ -160,6 +183,71 @@ class _Refusal:
     floor_translated_candidates: int | None
 
 
+@dataclass(frozen=True)
+class _Reranked:
+    scores: list[float]
+    spans: list[list[RerankSpan] | None] | None
+    usage: dict[str, float] | None
+
+
+def _carried_usage(usage: dict[str, float] | None) -> dict[str, float] | None:
+    """Accepted difference (owner, 08-22b): usage beyond the contract's bounds is not carried (stage counts only)."""
+    if usage is None or len(usage) > MAX_RERANK_USAGE_ENTRIES or any(len(key) > MAX_RERANK_USAGE_KEY_CHARS for key in usage):
+        return None
+    return usage
+
+
+async def _run_rerank_call(
+    action: RerankCall,
+    hits: Sequence[FusedHitOut],
+    rerank: RerankClients,
+    *,
+    capped_from: int,
+    records: list[StageRecord],
+    started_at: float,
+) -> _Reranked | None:
+    """runRerankStage's hosted branch: the stage with TS's timeout and skip rule; None when it was skipped (failed or timed out)."""
+    count = len(hits)
+
+    async def rerank_stage() -> _Reranked:
+        if count == 0:
+            return _Reranked(scores=[], spans=None, usage=None)
+        documents = [rerank_text(row.hit.section_path, row.hit.content)[0] for row in hits]
+        if action.provider == "cohere":
+            body = cohere_body(action.model, action.query, documents, action.want_spans)
+        else:
+            body = voyage_body(action.model, action.query, documents)
+        status, content = await rerank.post(action.provider, body)
+        if not 200 <= status < 300:
+            raise RerankStatusError()
+        value = parse_js_json(content)
+        parsed = parse_cohere_reply(value, count) if action.provider == "cohere" else parse_voyage_reply(value, count)
+        entries, usage = parsed
+        scores = complete_scores(count, entries)
+        spans: list[list[RerankSpan] | None] = [
+            [RerankSpan.model_validate(span) for span in entry["spans"]] if entry.get("spans") else None for entry in scores
+        ]
+        return _Reranked(scores=[entry["score"] for entry in scores], spans=spans, usage=_carried_usage(usage))
+
+    outcome = await run_stage(
+        "rerank",
+        action.timeout_ms,
+        rerank_stage,
+        records,
+        on_fail="skip",
+        started_at=started_at,
+        candidates_in=count,
+        candidates_out=lambda value: len(value.scores),
+        counts=lambda _value: {"rerank_input": count, "capped_from": capped_from},
+        detail=lambda _value: action.detail,
+    )
+    return None if outcome is SKIPPED else cast(_Reranked, outcome)
+
+
+class RerankStatusError(Exception):
+    """A non-2xx vendor answer; carries no text (the stage records reason failed only)."""
+
+
 async def run_rank(
     plan: RankPlan,
     hits: Sequence[FusedHitOut],
@@ -167,23 +255,54 @@ async def run_rank(
     capped_from: int,
     records: list[StageRecord],
     started_at: float,
-    rerank: Any = None,
+    rerank: RerankClients | None = None,
 ) -> RankResult:
-    """The rank stages of runRankStages up to refusal, for a rerank record (no vendor call): the record TS resolved, then the refusal
-    stage on the hits in dedupe order. capped_from is the dedupe count a rerank call reports (unused by a record)."""
-    del capped_from, rerank  # 08-22c RED placeholder
+    """The rank stages of runRankStages up to refusal: the rerank record TS resolved (no vendor call), or (plan 08-22c) the hosted call
+    through `rerank`, then the refusal stage on the hits in rerank order. capped_from is the dedupe count a rerank call reports."""
     count = len(hits)
-    rerank = plan.rerank
-    record_not_run(
-        "rerank", records, started_at=started_at, status=rerank.status, reason=rerank.reason, candidates_in=count, detail=rerank.detail
-    )
-    # notRun: a disabled stage gives the gate no reranker; a skipped one its descriptor (cohere and voyage are calibrated).
-    descriptor = (
-        RerankerDescriptor(id=rerank.reranker.id, model=rerank.reranker.model, score_semantics="calibrated")
-        if rerank.status != "disabled" and rerank.reranker is not None
-        else None
-    )
+    action = plan.rerank
     refusal = plan.refusal
+    if action.action == "call":
+        if rerank is None:
+            raise UnsupportedArgumentError("rank_call_without_rerank_clients")
+        called = await _run_rerank_call(action, hits, rerank, capped_from=capped_from, records=records, started_at=started_at)
+        descriptor: RerankerDescriptor | None = RerankerDescriptor(id=action.provider, model=action.model, score_semantics="calibrated")
+        rerank_status = "ok" if called is not None else "skipped"
+        order = ordered_indexes(count, [{"index": i, "score": s} for i, s in enumerate(called.scores)]) if called else list(range(count))
+        ranked = [hits[index] for index in order]
+        reranked = (
+            [
+                GateCandidate(score=called.scores[index], language=gate_language(hits[index].hit.language, refusal.gate_languages))
+                for index in order
+            ]
+            if called is not None
+            else []
+        )
+        rerank_outcome = (
+            RerankOutcome(
+                status="ok",
+                scores=called.scores,
+                order=order,
+                spans=called.spans if action.want_spans else None,
+                usage=called.usage,
+            )
+            if called is not None
+            else RerankOutcome(status="skipped")
+        )
+    else:
+        record_not_run(
+            "rerank", records, started_at=started_at, status=action.status, reason=action.reason, candidates_in=count, detail=action.detail
+        )
+        # notRun: a disabled stage gives the gate no reranker; a skipped one its descriptor (cohere and voyage are calibrated).
+        descriptor = (
+            RerankerDescriptor(id=action.reranker.id, model=action.reranker.model, score_semantics="calibrated")
+            if action.status != "disabled" and action.reranker is not None
+            else None
+        )
+        rerank_status = action.status
+        ranked = list(hits)
+        reranked = []
+        rerank_outcome = RerankOutcome(status=action.status)
     cells = {
         cell.key: Cell(
             key=cell.key,
@@ -203,8 +322,8 @@ async def run_rank(
             enabled=refusal.threshold_enabled,
             fixture_cells_allowed=refusal.fixture_cells_allowed,
             reranker=descriptor,
-            rerank_status=rerank.status,
-            reranked=[],
+            rerank_status=rerank_status,
+            reranked=reranked,
             query_language=refusal.query_language,
             cells=cells,
             lexical_version=refusal.lexical_version,
@@ -224,7 +343,7 @@ async def run_rank(
                 ),
                 has_image=has_image(row.hit.metadata, row.hit.document.filename),
             )
-            for row in hits
+            for row in ranked
         ]
         record = similarity_floor(candidates, Floors(text=refusal.floor_text, image=refusal.floor_image))
         observed = (
@@ -249,7 +368,7 @@ async def run_rank(
     # A skipped refusal stage decides again outside the stage, as runRankStages does (the evidence read is legacy_rule only).
     decided = decide() if outcome is SKIPPED else cast(_Refusal, outcome)
     return RankResult(
-        rerank=RerankOutcome(status=rerank.status),
+        rerank=rerank_outcome,
         refusal=RefusalOutcome(decision=_record_out(decided.record), gate=_record_out(decided.gate)),
     )
 
@@ -261,13 +380,20 @@ def _search_counts(legs_by_variant: list[Legs]) -> dict[str, int]:
     }
 
 
-async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResult:
-    """Raises UnsupportedArgumentError before any stage (a contract refusal, no RPC sent) and StageFailed for search or fuse."""
+async def run_core(request: CoreRequest, client: RetrievalRpcClient, rerank: RerankClients | None = None) -> CoreResult:
+    """Raises UnsupportedArgumentError before any stage (a contract refusal, no RPC sent) and StageFailed for search or fuse.
+
+    A call action whose provider is not ready (no RerankClients, no key, an unusable base URL) is read before any call: search, fuse
+    and dedupe run and the reply carries `rank.unserved` with no rank stages, so TS ranks (plan 08-22c)."""
     started_at = time.perf_counter()
     records: list[StageRecord] = []
 
     _check_indexes(request)
     _check_rank(request)
+    unserved: str | None = None
+    if request.rank is not None and request.rank.rerank.action == "call":
+        ready = rerank.status(request.rank.rerank.provider) if rerank is not None else "rerank_unconfigured"
+        unserved = None if ready == "ready" else ready
     variants = sorted(request.variants, key=lambda variant: variant.index)
     args_by_variant = [build_hybrid_args(request.tenant_key, variant, request.access, request.scan) for variant in variants]
     # A retry searches the shared filters with the same tenant, access, vector, tokens and limits; built here so an unsupported
@@ -382,11 +508,14 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
         )
         for row in capped.hits
     ]
-    rank = (
-        await run_rank(request.rank, fused_out, capped_from=capped.counts.capped_from, records=records, started_at=started_at)
-        if request.rank is not None
-        else None
-    )
+    if request.rank is None:
+        rank = None
+    elif unserved is not None:
+        rank = RankResult(unserved=unserved)
+    else:
+        rank = await run_rank(
+            request.rank, fused_out, capped_from=capped.counts.capped_from, records=records, started_at=started_at, rerank=rerank
+        )
 
     return CoreResult(
         contract_version=1,

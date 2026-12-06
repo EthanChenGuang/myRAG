@@ -477,7 +477,15 @@ def _untimed(record: Any) -> dict[str, Any]:
     }
 
 
-@pytest.mark.parametrize("case", [c for c in _cases("rank_stage") if c.values[0]["expected"]["decision"]["kind"] == "python"])
+def _is_call_case(case: dict[str, Any]) -> bool:
+    decision = case["expected"]["decision"]
+    return "vendor" in case["input"] or (decision["kind"] == "python" and decision["plan"]["rerank"]["action"] == "call")
+
+
+@pytest.mark.parametrize(
+    "case",
+    [c for c in _cases("rank_stage") if c.values[0]["expected"]["decision"]["kind"] == "python" and not _is_call_case(c.values[0])],
+)
 def test_vector_rank_stage(case):
     expected = case["expected"]
     plan = RankPlan.model_validate(expected["decision"]["plan"])
@@ -710,12 +718,11 @@ def test_load_settings_reads_the_four_variables(monkeypatch):
 # --- plan 08-22c (Task 5): hosted rerank served by the sidecar --------------------------------------------------------------------
 
 from fastapi import APIRouter, FastAPI
-from pydantic import SecretStr
 from test_retrieve_route import NOW, settings
 
+from rag_sidecar.auth import SharedSecretMiddleware
 from rag_sidecar.retrieval.rerank_client import RerankClients
 from rag_sidecar.retrieval.router import build_retrieve_router
-from rag_sidecar.auth import SharedSecretMiddleware
 
 RERANK_BASE = "http://127.0.0.1:9"
 COHERE_FIXTURE_KEY = "cohere-fixture-placeholder-key-00000000"
@@ -908,19 +915,22 @@ def _usage_counts(usage: dict[str, float] | None) -> dict[str, float]:
     return {f"usage_{re.sub(r'[^a-z0-9_]', '_', key.lower())}": amount for key, amount in (usage or {}).items()}
 
 
-@pytest.mark.parametrize("case", [c for c in _cases("rank_stage") if "vendor" in c.values[0]["input"]])
+@pytest.mark.parametrize("case", [c for c in _cases("rank_stage") if _is_call_case(c.values[0])])
 def test_vector_rank_stage_call(case):
-    """The call cases (plan 08-22c): the same vendor reply on a MockTransport; body, records, scores, order, spans and refusal."""
+    """The call cases (plan 08-22c): the same vendor reply on a MockTransport; body, records, scores, order, spans and refusal. A call
+    case without a scripted reply (declined_hosted, recorded with no fetch) is a transport failure on both sides."""
     i = case["input"]
     expected = case["expected"]
     assert expected["decision"]["kind"] == "python", "a call case must be served by Python"
     plan = RankPlan.model_validate(expected["decision"]["plan"])
     hits = [FusedHitOut.model_validate(_wire_hit(spec, index)) for index, spec in enumerate(i["hits"])]
-    spec = i["vendor"]
+    spec = i.get("vendor")
     bodies: list[str] = []
 
     async def handler(request: httpx.Request) -> httpx.Response:
         bodies.append(request.content.decode("utf-8"))
+        if spec is None:
+            raise httpx.ConnectError("no scripted reply")
         if spec.get("delay_ms"):
             await asyncio.sleep(spec["delay_ms"] / 1000)
         return httpx.Response(spec["status"], content=spec["body"].encode("utf-8"), headers={"content-type": "application/json"})
@@ -929,7 +939,8 @@ def test_vector_rank_stage_call(case):
     result = asyncio.run(
         core_module.run_rank(plan, hits, capped_from=len(hits), records=records, started_at=0.0, rerank=rerank_clients(handler))
     )
-    assert (bodies[0] if bodies else None) == expected["vendor_body"]
+    if spec is not None:
+        assert (bodies[0] if bodies else None) == expected["vendor_body"]
     stages = [_untimed(r) for r in records]
     if result.rerank.status == "ok" and result.rerank.usage:
         stages[0]["counts"] = {**(stages[0]["counts"] or {}), **_usage_counts(result.rerank.usage)}
@@ -937,6 +948,9 @@ def test_vector_rank_stage_call(case):
     assert result.refusal.decision.model_dump() == expected["refusal"]["decision"]
     assert result.refusal.gate.model_dump() == expected["refusal"]["gate"]
     ids = [row.hit.chunk_id for row in hits]
+    if spec is None:
+        assert result.rerank.status == "skipped"
+        return
     want = expected["rerank"]
     assert result.rerank.status == want["status"]
     assert (result.rerank.scores if result.rerank.status == "ok" else None) == want["scores"]
