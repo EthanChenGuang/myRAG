@@ -3,7 +3,7 @@ phase: 08-python-retrieval-service
 plan: 22
 subsystem: python-retrieval-service
 tags: [pyr-04, stage-4, rank-stages, refusal, tracer, tdd]
-status: partial
+status: complete
 
 requires:
   - phase: 08-python-retrieval-service
@@ -25,6 +25,9 @@ tech-stack:
 key-files:
   created:
     - rag-sidecar/src/rag_sidecar/retrieval/refusal.py
+    - rag-sidecar/src/rag_sidecar/retrieval/jsnum.py
+    - tests/fixtures/python-parity/rank.json
+    - tests/rag/v2/python-parity-rank.test.ts
     - rag-sidecar/tests/test_retrieval_rank.py
     - tests/rag/v2/python-core-rank.test.ts
   modified:
@@ -129,14 +132,39 @@ Recorded before any TS rank edit, after Task 1a: `eval/out/p8-22/simfloor-ref` (
 5. **Seam paired case through the real worker**: covered by the six end-to-end cases of `tests/eval-python-arm.test.ts` (real worker, both sessions, untimed stages equal) rather than a new case in `python-core-seam.test.ts`; that file's mock of `runPythonRetrievalCore` forwards two arguments, so its pipeline-driven cases keep `{ rpc_calls }` as the plan requires.
 6. The floor-key attribute case in `python-core-rank.test.ts` is conditional on the query layer sending `floor_translated` through the fake embedder; the rule itself is exercised end to end by the `translated-floor` pair of Task 2.
 
-## Notes for the next executor (Task 2)
+## Task 2 (resumed 2026-12-06 under the owner's quota rule; run inline by the parent session, no sub-agent)
 
-- Start from HEAD `9716c59d`; Tasks 1a and 1b are committed and green. Do not redo them.
-- `run_rank(plan, hits, *, capped_from, records, started_at)` is **async** and takes a list of `FusedHitOut` (wire fused hits); wrap with `asyncio.run` in the vector runner.
-- `toRankedHit` in `python-core.ts` is not exported yet (Task 2 exports it for the TS runner).
-- `rank.json` `rank_stage` vectors can reuse `pythonRankPlan` + `runRankStages` as `tests/rag/v2/python-core-rank.test.ts` does (`planInput`, `fusedHits`, `useEnv`).
-- The scratch pair outputs of test-rag live at the out root; phase_compare outputs live under `<out>/harness/<run>/traces.jsonl` (confirmed for `stage1`).
-- Remaining: `jsnum.py` (`to_fixed`), the scan test, the seven scratch pairs and their trace assertions, the stage-1 re-run into `stage1-task2`, the smoke gate again, then the complete SUMMARY (replace this file, `status: complete`).
+Commits: `ea541cc7` test (RED), `2f1780f9` feat (GREEN).
+
+- **Shared vectors** (`tests/fixtures/python-parity/rank.json`, 94 cases, every `expected` recorded by TS with `UPDATE_PARITY_VECTORS=1`):
+  - `refusal_gate` 28. It includes threshold-equal (answers) and the previous double `0.012502406394363395` (refuses), the strict mode cell, the fallback to the base cell, bypass, fixture vs live cells by profile, and stale versions.
+  - `similarity_floor` 9. It includes floor-equal (refuses) and the next double `0.1622733914623868` (answers), image rescue, and an image exactly at the image floor.
+  - `floor_similarity` 9, including `translated_floor_count` over a mixed list. Results are wrapped as `{value}` so a TS `null` is a recorded value, not a missing one.
+  - `has_image` 16: the JS truthiness of `image_url`, plus the filename extensions.
+  - `rank_stage` 16: 11 served and 5 declined. The declined cases are `legacy_rule`, `local`, `degrade`, `coverage` (with `coverage` input) and `refusal stage disabled`; `hosted` is declined until 08-22c. Each case records the TS plan, the untimed `rerank` and `refusal` stage records, the decision and gate, and the survivor ids.
+  - `to_fixed` 16, including the `0.03125` tie, `-0`, `1e21`, `0.1/20` and `5e-324`.
+- **RED:** the first TS run failed with 94 "has no expected value". After recording, Python failed 21 cases, all `to_fixed` against the placeholder. Every refusal, floor, image and `rank_stage` vector passed on Task 1a's port; no port bug was found.
+- **GREEN:** `jsnum.to_fixed` uses ROUND_HALF_UP on the exact `Decimal` at precision 200. It returns JS ToString at 1e21 and above, `NaN` and `±Infinity` as JS does, maps `-0` to `0`, and raises `ValueError` for digits outside 0..100. A scan test, proven against a planted copy of `core.py`, fails on `round(` or on a fixed-point format spec anywhere under `retrieval/` other than `jsnum.py`. `toRankedHit` is exported from `python-core.ts` for the TS runner.
+- **Seven fixture pairs** (scratch specs under `eval/out/p8-22/`, gitignored): `lexical`, `variants`, `bm25`, `local`, `threshold-none`, `cohere-no-key` and `translated-floor` all read `passed` with 0 items differing on both checks.
+- **Trace counts on the Python runs:**
+  - `threshold-none` and `cohere-no-key`: every item `rank_python`.
+  - `translated-floor`: all 565 searched items `rank_python`, and some carry `refusal.floor_translated_candidates`.
+  - `lexical` and `bm25`: every item `rank_ts_refusal_legacy_rule`.
+  - `local`: every item `rank_ts_rerank_local`.
+  - `variants` split, over 571 items: 516 `rank_python`, 49 `rank_ts_subq_coverage`, and 6 with no retrieval.
+  - `cohere-no-key` reference: rerank `skipped` and never `ok`.
+- Stage-1 spec re-run (`eval/out/p8-22/stage1-task2`): 571 compared and 0 differing on both checks. The default smoke gate (`eval/out/p8-22/smoke`): `paired.all_zero == true`.
+- **Task 2 gates:**
+  - `tsc` (after typegen): 0 errors. `typecheck:new`, `check-rag-boundary`, `check-config` (294), `check-language-literals`, `check-settings-classification` (242) and `check-zod-isolation` all pass.
+  - `gen:schemas`: no diff.
+  - vitest on `python-parity-rank`, `python-core-rank`, `python-core-seam` and `eval-python-arm`: 425 passed.
+  - `test_retrieval_rank.py`: 122 passed.
+  - rag-sidecar pytest, retrieval/rank/boundary subset: 1073 passed, 1 skipped.
+
+### Task 2 deviations
+1. **`cohere-no-key` run config.** A comparison spec `env` accepts only `RAG_*` switches, so `COHERE_API_KEY=""` cannot be set there. Without it, the harness's fixture key turns the reference into a real fake-edge rerank call, which fails with 400. The pair therefore uses an uncommitted scratch run config, `eval/out/p8-22/v2-all-off-cohere-no-key.run.json`: `RAG_RERANKER=cohere` plus `COHERE_API_KEY: ""`, an allowed constrained value. No committed run config was edited.
+2. **Six items have no retrieval.** In `variants` and `translated-floor`, 6 of 571 items skip retrieval under the query layer: there is no search stage and so no Python call, the same 6 as in 08-21. The plan's `all items` trace assertions were therefore run over the items with a search stage, matching the comparisons' `require_when: ["search"]`. Every searched item carries the expected count.
+3. **`rank.json` is built from a generator.** A script in the scratchpad writes the inputs (not committed); the plan does not require it.
 
 ## Known Stubs
 

@@ -2,7 +2,7 @@
 
 - Branch `exec/08-python-retrieval`, HEAD `f4813bae`, pushed; tree clean.
 - Complete: 08-17, 08-18 (host = AWS Lambda eu-west-1), 08-19, 08-20, 08-21, 08-23 (merged from exec/08-23).
-- **08-22 resumes from Task 2** (Tasks 1a and 1b committed). Task 2 covers `jsnum.py` / `to_fixed`, the scan test, `rank.json` with both runners, the seven scratch pairs and their `rank_python` trace assertions, the stage-1 re-run and the smoke gate. The resume notes are in `08-22-SUMMARY.md` (`status: partial`).
+- **08-22 is complete** (Tasks 1a, 1b, 2; Task 2 done 2026-12-06, commits ea541cc7 and 2f1780f9). Next is 08-22b (owner answer recorded; Task 3 precondition met, Task 4 starts the boundary change). Summary: `08-22-SUMMARY.md` (`status: complete`).
 - Then: 08-22b, which opens with an owner checkpoint (Task 3). The owner answered on 2026-12-06 in the executor session: `rerank-client-module`, sidecar origin OK, differences accepted (fixed-form line in 08-CONTEXT.md). The Task 3 precondition is met. The questions:
   - the rerank HTTP boundary: `rerank-client-module`, `rerank-in-ts` or `defer`;
   - whether the sidecar may send text to Cohere/Voyage;
