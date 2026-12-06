@@ -18,6 +18,10 @@ control styles.
 placeholder-gray-500`. Web-design-guidelines review of the touched file: input gets `name`, `aria-label`,
 `autoComplete="off"`; placeholder and loading text end with an ellipsis character.
 
+## Follow-up
+/embed/demo had the same leak (section headings white on white, dark inputs); the same classes are set on its
+root surfaces, inputs, selects and textareas.
+
 ## Not changed (reported to the owner)
 The inline script forces `dark` on a first visit and ignores NEXT_PUBLIC_DEFAULT_THEME (default `system`); the error
 screen lists environment variable names to end visitors.

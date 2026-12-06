@@ -24,4 +24,9 @@ describe('embed window colours', () => {
   it('sets dark text on the loading and error screens', () => {
     expect(src.match(/h-screen bg-gray-100 text-gray-900 \[color-scheme:light\]/g)?.length).toBe(2);
   });
+
+  it('sets dark text and light form controls on the embed demo page', () => {
+    const demo = readFileSync(path.join(root, 'src/app/embed/demo/page.tsx'), 'utf8');
+    expect(demo.match(/text-gray-900 \[color-scheme:light\] \[&_input\]:bg-white/g)?.length).toBe(2);
+  });
 });
