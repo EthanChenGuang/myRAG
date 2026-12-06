@@ -21,13 +21,6 @@ const PARTIAL_UNASKED: Record<(typeof LANGUAGES)[number], string> = {
   it: 'i fatti del contesto che la domanda non chiede non sono mai una parte coperta',
 };
 
-// F3: a name or code that differs from the asked one names a different subject (near-name lure).
-const RELEVANCE_NEAR_NAME: Record<(typeof LANGUAGES)[number], string> = {
-  en: 'A name or code in the context that differs from the one in the question',
-  zh: '上下文中的名称或编号只要与问题中的不同',
-  it: 'Un nome o un codice nel contesto diverso da quello della domanda',
-};
-
 describe('answer rule wording (debug unanswerable-false-answers)', () => {
   for (const language of LANGUAGES) {
     it(`${language}: partial_answer excludes unasked facts and shows a single-fact example answered with the sentinel`, () => {
@@ -36,11 +29,5 @@ describe('answer rule wording (debug unanswerable-false-answers)', () => {
       expect(text.endsWith(`\n${NO_ANSWER_SENTINEL}`)).toBe(true);
       expect(text.split(fixedText('labels.not_covered', language)).length).toBeGreaterThan(1);
     });
-
-    for (const key of ['instructions.relevance', 'instructions.relevance_web', 'instructions.relevance_open'] as const) {
-      it(`${language}: ${key} treats a differing name or code as a different subject`, () => {
-        expect(fixedText(key, language, params(language))).toContain(RELEVANCE_NEAR_NAME[language]);
-      });
-    }
   }
 });

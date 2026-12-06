@@ -110,7 +110,7 @@
     }
   ],
   "detector": "heuristic",
-  "generated_at": "2026-12-06T09:31:13Z",
+  "generated_at": "2026-12-06T09:57:10Z",
   "inputs": [
     {
       "path": "eval/fixtures/golden.jsonl",
@@ -134,7 +134,7 @@
     },
     {
       "path": "config/rag/language-packs.json",
-      "sha256": "37994eb7b3012113507a4ecf761d3d53477260a51270c5ce5889e4857da8f27d"
+      "sha256": "0f6a37ca7bc856996ad9072cf56b0f76aca0c17fb9c4f384c868dd64541e7787"
     }
   ],
   "length_buckets": {
