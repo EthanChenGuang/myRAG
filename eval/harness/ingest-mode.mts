@@ -197,7 +197,8 @@ export function partitionIngestModeItems<T extends { category: string; tags?: re
 /**
  * The golden items a run can serve: table_split and templated_collection items only where their tenants load (the inline ingest
  * fixture mode), and the items of the isolated Phase 6.2 tenants (isIsolatedQ62Item) only where those load (in-process, not --routing).
- * A tagged compare item is never kept without the isolated tenants, whatever its category.
+ * A tagged compare item is never kept without the isolated tenants, whatever its category. Only fixture items are isolated
+ * (isFixtureItem): a live golden item is kept by its category whatever its category name, also in --base-url runs.
  */
 export function selectRunnableGoldenItems<T extends { category: string; tags?: readonly string[] | null }>(
   items: T[],

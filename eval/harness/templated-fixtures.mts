@@ -15,6 +15,7 @@ import {
   TenantRulesFileSchema,
 } from '../../src/lib/rag-eval/contracts.generated.ts';
 import { buildSourceKey } from '../../src/lib/rag/ingest/identity.ts';
+import { isFixtureItem } from './fixture-provenance.mts';
 
 const INGEST_DIR = 'eval/fixtures/ingest';
 const DATA_DIR = `${INGEST_DIR}/templated`;
@@ -103,9 +104,12 @@ export function loadTemplatedFixtures(root = process.cwd()): TemplatedFixtureSet
   return { fixtures, data };
 }
 
-/** A golden item of the templated collection: it runs only where the collection is loaded (inline ingest mode). */
-export function isTemplatedItem(item: { category: string }): boolean {
-  return item.category === TEMPLATED_CATEGORY;
+/**
+ * A golden item of the templated collection: it runs only where the collection is loaded (inline ingest mode). Only fixture items
+ * (isFixtureItem); a live item of that category stays with every other item.
+ */
+export function isTemplatedItem(item: { category: string; provenance?: string | null }): boolean {
+  return item.category === TEMPLATED_CATEGORY && isFixtureItem(item);
 }
 
 /** The golden file without templated items, for runs that do not load the collection; the file itself when it holds none. */
