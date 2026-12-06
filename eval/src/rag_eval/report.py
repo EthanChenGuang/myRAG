@@ -28,6 +28,7 @@ from rag_sidecar.contracts.report import (
     TransformOutcomeCounts,
 )
 
+from rag_eval.refusal_reading import RefusalReading
 from rag_eval.metrics import (
     CALC_RATE_NAMES,
     OVERFLOW_RATE_NAMES,
@@ -628,6 +629,7 @@ def build_report(
     gate_population_config: tuple[GatePopulationConfig, str] | None = None,
     budgets: LatencyBudgets | None = None,
     golden_manifest: GoldenSetManifest | None = None,
+    refusal_reading: RefusalReading = "o1",
 ) -> EvalReport:
     notes: list[str] = []
     if any(item.language == "zh" for item in golden):

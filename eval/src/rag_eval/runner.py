@@ -231,6 +231,12 @@ def main(argv: list[str] | None = None) -> int:
         help="golden-set manifest (D-46): every scored item must match its hash; fills golden_set_version, "
         "golden_manifest_sha256, stale_count and stale_share and leaves stale and retired items out of the gated slices",
     )
+    score.add_argument(
+        "--refusal-reading",
+        choices=("o1", "label_only_v1"),
+        default=None,
+        help="refusal reading (default: the reading registered in eval/config/refusal-reading.json)",
+    )
     score.set_defaults(handler=_score)
     args = parser.parse_args(argv)
     return args.handler(args)
