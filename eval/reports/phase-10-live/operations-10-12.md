@@ -9,3 +9,5 @@ One line per call: kind, target and status only. Target check before every call:
 | 2026-12-06T09:1xZ | GET (read) | Supabase REST `organizations` (legal project) | ids of R, L, E (matched by tenant-key hash) | 200 |
 | 2026-12-06T09:15:31Z | POST read query | Management API `database/query` (legal project) | `index-state` of R, before (a first attempt at 09:15:16Z sent an empty query: HTTP 400, nothing read) | 201 |
 | 2026-12-06T09:2xZ | local process (reads) | `npx next dev` boot test with the `l4-bm25` env and `rag:lexstats -- check` (legal project, R) | wrapper boot check, no harness, no provider call | ready; statistics `not_enabled` |
+| 2026-12-06T09:18Z–09:4xZ | local processes (reads) + harness | `npx next dev` (legal project, R) and `run-smoke.mts --base-url` | tracer `l2-v2-dense`: two wrapper attempts (embed 401, 0 traces), one run of 17 traces | see `site-ladder.md` |
+| 2026-12-06T09:3xZ | GET (read) | OpenRouter `GET /api/v1/key` (no model call, free) | proxy-injection check of the openai SDK client with the preload | 401 before, 200 after |
