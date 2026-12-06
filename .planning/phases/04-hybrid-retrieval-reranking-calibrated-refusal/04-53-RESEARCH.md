@@ -24,7 +24,7 @@ There is no plan-level CONTEXT.md for 04-53. The constraints below are the orche
 - D-05: "Filters (DATA-08) are applied in the `WHERE` clause of both legs before ranking" ... "Filters can only narrow the tenant scope, never widen it."
 
 ### Claude's Discretion
-- The bounding mechanism, the setting name and value range, the gate numbers, and whether the lexstats timeout finding becomes a second task (this research recommends a Deferred note; see "Lexstats finding").
+- The bounding mechanism, the setting name and value range, the gate numbers. The lexstats timeout is a real, independent task of 04-53 (orchestrator update); its mechanism is recommended in "Lexstats task".
 
 ### Deferred Ideas (OUT OF SCOPE)
 - From 04-CONTEXT.md: "A true BM25 scorer in SQL" (already delivered by Phase 4.4), MMR, per-tenant chunking pointers, filter UI: untouched.
@@ -48,7 +48,9 @@ The 1035 cap bounds ranking but not the gather: its `hit` CTE visits the heap on
 
 **Primary recommendation: approach A+R, "budgeted rarest-first gather with rescoring", behind one new session setting `rag.lexical_gather_limit` (H, total (term, row) hits).** Terms are gathered rarest first (order: `pg_stats.most_common_elem_freqs` of `document_chunks.lexical_tsv` for the ts_rank_cd leg; the stored idf the BM25 call already loads for the BM25 leg), each with `LIMIT remaining + 1` inside the unchanged filter text; once the budget is spent, the remaining (common) terms are not read at all. If nothing was truncated, the 1035/1036 scoring runs on the complete hit set (identical results). If something was truncated, the top `M = min(H, 4 x cap)` rows by partial weight are rescored over **all** terms by one `lexical_tsv @@ term` test per term (M detoasts), and the 1035/1036 candidate selection continues from there. With H = 50,000 (prototype "Q50" / "EB50"):
 - 63k: top-75 identical in set to 1035 in **15/15 cells** (75/75 each), and to 1036-bounded in **15/15 cells**, although 5 of 15 cells were truncated; latency similar to or below 1035 (13 tokens: median 156 ms vs 122 ms, worst 232 ms vs 334 ms).
-- 630k: 13-token broad questions **277-357 ms** (1035: 5.3-17.2 s); 9-token 210-323 ms; the worst cell (3 tokens, all very common) **1.1-1.4 s** (1035: 5.6-11.3 s). BM25 (EB50): 13-token 276-300 ms (1036 unbounded pass 1: 8.1-23 s).
+- 630k (quiet re-run, `work_mem` 4MB): 13-token broad questions **222-291 ms** (1035 this session: 549 ms-15.3 s, median 4.8 s); 9-token 202-216 ms; the worst cell (3 tokens, all very common) **576-636 ms** (1035: 5.4-10.3 s); 7MB gives the same picture (13-token 205-245 ms). BM25 (EB50): 13-token 276-300 ms (1036 bounded this session: 586 ms-14.4 s).
+- **Above the bound at 630k the top-75 changes for the broadest questions:** Q50 vs 1035 is 75/75/13/67/75 (3 tokens), 0/0/0/75/75 (9), 0/0/75/75/75 (13); raising H to 200k or the rescoring pool to 10,000 did not restore q0/q1 (cause not isolated; see Open Question 5). 1035 itself overlaps the uncapped 1026 body by 0-3 rows in those same cells, so "today" is already a heuristic there; the real-population eval, not this synthetic overlap, decides the production value.
+- **Lexstats (separate task, can run first):** `rag_lexstats_rebuild` and `rag_lexstats_check` fail with 57014 under an 8 s timeout at 63k (both pasted below) and take 11.8 s / 11.9-13.1 s at 63k, 119 s / 117 s at 630k. Smallest fix: a migration that only runs `ALTER FUNCTION ... SET statement_timeout = '120s'` on both (1031 pattern, PostgREST hoists it); recovery from the stuck `building` state is re-running `npm run rag:lexstats -- enable` (verified in SQL). See "Lexstats task".
 
 **Fallback: approach A without rescoring (PA50)** if the rescoring step is judged too complex: same bound and same identity rule, 151-244 ms at 630k for 13 tokens, but at 63k the top-75 drops to **0/75 vs 1035 in two truncated 13-token cells** (overlap min 0, median 75), so it needs a looser gate. Approaches B (df ceiling), C (skip the leg) and D (precomputed top-k) are rejected with numbers below.
 
@@ -61,7 +63,7 @@ The 1035 cap bounds ranking but not the gather: its `hit` CTE visits the heap on
 | Turning the bound on | Database role config (`ALTER ROLE authenticator SET rag.lexical_gather_limit`) | Operator / owner desk | Session-setting pattern of 1032/1035/1036: no app change, rollback = RESET |
 | Filter, tenant and access-group enforcement | Database (unchanged filter text `v_lex_filter` / `v_filter`) | - | The gather reuses the exact filter string, so parity (D-14) is untouched |
 | Gate measurement | Bench harness (`scripts/rag/bench/`) + PGlite tests | Eval (`npm run test-rag`, paired differences zero) | Latency/scale needs native PG; identity and bounds are PGlite-testable |
-| Lexstats rebuild timeout (separate finding) | Database (`rag_lexstats_rebuild/check`) | CLI `src/lib/rag/lexical/stats-cli.ts` | Out of 04-53's scope; Deferred note |
+| Lexstats rebuild/check timeout (separate task) | Database (`rag_lexstats_rebuild/check` proconfig) | PostgREST hoisting; CLI `src/lib/rag/lexical/stats-cli.ts` unchanged | Function-level `statement_timeout` (1031 pattern) |
 
 ## Mechanics found (measured, not assumed)
 
@@ -75,7 +77,23 @@ All numbers: native PostgreSQL 16.15, 4 cores, 15 GB RAM, `shared_buffers` 2GB, 
 6. **Plan shape.** The per-term query keeps 1035's trick of a `MATERIALIZED` CTE for the tsquery so the planner cannot see the term (generic GIN selectivity) and picks the bitmap path; checked with `LIMIT 3` on an absent and on the commonest term: Bitmap Heap Scan both times, 0.1 ms and 11 ms. A plan that walked `idx_document_chunks_live_profile` with a `@@` filter under a small LIMIT would detoast row by row until it found matches; the executor's test must assert no sequential scan and bounded TOAST/heap blocks (as `bm25-first-pass-bounded.test.mts` does).
 7. **1035's own quality on broad questions (important for the gate).** At 63k the shipped 1035 cap already returns a top-75 that overlaps the uncapped 1026 body by **0-3 rows in 7 of 10 nine- and thirteen-token cells** (3 tokens: 70/62/75/75/15). The rarest-terms-first pre-selection (idf-like weight) and `ts_rank_cd` (no idf, cover density) rank different rows on this corpus. An overlap gate against 1026 would fail today's default; the gate must compare with 1035 (and, for BM25, with 1036-bounded and the 1026 BM25 body).
 
-<!-- 630k-overlap -->
+8. **Overlap at 630k (top-75 set, per question q0..q4).** This session's re-runs at 630k, `work_mem` 4MB:
+
+| Pair | 3 tokens | 9 tokens | 13 tokens |
+|---|---|---|---|
+| 1035 (b) vs 1026 (a) | 47/62/74/6/13 | 0/3/0/0/0 | 0/3/0/0/0 |
+| Q50 vs 1035 | 75/75/13/67/75 | 0/0/0/75/75 | 0/0/75/75/75 |
+| Q100 vs 1035 | 75/75/30/75/75 | 0/0/63/75/75 | 0/0/75/75/75 |
+| Q25 vs 1035 | 75/75/13/30/75 | 0/0/0/75/0 | 0/0/0/0/0 |
+| PA50 (no rescoring) vs 1035 | 56/44/5/67/75 | 0/0/0/75/75 | 0/0/75/75/75 |
+| PB10 (df ceiling) vs 1035 | 56/44/5/75/75 | 0/0/75/75/75 | 0/0/75/75/75 |
+| H=50k, M=10,000 vs 1035 (q0-q2) | - | 0/0/0 | 0/0/75 |
+| H=200k, M=2,000 vs 1035 (q0-q2) | - | 10/0/75 | 0/0/75 |
+| EB50 vs 1036 bounded (e) | 75/75/13/67/75 | 0/0/0/0/75 | 0/0/0/75/75 |
+
+Reading: at 630k every bounded variant reproduces 1035 for the narrower questions and differs from it for the broadest ones (q0, q1 of 9 and 13 tokens). The difference does not shrink with a 4x larger budget or a 5x larger rescoring pool, which points at the candidate boundary (large tie groups of rows with the same matched-term set at the 500th place, broken by id) or at the estimated weights of skipped terms, not at the budget; this is not isolated (Open Question 5). 1035 itself agrees with 1026 on 0-3 rows in those cells.
+
+9. **1035 at 630k this session** (same harness): 3 tokens 175 ms-10.3 s, 9 tokens 261 ms-15.2 s, 13 tokens 549 ms-15.3 s (worst run 16.3 s); at 7MB q0/13 tokens 13.0 s, q0/3 tokens 9.8 s. 1036 bounded (e): 3 tokens 233 ms-10.8 s, 9 tokens 346 ms-14.3 s (worst run 17.4 s), 13 tokens 586 ms-14.4 s. Both are over the 8 s ceiling for q0/q1 at 10x.
 
 ## Comparison (measured)
 
@@ -87,7 +105,7 @@ Latency: median over the five questions of each question's median of 5 timed run
 |---|---|---|---|---|---|---|---|---|
 | (a) 1026 body (`rag.lexical_candidate_limit='0'`) | 148 (386) | 413 (945) | 867 (1305) | 3,073 (6,750)* | 6,697 (12,522)* | 12,804 (16,374)* | 0 / 0 | 75 |
 | (b) 1035 today | 54 (240) | 92 (372) | 122 (334) | 2,237 (11,347)* | 3,473 (15,413)* | 5,322 (17,178)* | 75 / 75 | 0 / 3 (as 1035) |
-| **Q50: A+R, H=50k, M=2000** | 61 (155) | 103 (213) | 156 (232) | 235 (1,378) | 272 (323) | 304 (357) | **75 / 75** | identical to 1035 |
+| **Q50: A+R, H=50k, M=2000** | 61 (155) | 103 (213) | 156 (232) | 171 (636); 7MB 189 (664) | 209 (216); 7MB 214 (278) | 241 (291); 7MB 229 (245) | **75 / 75** | identical to 1035 |
 | Q100: A+R, H=100k | 74 (233) | 103 (345) | 132 (362) | 579 (2,811) | 382 (409) | 405 (575) | 75 / 75 | identical to 1035 |
 | Q25: A+R, H=25k | 69 (109) | 150 (192) | 163 (178) | 118 (569) | 122 (128) | 157 (192) | 0 / 75 (13 tok med 46) | - |
 | Q10: A+R, H=10k | 55 (59) | 98 (99) | 119 (144) | n/m | n/m | n/m | 0 / 51 | - |
@@ -95,18 +113,18 @@ Latency: median over the five questions of each question's median of 5 timed run
 | PA100: A, no rescoring | 71 (236) | 166 (298) | 372 (372)** | 690 (2,815) | 325 (405) | 329 (434) | 35 / 75 | - |
 | PF50: A + floor 500 rows per remaining term | 69 (146) | 114 (174) | 136 (187) | n/m | n/m | n/m | 0 / 75 | - |
 | PR50: A, worst-case (reversed) term order | 67 (128) | 116 (135) | 137 (160) | n/m | n/m | n/m | 0 / 75 | - |
-| PB10: B, df ceiling 10% (rag_lexical_df) | 34 (61) | 47 (56) | 63 (85) | <!-- pb10 --> | | | 0 / 75 (9 tok: 0/0/0/75/75) | - |
+| PB10: B, df ceiling 10% (rag_lexical_df) | 34 (61) | 47 (56) | 63 (85) | 311 (2,342) | 452 (528) | 533 (554) | 0 / 75 (9 tok: 0/0/0/75/75) | - |
 | PB20: B, df ceiling 20% | 37 (67) | 80 (127) | 103 (121) | n/m | n/m | n/m | 0 / 75 | - |
 
-\* 630k numbers for (a) and (b) are the d3ff0431 bench record (same harness, same data generator); this session's re-run is in the 630k overlap section. \*\* PA100 13-token at 63k: only q0 was recorded before the prototype was redefined. n/m = not measured.
+\* 630k numbers for (a) and (b) are the d3ff0431 bench record (same harness, same data generator); this session's re-runs (a: 2,863 (6,308) / 6,928 (12,184) / 11,597 (15,486); b: 2,196 (10,338) / 2,956 (15,242) / 4,800 (15,310)) agree within noise. Q50 630k numbers are the quiet re-run (no other bench process); the first, contended Q50 run was 235 (1,378) / 272 (323) / 304 (357). \*\* PA100 13-token at 63k: only q0 was recorded before the prototype was redefined. n/m = not measured.
 
 ### BM25 leg (`rag_bm25_search_chunks`, `p_candidate_limit` 500)
 
 | Variant | 63k 3 tok | 63k 9 tok | 63k 13 tok | 630k 3 tok | 630k 9 tok | 630k 13 tok | Overlap vs 1036-bounded (e) @63k | Overlap vs 1026 BM25 body (d) @63k |
 |---|---|---|---|---|---|---|---|---|
 | (d) 1026 body, unset | 251 (547) | 701 (1,491) | 1,576 (2,367) | 3,896 (10,338)* | 9,636 (19,322)* | 19,292 (24,290)* | 3 tok 71/62/75/75/75, else 75 | 75 |
-| (e) 1036 bounded (`rag.bm25_first_pass_limit='1'`) | 131 (271) | 159 (360) | 203 (355) | <!-- e630 --> | | | 75 | 3 tok min 62, else 75 |
-| **EB50: A+R in the bounded first pass, H=50k** | 132 (261) | 172 (251) | 209 (301) | 271 (877) | 266 (299) | 291 (300) | **75 / 75 (15 cells)** | same as (e) |
+| (e) 1036 bounded (`rag.bm25_first_pass_limit='1'`) | 131 (271) | 159 (360) | 203 (355) | 2,035 (10,758) | 2,622 (14,318) | 4,569 (14,417) | 75 | 3 tok min 62, else 75 |
+| **EB50: A+R in the bounded first pass, H=50k** | 132 (261) | 172 (251) | 209 (301) | 271 (877); 7MB 251 (629) | 266 (299); 7MB 269 (312) | 291 (300); 7MB 296 (312) | **75 / 75 (15 cells)** | same as (e) |
 | EA50: A, no rescoring | 121 (192) | 169 (209) | 209 (227) | n/m | n/m | n/m | 50 / 75 | - |
 | EB25 / EA25 | 130-236 | | | n/m | | | 34 / 75 | - |
 
@@ -282,13 +300,13 @@ Register before any gated run; do not change after a result.
 
 - **Data:** the d3ff0431 generator, scales **63,000** and **630,000** chunks, one tenant, single-tenant schema; tokens `wlbk((2q+j) mod 20)`, q = 0..4, n = 3, 9, 13.
 - **Settings:** `work_mem` 4MB (primary) and 7MB (medical value, secondary), `max_parallel_workers_per_gather` 0, `random_page_cost` 1.1, warm, median of 5 timed runs after 1 warm-up, `p_lexical_limit` 75, `p_dense_limit` 0, `p_candidate_limit` 500, `rag.lexical_gather_limit` = 50000.
-- **G1 (scale, ts_rank_cd):** at 630k, 13 tokens, all 5 questions: median of the five medians ≤ **1,000 ms** and every question's median ≤ **2,000 ms** (measured Q50: 304 ms / 357 ms; 3.3x and 5.6x margin).
-- **G2 (scale, every cell):** at 630k, every (n, q) cell's median ≤ **3,000 ms** (measured Q50 worst: 1,378 ms, 3 tokens q1).
+- **G1 (scale, ts_rank_cd):** at 630k, 13 tokens, all 5 questions: median of the five medians ≤ **1,000 ms** and every question's median ≤ **2,000 ms** (measured Q50: 241 ms / 291 ms quiet, 304 / 357 ms contended; ≥ 3.3x and 5.6x margin).
+- **G2 (scale, every cell):** at 630k, every (n, q) cell's median ≤ **3,000 ms**, at 4MB and at 7MB (measured Q50 worst: 636 ms quiet / 1,378 ms contended, 3 tokens q0-q1; 7MB 664 ms).
 - **G3 (scale, BM25):** at 630k with `rag.bm25_first_pass_limit` = 1: 13 tokens median of medians ≤ 1,000 ms, every cell ≤ 3,000 ms (measured EB50: 291 ms; worst 877 ms).
 - **G4 (quality, ts_rank_cd):** at 63k, top-75 set overlap with 1035 (setting unset) ≥ **68/75 in every one of the 15 cells** and median 75 (measured Q50: 75 in all 15; the fallback PA50 fails this with min 0).
 - **G5 (quality, BM25):** at 63k, top-75 overlap with the 1036-bounded call (setting unset) ≥ 68/75 in every cell (measured EB50: 75 in all 15).
 - **G6 (identity):** every 63k cell with Σ hits ≤ H (10 of 15 at H = 50k) returns rows, ranks and scores equal to the setting unset.
-- **Report-only:** overlap with the 1026 body (`rag.lexical_candidate_limit='0'`) at 63k (1035 itself scores 0-3 in 7 of 10 nine/thirteen-token cells, so it cannot be a pass criterion); the 7MB run; the 400 ms stage budget.
+- **Report-only:** top-75 overlap with 1035 / 1036-bounded at 630k (measured Q50: 6 of 15 cells ≤ 13/75, see Mechanics 8; record it, do not gate on it until Open Question 5 is answered); overlap with the 1026 body (`rag.lexical_candidate_limit='0'`) at 63k (1035 itself scores 0-3 in 7 of 10 nine/thirteen-token cells, so it cannot be a pass criterion); the 7MB run; the 400 ms stage budget.
 
 **Harness extension (description for the executor):** in `lexical-scale-run.py`, (1) record the top-75 chunk ids of the first (warm-up) call in a new `ids uuid[]` column of `bench_results` plus the `work_mem` used; (2) add variant **`e`** = `rag_bm25_search_chunks` with `rag.bm25_first_pass_limit = '1'` (1036 bounded), **`f`** = `hybrid_search_chunks` with `rag.lexical_gather_limit = $GATHER` (default 50000), **`g`** = variant `e` plus `rag.lexical_gather_limit = $GATHER`; (3) a `WORK_MEM` env (default 4MB) and a `REPS` env; (4) in `lexical-scale-bench.sh` a `gate` subcommand that prints the G1-G6 table and exits non-zero on a miss, and an `overlap <variant> <reference>` report. Load times this session: 63k load 9 s, GIN 16 s, stats 25 s; 630k load 85 s, GIN 183 s, stats 238 s (4 parallel loaders).
 
@@ -316,21 +334,57 @@ New `tests/rag-db/lexical-gather-bounded.test.mts`, both modes (`createEmptyFixt
 9. Parity: extend `bm25-filter-parity.test.mts` "matched-set parity" with the gather setting on (H above every case's Σ) for both functions and the access-group cases; with H below Σ on one case assert both functions return only ids that pass the filter (no leak). Extend `lexical-leg-bounded-rank.test.mts` and `bm25-first-pass-bounded.test.mts` to keep passing unchanged (they run with the setting unset).
 10. Existing gates: schema-equality, `*grants*`, `*search-path*` (proconfig if a function-level SET is added), `access-canary-matrix` (144), `identifier-document-filter`, `lexical-cluster-df-search`, `live-profile-filter`.
 
-## Lexstats finding (second topic)
+## Lexstats task (real task in 04-53, independent of the gather bound; can execute first)
 
-Measured at 63k on the same data (superuser, no timeout; 282 lexemes per chunk, 4.4 KB `lexical_tsv`; the legal tenant's chunks are lighter, 2.7 KB): [VERIFIED: local bench]
+Orchestrator update: `rag_lexstats_rebuild` and `rag_lexstats_check` both hit 57014 under the 8 s PostgREST timeout on a 62,797-chunk tenant (legal, exec/10-12 680364dee), and plans 10-14, 10-17, 10-19 need BM25 statistics there. This section sizes the fix and recommends one.
+
+### What the CLI does (read this session)
+- `src/lib/rag/lexical/stats-cli.ts` `main` refuses without `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` and builds `createClient(...)` from `@supabase/supabase-js`: every call is a PostgREST RPC as `service_role`, so it runs under the role timeout (8 s, inherited from `authenticator` per the 1031 header). [VERIFIED: stats-cli.ts lines 362-380, 1031 header lines 5-9]
+- `enable` (`runTenant`, lines 186-204): `enableTenantStats` (inserts the state row `building`, its own call), then, if the state is not `ready`, `rebuildTenantStats`, then `checkTenantStats`, and one more rebuild + check if the check is not clean. `rebuild` and `check` commands call the same two RPCs. [VERIFIED: stats-cli.ts 178-216; stats-admin.ts 93-127]
+- The newest bodies: `rag_lexstats_rebuild(text)` and `rag_lexstats_check(text)` in `0905_lexical_cluster_df.sql` (lines 590-764 and 832+), first defined in 0902; no setup file defines them. Both are one or two big statements: `member AS MATERIALIZED (SELECT ... lexical_tsv FROM document_chunks WHERE tenant_key = $1 AND is_current AND status IN ('ready','variant') ...)` then unnest + `GROUP BY lexeme, profile, language` (the rebuild deletes the tenant's pending rows in the same statement, "one statement, one snapshot"). The check recomputes the same aggregate and full-joins it with `rag_lexical_df` and the pending deltas. `rag_lexstats_check` is `STABLE`. [VERIFIED: 0905]
+
+### Measured (native PG 16.15, the bench data: 282 lexemes and 4,459 bytes of `lexical_tsv` per chunk; the legal chunks are lighter, 2.7 KB)
 
 | Call | 63k | 630k |
 |---|---|---|
-| `rag_lexstats_enable` | 0.5 ms (inserts the `building` state row only) | - |
-| `rag_lexstats_rebuild` | **12.3 s** (60,020 df rows) | enable+rebuild+check together 238 s |
-| `rag_lexstats_check` | **11.2 s** | (included above) |
-| read part alone (unnest + group by, one statement) | 6.7 s | - |
-| one 5,000-chunk keyset page of that read | **0.47 s** | - |
+| `rag_lexstats_enable` | 0.5-0.6 ms | - |
+| `rag_lexstats_rebuild` (single call) | 11.8-12.3 s | **119.1 s** |
+| `rag_lexstats_check` (single call) | 11.2-13.1 s | **116.6 s** |
+| read part only (unnest + group by, one statement) | 6.7 s | - |
+| one 5,000-chunk keyset page of that read (`ORDER BY id LIMIT 5000`) | 0.47 s | 0.40 s |
 
-So at the legal tenant's 62,797 chunks both the rebuild and the check exceed the 8 s role timeout in one call, consistent with the 57014 finding; the CLI's `enable` path then leaves the state `building`. A paged rebuild (1032 pattern: one page per call, outcome `more`, resumable) fits easily: a 5,000-chunk page reads in ≈ 0.5 s, plus an upsert of at most a few tens of thousands of staging rows, so ≈ 1-2 s per call. The hard part is consistency, not time: the single-statement rebuild relies on one snapshot to delete exactly the pending rows it saw (`rag_lexical_stats_pending`), and a multi-call rebuild must instead record a pending watermark and keyset position and reconcile chunks changed behind and ahead of the cursor, plus the cluster ledger (0905). The check needs the same paging.
+Positive falsification of the 8 s ceiling at 63k (`SET statement_timeout = '8s'`, superuser, same as the role timeout) [VERIFIED: local, output pasted from `lexstats-timeout.log`]:
+```
+SELECT public.rag_lexstats_rebuild('s:default');
+ERROR:  canceling statement due to statement timeout
+CONTEXT:  SQL function "rag_lexical_dl" statement 1 ... PL/pgSQL function public.rag_lexstats_rebuild(text) line 27 at SQL statement
+Time: 8012.186 ms (00:08.012)
+SELECT public.rag_lexstats_check('s:default');
+ERROR:  canceling statement due to statement timeout
+... PL/pgSQL function public.rag_lexstats_check(text) line 63 at SQL statement
+Time: 8000.296 ms (00:08.000)
+```
+A function-level `SET statement_timeout = '120s'` alone does **not** help a plain SQL call that is already under an 8 s statement timer (same error after `ALTER FUNCTION ... SET statement_timeout = '120s'`: `Time: 8010.997 ms`), as the 1031 header says ("a SET on a function called from another function does not move the running statement's timer"). It helps only because PostgREST hoists it into the request transaction before the call. Simulating that order (`BEGIN; SELECT set_config('statement_timeout', <the function's proconfig value>, true); SELECT rag_lexstats_rebuild(...); COMMIT;`): rebuild succeeded in 11.8 s, check returned `clean: true` in 11.9 s.
 
-**Recommendation: Deferred note, not a task in 04-53.** It is a different subsystem (BM25 statistics, admin CLI), 04-53's recommended ts_rank_cd path does not depend on it (pg_stats order), and the BM25 path already cannot run without ready statistics. Proposed follow-up (own debug/plan): step 1, the 1031 pattern `SET statement_timeout = '120s'` on `rag_lexstats_rebuild`, `rag_lexstats_check` and the compact functions (PostgREST 12.2+ hoists it; covers the legal tenant with ≈ 5-10x margin at measured 12 s); step 2, a paged rebuild/check with a pending watermark for tenants of 300k+ chunks (630k ≈ 125 s per call extrapolated, beyond any single-call timeout).
+### State left by the failed enable and recovery (verified at 63k)
+Reproduced: `rag_lexstats_disable`, `rag_lexstats_enable` → `building`, rebuild under 8 s → 57014. Afterwards: state `building`, `rag_lexical_df` 0 rows, `rag_lexical_corpus` 0 rows, `rag_lexical_stats_pending` 0 rows (the whole rebuild is one transaction, so the timeout rolls everything back; nothing to clean). While the state row exists the chunk triggers (0905 lines 113-158: they insert pending rows only for tenants with a `rag_lexical_stats_state` row) add pending rows for every chunk change, and `rag_bm25_search_chunks` raises `lexical_stats_not_ready` (55000), which the app serves as the ts_rank_cd leg with `lexical_stats_unavailable` (no refusal). Recovery once the timeout is fixed: run `npm run rag:lexstats -- enable --tenant <key>` again: `enable` returns `building` (ON CONFLICT DO NOTHING), so the CLI rebuilds (the rebuild deletes the accumulated pending rows in its own snapshot), checks, and the state turns `ready`. Verified in SQL: `enable` → `building`, hoisted rebuild 11.8 s (63,000 chunks), hoisted check `true` in 13.1 s, state `ready`. No `disable` and no manual cleanup are needed.
+
+### Options
+
+| Option | What | Fits legal (62.8k) | Fits 630k | Cost / risk |
+|---|---|---|---|---|
+| **1. Function-level timeout (1031 pattern)** | Migration with only `ALTER FUNCTION public.rag_lexstats_rebuild(text) SET statement_timeout = '120s'` and the same for `rag_lexstats_check(text)`; no body change, no CLI change | Yes: 12 s measured here on heavier chunks; 120 s ≈ 10x margin | **No**: 119 s / 117 s measured | Smallest. Relies on PostgREST 12.2+ hoisting (already relied on by 1031/1032). CREATE OR REPLACE drops proconfig, so a re-run rule is needed. A long admin transaction holds back vacuum's xmin for up to 2 min |
+| 2. Paged, resumable rebuild and check (1032 pattern, outcome `more`) | New state (cursor, run id, pending watermark), shadow df/corpus tables, one ≈ 5,000-chunk page per call (≈ 0.4-0.5 s read + upsert), final swap; same for check; CLI loops | Yes | Yes (≈ 126 pages) | Large: pending rows carry no chunk id (`rag_lexical_stats_pending` holds tenant, profile, language, sign, lexemes, dl), so a chunk changed ahead of the cursor would be counted twice (once by its page, once by its pending delta). Needs a chunk id on pending rows or a write freeze, plus the cluster corpus (0905 units ledger). Several migrations and tests |
+| 3. Direct Postgres connection from the CLI | `pg` client with `SET statement_timeout` per session | Yes | Yes (no timeout) | Adds a database password/URL secret and a driver to the CLI path; the repo's admin CLIs all use the service-role RPC path; not hosted-friendly for operators |
+
+### Recommendation
+**Option 1 as the 04-53 lexstats task, now; option 2 as a Deferred note for tenants above ≈ 400k chunks.**
+- Own migration number (taken by the scan at execution time; independent of the gather migration, so it can merge and be applied first). One common file, both modes, idempotent, not folded: `ALTER FUNCTION public.rag_lexstats_rebuild(text) SET statement_timeout = '120s'; ALTER FUNCTION public.rag_lexstats_check(text) SET statement_timeout = '120s';` with a 55000 precheck that both signatures exist (`to_regprocedure`), as 1031 does. Optional, same file: `rag_lexstats_cluster_enable` is trivial and needs nothing; `rag_lexstats_compact` / `rag_lexstats_compact_tenant` are already batch-bounded (`p_max_rows` 5,000) and need nothing.
+- Value: 120 s gives ≈ 10x over the 63k measurement here (the legal tenant's chunks are lighter, its hosted CPU and cold TOAST reads may be 2-3x slower [ASSUMED]); 630k-chunk tenants (≈ 119 s here) would sit at the limit, hence the Deferred paging note. Do not go much higher: an HTTP proxy in front of PostgREST may end the request near 100-120 s [ASSUMED, not checked]; the transaction would still commit or roll back on the server, and the CLI's next `check` tells.
+- Re-run rule for AGENTS.md: after re-running 0902 or 0905 (they CREATE OR REPLACE both functions and reset their SET clauses), re-run the new file. Also mention it on the Phase 4.4 line ("`npm run rag:lexstats` ... rebuild and check carry `SET statement_timeout = '120s'`").
+- Tests (PGlite, both modes, in the style of `tests/rag-db/large-version-writer-timeout.test.mts`): catalog pin (`proconfig` of both functions contains `statement_timeout=120s`; PostgREST would hoist it); PostgREST-order behaviour test (set the 8 s role timeout, then `set_config('statement_timeout', <proconfig value>, true)` in the same transaction, then the call succeeds and the state is `ready`); recovery test (enable → state `building` with no df rows, then the CLI `enable` path via `runLexstatsCli` with an injected RPC client turns it `ready` and the check is clean); a re-run-guard test that the body files 0902/0905 alone leave proconfig empty (documents the re-run rule).
+- Owner desk after merge: apply the migration on the legal and medical projects, then `npm run rag:lexstats -- enable --tenant <key>` (expect `rebuilds: 1`, `clean: true`); no disable first.
+- Deferred note (separate plan): paged rebuild/check needs a chunk id (or old/new row key) on `rag_lexical_stats_pending` to make a multi-snapshot rebuild exact; size pages at 5,000 chunks (≈ 0.5 s read per call measured) and reuse the 1032 `more` outcome and CLI loop.
 
 ## Assumptions Log
 
@@ -340,7 +394,9 @@ So at the legal tenant's 62,797 chunks both the rebuild and the check exceed the
 | A2 | `service_role` can read `pg_stats` rows for `document_chunks.lexical_tsv` on hosted Supabase | Pattern 1 | Medium: without rows every term has frequency 0, order falls back to lexeme order; still bounded, quality like PR50 |
 | A3 | The synthetic corpus' cost profile (4.4 KB tsv, 2 rows per heap page) transfers to the legal/medical tenants | Comparison | Medium: real heap rows are wider (content, embedding), so fewer rows per page and more lossy pages; the bound still holds, absolute numbers move |
 | A4 | Overlap with 1035 is the right quality proxy above the bound | Gate | Medium: real-population eval is still required before an owner sets the value (as for 1036) |
-| A5 | PostgREST 12.2+ hoists a function-level `statement_timeout` on the hosted projects (1031 premise) | Lexstats | Low: already relied on by 1031/1032 |
+| A5 | PostgREST 12.2+ hoists a function-level `statement_timeout` on the hosted projects (1031 premise) | Lexstats task | Medium: if not hoisted, the 120 s clause has no effect (measured: a plain SQL call under 8 s still fails); verify once on the legal project with the CLI after applying |
+| A8 | The legal tenant's rebuild/check take ≤ ≈ 40 s on hosted (12 s measured locally on heavier chunks) | Lexstats task | Medium: above 120 s the paged option is needed |
+| A9 | No HTTP proxy in front of PostgREST ends a request well below 120 s | Lexstats task | Low-medium: the CLI would report a network error while the server finishes; the next `check` shows the state |
 | A6 | Dynamic pruning literature (MaxScore/WAND) | State of the Art | None for the plan; context only |
 | A7 | 3.15M projection: Q50 ≈ 0.4 s for 13 tokens and ≈ 1.1-1.5 s for 3 all-common tokens | Summary/Open questions | Medium: not measured; posting reads grow 5x (≈ 0.25 s for a 980k-row term) |
 
@@ -350,6 +406,8 @@ So at the legal tenant's 62,797 chunks both the rebuild and the check exceed the
 2. **Weight estimates in multi-tenant tables.** The ts_rank_cd leg's rescoring weights for truncated terms use global `pg_stats` frequency x `reltuples`; with many tenants or 8.5 variant rows per live row (medical shape) this overestimates n for common terms. Only the order of weights matters; acceptable, but an option is to use `rag_lexical_df` when the tenant's statistics are ready.
 3. **Value of H for production.** 50k is the bench value; the owner decides after the real-population ship check, as for `rag.bm25_first_pass_limit`.
 4. **Should the bound also cover BM25 with `rag.bm25_first_pass_limit` unset?** Proposed: no (identity of the 1026 text when unset); operators who want both set both.
+5. **Why the broadest 630k questions diverge from 1035 above the bound.** Q50, Q100, H=200k and M=10,000 all give 0/75 vs 1035 on q0/q1 (9 and 13 tokens) at 630k while the narrower questions match 75/75. Suspects: the 500th-place boundary of 1035's pre-selection falls inside a large tie group (rows with the same matched-term set have the same weight sum; ties broken by id over 600k rows) that a bounded pool cannot reproduce, or the estimated weights of skipped terms. Recommendation for the executor: in the bench, compare the 500-row candidate sets (not only the top 75) of 1035 and the bounded call for q0/13 tokens, and the tie-group size at the boundary, before choosing between "accept and gate on the real population" and a refinement (e.g. tie-break by the number of matched terms). This does not block the latency bound; it bounds how much the result may move for broad questions.
+
 
 ## Environment Availability
 
@@ -381,6 +439,7 @@ So at the legal tenant's 62,797 chunks both the rebuild and the check exceed the
 | regressions | 1035/1036 tests unchanged | PGlite | `node --import tsx --test tests/rag-db/lexical-leg-bounded-rank.test.mts tests/rag-db/bm25-first-pass-bounded.test.mts tests/rag-db/access-canary-matrix.test.mts` | ✅ |
 | scale gate G1-G6 | latency / overlap | native PG bench (manual, ~40 min) | `PGPORT=5544 bash scripts/rag/bench/lexical-scale-bench.sh gate` | ❌ (harness extension) |
 | eval | paired differences zero (fixtures match < H) | eval | `npm run test-rag` (prechunked and ingest) | ✅ |
+| lexstats task | proconfig pin, PostgREST-order 8 s then hoisted value succeeds, recovery from `building` via `runLexstatsCli` enable | PGlite | `node --import tsx --test tests/rag-db/lexstats-statement-timeout.test.mts` (name suggested) | ❌ Wave 0 |
 
 ### Sampling Rate
 - **Per task commit:** the new test file plus `bm25-filter-parity` (≈ minutes).
@@ -391,6 +450,7 @@ So at the legal tenant's 62,797 chunks both the rebuild and the check exceed the
 - [ ] `tests/rag-db/lexical-gather-bounded.test.mts` - default, identity, bound, shape, determinism, both modes
 - [ ] bench harness variants `e`/`f`/`g`, ids column, `gate` subcommand
 - [ ] `bm25-filter-parity.test.mts` gather-on case
+- [ ] lexstats timeout test (catalog pin, hoisting order, recovery)
 
 ## Security Domain
 
@@ -430,7 +490,7 @@ So at the legal tenant's 62,797 chunks both the rebuild and the check exceed the
 - Mechanics: HIGH - measured with EXPLAIN at both scales and three `work_mem` values.
 - Recommendation latency: HIGH at 63k/630k (measured), MEDIUM at 3.15M (projected).
 - Quality: MEDIUM - synthetic corpus; overlap with 1035/1036 measured, real-population eval pending.
-- Lexstats: HIGH for 63k timings, MEDIUM for 630k split.
+- Lexstats: HIGH for 63k and 630k timings, the 8 s failure and the recovery path (measured); MEDIUM for hosted timings and hoisting (not testable here).
 
 **Research date:** 2026-12-06
 **Valid until:** 2027-01-05 (stable; revisit if 1035/1036 bodies change)
