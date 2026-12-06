@@ -110,3 +110,42 @@ Owner phrase for step 2: **「开始清理医学库分块」** (typed by the own
 - 2026-12-06: step 1, report only (this file).
 - Round 1: also 2026-12-06, run only after the owner types 「开始清理医学库分块」 in the desk session. It covers 1027, retiring and purging med-b-fixed2048 / med-c-struct2048 / med-d-qrd2048, the post-purge steps and the re-measure.
 - Round 2: target 2026-12-09/10, after plan 08.1-32 names the winning profile. Retire and purge the two losing profiles among med-b2-fixed2048 / med-c2-struct2048 / med-d2-qrd2048, using the same run sheet (§5) in a new desk session.
+
+## 7. Round 1 result (2026-12-06, owner typed 「开始清理医学库分块」 and 「医学库失败旧版本按 b 清理」 in the desk session)
+
+Applied over the Management API (as `postgres`); no measured run in flight (no active client queries; no 08.1 run in the ledger).
+
+| step | result |
+| --- | --- |
+| 1027 | applied 12:58Z via `database/migrations` (schema_migrations 20261206125834, sha256 ea4f9786… of main 3fa5ed01); 8 functions, `search_path=""`, SECURITY INVOKER, EXECUTE service_role only |
+| retire | med-b-fixed2048, med-c-struct2048, med-d-qrd2048 → `retired` 12:59Z, `retired_by=cli` (null actor, as the CLI without `--actor`); c's stale build run cancelled (1). Kept: b2/c2/d2 `ready` |
+| profile purge | report = apply: 152,390 chunks (all with vectors), 21,190 parents, 0 table rows / saved vectors; 0 rows of the three profiles left |
+| option (b) | 137 ingestion jobs (82 in o:83d6f698…, 55 in o:71bd9aa6…) of failed, non-current versions whose lineage has a ready current version set `deleted_at=now()` (fields as the admin job delete; no `rag_admin_audit` row: it needs an admin user uuid actor — recorded here instead) |
+| stale purge | report = apply: 57 versions (40 + 17), 22,400 chunks, 1,424 parents. The 39 failed versions without a ready version are untouched (retry candidates) |
+| lexstats | `rag_lexstats_compact` loop folded 49,942 pending rows; `rag_lexstats_check(o:83d6f698…)` clean (df/count/len diff 0) |
+| scope-centroids, dup-clusters, vector-sync drain | not applicable: 0 centroids, 0 clusters, 0 enabled sync targets on medical |
+| REINDEX / VACUUM | **NOT done.** The API role has `statement_timeout=120s` (config file) and both statements cannot run inside the API's transaction. `VACUUM (ANALYZE) document_chunks` was cancelled at 120 s (no effect; document_parents vacuumed). `REINDEX INDEX CONCURRENTLY idx_document_chunks_embedding` was cancelled at 120 s and left an invalid `_ccnew` (169 MB), which the desk dropped; the original index is valid. A temporary `ALTER ROLE postgres SET statement_timeout='6h'` was refused by the session's safety classifier and did not run. |
+
+Rows now 286,455 (legacy 50,604; b2 83,673; c2 71,309; d2 80,869), 136,176 dead tuples. File sizes are unchanged until the
+maintenance below (table 9,842 MB, HNSW 2,191 MB, GIN 357 MB).
+
+Lexical leg (`hybrid_search_chunks`, tenant o:83d6f698…, live-fix step 3 form, rolled back), 3 runs each:
+- 13-token question: 6,859 ms (first, cold after the purge) → 994 / 991 ms (before: 1,090 ms after train70; 68 s before 1026).
+- 9-token question: 875 → 534 / 535 ms (before: 2,363 ms before 1026).
+
+### Owner step still open: maintenance without the 120 s limit
+
+Run in a direct psql session (connection string from the dashboard, session pooler or direct), in a quiet window. HNSW rebuild with
+m=64/ef_construction=200 on ~286k 1536-d vectors on Micro (maintenance_work_mem 256 MB, 1 parallel worker) may take an hour or more
+and loads the CPU; raising the compute first is optional. pgvector recommends reindexing HNSW before vacuuming after mass deletes.
+
+```sql
+SET statement_timeout = 0;
+REINDEX INDEX CONCURRENTLY public.idx_document_chunks_embedding;
+REINDEX INDEX CONCURRENTLY public.idx_document_chunks_lexical_tsv;
+VACUUM (ANALYZE) public.document_chunks;
+-- if a REINDEX is interrupted: DROP INDEX CONCURRENTLY public.idx_document_chunks_embedding_ccnew; (or _lexical_tsv_ccnew)
+```
+
+Alternatively the owner can allow the desk to set the role-level timeout temporarily (it reverts it right after) and the desk runs the
+same statements. Expected after: HNSW ~1.4 GB, GIN smaller; TOAST/heap space is reused, not returned (VACUUM FULL not proposed).
