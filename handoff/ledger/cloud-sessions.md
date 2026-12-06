@@ -2064,3 +2064,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:03Z DECISION on owner's behalf: start /gsd-debug fix/lexical-leg-bounded-rank (session_01Jf64a3BhUv67kdMw1gRhtK, opus) to bound the ts_rank_cd leg in product code (next free migration >=1035). Applying to the legal project stays an owner step (owner may overturn).
 - MIGRATION MAP: 1035+ may be claimed by fix/lexical-leg-bounded-rank (placeholder first).
 - 13:04Z 08.1-05 (2mMGP, exec/08.1-05-mrev 550180ae) BLOCKED: key works, step 1 hashes OK; B1 GATES_COMMIT->f694c327, B2 benchmark CSV, B3 verdict names->UUIDs. Quick session_01Jf64a5GGNBAsgo8oinNx46 fix/08.1-05-script-b123 (opus); planner revision after. Pilot estimate now $0.80.
+- 13:05Z OWNER answered decision 46 (a) in 3zES7 (exec/10-12 78184dcf8). 10-12 waits for the lexical-leg repair applied on the legal project (owner-desk apply of 1035 or raised timeout). fix/lexical-leg-bounded-rank reserved 1035 (42c83cfea).
