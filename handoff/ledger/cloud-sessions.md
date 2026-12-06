@@ -2015,3 +2015,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:27Z SPAWN 1yH6B verification lead (pstack verification) verify/customer-site.
 - 11:30Z quick 261206-psk DONE exec/quick-vendor-pstack f9a8813a -> train 94 (owner consented merge on green). .claude/vendor/pstack byte-identical ab87fbc2 (629 files, 6.2 MB), 60 skill symlinks + 2 agents; .vercelignore excludes vendor. Note: npm run lint already fails on main (.claude/hooks 638 errors) - deferred.
 - 11:31Z quick 261206-emp DONE fix/entity-mismatch-paths 468e9253 (base c1a08ca4) -> train 94. Claude Citations + voice-rag run the check; chat skips the model call on mismatch (local refusal model). Switch off byte-identical. $0. 1q3Ez to archive when idle.
+- 11:31Z TRAIN 93 PR #222 opened (main 3fa5ed01 + fix/entity-mismatch-refusal), no SQL; CI running. Owner pre-approved merge + prod deploy.
