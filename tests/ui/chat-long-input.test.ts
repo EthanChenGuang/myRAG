@@ -15,6 +15,7 @@ describe('long text in the composer', () => {
 
   it('still refuses pasted image data in onChange', () => {
     const handler = src.slice(src.indexOf('const optimizedHandleInputChange'), src.indexOf('// Check if input is long for UI layout purposes'));
-    expect(handler).toMatch(/newValue\.includes\('data:image'\) \|\| newValue\.includes\('base64'\)/);
+    // Either the original guard or fix/chat-input-send-paste's isRefusedComposerValue, whichever lands first.
+    expect(handler).toMatch(/newValue\.includes\('data:image'\) \|\| newValue\.includes\('base64'\)|isRefusedComposerValue\(newValue\)/);
   });
 });
