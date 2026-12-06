@@ -44,3 +44,7 @@ Downloads of the second sitting (branch `exec/08.1-05-mrev2`; read calls, nothin
 | 2026-12-06T18:13:42Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part04 | f09d3bd4677c387539b3d8d84e5bfccec28c592683032b6b1d7301da351ef525 | 200 |
 | 2026-12-06T18:13:44Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part05 | 12afffcf5c5b12066c4d419702a9eba97b62b380fd4b0a47eaa107f1a874773e | 200 |
 | 2026-12-06T18:13:45Z | GET | eval-artifacts/medical/phase-08.1/golden/documents-eval-tenant.json | d0118e254380619b9dd36083322c9462bc99dfa716f70d30b7c5c0270af91490 | 200 |
+
+Credential check (step 2; free read, nothing written):
+
+- 2026-12-06T18:15:28Z: GET api.anthropic.com model list through build_client (credential check), status 200, models=14, organization tail f56e72 (an earlier attempt at 18:15:19Z stopped locally before any call: the eval environment lacked the locked `review` extra, then installed from uv.lock)

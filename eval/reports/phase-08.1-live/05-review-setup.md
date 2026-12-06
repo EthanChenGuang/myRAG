@@ -44,3 +44,11 @@ Prices read on the provider pricing page on 2026-12-06: reader USD 8.00 in and 4
 
 MREV projection before the start: estimate $37.70 upper bound $55.10 (2026-12-06)
 
+## Step 2: credential check
+
+MREV step 2 estimate: $0.00 (read; anthropic; items=1; certain; read-only; run=credential-check)
+
+anthropic credential check: organization ends f56e72, equal to the confirmed line of plan 08.1-27 (2026-12-06)
+
+MREV step 2 actual: $0.00
+
