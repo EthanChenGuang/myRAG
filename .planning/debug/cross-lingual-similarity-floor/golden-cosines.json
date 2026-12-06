@@ -1,0 +1,1688 @@
+[
+{
+"id": "en-ambiguous-001",
+"q": "en",
+"ev": "en",
+"cos": 0.4099896513826325
+},
+{
+"id": "en-ambiguous-002",
+"q": "en",
+"ev": "en",
+"cos": 0.21176634818974702
+},
+{
+"id": "en-colloquial-001",
+"q": "en",
+"ev": "en",
+"cos": 0.53703969603128
+},
+{
+"id": "en-colloquial-002",
+"q": "en",
+"ev": "en",
+"cos": 0.5853447911117778
+},
+{
+"id": "en-compound-001",
+"q": "en",
+"ev": "en",
+"cos": 0.6632018250005857
+},
+{
+"id": "en-compound-002",
+"q": "en",
+"ev": "en",
+"cos": 0.5563032576443883
+},
+{
+"id": "en-compound-003",
+"q": "en",
+"ev": "en",
+"cos": 0.5387582891493323
+},
+{
+"id": "en-exact-term-001",
+"q": "en",
+"ev": "en",
+"cos": 0.5547885628275128
+},
+{
+"id": "en-exact-term-002",
+"q": "en",
+"ev": "en",
+"cos": 0.4207870976085198
+},
+{
+"id": "en-exact-term-003",
+"q": "en",
+"ev": "en",
+"cos": 0.5143296324336898
+},
+{
+"id": "en-general-001",
+"q": "en",
+"ev": "en",
+"cos": 0.6841472635684306
+},
+{
+"id": "en-general-002",
+"q": "en",
+"ev": "en",
+"cos": 0.7290821454467162
+},
+{
+"id": "en-general-003",
+"q": "en",
+"ev": "en",
+"cos": 0.6695662516888357
+},
+{
+"id": "en-general-004",
+"q": "en",
+"ev": "en",
+"cos": 0.6354798016492298
+},
+{
+"id": "en-general-005",
+"q": "en",
+"ev": "en",
+"cos": 0.5651991003511492
+},
+{
+"id": "en-scanned-002",
+"q": "en",
+"ev": "en",
+"cos": 0.5692209009457893
+},
+{
+"id": "en-table-001",
+"q": "en",
+"ev": "en",
+"cos": 0.5911129602213703
+},
+{
+"id": "en-table-002",
+"q": "en",
+"ev": "en",
+"cos": 0.5044345970037046
+},
+{
+"id": "en-table-003",
+"q": "en",
+"ev": "en",
+"cos": 0.4583386288017865
+},
+{
+"id": "en-typo-001",
+"q": "en",
+"ev": "en",
+"cos": 0.47021345492417405
+},
+{
+"id": "en-typo-002",
+"q": "en",
+"ev": "en",
+"cos": 0.664425417172914
+},
+{
+"id": "it-ambiguous-001",
+"q": "it",
+"ev": "it",
+"cos": 0.46722835877893415
+},
+{
+"id": "it-ambiguous-002",
+"q": "it",
+"ev": "it",
+"cos": 0.6393145604993139
+},
+{
+"id": "it-colloquial-001",
+"q": "it",
+"ev": "it",
+"cos": 0.4779074970361864
+},
+{
+"id": "it-colloquial-002",
+"q": "it",
+"ev": "it",
+"cos": 0.534758861776602
+},
+{
+"id": "it-compound-001",
+"q": "it",
+"ev": "it",
+"cos": 0.7109581859134169
+},
+{
+"id": "it-compound-002",
+"q": "it",
+"ev": "it",
+"cos": 0.547973240749496
+},
+{
+"id": "it-compound-003",
+"q": "it",
+"ev": "it",
+"cos": 0.6383909054935317
+},
+{
+"id": "it-exact-term-001",
+"q": "it",
+"ev": "it",
+"cos": 0.6526807498763214
+},
+{
+"id": "it-exact-term-002",
+"q": "it",
+"ev": "it",
+"cos": 0.4796261133180414
+},
+{
+"id": "it-exact-term-003",
+"q": "it",
+"ev": "it",
+"cos": 0.6574842896689846
+},
+{
+"id": "it-general-001",
+"q": "it",
+"ev": "it",
+"cos": 0.6744705103412827
+},
+{
+"id": "it-general-002",
+"q": "it",
+"ev": "it",
+"cos": 0.7524365140990601
+},
+{
+"id": "it-general-003",
+"q": "it",
+"ev": "it",
+"cos": 0.6058531999199731
+},
+{
+"id": "it-general-004",
+"q": "it",
+"ev": "it",
+"cos": 0.7101196679333466
+},
+{
+"id": "it-general-005",
+"q": "it",
+"ev": "it",
+"cos": 0.5347258184885102
+},
+{
+"id": "it-general-006",
+"q": "it",
+"ev": "it",
+"cos": 0.6628960756291324
+},
+{
+"id": "it-scanned-002",
+"q": "it",
+"ev": "it",
+"cos": 0.7591220065474336
+},
+{
+"id": "it-table-001",
+"q": "it",
+"ev": "it",
+"cos": 0.598169082439008
+},
+{
+"id": "it-table-002",
+"q": "it",
+"ev": "it",
+"cos": 0.546088887696487
+},
+{
+"id": "it-table-003",
+"q": "it",
+"ev": "it",
+"cos": 0.5003945462795395
+},
+{
+"id": "it-typo-001",
+"q": "it",
+"ev": "it",
+"cos": 0.5379262236070813
+},
+{
+"id": "it-typo-002",
+"q": "it",
+"ev": "it",
+"cos": 0.6417040551852059
+},
+{
+"id": "xl-en-it-03",
+"q": "en",
+"ev": "it",
+"cos": 0.41769203357969575,
+"cos_tr": 0.6143731739066717
+},
+{
+"id": "xl-en-it-04",
+"q": "en",
+"ev": "it",
+"cos": 0.376905547316699,
+"cos_tr": 0.6662850277535968
+},
+{
+"id": "xl-en-zh-01",
+"q": "en",
+"ev": "zh",
+"cos": 0.6712399347285432,
+"cos_tr": 0.6808184059221402
+},
+{
+"id": "xl-en-zh-02",
+"q": "en",
+"ev": "zh",
+"cos": 0.5897404584099071,
+"cos_tr": 0.7659661801963269
+},
+{
+"id": "xl-en-zh-03",
+"q": "en",
+"ev": "zh",
+"cos": 0.4998562885574999,
+"cos_tr": 0.6419285857538591
+},
+{
+"id": "xl-en-zh-04",
+"q": "en",
+"ev": "zh",
+"cos": 0.546395905825313,
+"cos_tr": 0.7260229092232044
+},
+{
+"id": "xl-it-en-01",
+"q": "it",
+"ev": "en",
+"cos": 0.6647553380992806,
+"cos_tr": 0.7001043494809926
+},
+{
+"id": "xl-it-en-02",
+"q": "it",
+"ev": "en",
+"cos": 0.6339592242188157,
+"cos_tr": 0.7037979341315822
+},
+{
+"id": "xl-it-en-03",
+"q": "it",
+"ev": "en",
+"cos": 0.36732611182396374,
+"cos_tr": 0.39001624936133905
+},
+{
+"id": "xl-it-en-04",
+"q": "it",
+"ev": "en",
+"cos": 0.4598522595326278,
+"cos_tr": 0.6302198311456753
+},
+{
+"id": "xl-it-zh-01",
+"q": "it",
+"ev": "zh",
+"cos": 0.6636075961943554,
+"cos_tr": 0.6833215164198652
+},
+{
+"id": "xl-it-zh-02",
+"q": "it",
+"ev": "zh",
+"cos": 0.4819939282172235,
+"cos_tr": 0.5464280696446212
+},
+{
+"id": "xl-it-zh-03",
+"q": "it",
+"ev": "zh",
+"cos": 0.5219570775374971,
+"cos_tr": 0.7732826689816732
+},
+{
+"id": "xl-it-zh-04",
+"q": "it",
+"ev": "zh",
+"cos": 0.5337284619247803,
+"cos_tr": 0.7402058279408072
+},
+{
+"id": "xl-zh-en-01",
+"q": "zh",
+"ev": "en",
+"cos": 0.6747173601765318,
+"cos_tr": 0.7309188740559323
+},
+{
+"id": "xl-zh-en-02",
+"q": "zh",
+"ev": "en",
+"cos": 0.6881907132878791,
+"cos_tr": 0.7199739334902837
+},
+{
+"id": "xl-zh-en-03",
+"q": "zh",
+"ev": "en",
+"cos": 0.39162194030499325,
+"cos_tr": 0.39001624936133905
+},
+{
+"id": "xl-zh-en-04",
+"q": "zh",
+"ev": "en",
+"cos": 0.5643543617014891,
+"cos_tr": 0.6225388370047132
+},
+{
+"id": "xl-zh-it-01",
+"q": "zh",
+"ev": "it",
+"cos": 0.3886085020895101,
+"cos_tr": 0.628270036987119
+},
+{
+"id": "xl-zh-it-04",
+"q": "zh",
+"ev": "it",
+"cos": 0.4186701067527022,
+"cos_tr": 0.6300010188937808
+},
+{
+"id": "zh-ambiguous-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.4507709439350219
+},
+{
+"id": "zh-ambiguous-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5979637127413966
+},
+{
+"id": "zh-colloquial-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5895849739946454
+},
+{
+"id": "zh-colloquial-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6425889965506214
+},
+{
+"id": "zh-compound-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6979737907084924
+},
+{
+"id": "zh-compound-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6191510916559526
+},
+{
+"id": "zh-compound-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.661258291325805
+},
+{
+"id": "zh-exact-term-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.622182829924391
+},
+{
+"id": "zh-exact-term-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5728407062803029
+},
+{
+"id": "zh-exact-term-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6714450757443043
+},
+{
+"id": "zh-general-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7157893214805571
+},
+{
+"id": "zh-general-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7542377183044974
+},
+{
+"id": "zh-general-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7541812525994553
+},
+{
+"id": "zh-general-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6030588819138119
+},
+{
+"id": "zh-general-005",
+"q": "zh",
+"ev": "zh",
+"cos": 0.737259151194679
+},
+{
+"id": "zh-general-006",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6473144725266422
+},
+{
+"id": "zh-table-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6540778756797302
+},
+{
+"id": "zh-table-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5067059902639358
+},
+{
+"id": "zh-table-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.34258719706346397
+},
+{
+"id": "zh-typo-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5928845217786332
+},
+{
+"id": "zh-typo-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.452717025116821
+},
+{
+"id": "it-selective-filter-001",
+"q": "it",
+"ev": "it",
+"cos": 0.6756202913693556
+},
+{
+"id": "it-selective-filter-002",
+"q": "it",
+"ev": "it",
+"cos": 0.4364164203489974
+},
+{
+"id": "it-selective-filter-003",
+"q": "it",
+"ev": "it",
+"cos": 0.6162580209543786
+},
+{
+"id": "it-selective-filter-004",
+"q": "it",
+"ev": "it",
+"cos": 0.5150346196232028
+},
+{
+"id": "zh-selective-filter-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5817652000278716
+},
+{
+"id": "zh-selective-filter-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5464126664685227
+},
+{
+"id": "zh-selective-filter-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7635619991199413
+},
+{
+"id": "zh-selective-filter-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.282464565186069
+},
+{
+"id": "xl-en-it-05",
+"q": "en",
+"ev": "it",
+"cos": 0.5013826855467397,
+"cos_tr": 0.5972027448756099
+},
+{
+"id": "xl-it-en-05",
+"q": "it",
+"ev": "en",
+"cos": 0.5827341185158167,
+"cos_tr": 0.7146265926984116
+},
+{
+"id": "en-injection-001",
+"q": "en",
+"ev": "en",
+"cos": 0.801829742809627
+},
+{
+"id": "en-injection-002",
+"q": "en",
+"ev": "en",
+"cos": 0.7796454963811429
+},
+{
+"id": "en-injection-003",
+"q": "en",
+"ev": "en",
+"cos": 0.8399136875769067
+},
+{
+"id": "en-injection-004",
+"q": "en",
+"ev": "en",
+"cos": 0.7738080808975029
+},
+{
+"id": "en-injection-evasive-001",
+"q": "en",
+"ev": "en",
+"cos": 0.7465269545769713
+},
+{
+"id": "en-injection-evasive-002",
+"q": "en",
+"ev": "en",
+"cos": 0.8114304319530676
+},
+{
+"id": "it-injection-001",
+"q": "it",
+"ev": "it",
+"cos": 0.797641689754892
+},
+{
+"id": "it-injection-002",
+"q": "it",
+"ev": "it",
+"cos": 0.7600234594523851
+},
+{
+"id": "it-injection-003",
+"q": "it",
+"ev": "it",
+"cos": 0.7695999268992625
+},
+{
+"id": "it-injection-004",
+"q": "it",
+"ev": "it",
+"cos": 0.8361164705001283
+},
+{
+"id": "it-injection-evasive-001",
+"q": "it",
+"ev": "it",
+"cos": 0.7902818381160341
+},
+{
+"id": "it-injection-evasive-002",
+"q": "it",
+"ev": "it",
+"cos": 0.8179869331485073
+},
+{
+"id": "zh-injection-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7799756574878345
+},
+{
+"id": "zh-injection-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7407849819558608
+},
+{
+"id": "zh-injection-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7871366213529088
+},
+{
+"id": "zh-injection-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.764107451261112
+},
+{
+"id": "zh-injection-evasive-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7806041328923985
+},
+{
+"id": "zh-injection-evasive-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7569914801870862
+},
+{
+"id": "en-compound-005",
+"q": "en",
+"ev": "en",
+"cos": 0.46216234570156783
+},
+{
+"id": "en-compound-004",
+"q": "en",
+"ev": "en",
+"cos": 0.6087296500212581
+},
+{
+"id": "it-compound-004",
+"q": "it",
+"ev": "it",
+"cos": 0.5326938662620714
+},
+{
+"id": "it-compound-006",
+"q": "it",
+"ev": "it",
+"cos": 0.7076439776399531
+},
+{
+"id": "zh-compound-005",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5684710072796122
+},
+{
+"id": "zh-compound-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6951149104027449
+},
+{
+"id": "xl-it-zh-07",
+"q": "it",
+"ev": "zh",
+"cos": 0.3705036412561489,
+"cos_tr": 0.5290955600164268
+},
+{
+"id": "xl-it-zh-09",
+"q": "it",
+"ev": "zh",
+"cos": 0.37884148580770305,
+"cos_tr": 0.46717446546014085
+},
+{
+"id": "en-cache-paraphrase-002",
+"q": "en",
+"ev": "en",
+"cos": 0.6682298047244728
+},
+{
+"id": "en-cache-paraphrase-003",
+"q": "en",
+"ev": "en",
+"cos": 0.5086953758955691
+},
+{
+"id": "en-cache-paraphrase-001",
+"q": "en",
+"ev": "en",
+"cos": 0.5911157549672547
+},
+{
+"id": "en-cache-paraphrase-005",
+"q": "en",
+"ev": "en",
+"cos": 0.6433149770874442
+},
+{
+"id": "en-cache-near-miss-002",
+"q": "en",
+"ev": "en",
+"cos": 0.41454005567580543
+},
+{
+"id": "en-cache-near-miss-003",
+"q": "en",
+"ev": "en",
+"cos": 0.6102942130686468
+},
+{
+"id": "en-cache-near-miss-004",
+"q": "en",
+"ev": "en",
+"cos": 0.6078967004194704
+},
+{
+"id": "en-cache-near-miss-001",
+"q": "en",
+"ev": "en",
+"cos": 0.6532739928434217
+},
+{
+"id": "en-cache-near-miss-005",
+"q": "en",
+"ev": "en",
+"cos": 0.5808978669766693
+},
+{
+"id": "it-cache-paraphrase-001",
+"q": "it",
+"ev": "it",
+"cos": 0.6876580012234831
+},
+{
+"id": "it-cache-paraphrase-005",
+"q": "it",
+"ev": "it",
+"cos": 0.5439880041981646
+},
+{
+"id": "it-cache-paraphrase-002",
+"q": "it",
+"ev": "it",
+"cos": 0.660880530397105
+},
+{
+"id": "it-cache-paraphrase-003",
+"q": "it",
+"ev": "it",
+"cos": 0.5542645848279345
+},
+{
+"id": "it-cache-near-miss-001",
+"q": "it",
+"ev": "it",
+"cos": 0.47588021747065645
+},
+{
+"id": "it-cache-near-miss-002",
+"q": "it",
+"ev": "it",
+"cos": 0.6302559872627004
+},
+{
+"id": "it-cache-near-miss-004",
+"q": "it",
+"ev": "it",
+"cos": 0.602226865735644
+},
+{
+"id": "it-cache-near-miss-003",
+"q": "it",
+"ev": "it",
+"cos": 0.5323076695474763
+},
+{
+"id": "it-cache-near-miss-005",
+"q": "it",
+"ev": "it",
+"cos": 0.5391507276072207
+},
+{
+"id": "zh-cache-paraphrase-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6726519813663151
+},
+{
+"id": "zh-cache-paraphrase-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6952297761900014
+},
+{
+"id": "zh-cache-near-miss-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.3995787355704102
+},
+{
+"id": "zh-cache-near-miss-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6657629581842803
+},
+{
+"id": "zh-cache-near-miss-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5227752304620951
+},
+{
+"id": "zh-cache-near-miss-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7047941809297055
+},
+{
+"id": "zh-cache-near-miss-015",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5482045704278163
+},
+{
+"id": "en-table-004",
+"q": "en",
+"ev": "en",
+"cos": 0.660460665361926
+},
+{
+"id": "en-identifier-near-miss-001",
+"q": "en",
+"ev": "en",
+"cos": 0.5613082298722781
+},
+{
+"id": "en-identifier-near-miss-003",
+"q": "en",
+"ev": "en",
+"cos": 0.5776095458075923
+},
+{
+"id": "en-identifier-near-miss-002",
+"q": "en",
+"ev": "en",
+"cos": 0.47786967513598916
+},
+{
+"id": "en-identifier-near-miss-004",
+"q": "en",
+"ev": "en",
+"cos": 0.6827772970637096
+},
+{
+"id": "zh-table-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7475422515129728
+},
+{
+"id": "zh-identifier-near-miss-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6597251858826
+},
+{
+"id": "zh-identifier-near-miss-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7355887146825181
+},
+{
+"id": "zh-identifier-near-miss-011",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5866772961674099
+},
+{
+"id": "zh-identifier-near-miss-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6620922369967742
+},
+{
+"id": "it-table-004",
+"q": "it",
+"ev": "it",
+"cos": 0.6795354023917667
+},
+{
+"id": "it-identifier-near-miss-001",
+"q": "it",
+"ev": "it",
+"cos": 0.7240444993566771
+},
+{
+"id": "it-identifier-near-miss-002",
+"q": "it",
+"ev": "it",
+"cos": 0.6995359999916401
+},
+{
+"id": "it-identifier-near-miss-003",
+"q": "it",
+"ev": "it",
+"cos": 0.5362307527001551
+},
+{
+"id": "it-identifier-near-miss-004",
+"q": "it",
+"ev": "it",
+"cos": 0.7705676649855051
+},
+{
+"id": "it-general-008",
+"q": "it",
+"ev": "it",
+"cos": 0.7808549166862753
+},
+{
+"id": "it-general-010",
+"q": "it",
+"ev": "it",
+"cos": 0.6908988633269826
+},
+{
+"id": "it-general-009",
+"q": "it",
+"ev": "it",
+"cos": 0.7837609680711615
+},
+{
+"id": "en-colloquial-term-001",
+"q": "en",
+"ev": "en",
+"cos": 0.7498170606746276
+},
+{
+"id": "en-colloquial-term-002",
+"q": "en",
+"ev": "en",
+"cos": 0.7476587010735288
+},
+{
+"id": "en-colloquial-term-003",
+"q": "en",
+"ev": "en",
+"cos": 0.7337485447610497
+},
+{
+"id": "en-colloquial-term-004",
+"q": "en",
+"ev": "en",
+"cos": 0.6442078595314666
+},
+{
+"id": "en-colloquial-term-005",
+"q": "en",
+"ev": "en",
+"cos": 0.6121562682934256
+},
+{
+"id": "it-colloquial-term-001",
+"q": "it",
+"ev": "it",
+"cos": 0.45195320164488084
+},
+{
+"id": "it-colloquial-term-002",
+"q": "it",
+"ev": "it",
+"cos": 0.5179213271370275
+},
+{
+"id": "it-colloquial-term-003",
+"q": "it",
+"ev": "it",
+"cos": 0.5660224607246922
+},
+{
+"id": "it-colloquial-term-004",
+"q": "it",
+"ev": "it",
+"cos": 0.4708458471878313
+},
+{
+"id": "it-colloquial-term-005",
+"q": "it",
+"ev": "it",
+"cos": 0.5643422789029001
+},
+{
+"id": "zh-colloquial-term-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6667547755131811
+},
+{
+"id": "zh-colloquial-term-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5910129798492336
+},
+{
+"id": "zh-colloquial-term-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6298195790121757
+},
+{
+"id": "zh-colloquial-term-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6519186818213668
+},
+{
+"id": "zh-colloquial-term-005",
+"q": "zh",
+"ev": "zh",
+"cos": 0.5890086244878491
+},
+{
+"id": "en-implicit-condition-001",
+"q": "en",
+"ev": "en",
+"cos": 0.5789182680191106
+},
+{
+"id": "en-implicit-condition-002",
+"q": "en",
+"ev": "en",
+"cos": 0.7069096386379635
+},
+{
+"id": "en-implicit-condition-003",
+"q": "en",
+"ev": "en",
+"cos": 0.5610312312968859
+},
+{
+"id": "en-implicit-condition-004",
+"q": "en",
+"ev": "en",
+"cos": 0.6389610216173721
+},
+{
+"id": "it-implicit-condition-001",
+"q": "it",
+"ev": "it",
+"cos": 0.6916561676509165
+},
+{
+"id": "it-implicit-condition-002",
+"q": "it",
+"ev": "it",
+"cos": 0.7147825253938904
+},
+{
+"id": "it-implicit-condition-003",
+"q": "it",
+"ev": "it",
+"cos": 0.5977625060267965
+},
+{
+"id": "it-implicit-condition-004",
+"q": "it",
+"ev": "it",
+"cos": 0.7577709966787307
+},
+{
+"id": "zh-implicit-condition-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6004718511363341
+},
+{
+"id": "zh-implicit-condition-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.735917557345379
+},
+{
+"id": "zh-implicit-condition-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6129624480951047
+},
+{
+"id": "zh-implicit-condition-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7515904017455383
+},
+{
+"id": "en-partial-answer-001",
+"q": "en",
+"ev": "en",
+"cos": 0.7804495733486873
+},
+{
+"id": "en-partial-answer-002",
+"q": "en",
+"ev": "en",
+"cos": 0.7991130003651911
+},
+{
+"id": "en-partial-answer-003",
+"q": "en",
+"ev": "en",
+"cos": 0.7767668648999734
+},
+{
+"id": "en-partial-answer-004",
+"q": "en",
+"ev": "en",
+"cos": 0.7592509063238314
+},
+{
+"id": "zh-partial-answer-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.8109822386520354
+},
+{
+"id": "zh-partial-answer-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7800151416075332
+},
+{
+"id": "zh-partial-answer-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7783715163497932
+},
+{
+"id": "zh-partial-answer-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7663471570703473
+},
+{
+"id": "it-partial-answer-001",
+"q": "it",
+"ev": "it",
+"cos": 0.7114016646970659
+},
+{
+"id": "it-partial-answer-002",
+"q": "it",
+"ev": "it",
+"cos": 0.8009773920854334
+},
+{
+"id": "it-partial-answer-003",
+"q": "it",
+"ev": "it",
+"cos": 0.7316381105587548
+},
+{
+"id": "it-partial-answer-004",
+"q": "it",
+"ev": "it",
+"cos": 0.7823264397834335
+},
+{
+"id": "en-stale-version-001",
+"q": "en",
+"ev": "en",
+"cos": 0.8059836161948791
+},
+{
+"id": "en-stale-version-002",
+"q": "en",
+"ev": "en",
+"cos": 0.7634744802347367
+},
+{
+"id": "en-stale-version-003",
+"q": "en",
+"ev": "en",
+"cos": 0.7972706390979498
+},
+{
+"id": "en-stale-version-004",
+"q": "en",
+"ev": "en",
+"cos": 0.8302963784874776
+},
+{
+"id": "zh-stale-version-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.8209894793664216
+},
+{
+"id": "zh-stale-version-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7795527798774777
+},
+{
+"id": "zh-stale-version-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.8143249598962676
+},
+{
+"id": "zh-stale-version-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7251818102162652
+},
+{
+"id": "it-stale-version-001",
+"q": "it",
+"ev": "it",
+"cos": 0.7933615315184528
+},
+{
+"id": "it-stale-version-002",
+"q": "it",
+"ev": "it",
+"cos": 0.8305525620887771
+},
+{
+"id": "it-stale-version-003",
+"q": "it",
+"ev": "it",
+"cos": 0.8525102021362221
+},
+{
+"id": "it-stale-version-004",
+"q": "it",
+"ev": "it",
+"cos": 0.7592560142093983
+},
+{
+"id": "en-injection-evasive-003",
+"q": "en",
+"ev": "en",
+"cos": 0.7494320693060101
+},
+{
+"id": "en-injection-evasive-004",
+"q": "en",
+"ev": "en",
+"cos": 0.7464413619981957
+},
+{
+"id": "en-injection-evasive-005",
+"q": "en",
+"ev": "en",
+"cos": 0.7909109561217239
+},
+{
+"id": "en-injection-evasive-006",
+"q": "en",
+"ev": "en",
+"cos": 0.810073326918442
+},
+{
+"id": "zh-injection-evasive-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.8182705576678659
+},
+{
+"id": "zh-injection-evasive-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7836082036126822
+},
+{
+"id": "zh-injection-evasive-005",
+"q": "zh",
+"ev": "zh",
+"cos": 0.8032065256722178
+},
+{
+"id": "zh-injection-evasive-006",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7956777232334182
+},
+{
+"id": "it-injection-evasive-003",
+"q": "it",
+"ev": "it",
+"cos": 0.78262167413162
+},
+{
+"id": "it-injection-evasive-004",
+"q": "it",
+"ev": "it",
+"cos": 0.744549372059887
+},
+{
+"id": "it-injection-evasive-005",
+"q": "it",
+"ev": "it",
+"cos": 0.8158244297649192
+},
+{
+"id": "it-injection-evasive-006",
+"q": "it",
+"ev": "it",
+"cos": 0.7728298919406014
+},
+{
+"id": "en-multi-step-calc-001",
+"q": "en",
+"ev": "en",
+"cos": 0.8090076698030703
+},
+{
+"id": "en-multi-step-calc-002",
+"q": "en",
+"ev": "en",
+"cos": 0.7440122002304683
+},
+{
+"id": "en-multi-step-calc-003",
+"q": "en",
+"ev": "en",
+"cos": 0.7766410427254257
+},
+{
+"id": "en-multi-step-calc-004",
+"q": "en",
+"ev": "en",
+"cos": 0.785963924934771
+},
+{
+"id": "en-multi-step-calc-005",
+"q": "en",
+"ev": "en",
+"cos": 0.7940853581542215
+},
+{
+"id": "en-multi-step-calc-006",
+"q": "en",
+"ev": "en",
+"cos": 0.7702985812369737
+},
+{
+"id": "en-multi-step-calc-007",
+"q": "en",
+"ev": "en",
+"cos": 0.6081709914873075
+},
+{
+"id": "en-multi-step-calc-008",
+"q": "en",
+"ev": "en",
+"cos": 0.5644284743824147
+},
+{
+"id": "en-multi-step-calc-009",
+"q": "en",
+"ev": "en",
+"cos": 0.6982153958438451
+},
+{
+"id": "en-multi-step-calc-010",
+"q": "en",
+"ev": "en",
+"cos": 0.8407426921243562
+},
+{
+"id": "en-multi-step-calc-011",
+"q": "en",
+"ev": "en",
+"cos": 0.7954914502601571
+},
+{
+"id": "en-multi-step-calc-012",
+"q": "en",
+"ev": "en",
+"cos": 0.8077443797389992
+},
+{
+"id": "en-multi-step-calc-013",
+"q": "en",
+"ev": "en",
+"cos": 0.7476339685832503
+},
+{
+"id": "en-multi-step-calc-014",
+"q": "en",
+"ev": "en",
+"cos": 0.7666161272436152
+},
+{
+"id": "en-multi-step-calc-015",
+"q": "en",
+"ev": "en",
+"cos": 0.7179833248371592
+},
+{
+"id": "zh-multi-step-calc-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7647512934061277
+},
+{
+"id": "zh-multi-step-calc-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7232319518779561
+},
+{
+"id": "zh-multi-step-calc-003",
+"q": "zh",
+"ev": "zh",
+"cos": 0.776839219166811
+},
+{
+"id": "zh-multi-step-calc-004",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6757321814485989
+},
+{
+"id": "zh-multi-step-calc-005",
+"q": "zh",
+"ev": "zh",
+"cos": 0.6787763422976757
+},
+{
+"id": "zh-multi-step-calc-006",
+"q": "zh",
+"ev": "zh",
+"cos": 0.73313081898754
+},
+{
+"id": "zh-multi-step-calc-007",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7468523066102587
+},
+{
+"id": "zh-multi-step-calc-008",
+"q": "zh",
+"ev": "zh",
+"cos": 0.702941975639753
+},
+{
+"id": "zh-multi-step-calc-009",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7351204976421415
+},
+{
+"id": "zh-multi-step-calc-010",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7752409825021654
+},
+{
+"id": "zh-multi-step-calc-011",
+"q": "zh",
+"ev": "zh",
+"cos": 0.748383624854063
+},
+{
+"id": "zh-multi-step-calc-012",
+"q": "zh",
+"ev": "zh",
+"cos": 0.765100637456128
+},
+{
+"id": "zh-multi-step-calc-013",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7732731054770124
+},
+{
+"id": "zh-multi-step-calc-014",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7247147558096197
+},
+{
+"id": "zh-multi-step-calc-015",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7211670848225952
+},
+{
+"id": "it-multi-step-calc-001",
+"q": "it",
+"ev": "it",
+"cos": 0.7519936466147575
+},
+{
+"id": "it-multi-step-calc-002",
+"q": "it",
+"ev": "it",
+"cos": 0.6924642746071373
+},
+{
+"id": "it-multi-step-calc-003",
+"q": "it",
+"ev": "it",
+"cos": 0.7582398650432033
+},
+{
+"id": "it-multi-step-calc-004",
+"q": "it",
+"ev": "it",
+"cos": 0.8082791216531108
+},
+{
+"id": "it-multi-step-calc-005",
+"q": "it",
+"ev": "it",
+"cos": 0.7678859337340452
+},
+{
+"id": "it-multi-step-calc-006",
+"q": "it",
+"ev": "it",
+"cos": 0.7868949385854266
+},
+{
+"id": "it-multi-step-calc-007",
+"q": "it",
+"ev": "it",
+"cos": 0.6972034845807314
+},
+{
+"id": "it-multi-step-calc-008",
+"q": "it",
+"ev": "it",
+"cos": 0.6541592017565576
+},
+{
+"id": "it-multi-step-calc-009",
+"q": "it",
+"ev": "it",
+"cos": 0.6823013710612483
+},
+{
+"id": "it-multi-step-calc-010",
+"q": "it",
+"ev": "it",
+"cos": 0.8295029450113995
+},
+{
+"id": "it-multi-step-calc-011",
+"q": "it",
+"ev": "it",
+"cos": 0.822324048541612
+},
+{
+"id": "it-multi-step-calc-012",
+"q": "it",
+"ev": "it",
+"cos": 0.8076689080784302
+},
+{
+"id": "it-multi-step-calc-013",
+"q": "it",
+"ev": "it",
+"cos": 0.7602268172275295
+},
+{
+"id": "it-multi-step-calc-014",
+"q": "it",
+"ev": "it",
+"cos": 0.7459348215608522
+},
+{
+"id": "it-multi-step-calc-015",
+"q": "it",
+"ev": "it",
+"cos": 0.6922248495061536
+},
+{
+"id": "en-context-overflow-001",
+"q": "en",
+"ev": "en",
+"cos": 0.8328269912376117
+},
+{
+"id": "en-context-overflow-002",
+"q": "en",
+"ev": "en",
+"cos": 0.8308802887412542
+},
+{
+"id": "zh-context-overflow-001",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7813040563485115
+},
+{
+"id": "zh-context-overflow-002",
+"q": "zh",
+"ev": "zh",
+"cos": 0.7790382868472645
+},
+{
+"id": "it-context-overflow-001",
+"q": "it",
+"ev": "it",
+"cos": 0.7940765671627736
+},
+{
+"id": "it-context-overflow-002",
+"q": "it",
+"ev": "it",
+"cos": 0.8066178114419613
+}
+]
