@@ -2004,3 +2004,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:06Z Phase 8: 08-18 done (a4baa889); 4vAPU executing 08-20; told it to run 08-21 + 08-23 in parallel after 08-20.
 - 11:07Z Phase 8: 08-18 complete, all probe resources deleted (Vercel/Railway 404, Lambda 0 fn), cost <$0.05. 08-20 executing; 08-23 being detailed; 08-21 detailed after 08-20, then 08-21 || 08-23.
 - 11:10Z owner to-do list done (fc69f751), sent to owner; 3547z archived.
+- 11:21Z NEW ITEM from owner desk 2LFuV (scheduling only): prod v2 strict refuses zh/it questions on English doc (below_similarity_floor). SPAWN 2MYnn /gsd-debug fix/cross-lingual-floor (opus): reproduce on fixtures, measure options a/b/c/d, $0 default, <$3 live with estimate; no default flip.
