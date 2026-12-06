@@ -253,3 +253,47 @@ def test_a_split_api_path_segment_under_retrieval_is_reported(line: str):
         violations = scan_retrieval_boundary(root)
     assert len(violations) == 1, violations
     assert violations[0].startswith("retrieval/core.py:") and "path segment" in violations[0]
+
+
+# --- Plan 08-20 (T-08-45): the remote-database opt-in of the retrieval RPC client belongs to the /v1/retrieve router -------------
+
+ALLOW_REMOTE_MODULES = frozenset({"retrieval/router.py"})
+
+
+@pytest.mark.parametrize(
+    "rel",
+    ["retrieval/core.py", "retrieval/eval_app.py", "retrieval/rpc_client.py", "main.py", "ingest/worker.py", "retrieval/extra.py"],
+)
+@pytest.mark.parametrize(
+    "line",
+    [
+        'client = RetrievalRpcClient(base_url=url, service_key=key, allow_remote=True)',
+        "client = RetrievalRpcClient(base_url=url, service_key=key, allow_remote = True)",
+        'client = RetrievalRpcClient(**{"base_url": url, "service_key": key, "allow_remote": True})',
+    ],
+)
+def test_the_remote_opt_in_outside_the_router_is_reported(rel: str, line: str):
+    with copied_tree() as root:
+        plant(root, rel, line)
+        violations = scan_retrieval_boundary(root)
+    assert len(violations) == 1, violations
+    assert violations[0].startswith(f"{rel}:") and "allow_remote" in violations[0]
+
+
+def test_the_router_is_the_one_module_that_opts_in():
+    opting_in = sorted(
+        path.relative_to(SIDECAR_SRC).as_posix()
+        for path in SIDECAR_SRC.rglob("*.py")
+        if re.search(r"\ballow_remote\s*=\s*True\b", path.read_text(encoding="utf-8"))
+    )
+    assert opting_in == sorted(ALLOW_REMOTE_MODULES)
+    with copied_tree() as root:
+        plant(root, "retrieval/router.py", "again = RetrievalRpcClient(base_url=url, service_key=key, allow_remote=True)")
+        assert scan_retrieval_boundary(root) == []
+
+
+def test_the_default_construction_and_an_explicit_false_are_not_reported():
+    with copied_tree() as root:
+        plant(root, "retrieval/core.py", "client = RetrievalRpcClient(base_url=url, service_key=key, allow_remote=False)")
+        plant(root, "ingest/worker.py", "client = RetrievalRpcClient(base_url=url, service_key=key)")
+        assert scan_retrieval_boundary(root) == []

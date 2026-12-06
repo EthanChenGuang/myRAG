@@ -143,7 +143,7 @@ def route_app(resolved: SidecarSettings | None = None, client: RetrievalRpcClien
     return app
 
 
-def post(app: FastAPI, body: Any, headers: dict[str, str] | None = None, *, content: str | None = None) -> httpx.Response:
+def post(app: FastAPI, body: Any, headers: dict[str, str] | None = None, *, content: str | bytes | None = None) -> httpx.Response:
     async def run():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://sidecar") as http:
@@ -350,3 +350,292 @@ def test_the_app_client_is_absent_without_url_or_key():
     assert RetrieveRpcClients(SidecarSettings()).get() is None
     assert RetrieveRpcClients(SidecarSettings(supabase_url="https://abcdefgh.supabase.co")).get() is None
     assert RetrieveRpcClients(SidecarSettings(supabase_url="postgres://db", service_role_key=SecretStr(SERVICE_KEY))).get() is None
+
+
+# --- Task 2 (plan 08-20): token secret, shared vectors, forbidden fields, profile claim, two-tenant canary, log hygiene ---------
+
+import logging  # noqa: E402
+import re  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from rag_sidecar.contracts.retrieve import RetrieveTenantToken  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+VECTOR_FILE = REPO_ROOT / "tests" / "fixtures" / "python-parity" / "retrieve-token.json"
+LONE_SURROGATE_MARKER = re.compile(r"\{\{lone-surrogate:([0-9a-f]{4})\}\}")
+# The RetrieveRequest bounds (token and payload 1 to the contract maximum, valid JSON text) refuse these vectors with 422 before
+# the verifier runs, as the handler order prescribes; every other vector reaches verify_retrieve_token.
+ENVELOPE_REFUSED = {
+    "token_empty",
+    "token_16385_chars",
+    "token_too_long_before_shape",
+    "payload_empty",
+    "payload_lone_surrogate_differs",
+}
+NON_BMP = "\U0001f600"
+
+
+def _decode_markers(value: Any) -> Any:
+    if isinstance(value, str):
+        return LONE_SURROGATE_MARKER.sub(lambda match: chr(int(match.group(1), 16)), value)
+    if isinstance(value, list):
+        return [_decode_markers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _decode_markers(item) for key, item in value.items()}
+    return value
+
+
+VECTORS = _decode_markers(json.loads(VECTOR_FILE.read_text(encoding="utf-8")))["cases"]
+NEGATIVE = [case for case in VECTORS if not case["expected"]["ok"]]
+VALID = [case for case in VECTORS if case["expected"]["ok"]]
+
+
+def vector_app(case: dict[str, Any]) -> FastAPI:
+    source = case["input"]
+    secret = source["secret"]
+    resolved = SidecarSettings(
+        secret=SecretStr(SIDECAR_SECRET),
+        retrieve_token_secret=SecretStr(secret) if isinstance(secret, str) and secret else None,
+    )
+    app = FastAPI()
+    app.add_middleware(SharedSecretMiddleware, settings=resolved)
+    v1 = APIRouter(prefix="/v1")
+    v1.include_router(build_retrieve_router(resolved, lambda: None, clock=lambda: float(source["now"])))
+    app.include_router(v1)
+    return app
+
+
+def post_vector(case: dict[str, Any]) -> httpx.Response:
+    source = case["input"]
+    text = json.dumps({"contract_version": 1, "token": source["token"], "payload": source["payload"]})
+    # json.dumps escapes every non-ASCII character, so a lone surrogate travels as its \u escape, as JSON.stringify sends it.
+    return post(vector_app(case), None, AUTH, content=text.encode("ascii"))
+
+
+@pytest.mark.parametrize("secret", [None, "", "s" * 31, NON_BMP * 15 + "s"])
+def test_token_secret_unset_or_short_is_503_before_any_work(secret: str | None):
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json=[])
+
+    resolved = settings(token_secret=secret)
+    response = post(route_app(resolved, mock_client(handler)), envelope(), AUTH)
+    assert response.status_code == 503
+    assert response.json() == {"error": "secret_not_configured"}
+    assert calls == []
+
+
+def test_settings_count_the_token_secret_in_utf16_units_as_both_verifiers_do():
+    # 16 characters outside the BMP are 32 UTF-16 code units: usable for mintRetrieveToken and verify_retrieve_token alike.
+    assert settings(token_secret=NON_BMP * 16).retrieve_token_secret_configured is True
+    assert settings(token_secret=NON_BMP * 15 + "s").retrieve_token_secret_configured is False
+    assert settings(token_secret="s" * 32).retrieve_token_secret_configured is True
+    assert settings(token_secret="s" * 31).retrieve_token_secret_configured is False
+
+
+def test_the_envelope_refused_list_names_only_negative_vectors():
+    names = {case["name"] for case in NEGATIVE}
+    assert ENVELOPE_REFUSED <= names
+
+
+@pytest.mark.parametrize("case", NEGATIVE, ids=[case["name"] for case in NEGATIVE])
+def test_each_negative_vector_is_refused_with_its_reason(case: dict[str, Any]):
+    response = post_vector(case)
+    reason = case["expected"]["reason"]
+    if case["name"] in ENVELOPE_REFUSED:
+        assert (response.status_code, response.json()) == (422, {"error": "invalid_request"})
+    elif reason == "secret_not_configured":
+        assert (response.status_code, response.json()) == (503, {"error": "secret_not_configured"})
+    else:
+        assert (response.status_code, response.json()) == (401, {"error": reason})
+
+
+@pytest.mark.parametrize("case", VALID, ids=[case["name"] for case in VALID])
+def test_each_valid_vector_passes_verification_and_reaches_the_payload_parse(case: dict[str, Any]):
+    # The vectors' payloads are not search payloads, so a verified token ends at the payload parse, before any RPC client.
+    response = post_vector(case)
+    assert (response.status_code, response.json()) == (422, {"error": "invalid_payload"})
+
+
+def test_a_valid_token_for_another_payload_string_is_payload_mismatch():
+    signed = envelope()
+    other = search_payload()
+    other["variants"][0]["dense_limit"] = 74
+    signed["payload"] = json.dumps(other)
+    response = post(route_app(client=mock_client(rows_handler)), signed, AUTH)
+    assert (response.status_code, response.json()) == (401, {"error": "payload_mismatch"})
+
+
+def test_the_same_payload_reformatted_is_payload_mismatch():
+    signed = envelope()
+    signed["payload"] = json.dumps(json.loads(signed["payload"]), indent=1)
+    response = post(route_app(client=mock_client(rows_handler)), signed, AUTH)
+    assert (response.status_code, response.json()) == (401, {"error": "payload_mismatch"})
+
+
+FORBIDDEN_FIELDS = ["tenant_key", "access", "access_keys", "profile", "user_id"]
+
+
+@pytest.mark.parametrize("field", FORBIDDEN_FIELDS)
+def test_a_body_naming_a_tenant_access_or_profile_field_is_422(field: str):
+    body = envelope()
+    body[field] = "o:00000000-0000-4000-8000-0000000000b2"
+    response = post(route_app(client=mock_client(rows_handler)), body, AUTH)
+    assert (response.status_code, response.json()) == (422, {"error": "invalid_request"})
+
+
+@pytest.mark.parametrize("field", FORBIDDEN_FIELDS)
+def test_a_signed_payload_naming_a_tenant_access_or_profile_field_is_422(field: str):
+    calls: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json=[])
+
+    payload = {**search_payload(), field: "o:00000000-0000-4000-8000-0000000000b2"}
+    response = post(route_app(client=mock_client(handler)), envelope(payload), AUTH)
+    assert (response.status_code, response.json()) == (422, {"error": "invalid_payload"})
+    assert calls == []
+
+
+@pytest.mark.parametrize("profile", ["voice", "media", "legacy", "eval", "Chat", ""])
+def test_a_token_profile_other_than_chat_or_embed_is_refused(profile: str):
+    payload = json.dumps(search_payload())
+    claims = claims_for(payload, pf=profile)
+    with pytest.raises(ValueError):
+        RetrieveTenantToken.model_validate(claims, strict=True)
+    body = {"contract_version": 1, "token": sign(claims), "payload": payload}
+    response = post(route_app(client=mock_client(rows_handler)), body, AUTH)
+    assert (response.status_code, response.json()) == (401, {"error": "malformed"})
+
+
+@pytest.mark.parametrize("profile", ["chat", "embed"])
+def test_the_chat_and_embed_profiles_are_served(profile: str):
+    response = post(route_app(client=mock_client(rows_handler)), envelope(pf=profile), AUTH)
+    assert response.status_code == 200
+
+
+# --- two-tenant canary (T-08-44): the stub answers per p_tenant_key and records what each call carried ---
+
+ORG_A = "00000000-0000-4000-8000-0000000000a1"
+ORG_B = "00000000-0000-4000-8000-0000000000b2"
+GROUP_A = "g:00000000-0000-4000-8000-0000000000a9"
+CHUNK_OF = {f"o:{ORG_A}": CHUNK_A, f"o:{ORG_B}": CHUNK_B}
+SET_HASH = "ab" * 32
+
+
+def tenant_claims(org: str, access_keys: list[str]) -> dict[str, Any]:
+    return {"tk": f"o:{org}", "uid": None, "oid": org, "am": "keys", "ak": access_keys, "ash": SET_HASH}
+
+
+class TenantStub:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        args = json.loads(request.content)
+        self.calls.append(args)
+        chunk = CHUNK_OF.get(args.get("p_tenant_key"))
+        return httpx.Response(200, json=[_row(chunk, 1, 0.9)] if chunk else [])
+
+
+def canary(body: dict[str, Any], headers: dict[str, str] | None = None, path: str = PATH) -> tuple[httpx.Response, TenantStub]:
+    stub = TenantStub()
+    app = route_app(client=mock_client(stub))
+
+    async def run():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://sidecar") as http:
+            return await http.post(path, json=body, headers={**AUTH, **(headers or {})})
+
+    return asyncio.run(run()), stub
+
+
+def test_canary_each_token_reads_its_own_tenant_with_its_own_access_keys():
+    for org, keys, chunk in [(ORG_A, ["all", GROUP_A], CHUNK_A), (ORG_B, ["all"], CHUNK_B)]:
+        response, stub = canary(envelope(**tenant_claims(org, keys)))
+        assert response.status_code == 200
+        assert [call["p_tenant_key"] for call in stub.calls] == [f"o:{org}"]
+        assert stub.calls[0]["p_access_keys"] == keys and stub.calls[0]["p_access_all"] is False
+        assert [row["hit"]["chunk_id"] for row in response.json()["fused_hits"]] == [chunk]
+
+
+def test_canary_no_request_field_moves_a_tenant_a_token_to_tenant_b():
+    payload = search_payload()
+    payload["variants"][0]["filters"]["document_ids"] = [DOCUMENT]
+    payload["variants"][0]["filters"]["sources"] = [f"o:{ORG_B}"]
+    attempts = [
+        (envelope(payload, **tenant_claims(ORG_A, ["all"])), {}, PATH),
+        (envelope(**tenant_claims(ORG_A, ["all"])), {"x-tenant-key": f"o:{ORG_B}", "x-access-keys": "all"}, PATH),
+        (envelope(**tenant_claims(ORG_A, ["all"])), {}, f"{PATH}?tenant_key=o:{ORG_B}&p_tenant_key=o:{ORG_B}&profile=voice"),
+    ]
+    for body, headers, path in attempts:
+        response, stub = canary(body, headers, path)
+        assert response.status_code == 200
+        assert [call["p_tenant_key"] for call in stub.calls] == [f"o:{ORG_A}"]
+        assert [row["hit"]["chunk_id"] for row in response.json()["fused_hits"]] == [CHUNK_A]
+
+
+def test_canary_a_tenant_b_field_in_the_body_or_payload_sends_nothing():
+    body = envelope(**tenant_claims(ORG_A, ["all"]))
+    response, stub = canary({**body, "tenant_key": f"o:{ORG_B}"})
+    assert response.status_code == 422 and stub.calls == []
+    forged = {**search_payload(), "tenant_key": f"o:{ORG_B}", "access": {"mode": "admin_all", "keys": []}}
+    response, stub = canary(envelope(forged, **tenant_claims(ORG_A, ["all"])))
+    assert response.status_code == 422 and stub.calls == []
+
+
+def test_canary_a_tenant_a_token_replayed_with_a_tenant_b_payload_is_refused():
+    signed_a = envelope(**tenant_claims(ORG_A, ["all"]))
+    signed_b = envelope({**search_payload(), "request_id": "f" * 32}, **tenant_claims(ORG_B, ["all"]))
+    response, stub = canary({**signed_a, "payload": signed_b["payload"]})
+    assert (response.status_code, response.json()) == (401, {"error": "payload_mismatch"})
+    assert stub.calls == []
+
+
+# --- log hygiene (T-08-46): no case writes the token, the payload, a vector component or the service key anywhere ---
+
+PROBE_TOKEN = "fixtureprobelexicaltoken"
+PROBE_COMPONENT = 0.7182818284
+
+
+def test_no_case_logs_or_echoes_the_token_payload_vector_or_service_key(caplog, capfd):
+    payload = search_payload()
+    payload["variants"][0]["lexical_tokens"] = [PROBE_TOKEN]
+    payload["variants"][0]["dense_vector"] = [PROBE_COMPONENT, -0.5, 0.125]
+
+    def failing(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"code": "P0001", "message": f"{PROBE_TOKEN} {SERVICE_KEY}"})
+
+    def transport_error(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError(f"{PROBE_TOKEN} {SERVICE_KEY}", request=request)
+
+    good = envelope(payload)
+    other_payload = {**payload, "request_id": "e" * 32}
+    cases: list[tuple[FastAPI, dict[str, Any], dict[str, str]]] = [
+        (route_app(client=mock_client(rows_handler)), good, AUTH),
+        (route_app(client=mock_client(failing)), good, AUTH),
+        (route_app(client=mock_client(transport_error)), good, AUTH),
+        (route_app(client=mock_client(rows_handler)), {**good, "payload": json.dumps(other_payload)}, AUTH),
+        (route_app(client=mock_client(rows_handler)), {**good, "token": good["token"][:-2] + "AA"}, AUTH),
+        (route_app(client=mock_client(rows_handler)), envelope(payload, exp=NOW - 1, iat=NOW - 61), AUTH),
+        (route_app(client=mock_client(rows_handler)), {**good, "tenant_key": "s:default"}, AUTH),
+        (route_app(client=mock_client(rows_handler)), envelope({**payload, "profile": "chat"}), AUTH),
+        (route_app(client=mock_client(rows_handler)), good, {}),
+        (route_app(settings(token_secret=None), mock_client(rows_handler)), good, AUTH),
+    ]
+    caplog.set_level(logging.DEBUG)
+    replies: list[str] = []
+    for app, body, headers in cases:
+        replies.append(post(app, body, headers).text)
+    captured = capfd.readouterr()
+    written = "\n".join([caplog.text, captured.out, captured.err])
+    error_replies = [reply for reply in replies if '"fused_hits"' not in reply]
+    assert len(error_replies) == len(cases) - 1
+    markers = [good["token"], good["token"].split(".")[1], good["payload"], PROBE_TOKEN, str(PROBE_COMPONENT), SERVICE_KEY, TOKEN_SECRET]
+    for marker in markers:
+        assert marker not in written, marker[:24]
+        for reply in error_replies:
+            assert marker not in reply, marker[:24]
