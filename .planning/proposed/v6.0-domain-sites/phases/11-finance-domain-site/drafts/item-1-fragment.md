@@ -250,7 +250,7 @@ Notes for `configs/README.md`. No `rerank_model` override is set: the tier decid
 
 ## Helper needs
 
-For plan 11-10 (tests first). Legal's helper has the first six commands (`python3 -I P10/checks/phase10_checks.py <command> --help`); names and flags follow it. Read-only, standard library, no network, as every command of `K`.
+For plan 11-10 (tests first). Legal's helper has `run`, `run-usage`, `bm25`, `index-state`, `probe-a` and `logged` (`python3 -I P10/checks/phase10_checks.py <command> --help`); names and flags follow it. The other commands are new. Read-only, standard library, no network, as every command of `K`.
 
 **Table entries only (no new code path).**
 - `CAP_USD`: `site-ladder` 1.00, `site-rerank` 5.00. `STEP_CAPS`: OS-11-1, OS-11-2, OS-11-4 need `4/site-ladder`; OS-11-3 needs `4/site-rerank`. The cap lines are read from the step's record `REC/site-ladder.md` (the existing fall-back of rule V-12). Plan caps of 11-11 (for a `cap not approved` reading): both.
@@ -314,4 +314,4 @@ Private paths, one owner: `PRIV/site-ladder/` (11-11: `state/`, `runs/tracer/`, 
 
 | Plan | Answer |
 |------|--------|
-| 11-11 | It waits for plan 11-10 (the gates revision with group G6, the seven arm files, the helper commands) and for two lines: `decision 17: approve` and `decision 4 (site-ladder): approved` (the second may come from adjustment A-21). With those, task 1 (the tracer) and part A of task 2 (probe, reference twice, `f2r`, `f3`, `f5l`) run with no owner step. The BM25 rung waits for decision 18 (a) and the owner's `go W-11-1`. The three hosted arms wait for the owner's cap line `site-rerank` and the word `start finance rerank arms`. With decision 18 (b) and the cap not approved the plan closes with no owner step at all. It does not wait for organisation L, and no other plan of items 2 to 4 is needed. Plans 11-12 to 11-18 wait for its record lines |
+| 11-11 | It waits for plan 11-10 (the gates revision with group G6, the seven arm files and seven twin files, the helper commands) and for two lines: `decision 17: approve` and `decision 4 (site-ladder): approved` (the second may come from adjustment A-21). With those, task 1 (the tracer) and part A of task 2 (probe, reference twice, `f2r`, `f3`, `f5l`) run with no owner step. The BM25 rung waits for decision 18 (a) and the owner's `go W-11-1`. The three hosted arms wait for the owner's cap line `site-rerank` and the word `start finance rerank arms`. With decision 18 (b) and the cap not approved the plan closes with no owner step at all. It does not wait for organisation L, and no other plan of items 2 to 4 is needed. Plans 11-12 to 11-18 wait for its record lines |
