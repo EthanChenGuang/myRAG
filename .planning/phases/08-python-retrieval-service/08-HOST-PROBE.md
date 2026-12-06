@@ -91,15 +91,15 @@ Cold starts: the function had been called a few minutes earlier, so these rows a
 
 Function URL access: the owner's AWS CLI 2.24.20 did not support `--invoked-via-function-url`, so the URL answered 403 (`AccessDeniedException`: both `lambda:InvokeFunctionUrl` and `lambda:InvokeFunction` are required). After upgrading to 2.43.3 the owner added the permission, and `/health` answered 200. `probe/aws.sh` still adds this permission with a silent fallback; a deploy descriptor in stage 4 must fail loudly instead.
 
-## Resources created
+## Resources created and deleted
 
-| Resource | Platform | Created | Deleted |
-|---|---|---|---|
-| Lambda function `rag-latency-probe`, its Function URL, IAM role `rag-latency-probe-lambda`, log group (run by the owner with `probe/aws.sh`) | AWS eu-west-1 | 2026-12-05 | pending |
-| Railway project `rag-latency-probe` (one service, public domain; run by the owner with `probe/railway.sh`) | Railway | 2026-12-06 | pending |
-| project `rag-latency-probe` (Vercel Authentication on all deployments, dub1, one env var holding the two REST root URLs, no key) | Vercel, owner's team | 2026-12-05 | deleted by the owner on 2026-12-05/06; recreated on 2026-12-06 for the Railway reverse direction; pending |
+| Resource | Platform | Created | Deleted | Check |
+|---|---|---|---|---|
+| Lambda function `rag-latency-probe`, Function URL, IAM role `rag-latency-probe-lambda`, log group | AWS eu-west-1 | 2026-12-05 (owner, `probe/aws.sh up`) | 2026-12-06 (owner, `probe/aws.sh down`) | `functions left: 0`, `role left: no`; the old Function URL answers 403 |
+| project `rag-latency-probe` (one service, public domain) | Railway | 2026-12-06 (owner, `probe/railway.sh up`) | 2026-12-06 (owner, dashboard; the CLI delete did not remove it) | the owner confirmed; the old domain answers 404 |
+| project `rag-latency-probe` (Vercel Authentication on, dub1, env `PROBE_TARGETS` only), twice | Vercel, owner's team | 2026-12-05, again 2026-12-06 | the owner deleted both through the dashboard link | `get_project` answers 404 `not_found` (2026-12-06) |
 
-Cost so far: $0. One function run of about 40 s fits inside the plan's included usage.
+No production project or Supabase setting was changed. No application secret or service key was used; Azure's one-time probe secret never existed (Azure skipped), and Railway's stayed on the owner's machine. Actual cost: Vercel $0 (included usage), Lambda $0 (free tier); Railway is billed by usage for about 20 minutes of a near-idle service, estimated well under $0.05.
 
 ## Task 3: owner's choice (D-22, D-30)
 
