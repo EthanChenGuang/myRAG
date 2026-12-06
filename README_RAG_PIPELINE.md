@@ -243,6 +243,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_CLAUDE_CITATIONS` | Claude Citations | bool | `false` | - | - |
 | `RAG_CONTEXT_OVERFLOW` | Context overflow | enum | `truncate` | `truncate`, `refine` | `RAG_PROMPT_BUDGET=true` |
 | `RAG_CONTEXT_RELEVANCE_RULE` | Context relevance rule | bool | `false` | - | - |
+| `RAG_ENTITY_MISMATCH_REFUSAL` | Entity mismatch refusal | bool | `false` | - | - |
 | `RAG_GROUNDEDNESS` | Groundedness scoring | bool | `false` | - | - |
 | `RAG_GROUNDEDNESS_JUDGE_MODEL` | Judge model | string | (empty) | - | `RAG_GROUNDEDNESS=true` |
 | `RAG_GROUNDEDNESS_LLM_JUDGE` | Judge model for uncovered languages | bool | `false` | - | `RAG_GROUNDEDNESS=true`, `RAG_GROUNDEDNESS_JUDGE_MODEL` |
