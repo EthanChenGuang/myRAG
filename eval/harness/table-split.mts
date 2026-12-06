@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import type { FakeEdge } from './fake-edge.mts';
+import { isFixtureItem } from './fixture-provenance.mts';
 import type { DeploymentMode, EmptyFixtureDatabase } from './pglite-supabase.mts';
 import type { IngestInput, IngestResult } from '@/lib/rag/ingest/types';
 import type { TenantScope } from '@/lib/rag/tenant/scope';
@@ -40,8 +41,9 @@ export interface TableSplitTenant {
   filenames: string[];
 }
 
-export function isTableSplitItem(item: { category: string }): boolean {
-  return item.category === TABLE_SPLIT_CATEGORY;
+/** A fixture table_split item (isFixtureItem); a live item of that category stays with every other item. */
+export function isTableSplitItem(item: { category: string; provenance?: string | null }): boolean {
+  return item.category === TABLE_SPLIT_CATEGORY && isFixtureItem(item);
 }
 
 /** The long-table fixtures in manifest order. */
