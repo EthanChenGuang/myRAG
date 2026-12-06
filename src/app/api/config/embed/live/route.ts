@@ -43,24 +43,22 @@ export async function GET(request: NextRequest) {
       liveConfig.showSuggestions = searchParams.get('showSuggestions') === 'true';
     }
 
+    if (!baseConfig.embedEnabled) {
+      console.warn('[Embed] live config served for preview while NEXT_PUBLIC_EMBED_ENABLED is not "true"');
+    }
+
     // Force enable embed for live preview
     liveConfig.embedEnabled = true;
 
     return NextResponse.json({
       success: true,
       config: liveConfig,
-      debug: {
-        baseEmbedEnabled: env.NEXT_PUBLIC_EMBED_ENABLED,
-        requestUrl: request.url,
-        appliedOverrides: Object.fromEntries(searchParams.entries())
-      }
     });
   } catch (error) {
-    console.error('Error in live config endpoint:', error);
+    console.error('[Embed] live config failed (check NEXT_PUBLIC_EMBED_ENABLED and the NEXT_PUBLIC_EMBED_* settings):', error instanceof Error ? error.message : 'unknown');
     return NextResponse.json({
       success: false,
       error: 'Failed to load live configuration',
-      details: error instanceof Error ? error.message : 'Unknown error'
     }, { status: 500 });
   }
 } 
