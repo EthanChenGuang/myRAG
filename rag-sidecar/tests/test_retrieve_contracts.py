@@ -3,6 +3,7 @@
 import copy
 import json
 import math
+import sys
 from typing import Any
 
 import pytest
@@ -378,6 +379,123 @@ def test_payload_accepts_sixteen_variants_and_4096_components():
     assert len(RetrieveSearchPayload.model_validate(_payload(variants=wide)).variants[0].dense_vector or []) == 4096
 
 
+# --- plan 08-21: filter retries and standalone tracking ------------------------------------------------------------------
+
+
+def test_payload_without_the_new_members_parses_as_before():
+    payload = RetrieveSearchPayload.model_validate(_payload())
+    assert payload.filter_retry_budget == 0
+    assert payload.tracking is None
+    assert payload.variants[0].retry is None
+
+
+@pytest.mark.parametrize("budget", [0, 16])
+def test_payload_accepts_a_filter_retry_budget(budget):
+    assert RetrieveSearchPayload.model_validate(_payload(filter_retry_budget=budget)).filter_retry_budget == budget
+
+
+@pytest.mark.parametrize("sub_question_index", [0, 255])
+def test_payload_accepts_a_variant_retry(sub_question_index):
+    retry = {
+        "sub_question_index": sub_question_index,
+        "filters": {"current_only": True, "doc_types": ["general"], "date_range": {"from": "2026-01-01"}},
+    }
+    payload = RetrieveSearchPayload.model_validate(_payload(variants=[_variant(retry=retry)]))
+    assert payload.variants[0].retry is not None
+    assert payload.variants[0].retry.sub_question_index == sub_question_index
+
+
+@pytest.mark.parametrize(
+    "tracking",
+    [
+        {"standalone_index": None},
+        {"standalone_index": 0},
+        {"standalone_index": 15, "translated_indexes": list(range(16))},
+        {"standalone_index": 0, "translated_indexes": []},
+    ],
+)
+def test_payload_accepts_tracking(tracking):
+    payload = RetrieveSearchPayload.model_validate(_payload(tracking=tracking))
+    assert payload.tracking is not None
+    assert payload.tracking.standalone_index == tracking["standalone_index"]
+
+
+def _retry_variant(**retry: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {"sub_question_index": 0, "filters": {"current_only": True}}
+    body.update(retry)
+    return _variant(retry=body)
+
+
+@pytest.mark.parametrize(
+    ("name", "mutate"),
+    [
+        ("a budget of 17", lambda body: body.update(filter_retry_budget=17)),
+        ("a budget of -1", lambda body: body.update(filter_retry_budget=-1)),
+        ("a float budget", lambda body: body.update(filter_retry_budget=1.0)),
+        ("a boolean budget", lambda body: body.update(filter_retry_budget=True)),
+        ("standalone index 16", lambda body: body.update(tracking={"standalone_index": 16})),
+        ("standalone index -1", lambda body: body.update(tracking={"standalone_index": -1})),
+        ("a translated index 16", lambda body: body.update(tracking={"standalone_index": 0, "translated_indexes": [16]})),
+        ("17 translated indexes", lambda body: body.update(tracking={"standalone_index": 0, "translated_indexes": [0] * 17})),
+        ("a sub-question index -1", lambda body: body.update(variants=[_retry_variant(sub_question_index=-1)])),
+        ("a sub-question index 256", lambda body: body.update(variants=[_retry_variant(sub_question_index=256)])),
+        ("retry filters with current_only false", lambda body: body.update(variants=[_retry_variant(filters={"current_only": False})])),
+        ("an unknown member inside retry", lambda body: body.update(variants=[_retry_variant(tenant_key="s:default")])),
+        (
+            "an unknown member inside the retry filters",
+            lambda body: body.update(variants=[_retry_variant(filters={"current_only": True, "tenant_key": "s:default"})]),
+        ),
+        ("an unknown member inside tracking", lambda body: body.update(tracking={"standalone_index": 0, "tenant_key": "s:default"})),
+    ],
+)
+def test_payload_rejects_bad_retry_and_tracking_members(name, mutate):
+    body = copy.deepcopy(_payload())
+    mutate(body)
+    with pytest.raises(ValidationError):
+        RetrieveSearchPayload.model_validate(body)
+
+
+def _retry_entry(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {"sub_question_index": 0, "retried": True, "retry_skipped_cap": False}
+    body.update(overrides)
+    return body
+
+
+def test_result_without_the_new_members_dumps_none_of_them():
+    dumped = RetrieveResult.model_validate(_result()).model_dump(mode="json")
+    assert "filter_retries" not in dumped
+    for row in dumped["fused_hits"]:
+        assert "standalone_similarity" not in row and "translated_similarity" not in row
+
+
+def test_result_carries_filter_retries_and_similarity_members():
+    body = _result(filter_retries=[_retry_entry(), _retry_entry(sub_question_index=1, retried=False, retry_skipped_cap=True)])
+    body["fused_hits"][0].update(standalone_similarity=0.75, translated_similarity=0.5)
+    body["fused_hits"][1].update(standalone_similarity=0.0)
+    dumped = RetrieveResult.model_validate(body).model_dump(mode="json")
+    assert dumped == json.loads(json.dumps(body))
+    assert "translated_similarity" not in dumped["fused_hits"][1]
+
+
+@pytest.mark.parametrize(
+    ("name", "mutate"),
+    [
+        ("a non-finite standalone similarity", lambda body: body["fused_hits"][0].update(standalone_similarity=math.inf)),
+        ("a NaN translated similarity", lambda body: body["fused_hits"][0].update(translated_similarity=math.nan)),
+        ("17 filter retries", lambda body: body.update(filter_retries=[_retry_entry()] * 17)),
+        ("a retried flag given as 1", lambda body: body.update(filter_retries=[_retry_entry(retried=1)])),
+        ("a cap flag given as 0", lambda body: body.update(filter_retries=[_retry_entry(retry_skipped_cap=0)])),
+        ("a negative sub-question index", lambda body: body.update(filter_retries=[_retry_entry(sub_question_index=-1)])),
+        ("an unknown retry entry member", lambda body: body.update(filter_retries=[_retry_entry(tenant_key="s:default")])),
+    ],
+)
+def test_result_rejects_bad_retry_entries_and_similarities(name, mutate):
+    body = copy.deepcopy(_result())
+    mutate(body)
+    with pytest.raises(ValidationError):
+        RetrieveResult.model_validate(body)
+
+
 # --- RetrieveResult ------------------------------------------------------------------------------------------------------
 
 
@@ -634,3 +752,26 @@ def test_retrieve_route_rejects_identity_fields_in_the_payload(field):
     response = _serve({**_payload(), field: "x"})
     assert response.status_code == 422
     assert response.json() == {"error": "invalid_payload"}
+
+
+@pytest.mark.parametrize(
+    ("name", "overrides", "code"),
+    [
+        ("two variants with the same index", {"variants": [_variant(index=0), _variant(index=0)]}, "variant_index_duplicate"),
+        ("a tracking index naming no variant", {"tracking": {"standalone_index": 2}}, "tracking_index_unknown"),
+    ],
+)
+def test_retrieve_route_refuses_bad_indexes_with_zero_calls(monkeypatch, name, overrides, code):
+    calls: list[Any] = []
+    module = sys.modules[__name__]
+    original = module._stub_rows
+
+    def counting(request: Any) -> Any:
+        calls.append(request)
+        return original(request)
+
+    monkeypatch.setattr(module, "_stub_rows", counting)
+    response = _serve(_payload(**overrides))
+    assert response.status_code == 422
+    assert response.json() == {"error": "unsupported_argument", "code": code}
+    assert calls == []

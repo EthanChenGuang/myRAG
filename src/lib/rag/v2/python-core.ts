@@ -13,10 +13,18 @@ import type { TenantScope } from '../tenant/scope';
 import { sanitizeStageCounts, type TraceCollector } from '../trace/collector';
 import type { QueryVariant } from '../types';
 import { requestChunkingOverride } from './overrides';
-import { variantSearchRequest } from './port';
+import { applyVariantFilters, variantSearchRequest, type VariantFilterRetry } from './port';
 import { getV2StartupVerdict } from './startup';
 import { hasBindingWork } from './stages/binding-legs';
-import { backendAttributes, lexicalScoringArg, VERSIONS_IGNORED, type SearchStagesInput, type SearchStagesOutput } from './stages/search';
+import {
+  backendAttributes,
+  lexicalScoringArg,
+  MAX_SEARCHES_FALLBACK,
+  standaloneVariantIndex,
+  VERSIONS_IGNORED,
+  type SearchStagesInput,
+  type SearchStagesOutput,
+} from './stages/search';
 import { hasTranslationWork } from './translation-legs';
 
 // Phase 8 stage 1 (D-31): the eval-only hand-off of the search, fuse and dedupe stages to the Python retrieval core. TS keeps
@@ -46,14 +54,14 @@ export type RetrievalCoreDelegate = (
 ) => Promise<RetrievalCoreReply>;
 
 /**
- * The closed refusal list (plan 08-04): the 17 conditions a member of SearchStagesInput drives, then the 8 the configuration drives,
- * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it.
+ * The closed refusal list (plan 08-04): the 13 conditions a member of SearchStagesInput drives, then the 8 the configuration drives,
+ * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it
+ * (plan 08-21: lexical search, several variants, variant filters with their retries, standalone and translated tracking).
  */
 export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'filters_missing',
   'multiple_variants',
   'variant_kind',
-  'variant_filters',
   'version_scope',
   'bindings',
   'search_delegate',
@@ -62,9 +70,6 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'lexical_options',
   'attributes',
   'speculative',
-  'track_standalone',
-  'track_translated',
-  'max_searches',
   'rollout',
   'stage_overrides',
   'backend_not_pgvector',
@@ -96,11 +101,11 @@ export const SEARCH_INPUT_DISPOSITION = {
   signal: 'sent',
   collector: 'sent',
   stageOverrides: ['stage_overrides', 'stage_disabled'],
-  variants: ['multiple_variants', 'variant_kind', 'variant_filters', 'version_scope'],
+  variants: ['multiple_variants', 'variant_kind', 'version_scope'],
   variantEmbeddings: 'sent',
   filters: ['filters_missing'],
-  trackStandalone: ['track_standalone'],
-  trackTranslated: ['track_translated'],
+  trackStandalone: 'sent',
+  trackTranslated: 'sent',
   bindings: ['bindings'],
   searchDelegate: ['search_delegate'],
   translations: ['translations'],
@@ -109,7 +114,7 @@ export const SEARCH_INPUT_DISPOSITION = {
   lexical: ['lexical_options'],
   attributes: ['attributes'],
   access: 'sent',
-  maxSearches: ['max_searches'],
+  maxSearches: 'sent',
   speculative: ['speculative'],
   rolloutChunkingOverride: ['rollout'],
   rolloutDetail: ['rollout'],
@@ -135,6 +140,8 @@ export class PythonCoreReplyError extends Error {
 }
 
 export const PYTHON_RUNTIME_STAGE = 'python_runtime';
+/** The contract's bound on the variants of one request (MAX_VARIANTS of rag_sidecar.contracts.retrieve). */
+const MAX_CORE_VARIANTS = 16;
 const CORE_STAGE_NAMES = ['search', 'fuse', 'dedupe'] as const;
 
 function variantScopeIgnored(ctx: SearchStagesInput, variant: QueryVariant): boolean {
@@ -161,22 +168,21 @@ function refuse(code: PythonCoreUnsupportedCode): never {
 }
 
 /**
- * The closed refusal list (PYTHON_CORE_UNSUPPORTED_CODES, in this order): every branch of runSearchStages other than the per-variant search, list
- * building, RRF and dedupe of one original variant on pgvector. A condition is refused whenever TS would run or record something for it.
+ * The closed refusal list (PYTHON_CORE_UNSUPPORTED_CODES, in this order): every branch of runSearchStages other than the per-variant
+ * search (filters, retries, the lexical ts_rank_cd leg), list building, RRF with standalone tracking, and dedupe on pgvector. A
+ * condition is refused whenever TS would run or record something for it.
  */
 export function assertStage1Supported(ctx: SearchStagesInput): void {
   const { input, config, profile, stageOverrides } = ctx;
   const variants = requestVariants(ctx);
-  const variant = variants[0];
 
   if (ctx.filters === undefined) refuse('filters_missing');
-  if (variants.length !== 1 || !variant) refuse('multiple_variants');
-  if (variant.kind !== 'original') refuse('variant_kind');
-  if (variant.filters !== undefined && variant.filterApplied === true) refuse('variant_filters');
+  if (variants.length === 0 || variants.length > MAX_CORE_VARIANTS) refuse('multiple_variants');
+  if (variants.some((variant) => variant.kind === 'terminology')) refuse('variant_kind');
   const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
   // An ignored ask (RAG_VERSION_SCOPE off) reads the current versions and only adds versions_ignored; requestVariants drops an
-  // ignored variant scope. A scope TS honours reads superseded versions, which stage 1 does not perform.
-  if (versions.scope !== 'current' || variant.versionScope !== undefined) refuse('version_scope');
+  // ignored variant scope. A scope TS honours reads superseded versions, which the Python core does not perform.
+  if (versions.scope !== 'current' || variants.some((variant) => variant.versionScope !== undefined)) refuse('version_scope');
   if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) refuse('bindings');
   if (ctx.searchDelegate !== undefined) refuse('search_delegate');
   if (hasTranslationWork(ctx.translations)) refuse('translations');
@@ -184,9 +190,6 @@ export function assertStage1Supported(ctx: SearchStagesInput): void {
   if (ctx.lexical !== undefined) refuse('lexical_options');
   if (ctx.attributes !== undefined) refuse('attributes');
   if (ctx.speculative !== undefined) refuse('speculative');
-  if (ctx.trackStandalone) refuse('track_standalone');
-  if (ctx.trackTranslated) refuse('track_translated');
-  if (ctx.maxSearches !== undefined) refuse('max_searches');
   if (ctx.rolloutChunkingOverride !== undefined || ctx.rolloutDetail !== undefined) refuse('rollout');
   if (stageOverrides?.retrievalOverrides !== undefined || input.stageOverrides?.retrievalOverrides !== undefined) refuse('stage_overrides');
 
@@ -232,7 +235,12 @@ function wireFilters(filters: RetrievalFilters): RetrievalCoreFilters {
   return out;
 }
 
-function wireVariant(index: number, request: BackendSearchRequest, denseFactor: number): RetrievalCoreVariant {
+function wireVariant(
+  index: number,
+  request: BackendSearchRequest,
+  denseFactor: number,
+  retry?: NonNullable<RetrievalCoreVariant['retry']>,
+): RetrievalCoreVariant {
   return {
     index,
     embedding_profile_id: request.embeddingProfileId,
@@ -246,6 +254,7 @@ function wireVariant(index: number, request: BackendSearchRequest, denseFactor: 
     chunking_profile_override: request.chunkingProfileOverride ?? null,
     version_scope: request.versionScope ?? null,
     identifiers_norm: request.identifiersNorm ?? null,
+    ...(retry ? { retry } : {}),
   };
 }
 
@@ -289,7 +298,41 @@ function checkReply(reply: unknown, request: RetrievalCoreRequest): RetrievalCor
   }
   if (result.dense_modes.length !== request.variants.length) throw new PythonCoreReplyError('reply.dense_modes:length');
   if (result.fused_hits.length > request.params.rerank_input_cap) throw new PythonCoreReplyError('reply.fused_hits:cap');
+  checkRetries(result, request);
+  checkTracking(result, request);
   return result;
+}
+
+/** Plan 08-21: one retry entry per variant that carried a retry, in order and with its index; at most the budget retried. */
+function checkRetries(result: RetrievalCoreReply, request: RetrievalCoreRequest): void {
+  const expected = request.variants.filter((variant) => variant.retry != null).map((variant) => variant.retry!.sub_question_index);
+  const entries = result.filter_retries;
+  if (expected.length === 0) {
+    if (entries !== undefined) throw new PythonCoreReplyError('reply.filter_retries:unexpected');
+    return;
+  }
+  if (entries === undefined || entries.length !== expected.length) throw new PythonCoreReplyError('reply.filter_retries:length');
+  entries.forEach((entry, index) => {
+    if (entry.sub_question_index !== expected[index]) throw new PythonCoreReplyError(`reply.filter_retries.${index}:sub_question_index`);
+    if (entry.retried && entry.retry_skipped_cap) throw new PythonCoreReplyError(`reply.filter_retries.${index}:flags`);
+  });
+  if (entries.filter((entry) => entry.retried).length > (request.filter_retry_budget ?? 0)) {
+    throw new PythonCoreReplyError('reply.filter_retries:budget');
+  }
+}
+
+/** Plan 08-21: with tracking every hit carries its standalone similarity; without it no similarity member; translated only when named. */
+function checkTracking(result: RetrievalCoreReply, request: RetrievalCoreRequest): void {
+  const tracking = request.tracking ?? null;
+  const translatedNamed = (tracking?.translated_indexes ?? []).length > 0;
+  result.fused_hits.forEach((row, index) => {
+    if (tracking ? row.standalone_similarity === undefined : row.standalone_similarity !== undefined) {
+      throw new PythonCoreReplyError(`reply.fused_hits.${index}.standalone_similarity:tracking`);
+    }
+    if (row.translated_similarity !== undefined && !translatedNamed) {
+      throw new PythonCoreReplyError(`reply.fused_hits.${index}.translated_similarity:tracking`);
+    }
+  });
 }
 
 function toRankedHit(hit: RetrievalCoreHit): RankedHit {
@@ -345,12 +388,14 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   const lexicalEnabled = config.v2.lexicalSearch && verdict.icuAvailable;
   const versionsIgnored = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel).ignored;
 
+  // D-08: a filtered sub-question searches its narrowed filters (a new object); every other variant the shared filters, unchanged.
+  const variantFilters = variants.map((variant) => applyVariantFilters(filters, variant));
   const searchRequests = variants.map((variant, index) =>
     variantSearchRequest({
       scope,
       variant,
       embedding: ctx.variantEmbeddings?.[index] ?? embedding,
-      filters,
+      filters: variantFilters[index]!,
       pool: params.candidate_pool_size,
       lexicalEnabled,
       signal,
@@ -359,7 +404,25 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
     }),
   );
   await assertRequestAccess(searchRequests, collector);
-  const wireVariants = searchRequests.map((request, index) => wireVariant(index, request, 1));
+  const anyFiltered = variantFilters.some((own) => own !== filters);
+  const wireVariants = searchRequests.map((request, index) =>
+    wireVariant(
+      index,
+      request,
+      1,
+      variantFilters[index] !== filters ? { sub_question_index: variants[index]!.subQuestionIndex ?? index, filters: wireFilters(filters) } : undefined,
+    ),
+  );
+  const standaloneIndex = standaloneVariantIndex(variants);
+  const tracking = ctx.trackStandalone
+    ? {
+        standalone_index: standaloneIndex >= 0 ? standaloneIndex : null,
+        translated_indexes:
+          ctx.trackTranslated && config.v2.refusalFloorTranslated
+            ? variants.flatMap((variant, index) => (variant.kind === 'translated' ? [index] : []))
+            : [],
+      }
+    : null;
   const scan = denseScanArgs(access, config, verdict.pgvectorVersion);
   const weights = params.leg_weights ?? { dense: 1, lexical: 1, exact_id: 1 };
   const timeout = (name: (typeof CORE_STAGE_NAMES)[number]) =>
@@ -382,6 +445,9 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
     },
     timeouts_ms: { search: timeout('search'), fuse: timeout('fuse'), dedupe: timeout('dedupe') },
     variants: wireVariants,
+    // runRound's retryBudget: the term:0 place is never taken here (terminology is refused).
+    ...(anyFiltered ? { filter_retry_budget: Math.max(0, (ctx.maxSearches ?? MAX_SEARCHES_FALLBACK) - variants.length) } : {}),
+    ...(tracking ? { tracking } : {}),
   };
 
   const t0 = collector.now();
@@ -414,7 +480,18 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
     counts: { rpc_calls: reply.rpc_calls },
   });
 
-  const fusedHits: FusedHit[] = reply.fused_hits.map((row) => ({ hit: toRankedHit(row.hit), score: row.score, ranks: { ...row.ranks } }));
+  const fusedHits: FusedHit[] = reply.fused_hits.map((row) => ({
+    hit: toRankedHit(row.hit),
+    score: row.score,
+    ranks: { ...row.ranks },
+    ...(row.standalone_similarity !== undefined ? { standaloneSimilarity: row.standalone_similarity } : {}),
+    ...(row.translated_similarity !== undefined ? { translatedSimilarity: row.translated_similarity } : {}),
+  }));
+  const filterRetries: VariantFilterRetry[] = (reply.filter_retries ?? []).map((entry) => ({
+    subQuestionIndex: entry.sub_question_index,
+    retried: entry.retried,
+    retrySkippedCap: entry.retry_skipped_cap,
+  }));
   return {
     fusedHits,
     dedupeCounts: {
@@ -424,5 +501,8 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
       capped_from: reply.dedupe_counts.capped_from,
     },
     versionScope: 'current',
+    // P-10: plan variants plus filter retries, as runSearchStages counts them.
+    ...(ctx.maxSearches !== undefined ? { searchesCounted: variants.length + filterRetries.filter((entry) => entry.retried).length } : {}),
+    ...(filterRetries.length > 0 ? { filterRetries } : {}),
   };
 }

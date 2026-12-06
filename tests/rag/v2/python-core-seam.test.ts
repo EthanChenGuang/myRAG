@@ -12,7 +12,7 @@ import { runRetrieval } from '@/lib/rag';
 import { mintScope, scopeKey, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
 import { mintAccessScope, scopeAccessFilter, type ScopeAccessFilter } from '@/lib/rag/tenant/access';
 import { StageError } from '@/lib/rag/pipeline';
-import type { Profile } from '@/lib/rag/types';
+import type { Profile, QueryVariant } from '@/lib/rag/types';
 import { RetrievalBackendError, type RpcClient, type RpcRequest, type RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import {
   assertStage1Supported,
@@ -37,6 +37,7 @@ import { createTraceCollector } from '@/lib/rag/trace/collector';
 import type { StageRecord } from '@/lib/rag/types';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
 import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRpcCall } from '../helpers/pipeline-fakes';
+import { comparableCalls } from '../../helpers/python-parity-calls';
 
 // Phase 8 D-31: the eval-only seam is inert by default and reachable only for profile eval.
 
@@ -303,19 +304,26 @@ type RefusalCase = {
 
 const REFUSAL_CASES: RefusalCase[] = [
   { code: 'filters_missing', name: 'no filters', build: (b) => ({ ...b, filters: undefined }) },
+  { code: 'multiple_variants', name: 'zero variants', build: (b) => ({ ...b, variants: [] }) },
   {
     code: 'multiple_variants',
-    name: 'two variants',
+    name: '17 variants',
+    build: (b) => ({
+      ...b,
+      variants: Array.from({ length: 17 }, (_unused, index) => ({ text: `neutral sample question ${index}`, language: null, kind: 'expanded' as const })),
+    }),
+  },
+  {
+    code: 'variant_kind',
+    name: 'a terminology variant among others',
     build: (b) => ({
       ...b,
       variants: [
         { text: 'neutral sample question', language: null, kind: 'original' },
-        { text: 'neutral sample question expanded', language: null, kind: 'expanded' },
+        { text: 'neutral sample term', language: null, kind: 'terminology' },
       ],
     }),
   },
-  { code: 'variant_kind', name: 'a condensed variant', build: (b) => withVariant(b, { kind: 'condensed' }) },
-  { code: 'variant_filters', name: 'a variant with applied filters', build: (b) => withVariant(b, { filters: { currentOnly: true, docTypes: ['general'] }, filterApplied: true }) },
   {
     code: 'version_scope',
     name: 'a non-current version scope',
@@ -328,6 +336,21 @@ const REFUSAL_CASES: RefusalCase[] = [
   },
   { code: 'version_scope', name: 'a variant asking for the current versions', build: (b) => withVariant(b, { versionScope: 'current' }) },
   {
+    code: 'version_scope',
+    name: 'a second variant with its own honoured version scope',
+    build: (b) =>
+      withV2(
+        {
+          ...b,
+          variants: [
+            { text: 'neutral sample question', language: null, kind: 'original' },
+            { text: 'neutral sample sub-question', language: null, kind: 'sub_question', subQuestionIndex: 0, versionScope: 'all' },
+          ],
+        },
+        { versionScope: true },
+      ),
+  },
+  {
     code: 'bindings',
     name: 'a planned binding leg',
     build: (b) => ({ ...b, bindings: { plan: { legs: [{} as never], controlLeg: null, failures: [] }, embeds: [] } }),
@@ -338,9 +361,6 @@ const REFUSAL_CASES: RefusalCase[] = [
   { code: 'lexical_options', name: 'lexical options', build: (b) => ({ ...b, lexical: {} as never }) },
   { code: 'attributes', name: 'an attribute search input', build: (b) => ({ ...b, attributes: {} as never }) },
   { code: 'speculative', name: 'a speculative handle', build: (b) => ({ ...b, speculative: {} as never }) },
-  { code: 'track_standalone', name: 'trackStandalone', build: (b) => ({ ...b, trackStandalone: true }) },
-  { code: 'track_translated', name: 'trackTranslated', build: (b) => ({ ...b, trackTranslated: true }) },
-  { code: 'max_searches', name: 'maxSearches', build: (b) => ({ ...b, maxSearches: 4 }) },
   { code: 'rollout', name: 'a rollout chunking override', build: (b) => ({ ...b, rolloutChunkingOverride: { general: 'candidate-1' } }) },
   { code: 'rollout', name: 'a rollout span detail', build: (b) => ({ ...b, rolloutDetail: 'rollout=r1:candidate' }) },
   { code: 'stage_overrides', name: 'retrieval overrides', build: (b) => ({ ...b, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } }) },
@@ -388,7 +408,6 @@ const EXPECTED_CODES = [
   'filters_missing',
   'multiple_variants',
   'variant_kind',
-  'variant_filters',
   'version_scope',
   'bindings',
   'search_delegate',
@@ -397,9 +416,6 @@ const EXPECTED_CODES = [
   'lexical_options',
   'attributes',
   'speculative',
-  'track_standalone',
-  'track_translated',
-  'max_searches',
   'rollout',
   'stage_overrides',
   'backend_not_pgvector',
@@ -411,8 +427,8 @@ const EXPECTED_CODES = [
   'source_recheck',
   'stage_disabled',
 ];
-/** The codes a member of SearchStagesInput drives (the first 17); the other eight come from the configuration. */
-const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 17);
+/** The codes a member of SearchStagesInput drives (the first 13); the other eight come from the configuration. */
+const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 13);
 
 function refusalCode(run: () => void): string | null {
   try {
@@ -425,7 +441,7 @@ function refusalCode(run: () => void): string | null {
 }
 
 describe('Python core refusals (plan 08-04, closed list)', () => {
-  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 25 codes, in order', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 21 codes, in order', () => {
     expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
   });
 
@@ -454,10 +470,32 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     expect(refusalCode(() => assertStage1Supported(withConfig(base, { RAG_LEXICAL_SEARCH: 'true' })))).toBeNull();
   });
 
+  const PASSING_CASES: Array<[string, (base: SearchStagesInput) => SearchStagesInput]> = [
+    ...(['condensed', 'expanded', 'hyde', 'translated', 'sub_question', 'history_fallback'] as const).map(
+      (kind) => [`a variant of kind ${kind}`, (b: SearchStagesInput) => withVariant(b, { kind })] as [string, (base: SearchStagesInput) => SearchStagesInput],
+    ),
+    ['a variant with applied filters', (b) => withVariant(b, { filters: { currentOnly: true, docTypes: ['general'] }, filterApplied: true })],
+    ['trackStandalone', (b) => ({ ...b, trackStandalone: true })],
+    ['trackTranslated', (b) => ({ ...b, trackTranslated: true })],
+    ['maxSearches', (b) => ({ ...b, maxSearches: 4 })],
+    [
+      '16 variants',
+      (b) => ({
+        ...b,
+        variants: Array.from({ length: 16 }, (_unused, index) => ({ text: `neutral sample question ${index}`, language: null, kind: 'expanded' as const })),
+      }),
+    ],
+  ];
+
+  it.each(PASSING_CASES)('passes assertStage1Supported: %s', async (_name, build) => {
+    const base = await capturedInput();
+    expect(refusalCode(() => assertStage1Supported(build(base)))).toBeNull();
+  });
+
   it('a refused request sends nothing to the delegate', async () => {
     const base = await capturedInput();
     const calls = delegateCalls.length;
-    await expect(runPythonRetrievalCore({ ...base, trackStandalone: true }, fakeDelegate)).rejects.toBeInstanceOf(PythonCoreUnsupportedError);
+    await expect(runPythonRetrievalCore({ ...base, speculative: {} as never }, fakeDelegate)).rejects.toBeInstanceOf(PythonCoreUnsupportedError);
     expect(delegateCalls).toHaveLength(calls);
   });
 
@@ -602,7 +640,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
     'config.v2.lexicalDictionary': 'acts with lexical only; refused: lexical_options',
     'config.v2.lexicalSearch': 'tokens sent per variant; the ICU-unavailable branch is refused: lexical_icu_unavailable',
     'config.v2.parentChild': 'sent as params.dedupe_by_parent',
-    'config.v2.refusalFloorTranslated': 'acts with trackTranslated only; refused: track_translated',
+    'config.v2.refusalFloorTranslated': 'acts with trackTranslated only; sent as tracking.translated_indexes',
     'config.v2.tableLookup': 'refused: table_lookup',
   };
   // Each stage runSearchStages records through spec(...) and what covers it.
@@ -1059,6 +1097,307 @@ describe('the lexical leg through the real Python core (plan 08-21)', () => {
     const pyStages = untimed(pyCollector.stages().filter((stage) => stage.name !== 'python_runtime'));
     expect(pyStages).toEqual(untimed(tsCollector.stages()));
     expect(pyCollector.stages().find((stage) => stage.name === 'search')?.counts).toEqual({ dense: 2, lexical: 2 });
+  });
+});
+
+// Plan 08-21 Task 2: per-variant search with the filters, the retries and the standalone tracking of runSearchStages.
+const SUB_FILTERS = { currentOnly: true as const, docTypes: ['general'] };
+
+function original(): QueryVariant {
+  return { text: 'neutral sample question', language: null, kind: 'original' };
+}
+
+function subQuestion(index: number, filtered: boolean): QueryVariant {
+  return {
+    text: `neutral sample sub-question ${index}`,
+    language: null,
+    kind: 'sub_question',
+    subQuestionIndex: index,
+    ...(filtered ? { filters: SUB_FILTERS, filterApplied: true } : {}),
+  };
+}
+
+/** A delegate answering every request with a reply consistent with it (dense modes, retry entries, tracking members). */
+function consistentDelegate(adjust: (reply: RetrievalCoreReply, request: RetrievalCoreRequest) => RetrievalCoreReply = (reply) => reply): RetrievalCoreDelegate {
+  return async (request, ctx) => {
+    delegateCalls.push(request);
+    delegateScopes.push(ctx.scope);
+    const retries = request.variants.filter((variant) => variant.retry != null);
+    const reply: RetrievalCoreReply = {
+      ...structuredClone(FIXED_REPLY),
+      request_id: request.request_id,
+      dense_modes: request.variants.map(() => 'exact' as const),
+      ...(retries.length > 0
+        ? { filter_retries: retries.map((variant) => ({ sub_question_index: variant.retry!.sub_question_index, retried: false, retry_skipped_cap: false })) }
+        : {}),
+    };
+    if (request.tracking) reply.fused_hits = reply.fused_hits.map((row) => ({ ...row, standalone_similarity: 0.5 }));
+    return adjust(reply, request);
+  };
+}
+
+describe('per-variant search, filter retries and standalone tracking: the request and the reply (plan 08-21)', () => {
+  async function requestFor(ctx: SearchStagesInput): Promise<RetrievalCoreRequest> {
+    const before = delegateCalls.length;
+    await runPythonRetrievalCore({ ...ctx, collector: freshCollector() }, consistentDelegate());
+    expect(delegateCalls).toHaveLength(before + 1);
+    return delegateCalls[before]!;
+  }
+
+  it('a filtered sub-question sends its narrowed filters and a retry with its index and the shared filters', async () => {
+    const base = await capturedInput();
+    const request = await requestFor({
+      ...base,
+      filters: { currentOnly: true },
+      variants: [original(), subQuestion(3, true), subQuestion(4, false)],
+      maxSearches: 5,
+    });
+    expect(request.variants.map((variant) => variant.filters)).toEqual([
+      { current_only: true },
+      { current_only: true, doc_types: ['general'] },
+      { current_only: true },
+    ]);
+    expect(request.variants[1]!.retry).toEqual({ sub_question_index: 3, filters: { current_only: true } });
+    expect(request.variants[0]).not.toHaveProperty('retry');
+    expect(request.variants[2]).not.toHaveProperty('retry');
+    expect(request.filter_retry_budget).toBe(2);
+    expect(request).not.toHaveProperty('tracking');
+  });
+
+  it('a variant whose intersection is empty searches the shared filters and sends no retry and no budget', async () => {
+    const base = await capturedInput();
+    const request = await requestFor({
+      ...base,
+      filters: { currentOnly: true, docTypes: ['alpha'] },
+      variants: [original(), { ...subQuestion(0, true), filters: { currentOnly: true, docTypes: ['beta'] } }],
+      maxSearches: 5,
+    });
+    expect(request.variants[1]!.filters).toEqual({ current_only: true, doc_types: ['alpha'] });
+    expect(request.variants[1]).not.toHaveProperty('retry');
+    expect(request).not.toHaveProperty('filter_retry_budget');
+  });
+
+  it.each([
+    ['maxSearches absent reads 8', undefined, 2, 6],
+    ['maxSearches below the variants reads 0', 2, 3, 0],
+    ['maxSearches 8 with three variants', 8, 3, 5],
+  ] as const)('the retry budget: %s', async (_name, maxSearches, count, budget) => {
+    const base = await capturedInput();
+    const variants = [original(), subQuestion(0, true), subQuestion(1, false)].slice(0, count);
+    const request = await requestFor({ ...base, filters: { currentOnly: true }, variants, ...(maxSearches !== undefined ? { maxSearches } : {}) });
+    expect(request.filter_retry_budget).toBe(budget);
+  });
+
+  it('tracking is sent only with trackStandalone and names the condensed variant, else the original', async () => {
+    const base = await capturedInput();
+    const kinds = (list: QueryVariant['kind'][]): QueryVariant[] => list.map((kind, index) => ({ text: `neutral sample ${index}`, language: null, kind }));
+    expect(await requestFor({ ...base, variants: kinds(['original', 'condensed', 'translated']) })).not.toHaveProperty('tracking');
+    expect((await requestFor({ ...base, variants: kinds(['original', 'condensed', 'translated']), trackStandalone: true })).tracking).toEqual({
+      standalone_index: 1,
+      translated_indexes: [],
+    });
+    expect((await requestFor({ ...base, variants: kinds(['expanded', 'original']), trackStandalone: true })).tracking).toEqual({
+      standalone_index: 1,
+      translated_indexes: [],
+    });
+    expect((await requestFor({ ...base, variants: kinds(['expanded', 'hyde']), trackStandalone: true })).tracking).toEqual({
+      standalone_index: null,
+      translated_indexes: [],
+    });
+    const translated = kinds(['original', 'translated', 'expanded', 'translated']);
+    expect((await requestFor({ ...base, variants: translated, trackStandalone: true, trackTranslated: true })).tracking).toEqual({
+      standalone_index: 0,
+      translated_indexes: [],
+    });
+    const floorOn = withV2({ ...base, variants: translated, trackStandalone: true, trackTranslated: true }, { refusalFloorTranslated: true });
+    expect((await requestFor(floorOn)).tracking).toEqual({ standalone_index: 0, translated_indexes: [1, 3] });
+  });
+
+  it('the request of the all-off input carries no new member', async () => {
+    const base = await capturedInput();
+    const request = await requestFor(base);
+    expect(Object.keys(request).sort()).toEqual(['params', 'request_id', 'scan', 'timeouts_ms', 'variants']);
+    expect(request.variants[0]).not.toHaveProperty('retry');
+  });
+
+  it('the reply members become standaloneSimilarity, translatedSimilarity, filterRetries and searchesCounted', async () => {
+    const base = await capturedInput();
+    const ctx = withV2(
+      {
+        ...base,
+        filters: { currentOnly: true },
+        variants: [original(), subQuestion(2, true), { text: 'neutral translated', language: null, kind: 'translated' }],
+        trackStandalone: true,
+        trackTranslated: true,
+        maxSearches: 6,
+        collector: freshCollector(),
+      },
+      { refusalFloorTranslated: true },
+    );
+    const out = await runPythonRetrievalCore(
+      ctx,
+      consistentDelegate((reply) => ({
+        ...reply,
+        fused_hits: reply.fused_hits.map((row) => ({ ...row, standalone_similarity: 0.75, translated_similarity: 0.25 })),
+        filter_retries: [{ sub_question_index: 2, retried: true, retry_skipped_cap: false }],
+      })),
+    );
+    expect(out.fusedHits[0]!.standaloneSimilarity).toBe(0.75);
+    expect(out.fusedHits[0]!.translatedSimilarity).toBe(0.25);
+    expect(out.filterRetries).toEqual([{ subQuestionIndex: 2, retried: true, retrySkippedCap: false }]);
+    expect(out.searchesCounted).toBe(4);
+
+    const noMax = await runPythonRetrievalCore({ ...ctx, maxSearches: undefined, collector: freshCollector() }, consistentDelegate());
+    expect(noMax).not.toHaveProperty('searchesCounted');
+    expect(noMax.filterRetries).toEqual([{ subQuestionIndex: 2, retried: false, retrySkippedCap: false }]);
+    const plain = await runPythonRetrievalCore({ ...base, collector: freshCollector() }, consistentDelegate());
+    expect(plain).not.toHaveProperty('filterRetries');
+    expect(plain).not.toHaveProperty('searchesCounted');
+    expect(plain.fusedHits[0]).not.toHaveProperty('standaloneSimilarity');
+  });
+
+  type Adjust = (reply: RetrievalCoreReply, request: RetrievalCoreRequest) => RetrievalCoreReply;
+  const BAD_REPLIES: Array<[string, Adjust]> = [
+    ['no retry entry for a filtered variant', ({ filter_retries: _dropped, ...reply }) => reply],
+    ['one retry entry too many', (reply) => ({ ...reply, filter_retries: [...(reply.filter_retries ?? []), { sub_question_index: 9, retried: false, retry_skipped_cap: false }] })],
+    ['a retry entry with another sub-question index', (reply) => ({ ...reply, filter_retries: [{ sub_question_index: 7, retried: false, retry_skipped_cap: false }] })],
+    ['a retry entry with both flags', (reply) => ({ ...reply, filter_retries: [{ sub_question_index: 2, retried: true, retry_skipped_cap: true }] })],
+    ['a hit without standalone_similarity under tracking', (reply) => ({ ...reply, fused_hits: reply.fused_hits.map(({ standalone_similarity: _s, ...row }) => row) })],
+    [
+      'translated_similarity without translated indexes',
+      (reply) => ({ ...reply, fused_hits: reply.fused_hits.map((row) => ({ ...row, translated_similarity: 0.5 })) }),
+    ],
+  ];
+
+  it.each(BAD_REPLIES)('a reply with %s is rejected', async (_name, adjust) => {
+    const base = await capturedInput();
+    const ctx: SearchStagesInput = { ...base, filters: { currentOnly: true }, variants: [original(), subQuestion(2, true)], trackStandalone: true, maxSearches: 4 };
+    const outcome = await settle(runPythonRetrievalCore({ ...ctx, collector: freshCollector() }, consistentDelegate(adjust)));
+    expect(outcome).toBeInstanceOf(PythonCoreReplyError);
+  });
+
+  it('a reply that retried more than the budget is rejected', async () => {
+    const base = await capturedInput();
+    const ctx: SearchStagesInput = { ...base, filters: { currentOnly: true }, variants: [original(), subQuestion(0, true), subQuestion(1, true)], maxSearches: 4 };
+    const adjust: Adjust = (reply) => ({
+      ...reply,
+      filter_retries: [
+        { sub_question_index: 0, retried: true, retry_skipped_cap: false },
+        { sub_question_index: 1, retried: true, retry_skipped_cap: false },
+      ],
+    });
+    expect(await settle(runPythonRetrievalCore({ ...ctx, collector: freshCollector() }, consistentDelegate(adjust)))).toBeInstanceOf(PythonCoreReplyError);
+  });
+
+  it('retry entries or similarity members in the reply of a request without them are rejected', async () => {
+    const base = await capturedInput();
+    const withRetries: Adjust = (reply) => ({ ...reply, filter_retries: [{ sub_question_index: 0, retried: false, retry_skipped_cap: false }] });
+    const withSimilarity: Adjust = (reply) => ({ ...reply, fused_hits: reply.fused_hits.map((row) => ({ ...row, standalone_similarity: 0 })) });
+    for (const adjust of [withRetries, withSimilarity]) {
+      expect(await settle(runPythonRetrievalCore({ ...base, collector: freshCollector() }, consistentDelegate(adjust)))).toBeInstanceOf(PythonCoreReplyError);
+    }
+  });
+});
+
+describe('per-variant search through the real Python core, paired with runSearchStages (plan 08-21)', () => {
+  let edge: Awaited<ReturnType<typeof startRecordingEdge>> | undefined;
+  let worker: PythonRetrievalWorker | undefined;
+
+  beforeAll(async () => {
+    edge = await startRecordingEdge();
+    worker = await startPythonRetrievalWorker({ edgeUrl: edge.url, serviceKey: 'placeholder-service-key' });
+  });
+
+  afterAll(async () => {
+    await worker?.close();
+    await edge?.close();
+  });
+
+  function withVectors(base: SearchStagesInput, variants: QueryVariant[]): SearchStagesInput {
+    return {
+      ...base,
+      variants,
+      variantEmbeddings: variants.map((_variant, index) => ({ ...base.embedding, vector: [index + 1, 0.5, 0.25] })),
+    };
+  }
+
+  /** Both arms with the same responder; returns the outputs, the normalised call bodies and the stage records. */
+  async function bothArms(ctx: SearchStagesInput, responder: Responder) {
+    scripted = responder;
+    edge!.respond = responder;
+    rpcArgs = [];
+    const tsCollector = freshCollector();
+    const tsOut = await runSearchStages({ ...ctx, collector: tsCollector });
+    const tsCalls = comparableCalls(rpcArgs.map((call) => ({ path: call.fn, args: call.args })));
+
+    edge!.bodies.length = 0;
+    const pyCollector = freshCollector();
+    const pyOut = await runPythonRetrievalCore({ ...ctx, collector: pyCollector }, worker!.delegate);
+    const pyCalls = comparableCalls(edge!.bodies.map((body) => ({ path: body.fn, args: JSON.parse(body.raw) as Record<string, unknown> })));
+    return {
+      tsOut,
+      pyOut,
+      tsCalls: tsCalls.map((call) => JSON.stringify(call)),
+      pyCalls: pyCalls.map((call) => JSON.stringify(call)),
+      tsStages: untimed(tsCollector.stages()),
+      pyStages: untimed(pyCollector.stages().filter((stage) => stage.name !== 'python_runtime')),
+    };
+  }
+
+  const vectorOf = (args: Record<string, unknown>): number => (args.p_query_embedding as number[])[0]!;
+
+  it('three variants with trackStandalone, one filtered variant retried and one skipped by the cap: same calls and output', async () => {
+    const base = await capturedInput();
+    const ctx = { ...withVectors({ ...base, filters: { currentOnly: true } }, [original(), subQuestion(0, true), subQuestion(1, true)]), trackStandalone: true, maxSearches: 4 };
+    const responder: Responder = (fn, args) => {
+      if (fn !== 'hybrid_search_chunks') return { status: 200, body: [] };
+      const filtered = args.p_doc_types !== null;
+      if (vectorOf(args) === 1) return { status: 200, body: [legRow('dense', 1, CHUNK, 0.9, null), legRow('dense', 2, CHUNK_2, 0.8, null)] };
+      if (vectorOf(args) === 2 && !filtered) return { status: 200, body: [legRow('dense', 1, CHUNK_3, 0.7, null), legRow('dense', 2, CHUNK, 0.95, null)] };
+      return { status: 200, body: [] };
+    };
+    const arms = await bothArms(ctx, responder);
+
+    expect(arms.tsCalls).toHaveLength(4);
+    expect(arms.pyCalls).toEqual(arms.tsCalls);
+    expect(arms.tsOut.filterRetries).toEqual([
+      { subQuestionIndex: 0, retried: true, retrySkippedCap: false },
+      { subQuestionIndex: 1, retried: false, retrySkippedCap: true },
+    ]);
+    expect(arms.tsOut.searchesCounted).toBe(4);
+    expect(arms.pyOut.filterRetries).toEqual(arms.tsOut.filterRetries);
+    expect(arms.pyOut.searchesCounted).toBe(arms.tsOut.searchesCounted);
+    expect(arms.tsOut.fusedHits.every((row) => typeof row.standaloneSimilarity === 'number')).toBe(true);
+    expect(arms.pyOut.fusedHits).toEqual(arms.tsOut.fusedHits);
+    expect(arms.pyOut.dedupeCounts).toEqual(arms.tsOut.dedupeCounts);
+    expect(arms.pyStages).toEqual(arms.tsStages);
+  });
+
+  it('translated variants with the translated floor on: equal translatedSimilarity', async () => {
+    const base = await capturedInput();
+    const translated = (index: number): QueryVariant => ({ text: `neutral translated ${index}`, language: 'it', kind: 'translated' });
+    const ctx = withV2(
+      { ...withVectors(base, [original(), translated(1), translated(2)]), trackStandalone: true, trackTranslated: true, maxSearches: 3 },
+      { refusalFloorTranslated: true },
+    );
+    const responder: Responder = (fn, args) => {
+      if (fn !== 'hybrid_search_chunks') return { status: 200, body: [] };
+      const rows: Record<number, unknown[]> = {
+        1: [legRow('dense', 1, CHUNK, 0.8, null), legRow('dense', 2, CHUNK_2, 0.7, null)],
+        2: [legRow('dense', 1, CHUNK_2, 0.66, null), legRow('dense', 2, CHUNK_3, 0.65, null)],
+        3: [legRow('dense', 1, CHUNK_2, 0.61, null), legRow('dense', 2, CHUNK, 0.72, null)],
+      };
+      return { status: 200, body: rows[vectorOf(args)] ?? [] };
+    };
+    const arms = await bothArms(ctx, responder);
+
+    expect(arms.pyCalls).toEqual(arms.tsCalls);
+    expect(arms.tsOut.fusedHits.some((row) => row.translatedSimilarity !== undefined)).toBe(true);
+    expect(arms.pyOut.fusedHits).toEqual(arms.tsOut.fusedHits);
+    expect(arms.pyOut.fusedHits.map((row) => row.translatedSimilarity)).toEqual(arms.tsOut.fusedHits.map((row) => row.translatedSimilarity));
+    expect(arms.pyOut).not.toHaveProperty('filterRetries');
+    expect(arms.pyOut.searchesCounted).toBe(3);
+    expect(arms.pyStages).toEqual(arms.tsStages);
   });
 });
 

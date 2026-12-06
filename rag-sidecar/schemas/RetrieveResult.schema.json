@@ -33,6 +33,33 @@
       "title": "RetrieveDedupeCounts",
       "type": "object"
     },
+    "RetrieveFilterRetry": {
+      "additionalProperties": false,
+      "description": "One entry per variant that carried a retry, in variant order (VariantFilterRetry of the TS search stage).",
+      "properties": {
+        "retried": {
+          "title": "Retried",
+          "type": "boolean"
+        },
+        "retry_skipped_cap": {
+          "title": "Retry Skipped Cap",
+          "type": "boolean"
+        },
+        "sub_question_index": {
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Sub Question Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sub_question_index",
+        "retried",
+        "retry_skipped_cap"
+      ],
+      "title": "RetrieveFilterRetry",
+      "type": "object"
+    },
     "RetrieveFusedHit": {
       "additionalProperties": false,
       "properties": {
@@ -49,6 +76,14 @@
         },
         "score": {
           "title": "Score",
+          "type": "number"
+        },
+        "standalone_similarity": {
+          "title": "Standalone Similarity",
+          "type": "number"
+        },
+        "translated_similarity": {
+          "title": "Translated Similarity",
           "type": "number"
         }
       },
@@ -377,6 +412,14 @@
       },
       "maxItems": 16,
       "title": "Dense Modes",
+      "type": "array"
+    },
+    "filter_retries": {
+      "items": {
+        "$ref": "#/$defs/RetrieveFilterRetry"
+      },
+      "maxItems": 16,
+      "title": "Filter Retries",
       "type": "array"
     },
     "fused_hits": {

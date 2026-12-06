@@ -4778,6 +4778,7 @@ def _p8_variant(*, nulls: bool = False) -> dict[str, Any]:
         "chunking_profile_override": {"general": "legacy"},
         "version_scope": "current",
         "identifiers_norm": ["inv-0001"],
+        "retry": {"sub_question_index": 2, "filters": {"current_only": True, "doc_types": ["general", "notice"]}},
     }
 
 
@@ -4803,6 +4804,7 @@ def _p8_search_payload(*, nulls: bool = False) -> RetrieveSearchPayload:
             },
             "timeouts_ms": {"search": 15000, "fuse": 1000, "dedupe": 1000},
             "variants": [_p8_variant(nulls=nulls)],
+            **({} if nulls else {"filter_retry_budget": 3, "tracking": {"standalone_index": 0, "translated_indexes": [0]}}),
         }
     )
 
@@ -4900,7 +4902,13 @@ def _p8_retrieve_result(*, nulls: bool = False) -> RetrieveResult:
             "contract_version": 1,
             "request_id": _P8_REQUEST_ID,
             "fused_hits": [
-                {"hit": _p8_hit(_P8_ZERO, 1, optional=True), "score": 1 / 61 + 1 / 61, "ranks": {"dense:0": 1, "lexical:0": 1}},
+                {
+                    "hit": _p8_hit(_P8_ZERO, 1, optional=True),
+                    "score": 1 / 61 + 1 / 61,
+                    "ranks": {"dense:0": 1, "lexical:0": 1},
+                    "standalone_similarity": 0.8125,
+                    "translated_similarity": 0.75,
+                },
                 {"hit": _p8_hit(_P8_ONE, 2, optional=False), "score": 1 / 62, "ranks": {"dense:0": 2}},
             ],
             "dedupe_counts": {"candidates_in": 3, "deduped": 1, "rerank_input": 2, "capped_from": 2},
@@ -4927,6 +4935,7 @@ def _p8_retrieve_result(*, nulls: bool = False) -> RetrieveResult:
                 },
             ],
             "rpc_calls": 1,
+            "filter_retries": [{"sub_question_index": 2, "retried": True, "retry_skipped_cap": False}],
         }
     )
 

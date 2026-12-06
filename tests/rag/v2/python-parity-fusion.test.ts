@@ -9,8 +9,16 @@ import { mintScope } from '@/lib/rag/tenant/scope';
 import { rrf, type FusedHit, type RankedList } from '@/lib/rag/fusion/rrf';
 import { dedupeAndCap, type DedupeResult } from '@/lib/rag/fusion/dedupe';
 import { listsFromLegs } from '@/lib/rag/v2/port';
-import type { RankedHit } from '@/lib/rag/backend/types';
+import type { BackendLegs, BackendSearchRequest, RankedHit, RetrievalBackend } from '@/lib/rag/backend/types';
 import type { RetrievalParams } from '@/lib/rag-eval/contracts.generated';
+import { resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
+import { anchorToStandalone } from '@/lib/rag/fusion/anchor';
+import { createTraceCollector } from '@/lib/rag/trace/collector';
+import type { QueryVariant } from '@/lib/rag/types';
+import { effectiveRetrievalParams } from '@/lib/rag/v2/retrieval-params';
+import { runSearchStages, withTranslatedSimilarity } from '@/lib/rag/v2/stages/search';
+import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
+import { installDeps, uninstallDeps } from '../helpers/pipeline-fakes';
 
 // D-33: shared vectors for rag_sidecar.retrieval.fusion. Inputs are hand-written; `expected` is written only here, with
 // UPDATE_PARITY_VECTORS=1, from the TS functions. Scores are compared exactly (D-16): no tolerance anywhere.
@@ -25,6 +33,7 @@ interface WireHitInput {
   rank: number;
   parent_id: string | null;
   content?: string;
+  similarity?: number | null;
 }
 
 interface Case<I> {
@@ -58,6 +67,22 @@ interface LegsInput {
   rows: Record<string, unknown>[];
 }
 
+type FusedRowInput = WireHitInput & { score: number; ranks: Record<string, number> };
+type VariantKind = QueryVariant['kind'];
+
+type TrackingInput =
+  | { op: 'anchor'; fused: FusedRowInput[]; anchor_order: string[] }
+  | { op: 'translated_similarity'; fused: FusedRowInput[]; variants: Array<{ kind: VariantKind; dense: WireHitInput[] }> }
+  | {
+      op: 'fuse_tracked';
+      k: number;
+      params: { leg_weight_dense: number; leg_weight_lexical: number };
+      track_translated: boolean;
+      /** What Python receives for the same request (the TS side derives it from the kinds). */
+      tracking: { standalone_index: number | null; translated_indexes: number[] };
+      variants: Array<{ kind: VariantKind; dense: WireHitInput[]; lexical: WireHitInput[] }>;
+    };
+
 function readCases<I>(file: string): Array<Case<I>> {
   return (JSON.parse(fs.readFileSync(path.join(VECTOR_DIR, file), 'utf8')) as { cases: Array<Case<I>> }).cases;
 }
@@ -73,7 +98,7 @@ function rankedHit(input: WireHitInput): RankedHit {
     chunkIndex: null,
     sectionPath: [],
     chunkKind: null,
-    similarity: null,
+    similarity: input.similarity ?? null,
     lexicalScore: null,
     docType: null,
     language: null,
@@ -201,6 +226,94 @@ async function runLegsCase(input: LegsInput): Promise<unknown> {
   return { dense: legs.dense.map(wireHit), lexical: legs.lexical.map(wireHit), dense_mode: legs.meta?.denseMode ?? null };
 }
 
+/** A fused row of tracking.json: chunk id, score, ranks and the two similarity members when set. */
+function trackedRow(row: FusedHit) {
+  return {
+    chunk_id: row.hit.chunkId,
+    score: row.score,
+    ranks: { ...row.ranks },
+    ...(row.standaloneSimilarity !== undefined ? { standalone_similarity: row.standaloneSimilarity } : {}),
+    ...(row.translatedSimilarity !== undefined ? { translated_similarity: row.translatedSimilarity } : {}),
+  };
+}
+
+function fusedFrom(rows: FusedRowInput[]): FusedHit[] {
+  return rows.map((row) => ({ hit: rankedHit(row), score: row.score, ranks: { ...row.ranks } }));
+}
+
+function oneHot(index: number, length: number): number[] {
+  return Array.from({ length }, (_value, position) => (position === index ? 1 : 0));
+}
+
+/** fuse_tracked: runSearchStages itself is the oracle, over a scripted backend that answers each variant's legs by its vector. */
+async function runFuseTracked(input: Extract<TrackingInput, { op: 'fuse_tracked' }>): Promise<unknown> {
+  const count = input.variants.length;
+  const variants: QueryVariant[] = input.variants.map((variant, index) => ({
+    text: `neutral sample variant ${index}`,
+    language: 'en',
+    kind: variant.kind,
+    ...(variant.kind === 'sub_question' ? { subQuestionIndex: index } : {}),
+  }));
+  const backend: RetrievalBackend = {
+    id: 'pgvector',
+    async search(req: BackendSearchRequest): Promise<BackendLegs> {
+      const index = req.denseVector?.indexOf(1) ?? -1;
+      const legs = input.variants[index];
+      if (!legs) throw new Error(`no scripted legs for vector ${index}`);
+      return { dense: legs.dense.map(rankedHit), lexical: legs.lexical.map(rankedHit) };
+    },
+    health: async () => ({ ok: true }),
+    isReady: async () => true,
+  };
+  const env = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'false' };
+  setRetrievalBackendForTests(backend);
+  installDeps({ ragEnv: () => env });
+  resetV2StartupForTests();
+  try {
+    await verifyV2Startup();
+    resetRagConfigForTests();
+    const loaded = loadRagConfig(env);
+    const config = input.track_translated ? { ...loaded, v2: { ...loaded.v2, refusalFloorTranslated: true } } : loaded;
+    const base = effectiveRetrievalParams('eval', config, null);
+    const scope = mintScope('single', null, null);
+    const signal = new AbortController().signal;
+    const output = await runSearchStages({
+      input: { scope, query: variants[0]!.text, profile: 'eval', signal },
+      scope,
+      config,
+      profile: 'eval',
+      params: {
+        ...base,
+        rrf_k: input.k,
+        rerank_input_cap: 500,
+        leg_weights: { dense: input.params.leg_weight_dense, lexical: input.params.leg_weight_lexical, exact_id: 1 },
+      },
+      embedding: { vector: oneHot(0, count), profile: null },
+      variantEmbeddings: variants.map((_variant, index) => ({ vector: oneHot(index, count), profile: null })),
+      variants,
+      signal,
+      collector: createTraceCollector({ profile: 'eval', tenantKey: 's:default' }),
+      trackStandalone: true,
+      ...(input.track_translated ? { trackTranslated: true } : {}),
+    });
+    return output.fusedHits.map(trackedRow);
+  } finally {
+    uninstallDeps();
+    resetRetrievalBackendForTests();
+    resetV2StartupForTests();
+  }
+}
+
+async function runTrackingCase(input: TrackingInput): Promise<unknown> {
+  if (input.op === 'anchor') return anchorToStandalone(fusedFrom(input.fused), input.anchor_order).map(trackedRow);
+  if (input.op === 'translated_similarity') {
+    const variants: QueryVariant[] = input.variants.map((variant, index) => ({ text: `neutral ${index}`, language: null, kind: variant.kind }));
+    const legs: BackendLegs[] = input.variants.map((variant) => ({ dense: variant.dense.map(rankedHit), lexical: [] }));
+    return withTranslatedSimilarity(fusedFrom(input.fused), variants, legs).map(trackedRow);
+  }
+  return runFuseTracked(input);
+}
+
 /** The parsed form both runners compare: JSON numbers, no undefined members. */
 function parsed(value: unknown): unknown {
   return JSON.parse(JSON.stringify(value)) as unknown;
@@ -248,6 +361,7 @@ function parityFile<I>(file: string, run: (..._args: [I]) => unknown): void {
 parityFile<RrfInput>('rrf.json', runRrfCase);
 parityFile<DedupeInput>('dedupe.json', runDedupeCase);
 parityFile<LegsInput>('legs.json', runLegsCase);
+parityFile<TrackingInput>('tracking.json', runTrackingCase);
 
 describe('python parity: the edge vectors say what they claim', () => {
   const rrfCases = readCases<RrfInput>('rrf.json');

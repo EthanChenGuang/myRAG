@@ -28,6 +28,7 @@ from rag_sidecar.contracts.retrieve import (
     RetrieveCoreParams,
     RetrieveDateRange,
     RetrieveDedupeCounts,
+    RetrieveFilterRetry,
     RetrieveFusedHit,
     RetrieveHit,
     RetrieveHitDocument,
@@ -39,6 +40,8 @@ from rag_sidecar.contracts.retrieve import (
     RetrieveSearchPayload,
     RetrieveStageRecord,
     RetrieveStageTimeouts,
+    RetrieveTracking,
+    RetrieveVariantRetry,
     RetrieveVariantSearch,
     RetrieveVersionRange,
     StageFailureReason,
@@ -63,6 +66,7 @@ __all__ = [
     "DedupeCounts",
     "DenseMode",
     "DenseScan",
+    "FilterRetry",
     "FiniteFloat",
     "FusedHitOut",
     "Hit",
@@ -78,6 +82,8 @@ __all__ = [
     "StageRunStatus",
     "StageTimeouts",
     "TimeoutMs",
+    "Tracking",
+    "VariantRetry",
     "VariantSearch",
     "VersionRange",
 ]
@@ -91,6 +97,9 @@ InvoiceFilter = RetrieveInvoiceFilter
 SearchFilters = RetrieveSearchFilters
 VersionRange = RetrieveVersionRange
 VariantSearch = RetrieveVariantSearch
+VariantRetry = RetrieveVariantRetry
+Tracking = RetrieveTracking
+FilterRetry = RetrieveFilterRetry
 HitDocument = RetrieveHitDocument
 Hit = RetrieveHit
 FusedHitOut = RetrieveFusedHit

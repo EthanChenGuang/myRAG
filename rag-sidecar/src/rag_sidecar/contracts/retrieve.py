@@ -57,6 +57,9 @@ MAX_SCOPES = 256
 MAX_IDENTIFIERS = 256
 MAX_IDENTIFIER_CHARS = 200
 MAX_OVERRIDE_ENTRIES = 64
+# Plan 08-21: a sub-question index (QueryVariant.subQuestionIndex) and the retry budget (max_searches minus the variants).
+MAX_SUB_QUESTION_INDEX = 255
+MAX_FILTER_RETRY_BUDGET = 16
 # JavaScript's largest exact integer: a token time beyond it would not survive the TS side unchanged.
 MAX_SAFE_INTEGER = 2**53 - 1
 
@@ -183,6 +186,14 @@ class RetrieveVersionRange(_Contract):
     to: DateText | None = None
 
 
+class RetrieveVariantRetry(_Contract):
+    """Plan 08-21 (D-08 of Phase 6.2): a filtered sub-question variant whose first search finds nothing is searched once more with
+    the shared filters, while the budget allows. Present exactly when the variant's own filters are not the shared ones."""
+
+    sub_question_index: Annotated[StrictInt, Field(ge=0, le=MAX_SUB_QUESTION_INDEX)]
+    filters: RetrieveSearchFilters
+
+
 class RetrieveVariantSearch(_Contract):
     index: Annotated[StrictInt, Field(ge=0, lt=MAX_VARIANTS)]
     embedding_profile_id: Annotated[str, Field(min_length=1, max_length=128)]
@@ -196,6 +207,19 @@ class RetrieveVariantSearch(_Contract):
     chunking_profile_override: ChunkingOverride | None = None
     version_scope: Literal["current", "all"] | RetrieveVersionRange | None = None
     identifiers_norm: IdentifierList | None = None
+    retry: RetrieveVariantRetry | None = None
+
+
+VariantIndex = Annotated[StrictInt, Field(ge=0, lt=MAX_VARIANTS)]
+
+
+class RetrieveTracking(_Contract):
+    """Plan 08-21: the fuse stage's standalone anchoring and similarity tracking (trackStandalone); translated_indexes is set only
+    while the translated refusal floor is effective (trackTranslated). Indexes are variant indexes; a null standalone index reads
+    0 for every hit, as standaloneVariantIndex -1 does."""
+
+    standalone_index: VariantIndex | None = None
+    translated_indexes: Annotated[list[VariantIndex], Field(max_length=MAX_VARIANTS)] = Field(default_factory=list)
 
 
 class RetrieveSearchPayload(_Contract):
@@ -206,6 +230,8 @@ class RetrieveSearchPayload(_Contract):
     params: RetrieveCoreParams
     timeouts_ms: RetrieveStageTimeouts
     variants: list[RetrieveVariantSearch] = Field(min_length=1, max_length=MAX_VARIANTS)
+    filter_retry_budget: Annotated[StrictInt, Field(ge=0, le=MAX_FILTER_RETRY_BUDGET)] = 0
+    tracking: RetrieveTracking | None = None
 
 
 class RetrieveRequest(_Contract):
@@ -252,6 +278,16 @@ class RetrieveFusedHit(_Contract):
     hit: RetrieveHit
     score: FiniteFloat
     ranks: dict[str, Count]
+    standalone_similarity: FiniteFloat | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    translated_similarity: FiniteFloat | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+
+
+class RetrieveFilterRetry(_Contract):
+    """One entry per variant that carried a retry, in variant order (VariantFilterRetry of the TS search stage)."""
+
+    sub_question_index: Annotated[StrictInt, Field(ge=0, le=MAX_SUB_QUESTION_INDEX)]
+    retried: StrictBool
+    retry_skipped_cap: StrictBool
 
 
 class RetrieveDedupeCounts(_Contract):
@@ -285,6 +321,9 @@ class RetrieveResult(_Contract):
     dense_modes: list[DenseMode | None] = Field(max_length=MAX_VARIANTS)
     stages: list[RetrieveStageRecord] = Field(max_length=MAX_STAGE_RECORDS)
     rpc_calls: Count
+    filter_retries: Annotated[list[RetrieveFilterRetry], Field(max_length=MAX_VARIANTS)] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
 
 
 # --- the signed tenant token --------------------------------------------------------------------------------------------

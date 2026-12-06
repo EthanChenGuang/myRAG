@@ -487,3 +487,239 @@ def test_retrieval_core_without_tokens_sends_one_call_and_builds_no_lexical_list
     assert json.loads(seen[0].content)["p_lexical_tokens"] == []
     assert all(not any(key.startswith("lexical:") for key in hit.ranks) for hit in result.fused_hits)
     assert result.stages[0].counts == {"dense": 1, "lexical": 0}
+
+
+# --- plan 08-21 Task 2: per-variant search, filter retries and standalone tracking -----------------------------------------
+
+from rag_sidecar.retrieval.args import UnsupportedArgumentError  # noqa: E402
+
+CHUNK_D = "00000000-0000-4000-8000-00000000000d"
+NARROWED = {"current_only": True, "doc_types": ["general"]}
+SHARED = {"current_only": True}
+
+
+def _filtered_variant(index: int, vector: list[float], sub_question_index: int) -> dict[str, Any]:
+    variant = _variant(index, vector)
+    variant["filters"] = dict(NARROWED)
+    variant["retry"] = {"sub_question_index": sub_question_index, "filters": dict(SHARED)}
+    return variant
+
+
+def _variant_of(body: dict[str, Any]) -> int:
+    return int(body["p_query_embedding"][0])
+
+
+def _is_retry(body: dict[str, Any]) -> bool:
+    # Variant 0 is the unfiltered one in these tests; a filtered variant's retry is the only other call without p_doc_types.
+    return _variant_of(body) != 0 and body["p_doc_types"] is None
+
+
+def test_retrieval_core_three_variants_run_concurrently_and_fuse_by_list_id():
+    started: list[int] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        index = _variant_of(body)
+        started.append(index)
+        await asyncio.sleep({0: 0.12, 1: 0.06, 2: 0.0}[index])
+        chunk = {0: CHUNK_A, 1: CHUNK_B, 2: CHUNK_C}[index]
+        return httpx.Response(200, json=[_row(chunk, 1, 0.8), _row(CHUNK_D, 2, 0.5)])
+
+    variants = [_variant(index, [float(index), 1.0, 0.0]) for index in (2, 0, 1)]
+    result = _run_core(_request(variants=variants), _client_for(handler))
+
+    assert sorted(started) == [0, 1, 2]
+    ranks = {row.hit.chunk_id: row.ranks for row in result.fused_hits}
+    assert ranks[CHUNK_D] == {"dense:0": 2, "dense:1": 2, "dense:2": 2}
+    assert [row.hit.chunk_id for row in result.fused_hits] == [CHUNK_D, CHUNK_A, CHUNK_B, CHUNK_C]
+    assert result.rpc_calls == 3
+    assert result.filter_retries is None
+
+
+def test_retrieval_core_an_empty_filtered_variant_is_retried_with_the_shared_filters():
+    bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        bodies.append(body)
+        if _variant_of(body) == 1 and not _is_retry(body):
+            return httpx.Response(200, json=[])
+        chunk = CHUNK_C if _variant_of(body) == 1 else CHUNK_A
+        return httpx.Response(200, json=[_row(chunk, 1, 0.6)])
+
+    variants = [_variant(0, [0.0, 1.0, 0.0]), _filtered_variant(1, [1.0, 1.0, 0.0], 4)]
+    result = _run_core(_request(variants=variants, filter_retry_budget=2), _client_for(handler))
+
+    first = [body for body in bodies if _variant_of(body) == 1 and not _is_retry(body)]
+    retry = [body for body in bodies if _variant_of(body) == 1 and _is_retry(body)]
+    assert len(first) == 1 and len(retry) == 1
+    assert first[0]["p_doc_types"] == ["general"]
+    assert list(first[0]) == list(retry[0])
+    assert {key for key in first[0] if first[0][key] != retry[0][key]} == {"p_doc_types"}
+    assert [entry.model_dump() for entry in result.filter_retries or []] == [
+        {"sub_question_index": 4, "retried": True, "retry_skipped_cap": False}
+    ]
+    ranks = {row.hit.chunk_id: row.ranks for row in result.fused_hits}
+    assert ranks[CHUNK_C] == {"dense:1": 1}
+    assert result.stages[0].counts == {"dense": 2, "lexical": 0}
+    assert result.rpc_calls == 3
+
+
+def test_retrieval_core_a_filtered_variant_that_found_something_is_not_retried():
+    seen: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json=[_row(CHUNK_A, 1, 0.6)])
+
+    variants = [_variant(0, [0.0, 1.0, 0.0]), _filtered_variant(1, [1.0, 1.0, 0.0], 0)]
+    result = _run_core(_request(variants=variants, filter_retry_budget=3), _client_for(handler))
+
+    assert len(seen) == 2
+    assert [entry.model_dump() for entry in result.filter_retries or []] == [
+        {"sub_question_index": 0, "retried": False, "retry_skipped_cap": False}
+    ]
+    assert result.rpc_calls == 2
+
+
+@pytest.mark.parametrize(
+    ("budget", "expected"),
+    [
+        (1, [(5, True, False), (6, False, True)]),
+        (0, [(5, False, True), (6, False, True)]),
+    ],
+)
+def test_retrieval_core_the_retry_budget_is_spent_in_variant_order(budget, expected):
+    retried: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if _is_retry(body):
+            retried.append(_variant_of(body))
+            return httpx.Response(200, json=[_row(CHUNK_B, 1, 0.4)])
+        if _variant_of(body) == 0:
+            return httpx.Response(200, json=[_row(CHUNK_A, 1, 0.6)])
+        return httpx.Response(200, json=[])
+
+    variants = [_variant(0, [0.0, 1.0, 0.0]), _filtered_variant(1, [1.0, 1.0, 0.0], 5), _filtered_variant(2, [2.0, 1.0, 0.0], 6)]
+    result = _run_core(_request(variants=variants, filter_retry_budget=budget), _client_for(handler))
+
+    entries = [(entry.sub_question_index, entry.retried, entry.retry_skipped_cap) for entry in result.filter_retries or []]
+    assert entries == expected
+    assert retried == ([1] if budget == 1 else [])
+    assert result.rpc_calls == 3 + len(retried)
+
+
+def test_retrieval_core_retries_start_after_every_first_search_and_run_together():
+    events: list[tuple[str, str, int]] = []
+    in_flight = {"retries": 0, "max": 0}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        kind = "retry" if _is_retry(body) else "first"
+        index = _variant_of(body)
+        events.append(("start", kind, index))
+        if kind == "retry":
+            in_flight["retries"] += 1
+            in_flight["max"] = max(in_flight["max"], in_flight["retries"])
+            await asyncio.sleep(0.05)
+            in_flight["retries"] -= 1
+        else:
+            await asyncio.sleep(0.08 if index == 0 else 0.0)
+        events.append(("end", kind, index))
+        if kind == "first" and index != 0:
+            return httpx.Response(200, json=[])
+        return httpx.Response(200, json=[_row(CHUNK_A, 1, 0.6)])
+
+    variants = [_variant(0, [0.0, 1.0, 0.0]), _filtered_variant(1, [1.0, 1.0, 0.0], 1), _filtered_variant(2, [2.0, 1.0, 0.0], 2)]
+    result = _run_core(_request(variants=variants, filter_retry_budget=4), _client_for(handler))
+
+    last_first_end = max(position for position, event in enumerate(events) if event[0] == "end" and event[1] == "first")
+    first_retry_start = min(position for position, event in enumerate(events) if event[0] == "start" and event[1] == "retry")
+    assert last_first_end < first_retry_start
+    assert in_flight["max"] == 2
+    assert [entry.retried for entry in result.filter_retries or []] == [True, True]
+    assert result.rpc_calls == 5
+
+
+def test_retrieval_core_a_failing_retry_fails_the_search_stage():
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        if _is_retry(body):
+            return httpx.Response(500, json={"code": "XX000", "message": "fixture failure"})
+        return httpx.Response(200, json=[])
+
+    variants = [_variant(0, [0.0, 1.0, 0.0]), _filtered_variant(1, [1.0, 1.0, 0.0], 1)]
+    failure = _run_core_failure(_request(variants=variants, filter_retry_budget=1), _client_for(handler))
+
+    assert (failure.name, failure.reason) == ("search", "failed")
+    assert isinstance(failure.__cause__, RetrievalRpcError)
+
+
+def _similarity_rows(index: int) -> list[dict[str, Any]]:
+    # variant 0 (standalone): B then A; variant 1: C, D, A, B with higher similarity for A; variant 2 (translated): A, C.
+    plans = {
+        0: [(CHUNK_B, 1, 0.81), (CHUNK_A, 2, 0.72)],
+        1: [(CHUNK_C, 1, 0.9), (CHUNK_D, 2, 0.88), (CHUNK_A, 3, 0.95), (CHUNK_B, 4, 0.5)],
+        2: [(CHUNK_A, 1, 0.66), (CHUNK_C, 2, 0.93)],
+    }
+    return [_row(chunk, rank, similarity) for chunk, rank, similarity in plans[index]]
+
+
+def _tracking_client() -> RetrievalRpcClient:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=_similarity_rows(_variant_of(json.loads(request.content))))
+
+    return _client_for(handler)
+
+
+def test_retrieval_core_tracking_anchors_the_order_and_adds_the_similarity_members():
+    variants = [_variant(index, [float(index), 1.0, 0.0]) for index in range(3)]
+    tracked = _run_core(
+        _request(variants=variants, tracking={"standalone_index": 0, "translated_indexes": [2]}), _tracking_client()
+    )
+    plain = _run_core(_request(variants=variants), _tracking_client())
+
+    assert [row.hit.chunk_id for row in plain.fused_hits] == [CHUNK_A, CHUNK_C, CHUNK_B, CHUNK_D]
+    assert [row.hit.chunk_id for row in tracked.fused_hits] == [CHUNK_B, CHUNK_A, CHUNK_C, CHUNK_D]
+    similarity = {row.hit.chunk_id: (row.standalone_similarity, row.translated_similarity) for row in tracked.fused_hits}
+    assert similarity == {CHUNK_B: (0.81, None), CHUNK_A: (0.72, 0.66), CHUNK_C: (0.0, 0.93), CHUNK_D: (0.0, None)}
+
+    dumped = plain.model_dump(mode="json")
+    assert all("standalone_similarity" not in row and "translated_similarity" not in row for row in dumped["fused_hits"])
+    assert "filter_retries" not in dumped
+    tracked_dump = tracked.model_dump(mode="json")
+    assert all("standalone_similarity" in row for row in tracked_dump["fused_hits"])
+    assert "translated_similarity" not in tracked_dump["fused_hits"][3]
+
+
+def test_retrieval_core_tracking_without_translated_indexes_adds_no_translated_member():
+    variants = [_variant(index, [float(index), 1.0, 0.0]) for index in range(3)]
+    result = _run_core(_request(variants=variants, tracking={"standalone_index": 0}), _tracking_client())
+    assert all(row.translated_similarity is None for row in result.fused_hits)
+    assert all(row.standalone_similarity is not None for row in result.fused_hits)
+
+
+@pytest.mark.parametrize(
+    ("name", "overrides", "code"),
+    [
+        (
+            "two variants with the same index",
+            {"variants": [_variant(0, [0.0, 1.0, 0.0]), _variant(0, [1.0, 1.0, 0.0])]},
+            "variant_index_duplicate",
+        ),
+        ("a standalone index naming no variant", {"tracking": {"standalone_index": 3}}, "tracking_index_unknown"),
+        ("a translated index naming no variant", {"tracking": {"standalone_index": 0, "translated_indexes": [1]}}, "tracking_index_unknown"),
+    ],
+)
+def test_retrieval_core_refuses_bad_indexes_before_any_call(name, overrides, code):
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=[])
+
+    with pytest.raises(UnsupportedArgumentError) as caught:
+        _run_core(_request(**overrides), _client_for(handler))
+    assert caught.value.code == code
+    assert seen == []

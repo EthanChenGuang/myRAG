@@ -938,6 +938,110 @@
           }
         }
       ]
+    },
+    {
+      "name": "variants_2_and_10_one_chunk_in_three_lists",
+      "input": {
+        "op": "fuse_variants",
+        "k": 60,
+        "params": {
+          "leg_weight_dense": 1.1,
+          "leg_weight_lexical": 0.3
+        },
+        "variants": [
+          {
+            "index": 2,
+            "dense": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ],
+            "lexical": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ],
+            "dense_factor": 1
+          },
+          {
+            "index": 10,
+            "dense": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e4",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ],
+            "lexical": [],
+            "dense_factor": 1
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+          "rank": 3,
+          "content": "",
+          "score": 0.04033181402298272,
+          "ranks": {
+            "dense:10": 3,
+            "dense:2": 1,
+            "lexical:2": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e4",
+          "rank": 1,
+          "content": "",
+          "score": 0.018032786885245903,
+          "ranks": {
+            "dense:10": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e2",
+          "rank": 2,
+          "content": "",
+          "score": 0.017741935483870968,
+          "ranks": {
+            "dense:2": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e3",
+          "rank": 1,
+          "content": "",
+          "score": 0.0049180327868852455,
+          "ranks": {
+            "lexical:2": 1
+          }
+        }
+      ]
     }
   ]
 }

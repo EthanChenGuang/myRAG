@@ -388,6 +388,59 @@
       "title": "RetrieveStageTimeouts",
       "type": "object"
     },
+    "RetrieveTracking": {
+      "additionalProperties": false,
+      "description": "Plan 08-21: the fuse stage's standalone anchoring and similarity tracking (trackStandalone); translated_indexes is set only\nwhile the translated refusal floor is effective (trackTranslated). Indexes are variant indexes; a null standalone index reads\n0 for every hit, as standaloneVariantIndex -1 does.",
+      "properties": {
+        "standalone_index": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 16,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standalone Index"
+        },
+        "translated_indexes": {
+          "items": {
+            "exclusiveMaximum": 16,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 16,
+          "title": "Translated Indexes",
+          "type": "array"
+        }
+      },
+      "title": "RetrieveTracking",
+      "type": "object"
+    },
+    "RetrieveVariantRetry": {
+      "additionalProperties": false,
+      "description": "Plan 08-21 (D-08 of Phase 6.2): a filtered sub-question variant whose first search finds nothing is searched once more with\nthe shared filters, while the budget allows. Present exactly when the variant's own filters are not the shared ones.",
+      "properties": {
+        "filters": {
+          "$ref": "#/$defs/RetrieveSearchFilters"
+        },
+        "sub_question_index": {
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Sub Question Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sub_question_index",
+        "filters"
+      ],
+      "title": "RetrieveVariantRetry",
+      "type": "object"
+    },
     "RetrieveVariantSearch": {
       "additionalProperties": false,
       "properties": {
@@ -501,6 +554,17 @@
           "title": "Lexical Tokens",
           "type": "array"
         },
+        "retry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RetrieveVariantRetry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "version_scope": {
           "anyOf": [
             {
@@ -570,6 +634,13 @@
   "additionalProperties": false,
   "description": "What the app asks Python to search. No tenant, user, organization, access or profile member: those come from the token.",
   "properties": {
+    "filter_retry_budget": {
+      "default": 0,
+      "maximum": 16,
+      "minimum": 0,
+      "title": "Filter Retry Budget",
+      "type": "integer"
+    },
     "params": {
       "$ref": "#/$defs/RetrieveCoreParams"
     },
@@ -583,6 +654,17 @@
     },
     "timeouts_ms": {
       "$ref": "#/$defs/RetrieveStageTimeouts"
+    },
+    "tracking": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RetrieveTracking"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "variants": {
       "items": {

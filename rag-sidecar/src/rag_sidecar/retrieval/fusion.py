@@ -1,10 +1,11 @@
 """Leg split, RRF and dedupe, mirroring splitLegs/mapRow (backend/pgvector.ts), listsFromLegs (v2/port.ts), rrf (fusion/rrf.ts)
 and dedupeAndCap/sliceCap (fusion/dedupe.ts, v2/stages/search.ts). Scores are plain float arithmetic in the TS order; nothing
-is rounded."""
+is rounded. Since plan 08-21 also the fuse stage's standalone anchoring and similarity tracking (anchorToStandalone in
+fusion/anchor.ts, standaloneAnchorOrder, withStandaloneSimilarity and withTranslatedSimilarity in v2/stages/search.ts)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from rag_sidecar.retrieval.models import (
     CoreParams,
@@ -13,6 +14,7 @@ from rag_sidecar.retrieval.models import (
     Hit,
     HitDocument,
     HybridRow,
+    Tracking,
 )
 
 
@@ -28,6 +30,8 @@ class FusedHit:
     hit: Hit
     score: float
     ranks: dict[str, int] = field(default_factory=dict)
+    standalone_similarity: float | None = None
+    translated_similarity: float | None = None
 
 
 @dataclass(frozen=True)
@@ -148,3 +152,79 @@ def slice_cap(fused: list[FusedHit], cap: int) -> DedupeResult:
         hits=hits,
         counts=DedupeCounts(candidates_in=len(fused), deduped=0, rerank_input=len(hits), capped_from=len(fused)),
     )
+
+
+def anchor_to_standalone(fused: list[FusedHit], anchor_order: list[str]) -> list[FusedHit]:
+    """anchorToStandalone: the standalone order interleaved ahead of the fused order, anchor first; rows keep score and ranks."""
+    if len(anchor_order) == 0 or len(fused) < 2:
+        return fused
+    by_id = {row.hit.chunk_id: row for row in fused}
+    first_index: dict[str, int] = {}
+    for index, chunk_id in enumerate(anchor_order):
+        first_index.setdefault(chunk_id, index)
+    anchor = [chunk_id for index, chunk_id in enumerate(anchor_order) if chunk_id in by_id and first_index[chunk_id] == index]
+    out: list[FusedHit] = []
+    placed: set[str] = set()
+    a = 0
+    f = 0
+    while len(out) < len(fused):
+        while a < len(anchor) and anchor[a] in placed:
+            a += 1
+        if a < len(anchor):
+            placed.add(anchor[a])
+            out.append(by_id[anchor[a]])
+            a += 1
+        while f < len(fused) and fused[f].hit.chunk_id in placed:
+            f += 1
+        if f < len(fused):
+            chunk_id = fused[f].hit.chunk_id
+            placed.add(chunk_id)
+            out.append(by_id[chunk_id])
+            f += 1
+    return out
+
+
+def with_standalone_similarity(fused: list[FusedHit], standalone_dense: list[Hit]) -> list[FusedHit]:
+    """The first dense hit of the standalone variant per chunk decides; a missing chunk or a hit without similarity reads 0.0."""
+    similarity: dict[str, float] = {}
+    for hit in standalone_dense:
+        if hit.chunk_id not in similarity:
+            similarity[hit.chunk_id] = hit.similarity if hit.similarity is not None else 0.0
+    return [replace(row, standalone_similarity=similarity.get(row.hit.chunk_id, 0.0)) for row in fused]
+
+
+def with_translated_similarity(fused: list[FusedHit], translated_dense: list[list[Hit]]) -> list[FusedHit]:
+    """The largest similarity over the translated variants' dense legs; rows none of them found are returned unchanged."""
+    best: dict[str, float] = {}
+    for dense in translated_dense:
+        for hit in dense:
+            if hit.similarity is None:
+                continue
+            known = best.get(hit.chunk_id)
+            if known is None or hit.similarity > known:
+                best[hit.chunk_id] = hit.similarity
+    if len(best) == 0:
+        return fused
+    return [row if row.hit.chunk_id not in best else replace(row, translated_similarity=best[row.hit.chunk_id]) for row in fused]
+
+
+def fuse_round(searched: list[tuple[int, Legs, float]], params: CoreParams, tracking: Tracking | None) -> list[FusedHit]:
+    """The fuse stage of runSearchStages: RRF over every variant's lists; with tracking (trackStandalone) the order is anchored to
+    the standalone variant's own RRF order (dense factor 1, only with two or more variants) and every row carries its standalone
+    similarity, then its translated similarity when translated variants are named. `searched` is in variant-index order."""
+    lists: list[RankedList] = []
+    for index, legs, dense_factor in searched:
+        lists.extend(lists_from_legs(index, legs.dense, legs.lexical, params, dense_factor))
+    fused = rrf(lists, params.rrf_k)
+    if tracking is None:
+        return fused
+    by_index = {index: legs for index, legs, _factor in searched}
+    standalone = by_index.get(tracking.standalone_index) if tracking.standalone_index is not None else None
+    if standalone is not None and tracking.standalone_index is not None and len(searched) >= 2:
+        own = rrf(lists_from_legs(tracking.standalone_index, standalone.dense, standalone.lexical, params), params.rrf_k)
+        fused = anchor_to_standalone(fused, [row.hit.chunk_id for row in own])
+    rows = with_standalone_similarity(fused, standalone.dense if standalone is not None else [])
+    if len(tracking.translated_indexes) > 0:
+        translated = [by_index[index].dense for index in sorted(set(tracking.translated_indexes)) if index in by_index]
+        rows = with_translated_similarity(rows, translated)
+    return rows
