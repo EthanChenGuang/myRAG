@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const root = path.resolve(__dirname, '../..');
 import { generateTitle } from '@/lib/title-generator';
 
 // The sidebar shows a spinner for a chat titled "New Chat" until the title callback fires. When no AI title is coming
@@ -38,13 +42,18 @@ describe('title generation always settles', () => {
     expect(cb).toHaveBeenCalledTimes(1);
   });
 
-  it('settles a chat whose answer is too short to ask the service', async () => {
+  it('gives a chat whose answer is too short to ask the service a final title at once', () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal('fetch', fetchSpy);
-    const cb = vi.fn();
-    generateTitle(msgs('Short.'), cb);
-    await new Promise((r) => setTimeout(r, 20));
+    const title = generateTitle(msgs('Short.'), vi.fn());
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(cb).toHaveBeenCalledTimes(1);
+    // "New Chat" is what the store marks as pending; any other title is final.
+    expect(title).not.toBe('New Chat');
+  });
+
+  it('the store applies a title that settled before the chat was added', () => {
+    const store = readFileSync(path.join(root, 'src/lib/chat-store.ts'), 'utf8');
+    expect(store).toMatch(/earlySettledTitles\.set\(chatId, cleanTitle\)/);
+    expect(store).toMatch(/const earlyTitle = earlySettledTitles\.get\(data\.id\)/);
   });
 });

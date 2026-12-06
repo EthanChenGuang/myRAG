@@ -1199,8 +1199,8 @@ export function generateTitle(
   console.log('[Title Gen] Starting AI title generation...');
 
 
-  // The caller shows a spinner until the callback fires, so it fires exactly once: with the AI title, or with a title
-  // built from the question when no AI title is coming (short answer, service error, no title, network failure).
+  // The caller shows a spinner until the callback fires, so once an AI title is requested the callback fires exactly
+  // once: with the AI title, or with a title built from the question (service error, no title, network failure).
   let settled = false;
   const settle = (title: string | null | undefined) => {
     if (settled || !onSmartTitleGenerated) return;
@@ -1211,9 +1211,11 @@ export function generateTitle(
     });
   };
 
+  // Too little content to ask the AI: the question's own title is final, so the chat is never marked pending.
   if (!hasEnoughContentForTitle(messages)) {
-    settle(null);
-  } else {
+    return generateBasicTitle(messages);
+  }
+  {
     // Check if we're running client-side or server-side
     const isClientSide = typeof window !== 'undefined';
 

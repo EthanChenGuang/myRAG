@@ -14,8 +14,16 @@ callback fires. `generateTitle` (src/lib/title-generator.ts) fired the callback 
 skipped the AI call for short answers and swallowed failures without calling back.
 
 ## Fix
-`generateTitle` settles exactly once: the AI title, or `generateBasicTitle(messages)` (built from the question) when no
-AI title is coming. Non-OK responses no longer parse as success.
+- Short answer (no AI request): `generateTitle` returns `generateBasicTitle(messages)` at once, a final title; the store
+  marks a chat pending only when an AI title was actually requested (`hasEnoughContentForTitle`).
+- AI requested: the callback fires exactly once, with the AI title or `generateBasicTitle(messages)` on an HTTP error,
+  a reply without a title or a network failure. Non-OK responses no longer parse as success.
+- Race: a title that settles before `createChat` has added the chat (fast failure) is kept in `earlySettledTitles`
+  and applied, in state and in the database, when the inserted chat is added.
+
+## Found while proving it
+The first version settled short answers through the callback synchronously, before the row was inserted; the update
+matched no row and the chat was then added as pending (Playwright: spinner still turning). Fixed as above.
 
 ## Test
 `tests/ui/title-settles.test.ts` (RED commit: 3 failed). Running app: signed-in run, desktop + phones.
