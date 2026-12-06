@@ -29,3 +29,14 @@ Follow-up to `.planning/debug/unanswerable-false-answers.md` (D-66) and quick 26
    check-settings-classification, gen:schemas.
 
 No gate, threshold, metric, floor, golden set or default changes.
+
+## Live recheck estimate (written before any paid call)
+`anthropic/claude-sonnet-4.5` via OpenRouter (`run-nightly.mts --generator live`), legacy pipeline, fixture corpus and
+embedder, strict, one arm: `RAG_PARTIAL_ANSWER_RULE=true`, `RAG_CONTEXT_RELEVANCE_RULE=true`,
+`RAG_ENTITY_MISMATCH_REFUSAL=true` (env overlay). Items (dev split only, reconstructed from the shipped-default fixture
+run: the dev items that reach the model): the 29 no-answer items of the debug session and the 36 answerable controls of
+quick 261206-uaf (identifier_near_miss, exact_term, colloquial, typo, partial_answer, glossary). The comparison arm (both
+rules on, entity switch off, F1 wording) is quick 261206-uaf's recorded result, not rerun.
+At most 65 calls (an entity mismatch sends none), at most about 3k input and 500 output tokens each ($3/M in, $15/M
+out): upper bound 65 x $0.0165 = about $1.07, expected about $0.6. No judge, no Anthropic key. Total for this task
+under $3.
