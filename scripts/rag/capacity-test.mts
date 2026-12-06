@@ -157,12 +157,49 @@ async function buildSchema(db: PGlite, plan: Record<string, unknown>): Promise<v
   await setState(db, 'progress', { docs: 0, schema_ms: Date.now() - t0 });
 }
 
+/** Deterministic PRNG (mulberry32). */
+function prng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let vocabCache: Map<number, string[]> | null = null;
+async function vocabulary(db: PGlite): Promise<Map<number, string[]>> {
+  if (!vocabCache) {
+    const rows = await db.query<{ lang: number; words: string[] }>('SELECT lang, words FROM public.cap_vocab');
+    vocabCache = new Map(rows.rows.map((r) => [r.lang, r.words]));
+  }
+  return vocabCache;
+}
+
+/**
+ * 120-239 tokens: 85% drawn log-uniformly over the vocabulary ranks (P(rank) about 1/rank, a Zipf-like head of common words), 15% from a
+ * 40-word band tied to the document's topic. Pseudo-language by document: 60% / 30% / 10%.
+ */
+function chunkText(vocab: Map<number, string[]>, g: number, i: number, salt: number): string {
+  const words = vocab.get(g % 10 < 6 ? 0 : g % 10 < 9 ? 1 : 2)!;
+  const rnd = prng(SEED ^ Math.imul(g + 1, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35));
+  const topic = Number((BigInt(g) * 2654435761n) % BigInt(TOPICS));
+  const n = 120 + ((g * 13 + i * 7 + salt) % 120);
+  const out: string[] = [];
+  for (let k = 0; k < n; k += 1) {
+    if (rnd() < 0.15) out.push(words[(topic * 97 + Math.floor(rnd() * 40)) % VOCAB]!);
+    else out.push(words[Math.min(VOCAB, Math.floor(Math.exp(rnd() * Math.log(VOCAB)))) - 1]!);
+  }
+  return out.join(' ');
+}
+
 /** One document batch [from, to): documents rows, then live, variant and stale chunk rows (SQL-side generation, seeded per batch). */
 async function loadBatch(db: PGlite, plan: Record<string, number>, from: number, to: number, targetDocs: number): Promise<void> {
   const { livePerDoc, variantRatio, staleRatio } = plan as Record<string, number>;
   const variantPerProfile = Math.max(0, Math.round((livePerDoc * variantRatio) / VARIANT_PROFILES.length));
   const stalePerDoc = Math.max(0, Math.round(livePerDoc * staleRatio));
-  await db.exec(`SELECT setseed(${((SEED + from * 7919) % 99991) / 99991})`);
   // Documents: the first targetDocs belong to the measured tenant, the rest to the second tenant. Language mix 60/30/10.
   await db.query(
     `INSERT INTO public.documents (id, filename, content, metadata, user_id, doc_type, language, source, status, is_current, version)
@@ -172,27 +209,33 @@ async function loadBatch(db: PGlite, plan: Record<string, number>, from: number,
      FROM generate_series($1::int, $2::int - 1) AS g`,
     [from, to, targetDocs, TARGET_USER, OTHER_USER],
   );
-  const rows = (profile: string, perDoc: number, status: string, current: boolean, withVector: boolean, salt: number) =>
-    db.query(
+  const vocab = await vocabulary(db);
+  // Text is generated here, not in SQL: subscripting a 30,000-element text[] in SQL detoasts it on every access (about 50 ms per row).
+  const rows = (profile: string, perDoc: number, status: string, current: boolean, withVector: boolean, salt: number) => {
+    if (perDoc <= 0) return Promise.resolve();
+    const gs: number[] = [];
+    const is: number[] = [];
+    const texts: string[] = [];
+    for (let g = from; g < to; g += 1) {
+      for (let i = 0; i < perDoc; i += 1) {
+        gs.push(g);
+        is.push(i);
+        texts.push(chunkText(vocab, g, i, salt));
+      }
+    }
+    return db.query(
       `INSERT INTO public.document_chunks (id, document_id, content, metadata, chunk_index, lexical_text, language, doc_type,
          chunking_profile_id, chunk_kind, status, is_current, provisional, embedding)
-       SELECT gen_random_uuid(), ('00000000-0000-4000-9000-' || lpad(p.g::text, 12, '0'))::uuid, t.txt, '{}'::jsonb, p.i, t.txt,
-         CASE WHEN p.g % 10 < 6 THEN 'en' WHEN p.g % 10 < 9 THEN 'it' ELSE 'zh' END, 'general', $3, 'text', $4, $5, false,
-         CASE WHEN $6 THEN public.l2_normalize(tp.v + na.v + nb.v) END
-       FROM (SELECT g, i FROM generate_series($1::int, $2::int - 1) AS g CROSS JOIN generate_series(0, ${Math.max(perDoc, 1) - 1}) AS i
-             WHERE ${perDoc} > 0) AS p
-       JOIN public.cap_vocab vb ON vb.lang = CASE WHEN p.g % 10 < 6 THEN 0 WHEN p.g % 10 < 9 THEN 1 ELSE 2 END
-       JOIN public.cap_topic tp ON tp.i = (p.g * 2654435761::bigint % ${TOPICS})::int
+       SELECT gen_random_uuid(), ('00000000-0000-4000-9000-' || lpad(p.g::text, 12, '0'))::uuid, p.txt, '{}'::jsonb, p.i, p.txt,
+         CASE WHEN p.g % 10 < 6 THEN 'en' WHEN p.g % 10 < 9 THEN 'it' ELSE 'zh' END, 'general', $4, 'text', $5, $6, false,
+         CASE WHEN $7 THEN public.l2_normalize(tp.v + na.v + nb.v) END
+       FROM unnest($1::int[], $2::int[], $3::text[]) AS p(g, i, txt)
+       JOIN public.cap_topic tp ON tp.i = (p.g::bigint * 2654435761 % ${TOPICS})::int
        JOIN public.cap_noise_a na ON na.i = ((p.g * 31 + p.i) % ${NOISE})::int
-       JOIN public.cap_noise_b nb ON nb.i = ((p.g * 7 + p.i * 13 + $7) % ${NOISE})::int
-       CROSS JOIN LATERAL (
-         SELECT string_agg(CASE WHEN random() < 0.15
-                  THEN vb.words[1 + ((p.g * 2654435761::bigint % ${TOPICS}) * 97 + floor(random() * 40)::int + k * 0) % ${VOCAB}]
-                  ELSE vb.words[least(${VOCAB}, floor(exp(random() * ln(${VOCAB})))::int + k * 0)] END, ' ') AS txt
-         FROM generate_series(1, 120 + ((p.g * 13 + p.i * 7 + $7) % 120)) AS k WHERE p.i >= 0
-       ) AS t`,
-      [from, to, profile, status, current, withVector, salt],
+       JOIN public.cap_noise_b nb ON nb.i = ((p.g * 7 + p.i * 13 + $8) % ${NOISE})::int`,
+      [gs, is, texts, profile, status, current, withVector, salt],
     );
+  };
   const vec = plan.vectors === 1;
   await rows('legacy', livePerDoc, 'ready', true, vec, 0);
   for (let k = 0; k < VARIANT_PROFILES.length; k += 1) await rows(VARIANT_PROFILES[k]!, variantPerProfile, 'ready', true, vec, k + 1);
@@ -252,7 +295,9 @@ async function build(db: PGlite, args: Args): Promise<Record<string, number>> {
   await db.query('SELECT public.rag_lexstats_rebuild($1)', [TARGET_TENANT]);
   timings.lexstats_ms = Date.now() - t;
   t = Date.now();
-  await db.exec('VACUUM ANALYZE public.document_chunks; VACUUM ANALYZE public.documents; ANALYZE;');
+  await db.exec('VACUUM ANALYZE public.document_chunks');
+  await db.exec('VACUUM ANALYZE public.documents');
+  await db.exec('ANALYZE');
   timings.vacuum_ms = Date.now() - t;
   const counts = await db.query<Record<string, string>>(
     `SELECT count(*) FILTER (WHERE tenant_key = $1 AND is_current AND status = 'ready' AND chunking_profile_id = 'legacy')::text AS live,
