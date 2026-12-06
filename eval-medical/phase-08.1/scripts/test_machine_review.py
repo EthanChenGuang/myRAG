@@ -509,5 +509,71 @@ class FakeFlow(Fixture):
         self.assertEqual(passed, [])
 
 
+class Inputs(Fixture):
+    def test_gates_commit_is_the_last_gates_change(self):
+        self.assertEqual(mr.GATES_COMMIT, "f694c327aa750b1f118217f548e5732d0b9e2dd0")
+
+    def write_csv(self, path, rows):
+        import csv
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["id", "question", "document", "section", "fits"])
+            for r in rows:
+                w.writerow(r)
+
+    def csv_rows(self):
+        return [[f"q{n:02d}", f"Bench {WORDS[n % len(WORDS)]}, {WORDS[(n * 5) % len(WORDS)]} \"{n}\"?",
+                 f"{n:06d}_X.pdf", "part 1", "yes" if n % 2 else "no"] for n in range(30)]
+
+    def test_benchmark_csv(self):
+        path = self.tmp / "pack.csv"
+        rows = self.csv_rows()
+        self.write_csv(path, rows)
+        got = mr.load_benchmark(path)
+        self.assertEqual([(q["qid"], q["question"]) for q in got], [(r[0], r[1]) for r in rows])
+
+    def test_benchmark_csv_detected_by_header(self):
+        path = self.tmp / "pack.txt"
+        rows = self.csv_rows()
+        self.write_csv(path, rows)
+        self.assertEqual(len(mr.load_benchmark(path)), 30)
+        path.write_text("\ufeff" + path.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(mr.load_benchmark(path)[0]["qid"], "q00")
+
+    def test_benchmark_jsonl_still_read(self):
+        got = mr.load_benchmark(self.bench_path)
+        self.assertEqual(len(got), 30)
+        self.assertEqual(got[0]["qid"], "b00")
+
+    def test_benchmark_csv_refuses_missing_question(self):
+        path = self.tmp / "pack.csv"
+        path.write_text("id,document\nq1,a.pdf\n", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            mr.load_benchmark(path)
+        path.write_text("id,question\nq1,\n", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            mr.load_benchmark(path)
+
+    def test_packets_with_csv_pack(self):
+        path = self.tmp / "pack.csv"
+        self.write_csv(path, self.csv_rows())
+        code, out = run("packets", "--work", str(self.work), "--golden", str(self.golden_path), "--chunks",
+                        str(self.chunks_path), "--notice", str(self.notice_path), "--benchmark-pack", str(path))
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out, r"reader packets: golden=66 benchmark=30 notice=1 sha256 [0-9a-f]{64}")
+
+    def test_verdict_file_names_refused_with_count(self):
+        self.packets()
+        self.assertEqual(self.step("pilot")[0], 0)
+        names = self.tmp / "verdict-names.txt"
+        names.write_text("000101_FI.pdf\n000101_RCP.pdf\n000102_FI.pdf\n" + self.docs[0] + "\n", encoding="utf-8")
+        code, out = run("run", "--work", str(self.work), "--step", "draft", "--dry-run", "--cap", "60.00",
+                        "--verdict-docs", str(names))
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("3 of 4 VERDICT entries are file names, not document ids", out)
+        self.assertIn("unmapped file names: 3", out)
+        self.assertNotIn("have no chunk in the formal export", out)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
