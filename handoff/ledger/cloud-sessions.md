@@ -2046,3 +2046,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:04Z TRAIN 93 RED ts-db (7/12): eval-v2-overlay allow-list test lacks RAG_ENTITY_MISMATCH_REFUSAL. Sent fix to builder 3ZYsp (priority now).
 - 12:09Z TRAIN 94 MERGE NOTE: fix/verify-ime-enter + fix/verify-send-debounce-drop conflict on chat-input.tsx ~l21 import; resolution: import { getComposerState, isComposerTextareaDisabled, isDuplicateSubmit } from '@/lib/chat-composer-state'; then import { isImeComposing } from '@/lib/ime-composition'. Also fix/chat-input-send-paste vs fix/verify-long-input-blank both change value= (keep value={input}). Train 93 fixed head 4178da50, CI rerunning.
 - 12:10Z Phase 8 (4vAPU): 08-21 detailed 79548b12, executing tasks 1-2 then task 3; 08-23 executing in worktree.
+- 12:15Z VERIFY: fix/verify-account-menu-a11y b3d6110e, fix/verify-settings-escape f1146a9a -> train 94.
