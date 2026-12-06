@@ -2167,3 +2167,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:00Z SPAWN owner desk session_01Jf64a1tLBdCkt8GkPytf24: prod train95-live + legal/finance/medical catch-up, report first, owner phrase per DB. Audit session archived.
 - 23:00Z 08-22b DONE (4vAPU) 12b96bcc: rerank ported, 55 vectors pass, sidecar 4216, boundary 101/101. -> train 98. Starting 08-22c.
 - 23:01Z DECISION on owner's behalf: Phase 8 runs one fresh Opus executor per plan, sequential (long-context inline costs more). 4vAPU archived at 12b96bcc. SPAWN 08-22c session_01Jf64a3jjZN3ompgKcTFkPh. OWNER said 部署医学站 (this session): medical-site-release ff 036062be->5eee47ef, deploy dpl_Evk98nNPmZi1UkLyBn6d6nVTjQPi building.
+- 23:05Z DEPLOY medical dpl_Evk98nNPmZi1UkLyBn6d6nVTjQPi READY (5eee47ef), alias rag-med.laoxiang.app, / 200. Rollback dpl_7fRpipfV9P6AhkieTNUvXBDhUotk. Owner to test paste/caret.
