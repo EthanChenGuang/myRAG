@@ -2171,3 +2171,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 23:13Z OWNER feedback medical: paste better; Enter sends (wants newline); phone gap between composer and keyboard. DECISION on owner's behalf: touch Enter=newline, desktop Enter=send/Shift+Enter newline (owner may overturn). SPAWN debug session_01Jf64a381iwAYkGPMhGB3fQ -> fix/medical-composer-mobile + main port fix/composer-mobile-main.
 - 23:26Z OWNER DESK prod: 1034/1035/1036 applied (train95-live), verify OK (md5 = files, anon/auth no execute).
 - 23:27Z OWNER DESK legal: 0993,1023,1024,1025,1027,1034,1036,0410 applied, verify OK.
+- 23:27Z OWNER DESK finance: 1033 indexes CONCURRENTLY, then 1026,1027,1033,1034,1035,1036,0410 applied, verify OK.
