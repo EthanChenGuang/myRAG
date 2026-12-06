@@ -2008,3 +2008,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:22Z NEW ITEMS from 2LFuV (scheduling only): chat-input send button stuck disabled (substring match in hasActiveChatContent) + paste scroll. SPAWN 5G8w6 /gsd-debug fix/chat-input-send-paste (opus). Standalone hotfix PR candidate (UI).
 - 11:22Z OWNER said in this session: 修好后直接上线 (chat-input fix: hotfix PR off main, merge on green, deploy prod).
 - 11:24Z OWNER (this session): install pstack from cursor/plugins into the repo -> chose 'vendor into repo'. SPAWN 1fFsQ /gsd-quick exec/quick-vendor-pstack (opus), pin cursor/plugins ab87fbc2 (pstack 0.15.51), harness/pstack Claude Code copy.
+- 11:24Z OWNER said in this session: 全绿后合并，继续全速推进 (pstack vendoring: merge via train on green).
