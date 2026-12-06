@@ -351,6 +351,15 @@ function questionSet(vocab: Map<number, string[]>): Question[] {
   return out;
 }
 
+/** Drops the statement text and parameters and shortens vector literals, keeping the plan tree. */
+function cleanPlan(notice: string): string {
+  return notice
+    .split('\n')
+    .filter((l) => !l.startsWith('Query Text') && !l.startsWith('Query Parameters'))
+    .join('\n')
+    .replace(/'\[-?[0-9.e-]+(,-?[0-9.e-]+){8,}\]'/g, "'[<1536-dim vector>]'");
+}
+
 function pct(values: number[], p: number): number {
   const sorted = [...values].sort((a, b) => a - b);
   const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)); // nearest rank
@@ -455,7 +464,9 @@ async function measure(db: PGlite, args: Args, size: string, vectors: boolean): 
         });
         await db.exec('SET auto_explain.log_min_duration = -1;');
         // Keep the plans of the inner search statements; drop the outer function scan and small helper statements.
-        plans[leg] = notices.filter((m) => /document_chunks/.test(m) && !/Function Scan on (hybrid_search_chunks|rag_bm25_search_chunks)/.test(m.split('\n').slice(0, 4).join('\n')));
+        plans[leg] = notices
+          .filter((m) => /document_chunks/.test(m) && !/Function Scan on (hybrid_search_chunks|rag_bm25_search_chunks)/.test(m.split('\n').slice(0, 4).join('\n')))
+          .map(cleanPlan);
       }
     }
     result.explain_question = { id: long.id, tokens: long.tokens.length };
