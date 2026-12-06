@@ -1985,3 +1985,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:17Z 10-07 fixed exp2.py/providers.py on ops c9e591c2. 4MhGX waits on owner checkpoint.
 - 10:21Z 11-07 OS-07-1 RUN reported (5Smtu, exec/11-07 37540943): tasks 1-3 PASS, waits on owner checkpoint (pick later waves 1-9 or none). Spend $3.35 (exp2 2.94/5, exp3 0.41/5). voyage-4-large +0.28 R@10, Qwen3-8B also worth a DB profile; rerank-3 better everywhere, AUROC .98, FR .046 @FA<=5%. Arm0 misses 105 (cross-lingual 47).
 - 10:26Z SELF-CHECK: train 91 PR #220 CI running (head e07f8bd9, 18 green, 13 in progress). Archived 1FaLW (08.1-28 planner, unpushed false). Self-check re-armed trig_012tWh4mUCjYwDUf3aqbcaQ8 10:56Z.
+- 10:30Z harness-q62 round 2 DONE fix/harness-q62-live-items 36770a77 -> train 92. isTableSplitItem/isTemplatedItem now provenance-gated; fixture selection unchanged; gates pass, baselines unchanged. 3ERBf to archive when idle.
