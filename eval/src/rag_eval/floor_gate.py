@@ -232,11 +232,62 @@ TRANSLATED_EXPRESSIONS: dict[str, Callable[[dict], bool]] = {"GT1": gt1, "GT2": 
 
 # ---------------------------------------------------------------- validity
 
+HOLDOUT_CONFIG_NAME = "04-similarity-floor.holdout"
+SHARE_EPSILON = 1e-12
 
-def validity_codes(fit: ProductionFloorFit, spec: FloorGateSpec, spec_sha: str) -> dict[str, bool]:
+
+def _share(part: int, whole: int) -> float:
+    return part / whole if whole else 1.0
+
+
+def _ledger_lines(ledger: Path, spec_sha: str) -> list[Any]:
+    from rag_eval.regression import read_ledger
+
+    return [line for line in read_ledger(ledger) if line.plan_sha256 == spec_sha and line.config_name == HOLDOUT_CONFIG_NAME]
+
+
+def validity_codes(fit: ProductionFloorFit, spec: FloorGateSpec, spec_sha: str, ledger: Path) -> dict[str, bool]:
+    pins = spec.pins
+    counts = fit.population_counts
+    facts = fit.facts
+    limit = pins.completeness_max_missing_share + SHARE_EPSILON
+    lines = _ledger_lines(ledger, spec_sha)
+    inputs = fit.inputs
     codes = {
         "live_run": fit.source == "live",
-        "real_population": fit.population == "real",
+        "real_population": fit.population == "real"
+        and counts.violations == 0
+        and sorted(inputs.provenances or []) == sorted(pins.provenances)
+        and inputs.review_status == pins.review_status,
+        "min_items": counts.counted >= pins.min_items,
+        "dev_minimums": fit.text.dev.answerable_count >= pins.dev_minimums.answerable
+        and fit.text.dev.no_answer_count >= pins.dev_minimums.no_answer,
+        "holdout_minimums": fit.text.holdout.answerable_count >= pins.holdout_minimums.answerable
+        and fit.text.holdout.no_answer_count >= pins.holdout_minimums.no_answer,
+        "pipeline_v2": facts.pipelines == ["v2"],
+        "similarity_floor": bool(facts.refusal_floors) and all(value in ("", "similarity") for value in facts.refusal_floors),
+        "rerank_gate_off": facts.gate_decided == 0,
+        "one_effective_config": facts.config_hash_count == 1,
+        "profile_verified": fit.profile_verified,
+        "basis_verified": fit.basis_verified,
+        "completeness": counts.expected_dev > 0
+        and counts.expected_test > 0
+        and _share(counts.missing_dev, counts.expected_dev) <= limit
+        and _share(counts.missing_test, counts.expected_test) <= limit
+        and _share(fit.run.edge_errors, fit.run.item_count) <= limit,
+        "single_use": fit.test_split.evaluations == 1
+        and fit.test_split.ledger_run_id is not None
+        and len(lines) == 1
+        and lines[0].run_id == fit.test_split.ledger_run_id,
+        "multi_tenant_judgment": fit.fitted_on.deployment_mode == "single-tenant"
+        or fit.fitted_on.multi_tenant_judgment == "owner_accepted_deployment_wide",
+        "spec_inputs_match": fit.spec_sha256 == spec_sha
+        and inputs.target_false_refusal == pins.target_false_refusal
+        and inputs.dev_minimums == pins.dev_minimums.model_dump()
+        and inputs.holdout_minimums == pins.holdout_minimums.model_dump()
+        and inputs.noise_floor == pins.noise_floor
+        and inputs.incumbent_default == pins.incumbent_default
+        and inputs.cell_minimum_answerable == pins.cell_minimum_answerable,
     }
     return {code: codes.get(code, False) for code in spec.validity}
 
@@ -244,29 +295,52 @@ def validity_codes(fit: ProductionFloorFit, spec: FloorGateSpec, spec_sha: str) 
 # ---------------------------------------------------------------- evidence
 
 
-def _rates_json(model: BaseModel) -> dict:
-    return model.model_dump(mode="json")
+def _json(model: BaseModel | None) -> Any:
+    return None if model is None else model.model_dump(mode="json")
 
 
-def build_evidence(fit: ProductionFloorFit, spec: FloorGateSpec, spec_sha: str, *, created_at: str) -> SimilarityFloorEvidence:
-    validity = validity_codes(fit, spec, spec_sha)
-    served = fit.served_text_only
-    cells: list[dict] = []
+def _xlg03(cells: list[dict], gap_max: float) -> str:
+    def cell(key: str) -> dict | None:
+        return next((c for c in cells if c["dimension"] == "pairing" and c["key"] == key and c["split"] == "dev"), None)
+
+    same, cross = cell("same"), cell("cross")
+    if same is None or cross is None or not (same["gated"] and cross["gated"]):
+        return "insufficient_n"
+    return "met" if cross["false_refusal_rate"] - same["false_refusal_rate"] <= gap_max + SHARE_EPSILON else "not_met"
+
+
+def build_evidence(fit: ProductionFloorFit, spec: FloorGateSpec, spec_sha: str, *, ledger: Path, created_at: str) -> SimilarityFloorEvidence:
+    validity = validity_codes(fit, spec, spec_sha, ledger)
+    text = _json(fit.text)
+    translated = _json(fit.translated)
+    probe: dict[str, Any] = {"text": text, "translated": translated}
+    text_ok = fit.text.status == "calibrated" and fit.text.threshold is not None and g3(probe)
+    status = "calibrated" if text_ok else (fit.text.status if fit.text.status != "calibrated" else "uncalibrated")
+
+    translated_expressions: dict[str, bool] | None = None
     translated_status = "not_applicable"
-    draft: dict[str, Any] = {
-        "text": _rates_json(fit.text),
-        "translated": None,
-        "served": _rates_json(served),
-        "cells": cells,
-    }
+    if fit.translated is not None:
+        translated_expressions = {key: fn(probe) for key, fn in TRANSLATED_EXPRESSIONS.items() if key in spec.translated_expressions}
+        if fit.translated.status == "insufficient_data":
+            translated_status = "insufficient_data"
+        elif status == "calibrated" and all(translated_expressions.values()):
+            translated_status = "recorded"
+        else:
+            translated_status = "gate_failed"
+    both = translated_status == "recorded"
+    served = _json(fit.served_both if both else fit.served_text_only)
+    cells = [_json(c) for c in (fit.cells_both if both else fit.cells_text_only)]
+    draft = {"text": text, "translated": translated, "served": served, "cells": cells}
     expressions = {key: fn(draft) for key, fn in EXPRESSIONS.items() if key in spec.expressions}
-    text_calibrated = fit.text.status == "calibrated" and fit.text.threshold is not None
-    status = fit.text.status if not text_calibrated else ("calibrated" if expressions.get("G3", False) else "uncalibrated")
+
     values = None
     if status == "calibrated":
-        values = {"context_threshold_calibrated": fit.text.threshold, "context_threshold_translated_calibrated": None}
+        values = {
+            "context_threshold_calibrated": fit.text.threshold,
+            "context_threshold_translated_calibrated": fit.translated.threshold if both and fit.translated is not None else None,
+        }
     cap = spec.pins.strict_false_answer_cap
-    strict = "met" if served.dev.false_answer_rate <= cap and served.holdout.false_answer_rate <= cap else "not_met"
+    strict = "met" if served["dev"]["false_answer_rate"] <= cap and served["holdout"]["false_answer_rate"] <= cap else "not_met"
     passed = all(validity.values()) and all(expressions.values())
     payload = {
         "schema_version": 1,
@@ -274,14 +348,14 @@ def build_evidence(fit: ProductionFloorFit, spec: FloorGateSpec, spec_sha: str, 
         "source": fit.source,
         "population": fit.population,
         "status": status,
-        "profile": fit.profile.model_dump(mode="json"),
+        "profile": _json(fit.profile),
         "values": values,
-        "text": draft["text"],
-        "translated": None,
+        "text": text,
+        "translated": translated,
         "translated_status": translated_status,
-        "served": draft["served"],
+        "served": served,
         "cells": cells,
-        "xlg03_gap": "insufficient_n",
+        "xlg03_gap": _xlg03(cells, spec.pins.xlg03_gap_max),
         "strict_cap_report": strict,
         "gate": {
             "spec_sha256": spec_sha,
@@ -289,11 +363,11 @@ def build_evidence(fit: ProductionFloorFit, spec: FloorGateSpec, spec_sha: str, 
             "passed": passed,
             "validity": validity,
             "expressions": expressions,
-            "translated_expressions": None,
+            "translated_expressions": translated_expressions,
         },
-        "fitted_on": fit.fitted_on.model_dump(mode="json"),
-        "run": fit.run.model_dump(mode="json"),
-        "test_split": fit.test_split.model_dump(mode="json"),
+        "fitted_on": _json(fit.fitted_on),
+        "run": _json(fit.run),
+        "test_split": _json(fit.test_split),
         "created_at": created_at,
     }
     return SimilarityFloorEvidence.model_validate(payload)
@@ -331,10 +405,12 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def evaluate(result: Path, spec_path: Path, out: Path) -> int:
+def evaluate(result: Path, spec_path: Path, out: Path, ledger: Path | None = None) -> int:
+    from rag_eval.regression import LEDGER_PATH
+
     spec, spec_sha = load_spec(spec_path)
     fit = _load_fit(result)
-    evidence = build_evidence(fit, spec, spec_sha, created_at=_now())
+    evidence = build_evidence(fit, spec, spec_sha, ledger=Path(ledger) if ledger else LEDGER_PATH, created_at=_now())
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(_stable_json(evidence.model_dump(mode="json")), encoding="utf-8")
@@ -359,13 +435,19 @@ def main(argv: list[str] | None = None) -> int:
     cmd.add_argument("--result", required=True, type=Path)
     cmd.add_argument("--spec", type=Path, default=SPEC_PATH)
     cmd.add_argument("--out", required=True, type=Path)
+    cmd.add_argument("--ledger", type=Path, default=None, help="test-split ledger (default eval/decisions/test-split-ledger.jsonl)")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return EXIT_USAGE if exc.code not in (0, None) else EXIT_PASS
     try:
         if args.command == "evaluate":
-            return evaluate(resolve_cli_path(args.result), resolve_cli_path(args.spec), resolve_cli_path(args.out))
+            return evaluate(
+                resolve_cli_path(args.result),
+                resolve_cli_path(args.spec),
+                resolve_cli_path(args.out),
+                resolve_cli_path(args.ledger) if args.ledger else None,
+            )
     except FloorSpecError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_SPEC

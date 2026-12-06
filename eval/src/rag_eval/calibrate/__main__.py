@@ -30,6 +30,12 @@ def _floor_only(args: argparse.Namespace) -> int:
             base_url=args.base_url,
             golden=resolve_cli_path(args.golden),
             fixture_mode=args.fixture_mode,
+            gate_spec=resolve_cli_path(args.gate_spec) if args.gate_spec else None,
+            registry_status=resolve_cli_path(args.registry_status) if args.registry_status else None,
+            tenant_key=args.tenant_key,
+            multi_tenant_judgment=args.multi_tenant_judgment,
+            ledger_path=resolve_cli_path(args.ledger) if args.ledger else None,
+            attempts_dir=resolve_cli_path(args.attempts_dir) if args.attempts_dir else None,
         )
     except HarnessError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -39,19 +45,39 @@ def _floor_only(args: argparse.Namespace) -> int:
         return EXIT_USAGE
     fit = result.production_floor
     if fit is not None:
-        text = fit.text
+        for name, block in (("text", fit.text), ("translated", fit.translated)):
+            if block is None:
+                continue
+            print(
+                f"floor-only fit ({fit.source}) {name} basis {block.basis}: status {block.status} threshold {block.threshold} "
+                f"dev answerable {block.dev.answerable_count} no_answer {block.dev.no_answer_count} "
+                f"holdout answerable {block.holdout.answerable_count} no_answer {block.holdout.no_answer_count}"
+            )
         print(
-            f"floor-only fit ({fit.source}): text status {text.status} threshold {text.threshold} "
-            f"dev answerable {text.dev.answerable_count} no_answer {text.dev.no_answer_count} "
-            f"holdout answerable {text.holdout.answerable_count} no_answer {text.holdout.no_answer_count}"
+            f"floor-only fit ({fit.source}): counted {fit.population_counts.counted} basis_verified {fit.basis_verified} "
+            f"profile_verified {fit.profile_verified} ledger_run_id {fit.test_split.ledger_run_id or 'none'}"
         )
     print(f"wrote {resolve_cli_path(args.out) / refusal.RESULT_NAME} and {resolve_cli_path(args.out) / refusal.REPORT_NAME}")
     return EXIT_OK
 
 
+FLOOR_ONLY_FLAGS = (
+    ("gate_spec", "--gate-spec"),
+    ("registry_status", "--registry-status"),
+    ("tenant_key", "--tenant-key"),
+    ("multi_tenant_judgment", "--multi-tenant-judgment"),
+    ("ledger", "--ledger"),
+    ("attempts_dir", "--attempts-dir"),
+)
+
+
 def _refusal(args: argparse.Namespace) -> int:
     if args.floor_only:
         return _floor_only(args)
+    stray = [flag for name, flag in FLOOR_ONLY_FLAGS if getattr(args, name) is not None]
+    if stray:
+        print(f"error: {', '.join(stray)} need --floor-only", file=sys.stderr)
+        return EXIT_USAGE
     try:
         result = run_refusal_calibration(
             resolve_cli_path(args.run_config),
@@ -302,6 +328,14 @@ def main(argv: list[str] | None = None) -> int:
         help="D-34: fit only the production similarity floor on dev with fit_threshold and check it once on test; no reranker needed, "
         "no cells, no config file written",
     )
+    cmd.add_argument("--gate-spec", type=Path, default=None, help="floor-only: the pre-registered gate spec (required with --base-url)")
+    cmd.add_argument(
+        "--registry-status", type=Path, default=None, help="floor-only: `npm run rag:embedding -- floor-status --json` output (required with --base-url)"
+    )
+    cmd.add_argument("--tenant-key", default=None, help="floor-only: the tenant the run read; hashed with sha256, never printed (required with --base-url)")
+    cmd.add_argument("--multi-tenant-judgment", choices=("owner_accepted_deployment_wide",), default=None)
+    cmd.add_argument("--ledger", type=Path, default=None, help="floor-only: test-split ledger (default eval/decisions/test-split-ledger.jsonl)")
+    cmd.add_argument("--attempts-dir", type=Path, default=None, help="floor-only: start counts per spec (default eval/out/floor-attempts)")
     cmd.set_defaults(handler=_refusal)
     cmd = commands.add_parser("dup-clusters", help="fit the duplicate-cluster threshold precision first from labelled candidate pairs")
     cmd.add_argument("--out", type=Path, default=dup_clusters.DEFAULT_OUT)

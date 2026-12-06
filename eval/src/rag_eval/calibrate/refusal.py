@@ -1635,19 +1635,63 @@ class FloorFitInputs(BaseModel):
     holdout_minimums: dict[str, int]
     noise_floor: float
     incumbent_default: float
+    cell_minimum_answerable: int
+    provenances: list[str] | None = None
+    review_status: str | None = None
+
+
+class FloorRunFacts(BaseModel):
+    """What the traces say about the run (a live run drops the run-config env, so validity is read from here)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    trace_count: int
+    pipelines: list[str]
+    refusal_floors: list[str]
+    query_layers: list[str]
+    translated_floors: list[str]
+    embedding_profiles: list[str]
+    deployment_modes: list[str]
+    embedding_models: list[str]
+    config_hash_count: int
+    gate_decided: int
+
+
+class FloorPopulationCounts(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    counted: int
+    counted_dev: int
+    counted_test: int
+    expected_dev: int
+    expected_test: int
+    missing_dev: int
+    missing_test: int
+    excluded: dict[str, int]
+    violations: int
 
 
 class ProductionFloorFit(BaseModel):
-    """The floor-only fit: ids, hashes, counts and rates only; never question, chunk or document text."""
+    """The floor-only fit: ids, hashes, counts and rates only; never question, chunk or document text, never a tenant id."""
 
     model_config = ConfigDict(extra="forbid")
 
     source: Literal["fixture", "live"]
     population: Literal["fixture", "real"]
     inputs: FloorFitInputs
+    spec_sha256: str | None
+    facts: FloorRunFacts
+    population_counts: FloorPopulationCounts
+    basis: Literal["similarity", "floor_similarity"]
+    basis_verified: bool
     profile: FloorProfileRef
+    profile_verified: bool
     text: FloorBasisBlock
+    translated: FloorBasisBlock | None
+    served_both: FloorServedRates
     served_text_only: FloorServedRates
+    cells_both: list[FloorCell]
+    cells_text_only: list[FloorCell]
     fitted_on: FloorFittedOn
     run: FloorRunRef
     test_split: FloorTestSplitUse
@@ -1719,6 +1763,142 @@ def _basis_block(
     )
 
 
+@dataclass(frozen=True)
+class _Judged:
+    split: str
+    answerable: bool
+    translated: bool
+    score: float
+    language: str
+    pairing: str
+
+
+def _valid_unit(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < 1 else None
+
+
+def _served(
+    judged: Sequence[_Judged], text: float | None, translated: float | None, inc_text: float, inc_translated: float
+) -> FloorServedRates:
+    def rates(split: str, t_text: float | None, t_tr: float | None) -> FloorRates:
+        return _floor_rates([(j.answerable, j.score, t_tr if j.translated else t_text) for j in judged if j.split == split])
+
+    return FloorServedRates(
+        dev=rates(DEV_SPLIT, text, translated),
+        holdout=rates(TEST_SPLIT, text, translated),
+        incumbent_dev=rates(DEV_SPLIT, inc_text, inc_translated),
+        incumbent_holdout=rates(TEST_SPLIT, inc_text, inc_translated),
+    )
+
+
+def _cells(
+    judged: Sequence[_Judged], text: float | None, translated: float | None, inc_text: float, inc_translated: float, minimum: int
+) -> list[FloorCell]:
+    groups: dict[tuple[str, str, str], list[_Judged]] = {}
+    for j in judged:
+        groups.setdefault(("language", j.language, j.split), []).append(j)
+        groups.setdefault(("pairing", j.pairing, j.split), []).append(j)
+    cells: list[FloorCell] = []
+    for (dimension, key, split) in sorted(groups):
+        members = groups[(dimension, key, split)]
+        cand = _floor_rates([(j.answerable, j.score, translated if j.translated else text) for j in members])
+        inc = _floor_rates([(j.answerable, j.score, inc_translated if j.translated else inc_text) for j in members])
+        cells.append(
+            FloorCell(
+                dimension=dimension,  # type: ignore[arg-type]
+                key=key,
+                split=split,  # type: ignore[arg-type]
+                answerable_count=cand.answerable_count,
+                no_answer_count=cand.no_answer_count,
+                incumbent_false_refusal_rate=inc.false_refusal_rate,
+                false_refusal_rate=cand.false_refusal_rate,
+                incumbent_false_answer_rate=inc.false_answer_rate,
+                false_answer_rate=cand.false_answer_rate,
+                gated=split == DEV_SPLIT and cand.answerable_count >= minimum,
+            )
+        )
+    return cells
+
+
+def _best_candidate(trace: RagTrace, use_floor: bool) -> tuple[float | None, str | None]:
+    """The floor's view (image rescue included) and the language of the candidate that scored best."""
+    score = (_best_floor_similarity if use_floor else _best_dense)(trace, IMAGE_FLOOR)
+    best_language: str | None = None
+    best_value: float | None = None
+    for candidate in trace.candidates:
+        value = candidate.floor_similarity if use_floor else candidate.similarity
+        if value is None or not math.isfinite(value):
+            continue
+        if best_value is None or value > best_value:
+            best_value, best_language = value, candidate.language
+    return score, best_language
+
+
+def _env_values(traces: Sequence[RagTrace], name: str) -> list[str]:
+    return sorted({t.effective_config.rag_env.get(name, "") for t in traces})
+
+
+LEXICAL_SWITCHES = ("RAG_LEXICAL_SEARCH", "RAG_LEXICAL_DICTIONARY", "RAG_LEXICAL_STEM_IT", "RAG_LEXICAL_SCORING")
+HOLDOUT_CONFIG_NAME = "04-similarity-floor.holdout"
+ATTEMPTS_DIR = REPO_ROOT / "eval" / "out" / "floor-attempts"
+MULTI_TENANT_JUDGMENT = "owner_accepted_deployment_wide"
+MAX_STARTS = 2
+
+
+def _refuse(code: str) -> CalibrationError:
+    return CalibrationError(f"floor_fit_refused: {code}")
+
+
+def _spec_sha(path: Path) -> tuple[dict[str, Any], str]:
+    raw = _read_json(path, "gate spec")
+    return raw, hashlib.sha256(json.dumps(raw, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _start_live(spec_sha: str, out_dir: Path, ledger: Path, attempts_dir: Path) -> None:
+    """The registered restart rule, decided here from the ledger and the start count; no argument overrides it."""
+    from rag_eval.regression import read_ledger
+
+    if any(line.plan_sha256 == spec_sha and line.config_name == HOLDOUT_CONFIG_NAME for line in read_ledger(ledger)):
+        raise _refuse("holdout_already_used")
+    if out_dir.exists() and any(out_dir.iterdir()):
+        raise _refuse("out_dir_not_empty")
+    count_path = attempts_dir / f"{spec_sha}.json"
+    starts = 0
+    if count_path.is_file():
+        starts = int(_read_json(count_path, "floor attempts").get("starts", 0))
+    if starts >= MAX_STARTS:
+        raise _refuse("restart_already_used")
+    attempts_dir.mkdir(parents=True, exist_ok=True)
+    count_path.write_text(_stable_json({"spec_sha256": spec_sha, "starts": starts + 1}), encoding="utf-8")
+
+
+def _append_holdout_line(spec_sha: str, ledger: Path) -> str:
+    from rag_eval.regression import LedgerLine, append_ledger
+
+    run_id = f"{spec_sha[:12]}-{HOLDOUT_CONFIG_NAME}-1"
+    append_ledger(
+        ledger,
+        LedgerLine(
+            run_id=run_id,
+            config_name=HOLDOUT_CONFIG_NAME,
+            plan_sha256=spec_sha,
+            used_at=_now_iso(),
+            registered=True,
+            golden_set="private",
+            split="test",
+        ),
+    )
+    return run_id
+
+
+def _sha_or_join(values: set[str]) -> str:
+    if len(values) == 1:
+        only = next(iter(values))
+        if HASH_PATTERN.match(only):
+            return only
+    return _sha("\n".join(sorted(values)))
+
+
 def run_floor_calibration(
     run_config: Path,
     out: Path,
@@ -1729,20 +1909,45 @@ def run_floor_calibration(
     fixture_mode: str | None = None,
     calibration_path: Path | None = None,
     noise_path: Path | None = None,
+    gate_spec: Path | None = None,
+    registry_status: Path | None = None,
+    tenant_key: str | None = None,
+    multi_tenant_judgment: str | None = None,
     ledger_path: Path | None = None,
     attempts_dir: Path | None = None,
 ) -> CalibrationResult:
     """D-34 floor-only mode: fits the similarity floor on dev, checks it once on test; no reranker, no cells, no config file written."""
+    from rag_sidecar.contracts.floor_evidence import SimilarityFloorStatus
+
+    from rag_eval.regression import LEDGER_PATH
+
     out_dir = Path(out)
     golden_path = Path(golden) if golden else DEFAULT_GOLDEN
     source: Literal["fixture", "live"] = "live" if base_url else "fixture"
+    if source == "live":
+        missing = [flag for flag, value in (("--gate-spec", gate_spec), ("--registry-status", registry_status), ("--tenant-key", tenant_key)) if not value]
+        if missing:
+            raise CalibrationError(f"a live floor-only run (--base-url) needs {', '.join(missing)}")
+    if multi_tenant_judgment not in (None, MULTI_TENANT_JUDGMENT):
+        raise CalibrationError(f"--multi-tenant-judgment takes only {MULTI_TENANT_JUDGMENT}")
     base = _read_json(Path(run_config), "run-config")
+    spec_raw, spec_sha = _spec_sha(Path(gate_spec)) if gate_spec else ({}, None)
+    pins = spec_raw.get("pins") or {}
+    status_file: SimilarityFloorStatus | None = None
     try:
         config = RefusalCalibrationConfig.model_validate(_read_json(Path(calibration_path or CALIBRATION_PATH), "calibration config"))
         noise = NoiseConfig.model_validate(_read_json(Path(noise_path or NOISE_PATH), "noise config"))
         golden_items = load_golden(golden_path)
+        if registry_status:
+            status_file = SimilarityFloorStatus.model_validate(_read_json(Path(registry_status), "registry status"))
     except (OSError, ValueError) as exc:
-        raise CalibrationError(str(exc)) from exc
+        raise CalibrationError(f"{type(exc).__name__}: an input file is invalid") from exc
+
+    ledger = Path(ledger_path) if ledger_path else LEDGER_PATH
+    if source == "live":
+        assert spec_sha is not None
+        _start_live(spec_sha, out_dir, ledger, Path(attempts_dir) if attempts_dir else ATTEMPTS_DIR)
+
     inputs = out_dir / INPUTS_DIR
     inputs.mkdir(parents=True, exist_ok=True)
     forced_text = _stable_json(calibration_run_config(base))
@@ -1756,34 +1961,95 @@ def run_floor_calibration(
         fixture_mode=fixture_mode,
         fixture_floor=False,
     )
-    _assert_refusal_off(run.traces)
-    by_id = {item.id: item for item in golden_items}
-    scored: dict[str, list[tuple[bool, float]]] = {DEV_SPLIT: [], TEST_SPLIT: []}
-    excluded = 0
+    ledger_run_id = _append_holdout_line(spec_sha, ledger) if source == "live" and spec_sha else None
+    if source == "fixture":
+        _assert_refusal_off(run.traces)
+    traces = list(run.traces)
+
+    # Population: live counts approved items of the spec's provenances; fixture counts every item with a consistent split.
+    provenances = sorted(pins.get("provenances") or []) if source == "live" else None
+    review_status = pins.get("review_status") if source == "live" else None
+    excluded: dict[str, int] = {}
+    eligible: dict[str, GoldenItem] = {}
+    for item in golden_items:
+        if assign_split(item.id) != item.split:
+            excluded["split_mismatch"] = excluded.get("split_mismatch", 0) + 1
+            continue
+        if source == "live" and (item.provenance not in (provenances or []) or item.review_status != review_status):
+            excluded["population"] = excluded.get("population", 0) + 1
+            continue
+        eligible[item.id] = item
+
+    use_floor = any(c.floor_similarity is not None for t in traces for c in t.candidates)
+    basis: Literal["similarity", "floor_similarity"] = "floor_similarity" if use_floor else "similarity"
+    query_layers = _env_values(traces, "RAG_QUERY_LAYER")
+    basis_verified = use_floor or "true" not in query_layers
+
+    judged: list[_Judged] = []
+    no_text_score = no_tr_score = 0
     seen: set[str] = set()
-    for trace in run.traces:
-        item = by_id.get(trace.item_id) if trace.item_id else None
-        if item is None or item.id in seen or assign_split(item.id) != item.split:
+    for trace in traces:
+        item = eligible.get(trace.item_id or "")
+        if item is None or item.id in seen:
             continue
         seen.add(item.id)
-        best = _best_dense(trace, IMAGE_FLOOR)
-        if best is None:
-            excluded += 1
+        has_floor = any(c.floor_similarity is not None for c in trace.candidates)
+        translated = has_floor and _has_translated_variant(trace)
+        score, best_language = _best_candidate(trace, use_floor)
+        if score is None:
+            if translated:
+                no_tr_score += 1
+            else:
+                no_text_score += 1
             continue
-        scored[item.split].append((item.answerable, best))
-    text = _basis_block(
-        scored[DEV_SPLIT],
-        scored[TEST_SPLIT],
-        basis="similarity",
-        config=config,
-        environment=source,
-        noise_floor=noise.floor,
-        incumbent=INCUMBENT_FLOOR,
-        excluded=excluded,
-    )
-    models = sorted({t.effective_config.embedding_model for t in run.traces})
+        language = trace.query_language or item.language
+        pairing = "cross" if best_language is not None and best_language != language else "same"
+        judged.append(_Judged(item.split, item.answerable, translated, score, language, pairing))
+
+    serving = status_file.serving if status_file else None
+    row = next((p for p in status_file.profiles if serving and p.id == serving.id), None) if status_file else None
+    inc_text = _valid_unit(row.context_threshold if row else None) or INCUMBENT_FLOOR
+    inc_translated = _valid_unit(row.context_threshold_translated if row else None) or inc_text
+
+    def block(is_translated: bool, incumbent: float, excluded_count: int) -> FloorBasisBlock:
+        dev = [(j.answerable, j.score) for j in judged if j.translated == is_translated and j.split == DEV_SPLIT]
+        test = [(j.answerable, j.score) for j in judged if j.translated == is_translated and j.split == TEST_SPLIT]
+        return _basis_block(
+            dev, test, basis=basis, config=config, environment=source, noise_floor=noise.floor, incumbent=incumbent, excluded=excluded_count
+        )
+
+    text = block(False, inc_text, no_text_score)
+    has_translated_class = any(j.translated for j in judged) or no_tr_score > 0
+    translated_block = block(True, inc_translated, no_tr_score) if has_translated_class else None
+    t_text = text.threshold if text.threshold is not None else inc_text
+    t_tr_both = translated_block.threshold if translated_block and translated_block.threshold is not None else t_text
+    cell_minimum = int(pins.get("cell_minimum_answerable", 20))
+
+    models = sorted({t.effective_config.embedding_model for t in traces})
+    switch_values = _env_values(traces, "RAG_EMBEDDING_PROFILES")
+    trace_switch = "on" if switch_values == ["on"] else "off"
+    if status_file is not None and serving is not None:
+        profile = FloorProfileRef(id=serving.id, model=serving.model, dims=serving.dims)
+        profile_verified = (
+            len(switch_values) == 1
+            and status_file.switch == trace_switch
+            and (status_file.switch == "on" or models == [serving.model])
+        )
+    else:
+        profile = FloorProfileRef(id=LEGACY_PROFILE_ID, model=models[0] if models else "unknown", dims=LEGACY_DIMS)
+        profile_verified = False
+
+    modes = sorted({t.effective_config.deployment_mode for t in traces})
+    deployment: Literal["single-tenant", "multi-tenant"] = "multi-tenant" if "multi-tenant" in modes else "single-tenant"
+    lexical_versions = sorted({t.retrieval_versions.lexical for t in traces if t.retrieval_versions is not None})
+    first_env = traces[0].effective_config.rag_env if traces else {}
+    gate_decided = sum(1 for t in traces if t.refusal is not None and _gate_decided(t.refusal))
+    manifest = getattr(run, "manifest", None)
     dev_min = getattr(config.dev_minimums, source)
     hold_min = getattr(config.holdout_minimums, source)
+    expected_dev = sum(1 for i in eligible.values() if i.split == DEV_SPLIT)
+    expected_test = len(eligible) - expected_dev
+
     fit = ProductionFloorFit(
         source=source,
         population="real" if source == "live" else "fixture",
@@ -1794,31 +2060,68 @@ def run_floor_calibration(
             holdout_minimums={"answerable": hold_min.answerable, "no_answer": hold_min.no_answer},
             noise_floor=noise.floor,
             incumbent_default=INCUMBENT_FLOOR,
+            cell_minimum_answerable=cell_minimum,
+            provenances=provenances,
+            review_status=review_status,
         ),
-        profile=FloorProfileRef(id=LEGACY_PROFILE_ID, model=models[0] if models else "unknown", dims=LEGACY_DIMS),
+        spec_sha256=spec_sha,
+        facts=FloorRunFacts(
+            trace_count=len(traces),
+            pipelines=_env_values(traces, "RAG_PIPELINE"),
+            refusal_floors=_env_values(traces, "RAG_REFUSAL_FLOOR"),
+            query_layers=query_layers,
+            translated_floors=_env_values(traces, "RAG_REFUSAL_FLOOR_TRANSLATED"),
+            embedding_profiles=switch_values,
+            deployment_modes=modes,
+            embedding_models=models,
+            config_hash_count=len({t.config_hash for t in traces}),
+            gate_decided=gate_decided,
+        ),
+        population_counts=FloorPopulationCounts(
+            counted=len(eligible),
+            counted_dev=expected_dev,
+            counted_test=expected_test,
+            expected_dev=expected_dev,
+            expected_test=expected_test,
+            missing_dev=sum(1 for i in eligible.values() if i.split == DEV_SPLIT and i.id not in seen),
+            missing_test=sum(1 for i in eligible.values() if i.split == TEST_SPLIT and i.id not in seen),
+            excluded=excluded,
+            violations=0 if source == "live" else len(eligible),
+        ),
+        basis=basis,
+        basis_verified=basis_verified,
+        profile=profile,
+        profile_verified=profile_verified,
         text=text,
-        served_text_only=FloorServedRates(
-            dev=text.dev, holdout=text.holdout, incumbent_dev=text.incumbent_dev, incumbent_holdout=text.incumbent_holdout
-        ),
+        translated=translated_block,
+        served_both=_served(judged, t_text, t_tr_both, inc_text, inc_translated),
+        served_text_only=_served(judged, t_text, t_text, inc_text, inc_translated),
+        cells_both=_cells(judged, t_text, t_tr_both, inc_text, inc_translated, cell_minimum),
+        cells_text_only=_cells(judged, t_text, t_text, inc_text, inc_translated, cell_minimum),
         fitted_on=FloorFittedOn(
-            tenant_key_sha256=_sha(FIXTURE_TENANT),
+            tenant_key_sha256=_sha(tenant_key if tenant_key else FIXTURE_TENANT),
             tenant_source="operator_declared",
-            deployment_mode="single-tenant",
-            multi_tenant_judgment="not_applicable",
+            deployment_mode=deployment,
+            multi_tenant_judgment="owner_accepted_deployment_wide" if multi_tenant_judgment else "not_applicable",
             golden_manifest_sha256=golden_sha256(golden_path),
             golden_item_count=len(golden_items),
-            effective_config_sha256=_sha("\n".join(sorted({t.config_hash for t in run.traces}))),
-            retrieval_config_hash_count=len({t.retrieval_config_hash for t in run.traces}),
-            retrieval_config_hashes_sha256=_sha("\n".join(sorted({t.retrieval_config_hash or "" for t in run.traces}))),
-            chunking_profiles={},
-            lexical_version=0,
-            lexical_switches={},
-            embedding_profiles_switch="off",
-            query_layer=False,
-            translated_floor=False,
+            effective_config_sha256=_sha_or_join({t.config_hash for t in traces}),
+            retrieval_config_hash_count=len({t.retrieval_config_hash or "" for t in traces}),
+            retrieval_config_hashes_sha256=_sha("\n".join(sorted({t.retrieval_config_hash or "" for t in traces}))),
+            chunking_profiles=dict((status_file.chunking_profiles or {}) if status_file else {}),
+            lexical_version=lexical_versions[-1] if lexical_versions else 0,
+            lexical_switches={name: first_env.get(name, "unset") or "unset" for name in LEXICAL_SWITCHES},
+            embedding_profiles_switch=trace_switch,
+            query_layer="true" in query_layers,
+            translated_floor="true" in _env_values(traces, "RAG_REFUSAL_FLOOR_TRANSLATED"),
         ),
-        run=FloorRunRef(run_id="unknown", created_at=_now_iso(), item_count=len(run.traces), edge_errors=0),
-        test_split=FloorTestSplitUse(ledger_run_id=None, evaluations=1),
+        run=FloorRunRef(
+            run_id=manifest.run_id if manifest else "unknown",
+            created_at=manifest.created_at if manifest else _now_iso(),
+            item_count=manifest.item_count if manifest else len(traces),
+            edge_errors=manifest.edge_errors if manifest else 0,
+        ),
+        test_split=FloorTestSplitUse(ledger_run_id=ledger_run_id, evaluations=1),
     )
     result = CalibrationResult(
         source=source,

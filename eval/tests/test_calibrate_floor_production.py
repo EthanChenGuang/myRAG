@@ -350,7 +350,8 @@ def _registry(tmp_path: Path, *, switch: str = "off", model: str = "fake-embed-s
 def _live(tmp_path: Path, rows: list[Row], runner: FakeRunner | None = None, **kwargs):
     kwargs.setdefault("base_url", LIVE_URL)
     kwargs.setdefault("gate_spec", SPEC)
-    kwargs.setdefault("registry_status", _registry(tmp_path))
+    if "registry_status" not in kwargs:
+        kwargs["registry_status"] = _registry(tmp_path)
     kwargs.setdefault("tenant_key", TENANT_KEY)
     return _fit(tmp_path, rows, runner, **kwargs)
 
@@ -583,12 +584,13 @@ def test_multi_tenant_traces_without_the_owner_judgment(tmp_path, guarded_files)
     assert accepted.fitted_on.multi_tenant_judgment == "owner_accepted_deployment_wide"
 
 
-def test_the_tenant_key_appears_nowhere_but_its_sha256_does(tmp_path, guarded_files, capsys):
+def test_the_tenant_key_appears_nowhere_but_its_sha256_does(tmp_path, guarded_files, capsys, monkeypatch):
     rows = _live_rows()
     golden = _write_golden(tmp_path, rows)
+    monkeypatch.setattr(refusal_module, "_default_runner", FakeRunner(rows))
     code = cli_main([
         "refusal", "--floor-only", "--run-config", str(_no_reranker_config(tmp_path)), "--out", str(tmp_path / "out"),
-        "--golden", str(golden), "--gate-spec", str(SPEC), "--registry-status", str(_registry(tmp_path)),
+        "--golden", str(golden), "--base-url", LIVE_URL, "--gate-spec", str(SPEC), "--registry-status", str(_registry(tmp_path)),
         "--tenant-key", TENANT_KEY, "--ledger", str(tmp_path / "ledger.jsonl"), "--attempts-dir", str(tmp_path / "attempts"),
     ])
     assert code == 0
