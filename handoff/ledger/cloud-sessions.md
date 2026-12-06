@@ -2017,3 +2017,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:31Z quick 261206-emp DONE fix/entity-mismatch-paths 468e9253 (base c1a08ca4) -> train 94. Claude Citations + voice-rag run the check; chat skips the model call on mismatch (local refusal model). Switch off byte-identical. $0. 1q3Ez to archive when idle.
 - 11:31Z TRAIN 93 PR #222 opened (main 3fa5ed01 + fix/entity-mismatch-refusal), no SQL; CI running. Owner pre-approved merge + prod deploy.
 - 11:33Z OWNER asked why 385k variant rows exist / can we clean. SPAWN desk 4znx1 medical chunk cleanup: report-only now (keep med-b2/c2/d2 for 08.1-32), apply only on owner phrase 「开始清理医学库分块」 in that session.
+- 11:33Z OWNER said in this session: 好，排上容量测试. SPAWN quick retrieval capacity test (opus) exec/quick-retrieval-capacity: local 1x/10x/50x, $0, report + mitigations only.
