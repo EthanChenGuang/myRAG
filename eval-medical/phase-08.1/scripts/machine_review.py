@@ -28,6 +28,7 @@ read by `rag_eval.golden_review.anthropic_client.build_client` only; this file n
 replaces the client by a local stand-in (no network) and `--dry-run` builds and prices the requests without a client.
 """
 import argparse
+import csv
 import datetime
 import hashlib
 import json
@@ -44,7 +45,7 @@ from pathlib import Path
 
 # The gates commit that holds paragraph 54 (branch plan/08.1-machine-review). If a trunk merge rewrites it, the plan
 # names the new commit and this constant is updated in a new script commit (paragraph 54, "The helper pins").
-GATES_COMMIT = "79851af78c74b6dc9a55efba4f97c3f3023fae93"
+GATES_COMMIT = "f694c327aa750b1f118217f548e5732d0b9e2dd0"
 
 READER_MODEL, DRAFTER_MODEL = "claude-fable-5-2", "claude-opus-5-5"
 READER_EFFORT, READER_MAX_TOKENS, READER_SECOND_MAX_TOKENS = "medium", 800, 2000
@@ -399,6 +400,9 @@ def cut(text, limit):
 
 # ------------------------------------------------------------------ inputs
 
+FILE_NAME = re.compile(r"[^/\\\s]+\.[a-z0-9]{2,5}")
+
+
 def load_verdict_docs(path):
     """One document id per line, a JSON list, or JSON lines with `document_id` (or `id`)."""
     body = Path(path).read_text(encoding="utf-8").strip()
@@ -418,8 +422,26 @@ def load_verdict_docs(path):
 
 
 def load_benchmark(path):
-    rows = read_jsonl(path)
-    return [{"qid": str(r.get("id") or f"b{n:02d}"), "question": r["question"]} for n, r in enumerate(rows)]
+    """JSON lines each with `question` and an optional `id`, or CSV with a header naming `question` (and `id`):
+    CSV when the file ends in .csv or its first line does not open a JSON object."""
+    path = Path(path)
+    with path.open(encoding="utf-8-sig") as fh:
+        first = next((x for x in fh if x.strip()), "")
+    if path.suffix.lower() == ".csv" or (first and not first.lstrip().startswith("{")):
+        with path.open(encoding="utf-8-sig", newline="") as fh:
+            reader = csv.DictReader(fh)
+            if "question" not in (reader.fieldnames or []):
+                raise SystemExit("refused: the benchmark CSV has no `question` column")
+            rows = [r for r in reader if any((v or "").strip() for v in r.values() if isinstance(v, str))]
+    else:
+        rows = read_jsonl(path)
+    out = []
+    for n, r in enumerate(rows):
+        question = str(r.get("question") or "").strip()
+        if not question:
+            raise SystemExit(f"refused: benchmark row {n + 1} has no question")
+        out.append({"qid": str(r.get("id") or f"b{n:02d}"), "question": question})
+    return out
 
 
 def record_inputs(work, **paths):
@@ -589,6 +611,11 @@ def draft_entries(work, round_name):
         pid = pid_of(round_name, doc)
         entries.append((pid, drafter_params(draft_user(window, kinds)),
                         {"kind": "draft", "document_id": doc, "labels": labels, "kinds": kinds}))
+    names = [doc for doc in docs if doc not in by_doc and FILE_NAME.fullmatch(doc)]
+    if names:
+        raise SystemExit(f"refused: {len(names)} of {len(docs)} VERDICT entries are file names, not document ids; "
+                         f"the formal export holds no file name to map them (its rows carry id, document_id, "
+                         f"section_path, text); unmapped file names: {len(names)}")
     if missing:
         raise SystemExit(f"refused: {missing} VERDICT documents have no chunk in the formal export")
     return entries
