@@ -2065,3 +2065,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - MIGRATION MAP: 1035+ may be claimed by fix/lexical-leg-bounded-rank (placeholder first).
 - 13:04Z 08.1-05 (2mMGP, exec/08.1-05-mrev 550180ae) BLOCKED: key works, step 1 hashes OK; B1 GATES_COMMIT->f694c327, B2 benchmark CSV, B3 verdict names->UUIDs. Quick session_01Jf64a5GGNBAsgo8oinNx46 fix/08.1-05-script-b123 (opus); planner revision after. Pilot estimate now $0.80.
 - 13:05Z OWNER answered decision 46 (a) in 3zES7 (exec/10-12 78184dcf8). 10-12 waits for the lexical-leg repair applied on the legal project (owner-desk apply of 1035 or raised timeout). fix/lexical-leg-bounded-rank reserved 1035 (42c83cfea).
+- 13:06Z OWNER said 「F2 按推荐」 (this session): OP-1 units=every, OP-2 items=all, OP-3 bare_label=true. Executor session_01Jf64a2Q2ccvXdqT6whrEZp exec/quick-f2-refusal-reading (main + plan/f2-refusal-reading 280d8a694), opus -> train 95.
