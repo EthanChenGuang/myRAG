@@ -2727,6 +2727,22 @@
       "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor use the similarity value recorded for the embedding profile; inert unless RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "Calibrated refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_REFUSAL_FLOOR=similarity"
+      ],
+      "default": "false",
+      "help": "Off by default. The refusal floor uses the value recorded for the embedding profile; without a recorded value the built-in value is used."
+    },
+    {
       "name": "RAG_REFUSAL_THRESHOLD",
       "status": "managed",
       "knownGaps": [],
