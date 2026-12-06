@@ -10,6 +10,7 @@ from rag_eval.golden_io import item_sha256, load_golden, select_golden
 from rag_eval.golden_set import LifecycleError, load_manifest as load_set_manifest
 from rag_eval.metrics import RealSetTooSmall, score_items
 from rag_eval.paths import REPO_ROOT, resolve_cli_path
+from rag_eval.refusal_reading import load_refusal_reading
 from rag_eval.report import build_report, write_report
 from rag_eval.split import DOCGROUP_SPLIT_RULE, load_group_manifest
 from rag_eval.traces import load_manifest, load_traces
@@ -149,11 +150,34 @@ def _score(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         print(f"error: gate population: {exc}", file=sys.stderr)
         return 2
-    results = score_items(traces, golden, rank_field=args.rank_source, doc_types=doc_types)
+    reading_config = None
+    reading = args.refusal_reading
+    if reading != "o1":
+        try:
+            reading_config = load_refusal_reading()
+        except (OSError, ValueError) as exc:
+            print(f"error: refusal reading: {' '.join(str(exc).split())}", file=sys.stderr)
+            return 2
+        reading = reading or reading_config.reading
+    results = score_items(
+        traces,
+        golden,
+        rank_field=args.rank_source,
+        doc_types=doc_types,
+        refusal_reading=reading,
+        reading_config=reading_config,
+    )
     out_dir = resolve_cli_path(args.out)
     try:
         report = build_report(
-            manifest, results, golden, traces, judge=judge, gate_population_config=gate_config, golden_manifest=set_manifest
+            manifest,
+            results,
+            golden,
+            traces,
+            judge=judge,
+            gate_population_config=gate_config,
+            golden_manifest=set_manifest,
+            refusal_reading=reading,
         )
     except RealSetTooSmall as exc:
         _remove_stale_report(out_dir)
