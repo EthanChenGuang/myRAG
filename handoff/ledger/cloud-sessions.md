@@ -2104,3 +2104,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 17:46Z 08.1-07 (GfbN): owner-run in that session; bypass secret + preview alias + Preview RAG_EVAL_SECRET rotated (owner OK there). Blocked: splitting 8 shared Preview/Prod env entries denied by classifier; asked owner in that session. $0.
 - 17:46Z 08.1-05 (2mMGP) asks whether the Fable rule covers the paid API reader claude-fable-5-2 (MYRAG_EVAL_ANTHROPIC_KEY, Message Batches) -> asked owner.
 - 17:48Z OWNER answered (this session): 08.1-05 paid API reader stays claude-fable-5-2; Fable->Opus rule covers Claude Code session/sub-agent models only. Told 2mMGP.
+- 17:47Z 08.1-05 planner (4hzfB): finishing on Opus. New blocker B4: exec/08.1-05-mrev fails guards (toplimit merge 9419371a carried 11 trunk files); revised plan moves executor to a fresh branch from f694c327 with two file carries. Report after plan-check.
