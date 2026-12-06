@@ -1996,3 +1996,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:01Z quick 261206-emr DONE fix/entity-mismatch-refusal c1a08ca4 (base cd03903f) -> train 93. RAG_ENTITY_MISMATCH_REFUSAL default off. Fixture: answerable newly refused 1/333 (retrieval miss), no-answer +12/36. Live $0.94: no-answer 27/29 refused, controls 0/36 entity fires; gated FA 0/72 under owner's F2 reading (label = refusal). Default flip needs real-retrieval recount + gate + owner. 1RA3e to archive when idle.
 - 11:02Z OWNER said in this session: 全绿后合并 train 93.
 - 11:03Z TRAIN 93 builder session_01Jf64a3ZYspaujyGidUBCjp started: fix/entity-mismatch-refusal c1a08ca4; local gates now, PR only after train 92 merges (I message it).
+- 11:04Z OWNER said in this session: 好，合并后部署到生产 (consent for prod deploy after trains 92+93 merge).
