@@ -54,5 +54,7 @@ with the keyboard up varies by version; the fix no longer depends on it. The per
 up to ~38px of band above the URL strip can remain by design.
 
 ## Design skills
-web-design-guidelines on the touched textarea and hook: `enterKeyHint` matches the Enter behaviour per device; no new
-UI, spacing only through the existing dock padding tokens.
+- frontend-design: n/a (no new interface; behaviour and spacing fix).
+- Impeccable: n/a (no visual change beyond removing the band; the dock keeps its 8px padding token).
+- web-design-guidelines: pass on chat-input.tsx (textarea `enterKeyHint` matches the Enter behaviour per device) and
+  use-chat-viewport.ts (layout reads in rAF, read then write per apply, safe area kept while the keyboard is closed).

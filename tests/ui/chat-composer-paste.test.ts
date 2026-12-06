@@ -34,7 +34,8 @@ describe('composer textarea while a response is pending or streaming', () => {
 
   it('never submits while a response is in flight: Enter and the form submit both bail out', () => {
     const keydown = src.slice(src.indexOf('const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>)'), src.indexOf('const handleDocumentSelect'));
-    expect(keydown).toMatch(/e\.key === "Enter" && !e\.shiftKey && parentIsLoading[\s\S]{0,80}e\.preventDefault\(\)/);
+    expect(keydown).toMatch(/isResponding: parentIsLoading/);
+    expect(keydown).toMatch(/enterAction === 'block'\) \{\s*e\.preventDefault\(\);\s*return;/);
     const submit = src.slice(src.indexOf('const handleFormSubmit = async'), src.indexOf('document.body.classList.add(\'form-submitting\')'));
     expect(submit).toMatch(/if \(parentIsLoading\) return;/);
   });
