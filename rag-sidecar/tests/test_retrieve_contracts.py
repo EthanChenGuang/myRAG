@@ -821,3 +821,154 @@ def test_retrieve_route_refuses_bad_indexes_with_zero_calls(monkeypatch, name, o
     assert response.status_code == 422
     assert response.json() == {"error": "unsupported_argument", "code": code}
     assert calls == []
+
+
+# --- plan 08-22: the rank plan (payload) and the rank result -------------------------------------------------------------
+
+
+def _rank_plan(**refusal: Any) -> dict[str, Any]:
+    plan: dict[str, Any] = {
+        "timeout_ms": 1000,
+        "threshold_enabled": True,
+        "fixture_cells_allowed": False,
+        "query_language": "en",
+        "gate_languages": ["zh", "en", "it"],
+        "rag_mode": "strict",
+        "lexical_version": 2,
+        "rerank_text_version": 1,
+        "cells": [
+            {
+                "key": "cohere|rerank-v5.0-pro|en|same",
+                "status": "calibrated",
+                "threshold": 0.012502406394363397,
+                "source": "live",
+                "tokenizer_version": 2,
+                "rerank_text_version": 1,
+            }
+        ],
+        "floor_text": 0.16227339146238678,
+        "floor_image": 0.5,
+        "floor_standalone": False,
+        "floor_translated": False,
+    }
+    plan.update(refusal)
+    return {
+        "rerank": {
+            "action": "record",
+            "status": "skipped",
+            "reason": "failed",
+            "detail": "missing_key",
+            "reranker": {"id": "cohere", "model": "rerank-v5.0-pro"},
+        },
+        "refusal": plan,
+    }
+
+
+def _refusal_record(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "top_score": 0.9,
+        "threshold": 0.16227339146238678,
+        "cell_key": None,
+    }
+    body.update(overrides)
+    return body
+
+
+def _rank_result() -> dict[str, Any]:
+    return {
+        "rerank": {"status": "skipped"},
+        "refusal": {"decision": _refusal_record(), "gate": _refusal_record(decision="not_applied", reason="reranker_unavailable", top_score=None, threshold=None)},
+    }
+
+
+def _accepts(model: Any, body: dict[str, Any]) -> bool:
+    try:
+        model.model_validate(body)
+    except ValidationError:
+        return False
+    return True
+
+
+def test_payload_accepts_a_record_rank_plan_and_keeps_its_numbers():
+    assert _accepts(RetrieveSearchPayload, _payload(rank=_rank_plan()))
+    payload = RetrieveSearchPayload.model_validate(_payload(rank=_rank_plan()))
+    dumped = payload.model_dump(mode="json")["rank"]
+    assert dumped["refusal"]["floor_text"] == 0.16227339146238678
+    assert dumped["refusal"]["cells"][0]["threshold"] == 0.012502406394363397
+    assert dumped["rerank"]["reranker"] == {"id": "cohere", "model": "rerank-v5.0-pro"}
+
+
+def test_payload_without_rank_reads_none():
+    payload = RetrieveSearchPayload.model_validate(_payload())
+    assert getattr(payload, "rank", "absent") is None
+
+
+def test_result_accepts_a_rank_member_and_round_trips_it():
+    body = _result(stages=[*_result()["stages"], *[
+        {"name": "rerank", "status": "disabled", "reason": "disabled", "started_ms": 2.0, "ended_ms": 2.0, "candidates_in": 2, "candidates_out": None},
+        {"name": "refusal", "status": "ok", "started_ms": 2.0, "ended_ms": 2.5, "candidates_in": 2, "candidates_out": None, "counts": {"answered": 1}, "detail": "above_similarity_floor"},
+    ]], rank=_rank_result())
+    assert _accepts(RetrieveResult, body)
+    assert RetrieveResult.model_validate(body).model_dump(mode="json") == json.loads(json.dumps(body))
+
+
+def test_result_without_rank_dumps_no_rank():
+    assert "rank" not in RetrieveResult.model_validate(_result()).model_dump(mode="json")
+
+
+def _with(path: list[Any], value: Any) -> dict[str, Any]:
+    body = _payload(rank=_rank_plan())
+    node: Any = body["rank"]
+    for key in path[:-1]:
+        node = node[key]
+    node[path[-1]] = value
+    return body
+
+
+@pytest.mark.parametrize(
+    ("name", "body"),
+    [
+        ("an unknown action", _with(["rerank", "action"], "call_later")),
+        ("a float lexical_version", _with(["refusal", "lexical_version"], 2.0)),
+        ("a boolean cell threshold", _with(["refusal", "cells", 0, "threshold"], True)),
+        ("a non-finite text floor", _with(["refusal", "floor_text"], math.inf)),
+        ("a NaN image floor", _with(["refusal", "floor_image"], math.nan)),
+        ("an api_key member on the rerank record", _with(["rerank", "api_key"], "fixture")),
+        ("an api_key member on the plan", _with(["api_key"], "fixture")),
+        ("a reranker outside the hosted pair", _with(["rerank", "reranker", "id"], "local_bm25")),
+        ("an unknown query language", _with(["refusal", "query_language"], "xx")),
+        ("an integer floor_standalone", _with(["refusal", "floor_standalone"], 1)),
+        ("an unknown rag mode", _with(["refusal", "rag_mode"], "loose")),
+        ("seventeen cells", _with(["refusal", "cells"], [_rank_plan()["refusal"]["cells"][0]] * 17)),
+    ],
+)
+def test_payload_rejects_bad_rank_members(name, body):
+    assert _rank_plan()  # the base plan itself is accepted (test_payload_accepts_a_record_rank_plan_and_keeps_its_numbers)
+    assert not _accepts(RetrieveSearchPayload, body), name
+
+
+@pytest.mark.parametrize(
+    ("name", "mutate"),
+    [
+        ("an unknown decision", lambda rank: rank["refusal"]["decision"].update(decision="maybe")),
+        ("a reason with capitals", lambda rank: rank["refusal"]["gate"].update(reason="Switch_off")),
+        ("a non-finite top score", lambda rank: rank["refusal"]["decision"].update(top_score=math.inf)),
+        ("an unknown rerank status", lambda rank: rank["rerank"].update(status="failed")),
+    ],
+)
+def test_result_rejects_bad_rank_members(name, mutate):
+    rank = _rank_result()
+    mutate(rank)
+    assert _accepts(RetrieveResult, _result(rank=_rank_result()))
+    assert not _accepts(RetrieveResult, _result(rank=rank)), name
+
+
+def test_the_default_samples_carry_rank_and_the_nulls_variants_do_not():
+    built = build_samples()
+    assert "rank" in built["samples"]["RetrieveSearchPayload"]
+    assert "rank" in built["samples"]["RetrieveResult"]
+    assert "rank" not in built["variants"]["RetrieveSearchPayload:nulls"]["value"]
+    assert "rank" not in built["variants"]["RetrieveResult:nulls"]["value"]
