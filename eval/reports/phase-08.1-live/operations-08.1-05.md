@@ -57,3 +57,20 @@ Model calls of label MREV (api.anthropic.com, Message Batches; counts and ids on
 - 2026-12-06T18:25:53Z: GET batch results, step 5 sample-rest pass 1, ok=227, input 1234127 / output 10926 tokens, settled USD 5.155028, status 200
 - 2026-12-06T18:26:22Z: POST batch submission, step 6 draft pass 1, drafter claude-opus-5-5, 158 requests, batch msgbatch_01BpNNrtWTBt1PovrkUvzuNd, status 200
 - 2026-12-06T18:28:24Z: GET batch results, step 6 draft pass 1, ok=158, input 2273407 / output 124743 tokens, settled USD 5.794244, status 200
+- 2026-12-06T18:30:07Z: POST batch submission, step 7 draft-read pass 1, reader claude-fable-5-2, 446 requests, batch msgbatch_01MSRqMF2bLgNVMhXQHkvmHY, status 200
+- 2026-12-06T18:33:09Z: GET batch results, step 7 draft-read pass 1, ok=446, input 2849295 / output 23946 tokens, settled USD 11.876100, status 200
+
+Hand-over uploads (R0-11, D-46; each a new object, no upsert):
+
+- 2026-12-06T18:33:31Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/review-machine/ (read call, nothing written), status 200, 0 objects
+
+| UTC time | method | object | sha256 | status |
+|---|---|---|---|---|
+| 2026-12-06T18:33:40Z | POST | eval-artifacts/medical/phase-08.1/review-machine/sample-marks.jsonl | c5f60a342cef6cab01f2e1b976987d7583607fd4e0db5c653ef508e95054ef4e | 200 |
+| 2026-12-06T18:33:40Z | POST | eval-artifacts/medical/phase-08.1/review-machine/pilot-marks.jsonl | 6d6c96c394663bd187b9c4fce5260fc4d9bc477060ece677c6fa445fd6a5cb65 | 200 |
+| 2026-12-06T18:33:41Z | POST | eval-artifacts/medical/phase-08.1/review-machine/benchmark-marks.jsonl | 719c44b691cbcbd466590a65b3fbe61d696aa1f221d26df582fd6b7e16fda02f | 200 |
+| 2026-12-06T18:33:41Z | POST | eval-artifacts/medical/phase-08.1/review-machine/draft-marks-round.jsonl | 48ca8ed0697e5a13e7ee8f9a6af065ca399ccb0ea6d4415bf07b86e22a905bef | 200 |
+| 2026-12-06T18:33:41Z | POST | eval-artifacts/medical/phase-08.1/review-machine/notice.txt | e01022f57278d738093144b3e7d62cc7bd7c8f70e192771a5f02f71c7da64a77 | 200 |
+| 2026-12-06T18:33:42Z | POST | eval-artifacts/medical/phase-08.1/review-machine/kept.jsonl | b15a81567156a3503700c573860d92b9855f13070e08b00573380902d814b985 | 200 |
+| 2026-12-06T18:33:42Z | POST | eval-artifacts/medical/phase-08.1/review-machine/drop-counts.json | db18155fde7a991f71e26dc9208c17b16d4f078564bd30a5a87ce40df77fc70b | 200 |
+| 2026-12-06T18:33:43Z | POST | eval-artifacts/medical/phase-08.1/review-machine/verdict-document-ids.txt | 7747631cf6e3d17d93d34b9cae900a230110a42245220b825fda509aaf9e0f50 | 200 |

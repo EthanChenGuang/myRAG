@@ -93,3 +93,16 @@ draft checks: items=474 quote_not_found=0 near_duplicate=28 personal_data=0 inva
 
 MREV step 7 estimate: $17.60 (model call; anthropic; items=446; uncertain; no site change; run=draft-read)
 
+MREV step 7 actual: $11.88
+draft read: items=446 approved=406 rejected=40 unread=0 general=150 colloquial=122 no_answer=134
+round verdict population (projected): items=287 general=104 colloquial=87 no_answer=96
+top-up: not needed
+
+## Hand-over, spend and end
+
+kept items: 406 (general 150, colloquial 122, no_answer 134) sha256 b15a81567156a3503700c573860d92b9855f13070e08b00573380902d814b985
+
+MREV role spend: reader $17.59 drafter $5.80
+MREV spend: $23.39
+
+machine review recorded: 2026-12-06
