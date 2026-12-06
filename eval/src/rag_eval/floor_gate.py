@@ -428,6 +428,212 @@ def evaluate(result: Path, spec_path: Path, out: Path, ledger: Path | None = Non
     return code
 
 
+# ---------------------------------------------------------------- registration check
+
+REGISTRATION_LINE = "04-50 gate spec: sha256="
+REGISTRATION_PATH = REPO_ROOT / "eval" / "decisions" / "04-similarity-floor-prereg.md"
+RECORD_JSON = REPO_ROOT / "eval" / "decisions" / "04-similarity-floor.json"
+RECORD_MD = REPO_ROOT / "eval" / "decisions" / "04-similarity-floor.md"
+
+
+def verify_spec(spec_path: Path, registration: Path) -> int:
+    spec, spec_sha = load_spec(spec_path)
+    try:
+        text = Path(registration).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise FloorSpecError(f"registration {registration} is unreadable") from exc
+    missing: list[str] = []
+    if f"{REGISTRATION_LINE}{spec_sha}" not in text.splitlines() and f"{REGISTRATION_LINE}{spec_sha}" not in text:
+        missing.append("sha256_line")
+    for group, strings in (("expressions", spec.expressions), ("translated_expressions", spec.translated_expressions)):
+        missing += [f"{group}.{key}" for key, value in strings.items() if value not in text]
+    missing += [key for key in ("bound_note", "restart_rule") if getattr(spec, key) not in text]
+    if missing:
+        print(f"[Floor Gate] verify-spec failed spec_sha256={spec_sha} missing={','.join(missing)}")
+        return EXIT_SPEC
+    print(f"[Floor Gate] verify-spec ok spec_sha256={spec_sha}")
+    return EXIT_PASS
+
+
+# ---------------------------------------------------------------- decision record
+
+
+def _ship_check(path: Path | None) -> str:
+    if path is None:
+        return "not_run"
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise FloorGateError(f"ship check {path} is unreadable") from exc
+    return "passed" if isinstance(raw, dict) and raw.get("passed") is True else "failed"
+
+
+def _recorded_id(evidence: SimilarityFloorEvidence, status_path: Path | None) -> str | None:
+    """The calibration id when the floor-status file shows the evidence's values on the serving profile, else None."""
+    if status_path is None or evidence.values is None:
+        return None
+    from rag_sidecar.contracts.floor_evidence import SimilarityFloorStatus
+
+    try:
+        status = SimilarityFloorStatus.model_validate_json(Path(status_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, ValidationError) as exc:
+        raise FloorGateError(f"floor status {status_path} is invalid") from exc
+    if status.serving is None or status.serving.id != evidence.profile.id:
+        return None
+    row = next((p for p in status.profiles if p.id == status.serving.id), None)
+    if row is None or row.calibration_id is None:
+        return None
+    if row.context_threshold_calibrated != evidence.values.context_threshold_calibrated:
+        return None
+    if row.context_threshold_translated_calibrated != evidence.values.context_threshold_translated_calibrated:
+        return None
+    return row.calibration_id
+
+
+def _measured(evidence: SimilarityFloorEvidence) -> dict[str, Any]:
+    return {
+        "source": evidence.source,
+        "fit_status": evidence.status,
+        "text_threshold": evidence.text.threshold,
+        "translated_threshold": evidence.translated.threshold if evidence.translated is not None else None,
+        "translated_status": evidence.translated_status,
+        "text": evidence.text.model_dump(mode="json"),
+        "served": evidence.served.model_dump(mode="json"),
+        "cells": [c.model_dump(mode="json") for c in evidence.cells],
+        "xlg03_gap": evidence.xlg03_gap,
+        "strict_cap_report": evidence.strict_cap_report,
+        "run_id": evidence.run.run_id,
+        "item_count": evidence.run.item_count,
+    }
+
+
+def build_decision(
+    *,
+    status_arg: str | None,
+    evidence_path: Path | None,
+    floor_status: Path | None,
+    ship_check: Path | None,
+    spec_path: Path,
+    ledger: Path,
+) -> dict[str, Any]:
+    spec, spec_sha = load_spec(spec_path)
+    record: dict[str, Any] = {
+        "schema_version": 1,
+        "kind": "similarity_floor_decision",
+        "plan": "04-50",
+        "registered_for": spec.registered_for,
+        "spec_sha256": spec_sha,
+        "status": "pending_owner",
+        "gate": "not_run",
+        "reasons": [],
+        "record": "not_run",
+        "calibration_id": None,
+        "ship_check": _ship_check(ship_check),
+        "measured": None,
+        "shipped_defaults_changed": False,
+        "deployment_settings_changed": False,
+        "owner_signature": "",
+    }
+    if evidence_path is None:
+        if _ledger_lines(ledger, spec_sha):
+            record.update(status="not_recorded", gate="void", reasons=["fit_incomplete"])
+        else:
+            record["status"] = status_arg or "pending_owner"
+        return record
+    try:
+        evidence = SimilarityFloorEvidence.model_validate_json(Path(evidence_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, ValidationError) as exc:
+        raise FloorGateError(f"evidence {evidence_path} is not valid SimilarityFloorEvidence") from exc
+    if evidence.gate.spec_sha256 != spec_sha:
+        raise FloorGateError("the evidence was judged under another spec")
+    record["measured"] = _measured(evidence)
+    false_validity = sorted(k for k, v in evidence.gate.validity.items() if not v)
+    false_expressions = sorted(k for k, v in evidence.gate.expressions.items() if not v)
+    if false_validity:
+        record.update(status="not_recorded", gate="void", reasons=false_validity)
+    elif false_expressions:
+        record.update(status="not_recorded", gate="failed", reasons=false_expressions)
+    else:
+        record["gate"] = "passed"
+        calibration_id = _recorded_id(evidence, floor_status)
+        if calibration_id is not None:
+            record.update(status="recorded", record="recorded", calibration_id=calibration_id)
+        else:
+            record["status"] = "pending_owner"
+    return record
+
+
+def _num(value: Any) -> str:
+    return "none" if value is None else (f"{value:.4f}" if isinstance(value, float) else str(value))
+
+
+def render_decision(record: dict[str, Any]) -> str:
+    lines = [
+        "# Calibrated similarity floor decision (D-34)",
+        "",
+        f"Status: **{record['status']}**. Written by `python -m rag_eval.floor_gate decision`; never edited by hand.",
+        "",
+        "| Item | Value |",
+        "| --- | --- |",
+        f"| Gate spec sha256 | `{record['spec_sha256']}` |",
+        f"| Registered for | plan {record['registered_for']} |",
+        f"| Gate | {record['gate']} |",
+        f"| Reasons | {', '.join(record['reasons']) or 'none'} |",
+        f"| Record | {record['record']} |",
+        f"| Calibration id | {record['calibration_id'] or 'none'} |",
+        f"| Ship check | {record['ship_check']} |",
+        "",
+    ]
+    measured = record.get("measured")
+    if measured:
+        lines += [
+            "## Measured",
+            "",
+            "| Item | Value |",
+            "| --- | --- |",
+            f"| Source | {measured['source']} |",
+            f"| Fit status | {measured['fit_status']} |",
+            f"| Text threshold | {_num(measured['text_threshold'])} |",
+            f"| Translated threshold | {_num(measured['translated_threshold'])} ({measured['translated_status']}) |",
+            f"| Served dev false refusal / false answer | {_num(measured['served']['dev']['false_refusal_rate'])} / {_num(measured['served']['dev']['false_answer_rate'])} |",
+            f"| Served holdout false refusal / false answer | {_num(measured['served']['holdout']['false_refusal_rate'])} / {_num(measured['served']['holdout']['false_answer_rate'])} |",
+            f"| XLG-03 gap | {measured['xlg03_gap']} |",
+            f"| Strict 0.05 false-answer cap (report only) | {measured['strict_cap_report']} |",
+            "",
+        ]
+    else:
+        lines += ["No measurement exists for this spec.", ""]
+    lines += [
+        "No default and no deployment setting changed: `shipped_defaults_changed` and `deployment_settings_changed` are false. "
+        "A recorded value serves only with `RAG_REFUSAL_FLOOR_CALIBRATED=true` in a deployment, after a passing `rag_eval.ship_check`.",
+        "",
+        "Owner signature: ____________________ Date: __________",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def decision(
+    *,
+    status_arg: str | None,
+    evidence_path: Path | None,
+    floor_status: Path | None,
+    ship_check: Path | None,
+    spec_path: Path,
+    ledger: Path,
+    out_json: Path,
+    out_md: Path,
+) -> int:
+    record = build_decision(
+        status_arg=status_arg, evidence_path=evidence_path, floor_status=floor_status, ship_check=ship_check, spec_path=spec_path, ledger=ledger
+    )
+    for path, text in ((out_json, _stable_json(record)), (out_md, render_decision(record))):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(text, encoding="utf-8")
+    print(f"[Floor Gate] decision status={record['status']} gate={record['gate']} record={record['record']} ship_check={record['ship_check']}")
+    return EXIT_PASS
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rag_eval.floor_gate", description="D-34 similarity floor gate (plan 04-50)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -436,6 +642,18 @@ def main(argv: list[str] | None = None) -> int:
     cmd.add_argument("--spec", type=Path, default=SPEC_PATH)
     cmd.add_argument("--out", required=True, type=Path)
     cmd.add_argument("--ledger", type=Path, default=None, help="test-split ledger (default eval/decisions/test-split-ledger.jsonl)")
+    cmd = commands.add_parser("verify-spec", help="check the spec sha256 line and every registered string in the registration")
+    cmd.add_argument("--spec", type=Path, default=SPEC_PATH)
+    cmd.add_argument("--registration", type=Path, default=REGISTRATION_PATH)
+    cmd = commands.add_parser("decision", help="write the decision record (JSON and Markdown); the status is derived, never typed")
+    cmd.add_argument("--status", choices=("pending_owner", "owner_declined"), default=None, help="ignored when --evidence is given")
+    cmd.add_argument("--evidence", type=Path, default=None)
+    cmd.add_argument("--floor-status", type=Path, default=None)
+    cmd.add_argument("--ship-check", type=Path, default=None)
+    cmd.add_argument("--spec", type=Path, default=SPEC_PATH)
+    cmd.add_argument("--ledger", type=Path, default=None)
+    cmd.add_argument("--out-json", type=Path, default=RECORD_JSON)
+    cmd.add_argument("--out-md", type=Path, default=RECORD_MD)
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -447,6 +665,25 @@ def main(argv: list[str] | None = None) -> int:
                 resolve_cli_path(args.spec),
                 resolve_cli_path(args.out),
                 resolve_cli_path(args.ledger) if args.ledger else None,
+            )
+        if args.command == "verify-spec":
+            return verify_spec(resolve_cli_path(args.spec), resolve_cli_path(args.registration))
+        if args.command == "decision":
+            from rag_eval.regression import LEDGER_PATH
+
+            if not args.status and not args.evidence:
+                raise FloorGateError("decision needs --status or --evidence")
+            if (args.floor_status or args.ship_check) and not args.evidence:
+                raise FloorGateError("--floor-status and --ship-check need --evidence")
+            return decision(
+                status_arg=args.status,
+                evidence_path=resolve_cli_path(args.evidence) if args.evidence else None,
+                floor_status=resolve_cli_path(args.floor_status) if args.floor_status else None,
+                ship_check=resolve_cli_path(args.ship_check) if args.ship_check else None,
+                spec_path=resolve_cli_path(args.spec),
+                ledger=resolve_cli_path(args.ledger) if args.ledger else LEDGER_PATH,
+                out_json=resolve_cli_path(args.out_json),
+                out_md=resolve_cli_path(args.out_md),
             )
     except FloorSpecError as exc:
         print(f"error: {exc}", file=sys.stderr)
