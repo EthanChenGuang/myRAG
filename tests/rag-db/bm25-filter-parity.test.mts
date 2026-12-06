@@ -254,6 +254,16 @@ async function bm25Ids(db: PGlite, tenant: string, args: Record<string, unknown>
   return rows.rows.map((r) => r.id).sort();
 }
 
+/** Runs a call with the 1043 bounded gather on (rag.lexical_gather_limit), its budget above any match count of this fixture. */
+async function gathered<T>(db: PGlite, run: () => Promise<T>): Promise<T> {
+  await db.exec(`SET rag.lexical_gather_limit = '1000000'`);
+  try {
+    return await run();
+  } finally {
+    await db.exec('RESET rag.lexical_gather_limit');
+  }
+}
+
 /** Runs a call with the 1036 bounded first pass on, its bound above any match count of this fixture. */
 async function bounded<T>(db: PGlite, run: () => Promise<T>): Promise<T> {
   await db.exec(`SET rag.bm25_first_pass_limit = '100000'`);
@@ -453,6 +463,9 @@ for (const mode of MODES) {
         }
         // 1036: the bounded first pass pre-selects the matches under the same filter text; a bound above the match count keeps them all.
         assert.deepEqual(await bounded(db, () => bm25Ids(db, tenant.key, c.args)), expected, `${c.name} (bounded first pass): id sets differ`);
+        // 1043: the gather runs under the same filter text before its LIMIT; a budget above the match count keeps every match.
+        assert.deepEqual(await gathered(db, () => lexicalLegIds(db, tenant.key, c.args)), expected, `${c.name} (gathered ts_rank_cd leg): id sets differ`);
+        assert.deepEqual(await gathered(db, () => bounded(db, () => bm25Ids(db, tenant.key, c.args))), expected, `${c.name} (gathered BM25): id sets differ`);
       }
     });
 
