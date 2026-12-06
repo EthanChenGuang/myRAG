@@ -1366,6 +1366,140 @@ export type SidecarInfo = z.infer<typeof SidecarInfoSchema>
 export const SidecarReadySchema = z.object({ "reason": z.union([z.string(), z.null()]).default(null), "scorers": z.array(z.enum(["hhem_2_3_vectara","hhem_2_1_open"])).refine((arr) => arr.every((item, i) => arr.indexOf(item) == i), "All items must be unique!").optional(), "status": z.enum(["ready","not_ready"]) }).strict()
 export type SidecarReady = z.infer<typeof SidecarReadySchema>
 
+export const SimilarityFloorEvidenceSchema = z.object({ "cells": z.array(z.object({ "answerable_count": z.number().int().gte(0), "dimension": z.enum(["language","pairing"]), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "gated": z.boolean(), "incumbent_false_answer_rate": z.number().gte(0).lte(1), "incumbent_false_refusal_rate": z.number().gte(0).lte(1), "key": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")), "no_answer_count": z.number().int().gte(0), "split": z.enum(["dev","test"]) }).strict()), "created_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$")), "fitted_on": z.object({ "chunking_profiles": z.record(z.string(), z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), "deployment_mode": z.enum(["single-tenant","multi-tenant"]), "effective_config_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "embedding_profiles_switch": z.enum(["on","off"]), "golden_item_count": z.number().int().gte(0), "golden_manifest_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "lexical_switches": z.record(z.string(), z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), "lexical_version": z.number().int().gte(0), "multi_tenant_judgment": z.enum(["not_applicable","owner_accepted_deployment_wide"]), "query_layer": z.boolean(), "retrieval_config_hash_count": z.number().int().gte(0), "retrieval_config_hashes_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "tenant_key_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "tenant_source": z.literal("operator_declared"), "translated_floor": z.boolean() }).strict(), "gate": z.object({ "expressions": z.record(z.string(), z.boolean()).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.boolean().safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), "passed": z.boolean(), "spec_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "spec_version": z.number().int().gte(1), "translated_expressions": z.union([z.record(z.string(), z.boolean()).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.boolean().safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), z.null()]), "validity": z.record(z.string(), z.boolean()).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.boolean().safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}) }).strict(), "kind": z.literal("similarity_floor"), "population": z.enum(["real","fixture"]), "profile": z.object({ "dims": z.number().int().gte(1).lte(4000), "id": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "model": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).min(1).max(128) }).strict(), "run": z.object({ "created_at": z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$")), "edge_errors": z.number().int().gte(0), "item_count": z.number().int().gte(0), "run_id": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")) }).strict(), "schema_version": z.literal(1), "served": z.object({ "dev": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "holdout": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "incumbent_dev": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "incumbent_holdout": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict() }).strict().describe("Rates over all items when each item is judged with the threshold its request class would be served."), "source": z.enum(["live","fixture"]), "status": z.enum(["calibrated","uncalibrated","insufficient_data"]), "strict_cap_report": z.enum(["met","not_met"]), "test_split": z.object({ "evaluations": z.number().int().gte(0).lte(1), "ledger_run_id": z.union([z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")), z.null()]) }).strict(), "text": z.object({ "basis": z.enum(["similarity","floor_similarity"]), "dev": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "excluded_no_similarity": z.number().int().gte(0), "holdout": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "holdout_pass_limit": z.number().gte(0).lte(1), "incumbent_dev": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "incumbent_holdout": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "incumbent_threshold": z.number().gt(0).lt(1), "status": z.enum(["calibrated","uncalibrated","insufficient_data"]), "target_false_refusal": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "threshold": z.union([z.number().gt(0).lt(1), z.null()]) }).strict(), "translated": z.union([z.object({ "basis": z.enum(["similarity","floor_similarity"]), "dev": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "excluded_no_similarity": z.number().int().gte(0), "holdout": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "holdout_pass_limit": z.number().gte(0).lte(1), "incumbent_dev": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "incumbent_holdout": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "incumbent_threshold": z.number().gt(0).lt(1), "status": z.enum(["calibrated","uncalibrated","insufficient_data"]), "target_false_refusal": z.object({ "answerable_count": z.number().int().gte(0), "correct_refusal_rate": z.number().gte(0).lte(1), "false_answer_rate": z.number().gte(0).lte(1), "false_refusal_rate": z.number().gte(0).lte(1), "false_refusal_rate_upper_bound": z.number().gte(0).lte(1), "no_answer_count": z.number().int().gte(0) }).strict(), "threshold": z.union([z.number().gt(0).lt(1), z.null()]) }).strict(), z.null()]), "translated_status": z.enum(["not_applicable","recorded","insufficient_data","gate_failed"]), "values": z.union([z.object({ "context_threshold_calibrated": z.number().gt(0).lt(1), "context_threshold_translated_calibrated": z.union([z.number().gt(0).lt(1), z.null()]) }).strict(), z.null()]), "xlg03_gap": z.enum(["met","not_met","insufficient_n"]) }).strict()
+export type SimilarityFloorEvidence = z.infer<typeof SimilarityFloorEvidenceSchema>
+
+export const SimilarityFloorStatusSchema = z.object({ "chunking_changed": z.enum(["yes","no","unknown"]), "chunking_profiles": z.union([z.record(z.string(), z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), z.null()]), "profiles": z.array(z.object({ "calibration_id": z.union([z.string().regex(new RegExp("^[a-f0-9]{64}$")), z.null()]), "context_threshold": z.union([z.number(), z.null()]), "context_threshold_calibrated": z.union([z.number(), z.null()]), "context_threshold_translated": z.union([z.number(), z.null()]), "context_threshold_translated_calibrated": z.union([z.number(), z.null()]), "dims": z.number().int().gte(1).lte(4000), "fitted_on": z.union([z.object({ "chunking_profiles": z.record(z.string(), z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), "deployment_mode": z.enum(["single-tenant","multi-tenant"]), "effective_config_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "embedding_profiles_switch": z.enum(["on","off"]), "golden_item_count": z.number().int().gte(0), "golden_manifest_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "lexical_switches": z.record(z.string(), z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))).superRefine((value, ctx) => {
+for (const key in value) {
+if (key.match(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$"))) {
+const result = z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).safeParse(value[key])
+if (!result.success) {
+ctx.addIssue({
+          path: [key],
+          code: 'custom',
+          message: `Invalid input: Key matching regex /${key}/ must match schema`,
+          params: {
+            issues: result.error.issues
+          }
+        })
+}
+}
+}
+}), "lexical_version": z.number().int().gte(0), "multi_tenant_judgment": z.enum(["not_applicable","owner_accepted_deployment_wide"]), "query_layer": z.boolean(), "retrieval_config_hash_count": z.number().int().gte(0), "retrieval_config_hashes_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "tenant_key_sha256": z.string().regex(new RegExp("^[a-f0-9]{64}$")), "tenant_source": z.literal("operator_declared"), "translated_floor": z.boolean() }).strict(), z.null()]), "gate_spec_sha256": z.union([z.string().regex(new RegExp("^[a-f0-9]{64}$")), z.null()]), "has_previous": z.boolean(), "id": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "model": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).min(1).max(128), "recorded_at": z.union([z.string().regex(new RegExp("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$")), z.null()]), "recorded_by": z.union([z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")), z.null()]), "status": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")), "storage": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")) }).strict()), "schema_version": z.literal(1), "serving": z.union([z.object({ "dims": z.number().int().gte(1).lte(4000), "id": z.string().regex(new RegExp("^[a-z0-9][a-z0-9._-]{0,63}$")), "model": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")).min(1).max(128), "status": z.string().regex(new RegExp("^[A-Za-z0-9_.:/=+ -]{0,128}$")) }).strict(), z.null()]), "switch": z.enum(["on","off"]) }).strict()
+export type SimilarityFloorStatus = z.infer<typeof SimilarityFloorStatusSchema>
+
 export const SourceSignalRequestSchema = z.object({ "kind": z.literal("source_opened") }).strict()
 export type SourceSignalRequest = z.infer<typeof SourceSignalRequestSchema>
 
