@@ -1,0 +1,29 @@
+# Plan 08.1-05 operations log
+
+One line per call. Counts, paths and hashes; no text, no secret. Target: Supabase project of the medical site only (the private bucket `eval-artifacts`, prefix `medical/phase-08.1/`); Anthropic calls of label `MREV` only after the owner's phrase. Purpose: the machine review in the reviewer's place, under the owner exception D-59 (gates paragraphs 52 and 54, section GM). Reads of the private bucket are free reads (R0-11 case (a)); uploads follow R0-11 (D-46) under `eval-artifacts/medical/phase-08.1/review-machine/`. Bucket reads go through the network proxy, which injects the storage credential; no key value is held by this session.
+
+target ref8: e9539992
+
+Listings of the bucket (read calls, nothing written):
+
+- 2026-12-06T13:01:02Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/benchmark/ (read call, nothing written), status 200
+- 2026-12-06T13:01:02Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/benchmark/addition/ (read call, nothing written), status 200
+- 2026-12-06T13:01:02Z: listing of the bucket prefix eval-artifacts/medical/phase-08.1/benchmark/addition/docs/ (read call, nothing written), status 200
+
+Downloads (read calls, nothing written):
+
+| UTC time | method | object | sha256 | status |
+|---|---|---|---|---|
+| 2026-12-06T13:01:22Z | GET | eval-artifacts/medical/phase-08.1/golden/golden-v1.goldenitem.jsonl | a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 | 200 |
+| 2026-12-06T13:01:23Z | GET | eval-artifacts/medical/phase-08.1/verdict-documents.v1.txt | e1ccf779812ca89ab852f98d276fafbb80261c8b1ca09f50dbcd3e4aa648033a | 200 |
+| 2026-12-06T13:01:24Z | GET | eval-artifacts/medical/phase-08.1/split-record.v1.json | 6a4162cdd8a98f38167fab7d8c1d7c010a201d395046ac6129efc41958988c97 | 200 |
+| 2026-12-06T13:01:25Z | GET | eval-artifacts/medical/phase-08.1/benchmark/benchmark-items.goldenitem.jsonl | 190cc517f86706b5557d0559dbcae4438e4e958e5e4fda2fec8ebfdab294b830 | 200 |
+| 2026-12-06T13:01:25Z | GET | eval-artifacts/medical/phase-08.1/benchmark/benchmark-sample-pack.csv | 32bc3c642fa2308078cfefe62f20bf1140fcbe7b4a4c88cc29220bec608e47ae | 200 |
+| 2026-12-06T13:01:26Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/README.txt | d33e7354917f4f2bc4788a53eec4f1bc5a9a391489cc9ea881c5791db80bf8bd | 200 |
+| 2026-12-06T13:01:27Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/SHA256SUMS | 3d28b4477112a07ebf8bed8cebd9bc9b4641509c703a3d47ed388778978b528c | 200 |
+| 2026-12-06T13:01:30Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part00 | a562294f88047e6286ab4f53432839d47867ae228c158d06781c7ecfca458635 | 200 |
+| 2026-12-06T13:01:34Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part01 | 15fd29f320dbea30eb9e45f2c4362ab10c59a33b5bd0dba22d2fe3036ecff76c | 200 |
+| 2026-12-06T13:01:38Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part02 | f114aa68831d7566b016806f4d297f16e1f9b01a2307adf65e973ece7cacf3f0 | 200 |
+| 2026-12-06T13:01:41Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part03 | 7b466482ec208dd71f1fce7e29babe92708ed2d1e8e4b6ac41d5eb07daaa1ec4 | 200 |
+| 2026-12-06T13:01:44Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part04 | f09d3bd4677c387539b3d8d84e5bfccec28c592683032b6b1d7301da351ef525 | 200 |
+| 2026-12-06T13:01:46Z | GET | eval-artifacts/medical/phase-08.1/review/inputs/formal-export/formal-export.jsonl.gz.part05 | 12afffcf5c5b12066c4d419702a9eba97b62b380fd4b0a47eaa107f1a874773e | 200 |
