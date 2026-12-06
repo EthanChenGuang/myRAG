@@ -21,3 +21,4 @@ target ref8: e9539992
 deployment lock: taken
 - 2026-12-06 vercel rag-med, GET /v10/projects/rag-med/env (step 1, run values-read, step c: preview 38 names, production 37 names; values of plain registered switches only, kept privately under eval/out/phase-08.1/values-read-r2/; `RAG_CITATIONS` on production is not a plain value and was not read)
 - 2026-12-06 vercel rag-med, GET /v6/deployments limit=8 (no preview deployment of f694c327 yet; production READY dpl_3nbRee3dd79uVo9pDQcoDYAjqaLS commit 036062be)
+- 2026-12-06 vercel rag-med, GET /v13/deployments/dpl_oJQpUgiCksVaotvy1sdiWXHpTzWq (preview built by the orchestrator: target preview, ref owner-test/08.1-07-r2, commit f694c327, state BUILDING at read)
