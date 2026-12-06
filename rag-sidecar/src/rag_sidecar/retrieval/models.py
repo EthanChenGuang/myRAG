@@ -33,6 +33,7 @@ from rag_sidecar.contracts.retrieve import (
     RetrieveHit,
     RetrieveHitDocument,
     RetrieveInvoiceFilter,
+    RetrieveLexicalScoring,
     RetrieveResult,
     RetrieveScanArgs,
     RetrieveScanForced,
@@ -74,6 +75,7 @@ __all__ = [
     "HybridRow",
     "InvoiceFilter",
     "IterativeScan",
+    "LexicalScoring",
     "Limit",
     "ScanForced",
     "SearchFilters",
@@ -98,6 +100,7 @@ SearchFilters = RetrieveSearchFilters
 VersionRange = RetrieveVersionRange
 VariantSearch = RetrieveVariantSearch
 VariantRetry = RetrieveVariantRetry
+LexicalScoring = RetrieveLexicalScoring
 Tracking = RetrieveTracking
 FilterRetry = RetrieveFilterRetry
 HitDocument = RetrieveHitDocument

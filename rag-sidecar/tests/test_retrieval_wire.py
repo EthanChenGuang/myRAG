@@ -4,6 +4,7 @@ the authenticated retrieve route and its request bounds are in test_retrieve_rou
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Any
 
 import httpx
@@ -93,9 +94,127 @@ def test_retrieval_client_refuses_a_function_outside_the_allow_list_before_sendi
 
     client = _mock_client(handler)
     with pytest.raises(ValueError, match="not allowed"):
-        _call_rpc(client, "rag_bm25_search_chunks", {})
+        _call_rpc(client, "hybrid_search_translations", {})
     assert seen == []
     assert client.calls == 0
+
+
+def test_the_allow_list_is_exactly_the_three_search_functions():
+    from rag_sidecar.retrieval import rpc_client
+
+    assert rpc_client.ALLOWED_FUNCTIONS == frozenset({"hybrid_search_chunks", "rag_bm25_search_chunks", "rag_lexstats_status"})
+
+
+def test_rpc_json_checks_the_allow_list_before_sending():
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    client = _mock_client(handler)
+
+    async def run():
+        try:
+            return await client.rpc_json("hybrid_search_translations", {})
+        finally:
+            await client._client.aclose()
+
+    with pytest.raises(ValueError, match="not allowed"):
+        asyncio.run(run())
+    assert seen == []
+    assert client.calls == 0
+
+
+def _call_rpc_json(client: RetrievalRpcClient, fn: str = "rag_lexstats_status"):
+    async def run():
+        try:
+            return await client.rpc_json(fn, {"p_tenant_key": "s:default"})
+        finally:
+            await client._client.aclose()
+
+    return asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"state": "ready", "chunk_count": 3}, [{"rag_lexstats_status": {"state": "ready"}}], "ready", 7, 2.5, True, None],
+)
+def test_rpc_json_returns_the_parsed_value_as_it_is(body: Any):
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=json.dumps(body).encode(), headers={"content-type": "application/json"})
+
+    client = _mock_client(handler)
+    assert _call_rpc_json(client) == body
+    assert client.calls == 1
+
+
+@pytest.mark.parametrize("status", [200, 204])
+def test_rpc_json_reads_an_empty_body_as_none(status: int):
+    client = _mock_client(lambda _request: httpx.Response(status))
+    assert _call_rpc_json(client) is None
+
+
+def test_rpc_still_refuses_a_non_list_and_counts_the_call():
+    client = _mock_client(lambda _request: httpx.Response(200, json={"state": "ready"}))
+    with pytest.raises(RetrievalRpcError) as caught:
+        _call_rpc(client, "rag_bm25_search_chunks", {"p_tenant_key": "s:default"})
+    assert caught.value.code == "unexpected_shape"
+    assert caught.value.marker is None
+    assert client.calls == 1
+
+
+def test_rpc_returns_an_empty_list_for_a_null_body():
+    client = _mock_client(lambda _request: httpx.Response(200, content=b"null", headers={"content-type": "application/json"}))
+    assert _call_rpc(client) == []
+
+
+@pytest.mark.parametrize(
+    ("message", "marker"),
+    [
+        ("lexical_stats_not_ready: " + MESSAGE_TEXT, "lexical_stats_not_ready"),
+        (MESSAGE_TEXT + " lexical_cluster_stats_not_ready", "lexical_cluster_stats_not_ready"),
+        ("lexical_stats_not_ready and lexical_cluster_stats_not_ready", "lexical_cluster_stats_not_ready"),
+        ("lexical_cluster_stats_not_ready, lexical_stats_not_ready", "lexical_cluster_stats_not_ready"),
+        (MESSAGE_TEXT, None),
+        ("", None),
+    ],
+)
+def test_an_error_answer_carries_a_marker_from_the_closed_set_and_never_its_text(message: str, marker: str | None):
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"code": "P0001", "message": message, "details": MESSAGE_TEXT, "hint": MESSAGE_TEXT})
+
+    with pytest.raises(RetrievalRpcError) as caught:
+        _call_rpc(_mock_client(handler), "rag_bm25_search_chunks", {"p_tenant_key": "s:default"})
+    assert caught.value.marker == marker
+    assert (caught.value.status, caught.value.code) == (400, "P0001")
+    for text in (str(caught.value), repr(caught.value), repr(vars(caught.value))):
+        assert MESSAGE_TEXT not in text
+        assert "fixture_private_table" not in text
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"code": "P0001", "message": ["lexical_stats_not_ready"]},
+        {"code": "P0001", "details": "lexical_stats_not_ready"},
+        {"code": "P0001", "hint": "lexical_cluster_stats_not_ready"},
+        ["lexical_stats_not_ready"],
+    ],
+)
+def test_the_marker_is_read_from_a_string_message_only(body: Any):
+    client = _mock_client(lambda _request: httpx.Response(400, json=body))
+    with pytest.raises(RetrievalRpcError) as caught:
+        _call_rpc(client)
+    assert caught.value.marker is None
+
+
+def test_a_non_json_error_body_has_no_marker():
+    client = _mock_client(lambda _request: httpx.Response(400, text="lexical_stats_not_ready"))
+    with pytest.raises(RetrievalRpcError) as caught:
+        _call_rpc(client)
+    assert caught.value.marker is None
+    assert caught.value.code == "unknown"
 
 
 # --- error mapping (T-08-08) ---

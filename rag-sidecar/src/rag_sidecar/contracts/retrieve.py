@@ -222,6 +222,15 @@ class RetrieveTracking(_Contract):
     translated_indexes: Annotated[list[VariantIndex], Field(max_length=MAX_VARIANTS)] = Field(default_factory=list)
 
 
+class RetrieveLexicalScoring(_Contract):
+    """Plan 08-21 Task 3 (D-28): BM25 lexical scoring as lexicalScoringArg sends it, present only while bm25 is the effective mode.
+    k1 and b come from the server configuration; df_mode is set only for cluster document frequencies (D-49)."""
+
+    k1: Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0.5, le=3)]
+    b: Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=1)]
+    df_mode: Literal["cluster"] | None = None
+
+
 class RetrieveSearchPayload(_Contract):
     """What the app asks Python to search. No tenant, user, organization, access or profile member: those come from the token."""
 
@@ -232,6 +241,7 @@ class RetrieveSearchPayload(_Contract):
     variants: list[RetrieveVariantSearch] = Field(min_length=1, max_length=MAX_VARIANTS)
     filter_retry_budget: Annotated[StrictInt, Field(ge=0, le=MAX_FILTER_RETRY_BUDGET)] = 0
     tracking: RetrieveTracking | None = None
+    lexical_scoring: RetrieveLexicalScoring | None = None
 
 
 class RetrieveRequest(_Contract):

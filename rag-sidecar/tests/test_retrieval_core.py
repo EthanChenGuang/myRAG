@@ -723,3 +723,96 @@ def test_retrieval_core_refuses_bad_indexes_before_any_call(name, overrides, cod
         _run_core(_request(**overrides), _client_for(handler))
     assert caught.value.code == code
     assert seen == []
+
+
+# --- plan 08-21 Task 3 (D-22): a failing call of a round cancels the other calls of that round -------------------------------
+
+
+def _round_body(variant_count: int, **extra: Any) -> dict[str, Any]:
+    body = core_request_body()
+    base = body["variants"][0]
+    body["variants"] = [{**base, "index": index, "dense_vector": [float(index + 1), 0.5, 0.25]} for index in range(variant_count)]
+    body.update(extra)
+    return body
+
+
+def _blocking_round(fail_when: Any) -> tuple[RetrievalRpcClient, list[str], dict[str, asyncio.Event]]:
+    """Calls that fail_when picks answer 500 once another call is in flight; every other call waits until it is cancelled."""
+    events = {"started": asyncio.Event(), "cancelled": asyncio.Event()}
+    log: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        args = json.loads(request.content)
+        if fail_when(args):
+            log.append("fail")
+            await asyncio.wait_for(events["started"].wait(), timeout=2.0)
+            return httpx.Response(500, json={"code": "XX000", "message": "synthetic failure"})
+        log.append("block")
+        events["started"].set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            events["cancelled"].set()
+            raise
+        raise AssertionError("unreachable")
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return RetrievalRpcClient(base_url=EDGE_URL, service_key="fixture", client=http), log, events
+
+
+def _pending() -> set[asyncio.Task[Any]]:
+    current = asyncio.current_task()
+    return {task for task in asyncio.all_tasks() if task is not current and not task.done()}
+
+
+def test_a_failing_first_search_cancels_the_other_variants_of_the_round():
+    async def run() -> None:
+        client, log, events = _blocking_round(lambda args: args["p_query_embedding"][0] == 1.0)
+        try:
+            with pytest.raises(StageFailed) as caught:
+                await run_core(CoreRequest.model_validate(_round_body(3)), client)
+        finally:
+            await client._client.aclose()
+        assert isinstance(caught.value.__cause__, RetrievalRpcError)
+        assert caught.value.reason == "failed"
+        assert sorted(log) == ["block", "block", "fail"]
+        assert events["cancelled"].is_set()
+        assert _pending() == set()
+
+    asyncio.run(run())
+
+
+def test_a_failing_retry_cancels_the_other_retries_of_the_round():
+    async def run() -> None:
+        narrowed = {"current_only": True, "doc_types": ["general"]}
+        shared = {"current_only": True}
+        body = _round_body(3, filter_retry_budget=2)
+        for index in (1, 2):
+            body["variants"][index]["filters"] = narrowed
+            body["variants"][index]["retry"] = {"sub_question_index": index, "filters": shared}
+        retry_phase = {"on": False}
+
+        async def handler(request: httpx.Request) -> httpx.Response:
+            args = json.loads(request.content)
+            if args["p_doc_types"] is not None or not retry_phase["on"]:
+                if args["p_query_embedding"][0] == 1.0:
+                    retry_phase["on"] = True
+                return httpx.Response(200, json=[])
+            return await retry_handler(request)
+
+        client_inner, log, events = _blocking_round(lambda args: args["p_query_embedding"][0] == 2.0)
+        retry_handler = client_inner._client._transport.handler  # type: ignore[attr-defined]
+        http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        client = RetrievalRpcClient(base_url=EDGE_URL, service_key="fixture", client=http)
+        try:
+            with pytest.raises(StageFailed) as caught:
+                await run_core(CoreRequest.model_validate(body), client)
+        finally:
+            await client._client.aclose()
+            await client_inner._client.aclose()
+        assert isinstance(caught.value.__cause__, RetrievalRpcError)
+        assert sorted(log) == ["block", "fail"]
+        assert events["cancelled"].is_set()
+        assert _pending() == set()
+
+    asyncio.run(run())

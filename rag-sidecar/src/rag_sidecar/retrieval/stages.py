@@ -1,15 +1,19 @@
 """run_stage: the project's own stage runner with the TS runStage vocabulary (D-01, D-04).
 
 A throw stage records `timeout` or `error` and raises StageFailed; a skip stage records `skipped` with reason `timeout` or
-`failed` and returns SKIPPED. Every call appends exactly one StageRecord. asyncio.CancelledError is never swallowed.
+`failed` and returns SKIPPED. Every call appends exactly one StageRecord. asyncio.CancelledError is never swallowed. Since plan
+08-21 a completed stage can carry a detail (the `detail` callable); a failed stage records none.
+
+gather_cancelling runs awaitables concurrently like asyncio.gather, but when one raises, the others are cancelled and awaited before
+the error leaves: on the chosen host (D-22, AWS Lambda) no call may outlive its request.
 """
 
 from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Awaitable, Callable
-from typing import Literal, TypeVar
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Any, Literal, TypeVar
 
 from rag_sidecar.retrieval.models import CoreStageName, StageRecord
 
@@ -54,6 +58,7 @@ async def run_stage(
     candidates_in: int | None = None,
     candidates_out: Callable[[T], int] | None = None,
     counts: Callable[[T], dict[str, int]] | None = None,
+    detail: Callable[[T], str | None] | None = None,
 ) -> T | _Skipped:
     stage_started = offset_ms(started_at)
     deadline = asyncio.timeout(timeout_ms / 1000.0)
@@ -68,6 +73,7 @@ async def run_stage(
             candidates_in=candidates_in,
             candidates_out=candidates_out(value) if candidates_out is not None else None,
             counts=counts(value) if counts is not None else None,
+            detail=detail(value) if detail is not None else None,
         )
     except asyncio.CancelledError:
         raise
@@ -101,3 +107,16 @@ async def run_stage(
 
     records.append(record)
     return value
+
+
+async def gather_cancelling(awaitables: Sequence[Awaitable[Any]]) -> list[Any]:
+    """Results in input order. The first error wins: every other awaitable still running is cancelled and awaited, then it is raised.
+    A cancellation of the caller cancels and awaits them all the same."""
+    tasks = [asyncio.ensure_future(awaitable) for awaitable in awaitables]
+    try:
+        return list(await asyncio.gather(*tasks))
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise

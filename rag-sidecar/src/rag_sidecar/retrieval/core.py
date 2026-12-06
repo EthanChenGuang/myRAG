@@ -1,15 +1,18 @@
-"""run_core: the search, fuse and dedupe stages of runSearchStages for a core request (D-31), asyncio end to end (D-04)."""
+"""run_core: the search, fuse and dedupe stages of runSearchStages for a core request (D-31), asyncio end to end (D-04).
+
+Since plan 08-21 a variant with a lexical leg is searched through the BM25 ladder while the request carries lexical_scoring, and the
+calls of one round (first searches, retries) are gathered so that a failing call cancels the others before the stage fails (D-22).
+"""
 
 from __future__ import annotations
 
-import asyncio
 import time
 import uuid
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
 from rag_sidecar.retrieval.args import UnsupportedArgumentError, build_hybrid_args
+from rag_sidecar.retrieval.bm25 import Bm25Search, lexical_detail, search_with_bm25
 from rag_sidecar.retrieval.fusion import (
     DedupeResult,
     FusedHit,
@@ -25,27 +28,56 @@ from rag_sidecar.retrieval.models import (
     FilterRetry,
     FusedHitOut,
     HybridRow,
+    LexicalScoring,
     StageRecord,
 )
 from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient
-from rag_sidecar.retrieval.stages import SKIPPED, run_stage
+from rag_sidecar.retrieval.stages import SKIPPED, gather_cancelling, run_stage
 
 HYBRID_SEARCH = "hybrid_search_chunks"
 
-Rpc = Callable[[str, dict[str, Any]], Awaitable[list[dict[str, Any]]]]
+
+class _CountedRpc:
+    """The calls one request sent (first searches, retries, readiness reads, BM25 calls, fallbacks); the shared client serves other
+    requests too, so its own counter is not used."""
+
+    def __init__(self, client: RetrievalRpcClient) -> None:
+        self._client = client
+        self.sent = 0
+
+    async def rpc(self, fn: str, args: dict[str, Any]) -> list[dict[str, Any]]:
+        self.sent += 1
+        return await self._client.rpc(fn, args)
+
+    async def rpc_json(self, fn: str, args: dict[str, Any]) -> Any:
+        self.sent += 1
+        return await self._client.rpc_json(fn, args)
 
 
-async def _search_variant(args: dict[str, Any], rpc: Rpc) -> Legs:
-    rows = await rpc(HYBRID_SEARCH, args)
-    return split_legs([HybridRow.model_validate(row) for row in rows])
+@dataclass(frozen=True)
+class _Searched:
+    legs: Legs
+    bm25: Bm25Search | None
+
+
+async def _search_variant(args: dict[str, Any], rpc: _CountedRpc, scoring: LexicalScoring | None) -> _Searched:
+    """As the pgvector backend's search: BM25 only when the request carries scoring and the variant has a lexical leg to serve."""
+    if scoring is not None and args["p_lexical_limit"] > 0 and len(args["p_lexical_tokens"]) > 0:
+        found = await search_with_bm25(rpc, args, scoring, args["p_lexical_limit"])
+        return _Searched(legs=found.legs, bm25=found)
+    rows = await rpc.rpc(HYBRID_SEARCH, args)
+    return _Searched(legs=split_legs([HybridRow.model_validate(row) for row in rows]), bm25=None)
 
 
 @dataclass(frozen=True)
 class _Round:
-    """The search stage's value: the final legs per variant (index order) and the retry entries (None without a retry)."""
+    """The search stage's value: the final legs per variant (index order), the retry entries (None without a retry) and the lexical
+    scoring and DF outcomes of every call of the round, a first search that a retry replaced included (withLexicalScoring)."""
 
     legs: list[Legs]
     filter_retries: list[FilterRetry] | None
+    scoring_outcomes: list[str]
+    df_outcomes: list[str]
 
 
 def _check_indexes(request: CoreRequest) -> None:
@@ -84,19 +116,28 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
         else None
         for variant in variants
     ]
-    sent = 0
+    rpc = _CountedRpc(client)
+    scoring = request.lexical_scoring
+    scoring_outcomes: list[str] = []
+    df_outcomes: list[str] = []
 
-    async def rpc(fn: str, args: dict[str, Any]) -> list[dict[str, Any]]:
-        # The calls this request sent; the shared client serves other requests too, so its own counter is not used.
-        nonlocal sent
-        sent += 1
-        return await client.rpc(fn, args)
+    async def searched_round(all_args: list[dict[str, Any]]) -> list[Legs]:
+        # D-04: concurrent calls; results keep the input order whatever the completion order. A failing call cancels the others.
+        found = cast(list[_Searched], await gather_cancelling([_search_variant(args, rpc, scoring) for args in all_args]))
+        for item in found:
+            if item.bm25 is not None:
+                scoring_outcomes.append(item.bm25.scoring)
+                if item.bm25.df is not None:
+                    df_outcomes.append(item.bm25.df)
+        return [item.legs for item in found]
+
+    def round_value(legs: list[Legs], filter_retries: list[FilterRetry] | None) -> _Round:
+        return _Round(legs=legs, filter_retries=filter_retries, scoring_outcomes=list(scoring_outcomes), df_outcomes=list(df_outcomes))
 
     async def search() -> _Round:
-        # D-04: the variants' RPC calls run concurrently; gather keeps the variant-index order whatever the completion order.
-        legs = list(await asyncio.gather(*(_search_variant(args, rpc) for args in args_by_variant)))
+        legs = await searched_round(args_by_variant)
         if all(args is None for args in retry_args):
-            return _Round(legs=legs, filter_retries=None)
+            return round_value(legs, None)
         # runRound: in variant order, an empty filtered first search is retried once with the shared filters while the budget
         # allows; the retries then run concurrently and replace the first search's legs.
         entries: list[dict[str, Any]] = []
@@ -116,10 +157,10 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
             budget -= 1
             entry["retried"] = True
             pending.append(position)
-        retried = await asyncio.gather(*(_search_variant(cast(dict[str, Any], retry_args[position]), rpc) for position in pending))
+        retried = await searched_round([cast(dict[str, Any], retry_args[position]) for position in pending])
         for position, replaced in zip(pending, retried, strict=True):
             legs[position] = replaced
-        return _Round(legs=legs, filter_retries=[FilterRetry.model_validate(entry) for entry in entries])
+        return round_value(legs, [FilterRetry.model_validate(entry) for entry in entries])
 
     searched = cast(
         _Round,
@@ -132,6 +173,7 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
             started_at=started_at,
             candidates_out=lambda value: sum(_search_counts(value.legs).values()),
             counts=lambda value: _search_counts(value.legs),
+            detail=lambda value: lexical_detail(value.scoring_outcomes, value.df_outcomes),
         ),
     )
     legs_by_variant = searched.legs
@@ -186,6 +228,6 @@ async def run_core(request: CoreRequest, client: RetrievalRpcClient) -> CoreResu
         dedupe_counts=capped.counts,
         dense_modes=[legs.dense_mode for legs in legs_by_variant],
         stages=records,
-        rpc_calls=sent,
+        rpc_calls=rpc.sent,
         filter_retries=searched.filter_retries,
     )

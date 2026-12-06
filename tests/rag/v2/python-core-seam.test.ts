@@ -36,6 +36,7 @@ import {
 import { createTraceCollector } from '@/lib/rag/trace/collector';
 import type { StageRecord } from '@/lib/rag/types';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
+import { resetLexstatsCacheForTests } from '@/lib/rag/lexical/stats';
 import { fakeEmbedder, fakeRpcClient, installDeps, uninstallDeps, type FakeRpcCall } from '../helpers/pipeline-fakes';
 import { comparableCalls } from '../../helpers/python-parity-calls';
 
@@ -55,6 +56,9 @@ vi.mock('@/lib/rag/v2/python-core', async (importOriginal) => {
 });
 
 const BASE_ENV = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'false', RAG_RERANKER: 'none' } as const;
+// Plan 08-21 Task 3: the two BM25 configurations of the fixture runs v2-lexical-bm25-on and v2-lexical-bm25-cluster-df-on.
+const BM25_ENV = { RAG_LEXICAL_SEARCH: 'true', RAG_LEXICAL_SCORING: 'bm25', RAG_LEXICAL_BM25_K1: '1.2', RAG_LEXICAL_BM25_B: '0.75' } as const;
+const BM25_CLUSTER_ENV = { ...BM25_ENV, RAG_DUP_CLUSTERS: 'true', RAG_LEXICAL_DF_MODE: 'cluster' } as const;
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const SEARCH_SOURCE = path.join(REPO_ROOT, 'src/lib/rag/v2/stages/search.ts');
 
@@ -385,7 +389,6 @@ const REFUSAL_CASES: RefusalCase[] = [
       await verifyV2Startup({ icuSegmentsChinese: () => false });
     },
   },
-  { code: 'lexical_scoring', name: 'bm25 lexical scoring', build: (b) => withV2(b, { lexicalScoring: { ...b.config.v2.lexicalScoring, mode: 'bm25' } }) },
   { code: 'identifier_filter', name: 'an effective identifier filter', build: (b) => withV2(b, { identifierFilter: true }) },
   { code: 'table_lookup', name: 'RAG_TABLE_LOOKUP=true', build: (b) => withConfig(b, { RAG_TABLE_LOOKUP: 'true' }) },
   { code: 'exact_id_lookup', name: 'RAG_EXACT_ID_LOOKUP=true', build: (b) => withConfig(b, { RAG_EXACT_ID_LOOKUP: 'true' }) },
@@ -420,14 +423,13 @@ const EXPECTED_CODES = [
   'stage_overrides',
   'backend_not_pgvector',
   'lexical_icu_unavailable',
-  'lexical_scoring',
   'identifier_filter',
   'table_lookup',
   'exact_id_lookup',
   'source_recheck',
   'stage_disabled',
 ];
-/** The codes a member of SearchStagesInput drives (the first 13); the other eight come from the configuration. */
+/** The codes a member of SearchStagesInput drives (the first 13); the other seven come from the configuration. */
 const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 13);
 
 function refusalCode(run: () => void): string | null {
@@ -441,7 +443,7 @@ function refusalCode(run: () => void): string | null {
 }
 
 describe('Python core refusals (plan 08-04, closed list)', () => {
-  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 21 codes, in order', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 20 codes, in order', () => {
     expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
   });
 
@@ -478,6 +480,8 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     ['trackStandalone', (b) => ({ ...b, trackStandalone: true })],
     ['trackTranslated', (b) => ({ ...b, trackTranslated: true })],
     ['maxSearches', (b) => ({ ...b, maxSearches: 4 })],
+    ['bm25 lexical scoring', (b) => withConfig(b, BM25_ENV)],
+    ['bm25 lexical scoring with cluster document frequencies', (b) => withConfig(b, BM25_CLUSTER_ENV)],
     [
       '16 variants',
       (b) => ({
@@ -548,15 +552,77 @@ describe('an ignored version scope is served as TS serves it (versions_ignored)'
     expect(searchRecord(plainPy.stages)).toEqual(searchRecord(plainTs.stages));
   });
 
-  it('the request scope: versions_ignored joins after a detail the core reported', async () => {
+  it('the request scope under bm25: versions_ignored comes before the scoring code, as runSearchStages joins them', async () => {
     const base = await capturedInput();
+    const ctx = withConfig({ ...base, input: { ...base.input, retrievalFilters: IGNORED } }, BM25_ENV);
+    resetLexstatsCacheForTests();
+    scripted = (fn) => {
+      if (fn === 'rag_lexstats_status') return { status: 200, body: { state: 'ready', chunk_count: 10 } };
+      if (fn === 'rag_bm25_search_chunks') return { status: 200, body: [legRow('lexical', 1, CHUNK, null, 0.5)] };
+      return { status: 200, body: [legRow('dense', 1, CHUNK, 0.9, null)] };
+    };
+    const tsCtx = { ...ctx, collector: freshCollector() };
+    await runSearchStages(tsCtx);
+    expect(searchRecord(tsCtx.collector.stages()).detail).toBe('versions_ignored;lexical_scoring_bm25');
+
     const withDetail: RetrievalCoreReply = {
       ...FIXED_REPLY,
-      stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, detail: 'core_detail' } : stage)),
+      stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, detail: 'lexical_scoring_bm25' } : stage)),
     };
-    const ctx = { ...base, input: { ...base.input, retrievalFilters: IGNORED }, collector: freshCollector() };
-    await runPythonRetrievalCore(ctx, answering(withDetail));
-    expect(searchRecord(ctx.collector.stages()).detail).toBe('core_detail;versions_ignored');
+    const pyCtx = { ...ctx, collector: freshCollector() };
+    await runPythonRetrievalCore(pyCtx, answering(withDetail));
+    expect(searchRecord(pyCtx.collector.stages()).detail).toBe('versions_ignored;lexical_scoring_bm25');
+    expect(searchRecord(pyCtx.collector.stages()).detail).toBe(searchRecord(tsCtx.collector.stages()).detail);
+  });
+
+  it.each([
+    ['a made-up detail', 'core_detail'],
+    ['versions_ignored from the core', 'versions_ignored'],
+    ['the DF code alone', 'lexical_df_cluster'],
+    ['the DF code first', 'lexical_df_cluster;lexical_scoring_bm25'],
+    ['two scoring codes', 'lexical_scoring_bm25;lexical_bm25_failed'],
+    ['an empty detail', ''],
+  ])('a search detail TS cannot produce is a rejected reply: %s', async (_name, detail) => {
+    const base = await capturedInput();
+    const reply: RetrievalCoreReply = {
+      ...FIXED_REPLY,
+      stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, detail } : stage)),
+    };
+    const ctx = withConfig({ ...base, collector: freshCollector() }, BM25_CLUSTER_ENV);
+    expect(await settle(runPythonRetrievalCore(ctx, answering(reply)))).toBeInstanceOf(PythonCoreReplyError);
+  });
+
+  it.each([
+    'lexical_scoring_bm25',
+    'lexical_stats_unavailable',
+    'lexical_bm25_failed',
+    'lexical_scoring_bm25;lexical_df_cluster',
+    'lexical_scoring_bm25;lexical_df_cluster_unavailable',
+    'lexical_stats_unavailable;lexical_df_cluster',
+    'lexical_stats_unavailable;lexical_df_cluster_unavailable',
+    'lexical_bm25_failed;lexical_df_cluster',
+    'lexical_bm25_failed;lexical_df_cluster_unavailable',
+  ])('the search detail %s is accepted under bm25 and rejected without scoring', async (detail) => {
+    const base = await capturedInput();
+    const reply: RetrievalCoreReply = {
+      ...FIXED_REPLY,
+      stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'search' ? { ...stage, detail } : stage)),
+    };
+    const ctx = withConfig({ ...base, collector: freshCollector() }, BM25_CLUSTER_ENV);
+    await runPythonRetrievalCore(ctx, answering(reply));
+    expect(searchRecord(ctx.collector.stages()).detail).toBe(detail);
+    const plain = { ...base, collector: freshCollector() };
+    expect(await settle(runPythonRetrievalCore(plain, answering(reply)))).toBeInstanceOf(PythonCoreReplyError);
+  });
+
+  it('a detail on a stage other than search is a rejected reply', async () => {
+    const base = await capturedInput();
+    const reply: RetrievalCoreReply = {
+      ...FIXED_REPLY,
+      stages: FIXED_REPLY.stages.map((stage) => (stage.name === 'fuse' ? { ...stage, detail: 'lexical_scoring_bm25' } : stage)),
+    };
+    const ctx = withConfig({ ...base, collector: freshCollector() }, BM25_ENV);
+    expect(await settle(runPythonRetrievalCore(ctx, answering(reply)))).toBeInstanceOf(PythonCoreReplyError);
   });
 
   it('a failed search records no versions_ignored, as TS records none on a failed search', async () => {
@@ -942,7 +1008,7 @@ async function startRecordingEdge(): Promise<{
       raw += chunk;
     });
     request.on('end', () => {
-      const match = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(request.url ?? '');
+      const match = /^\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(request.url ?? '');
       if (request.method !== 'POST' || !match) {
         response.writeHead(404, { 'content-type': 'application/json' }).end('{"code":"not_found"}');
         return;
@@ -1398,6 +1464,156 @@ describe('per-variant search through the real Python core, paired with runSearch
     expect(arms.pyOut).not.toHaveProperty('filterRetries');
     expect(arms.pyOut.searchesCounted).toBe(3);
     expect(arms.pyStages).toEqual(arms.tsStages);
+  });
+});
+
+// Plan 08-21 Task 3: the BM25 ladder. The request carries lexical_scoring only while bm25 is the effective mode.
+describe('BM25 lexical scoring: the request member (plan 08-21)', () => {
+  async function requestFor(ctx: SearchStagesInput): Promise<RetrievalCoreRequest> {
+    const before = delegateCalls.length;
+    await runPythonRetrievalCore({ ...ctx, collector: freshCollector() }, consistentDelegate());
+    expect(delegateCalls).toHaveLength(before + 1);
+    return delegateCalls[before]!;
+  }
+
+  it('a bm25 request carries k1 and b, and no df_mode', async () => {
+    const base = await capturedInput();
+    const request = await requestFor(withConfig(base, { ...BM25_ENV, RAG_LEXICAL_BM25_K1: '1.4', RAG_LEXICAL_BM25_B: '0.6' }));
+    expect(request.lexical_scoring).toEqual({ k1: 1.4, b: 0.6 });
+    expect(Object.keys(request.lexical_scoring!)).toEqual(['k1', 'b']);
+  });
+
+  it('a bm25 request with cluster document frequencies carries df_mode cluster', async () => {
+    const base = await capturedInput();
+    const request = await requestFor(withConfig(base, BM25_CLUSTER_ENV));
+    expect(request.lexical_scoring).toEqual({ k1: 1.2, b: 0.75, df_mode: 'cluster' });
+  });
+
+  it.each([
+    ['lexical search off', { RAG_LEXICAL_SEARCH: 'false' }],
+    ['ts_rank_cd scoring', { RAG_LEXICAL_SEARCH: 'true', RAG_LEXICAL_SCORING: 'ts_rank_cd' }],
+    ['bm25 asked while lexical search is off', { RAG_LEXICAL_SEARCH: 'false', RAG_LEXICAL_SCORING: 'bm25' }],
+  ])('%s: the request carries no lexical_scoring member', async (_name, env) => {
+    const base = await capturedInput();
+    const request = await requestFor(withConfig(base, env));
+    expect(request).not.toHaveProperty('lexical_scoring');
+  });
+
+  it('the request validates against the generated payload schema', async () => {
+    const base = await capturedInput();
+    const request = await requestFor(withConfig(base, BM25_CLUSTER_ENV));
+    expect(RetrieveSearchPayloadSchema.safeParse(request).success).toBe(true);
+  });
+});
+
+describe('the BM25 ladder through the real Python core, paired with runSearchStages (plan 08-21)', () => {
+  let edge: Awaited<ReturnType<typeof startRecordingEdge>> | undefined;
+  let worker: PythonRetrievalWorker | undefined;
+
+  beforeAll(async () => {
+    edge = await startRecordingEdge();
+    worker = await startPythonRetrievalWorker({ edgeUrl: edge.url, serviceKey: 'placeholder-service-key' });
+  });
+
+  afterAll(async () => {
+    await worker?.close();
+    await edge?.close();
+  });
+
+  const BM25_ROWS = [legRow('lexical', 1, CHUNK_3, null, 0.7), legRow('lexical', 2, CHUNK, null, 0.4)];
+  const DENSE_ROWS = [legRow('dense', 1, CHUNK, 0.9, null), legRow('dense', 2, CHUNK_2, 0.8, null)];
+  const FALLBACK_ROWS = [legRow('lexical', 1, CHUNK_2, null, 0.3)];
+  const refusal = (message: string): ScriptedAnswer => ({ status: 400, body: { code: 'P0001', message, details: null, hint: null } });
+
+  /** Each case on a tenant of its own, so both processes start with a cold readiness cache for it. */
+  function onTenant(base: SearchStagesInput, user: string): SearchStagesInput {
+    const tenantScope = mintScope('personal', user, null);
+    return { ...base, scope: tenantScope, access: scopeAccessFilter(tenantScope) };
+  }
+
+  async function bothArms(ctx: SearchStagesInput, responder: Responder) {
+    scripted = responder;
+    edge!.respond = responder;
+    resetLexstatsCacheForTests();
+    rpcArgs = [];
+    const tsCollector = freshCollector();
+    const tsOut = await runSearchStages({ ...ctx, collector: tsCollector });
+    const tsCalls = comparableCalls(rpcArgs.map((call) => ({ path: call.fn, args: call.args })));
+
+    edge!.bodies.length = 0;
+    const pyCollector = freshCollector();
+    const pyOut = await runPythonRetrievalCore({ ...ctx, collector: pyCollector }, worker!.delegate);
+    const pyCalls = comparableCalls(edge!.bodies.map((body) => ({ path: body.fn, args: JSON.parse(body.raw) as Record<string, unknown> })));
+    return {
+      tsOut,
+      pyOut,
+      tsFns: rpcArgs.map((call) => call.fn),
+      tsCalls: tsCalls.map((call) => JSON.stringify(call)),
+      pyCalls: pyCalls.map((call) => JSON.stringify(call)),
+      tsStages: untimed(tsCollector.stages()),
+      pyStages: untimed(pyCollector.stages().filter((stage) => stage.name !== 'python_runtime')),
+    };
+  }
+
+  function expectEqualArms(arms: Awaited<ReturnType<typeof bothArms>>, tenant: string): void {
+    expect(arms.pyCalls).toEqual(arms.tsCalls);
+    for (const call of arms.tsCalls) expect((JSON.parse(call) as { args: Record<string, unknown> }).args.p_tenant_key).toBe(tenant);
+    expect(arms.pyOut.fusedHits).toEqual(arms.tsOut.fusedHits);
+    expect(arms.pyOut.dedupeCounts).toEqual(arms.tsOut.dedupeCounts);
+    expect(arms.pyStages).toEqual(arms.tsStages);
+  }
+
+  it('statistics ready: the dense call beside the BM25 call, detail lexical_scoring_bm25', async () => {
+    const user = '00000000-0000-4000-8000-0000000000e1';
+    const ctx = onTenant(withConfig(await capturedInput(), BM25_ENV), user);
+    const arms = await bothArms(ctx, (fn) => {
+      if (fn === 'rag_lexstats_status') return { status: 200, body: [{ rag_lexstats_status: { state: 'ready', chunk_count: 12 } }] };
+      if (fn === 'rag_bm25_search_chunks') return { status: 200, body: BM25_ROWS };
+      return { status: 200, body: DENSE_ROWS };
+    });
+    expect(arms.tsFns).toEqual(['rag_lexstats_status', 'hybrid_search_chunks', 'rag_bm25_search_chunks']);
+    expectEqualArms(arms, `u:${user}`);
+    expect(arms.pyStages.find((stage) => stage.name === 'search')?.detail).toBe('lexical_scoring_bm25');
+    expect(arms.pyOut.fusedHits.find((row) => row.hit.chunkId === CHUNK)?.ranks).toEqual({ 'dense:0': 1, 'lexical:0': 2 });
+  });
+
+  it('a cluster refusal: one raw retry, detail lexical_scoring_bm25;lexical_df_cluster_unavailable', async () => {
+    const user = '00000000-0000-4000-8000-0000000000e2';
+    const ctx = onTenant(withConfig(await capturedInput(), BM25_CLUSTER_ENV), user);
+    const arms = await bothArms(ctx, (fn, args) => {
+      if (fn === 'rag_lexstats_status') return { status: 200, body: [{ rag_lexstats_status: { state: 'ready', chunk_count: 12, cluster_status: 'ready' } }] };
+      if (fn === 'rag_bm25_search_chunks') return args.p_df_mode === 'cluster' ? refusal('lexical_cluster_stats_not_ready: synthetic') : { status: 200, body: BM25_ROWS };
+      return { status: 200, body: DENSE_ROWS };
+    });
+    expect(arms.tsFns).toEqual(['rag_lexstats_status', 'hybrid_search_chunks', 'rag_bm25_search_chunks', 'rag_bm25_search_chunks']);
+    expectEqualArms(arms, `u:${user}`);
+    expect(arms.pyStages.find((stage) => stage.name === 'search')?.detail).toBe('lexical_scoring_bm25;lexical_df_cluster_unavailable');
+  });
+
+  it('statistics not ready: one unchanged hybrid call, detail lexical_stats_unavailable', async () => {
+    const user = '00000000-0000-4000-8000-0000000000e3';
+    const ctx = onTenant(withConfig(await capturedInput(), BM25_CLUSTER_ENV), user);
+    const arms = await bothArms(ctx, (fn) => {
+      if (fn === 'rag_lexstats_status') return { status: 200, body: [{ rag_lexstats_status: { state: 'building', chunk_count: 12 } }] };
+      if (fn === 'rag_bm25_search_chunks') return { status: 200, body: BM25_ROWS };
+      return { status: 200, body: [...DENSE_ROWS, ...FALLBACK_ROWS] };
+    });
+    expect(arms.tsFns).toEqual(['rag_lexstats_status', 'hybrid_search_chunks']);
+    expectEqualArms(arms, `u:${user}`);
+    expect(arms.pyStages.find((stage) => stage.name === 'search')?.detail).toBe('lexical_stats_unavailable');
+  });
+
+  it('a BM25 call refused for statistics: the ts_rank_cd fallback, detail lexical_stats_unavailable', async () => {
+    const user = '00000000-0000-4000-8000-0000000000e4';
+    const ctx = onTenant(withConfig(await capturedInput(), BM25_ENV), user);
+    const arms = await bothArms(ctx, (fn, args) => {
+      if (fn === 'rag_lexstats_status') return { status: 200, body: [{ rag_lexstats_status: { state: 'ready', chunk_count: 12 } }] };
+      if (fn === 'rag_bm25_search_chunks') return refusal('lexical_stats_not_ready: synthetic');
+      return { status: 200, body: args.p_dense_limit === 0 ? FALLBACK_ROWS : DENSE_ROWS };
+    });
+    expect(arms.tsFns).toEqual(['rag_lexstats_status', 'hybrid_search_chunks', 'rag_bm25_search_chunks', 'hybrid_search_chunks']);
+    expectEqualArms(arms, `u:${user}`);
+    expect(arms.pyStages.find((stage) => stage.name === 'search')?.detail).toBe('lexical_stats_unavailable');
   });
 });
 

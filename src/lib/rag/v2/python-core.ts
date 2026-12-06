@@ -18,6 +18,11 @@ import { getV2StartupVerdict } from './startup';
 import { hasBindingWork } from './stages/binding-legs';
 import {
   backendAttributes,
+  LEXICAL_BM25_FAILED,
+  LEXICAL_DF_CLUSTER,
+  LEXICAL_DF_CLUSTER_UNAVAILABLE,
+  LEXICAL_SCORING_BM25,
+  LEXICAL_STATS_UNAVAILABLE,
   lexicalScoringArg,
   MAX_SEARCHES_FALLBACK,
   standaloneVariantIndex,
@@ -54,9 +59,10 @@ export type RetrievalCoreDelegate = (
 ) => Promise<RetrievalCoreReply>;
 
 /**
- * The closed refusal list (plan 08-04): the 13 conditions a member of SearchStagesInput drives, then the 8 the configuration drives,
+ * The closed refusal list (plan 08-04): the 13 conditions a member of SearchStagesInput drives, then the 7 the configuration drives,
  * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it
- * (plan 08-21: lexical search, several variants, variant filters with their retries, standalone and translated tracking).
+ * (plan 08-21: lexical search, several variants, variant filters with their retries, standalone and translated tracking, the BM25
+ * ladder).
  */
 export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'filters_missing',
@@ -74,7 +80,6 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'stage_overrides',
   'backend_not_pgvector',
   'lexical_icu_unavailable',
-  'lexical_scoring',
   'identifier_filter',
   'table_lookup',
   'exact_id_lookup',
@@ -157,11 +162,23 @@ function requestVariants(ctx: SearchStagesInput): QueryVariant[] {
   });
 }
 
-/** TS adds versions_ignored to the detail of a search that ran (ok or degraded), never to a failed one. */
+/**
+ * TS adds versions_ignored to the detail of a search that ran (ok or degraded), never to a failed one, and joins it before the lexical
+ * scoring code the core reported (joinDetail([extraDetail, ...versionCodes, ...backendCodes, scoringCode])).
+ */
 function searchDetail(stage: RetrievalCoreStage, versionsIgnored: boolean): string | undefined {
   if (stage.name !== 'search' || !versionsIgnored || (stage.status !== 'ok' && stage.status !== 'degraded')) return stage.detail;
-  return [stage.detail, VERSIONS_IGNORED].filter((part): part is string => part !== undefined && part.length > 0).join(';');
+  return [VERSIONS_IGNORED, stage.detail].filter((part): part is string => part !== undefined && part.length > 0).join(';');
 }
+
+/** The nine search details TS can record from the lexical outcomes: a scoring code, alone or followed by a DF code (plan 08-21). */
+const LEXICAL_DETAILS: ReadonlySet<string> = new Set(
+  [LEXICAL_SCORING_BM25, LEXICAL_STATS_UNAVAILABLE, LEXICAL_BM25_FAILED].flatMap((code) => [
+    code,
+    `${code};${LEXICAL_DF_CLUSTER}`,
+    `${code};${LEXICAL_DF_CLUSTER_UNAVAILABLE}`,
+  ]),
+);
 
 function refuse(code: PythonCoreUnsupportedCode): never {
   throw new PythonCoreUnsupportedError(code);
@@ -197,7 +214,6 @@ export function assertStage1Supported(ctx: SearchStagesInput): void {
   if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') refuse('backend_not_pgvector');
   // TS records a lexical search without ICU as a degraded search run without a stage timeout, which the Python core does not perform.
   if (config.v2.lexicalSearch && !getV2StartupVerdict().icuAvailable) refuse('lexical_icu_unavailable');
-  if (lexicalScoringArg(config).lexicalScoring !== undefined) refuse('lexical_scoring');
   if (config.v2.identifierFilter) refuse('identifier_filter');
   if (config.v2.tableLookup) refuse('table_lookup');
   if (config.exactIdLookup) refuse('exact_id_lookup');
@@ -300,7 +316,18 @@ function checkReply(reply: unknown, request: RetrievalCoreRequest): RetrievalCor
   if (result.fused_hits.length > request.params.rerank_input_cap) throw new PythonCoreReplyError('reply.fused_hits:cap');
   checkRetries(result, request);
   checkTracking(result, request);
+  checkDetails(result, request);
   return result;
+}
+
+/** Plan 08-21: only the search record carries a detail, one of the nine lexical details, and only for a request with lexical_scoring. */
+function checkDetails(result: RetrievalCoreReply, request: RetrievalCoreRequest): void {
+  result.stages.forEach((stage, index) => {
+    if (stage.detail === undefined) return;
+    if (stage.name !== 'search' || request.lexical_scoring == null || !LEXICAL_DETAILS.has(stage.detail)) {
+      throw new PythonCoreReplyError(`reply.stages.${index}.detail:unexpected`);
+    }
+  });
 }
 
 /** Plan 08-21: one retry entry per variant that carried a retry, in order and with its index; at most the budget retried. */
@@ -387,6 +414,7 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
   const verdict = getV2StartupVerdict();
   const lexicalEnabled = config.v2.lexicalSearch && verdict.icuAvailable;
   const versionsIgnored = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel).ignored;
+  const scoring = lexicalScoringArg(config).lexicalScoring;
 
   // D-08: a filtered sub-question searches its narrowed filters (a new object); every other variant the shared filters, unchanged.
   const variantFilters = variants.map((variant) => applyVariantFilters(filters, variant));
@@ -448,6 +476,8 @@ export async function runPythonRetrievalCore(ctx: SearchStagesInput, delegate: R
     // runRound's retryBudget: the term:0 place is never taken here (terminology is refused).
     ...(anyFiltered ? { filter_retry_budget: Math.max(0, (ctx.maxSearches ?? MAX_SEARCHES_FALLBACK) - variants.length) } : {}),
     ...(tracking ? { tracking } : {}),
+    // D-28: k1 and b from the server configuration; df_mode only for cluster document frequencies, as lexicalScoringArg sends dfMode.
+    ...(scoring ? { lexical_scoring: { k1: scoring.k1, b: scoring.b, ...(scoring.dfMode === 'cluster' ? { df_mode: 'cluster' as const } : {}) } } : {}),
   };
 
   const t0 = collector.now();

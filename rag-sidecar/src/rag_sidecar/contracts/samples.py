@@ -4804,7 +4804,15 @@ def _p8_search_payload(*, nulls: bool = False) -> RetrieveSearchPayload:
             },
             "timeouts_ms": {"search": 15000, "fuse": 1000, "dedupe": 1000},
             "variants": [_p8_variant(nulls=nulls)],
-            **({} if nulls else {"filter_retry_budget": 3, "tracking": {"standalone_index": 0, "translated_indexes": [0]}}),
+            **(
+                {}
+                if nulls
+                else {
+                    "filter_retry_budget": 3,
+                    "tracking": {"standalone_index": 0, "translated_indexes": [0]},
+                    "lexical_scoring": {"k1": 1.2, "b": 0.75, "df_mode": "cluster"},
+                }
+            ),
         }
     )
 

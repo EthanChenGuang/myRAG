@@ -146,6 +146,43 @@
       "title": "RetrieveInvoiceFilter",
       "type": "object"
     },
+    "RetrieveLexicalScoring": {
+      "additionalProperties": false,
+      "description": "Plan 08-21 Task 3 (D-28): BM25 lexical scoring as lexicalScoringArg sends it, present only while bm25 is the effective mode.\nk1 and b come from the server configuration; df_mode is set only for cluster document frequencies (D-49).",
+      "properties": {
+        "b": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "B",
+          "type": "number"
+        },
+        "df_mode": {
+          "anyOf": [
+            {
+              "const": "cluster",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Df Mode"
+        },
+        "k1": {
+          "maximum": 3,
+          "minimum": 0.5,
+          "title": "K1",
+          "type": "number"
+        }
+      },
+      "required": [
+        "k1",
+        "b"
+      ],
+      "title": "RetrieveLexicalScoring",
+      "type": "object"
+    },
     "RetrieveScanArgs": {
       "additionalProperties": false,
       "description": "The resolved denseScanArgs of the TS side; Python forwards them and never recomputes them.",
@@ -640,6 +677,17 @@
       "minimum": 0,
       "title": "Filter Retry Budget",
       "type": "integer"
+    },
+    "lexical_scoring": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RetrieveLexicalScoring"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "params": {
       "$ref": "#/$defs/RetrieveCoreParams"

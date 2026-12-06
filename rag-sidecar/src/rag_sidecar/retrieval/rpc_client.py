@@ -19,7 +19,13 @@ _DEFAULT_CONNECT_TIMEOUT = 10.0
 _DEFAULT_READ_TIMEOUT = 30.0
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost"})
 
-ALLOWED_FUNCTIONS = frozenset({"hybrid_search_chunks"})
+ALLOWED_FUNCTIONS = frozenset({"hybrid_search_chunks", "rag_bm25_search_chunks", "rag_lexstats_status"})
+
+# Plan 08-21 (T-08-77): the two refusals of rag_bm25_search_chunks that the BM25 ladder tells apart, as bm25Rows does by the
+# PostgREST message text. The text is examined here only and reduced to one of these names; the cluster one is checked first.
+LEXICAL_CLUSTER_STATS_NOT_READY = "lexical_cluster_stats_not_ready"
+LEXICAL_STATS_NOT_READY = "lexical_stats_not_ready"
+ERROR_MARKERS: tuple[str, ...] = (LEXICAL_CLUSTER_STATS_NOT_READY, LEXICAL_STATS_NOT_READY)
 
 UNKNOWN_CODE = "unknown"
 _CODE_PATTERN = re.compile(r"^[A-Za-z0-9_]{1,32}$")
@@ -30,12 +36,14 @@ class NonLoopbackUrlError(ValueError):
 
 
 class RetrievalRpcError(Exception):
-    """PostgREST answered 400 or above; carries the status and the PostgREST code only (never the message, hint or details)."""
+    """PostgREST answered 400 or above; carries the status, the PostgREST code and at most one marker name of ERROR_MARKERS
+    (never the message, hint or details)."""
 
-    def __init__(self, status: int, code: str) -> None:
+    def __init__(self, status: int, code: str, marker: str | None = None) -> None:
         super().__init__(f"retrieval rpc failed: status={status} code={code}")
         self.status = status
         self.code = code
+        self.marker = marker
 
 
 class RetrievalRpcTransient(Exception):
@@ -49,6 +57,17 @@ def _error_code(payload: Any) -> str:
         if isinstance(code, str) and _CODE_PATTERN.match(code):
             return code
     return UNKNOWN_CODE
+
+
+def _error_marker(payload: Any) -> str | None:
+    """The first marker of ERROR_MARKERS found in a string `message`; None for anything else. The message is not kept."""
+    message = payload.get("message") if isinstance(payload, dict) else None
+    if not isinstance(message, str):
+        return None
+    for marker in ERROR_MARKERS:
+        if marker in message:
+            return marker
+    return None
 
 
 def assert_loopback_url(url: str) -> str:
@@ -99,6 +118,20 @@ class RetrievalRpcClient:
             await self._client.aclose()
 
     async def rpc(self, fn: str, args: dict[str, Any]) -> list[dict[str, Any]]:
+        """A set-returning function: a JSON list of rows; 204, an empty body or null read as no rows; any other value is refused."""
+        status, data = await self._post(fn, args)
+        if data is None:
+            return []
+        if not isinstance(data, list):
+            raise RetrievalRpcError(status, "unexpected_shape")
+        return data
+
+    async def rpc_json(self, fn: str, args: dict[str, Any]) -> Any:
+        """Any function: the parsed JSON value as it is (an object, a list, a scalar), None for 204 or an empty body."""
+        _status, data = await self._post(fn, args)
+        return data
+
+    async def _post(self, fn: str, args: dict[str, Any]) -> tuple[int, Any]:
         if fn not in ALLOWED_FUNCTIONS:
             raise ValueError(f"retrieval rpc function not allowed: {fn}")
         url = f"{self._base_url}/rest/v1/rpc/{fn}"
@@ -116,15 +149,10 @@ class RetrievalRpcClient:
                 payload: Any = response.json()
             except ValueError:
                 payload = None
-            raise RetrievalRpcError(response.status_code, _error_code(payload))
+            raise RetrievalRpcError(response.status_code, _error_code(payload), _error_marker(payload))
         if response.status_code == 204 or not response.content:
-            return []
+            return response.status_code, None
         try:
-            data = response.json()
+            return response.status_code, response.json()
         except ValueError:
             raise RetrievalRpcError(response.status_code, "unexpected_shape") from None
-        if data is None:
-            return []
-        if not isinstance(data, list):
-            raise RetrievalRpcError(response.status_code, "unexpected_shape")
-        return data

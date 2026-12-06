@@ -455,6 +455,52 @@ def test_payload_rejects_bad_retry_and_tracking_members(name, mutate):
         RetrieveSearchPayload.model_validate(body)
 
 
+# --- plan 08-21 Task 3: lexical scoring (BM25) ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "scoring",
+    [
+        {"k1": 0.5, "b": 0.0},
+        {"k1": 3, "b": 1},
+        {"k1": 1.2, "b": 0.75, "df_mode": "cluster"},
+        {"k1": 3.0, "b": 1.0, "df_mode": None},
+    ],
+)
+def test_payload_accepts_lexical_scoring(scoring):
+    payload = RetrieveSearchPayload.model_validate(_payload(lexical_scoring=scoring))
+    assert payload.lexical_scoring is not None
+    assert payload.lexical_scoring.k1 == scoring["k1"]
+    assert payload.lexical_scoring.b == scoring["b"]
+    assert payload.lexical_scoring.df_mode == scoring.get("df_mode")
+
+
+def test_payload_without_lexical_scoring_reads_none():
+    assert RetrieveSearchPayload.model_validate(_payload()).lexical_scoring is None
+
+
+@pytest.mark.parametrize(
+    ("name", "scoring"),
+    [
+        ("k1 0.49", {"k1": 0.49, "b": 0.75}),
+        ("k1 3.01", {"k1": 3.01, "b": 0.75}),
+        ("b -0.1", {"k1": 1.2, "b": -0.1}),
+        ("b 1.1", {"k1": 1.2, "b": 1.1}),
+        ("another df_mode", {"k1": 1.2, "b": 0.75, "df_mode": "raw"}),
+        ("a mode member", {"mode": "bm25", "k1": 1.2, "b": 0.75}),
+        ("a non-finite k1", {"k1": float("inf"), "b": 0.75}),
+        ("a NaN b", {"k1": 1.2, "b": float("nan")}),
+        ("a string k1", {"k1": "1.2", "b": 0.75}),
+        ("a boolean b", {"k1": 1.2, "b": True}),
+        ("no k1", {"b": 0.75}),
+        ("an unknown member", {"k1": 1.2, "b": 0.75, "tenant_key": "s:default"}),
+    ],
+)
+def test_payload_rejects_bad_lexical_scoring(name, scoring):
+    with pytest.raises(ValidationError):
+        RetrieveSearchPayload.model_validate(_payload(lexical_scoring=scoring))
+
+
 def _retry_entry(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {"sub_question_index": 0, "retried": True, "retry_skipped_cap": False}
     body.update(overrides)
