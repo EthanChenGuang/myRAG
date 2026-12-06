@@ -1962,3 +1962,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 09:12Z SPAWN plan 08.1-28 R0-9 note 1FaLW fable (plan/08.1-28-r09; names train-89 product commits 80e1ecf1 af74fede 95920a4b 4104c97f).
 - 09:12Z SPAWN /gsd-debug unanswerable false answers 5vq74 opus (fix/unanswerable-false-answers from main 84f47625; release gate #28 0.375 vs 0.05 ceiling; no default changes without owner).
 - 09:12Z SPAWN /gsd-quick machine_review.py top-up role limits 3LQ6x opus (exec/quick-mrev-toplimit off ops; orchestrator cherry-picks).
+- 09:16Z PROD DEPLOYED: dpl_9hjbUPxVr6kVYKPUFcGNUekWQrXT (496b390e) READY; build log '[Vercel Ignore] ref=prod-site-release env=production ... -> build (release branch)'; Vercel auto-assigned myrag.laoxiang.app (no promote step needed; promote-production not dispatched). Site 200. Rollback target dpl_ESY1iRj6MyeTVbEVnp6e5S9dE27T (036062be). Owner smoke test of strict mode next.
