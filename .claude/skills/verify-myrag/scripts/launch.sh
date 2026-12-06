@@ -17,10 +17,14 @@ export NEXT_PUBLIC_WEB_SEARCH_ENABLED=true NEXT_PUBLIC_SHOW_SOURCES_ENABLED=true
 export NEXT_PUBLIC_IMAGE_GENERATION_ENABLED=true NEXT_PUBLIC_VIDEO_GENERATION_ENABLED=true
 export OPENROUTER_API_KEY=sk-or-placeholder OPENAI_API_KEY=sk-placeholder NEXT_TELEMETRY_DISABLED=1
 # NEXT_PUBLIC_AUTH_ENABLED is left unset: the chat page renders without a session (see features/auth.md).
+if curl -s -o /dev/null -m 2 "http://127.0.0.1:$PORT/"; then
+  echo "[launch] something already answers on :$PORT (an older next-server?). Stop it first; next start would die on the port clash." >&2
+  exit 3
+fi
 cd "$ROOT"
 if [ "${1:-}" != "--no-build" ]; then npx next build > "$RUN/build.log" 2>&1 || { tail -30 "$RUN/build.log"; exit 1; }; fi
 node "$ROOT/.claude/skills/verify-myrag/scripts/stub-supabase.mjs" > "$RUN/stub.log" 2>&1 & echo $! > "$RUN/stub.pid"
-npx next start -p "$PORT" -H 127.0.0.1 > "$RUN/server.log" 2>&1 & echo $! > "$RUN/server.pid"
+node "$ROOT/node_modules/next/dist/bin/next" start -p "$PORT" -H 127.0.0.1 > "$RUN/server.log" 2>&1 & echo $! > "$RUN/server.pid"
 for _ in $(seq 1 60); do
   if curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" | grep -q 200; then echo "[launch] ready on http://127.0.0.1:$PORT (pids in $RUN)"; exit 0; fi
   sleep 1

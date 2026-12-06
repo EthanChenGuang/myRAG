@@ -66,6 +66,18 @@ const checks = {
     assert(!(await page.getByText('Select language').first().isVisible().catch(() => false)), 'settings did not close on Escape');
   }, { id }),
 
+  'settings-escape-after-select': (id) => withPage(async ({ page }) => {
+    await openSettings(page);
+    await page.getByRole('combobox').first().click();
+    await page.getByRole('option').first().waitFor({ timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    assert(await page.getByText('Select language').first().isVisible(), 'first Escape closed Settings instead of the open select');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+    assert(!(await page.getByText('Select language').first().isVisible().catch(() => false)), 'second Escape did not close Settings');
+  }, { id }),
+
   'account-menu-keyboard': (id) => withPage(async ({ page }) => {
     const trigger = page.getByRole('button', { name: 'Settings' }).first();
     await trigger.focus();

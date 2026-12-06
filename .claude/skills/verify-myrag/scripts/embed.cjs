@@ -9,7 +9,7 @@ function contrast(fg, bg) {
   return (a + 0.05) / (b + 0.05);
 }
 
-async function withEmbed(fn, { id, scheme = 'light', answers = ['Embed answer.'] } = {}) {
+async function withEmbed(fn, { id, scheme = 'light', answers = ['Embed answer.'], slowMs = 0 } = {}) {
   const s = await launch();
   const reqs = [];
   try {
@@ -17,6 +17,7 @@ async function withEmbed(fn, { id, scheme = 'light', answers = ['Embed answer.']
     await s.page.route('**/api/embed/chat', async (route) => {
       reqs.push(route.request().postDataJSON());
       const a = answers[Math.min(reqs.length - 1, answers.length - 1)];
+      if (slowMs) await new Promise((r) => setTimeout(r, slowMs));
       await route.fulfill({ status: 200, headers: SSE_HEADERS, body: sseBody(a).parts.join('') });
     });
     await s.page.goto(BASE + '/embed/window', { waitUntil: 'domcontentloaded' });
@@ -70,21 +71,49 @@ checks['window-enter-sends'] = (id) => withEmbed(async ({ page, input, reqs }) =
   assert(reqs.length === 1, `${reqs.length} requests`);
 }, { id });
 
+checks['window-type-while-answering'] = (id) => withEmbed(async ({ page, input, reqs }) => {
+  await input.fill('First');
+  await input.press('Enter');
+  await page.waitForTimeout(400);
+  assert(await input.isEnabled(), 'message field disabled while the answer is pending');
+  await input.fill('Next question draft');
+  await input.press('Enter');
+  await page.waitForTimeout(300);
+  assert(reqs.length === 1, `a second request was sent while the first was pending (${reqs.length})`);
+  assert((await input.inputValue()) === 'Next question draft', 'draft lost while the answer was pending');
+}, { id, slowMs: 3000 });
+
 checks['window-send-disabled-empty'] = (id) => withEmbed(async ({ page }) => {
   assert(await page.getByRole('button', { name: 'Send' }).isDisabled(), 'Send enabled with an empty input');
 }, { id });
 
-checks['widget-script-on-demo'] = async (id) => {
+checks['widget-script-injects-launcher'] = async (id) => {
+  // A plain host page (same origin, so no CORS question) that loads the public script the way a customer site does.
+  const s = await launch();
+  try {
+    await s.page.goto(BASE + '/source-unavailable', { waitUntil: 'domcontentloaded' });
+    await s.page.evaluate((src) => { const el = document.createElement('script'); el.src = src; el.async = true; document.body.appendChild(el); }, BASE + '/embed/chat.js');
+    await s.page.locator('#myrag-widget-container').waitFor({ state: 'attached', timeout: 15000 });
+    const buttons = await s.page.locator('#myrag-widget-container button').count();
+    await s.page.screenshot({ path: path.join(OUT, `${id}.png`) });
+    assert(buttons > 0, 'widget container has no launcher button');
+    assert(s.errors.length === 0, s.errors[0] || '');
+    return `launcher buttons=${buttons}`;
+  } finally { await s.browser.close(); }
+};
+
+checks['demo-page-contrast'] = async (id) => {
   const s = await launch();
   try {
     await s.page.goto(BASE + '/embed/demo', { waitUntil: 'networkidle' });
-    await s.page.waitForTimeout(1500);
-    const launcher = s.page.locator('#myrag-chat-button, [id^="myrag"] button, button[aria-label*="chat" i]').first();
-    const n = await launcher.count();
+    const c = await s.page.locator('h2').first().evaluate((h) => {
+      let b = h; while (b && getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)') b = b.parentElement;
+      return { fg: getComputedStyle(h).color, bg: b ? getComputedStyle(b).backgroundColor : 'rgb(255,255,255)', text: h.textContent };
+    });
+    const ratio = contrast(c.fg, c.bg);
     await s.page.screenshot({ path: path.join(OUT, `${id}.png`) });
-    assert(n > 0, 'no chat launcher injected by /embed/chat.js on the demo page');
-    assert(s.errors.length === 0, s.errors[0] || '');
-    return 'launcher present';
+    assert(ratio >= 4.5, `"${c.text}" heading contrast ${ratio.toFixed(2)}:1 (${c.fg} on ${c.bg})`);
+    return `heading ${ratio.toFixed(1)}:1`;
   } finally { await s.browser.close(); }
 };
 

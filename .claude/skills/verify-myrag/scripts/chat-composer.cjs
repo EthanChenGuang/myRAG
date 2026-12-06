@@ -168,7 +168,7 @@ const checks = {
     assert(v.length === long.length, `textarea shows ${v.length} of ${long.length} pasted characters`);
     await box.press('Enter');
     await waitReqs(page, reqs, 1);
-    assert(reqs.length === 1 && (lastUserText(reqs[0]) || '').length === long.length, `long paste sent ${reqs.length} req, ${(lastUserText(reqs[0]) || '').length} chars`);
+    assert(reqs.length === 1 && (lastUserText(reqs[0]) || '') === long.trim(), `long paste sent ${reqs.length} req, ${(lastUserText(reqs[0]) || '').length} chars`);
   }, { id }),
 
   'server-error-recovers': (id) => withChat([{ status: 500, error: 'stub failure' }, 'Answer two.'], async ({ page, box, reqs }) => {
