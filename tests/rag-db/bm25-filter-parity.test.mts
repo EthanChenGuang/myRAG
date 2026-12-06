@@ -254,6 +254,16 @@ async function bm25Ids(db: PGlite, tenant: string, args: Record<string, unknown>
   return rows.rows.map((r) => r.id).sort();
 }
 
+/** Runs a call with the 1036 bounded first pass on, its bound above any match count of this fixture. */
+async function bounded<T>(db: PGlite, run: () => Promise<T>): Promise<T> {
+  await db.exec(`SET rag.bm25_first_pass_limit = '100000'`);
+  try {
+    return await run();
+  } finally {
+    await db.exec('RESET rag.bm25_first_pass_limit');
+  }
+}
+
 for (const mode of MODES) {
   const tenant: Tenant = { key: mode === 'multi-tenant' ? `u:${FIXTURE_USER_ID}` : 's:default', userId: FIXTURE_USER_ID };
 
@@ -441,6 +451,8 @@ for (const mode of MODES) {
         for (const dfMode of [undefined, 'raw', 'cluster'] as const) {
           assert.deepEqual(await bm25Ids(db, tenant.key, c.args, dfMode), expected, `${c.name} (${dfMode ?? 'omitted'}): id sets differ`);
         }
+        // 1036: the bounded first pass pre-selects the matches under the same filter text; a bound above the match count keeps them all.
+        assert.deepEqual(await bounded(db, () => bm25Ids(db, tenant.key, c.args)), expected, `${c.name} (bounded first pass): id sets differ`);
       }
     });
 
@@ -473,6 +485,8 @@ for (const mode of MODES) {
       assert.ok(none(await bm25Ids(db, tenant.key, { p_access_keys: ['all', OTHER_GROUP] })), 'a caller of another group');
       assert.ok(has(await bm25Ids(db, tenant.key, { p_access_keys: ['all', GROUP] })), 'a member of the group');
       assert.ok(has(await bm25Ids(db, tenant.key, { p_access_keys: ['all'], p_access_all: true })), 'an admin');
+      assert.ok(none(await bounded(db, () => bm25Ids(db, tenant.key, { p_access_keys: ['all'] }))), 'bounded first pass: a caller outside the group');
+      assert.ok(has(await bounded(db, () => bm25Ids(db, tenant.key, { p_access_keys: ['all', GROUP] }))), 'bounded first pass: a member');
       await assert.rejects(
         db.query(
           `SELECT * FROM public.rag_bm25_search_chunks(p_tenant_key => $1, p_profile_id => $2, p_query_embedding => NULL,
