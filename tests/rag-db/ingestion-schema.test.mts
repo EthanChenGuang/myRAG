@@ -273,11 +273,11 @@ for (const mode of MODES) {
       // rule; train 38, as hybrid-42-params already does); 0936 (04.2-40) redefines four of them last, and rag_bm25_search_chunks is
       // rebuilt in the 04.4-17 order 0932 -> 0936 -> 0938 (0936 stops with 55000 while the 0938 signature is in place).
       // 0986 redefines 0933's rag_access_readiness, so it runs again after 0933 (its operator rule); 1026 rebuilds hybrid_search_chunks and
-      // rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938 (its operator rule), and 1035 rebuilds hybrid_search_chunks on the 1026 body, so it runs again after 1026, and 1036 rebuilds rag_bm25_search_chunks on the 1026 body, so it runs again after 1035.
+      // rag_bm25_search_chunks on the 0936 and 0938 bodies, so it runs again after 0938 (its operator rule), and 1035 rebuilds hybrid_search_chunks on the 1026 body, so it runs again after 1026, and 1036 rebuilds rag_bm25_search_chunks on the 1026 body, so it runs again after 1035, and 1043 rebuilds both search functions on the 1035 and 1036 bodies, so it runs again after 1036.
       // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0425.
       // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them; 1031 puts back the writer
       // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 0425 and 0809 writers it covers.
-      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029|1030|1031|1032|1035|1036)_/.test(relpath))) {
+      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029|1030|1031|1032|1035|1036|1043)_/.test(relpath))) {
         await once.db.exec(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'));
       }
       const after = await catalogDump(once.db);
