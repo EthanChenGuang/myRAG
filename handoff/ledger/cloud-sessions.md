@@ -2075,3 +2075,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:16Z PAUSED F2 exec/quick-f2-refusal-reading 261f286c (tasks 1-4 done, registration 4dc1a76b wide per owner; resume task 5).
 - 13:16Z PAUSED phase 11 plan/11-later-waves ac47334c8 (drafts 11-11, 11-15..18; item 2 unfinished; integrator + check not started; 11-16/11-18 need org L, embedding on R needs owner decision 19).
 - 13:16Z PAUSED 08.1-05 revision plan/08.1-05-rev-b123 550180ae (no edit). B3 DECISION: map via bucket golden/documents-eval-tenant.json (sha d0118e25…, 08.1-08 read_documents table) + new local map-verdict subcommand -> one more script quick on fix/08.1-05-script-b123 before executor resumes. Sheet est 37.70 (cap 60 unchanged).
+- 13:17Z TRAIN 94 MERGED PR #223 (32/32) -> main 3eb87c20c. prod-site-release FF; prod deploy dpl_Gk3memCat5N7dV5zchKn7ojJBKeC building (owner consent: 修好后直接上线). Rollback target dpl_EZixxZToPkhxa4ENtEtJ2tLBxvaG (0c33d0a0). Builder 2jm2B to archive.
