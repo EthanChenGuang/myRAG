@@ -1,5 +1,5 @@
 ---
-status: diagnosed
+status: resolved
 trigger: "prod v2 strict: zh/it questions about an English CV document refuse with below_similarity_floor, candidates 0"
 orchestrator: session_01Jf64a4whAqBZZohmEdvkMm
 ---
@@ -103,3 +103,8 @@ translate p50 839 ms, p95 1,132 ms (n=76), condense p50 826 ms, p95 1,473 ms (n=
 
 ## Resolution
 Diagnosis only: no code change (no request-path bug found). Artefacts in `.planning/debug/cross-lingual-similarity-floor/`.
+
+## Owner decision (2026-12-06)
+Owner approved the diagnosis and recommendation. Follow-up: a plan for a calibrated `score_calibration` writer for the active
+embedding profile (recommendation 1). Turning on any switch in a deployment (recommendations 2 and 3) stays an owner action
+through the ship check; nothing changed here.
