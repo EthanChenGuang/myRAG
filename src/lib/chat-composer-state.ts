@@ -41,3 +41,32 @@ export interface ComposerTextareaLockInput {
 export function isComposerTextareaDisabled(input: ComposerTextareaLockInput): boolean {
   return input.isProcessingDoc || input.isRecording || input.isTranscribing || input.isMediaLoading;
 }
+
+export interface ComposerChatMessage {
+  role: string;
+  content: unknown;
+}
+
+/**
+ * Whether an assistant message in the chat still holds media that is being generated, which blocks sending.
+ */
+export function hasPendingAssistantMedia(messages: readonly ComposerChatMessage[] | undefined, isMediaLoading: boolean): boolean {
+  return isMediaLoading ||
+    messages?.some(msg => {
+      if (msg.role === 'assistant') {
+        if (Array.isArray(msg.content)) {
+          return msg.content.some((part: { type?: string }) =>
+            part.type === 'loading_image' ||
+            part.type === 'loading_video' ||
+            part.type === 'generated_image' ||
+            part.type === 'generated_video'
+          );
+        } else if (typeof msg.content === 'string') {
+          return msg.content.includes('processing') ||
+            msg.content.includes('loading') ||
+            msg.content.includes('generating');
+        }
+      }
+      return false;
+    }) || false;
+}
