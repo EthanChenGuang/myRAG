@@ -264,3 +264,16 @@ def test_status_model_validates_and_round_trips():
     }
     parsed = Status.model_validate(value)
     assert Status.model_validate(parsed.model_dump(mode="json")).model_dump(mode="json") == parsed.model_dump(mode="json")
+
+
+def test_target_false_refusal_is_a_rate_number():
+    """G2 of the 04-50 gate spec compares `.text.dev.false_refusal_rate` with `.text.target_false_refusal`; it must be a number."""
+    Evidence, _ = _models()
+    value = evidence()
+    value["text"]["target_false_refusal"] = 0.05
+    model = Evidence.model_validate(value)
+    assert model.text.target_false_refusal == 0.05
+    bad = copy.deepcopy(value)
+    bad["text"]["target_false_refusal"] = _rates()
+    with pytest.raises(ValidationError):
+        Evidence.model_validate(bad)
