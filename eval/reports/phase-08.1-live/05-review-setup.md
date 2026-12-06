@@ -62,3 +62,7 @@ E14 evaluation use: allowed (2026-12-06)
 E14 customer data: refused (2026-12-06)
 MREV role limits: reader $40.00 drafter $20.00 (cap $60.00)
 
+## Step 4: pilot
+
+MREV step 4 estimate: $0.80 (model call; anthropic; items=20; uncertain; no site change; run=pilot)
+
