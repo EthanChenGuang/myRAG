@@ -2162,3 +2162,4 @@ Signatures were NOT covered by this; they are asked for separately.
   - Note: this session's Supabase connector reaches only prod. Prod schema_migrations last recorded 0927 on 12-03, so it is unreliable; trust the catalog.
   - Medical chat-input hotfix session_01Jf64a2hGCmPoDxovesoDXg is still running.
 - 22:48Z quick medical-chat-input-hotfix DONE fix/medical-chat-input 5eee47ef (base 036062be). tsc 0, typecheck:new ok, vitest 61/61. Not deployed; awaiting owner consent. Rollback dpl_7fRpipfV9P6AhkieTNUvXBDhUotk. Archived.
+- 22:53Z AUDIT site DBs DONE ops/site-db-audit 436d1c1f (read-only). medical missing 14 (0993,1021,1023-1025,1028-1036; 1033 heavy, CONCURRENTLY first); legal 7 (0993,1023-1025,1027,1034,1036); finance 6 (1026,1027,1033-1036; 1026 first). Catch-up SQL per site; owner desk applies. Then move release branches to main + deploy with consent.
