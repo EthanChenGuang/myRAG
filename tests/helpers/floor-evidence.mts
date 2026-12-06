@@ -21,7 +21,7 @@ function basis(threshold: number | null, kind: 'similarity' | 'floor_similarity'
     status: threshold === null ? 'insufficient_data' : 'calibrated',
     threshold,
     incumbent_threshold: 0.65,
-    target_false_refusal: rates(),
+    target_false_refusal: 0.05,
     dev: rates(),
     holdout: rates(),
     incumbent_dev: rates(0.2),

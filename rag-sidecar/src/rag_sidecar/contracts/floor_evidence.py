@@ -46,7 +46,7 @@ class FloorBasisBlock(_Contract):
     status: FloorStatusValue
     threshold: OpenUnit | None
     incumbent_threshold: OpenUnit
-    target_false_refusal: FloorRates
+    target_false_refusal: Rate
     dev: FloorRates
     holdout: FloorRates
     incumbent_dev: FloorRates
@@ -110,12 +110,6 @@ class FloorFittedOn(_Contract):
     query_layer: bool
     translated_floor: bool
 
-    @model_validator(mode="after")
-    def _multi_tenant_needs_owner_judgment(self) -> "FloorFittedOn":
-        if self.deployment_mode == "multi-tenant" and self.multi_tenant_judgment != "owner_accepted_deployment_wide":
-            raise ValueError("a multi-tenant fit needs multi_tenant_judgment owner_accepted_deployment_wide")
-        return self
-
 
 class FloorRunRef(_Contract):
     run_id: Token
@@ -172,6 +166,9 @@ class SimilarityFloorEvidence(_Contract):
     @model_validator(mode="after")
     def _consistent(self) -> "SimilarityFloorEvidence":
         _walk_tokens(self.model_dump(mode="json"), "evidence")
+        fitted = self.fitted_on
+        if self.gate.passed and fitted.deployment_mode == "multi-tenant" and fitted.multi_tenant_judgment != "owner_accepted_deployment_wide":
+            raise ValueError("a passed multi-tenant fit needs multi_tenant_judgment owner_accepted_deployment_wide")
         if (self.source == "live") != (self.population == "real"):
             raise ValueError("source live goes with population real, source fixture with population fixture")
         if self.status == "calibrated":

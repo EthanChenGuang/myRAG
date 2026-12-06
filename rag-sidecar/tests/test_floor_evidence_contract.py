@@ -41,7 +41,7 @@ def _basis(threshold: float | None, basis: str = "similarity", status: str = "ca
         "status": status,
         "threshold": threshold,
         "incumbent_threshold": 0.65,
-        "target_false_refusal": _rates(),
+        "target_false_refusal": 0.05,
         "dev": _rates(),
         "holdout": _rates(),
         "incumbent_dev": _rates(0.2),
@@ -264,3 +264,25 @@ def test_status_model_validates_and_round_trips():
     }
     parsed = Status.model_validate(value)
     assert Status.model_validate(parsed.model_dump(mode="json")).model_dump(mode="json") == parsed.model_dump(mode="json")
+
+
+def test_target_false_refusal_is_a_rate_number():
+    """G2 of the 04-50 gate spec compares `.text.dev.false_refusal_rate` with `.text.target_false_refusal`; it must be a number."""
+    Evidence, _ = _models()
+    value = evidence()
+    value["text"]["target_false_refusal"] = 0.05
+    model = Evidence.model_validate(value)
+    assert model.text.target_false_refusal == 0.05
+    bad = copy.deepcopy(value)
+    bad["text"]["target_false_refusal"] = _rates()
+    with pytest.raises(ValidationError):
+        Evidence.model_validate(bad)
+
+
+def test_void_multi_tenant_evidence_without_owner_judgment_validates():
+    """04-50: the gate writes void evidence for a multi-tenant run without the owner's judgment; only a passed gate needs it."""
+    Evidence, _ = _models()
+    value = evidence(status="uncalibrated", values=None)
+    value["fitted_on"]["deployment_mode"] = "multi-tenant"
+    value["gate"] = {**value["gate"], "passed": False, "validity": {"multi_tenant_judgment": False}}
+    assert Evidence.model_validate(value).gate.passed is False
