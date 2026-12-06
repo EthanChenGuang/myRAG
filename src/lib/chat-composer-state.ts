@@ -114,9 +114,14 @@ export interface ComposerEnterInput {
   isResponding: boolean;
 }
 
+/**
+ * Desktop: Enter sends, Shift+Enter is a newline, Enter while a response streams does nothing. A soft (touch) keyboard
+ * has no Shift+Enter, so Enter is always a newline there and sending is only through the send button. An Enter that
+ * confirms an IME candidate is left to the input method.
+ */
 export function getComposerEnterAction(input: ComposerEnterInput): ComposerEnterAction {
   if (input.key !== 'Enter' || input.composing) return 'ignore';
-  if (input.shiftKey) return 'newline';
+  if (input.shiftKey || input.touchKeyboard) return 'newline';
   if (input.isResponding) return 'block';
   return 'send';
 }
@@ -127,6 +132,23 @@ export interface TouchKeyboardProbe {
   mobileUserAgent: boolean;
 }
 
-export function isTouchKeyboardDevice(_probe: TouchKeyboardProbe): boolean {
-  return false;
+/**
+ * True when typing happens on an on-screen keyboard: the primary pointer is coarse and either no fine pointer exists
+ * or the user agent is a phone or tablet. A tablet with a trackpad and keyboard attached keeps Enter = send.
+ */
+export function isTouchKeyboardDevice(probe: TouchKeyboardProbe): boolean {
+  if (!probe.coarsePointer) return false;
+  return !probe.finePointerAvailable || probe.mobileUserAgent;
+}
+
+const MOBILE_UA = /iPhone|iPad|iPod|Android|webOS|BlackBerry|Windows Phone|Mobile/i;
+
+export function detectTouchKeyboard(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  const iPadDesktopUa = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  return isTouchKeyboardDevice({
+    coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+    finePointerAvailable: window.matchMedia('(any-pointer: fine)').matches,
+    mobileUserAgent: MOBILE_UA.test(navigator.userAgent) || iPadDesktopUa,
+  });
 }
