@@ -4596,7 +4596,7 @@
         "results": [
           {
             "scoring": "bm25_failed",
-            "df": null,
+            "df": "cluster_unavailable",
             "dense": [
               "00000000-0000-4000-8000-000000000001",
               "00000000-0000-4000-8000-000000000002"
@@ -4944,7 +4944,7 @@
         "results": [
           {
             "scoring": "bm25_failed",
-            "df": null,
+            "df": "cluster_unavailable",
             "dense": [
               "00000000-0000-4000-8000-000000000001",
               "00000000-0000-4000-8000-000000000002"
@@ -5292,7 +5292,7 @@
         "results": [
           {
             "scoring": "stats_unavailable",
-            "df": null,
+            "df": "cluster_unavailable",
             "dense": [
               "00000000-0000-4000-8000-000000000001",
               "00000000-0000-4000-8000-000000000002"
@@ -6558,7 +6558,7 @@
         "results": [
           {
             "scoring": "bm25_failed",
-            "df": null,
+            "df": "cluster_unavailable",
             "dense": [
               "00000000-0000-4000-8000-000000000001",
               "00000000-0000-4000-8000-000000000002"

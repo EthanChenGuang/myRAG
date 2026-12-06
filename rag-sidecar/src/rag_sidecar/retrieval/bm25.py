@@ -194,7 +194,8 @@ async def bm25_served(
     def settle(outcome: _Rows | _Fallback, df: DfOutcome | None) -> tuple[_Rows | Literal["stats_unavailable", "bm25_failed"], DfOutcome | None]:
         if isinstance(outcome, _Rows):
             return outcome, df
-        return ("bm25_failed" if outcome == "cluster_not_ready" else outcome), None
+        # G5: a raw call made because cluster statistics were unavailable keeps that DF outcome when it fails too.
+        return ("bm25_failed" if outcome == "cluster_not_ready" else outcome), (df if df == "cluster_unavailable" else None)
 
     if not want_cluster:
         return settle(await bm25_rows(client, raw_args, tenant_key), None)
@@ -234,7 +235,7 @@ async def search_with_bm25(client: RpcCaller, args: dict[str, Any], scoring: Lex
     if isinstance(bm25, _Rows):
         return Bm25Search(legs=Legs(dense=dense.dense, lexical=_split(bm25.rows).lexical, dense_mode=dense.dense_mode), scoring="bm25", df=df)
     fallback = _split(await client.rpc(HYBRID_SEARCH, {**args, "p_dense_limit": 0})).lexical
-    return Bm25Search(legs=Legs(dense=dense.dense, lexical=fallback, dense_mode=dense.dense_mode), scoring=bm25, df=None)
+    return Bm25Search(legs=Legs(dense=dense.dense, lexical=fallback, dense_mode=dense.dense_mode), scoring=bm25, df=df)
 
 
 def lexical_detail(scoring_outcomes: Iterable[str], df_outcomes: Iterable[str]) -> str | None:
