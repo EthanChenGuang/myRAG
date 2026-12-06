@@ -1,6 +1,6 @@
 # Phase 9: Structure, Time & Reference Capabilities - Context
 
-**Status:** PROPOSED. Decisions D-01 to D-09 are the context of plan 09-01, the chunking-profile retire and purge command (Phase 9 request 22 of `08.1-PHASE9-REQUESTS.md`), gathered on 2026-12-04; they stand unchanged. Decisions D-10 to D-34 are the phase's own detailed planning (CAP-01 to CAP-12), added on 2026-12-06 after plan 10-07 delivered the baseline failure report.
+**Status:** PROPOSED. Decisions D-01 to D-09 are the context of plan 09-01, the chunking-profile retire and purge command (Phase 9 request 22 of `08.1-PHASE9-REQUESTS.md`), gathered on 2026-12-04; they stand unchanged. Decisions D-10 to D-47 are the phase's own detailed planning (CAP-01 to CAP-12), added on 2026-12-06 after plan 10-07 delivered the baseline failure report.
 **Gathered:** 2026-12-04, by the planning session of branch `plan/chunking-cleanup` (base `plan/medical-chunking` at `0f0352fa`)
 **Mode:** auto (no question asked). The decisions are the orchestrator's brief to this session (`session_01Jf64a4whAqBZZohmEdvkMm`, 2026-12-04), which relays the owner's acceptance of recommendation C-S7 (`08.1-OWNER-POINTS.md`, relayed answers table: "a domain-neutral cleanup command (Phase 9 request 22); the deletion itself stays an owner checkpoint"). They are recorded as relayed, not as the owner's direct words.
 **Phase planning gathered:** 2026-12-06, by the planning session of branch `plan/phase-09` (base `main` at `3fa5ed01`, plus the merge of `exec/10-07` at `3a55c145` for the evidence: its SUMMARY and its checkpoint record `34a42f32`)
@@ -79,6 +79,24 @@ This planning session wrote planning files under `.planning/` only: no product c
 - **D-32: Live verification is an owner checkpoint.** Applying the phase's migrations to the legal pre-launch database and importing the tenant files there are owner-started steps, each with a backup note and a written estimate, followed by a catalog check of the grants. The checkpoint comes after the code of a capability has merged; no session starts it.
 - **D-33: Documentation.** The last plan of each capability updates `AGENTS.md` (section 6) and `README_RAG_PIPELINE.md` with its switches, commands, migration re-run rules and limits. This is the explicit request those files need.
 - **D-34: Requirement ids.** The plans carry CAP-04 to CAP-10 for the capabilities built here and CAP-01 to CAP-03 on the measurement plan of A (D-14). CAP-11 and CAP-12 appear in no plan.
+
+### Adjustments after research (2026-12-06; this session's recommendations; they override the rest where they differ)
+
+Source: `09-RESEARCH-C.md`, `09-RESEARCH-B.md`, `09-RESEARCH-X.md`, open questions.
+
+- **D-35: `as_of` rides on the Phase 4.2 version scope.** `as_of = D` is served as the range scope from D to D. No search function is redefined. The four request-side corrections research part B lists (binding legs, translations, the effective-date argument, a new additive check in place of the source recheck for superseded hits) apply only under an effective `as_of`.
+- **D-36: Stated limits of `as_of`.** An undated version starts on its creation date, as the existing rule says; this is documented, not changed. A request that carries both `as_of` and `versions` is refused as invalid. The request key follows the spelling convention of the existing retrieval filter keys.
+- **D-37: Proposing `as_of` from the question has its own switch, default off.** With it off only an explicit filter applies, so a request without `as_of` retrieves as today (D-28).
+- **D-38: Validity fields on an upload are admin-only,** as effective dates are today. A command that sets import validity on versions already stored is planned (report first), because a manifest re-run skips existing source keys.
+- **D-39: Reference keys live in a store of their own,** not in columns of `document_chunks` (migration 1033). Terminology aliases are read live. Tenant patterns run only in the worker (D-26 stands); the worker gets an additive option for capture groups and a query lane.
+- **D-40: A resolved reference never prevents a refusal by itself.** Hits that only the reference leg returns carry no similarity. A resolve timeout counts as unresolved, is recorded on the trace and marks the result degraded, as the existing precedent does. With a switch off its stages write no stage record at all.
+- **D-41: Voice gets neither the reference leg nor the expansion in this run.**
+- **D-42: One plan adds every switch of this run, inert, in wave 1** (reference keys, reference expansion, as-of filter, as-of proposal, import validity), through the generated Config UI rows; no file under `scripts/config-ui/` is edited unless research shows a control cannot be generated.
+- **D-43: The fixture is an isolated fixture tenant with its own golden file,** so no committed baseline is re-recorded. The proof of B and C shares one set of fixture and gate plans. One plan owns each shared registration body (purge store inventory, access readiness, the sentinel test).
+- **D-44: The reading of A rests on retrieval;** the citation-need figure is report only. The lead-in cap of the simulation is 128 tokens. The paid part has a hard cap of USD 2.00 in the script and runs automatically (D-21). Uploading result files to the private bucket is a write to a hosted bucket and is the owner's step.
+- **D-45: The real-data readings of A, B and C are one plan,** one scripts directory and one check helper (`checks/phase9_checks.py` in the phase directory, written by this planning run with the gates). If the session's proxy does not hold the embedding key or the egress decision does not cover the use, the paid part stops and waits for the owner.
+- **D-46: Documentation corrects what research found stale,** including the sentence of `AGENTS.md` on the newest search function bodies (they are in 1026).
+- **D-47: Found outside the phase, not planned here:** with `RAG_SOURCE_RECHECK=true` a non-current `versions` scope drops superseded hits today. It is reported to the orchestrator as a debug item.
 
 ### Claude's discretion
 
