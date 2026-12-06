@@ -291,6 +291,7 @@
     },
     "RetrieveRankResult": {
       "additionalProperties": false,
+      "description": "Plan 08-22: the rank stages' outcome for a request that sent a RetrieveRankPlan (the rerank status and the refusal records).",
       "properties": {
         "refusal": {
           "$ref": "#/$defs/RetrieveRefusalOutcome"

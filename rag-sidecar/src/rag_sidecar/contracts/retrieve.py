@@ -412,6 +412,8 @@ class RetrieveRefusalOutcome(_Contract):
 
 
 class RetrieveRankResult(_Contract):
+    """Plan 08-22: the rank stages' outcome for a request that sent a RetrieveRankPlan (the rerank status and the refusal records)."""
+
     rerank: RetrieveRerankOutcome
     refusal: RetrieveRefusalOutcome
 
