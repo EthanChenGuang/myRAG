@@ -260,6 +260,7 @@ describe('chat route: answer chain, finish metadata and checks input (05.2-09)',
   describe('RAG_ENTITY_MISMATCH_REFUSAL: no model call on a mismatch (quick 261206-emp)', () => {
     const CODE_QUESTION = 'What is the refund window for plan QZ-4471?';
     const ON = {
+      RAG_CITATIONS: 'true',
       RAG_ENTITY_MISMATCH_REFUSAL: 'true',
       RAG_SUPPORTED_LANGUAGES: 'zh,en,it',
       RAG_PRIMARY_LANGUAGE: 'en',
