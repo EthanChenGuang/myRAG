@@ -66,3 +66,9 @@ MREV role limits: reader $40.00 drafter $20.00 (cap $60.00)
 
 MREV step 4 estimate: $0.80 (model call; anthropic; items=20; uncertain; no site change; run=pilot)
 
+MREV step 4 actual: $0.55
+pilot: items=20 valid=20 second pass=0 unread=0
+pilot cost per item: $0.0272
+review path: works
+MREV projection after the pilot: steps 5 to 7 $37.40
+

@@ -48,3 +48,8 @@ Downloads of the second sitting (branch `exec/08.1-05-mrev2`; read calls, nothin
 Credential check (step 2; free read, nothing written):
 
 - 2026-12-06T18:15:28Z: GET api.anthropic.com model list through build_client (credential check), status 200, models=14, organization tail f56e72 (an earlier attempt at 18:15:19Z stopped locally before any call: the eval environment lacked the locked `review` extra, then installed from uv.lock)
+
+Model calls of label MREV (api.anthropic.com, Message Batches; counts and ids only):
+
+- 2026-12-06T18:21:21Z: POST batch submission, step 4 pilot pass 1, reader claude-fable-5-2, 20 requests, batch msgbatch_015KgDmtRjZPF8CbQmYboLUb, status 200
+- 2026-12-06T18:23:23Z: GET batch results, step 4 pilot pass 1, ok=20, input 131321 / output 926 tokens, settled USD 0.543804, status 200
