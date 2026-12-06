@@ -429,12 +429,18 @@ async function measure(db: PGlite, args: Args, size: string, vectors: boolean): 
         return { ms: performance.now() - t, dense: rows.rows.filter((r) => r.leg === 'dense').length, lexical: rows.rows.filter((r) => r.leg === 'lexical').length };
       };
       const first: number[] = [];
-      for (const q of questions) first.push((await run(q)).ms); // first touch of this leg (warms the cache)
+      const firstRuns = new Map<string, { ms: number; dense: number; lexical: number }>();
+      for (const q of questions) {
+        const m = await run(q); // first touch of this leg (warms the cache)
+        first.push(m.ms);
+        firstRuns.set(q.id, m);
+      }
       const byKind: Record<string, number[]> = { short: [], long: [], all: [] };
       const returned: Record<string, number[]> = { dense: [], lexical: [] };
-      for (let r = 0; r < repeats; r += 1) {
+      // --repeats 0 (the largest sizes, to stay inside the run's time limit): the first pass is the only sample.
+      for (let r = 0; r < Math.max(repeats, 1); r += 1) {
         for (const q of questions) {
-          const m = await run(q);
+          const m = repeats === 0 ? firstRuns.get(q.id)! : await run(q);
           byKind[q.kind]!.push(m.ms);
           byKind.all!.push(m.ms);
           returned.dense!.push(m.dense);
