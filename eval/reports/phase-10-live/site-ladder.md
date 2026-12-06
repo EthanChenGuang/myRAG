@@ -103,3 +103,16 @@ Rule G8-8: the rerank arms run on the `-ts` base: `l5l-local-rerank-ts` and `l5v
 l5l-local-rerank: not run (statistics not ready, rule G8-8: -ts base)
 l5v-voyage-rerank: not run (statistics not ready, rule G8-8: -ts base)
 Reference A probe: served (5 of 5 traces of `l0-default` on R hold candidates; harness exit 0)
+Preflight OS-12-2 at head `43c3db685`: `ok preflight` (`preflight/preflight-OS-12-2.txt`; the price file with the OS-12-2 estimate was committed and pushed before it).
+step OS-12-2 started by the session: 2026-12-06T17:20:13Z
+
+Runs of step OS-12-2 (organisation R; each run checked by the helper `run` for rules G8-2, G8-3 and G8-4 before the next started, and its usage lines appended):
+- `probe-a/l0-default` (5 items, legacy pipeline): 5 traces, harness exit 0. configuration verified: 7cb31360d7aa (l0-default)
+- `ladder/l2-v2-dense` (17:20Z to 17:27Z): configuration verified: aee1d3ebbc6b (l2-v2-dense); stage: dense leg only (no lexical rank, reranker `none`); items scored: 293 of 293
+- `ladder/l3-lexical` (17:27Z to 17:40Z): configuration verified: 12f2366ce625 (l3-lexical); stage: lexical rank `lexical:0` in `legs` (1035 bounded leg, no 57014); items scored: 293 of 293
+- `l4-bm25`: not run (statistics not ready), see above
+- `ladder/l5l-local-rerank-ts` (17:41Z to 17:54Z): configuration verified: 6d68887008ad (l5l-local-rerank-ts); stage: lexical rank present, reranker status `ok` with rerank scores (`local_bm25`, pool statistics); items scored: 293 of 293
+- `ladder/l5v-voyage-rerank-ts` (17:55Z to 18:09Z; also the production-like run): configuration verified: 4d88e69799a4 (l5v-voyage-rerank-ts); stage: lexical rank present, reranker status `ok` with rerank scores (`voyage`, `rerank-3`, rerank input 75); items scored: 293 of 293; reranker tokens on its traces: 25,793,076
+No run was repeated; no run failed its checks.
+actual OS-12-2: $1.30 (usage file: `query_bytes` lines of `openai/text-embedding-3-small`, 1280 + 4 x 81757 tokens, $0.007; `rerank:usage_total_tokens` of `rerank-3`, 25,793,076 tokens, $1.290)
+R after: 62797 chunks, lexical version 2 (registered query `index-state`, 18:10:20Z; request and response saved under `runs/r-state/`)
