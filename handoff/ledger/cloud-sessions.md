@@ -2059,3 +2059,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:53Z Phase 8: 08-23 DONE exec/08-23 d9130ddf: RAG_RETRIEVAL_RUNTIME (default ts) + RAG_RETRIEVE_TOKEN_SECRET synced; unused yet. Operator item: look at Config UI rows. Merges into exec/08-python-retrieval after 08-21 t3.
 - 13:01Z 04-48 DONE exec/04-48 4e37ce029 -> train 95. Migration 1034 (floor calibration writer/rollback/status), PGlite only; no request-path change; gates pass. Hosted apply + record-floor are 04-52 owner steps.
 - MIGRATION MAP: 1034 exec/04-48 (done). Next free 1035.
+- 13:03Z 04-48 session 1JJnz archived. 04-50 SPAWNED session_01Jf64a3BUqM9V2B1Y1tKK1n exec/04-50 (main 0c33d0a05 + plan/calibrated-similarity-floor + exec/04-48), opus -> train 95. Train 94 #223: 15 success / 16 in progress.
