@@ -1664,3 +1664,9 @@ No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
 Branches (merged `--no-ff` onto main `f9bfe522`, in this order): `fix/unanswerable-false-answers` @ `cd03903f` (debug record `.planning/debug/unanswerable-false-answers.md`, status diagnosed; fix through quick `261206-uaf`, SUMMARY status done: F1 `instructions.partial_answer` wording in en/zh/it and the sidecar copy, behind `RAG_PARTIAL_ANSWER_RULE`, default off; `eval/config/language-confidence-calibration.json` re-written by its tool and `--check` up to date), `fix/harness-q62-live-items` @ `36770a77` (debug record `.planning/debug/harness-q62-live-items.md`, status resolved). No conflicts.
 
 No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 93: no migrations
+
+Branch (merged `--no-ff` onto main `f9bfe522`, then main `3fa5ed01` after train 92 merged): `fix/entity-mismatch-refusal` @ `c1a08ca4` (quick `261206-emr`, SUMMARY `.planning/quick/261206-emr-entity-mismatch-refusal/261206-emr-SUMMARY.md`; based on `fix/unanswerable-false-answers` `cd03903f`, already on main through train 92). No conflicts.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
