@@ -102,3 +102,4 @@ l4-bm25: not run (statistics not ready)
 Rule G8-8: the rerank arms run on the `-ts` base: `l5l-local-rerank-ts` and `l5v-voyage-rerank-ts` (the latter is also the production-like run, so command 6 does not run again); `l5l-local-rerank` and `l5v-voyage-rerank` are not run.
 l5l-local-rerank: not run (statistics not ready, rule G8-8: -ts base)
 l5v-voyage-rerank: not run (statistics not ready, rule G8-8: -ts base)
+Reference A probe: served (5 of 5 traces of `l0-default` on R hold candidates; harness exit 0)
