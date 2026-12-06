@@ -28,6 +28,13 @@ function writeEvidence(value: unknown): string {
   return file;
 }
 
+/** One edge for both modes: the app modules keep the URL they saw at import time, so the second mode swaps the database behind it. */
+let sharedEdge: FakeEdge | undefined;
+
+after(async () => {
+  await sharedEdge?.close();
+});
+
 function assertSafeLines(lines: string[]): void {
   for (const line of lines) assert.match(line, SAFE_LINE, line);
 }
@@ -44,7 +51,9 @@ for (const mode of ['single-tenant', 'multi-tenant'] as const satisfies readonly
 
     before(async () => {
       db = (await createEmptyFixtureDatabase({ deploymentMode: mode })).db;
-      edge = await startFakeEdge({ db });
+      if (sharedEdge) sharedEdge.useDatabase(db);
+      else sharedEdge = await startFakeEdge({ db });
+      edge = sharedEdge;
       Object.assign(process.env, fixtureProcessEnv(edge.url));
       process.env.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = mode;
       process.env.MYRAG_DEPLOYMENT_MODE = mode;
@@ -67,7 +76,6 @@ for (const mode of ['single-tenant', 'multi-tenant'] as const satisfies readonly
     after(async () => {
       chunking?.resetActiveChunkingProfilesForTests();
       activeProfile?.resetActiveProfileForTests();
-      await edge?.close();
       await db?.close();
     });
 
