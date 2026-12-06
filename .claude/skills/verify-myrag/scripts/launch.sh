@@ -2,7 +2,7 @@
 # Build and start myRAG for verification against the stub Supabase (no real project, no data, no paid calls).
 # Usage: launch.sh [--no-build]   Env: VERIFY_PORT (3100), STUB_SUPABASE_PORT (54399), VERIFY_RUN_DIR
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+ROOT="${VERIFY_APP_ROOT:-$(cd "$(dirname "$0")/../../../.." && pwd)}"
 PORT="${VERIFY_PORT:-3100}"; STUB="${STUB_SUPABASE_PORT:-54399}"
 RUN="${VERIFY_RUN_DIR:-${TMPDIR:-/tmp}/verify-myrag-run}"; mkdir -p "$RUN"
 if [ -e "$ROOT/.env.local" ]; then
@@ -23,7 +23,7 @@ if curl -s -o /dev/null -m 2 "http://127.0.0.1:$PORT/"; then
 fi
 cd "$ROOT"
 if [ "${1:-}" != "--no-build" ]; then npx next build > "$RUN/build.log" 2>&1 || { tail -30 "$RUN/build.log"; exit 1; }; fi
-node "$ROOT/.claude/skills/verify-myrag/scripts/stub-supabase.mjs" > "$RUN/stub.log" 2>&1 & echo $! > "$RUN/stub.pid"
+node "$(cd "$(dirname "$0")" && pwd)/stub-supabase.mjs" > "$RUN/stub.log" 2>&1 & echo $! > "$RUN/stub.pid"
 node "$ROOT/node_modules/next/dist/bin/next" start -p "$PORT" -H 127.0.0.1 > "$RUN/server.log" 2>&1 & echo $! > "$RUN/server.pid"
 for _ in $(seq 1 60); do
   if curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" | grep -q 200; then echo "[launch] ready on http://127.0.0.1:$PORT (pids in $RUN)"; exit 0; fi
