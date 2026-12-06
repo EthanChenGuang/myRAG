@@ -4,6 +4,9 @@ import { getRagDeps } from '../deps';
 import { embeddingProfileDeclaration } from './catalog';
 import { createReembedWriter } from '../ingest/writer';
 import { kickVectorSync } from '../sync/kick';
+import { getActiveChunkingProfiles, type ActiveChunkingProfiles } from '../chunking/active';
+import type { SimilarityFloorStatusSchema } from '@/lib/rag-eval/contracts.generated';
+import type { z } from 'zod/v3';
 import type { EmbeddingProfile, StartupVerdict } from './active-profile';
 import {
   LEGACY_PROFILE,
@@ -69,8 +72,21 @@ export type ActivateResult = { ok: true; activated: string; previous: string | n
 export type RollbackResult = { ok: true; restored: string; rolledBack: string } | ProfileRefusal;
 export type SetStatusResult = { ok: true; profileId: string; status: string } | ProfileRefusal;
 export type RecordEvidenceResult = { ok: true; profileId: string } | ProfileRefusal;
+export type RecordFloorResult =
+  | {
+      ok: true;
+      profileId: string;
+      contextThresholdCalibrated: number;
+      contextThresholdTranslatedCalibrated: number | null;
+      calibrationId: string;
+    }
+  | ProfileRefusal;
+export type RollbackFloorResult = { ok: true; profileId: string; restoredCalibrationId: string | null } | ProfileRefusal;
+export type SimilarityFloorStatus = z.infer<typeof SimilarityFloorStatusSchema>;
+export type SimilarityFloorStatusProfile = SimilarityFloorStatus['profiles'][number];
+export type ChunkingChanged = SimilarityFloorStatus['chunking_changed'];
 
-const REFUSAL = /^((?:activation|rollback|profile_status|evidence|binding)_refused): ([a-z_]+)/;
+const REFUSAL = /^((?:activation|rollback|profile_status|evidence|binding|floor)_refused): ([a-z_]+)/;
 
 const EXTERNAL_NOT_READY = /^external_not_ready:(qdrant|weaviate)(?![a-z_])/;
 
@@ -173,6 +189,99 @@ export async function recordEmbeddingEvalEvidence(
   const id = text(outcome.row, 'profile_id') ?? profileId;
   await refreshAfterOperation();
   return { ok: true, profileId: id };
+}
+
+/** Records a calibrated similarity floor on a serving profile through the service-role SQL gate (D-34). Nothing reads the value yet. */
+export async function recordSimilarityFloor(profileId: string, evidence: Record<string, unknown>, actor: string): Promise<RecordFloorResult> {
+  const outcome = await callGate('rag_record_similarity_floor', { p_profile_id: profileId, p_evidence: evidence, p_actor: actor });
+  if ('refusal' in outcome) return outcome.refusal;
+  const calibrated = numberOrNull(outcome.row.context_threshold_calibrated);
+  const calibrationId = text(outcome.row, 'calibration_id');
+  if (calibrated === null || !calibrationId) throw new ProfileUnavailableError('rpc_failed', 'malformed_response');
+  await refreshAfterOperation();
+  return {
+    ok: true,
+    profileId: text(outcome.row, 'profile_id') ?? profileId,
+    contextThresholdCalibrated: calibrated,
+    contextThresholdTranslatedCalibrated: numberOrNull(outcome.row.context_threshold_translated_calibrated),
+    calibrationId,
+  };
+}
+
+/** Restores the previous floor record of a profile, or removes the calibrated keys when there is none. */
+export async function rollbackSimilarityFloor(profileId: string, actor: string): Promise<RollbackFloorResult> {
+  const outcome = await callGate('rag_rollback_similarity_floor', { p_profile_id: profileId, p_actor: actor });
+  if ('refusal' in outcome) return outcome.refusal;
+  await refreshAfterOperation();
+  return { ok: true, profileId: text(outcome.row, 'profile_id') ?? profileId, restoredCalibrationId: text(outcome.row, 'restored_calibration_id') };
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function isoOrNull(value: unknown): string | null {
+  if (typeof value !== 'string' || value === '') return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at.toISOString();
+}
+
+function sameMap(left: Record<string, string>, right: Record<string, string>): boolean {
+  const a = Object.keys(left).sort();
+  const b = Object.keys(right).sort();
+  return a.length === b.length && a.every((key, index) => key === b[index] && left[key] === right[key]);
+}
+
+/** `yes` when a record was fitted on other chunking profiles than the active ones, `no` when equal, `unknown` when either side is missing. */
+export function chunkingChangedFor(fittedOn: unknown, current: ActiveChunkingProfiles | null): ChunkingChanged {
+  const recorded = (fittedOn as { chunking_profiles?: unknown } | null)?.chunking_profiles;
+  if (!current || !recorded || typeof recorded !== 'object') return 'unknown';
+  return sameMap(recorded as Record<string, string>, current) ? 'no' : 'yes';
+}
+
+/**
+ * Per profile, the uncalibrated and calibrated floor values and what the stored record was fitted on; the serving profile is the active
+ * row with RAG_EMBEDDING_PROFILES on and the legacy row with it off. Validated against the generated SimilarityFloorStatus schema.
+ */
+export async function getSimilarityFloorStatus(): Promise<SimilarityFloorStatus> {
+  const enabled = isEmbeddingProfilesEnabled();
+  const outcome = await callGateRows('rag_similarity_floor_status', {});
+  if ('refusal' in outcome) throw new ProfileUnavailableError('rpc_failed', 'malformed_response');
+  let current: ActiveChunkingProfiles | null = null;
+  try {
+    current = await getActiveChunkingProfiles();
+  } catch {
+    current = null;
+  }
+  const profiles = outcome.rows.map((row) => ({
+    id: row.id,
+    model: row.model,
+    dims: row.dims,
+    status: row.status,
+    storage: row.storage,
+    context_threshold: numberOrNull(row.context_threshold),
+    context_threshold_translated: numberOrNull(row.context_threshold_translated),
+    context_threshold_calibrated: numberOrNull(row.context_threshold_calibrated),
+    context_threshold_translated_calibrated: numberOrNull(row.context_threshold_translated_calibrated),
+    calibration_id: text(row, 'calibration_id'),
+    recorded_at: isoOrNull(row.recorded_at),
+    recorded_by: text(row, 'recorded_by'),
+    has_previous: row.has_previous === true,
+    fitted_on: row.fitted_on ?? null,
+    gate_spec_sha256: text(row, 'gate_spec_sha256'),
+  }));
+  const { SimilarityFloorStatusSchema: schema } = await import('@/lib/rag-eval/contracts.generated');
+  const serving = enabled ? profiles.find((profile) => profile.status === 'active') : profiles.find((profile) => profile.id === LEGACY_PROFILE.id);
+  const parsed = schema.safeParse({
+    schema_version: 1,
+    switch: enabled ? 'on' : 'off',
+    serving: serving ? { id: serving.id, model: serving.model, dims: serving.dims, status: serving.status } : null,
+    profiles,
+    chunking_profiles: current,
+    chunking_changed: serving ? chunkingChangedFor(serving.fitted_on, current) : 'unknown',
+  });
+  if (!parsed.success) throw new ProfileUnavailableError('rpc_failed', 'malformed_response');
+  return parsed.data;
 }
 
 /** Moves a profile between available, backfilling and retired. Activation only goes through the gate. */

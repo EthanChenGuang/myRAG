@@ -1,0 +1,383 @@
+{
+  "$defs": {
+    "FloorFittedOn": {
+      "additionalProperties": false,
+      "properties": {
+        "chunking_profiles": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+              "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+              "type": "string"
+            }
+          },
+          "title": "Chunking Profiles",
+          "type": "object"
+        },
+        "deployment_mode": {
+          "enum": [
+            "single-tenant",
+            "multi-tenant"
+          ],
+          "title": "Deployment Mode",
+          "type": "string"
+        },
+        "effective_config_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Effective Config Sha256",
+          "type": "string"
+        },
+        "embedding_profiles_switch": {
+          "enum": [
+            "on",
+            "off"
+          ],
+          "title": "Embedding Profiles Switch",
+          "type": "string"
+        },
+        "golden_item_count": {
+          "minimum": 0,
+          "title": "Golden Item Count",
+          "type": "integer"
+        },
+        "golden_manifest_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Golden Manifest Sha256",
+          "type": "string"
+        },
+        "lexical_switches": {
+          "patternProperties": {
+            "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+              "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+              "type": "string"
+            }
+          },
+          "title": "Lexical Switches",
+          "type": "object"
+        },
+        "lexical_version": {
+          "minimum": 0,
+          "title": "Lexical Version",
+          "type": "integer"
+        },
+        "multi_tenant_judgment": {
+          "enum": [
+            "not_applicable",
+            "owner_accepted_deployment_wide"
+          ],
+          "title": "Multi Tenant Judgment",
+          "type": "string"
+        },
+        "query_layer": {
+          "title": "Query Layer",
+          "type": "boolean"
+        },
+        "retrieval_config_hash_count": {
+          "minimum": 0,
+          "title": "Retrieval Config Hash Count",
+          "type": "integer"
+        },
+        "retrieval_config_hashes_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Retrieval Config Hashes Sha256",
+          "type": "string"
+        },
+        "tenant_key_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Tenant Key Sha256",
+          "type": "string"
+        },
+        "tenant_source": {
+          "const": "operator_declared",
+          "title": "Tenant Source",
+          "type": "string"
+        },
+        "translated_floor": {
+          "title": "Translated Floor",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tenant_key_sha256",
+        "tenant_source",
+        "deployment_mode",
+        "multi_tenant_judgment",
+        "golden_manifest_sha256",
+        "golden_item_count",
+        "effective_config_sha256",
+        "retrieval_config_hash_count",
+        "retrieval_config_hashes_sha256",
+        "chunking_profiles",
+        "lexical_version",
+        "lexical_switches",
+        "embedding_profiles_switch",
+        "query_layer",
+        "translated_floor"
+      ],
+      "title": "FloorFittedOn",
+      "type": "object"
+    },
+    "FloorServingRef": {
+      "additionalProperties": false,
+      "properties": {
+        "dims": {
+          "maximum": 4000,
+          "minimum": 1,
+          "title": "Dims",
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "status": {
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "model",
+        "dims",
+        "status"
+      ],
+      "title": "FloorServingRef",
+      "type": "object"
+    },
+    "SimilarityFloorStatusProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "calibration_id": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Calibration Id"
+        },
+        "context_threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context Threshold"
+        },
+        "context_threshold_calibrated": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context Threshold Calibrated"
+        },
+        "context_threshold_translated": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context Threshold Translated"
+        },
+        "context_threshold_translated_calibrated": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context Threshold Translated Calibrated"
+        },
+        "dims": {
+          "maximum": 4000,
+          "minimum": 1,
+          "title": "Dims",
+          "type": "integer"
+        },
+        "fitted_on": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FloorFittedOn"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gate_spec_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gate Spec Sha256"
+        },
+        "has_previous": {
+          "title": "Has Previous",
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Model",
+          "type": "string"
+        },
+        "recorded_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}:\\d{2})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recorded At"
+        },
+        "recorded_by": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recorded By"
+        },
+        "status": {
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Status",
+          "type": "string"
+        },
+        "storage": {
+          "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+          "title": "Storage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "model",
+        "dims",
+        "status",
+        "storage",
+        "context_threshold",
+        "context_threshold_translated",
+        "context_threshold_calibrated",
+        "context_threshold_translated_calibrated",
+        "calibration_id",
+        "recorded_at",
+        "recorded_by",
+        "has_previous",
+        "fitted_on",
+        "gate_spec_sha256"
+      ],
+      "title": "SimilarityFloorStatusProfile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "chunking_changed": {
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ],
+      "title": "Chunking Changed",
+      "type": "string"
+    },
+    "chunking_profiles": {
+      "anyOf": [
+        {
+          "patternProperties": {
+            "^[A-Za-z0-9_.:/=+ -]{0,128}$": {
+              "pattern": "^[A-Za-z0-9_.:/=+ -]{0,128}$",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Chunking Profiles"
+    },
+    "profiles": {
+      "items": {
+        "$ref": "#/$defs/SimilarityFloorStatusProfile"
+      },
+      "title": "Profiles",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "serving": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FloorServingRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "switch": {
+      "enum": [
+        "on",
+        "off"
+      ],
+      "title": "Switch",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "switch",
+    "serving",
+    "profiles",
+    "chunking_profiles",
+    "chunking_changed"
+  ],
+  "title": "SimilarityFloorStatus",
+  "type": "object"
+}
