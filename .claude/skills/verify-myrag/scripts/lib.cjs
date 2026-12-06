@@ -1,10 +1,12 @@
 // Shared helpers for the verify-myrag checks. Plain Playwright (preinstalled Chromium), no test runner.
-const { chromium } = require('playwright');
+const { chromium, webkit, devices } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const BASE = process.env.VERIFY_BASE_URL || 'http://127.0.0.1:3100';
-const OUT = process.env.VERIFY_OUT || path.resolve(__dirname, '../../../../artifacts/verify-myrag');
+const DEVICE = process.env.VERIFY_DEVICE || 'desktop';
+const OUT_ROOT = process.env.VERIFY_OUT || path.resolve(__dirname, '../../../../artifacts/verify-myrag');
+const OUT = path.join(OUT_ROOT, DEVICE);
 fs.mkdirSync(OUT, { recursive: true });
 
 // A canned AI SDK v6 UI-message stream; no model is called.
@@ -58,19 +60,40 @@ async function stubSideCalls(page) {
   await page.route('**/api/chat/followups**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"followups":[]}' }));
 }
 
-async function launch({ mobile = false, locale = 'en-US' } = {}) {
-  const browser = await chromium.launch();
-  const context = await browser.newContext(
-    mobile
-      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale, deviceScaleFactor: 1 }
-      : { viewport: { width: 1280, height: 800 }, locale, deviceScaleFactor: 1 },
-  );
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+// Devices: desktop (Chromium 1280x800), pixel7 (Chromium, Playwright "Pixel 7"), iphone15 (Playwright "iPhone 15" profile:
+// WebKit when installed, else Chromium with the same viewport, UA, touch and isMobile; the result notes which engine ran).
+let webkitAvailable = null;
+async function engineFor(name) {
+  if (name !== 'iphone15') return chromium;
+  if (webkitAvailable === null) {
+    try { const b = await webkit.launch(); await b.close(); webkitAvailable = true; } catch { webkitAvailable = false; }
+  }
+  return webkitAvailable ? webkit : chromium;
+}
+function contextOptions(name, locale) {
+  if (name === 'pixel7') return { ...devices['Pixel 7'], locale, deviceScaleFactor: 1 };
+  if (name === 'iphone15') { const { defaultBrowserType: _d, ...rest } = devices['iPhone 15']; return { ...rest, locale, deviceScaleFactor: 1 }; }
+  return { viewport: { width: 1280, height: 800 }, locale, deviceScaleFactor: 1 };
+}
+
+/** `device` overrides VERIFY_DEVICE; legacy `mobile: true` means a phone (pixel7 unless VERIFY_DEVICE is a phone). */
+async function launch({ mobile = false, locale = 'en-US', device } = {}) {
+  const name = device || (mobile && DEVICE === 'desktop' ? 'pixel7' : DEVICE);
+  const engine = await engineFor(name);
+  const browser = await engine.launch();
+  const context = await browser.newContext(contextOptions(name, locale));
+  if (engine === chromium) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => {});
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${String(e).slice(0, 300)}`));
-  return { browser, context, page, errors };
+  return { browser, context, page, errors, device: name, engine: engine === webkit ? 'webkit' : 'chromium' };
 }
+
+const isPhone = (s) => s.device !== 'desktop';
+/** Tap or click for the configured VERIFY_DEVICE. */
+const act = (locator) => (DEVICE === 'desktop' ? locator.click() : locator.tap());
+/** Tap on phones, click on desktop. */
+const press = (s, locator) => (isPhone(s) ? locator.tap() : locator.click());
 
 async function openChat(page) {
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
@@ -99,12 +122,13 @@ async function runSuite(suite, checks, only) {
       console.log(`FAIL ${id} - ${results.at(-1).note}`);
     }
   }
-  fs.writeFileSync(path.join(OUT, `${suite}.json`), JSON.stringify(results, null, 2));
+  const file = suite;
+  fs.writeFileSync(path.join(OUT, `${file}.json`), JSON.stringify(results, null, 2));
   const failed = results.filter((r) => r.status === 'fail').length;
-  console.log(`${suite}: ${results.length - failed} pass, ${failed} fail -> ${path.join(OUT, suite + '.json')}`);
+  console.log(`${file}: ${results.length - failed} pass, ${failed} fail -> ${path.join(OUT, file + '.json')}`);
   return failed;
 }
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
-module.exports = { composer, BASE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert, SSE_HEADERS, sseBody };
+module.exports = { act, OUT_ROOT, DEVICE, isPhone, press, composer, BASE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert, SSE_HEADERS, sseBody };

@@ -3,7 +3,7 @@
 // and shows its key control. Read-only: no form is submitted to a real backend (auth goes to the stub or, with
 // VERIFY_READONLY=1, is not submitted at all).
 const path = require('node:path');
-const { BASE, OUT, launch, runSuite, assert } = require('./lib.cjs');
+const { act, BASE, OUT, launch, runSuite, assert } = require('./lib.cjs');
 const READONLY = process.env.VERIFY_READONLY === '1';
 
 async function visit(route, { mobile = false, expect: want, id, status: wantStatus }) {
@@ -46,8 +46,7 @@ const routes = {
 
 const checks = {};
 for (const [name, [route, want, status]] of Object.entries(routes)) {
-  checks[`${name}@desktop`] = (id) => visit(route, { expect: want, id, status });
-  checks[`${name}@mobile`] = (id) => visit(route, { mobile: true, expect: want, id, status });
+  checks[name] = (id) => visit(route, { expect: want, id, status });
 }
 
 checks['auth-wrong-password-shows-error'] = async (id) => {
@@ -57,7 +56,7 @@ checks['auth-wrong-password-shows-error'] = async (id) => {
     await s.page.goto(BASE + '/auth', { waitUntil: 'domcontentloaded' });
     await s.page.locator('#email').fill('verify-bot@example.invalid');
     await s.page.locator('#password').fill('not-the-password');
-    await s.page.locator('form button[type="submit"]').first().click();
+    await act(s.page.locator('form button[type="submit"]').first());
     await s.page.waitForTimeout(2500);
     const text = await s.page.locator('body').innerText();
     await s.page.screenshot({ path: path.join(OUT, `${id}.png`) });

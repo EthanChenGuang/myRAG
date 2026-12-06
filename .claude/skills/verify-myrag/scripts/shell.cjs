@@ -2,7 +2,7 @@
 // App shell checks (chat page chrome): sidebar, new chat, theme, incognito, account menu and settings, language,
 // web search toggle, upload menu, image mode, voice entry. /api/chat is stubbed; no data is written.
 const path = require('node:path');
-const { OUT, launch, openChat, stubChat, stubSideCalls, sendButton, composer, runSuite, assert } = require('./lib.cjs');
+const { BASE, act, DEVICE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, composer, runSuite, assert } = require('./lib.cjs');
 
 async function withPage(fn, { id, answers = ['Shell answer.'] } = {}) {
   const s = await launch();
@@ -19,25 +19,37 @@ async function withPage(fn, { id, answers = ['Shell answer.'] } = {}) {
   } finally { await s.browser.close(); }
 }
 
+
+const phone = DEVICE !== 'desktop';
+/** Phones keep theme and incognito in the "Open toolbar" sheet. */
+const openPhoneToolbar = async (page) => { await act(page.getByRole('button', { name: 'Open toolbar' })); await page.waitForTimeout(400); };
+/** Phones keep web search and generation in the composer's "MCP Tools" sheet, shown once the composer is focused. */
+const openPhoneTools = async (page) => {
+  await act(page.locator('textarea[placeholder="Ask anything"]:visible').first());
+  await act(page.getByRole('button', { name: 'MCP Tools' }));
+  await page.waitForTimeout(500);
+};
+
 const openSettings = async (page) => {
-  await page.getByRole('button', { name: 'Settings' }).first().click();
-  await page.getByText('Settings', { exact: true }).last().click();
+  await act(page.getByRole('button', { name: 'Settings' }).first());
+  await act(page.getByText('Settings', { exact: true }).last());
   await page.getByText('Select language').first().waitFor({ timeout: 8000 });
 };
 
 const checks = {
   'sidebar-open-close': (id) => withPage(async ({ page }) => {
-    await page.getByRole('button', { name: 'Open sidebar' }).click();
+    await act(page.getByRole('button', { name: 'Open sidebar' }));
     await page.getByRole('button', { name: 'Close sidebar' }).first().waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: 'New folder' }).first().waitFor({ timeout: 5000 });
-    await page.getByRole('button', { name: 'Close sidebar' }).first().click();
+    await act(page.getByRole('button', { name: 'Close sidebar' }).first());
     await page.getByRole('button', { name: 'Open sidebar' }).waitFor({ timeout: 5000 });
   }, { id }),
 
   'new-chat-resets': (id) => withPage(async ({ page, box }) => {
     await box.fill('Q1'); await box.press('Enter');
     await page.getByText('Shell answer.').first().waitFor({ timeout: 10000 });
-    await page.getByRole('button', { name: 'New chat' }).first().click();
+    if (phone) { await act(page.getByRole('button', { name: 'Open sidebar' })); await page.waitForTimeout(400); }
+    await act(page.getByRole('button', { name: 'New chat' }).locator('visible=true').first());
     await page.getByText('What can I help with?').waitFor({ timeout: 8000 });
     assert((await page.getByText('Shell answer.').count()) === 0, 'old answer still shown after New chat');
   }, { id }),
@@ -45,7 +57,8 @@ const checks = {
   'theme-toggle': (id) => withPage(async ({ page }) => {
     const cls = () => page.evaluate(() => document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     const before = await cls();
-    await page.getByRole('button', { name: 'Toggle theme' }).click();
+    if (phone) { await openPhoneToolbar(page); await act(page.getByRole('button', { name: 'Theme' }).first()); }
+    else await act(page.getByRole('button', { name: 'Toggle theme' }));
     await page.waitForTimeout(500);
     const after = await cls();
     assert(after !== before, `theme stayed ${after}`);
@@ -53,9 +66,10 @@ const checks = {
   }, { id }),
 
   'incognito-toggle': (id) => withPage(async ({ page }) => {
-    await page.getByRole('button', { name: /incognito/i }).first().click();
+    if (phone) { await openPhoneToolbar(page); await act(page.getByRole('button', { name: 'Ghost Mode' }).first()); }
+    else await act(page.getByRole('button', { name: /incognito/i }).first());
     await page.getByText(/Incognito Chat Active/i).first().waitFor({ timeout: 5000 });
-    const pressed = await page.getByRole('button', { name: /incognito/i }).first().getAttribute('aria-pressed');
+    const pressed = phone ? 'n/a (phone toolbar)' : await page.getByRole('button', { name: /incognito/i }).first().getAttribute('aria-pressed');
     return `banner shown; aria-pressed=${pressed} (a11y: state not exposed when null)`;
   }, { id }),
 
@@ -68,7 +82,7 @@ const checks = {
 
   'settings-escape-after-select': (id) => withPage(async ({ page }) => {
     await openSettings(page);
-    await page.getByRole('combobox').first().click();
+    await act(page.getByRole('combobox').first());
     await page.getByRole('option').first().waitFor({ timeout: 5000 });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
@@ -93,9 +107,9 @@ const checks = {
   'language-switch-zh': (id) => withPage(async ({ page }) => {
     await openSettings(page);
     const combo = page.getByRole('combobox').first();
-    await combo.click();
+    await act(combo);
     const zh = page.getByRole('option', { name: /中文|Chinese/ }).first();
-    await zh.click();
+    await act(zh);
     await page.waitForTimeout(800);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(600);
@@ -105,8 +119,8 @@ const checks = {
   }, { id }),
 
   'web-search-toggle-in-request': (id) => withPage(async ({ page, box, reqs }) => {
-    const ws = page.getByRole('button', { name: /^Search$|web search/i }).last();
-    await ws.click();
+    if (phone) { await openPhoneTools(page); await act(page.getByRole('button', { name: /Search the web/ }).first()); await page.keyboard.press('Escape').catch(() => {}); }
+    else await act(page.getByRole('button', { name: /^Search$|web search/i }).last());
     await page.waitForTimeout(400);
     await box.fill('Search question'); await box.press('Enter');
     const t = Date.now(); while (!reqs.length && Date.now() - t < 8000) await page.waitForTimeout(100);
@@ -115,7 +129,7 @@ const checks = {
   }, { id }),
 
   'upload-menu': (id) => withPage(async ({ page }) => {
-    await page.getByRole('button', { name: 'Upload file(s)' }).first().click();
+    await act(page.getByRole('button', { name: 'Upload file(s)' }).first());
     await page.waitForTimeout(500);
     const inputs = await page.locator('input[type=file]').count();
     assert(inputs > 0, 'no file input after opening the upload menu');
@@ -125,7 +139,8 @@ const checks = {
 
   'image-mode-toggle': (id) => withPage(async ({ page }) => {
     const before = await composer(page).getAttribute('placeholder');
-    await page.getByRole('button', { name: 'Generate Image' }).first().click();
+    if (phone) { await openPhoneTools(page); await act(page.getByRole('button', { name: /Generate images/ }).first()); }
+    else await act(page.getByRole('button', { name: 'Generate Image' }).first());
     await page.waitForTimeout(700);
     const visible = await page.locator('textarea:visible').first().getAttribute('placeholder');
     const pressed = await page.getByRole('button', { name: /Generate Image|image/i }).first().getAttribute('aria-pressed');
@@ -134,12 +149,87 @@ const checks = {
 
   'voice-entry-no-crash': (id) => withPage(async ({ page }) => {
     await page.route('**/api/livekit/**', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"voice unavailable (stub)"}' }));
-    await page.getByRole('button', { name: 'Use voice mode' }).first().click();
+    await act(page.getByRole('button', { name: 'Use voice mode' }).first());
     await page.waitForTimeout(2500);
     const text = await page.locator('body').innerText();
     await page.screenshot({ path: path.join(OUT, `${id}.png`) });
     return /unavailable|error|could not|failed|无法/i.test(text) ? 'shows an unavailable/error message' : 'no visible message (check screenshot)';
   }, { id }),
+
+  'settings-modal-fits-phone': (id) => withPage(async ({ page }) => {
+    if (DEVICE === 'desktop') return 'skipped (desktop)';
+    await openSettings(page);
+    await page.waitForTimeout(600);
+    const box = await page.locator('[role=dialog]').first().boundingBox();
+    const vp = page.viewportSize();
+    await page.screenshot({ path: path.join(OUT, `${id}.png`) });
+    assert(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1,
+      `settings dialog ${JSON.stringify(box)} exceeds the ${vp.width}x${vp.height} viewport`);
+    const close = page.locator('[role=dialog] button:has(span.sr-only)').first();
+    const cb = await close.boundingBox();
+    await act(close);
+    await page.waitForTimeout(700);
+    assert(!(await page.getByText('Select language').first().isVisible().catch(() => false)), 'tapping X did not close settings');
+    return `dialog ${Math.round(box.width)}x${Math.round(box.height)}, close ${Math.round(cb.width)}x${Math.round(cb.height)}px`;
+  }, { id }),
+
+  'sidebar-drawer-dismiss': (id) => withPage(async ({ page }) => {
+    if (DEVICE === 'desktop') return 'skipped (desktop)';
+    await act(page.getByRole('button', { name: 'Open sidebar' }));
+    await page.getByRole('button', { name: 'New folder' }).first().waitFor({ timeout: 5000 });
+    await page.screenshot({ path: path.join(OUT, `${id}-open.png`) });
+    const vp = page.viewportSize();
+    // Tap the strip of page the drawer leaves uncovered (right edge), as a phone user does to dismiss it.
+    // A closed drawer stays in the DOM translated off-screen, so "open" means its control is inside the viewport.
+    const onScreen = async (loc) => { const b = await loc.boundingBox().catch(() => null); return !!b && b.x + b.width > 1 && b.x < vp.width - 1; };
+    const folderBtn = page.getByRole('button', { name: 'New folder' }).first();
+    await page.touchscreen.tap(vp.width - 8, Math.round(vp.height / 2));
+    await page.waitForTimeout(900);
+    if (await onScreen(folderBtn)) {
+      await act(page.getByRole('button', { name: 'Close sidebar' }).first());
+      await page.waitForTimeout(900);
+      assert(!(await onScreen(folderBtn)), 'drawer cannot be closed');
+      return 'tap outside does not close the drawer; Close sidebar does';
+    }
+    await page.screenshot({ path: path.join(OUT, `${id}-closed.png`) });
+    return 'tap outside closes the drawer';
+  }, { id }),
+};
+
+// First-visit theme: the class present at DOMContentLoaded (before React hydrates) must already match, so no flash.
+async function themeAt(scheme, stored) {
+  const s = await launch();
+  try {
+    await s.page.emulateMedia({ colorScheme: scheme });
+    if (stored) await s.context.addInitScript((v) => { try { localStorage.setItem('ui-theme', v); } catch {} }, stored);
+    await s.page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => { window.__firstPaintTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'; });
+    });
+    await s.page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+    await s.page.locator('textarea[placeholder="Ask anything"]:visible').first().waitFor({ timeout: 30000 });
+    await s.page.waitForTimeout(800);
+    return await s.page.evaluate(() => ({
+      first: window.__firstPaintTheme,
+      settled: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+      stored: localStorage.getItem('ui-theme'),
+    }));
+  } finally { await s.browser.close(); }
+}
+checks['theme-first-visit-light-os'] = async () => {
+  const r = await themeAt('light', null);
+  assert(r.first === 'light' && r.settled === 'light', `light OS, no choice: first paint ${r.first}, settled ${r.settled}`);
+  assert(r.stored === null, `a first visit stored ${r.stored}`);
+  return JSON.stringify(r);
+};
+checks['theme-first-visit-dark-os'] = async () => {
+  const r = await themeAt('dark', null);
+  assert(r.first === 'dark' && r.settled === 'dark', `dark OS, no choice: first paint ${r.first}, settled ${r.settled}`);
+  return JSON.stringify(r);
+};
+checks['theme-stored-choice-wins'] = async () => {
+  const r = await themeAt('dark', 'light');
+  assert(r.first === 'light' && r.settled === 'light', `stored light on a dark OS: first paint ${r.first}, settled ${r.settled}`);
+  return JSON.stringify(r);
 };
 
 const only = process.argv.slice(2);

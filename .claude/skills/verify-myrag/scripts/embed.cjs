@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Embed checks: /embed/window (the iframe) and the /embed/chat.js widget on /embed/demo. /api/embed/chat is stubbed.
 const path = require('node:path');
-const { BASE, OUT, launch, runSuite, assert, SSE_HEADERS, sseBody } = require('./lib.cjs');
+const { act, BASE, OUT, launch, runSuite, assert, SSE_HEADERS, sseBody } = require('./lib.cjs');
 
 function contrast(fg, bg) {
   const lum = (c) => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -55,7 +55,7 @@ for (const scheme of ['light', 'dark']) {
 
 checks['window-send-and-answer'] = (id) => withEmbed(async ({ page, input, reqs }) => {
   await input.fill('Embed question');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await act(page.getByRole('button', { name: 'Send' }));
   await page.getByText('Embed answer.').waitFor({ timeout: 10000 });
   assert(reqs.length === 1, `${reqs.length} requests`);
   const c = await bubbleContrast(page, 'Embed answer.');

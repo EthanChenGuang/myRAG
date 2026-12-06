@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Chat composer checks against a running build with /api/chat stubbed (no model call, no data written).
 // Usage: node chat-composer.cjs [checkId ...]
-const { composer, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert } = require('./lib.cjs');
+const { isPhone, press, composer, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert } = require('./lib.cjs');
 const path = require('node:path');
 
 async function withChat(answers, fn, opts = {}) {
@@ -10,7 +10,7 @@ async function withChat(answers, fn, opts = {}) {
     await stubSideCalls(s.page);
     const reqs = await stubChat(s.page, answers, opts);
     const box = await openChat(s.page);
-    return await fn({ ...s, box, reqs });
+    return await fn({ ...s, box, reqs, act: (loc) => press(s, loc), phone: isPhone(s) });
   } catch (e) {
     await s.page.screenshot({ path: path.join(OUT, `fail-${opts.id || 'chat'}.png`) }).catch(() => {});
     throw e;
@@ -32,16 +32,16 @@ const waitReqs = async (page, reqs, n, ms = 8000) => {
 };
 
 const checks = {
-  'send-button-appears': (id) => withChat(['Answer one.'], async ({ page, box }) => {
+  'send-button-appears': (id) => withChat(['Answer one.'], async ({ page, box, act, phone }) => {
     assert(!(await sendButton(page).isVisible().catch(() => false)), 'send button visible with an empty box (expected mic/voice instead)');
     await box.fill('First question');
     await sendButton(page).waitFor({ timeout: 5000 });
     assert(await sendButton(page).isEnabled(), 'send button disabled with text in the box');
   }, { id }),
 
-  'click-send': (id) => withChat(['Answer one.'], async ({ page, box, reqs }) => {
+  'click-send': (id) => withChat(['Answer one.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('First question');
-    await sendButton(page).click();
+    await act(sendButton(page));
     await waitReqs(page, reqs, 1);
     assert(reqs.length === 1, `expected 1 /api/chat request, got ${reqs.length}`);
     assert(lastUserText(reqs[0]) === 'First question', `request carried ${JSON.stringify(lastUserText(reqs[0]))}`);
@@ -50,7 +50,7 @@ const checks = {
     assert(v === '', `input not cleared after send: ${JSON.stringify(v)}`);
   }, { id }),
 
-  'enter-sends': (id) => withChat(['Answer one.'], async ({ page, box, reqs }) => {
+  'enter-sends': (id) => withChat(['Answer one.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Enter question');
     await box.press('Enter');
     await waitReqs(page, reqs, 1);
@@ -58,8 +58,8 @@ const checks = {
     await page.getByText('Answer one.').first().waitFor({ timeout: 10000 });
   }, { id }),
 
-  'shift-enter-newline': (id) => withChat(['x'], async ({ page, box, reqs }) => {
-    await box.click();
+  'shift-enter-newline': (id) => withChat(['x'], async ({ page, box, reqs, act, phone }) => {
+    await act(box);
     await page.keyboard.type('line one');
     await page.keyboard.press('Shift+Enter');
     await page.keyboard.type('line two');
@@ -69,7 +69,7 @@ const checks = {
     assert(v === 'line one\nline two', `value ${JSON.stringify(v)}`);
   }, { id }),
 
-  'ime-enter-does-not-send': (id) => withChat(['x'], async ({ page, box, reqs }) => {
+  'ime-enter-does-not-send': (id) => withChat(['x'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('nihao');
     // The Enter that confirms an IME candidate: isComposing true (Chrome/Firefox) and keyCode 229.
     await box.evaluate((el) => {
@@ -80,8 +80,8 @@ const checks = {
     assert((await box.inputValue()) === 'nihao', 'composition text lost');
   }, { id }),
 
-  'chinese-text-roundtrip': (id) => withChat(['好的，收到。'], async ({ page, box, reqs }) => {
-    await box.click();
+  'chinese-text-roundtrip': (id) => withChat(['好的，收到。'], async ({ page, box, reqs, act, phone }) => {
+    await act(box);
     await page.keyboard.insertText('你好，请总结一下这份文件');
     await box.press('Enter');
     await waitReqs(page, reqs, 1);
@@ -89,7 +89,7 @@ const checks = {
     await page.getByText('好的，收到。').first().waitFor({ timeout: 10000 });
   }, { id }),
 
-  'whitespace-not-sendable': (id) => withChat(['x'], async ({ page, box, reqs }) => {
+  'whitespace-not-sendable': (id) => withChat(['x'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('   \n  ');
     await page.waitForTimeout(300);
     const visible = await sendButton(page).isVisible().catch(() => false);
@@ -99,7 +99,7 @@ const checks = {
     assert(reqs.length === 0, 'whitespace-only message was sent');
   }, { id }),
 
-  'second-message-after-answer': (id) => withChat(['Answer one.', 'Answer two.'], async ({ page, box, reqs }) => {
+  'second-message-after-answer': (id) => withChat(['Answer one.', 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
     await box.press('Enter');
     await page.getByText('Answer one.').first().waitFor({ timeout: 10000 });
@@ -108,13 +108,13 @@ const checks = {
     await b2.fill('Q2');
     await sendButton(page).waitFor({ timeout: 5000 });
     assert(await sendButton(page).isEnabled(), 'send button disabled for the second message');
-    await sendButton(page).click();
+    await act(sendButton(page));
     await waitReqs(page, reqs, 2);
     assert(reqs.length === 2, `second send produced ${reqs.length} total requests`);
     await page.getByText('Answer two.').first().waitFor({ timeout: 10000 });
   }, { id }),
 
-  'send-after-answer-with-status-words': (id) => withChat(['The processing step is still loading while generating the report.', 'Answer two.'], async ({ page, box, reqs }) => {
+  'send-after-answer-with-status-words': (id) => withChat(['The processing step is still loading while generating the report.', 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
     await box.press('Enter');
     await page.getByText('The processing step').first().waitFor({ timeout: 10000 });
@@ -125,11 +125,11 @@ const checks = {
     assert(await sendButton(page).isEnabled(), 'send button stuck disabled after an answer containing processing/loading/generating');
   }, { id }),
 
-  'stop-while-streaming': (id) => withChat(['Slow answer.', 'Answer two.'], async ({ page, box, reqs }) => {
+  'stop-while-streaming': (id) => withChat(['Slow answer.', 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
     await box.press('Enter');
     await stopButton(page).waitFor({ timeout: 5000 });
-    await stopButton(page).click();
+    await act(stopButton(page));
     await page.waitForTimeout(1500);
     assert(!(await stopButton(page).isVisible().catch(() => false)), 'still shows Stop after clicking it');
     const b2 = composer(page);
@@ -138,7 +138,7 @@ const checks = {
     assert(await sendButton(page).isEnabled(), 'cannot send after stopping');
   }, { id, slowMs: 4000 }),
 
-  'type-while-streaming': (id) => withChat(['Slow answer.'], async ({ page, box }) => {
+  'type-while-streaming': (id) => withChat(['Slow answer.'], async ({ page, box, act, phone }) => {
     await box.fill('Q1');
     await box.press('Enter');
     await stopButton(page).waitFor({ timeout: 5000 });
@@ -149,8 +149,8 @@ const checks = {
     assert((await b2.inputValue()) === 'next question draft', 'draft lost or newline added on Enter while streaming');
   }, { id, slowMs: 3000 }),
 
-  'paste-text': (id) => withChat(['x'], async ({ page, box }) => {
-    await box.click();
+  'paste-text': (id) => withChat(['x'], async ({ page, box, act, phone }) => {
+    await act(box);
     await page.evaluate(() => navigator.clipboard.writeText('pasted paragraph of text'));
     await page.keyboard.press('Control+V');
     await page.waitForTimeout(400);
@@ -158,9 +158,9 @@ const checks = {
     assert(v === 'pasted paragraph of text', `after paste value=${JSON.stringify(v)}`);
   }, { id }),
 
-  'paste-long-text': (id) => withChat(['Long answer.'], async ({ page, box, reqs }) => {
+  'paste-long-text': (id) => withChat(['Long answer.'], async ({ page, box, reqs, act, phone }) => {
     const long = 'Synthetic paragraph for a long paste. '.repeat(400); // ~15k chars
-    await box.click();
+    await act(box);
     await page.evaluate((t) => navigator.clipboard.writeText(t), long);
     await page.keyboard.press('Control+V');
     await page.waitForTimeout(600);
@@ -171,7 +171,7 @@ const checks = {
     assert(reqs.length === 1 && (lastUserText(reqs[0]) || '') === long.trim(), `long paste sent ${reqs.length} req, ${(lastUserText(reqs[0]) || '').length} chars`);
   }, { id }),
 
-  'server-error-recovers': (id) => withChat([{ status: 500, error: 'stub failure' }, 'Answer two.'], async ({ page, box, reqs }) => {
+  'server-error-recovers': (id) => withChat([{ status: 500, error: 'stub failure' }, 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
     await box.press('Enter');
     await waitReqs(page, reqs, 1);
@@ -180,28 +180,28 @@ const checks = {
     await b2.fill('Q2');
     await sendButton(page).waitFor({ timeout: 5000 });
     assert(await sendButton(page).isEnabled(), 'send disabled after a failed request');
-    await sendButton(page).click();
+    await act(sendButton(page));
     await waitReqs(page, reqs, 2);
     await page.getByText('Answer two.').first().waitFor({ timeout: 10000 });
   }, { id }),
 
-  'copy-answer': (id) => withChat(['Copy me exactly.'], async ({ page, box }) => {
+  'copy-answer': (id) => withChat(['Copy me exactly.'], async ({ page, box, act, phone }) => {
     await box.fill('Q1');
     await box.press('Enter');
     await page.getByText('Copy me exactly.').first().waitFor({ timeout: 10000 });
     await page.waitForTimeout(800);
     const copy = page.getByRole('button', { name: 'Copy', exact: true }).last();
-    await copy.click();
+    await act(copy);
     await page.waitForTimeout(400);
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     assert(clip.includes('Copy me exactly.'), `clipboard=${JSON.stringify(clip.slice(0, 80))}`);
   }, { id }),
 
-  'mobile-send': (id) => withChat(['Mobile answer.'], async ({ page, box, reqs }) => {
-    await box.tap();
+  'mobile-send': (id) => withChat(['Mobile answer.'], async ({ page, box, reqs, act, phone }) => {
+    await act(box);
     await box.fill('Mobile question');
     await sendButton(page).waitFor({ timeout: 5000 });
-    await sendButton(page).tap();
+    await act(sendButton(page));
     await waitReqs(page, reqs, 1);
     assert(reqs.length === 1, `tap sent ${reqs.length} requests`);
     await page.getByText('Mobile answer.').first().waitFor({ timeout: 10000 });
@@ -210,20 +210,21 @@ const checks = {
     await page.screenshot({ path: require('node:path').join(OUT, 'mobile-after-send.png') });
   }, { id, mobile: true }),
 
-  'model-picker': (id) => withChat(['ok'], async ({ page, box, reqs }) => {
-    const pill = page.getByRole('button', { name: /Select AI model/ }).first();
+  'model-picker': (id) => withChat(['ok'], async ({ page, box, reqs, act, phone }) => {
+    if (phone) await act(box); // the idle phone composer is a one-line capsule; focusing it shows the tool row
+    const pill = page.getByRole('button', { name: /Select AI model/ }).locator('visible=true').first();
     const before = (await pill.getAttribute('aria-label')) || '';
-    await pill.click();
+    await act(pill);
     await page.waitForTimeout(500);
     const options = page.getByRole('option');
     let n = await options.count();
     let picked = null;
-    if (n > 1) { picked = (await options.nth(1).innerText()).split('\n')[0]; await options.nth(1).click(); }
+    if (n > 1) { picked = (await options.nth(1).innerText()).split('\n')[0]; await act(options.nth(1)); }
     else {
       const items = page.locator('[role="menuitem"], [role="menuitemradio"], [cmdk-item], [role="menu"] button');
       n = await items.count();
       assert(n > 1, 'model list opened with fewer than 2 choices');
-      picked = (await items.nth(1).innerText()).split('\n')[0]; await items.nth(1).click();
+      picked = (await items.nth(1).innerText()).split('\n')[0]; await act(items.nth(1));
     }
     await page.waitForTimeout(400);
     const after = (await pill.getAttribute('aria-label')) || '';
@@ -232,6 +233,69 @@ const checks = {
     await box.press('Enter');
     await waitReqs(page, reqs, 1);
     const b = reqs[0] || {}; const sent = JSON.stringify(b).match(/"(?:model|selectedModel|modelId)":"([^"]+)"/); assert(sent, 'request carries no model field: keys=' + Object.keys(b).join(',') + ' data=' + Object.keys(b.data || {}).join(',')); return `picked ${picked}; request model=${sent[1]}`;
+  }, { id }),
+
+  'keyboard-open-keeps-composer-visible': (id) => withChat(['Keyboard answer.'], async ({ page, box, reqs, act, phone }) => {
+    if (!phone) return 'skipped (desktop)';
+    const vp = page.viewportSize();
+    await act(box);
+    // The on-screen keyboard: shrink the viewport the way a phone does when the keyboard opens.
+    await page.setViewportSize({ width: vp.width, height: Math.round(vp.height * 0.55) });
+    await page.waitForTimeout(500);
+    await box.fill('Typed with the keyboard open');
+    await sendButton(page).waitFor({ timeout: 5000 });
+    const inView = await page.evaluate(() => {
+      const ta = [...document.querySelectorAll('textarea')].find((t) => t.offsetParent && t.placeholder);
+      const btn = document.querySelector('button[aria-label="Send prompt"]');
+      const r1 = ta.getBoundingClientRect(); const r2 = btn.getBoundingClientRect();
+      return { ta: r1.bottom <= innerHeight && r1.top >= 0, btn: r2.bottom <= innerHeight && r2.top >= 0, h: innerHeight, taBottom: Math.round(r1.bottom), btnBottom: Math.round(r2.bottom) };
+    });
+    assert(inView.ta && inView.btn, `with the keyboard open (height ${inView.h}) composer bottom ${inView.taBottom}, send bottom ${inView.btnBottom}`);
+    await act(sendButton(page));
+    const t = Date.now(); while (!reqs.length && Date.now() - t < 8000) await page.waitForTimeout(100);
+    assert(reqs.length === 1, 'tap on Send with the keyboard open sent nothing');
+    await page.setViewportSize(vp);
+  }, { id }),
+
+  'long-unbroken-answer-no-overflow': (id) => withChat(['See https://example.invalid/' + 'averyveryverylongpathsegment'.repeat(12) + ' and `' + 'x'.repeat(300) + '`'], async ({ page, box, act }) => {
+    await box.fill('Q');
+    await box.press('Enter');
+    await page.getByText(/See https/).first().waitFor({ timeout: 10000 });
+    await page.waitForTimeout(500);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await page.screenshot({ path: require('node:path').join(OUT, `${id}.png`) });
+    assert(overflow <= 1, `horizontal overflow ${overflow}px after an answer with a long URL and a long inline code span`);
+  }, { id }),
+
+  'scroll-long-conversation': (id) => withChat([Array.from({ length: 80 }, (_, i) => `Line ${i + 1} of a long answer.`).join('\n\n'), 'Second.'], async ({ page, box, reqs, act }) => {
+    await box.fill('Q1');
+    await box.press('Enter');
+    await page.getByText('Line 80 of a long answer.').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(600);
+    // Scroll to the top of the conversation the way a swipe would: on the scroll container, not the window.
+    const scrolled = await page.evaluate(() => {
+      const el = [...document.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 200 && /(auto|scroll)/.test(getComputedStyle(e).overflowY));
+      if (!el) return null;
+      el.scrollTop = 0; return el.scrollTop;
+    });
+    assert(scrolled !== null, 'no scrollable conversation container');
+    await page.waitForTimeout(400);
+    assert(await page.getByText('Line 1 of a long answer.').isVisible(), 'top of the answer not visible after scrolling up');
+    const b2 = composer(page);
+    assert(await b2.isVisible(), 'composer not visible after scrolling up');
+    await b2.fill('Q2');
+    await act(sendButton(page));
+    const t = Date.now(); while (reqs.length < 2 && Date.now() - t < 8000) await page.waitForTimeout(100);
+    assert(reqs.length === 2, 'could not send after scrolling up');
+  }, { id }),
+
+  'send-tap-target-size': (id) => withChat(['x'], async ({ page, box, phone }) => {
+    await box.fill('Q');
+    const bb = await sendButton(page).boundingBox();
+    assert(bb, 'no send button');
+    const min = Math.min(bb.width, bb.height);
+    assert(!phone || min >= 32, `send button ${bb.width}x${bb.height}px is below 32px on a phone`);
+    return `${Math.round(bb.width)}x${Math.round(bb.height)}px${phone && min < 44 ? ' (below the 44px guideline)' : ''}`;
   }, { id }),
 };
 
