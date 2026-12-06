@@ -44,3 +44,33 @@ Plan 08.1-06 built a benchmark file of 144 items; the reader marked 28 of the 30
 
 benchmark sample: answerable alone 28 of 30
 benchmark kind: fit (144 items)
+
+## Task 2: the split and the counts
+
+Just before the run the id file hashed again to the pinned value 7747631c…. The step script of the named commit (hash 536f917e…, its local `split` subcommand, no call) applied `rag_eval.split.freeze_group_splits` to the kept file with a new manifest (none existed before; nothing hand-seeded) and wrote the set, verdict and reserve files; `--verdict-docs` named the id file. The counts below were recounted by this session from the files themselves and equal the script's output; every item is the kept item unchanged except for its tool-given split.
+
+promoted: items=406
+dropped by the personal-data check: 0
+promoted by tool label: dev=287 test=119
+provenance: claude_draft=406 other=0
+machine-reviewed tag: 406 of 406
+categories outside the three: 0
+answerable items on non-verdict documents: 0
+verdict population: items=287 general=104 colloquial=87 no_answer=96
+reserve: items=119
+
+The floor is met (287 items, 96 of them `no_answer`); no category lies under 51.
+
+slices below 51: none
+
+## Task 2: the freeze
+
+promoted file sha256: 9afcf53110cb3244ea8a59e3ecb08d889d94e80238263d1dc3407bba850d077d
+verdict file sha256: 528aaec01a0b2507bb6737f1e99b2234864508d0f4474a6504baa5e0077a9d22
+reserve file sha256: d0eb6857168538f8f3e14aab3d22914eea0a0352d459685bf55ab0aac194f275
+split manifest sha256: 2bc82f90d2147a514e909da5fb991a8eb9fd8a5e50b5c5341ff57acb3b5eef8e
+real items read by an arm before the freeze: 0
+provenance stated: machine-drafted (claude_draft) and machine-reviewed items; no human review (owner decision D-59)
+real set v1 frozen: 2026-12-06
+
+No run directory and no operations log names a file of `eval/golden/private/medical/real/` before this freeze; the only models that saw a verdict item are the drafter and the reader (GM-7). The frozen files and the rejection list were uploaded as new objects under `review-machine/frozen/` (`operations-08.1-16.md`). `configs/gate-population.medical.json` was not touched (GM-10).
