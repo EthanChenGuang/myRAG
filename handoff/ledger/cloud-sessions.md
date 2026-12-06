@@ -2049,3 +2049,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 12:15Z VERIFY: fix/verify-account-menu-a11y b3d6110e, fix/verify-settings-escape f1146a9a -> train 94.
 - 12:23Z VERIFY: fix/verify-embed-input-lock 7f52d4dc; fix/verify-embed-contrast now ccbb458c -> train 94. MERGE NOTE: embed-contrast vs embed-input-lock on src/app/embed/window/page.tsx <input>: no disabled={isLoading}; keep name/aria-label/autoComplete/placeholder 'Type your message…' and bg-white text-gray-900 placeholder-gray-500.
 - 12:27Z VERIFY Phase A: skill verify-myrag (verify/customer-site 5a140235), main 9 defects, fixed build 61/61. Next: default-theme, embed-error-text, a11y batch, signed-in subset on local Supabase.
+- 12:28Z VERIFY signed-in subset: local Supabase CLI (npx supabase) denied by 1yH6B classifier; not routed around. Owner item: allow npx supabase/docker supabase images in that session, or accept flows as owner checks. Interim: UI-only with stubbed routes.
