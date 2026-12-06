@@ -43,3 +43,5 @@ scripts/whatsapp/README.md
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+# Vendored agent skills (pstack); not part of the app
+/.claude/vendor/

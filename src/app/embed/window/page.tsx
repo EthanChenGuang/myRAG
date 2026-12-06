@@ -111,10 +111,10 @@ export default function EmbedWindow() {
   // Loading state
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-100">
+      <div className="flex items-center justify-center h-screen bg-gray-100 text-gray-900 [color-scheme:light]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto mb-2"></div>
-          <p className="text-gray-500">Loading chat...</p>
+          <p className="text-gray-500">Loading chat…</p>
         </div>
       </div>
     );
@@ -123,7 +123,7 @@ export default function EmbedWindow() {
   // Error state
   if (error || !config) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-100">
+      <div className="flex items-center justify-center h-screen bg-gray-100 text-gray-900 [color-scheme:light]">
         <div className="text-center max-w-md p-6">
           <h1 className="text-xl font-semibold text-red-600 mb-2">
             Configuration Error
@@ -148,7 +148,7 @@ export default function EmbedWindow() {
 
   // Main chat interface
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex flex-col h-screen bg-gray-50 text-gray-900 [color-scheme:light]">
       {/* Header */}
       <div 
         className="flex items-center justify-center p-4 text-white font-semibold"
@@ -209,9 +209,11 @@ export default function EmbedWindow() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message..."
-            disabled={isLoading}
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-opacity-50"
+            name="message"
+            aria-label="Message"
+            autoComplete="off"
+            placeholder="Type your message…"
+            className="flex-1 px-4 py-2 border border-gray-300 rounded-full bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-opacity-50"
             style={{ 
               '--tw-ring-color': config.primaryColor + '80'
             } as React.CSSProperties}

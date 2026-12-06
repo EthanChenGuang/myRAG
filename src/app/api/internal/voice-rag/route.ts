@@ -278,11 +278,21 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ results: [], traceId: result.traceId }, { headers });
         }
 
+        const turn = turnOf();
+        // RAG_ENTITY_MISMATCH_REFUSAL (voice is strict): a code or name missing from every result gets the strict empty-retrieval
+        // body, so the agent answers as it does today for no result; the wire contract is unchanged
+        if (answerConfig.entityMismatchRefusal) {
+            const blocks = voice.results.map((entry) => ({ text: entry.content }));
+            if (turn.decideEntityMismatch(blocks, { webSearchOffered: false }) !== null) {
+                if (logged && result.logOutcome) result.logOutcome.value = 'refused_no_context';
+                return NextResponse.json({ results: [], traceId: result.traceId }, { headers });
+            }
+        }
+
         if (logged && result.logOutcome) result.logOutcome.value = 'answered';
         const keywords = deriveVoiceKeywords(query);
         const contextTagging = readSecurityConfig().contextTagging;
         const taggedContext = contextTagging && typeof voice.context === 'string' && voice.context.trim() !== '' ? voice.context : null;
-        const turn = turnOf();
         const calc = voiceCalcOffer(answerConfig, query, voice.results, turn.answerLanguage);
         // The block follows the Phase 5.1 reminder; with tagging off it follows the agent's own context format. '' changes nothing.
         // With the calculation offered each block carries its alias label, the same aliases the agent gives its results (D-76).

@@ -36,6 +36,7 @@ const SWITCHES = [
   'RAG_CONTEXT_TAGGING',
   'RAG_SUPPORTED_LANGUAGES',
   'RAG_PRIMARY_LANGUAGE',
+  'RAG_ENTITY_MISMATCH_REFUSAL',
 ] as const;
 type SwitchName = (typeof SWITCHES)[number];
 
@@ -160,6 +161,22 @@ describe('voice-rag: the composed voice block in the context string (05.2-33)', 
     expect(body.context?.startsWith(`${fallback}\n\n[rule:relevance]\n`)).toBe(true);
     expect(body.context?.endsWith(OUTPUT_POLICY_NOTICE_UNTAGGED)).toBe(true);
     expect(body.context).not.toContain(NO_ANSWER_SENTINEL);
+  });
+
+  it('RAG_ENTITY_MISMATCH_REFUSAL: a code missing from every result gets the strict empty-retrieval body (quick 261206-emp)', async () => {
+    const codeQuery = `${QUERY} QZ-4471`;
+    setEnv({ ...LANGUAGES, RAG_ENTITY_MISMATCH_REFUSAL: 'true', RAG_CONTEXT_TAGGING: 'true' });
+    const refused = await ask(codeQuery);
+    expect(Object.keys(refused).sort()).toEqual(['results', 'traceId']);
+    expect(refused.results).toEqual([]);
+    expect(typeof refused.traceId).toBe('string');
+
+    const answered = await ask(QUERY);
+    expect(answered.results?.length).toBeGreaterThan(0);
+
+    setEnv(LANGUAGES);
+    const off = await ask(codeQuery);
+    expect(off.results?.length).toBeGreaterThan(0);
   });
 
   it('no result: no context field, whatever the switches', async () => {
