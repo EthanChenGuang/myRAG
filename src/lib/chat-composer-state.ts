@@ -72,3 +72,15 @@ export function hasPendingAssistantMedia(messages: readonly ComposerChatMessage[
     msg.content.some((part: ComposerMediaPart | null | undefined) => isPendingMediaPart(part))
   );
 }
+
+export const SUBMIT_DEDUPE_WINDOW_MS = 2000;
+
+export interface DuplicateSubmitInput {
+  now: number;
+  last: { at: number; text: string } | null;
+  text: string;
+}
+
+export function isDuplicateSubmit(_input: DuplicateSubmitInput): boolean {
+  return false;
+}
