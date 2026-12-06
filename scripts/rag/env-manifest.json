@@ -648,6 +648,18 @@
       "help": "Strict mode gives the “information not available” text; other modes label a general answer."
     },
     {
+      "name": "RAG_ENTITY_MISMATCH_REFUSAL",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "generation",
+      "label": "Entity mismatch refusal",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "Strict mode, before the model answers: a code missing from the documents, or a document name with extra words in the question, gives the “information not available” text."
+    },
+    {
       "name": "RAG_CONTEXT_TAGGING",
       "status": "managed",
       "knownGaps": [],
@@ -1566,7 +1578,7 @@
       "label": "Callback read timeout (seconds)",
       "type": "number",
       "requires": [],
-      "default": "55"
+      "default": "110"
     },
     {
       "name": "RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS",
@@ -2713,6 +2725,22 @@
       ],
       "default": "false",
       "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
+    },
+    {
+      "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor use the similarity value recorded for the embedding profile; inert unless RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "Calibrated refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_REFUSAL_FLOOR=similarity"
+      ],
+      "default": "false",
+      "help": "Off by default. The refusal floor uses the value recorded for the embedding profile; without a recorded value the built-in value is used."
     },
     {
       "name": "RAG_REFUSAL_THRESHOLD",

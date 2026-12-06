@@ -286,7 +286,7 @@ for (const mode of MODES) {
       try {
         const found = differences(full.dump, partial.dump);
         assert.ok(found.length > 0);
-        assert.ok(found.some((line) => /^(functions|columns|constraints|triggers):/.test(line)));
+        assert.ok(found.some((line) => /^(functions|columns|constraints|triggers|indexes):/.test(line)), found.join('\n'));
       } finally {
         await full.fixture.db.close();
         await partial.fixture.db.close();

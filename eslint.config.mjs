@@ -12,6 +12,7 @@ export default [
       "dist/**",
       "build/**",
       "supabase/**",
+      ".claude/vendor/**",
     ],
   },
 

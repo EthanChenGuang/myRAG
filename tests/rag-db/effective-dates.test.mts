@@ -8,6 +8,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { createFixtureDatabase } from '../../eval/harness/pglite-supabase.mts';
 import { TWO_TENANT_IDS, createTwoTenantDatabase } from '../../eval/harness/two-tenant.mts';
+import { writerProconfig } from '../helpers/large-version-writers.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MIGRATION = 'supabase/migrations/0807_effective_dates.sql';
@@ -407,7 +408,7 @@ describe('0807 effective dates (two tenants, multi-tenant)', () => {
     );
     assert.equal(found.length, 4);
     for (const row of found) {
-      assert.deepEqual(row.proconfig, ['search_path=""'], String(row.proname));
+      assert.deepEqual(row.proconfig, writerProconfig(String(row.proname)), String(row.proname));
       assert.equal(row.prosecdef, ['rag_set_document_effective_dates', 'rag_dismiss_effective_date_proposal'].includes(String(row.proname)), String(row.proname));
     }
   });

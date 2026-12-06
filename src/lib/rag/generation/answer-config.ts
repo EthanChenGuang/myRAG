@@ -19,7 +19,8 @@ export type AnswerConfigWarningCode =
   | 'judge_needs_model'
   | 'claim_check_needs_groundedness'
   | 'invalid_context_overflow'
-  | 'overflow_needs_budget';
+  | 'overflow_needs_budget'
+  | 'invalid_entity_mismatch_refusal';
 
 /** The message names the variable only; a configured value is never repeated in it. */
 export interface AnswerConfigWarning {
@@ -48,6 +49,8 @@ export interface AnswerConfig {
   readonly promptBudget: boolean;
   /** `refine` only while the prompt budget is on (05.2.1 D-85). */
   readonly contextOverflow: ContextOverflowMode;
+  /** Deterministic pre-generation entity check; a mismatch takes the no-answer sentinel path (strict, no webSearch). */
+  readonly entityMismatchRefusal: boolean;
   /** True when any resolved switch differs from its default; the judge model and the window alone change no behaviour. */
   readonly anyNonDefault: boolean;
   readonly warnings: readonly AnswerConfigWarning[];
@@ -92,6 +95,15 @@ function parseMode<T extends string>(
   if (mode) return mode;
   warnings.push(warning);
   return modes[0];
+}
+
+/** Strict boolean: empty or `false` is off, `true` is on, anything else is off with a warning. */
+function parseStrictBoolean(raw: string | undefined, warning: AnswerConfigWarning, warnings: AnswerConfigWarning[]): boolean {
+  const text = raw?.trim() ?? '';
+  if (text === '' || text === 'false') return false;
+  if (text === 'true') return true;
+  warnings.push(warning);
+  return false;
 }
 
 function parseMaxOutputTokens(raw: string | undefined, warnings: AnswerConfigWarning[]): MaxOutputTokens {
@@ -186,6 +198,12 @@ export function readAnswerConfig(source: AnswerEnvSource = process.env): AnswerC
     });
   }
 
+  const entityMismatchRefusal = parseStrictBoolean(
+    source.RAG_ENTITY_MISMATCH_REFUSAL,
+    { code: 'invalid_entity_mismatch_refusal', message: 'RAG_ENTITY_MISMATCH_REFUSAL is not true or false; using off' },
+    warnings,
+  );
+
   let citationPerSentence = isOn(source.RAG_CITATION_PER_SENTENCE);
   if (citationPerSentence && !generation.citations && !generation.claudeCitations) {
     citationPerSentence = false;
@@ -227,7 +245,8 @@ export function readAnswerConfig(source: AnswerEnvSource = process.env): AnswerC
     calcTool ||
     calcCheck ||
     promptBudget ||
-    contextOverflow !== 'truncate';
+    contextOverflow !== 'truncate' ||
+    entityMismatchRefusal;
 
   return Object.freeze({
     registryTexts,
@@ -248,6 +267,7 @@ export function readAnswerConfig(source: AnswerEnvSource = process.env): AnswerC
     calcCheck,
     promptBudget,
     contextOverflow,
+    entityMismatchRefusal,
     anyNonDefault,
     warnings: Object.freeze(warnings.map((warning) => Object.freeze({ ...warning }))),
   });

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { env } from '@/lib/env';
 import { PasswordInput } from '@/components/ui/password-input';
+import { initialThemePreference, resolveTheme } from '@/lib/theme-default';
 
 export default function SignUp() {
   const [email, setEmail] = useState('');
@@ -23,14 +24,11 @@ export default function SignUp() {
   // Add useEffect to detect the current theme from localStorage
   useEffect(() => {
     // Check localStorage for theme preference
-    const savedTheme = localStorage?.getItem('ui-theme');
-    if (savedTheme === 'light' || savedTheme === 'dark') {
-      setTheme(savedTheme);
-    } else {
-      // Check system preference if no saved theme
-      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setTheme(systemPrefersDark ? 'dark' : 'light');
-    }
+    const savedTheme = localStorage?.getItem('ui-theme') ?? null;
+    setTheme(resolveTheme(
+      initialThemePreference(savedTheme, process.env.NEXT_PUBLIC_DEFAULT_THEME),
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    ));
     
     // Listen for theme changes
     const observer = new MutationObserver((mutations) => {

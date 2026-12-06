@@ -17612,7 +17612,7 @@
         "chunk_id": "7ebddc55-dba5-4909-b6f8-e194753d6c43",
         "document_id": "5918e1fa-03a9-457e-a7fb-7fd2b91741a1",
         "content": "Document: dup-solo.en.md. Chunk 1 of 3. Content: ## Hemlark lanterns\n\nThe hemlark lanterns burn with a pelvine glow.",
-        "similarity": 0.3033447709485784,
+        "similarity": 0.3033625517939253,
         "metadata": {
           "section": "Hemlark lanterns",
           "chunk_index": 0,
@@ -17621,14 +17621,14 @@
           "document_title": "dup-solo.en.md",
           "lexical_version": 2
         },
-        "rerankScore": 0.3033447709485784,
+        "rerankScore": 0.3033625517939253,
         "image_url": null
       },
       {
         "chunk_id": "3cf58269-2da7-4797-9d2c-964e0c490b79",
         "document_id": "5918e1fa-03a9-457e-a7fb-7fd2b91741a1",
         "content": "Document: dup-solo.en.md. Chunk 2 of 3. Content: ## Hemlark ferries\n\nThe hemlark ferries haul quindle stones across the moor.",
-        "similarity": 0.2892933215668676,
+        "similarity": 0.2892880640311306,
         "metadata": {
           "section": "Hemlark ferries",
           "chunk_index": 1,
@@ -17637,14 +17637,14 @@
           "document_title": "dup-solo.en.md",
           "lexical_version": 2
         },
-        "rerankScore": 0.2892933215668676,
+        "rerankScore": 0.2892880640311306,
         "image_url": null
       },
       {
         "chunk_id": "0fe52c80-31af-4b81-af88-2b6c2ce2eb47",
         "document_id": "a7021a0d-fa30-43e4-af93-d30570272342",
         "content": "Document: dup-passage-08.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.",
-        "similarity": -0.07236015145210346,
+        "similarity": -0.07231316399443957,
         "metadata": {
           "section": "Thrennic bells",
           "chunk_index": 2,
@@ -17653,14 +17653,14 @@
           "document_title": "dup-passage-08.en.md",
           "lexical_version": 2
         },
-        "rerankScore": -0.07236015145210346,
+        "rerankScore": -0.07231316399443957,
         "image_url": null
       },
       {
         "chunk_id": "15ec4c93-4a61-4212-bba0-853dd6ec2054",
         "document_id": "461ad3d6-2ef0-4d00-a775-a7dda5a5511f",
         "content": "Document: dup-passage-20.en.md. Chunk 3 of 4. Content: ## Thrennic bells\n\nThe thrennic bells of the vintermark ring in sequences of vosk. A corrowind keeper tunes them by ear.",
-        "similarity": -0.07236015145210346,
+        "similarity": -0.07231316399443957,
         "metadata": {
           "section": "Thrennic bells",
           "chunk_index": 2,
@@ -17669,7 +17669,7 @@
           "document_title": "dup-passage-20.en.md",
           "lexical_version": 2
         },
-        "rerankScore": -0.07236015145210346,
+        "rerankScore": -0.07231316399443957,
         "image_url": null
       }
     ],
@@ -19345,7 +19345,7 @@
         "chunk_id": "186f0352-9868-41cc-9d37-e843fcd988ce",
         "document_id": "358422d6-1f9d-4658-81b8-f8e8e3d4fea1",
         "content": "Document: dup-passage-12.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.",
-        "similarity": -0.13185644833224514,
+        "similarity": -0.13189616251567007,
         "metadata": {
           "section": "Maree quorrine",
           "chunk_index": 0,
@@ -19354,14 +19354,14 @@
           "document_title": "dup-passage-12.it.md",
           "lexical_version": 2
         },
-        "rerankScore": -0.13185644833224514,
+        "rerankScore": -0.13189616251567007,
         "image_url": null
       },
       {
         "chunk_id": "39dec2d6-879d-4bf1-bd96-a50d42b65e88",
         "document_id": "4ab6af85-099e-4f94-a75e-22cb2299608e",
         "content": "Document: dup-passage-06.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.",
-        "similarity": -0.13185644833224514,
+        "similarity": -0.13189616251567007,
         "metadata": {
           "section": "Maree quorrine",
           "chunk_index": 0,
@@ -19370,14 +19370,14 @@
           "document_title": "dup-passage-06.it.md",
           "lexical_version": 2
         },
-        "rerankScore": -0.13185644833224514,
+        "rerankScore": -0.13189616251567007,
         "image_url": null
       },
       {
         "chunk_id": "4b4daf91-cc16-4108-ad6e-bf99ec4c1730",
         "document_id": "4b45ad86-c334-4667-9a9d-a987a0a93953",
         "content": "Document: dup-passage-15.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode sturlana annota ciascuna cresta zelbica.",
-        "similarity": -0.13185644833224514,
+        "similarity": -0.13189616251567007,
         "metadata": {
           "section": "Maree quorrine",
           "chunk_index": 0,
@@ -19386,14 +19386,14 @@
           "document_title": "dup-passage-15.it.md",
           "lexical_version": 2
         },
-        "rerankScore": -0.13185644833224514,
+        "rerankScore": -0.13189616251567007,
         "image_url": null
       },
       {
         "chunk_id": "218b7285-9646-43cb-806e-2fd696373dec",
         "document_id": "866ab6f5-d15b-40e2-941b-d5a1553f9c6b",
         "content": "Document: dup-passage-25.it.md. Chunk 1 of 4. Content: ## Maree quorrine\n\nLe maree quorrine del vintermarco salgono trascorsi zorvici plinti. Un custode brunvalde annota ciascuna cresta zelbica.",
-        "similarity": -0.13185644833224514,
+        "similarity": -0.13189616251567007,
         "metadata": {
           "section": "Maree quorrine",
           "chunk_index": 0,
@@ -19402,7 +19402,7 @@
           "document_title": "dup-passage-25.it.md",
           "lexical_version": 2
         },
-        "rerankScore": -0.13185644833224514,
+        "rerankScore": -0.13189616251567007,
         "image_url": null
       }
     ],

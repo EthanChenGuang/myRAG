@@ -1,7 +1,7 @@
 import { UploadApprovalSchema } from '@/lib/rag-eval/contracts.generated';
 import { validHiddenTextReport } from '../security/hidden-text';
 import { assertTenantScope, scopeKey, type TenantScope } from '../tenant/scope';
-import { isTerminal } from './callbacks/common';
+import { REHYDRATE_WRITE_REFUSED, isTerminal, isWriterRefusal, writerErrorOf } from './callbacks/common';
 import { loadIngestConfig } from './config';
 import { getIngestDeps } from './deps';
 import { getJobForDocument } from './ledger';
@@ -475,11 +475,16 @@ export async function resumeIngest(scope: TenantScope, documentId: string, optio
   try {
     rebuilt = await rehydrate(ctx);
   } catch (error) {
+    const writer = writerErrorOf(error);
     console.error('[Ingest] could not rebuild the stage inputs', {
       error: error instanceof Error ? error.name : 'unknown',
       ...(error instanceof ObjectStoreError ? { op: error.op, status: error.status } : {}),
+      ...(writer ? { rpc: writer.rpc, code: writer.code, ...(writer.reason ? { reason: writer.reason } : {}) } : {}),
     });
-    return processing('resume_input_unavailable');
+    // A writer refusal cannot pass on the next poll: the version fails with a typed reason (as the queued advance does). Anything else
+    // (object store, timeout, failover) leaves it processing for the next poll.
+    if (!writer || !isWriterRefusal(writer) || signal.aborted) return processing('resume_input_unavailable');
+    rebuilt = { failed: REHYDRATE_WRITE_REFUSED };
   }
   if (rebuilt === false) return processing('resume_input_unavailable');
   if (typeof rebuilt === 'object') {
@@ -488,7 +493,7 @@ export async function resumeIngest(scope: TenantScope, documentId: string, optio
     } catch (error) {
       console.error('[Ingest] could not mark the version failed', {
         error: error instanceof Error ? error.name : 'unknown',
-        ...(error instanceof IngestWriterError ? { rpc: error.rpc, code: error.code } : {}),
+        ...(error instanceof IngestWriterError ? { rpc: error.rpc, code: error.code, ...(error.reason ? { reason: error.reason } : {}) } : {}),
       });
     }
     return failed(rebuilt.failed, documentId, row.version);

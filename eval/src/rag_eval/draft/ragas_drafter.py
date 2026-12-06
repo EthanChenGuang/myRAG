@@ -15,8 +15,7 @@ GenerateFn = Callable[[list[str], list["RagasBucket"], list[dict[str, str]]], li
 
 _CJK = re.compile(r"[㐀-鿿豈-﫿]")
 _ITALIAN_WORDS = frozenset(
-    "il lo gli le una che per con non della del dei delle degli nel nella nello sono come quanto quale quali cosa alla alle "
-    "anche più può dove quando devo posso vorrei è".split()
+    ["il", "lo", "gli", "le", "una", "che", "per", "con", "non", "della", "del", "dei", "delle", "degli", "nel", "nella", "nello", "sono", "come", "quanto", "quale", "quali", "cosa", "alla", "alle", "anche", "più", "può", "dove", "quando", "devo", "posso", "vorrei", "è"]
 )
 _HEADING = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t]*$", re.MULTILINE)
 MIN_CONTAINED_SHARE = 0.8
@@ -142,7 +141,9 @@ def build_pinned_synthesizer(llm: Any, style: str, length: str) -> Any:
     from dataclasses import dataclass as _dataclass
 
     from ragas.testset.synthesizers.base import QueryLength, QueryStyle
-    from ragas.testset.synthesizers.single_hop.specific import SingleHopSpecificQuerySynthesizer
+    from ragas.testset.synthesizers.single_hop.specific import (
+        SingleHopSpecificQuerySynthesizer,
+    )
 
     pinned_style, pinned_length = QueryStyle[style], QueryLength[length]
 

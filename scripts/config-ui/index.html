@@ -6943,6 +6943,15 @@
                                                     <span class="label-text-alt min-w-0" id="rag-refusal-floor-translated-help">In strict mode the refusal floor may also accept a passage found by the translated question, not only by the question as asked. Needs translation here or in Voice transforms. Off by default.</span>
                                                 </label>
                                             </div>
+                                            <div class="form-control pl-8">
+                                                <label class="flex items-center gap-2 cursor-pointer">
+                                                    <input type="checkbox" id="RAG_REFUSAL_FLOOR_CALIBRATED" name="RAG_REFUSAL_FLOOR_CALIBRATED" autocomplete="off" class="checkbox checkbox-primary" aria-describedby="rag-refusal-floor-calibrated-help">
+                                                    <span class="label-text min-w-0">Use the calibrated refusal floor (<span translate="no">RAG_REFUSAL_FLOOR_CALIBRATED</span>)</span>
+                                                </label>
+                                                <label class="label pl-8">
+                                                    <span class="label-text-alt min-w-0" id="rag-refusal-floor-calibrated-help">In strict mode the refusal floor uses the value recorded for the embedding profile. Needs the similarity refusal floor. Without a recorded value the built-in value is used. Off by default.</span>
+                                                </label>
+                                            </div>
                                         </div>
 
 
@@ -7349,6 +7358,15 @@
                                                 </label>
                                                 <label class="label pl-8">
                                                     <span id="RAG_CONTEXT_RELEVANCE_RULE-help" class="label-text-alt min-w-0 break-words text-base-content/70"><span data-rag-i18n="RAG_CONTEXT_RELEVANCE_RULE.help">Strict mode gives the “information not available” text; other modes label a general answer.</span> <code translate="no">RAG_CONTEXT_RELEVANCE_RULE</code></span>
+                                                </label>
+                                            </div>
+                                            <div class="form-control mb-2">
+                                                <label class="label cursor-pointer justify-start gap-3">
+                                                    <input type="checkbox" id="RAG_ENTITY_MISMATCH_REFUSAL" name="RAG_ENTITY_MISMATCH_REFUSAL" class="checkbox checkbox-primary" aria-describedby="RAG_ENTITY_MISMATCH_REFUSAL-help">
+                                                    <span class="label-text min-w-0 break-words" data-rag-i18n="RAG_ENTITY_MISMATCH_REFUSAL">Refuse when the asked name or code is not the one in the documents</span>
+                                                </label>
+                                                <label class="label pl-8">
+                                                    <span id="RAG_ENTITY_MISMATCH_REFUSAL-help" class="label-text-alt min-w-0 break-words text-base-content/70"><span data-rag-i18n="RAG_ENTITY_MISMATCH_REFUSAL.help">Strict mode, before the model answers: a code missing from the documents, or a document name with extra words in the question, gives the “information not available” text.</span> <code translate="no">RAG_ENTITY_MISMATCH_REFUSAL</code></span>
                                                 </label>
                                             </div>
                                             <div class="form-control mb-2">
@@ -9444,7 +9462,7 @@
                                             <label class="label" for="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS">
                                                 <span class="label-text">Callback read timeout (seconds)</span>
                                             </label>
-                                            <input type="number" min="1" max="3600" step="1" placeholder="55" id="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" name="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" inputmode="numeric" autocomplete="off"
+                                            <input type="number" min="1" max="3600" step="1" placeholder="110" id="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" name="RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS" inputmode="numeric" autocomplete="off"
                                                 class="input input-bordered w-full">
                                         </div>
 

@@ -227,6 +227,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_ENTITY_MISMATCH_REFUSAL",
+      "side": "query"
+    },
+    {
       "name": "RAG_EVAL_ALLOWED_SCOPES",
       "side": "query"
     },
@@ -752,6 +756,10 @@
     },
     {
       "name": "RAG_REFUSAL_FLOOR",
+      "side": "query"
+    },
+    {
+      "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
       "side": "query"
     },
     {

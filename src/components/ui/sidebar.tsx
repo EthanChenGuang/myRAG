@@ -61,6 +61,7 @@ import { isMultiTenant } from '@/lib/deployment-mode';
 import { syncSidebarButtonConfig, type SidebarButtonConfig } from '@/lib/sidebar-button-config';
 import './sidebar.css';
 import { isImeComposing } from '@/lib/ime-composition';
+import { sidebarLoadPlan } from './sidebar-load-plan';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -251,8 +252,10 @@ const ChatItem = React.memo(({
         <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
+              type="button"
+              aria-label="More options"
               className={cn(
-                "opacity-0 group-hover:opacity-100 p-1.5 rounded transition-all",
+                "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
                 isMenuOpen && "opacity-100"
               )}
               style={{
@@ -602,7 +605,7 @@ const FolderItem = React.memo(({
               <button
                 onClick={(e) => e.stopPropagation()}
                 className={cn(
-                  "opacity-0 group-hover:opacity-100 p-1.5 rounded transition-all",
+                  "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
                   isMenuOpen && "opacity-100"
                 )}
                 style={{
@@ -1202,7 +1205,8 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       const timeSinceLastFetch = now - lastFetchTimeRef.current;
 
       // Only fetch if enough time has passed or no data
-      if (timeSinceLastFetch > 30000 || chats.length === 0) {
+      const plan = sidebarLoadPlan({ msSinceLastFetch: timeSinceLastFetch, chatCount: chats.length });
+      if (plan.fetch) {
         dispatch({ type: 'SET_INITIAL_LOAD', value: true });
 
         // Use the unified load function with workspace context
@@ -1221,8 +1225,10 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
             dispatch({ type: 'SET_INITIAL_LOAD', value: false });
             dispatch({ type: 'SET_HAS_FETCHED', value: true });
           });
-      } else {
-        console.log(`Skipping fetch - only ${Math.round(timeSinceLastFetch / 1000)}s since last fetch (30s threshold)`);
+      } else if (plan.endInitialLoad) {
+        // Another path loaded the list moments ago: show it instead of the skeleton.
+        dispatch({ type: 'SET_INITIAL_LOAD', value: false });
+        dispatch({ type: 'SET_HAS_FETCHED', value: true });
       }
     } else {
       // Restore body scroll when sidebar is closed

@@ -7,6 +7,7 @@ import { createClient as createBrowserClient } from '@/lib/supabase/client';
 import { logger } from './logger';
 import { extractEnhancedMetadata, type EnhancedMetadata } from './temporal-metadata-extractor';
 import { enrichChunkWithURLs, extractURLs } from './url-extractor';
+import { stripNulDeep } from './rag/ingest/nul-text';
 
 /**
  * Supabase Connection Manager
@@ -201,22 +202,24 @@ async function storeDocument(filename: string, content: string, chunks: ChunkWit
   }
 
   // Store the document using the admin client to bypass RLS
+  const documentRow = {
+    id: documentId,
+    filename,
+    content,
+    metadata: restMetadata,
+    user_id: user_id,
+    organization_id: organization_id || null,
+    // Source tracking columns (for Nango integration)
+    source: source || 'upload',
+    source_provider: source_provider || null,
+    source_file_id: source_file_id || null,
+    source_connection_id: source_connection_id || null,
+    ...(access_groups ? { access_groups: access_groups.includes('all') ? ['all'] : [...new Set(access_groups)].sort() } : {}),
+  };
+  const cleanDocumentRow = stripNulDeep(documentRow);
   const { error: docError } = await supabaseAdmin
     .from('documents')
-    .insert({
-      id: documentId,
-      filename,
-      content,
-      metadata: restMetadata,
-      user_id: user_id,
-      organization_id: organization_id || null,
-      // Source tracking columns (for Nango integration)
-      source: source || 'upload',
-      source_provider: source_provider || null,
-      source_file_id: source_file_id || null,
-      source_connection_id: source_connection_id || null,
-      ...(access_groups ? { access_groups: access_groups.includes('all') ? ['all'] : [...new Set(access_groups)].sort() } : {}),
-    });
+    .insert(cleanDocumentRow);
 
   if (docError) {
     logger.error('Supabase', 'Error storing document', docError);
@@ -272,9 +275,15 @@ async function storeDocument(filename: string, content: string, chunks: ChunkWit
     };
   });
 
+  const cleanChunks = stripNulDeep(chunksToInsert);
+  const cleanedChunkRows = cleanChunks.filter((row, index) => row !== chunksToInsert[index]).length;
+  if (cleanDocumentRow !== documentRow || cleanedChunkRows > 0) {
+    console.warn('[Ingest] nul_removed', { writer: 'store_document', documentRows: cleanDocumentRow !== documentRow ? 1 : 0, chunkRows: cleanedChunkRows });
+  }
+
   const { error: chunksError } = await supabaseAdmin
     .from('document_chunks')
-    .insert(chunksToInsert);
+    .insert(cleanChunks);
 
   if (chunksError) {
     logger.error('Supabase', 'Error storing chunks', chunksError);

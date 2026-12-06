@@ -486,6 +486,10 @@ BEGIN
     REVOKE ALL ON FUNCTION public.rag_record_eval_evidence(text, jsonb, text) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_record_eval_evidence(text, jsonb, text) TO service_role;
   END IF;
+  IF to_regprocedure('public.rag_record_similarity_floor(text, jsonb, text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_record_similarity_floor(text, jsonb, text) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_record_similarity_floor(text, jsonb, text) TO service_role;
+  END IF;
   IF to_regprocedure('public.rag_record_parse_attempt(uuid, text, jsonb)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.rag_record_parse_attempt(uuid, text, jsonb) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_record_parse_attempt(uuid, text, jsonb) TO service_role;
@@ -622,6 +626,10 @@ BEGIN
     REVOKE ALL ON FUNCTION public.rag_save_ingest_state(uuid, text, text, jsonb) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_save_ingest_state(uuid, text, text, jsonb) TO service_role;
   END IF;
+  IF to_regprocedure('public.rag_rollback_similarity_floor(text, text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_rollback_similarity_floor(text, text) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_rollback_similarity_floor(text, text) TO service_role;
+  END IF;
   IF to_regprocedure('public.rag_semantic_cache_on_access_update()') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.rag_semantic_cache_on_access_update() FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_semantic_cache_on_access_update() TO service_role;
@@ -661,6 +669,10 @@ BEGIN
   IF to_regprocedure('public.rag_settle_parse_budget(uuid, integer, text, integer)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.rag_settle_parse_budget(uuid, integer, text, integer) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_settle_parse_budget(uuid, integer, text, integer) TO service_role;
+  END IF;
+  IF to_regprocedure('public.rag_similarity_floor_status(text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_similarity_floor_status(text) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_similarity_floor_status(text) TO service_role;
   END IF;
   IF to_regprocedure('public.rag_soft_delete_document(text, uuid, text)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.rag_soft_delete_document(text, uuid, text) FROM PUBLIC, anon, authenticated;

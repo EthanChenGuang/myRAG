@@ -8,6 +8,7 @@ import { syncOrganizationsWithAuth } from '@/lib/organization-auth-sync';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import type { AuthUser } from '@/lib/supabase-auth';
 import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js'
+import { needsSignInRedirect } from '@/lib/public-routes';
 
 type AuthContextType = {
   user: AuthUser | null;
@@ -52,7 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         // If auth is enabled and not on auth page, redirect to auth
         if (isAuthEnabled && 
-            !window.location.pathname.startsWith('/auth')) {
+            needsSignInRedirect(window.location.pathname)) {
           // Debug: Redirecting to auth page
           router.push('/auth');
         }
@@ -65,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('AuthProvider: Error getting session:', error);
       setLoading(false);
       // Potentially redirect to auth on error too
-      if (isAuthEnabled && !window.location.pathname.startsWith('/auth')) {
+      if (isAuthEnabled && needsSignInRedirect(window.location.pathname)) {
         router.push('/auth');
       }
     });
@@ -93,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // If user just signed out and not on auth page, redirect to auth
         if (event === 'SIGNED_OUT' && 
             isAuthEnabled && 
-            !window.location.pathname.startsWith('/auth')) {
+            needsSignInRedirect(window.location.pathname)) {
           // Debug: User signed out, redirecting to auth
           router.push('/auth');
         }

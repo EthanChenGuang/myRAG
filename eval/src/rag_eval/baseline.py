@@ -81,6 +81,7 @@ def record_baseline(
     _require_same("deployment_mode", [report.deployment_mode for report in reports])
     _require_same("request_options", [report.request_options for report in reports])
     _require_same("rag_mode", [report.rag_mode for report in reports])
+    _require_same("refusal_reading", [report.refusal_reading for report in reports])
     _require_same("golden_set_version", [report.golden_set_version for report in reports])
     _require_same("golden_manifest_sha256", [report.golden_manifest_sha256 for report in reports])
 
@@ -134,6 +135,7 @@ def record_baseline(
         embedder_source_sha256=first.embedder_source_sha256,
         run_config_hash=first.run_config_hash,
         rag_mode=first.rag_mode,
+        refusal_reading=first.refusal_reading,
         golden_set_version=first.golden_set_version,
         golden_manifest_sha256=first.golden_manifest_sha256,
         runs=[

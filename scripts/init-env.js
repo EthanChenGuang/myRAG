@@ -707,6 +707,9 @@ RAG_REFUSAL_FLOOR=similarity
 # Let the refusal floor accept a match found by the translated question (query layer only)
 # Translated refusal floor
 RAG_REFUSAL_FLOOR_TRANSLATED=false
+# Use the value recorded for the embedding profile as the refusal floor (RAG_REFUSAL_FLOOR=similarity only)
+# Calibrated refusal floor
+RAG_REFUSAL_FLOOR_CALIBRATED=false
 # Context edge order
 RAG_CONTEXT_EDGE_ORDER=false
 # Context compression
@@ -768,6 +771,9 @@ RAG_PARTIAL_ANSWER_RULE=false
 # Do not answer from documents on a neighbouring subject
 # Context relevance rule
 RAG_CONTEXT_RELEVANCE_RULE=false
+# Refuse when the asked name or code is not the one in the documents
+# Entity mismatch refusal
+RAG_ENTITY_MISMATCH_REFUSAL=false
 # One citation per factual sentence and marks on uncited sentences (needs RAG_CITATIONS or RAG_CLAUDE_CITATIONS)
 # Citation per sentence
 RAG_CITATION_PER_SENTENCE=false
@@ -1020,7 +1026,7 @@ RAG_INGEST_WORKER_CONCURRENCY=2
 RAG_INGEST_JOB_RETENTION_DAYS=90
 # Read timeout of the sidecar's advance, parse-external and translate callbacks to the app, in seconds (sidecar)
 # Callback read timeout (seconds)
-RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=55
+RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS=110
 # Sidecar maintenance loop interval (seconds); off via RAG_INGEST_MAINTENANCE=off
 # Maintenance interval (seconds)
 RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS=3600

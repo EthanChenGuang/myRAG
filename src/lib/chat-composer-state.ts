@@ -73,6 +73,19 @@ export function hasPendingAssistantMedia(messages: readonly ComposerChatMessage[
   );
 }
 
+export const COMPOSER_LONG_VALUE_CHARS = 10000;
+
+const INLINE_BASE64_DATA_URL = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,/i;
+
+/**
+ * A long new composer value is refused only when it carries an inline base64 data URL (image data pasted as text).
+ * Long text that merely mentions "base64" or "data:" is accepted, so a long paste is never dropped silently.
+ */
+export function isRefusedComposerValue(value: string): boolean {
+  if (value.length <= COMPOSER_LONG_VALUE_CHARS) return false;
+  return INLINE_BASE64_DATA_URL.test(value);
+}
+
 export const SUBMIT_DEDUPE_WINDOW_MS = 2000;
 
 export interface DuplicateSubmitInput {
@@ -89,17 +102,4 @@ export interface DuplicateSubmitInput {
 export function isDuplicateSubmit({ now, last, text }: DuplicateSubmitInput): boolean {
   if (!last) return false;
   return now - last.at < SUBMIT_DEDUPE_WINDOW_MS && last.text === text;
-}
-
-export const COMPOSER_LONG_VALUE_CHARS = 10000;
-
-const INLINE_BASE64_DATA_URL = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,/i;
-
-/**
- * A long new composer value is refused only when it carries an inline base64 data URL (image data pasted as text).
- * Long text that merely mentions "base64" or "data:" is accepted, so a long paste is never dropped silently.
- */
-export function isRefusedComposerValue(value: string): boolean {
-  if (value.length <= COMPOSER_LONG_VALUE_CHARS) return false;
-  return INLINE_BASE64_DATA_URL.test(value);
 }

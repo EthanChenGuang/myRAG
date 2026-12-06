@@ -7290,7 +7290,7 @@
           "concise": "先给出答案，再只补充问题所需的支撑细节。保留所有引用。",
           "general_knowledge": "凡是不是来自文档的内容，都要以标签 **{general_knowledge}** 引出，标签单独占一行并使用粗体。",
           "grounding_per_sentence": "回答中每个陈述事实的句子都要以所附文档为依据，并由其中的来源支持。",
-          "partial_answer": "只回答上下文涵盖的那部分问题。对上下文没有涵盖的每个部分，写出该部分并注明“{not_covered}”。不要用通用知识或看似合理的数值填补空缺。如果上下文没有涵盖问题的任何部分，只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。\n\n示例。问题：A 和 B 分别是什么？上下文：A 是 X；没有关于 B 的内容。回答：\nA 是 X。\nB：{not_covered}。",
+          "partial_answer": "只回答上下文涵盖的那部分问题。所谓部分是指问题所问的内容：上下文中有但问题没有问到的事实，永远不算已涵盖的部分，不要列出。对上下文没有涵盖的每个部分，写出该部分并注明“{not_covered}”。不要用通用知识或看似合理的数值填补空缺。如果上下文没有涵盖问题的任何部分，只输出 {sentinel}，不要输出其他任何内容；问题只问一项事实而上下文没有写明这项事实时也是如此，即使上下文描述的是同一个对象。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。\n\n示例。问题：A 和 B 分别是什么？上下文：A 是 X；没有关于 B 的内容。回答：\nA 是 X。\nB：{not_covered}。\n\n示例。问题：A 有多重？上下文：A 的颜色是 X，尺寸是 Y；没有关于重量的内容。回答：\n{sentinel}",
           "relevance": "如果上下文讲的是与所问内容相关但不同的主题，它就不能回答这个问题。这种情况下只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。",
           "relevance_open": "如果上下文讲的是与所问内容相关但不同的主题，不要把它当作答案。如果改用通用知识回答，这部分要以标签 **{general_knowledge}** 开头，标签单独占一行并使用粗体。",
           "relevance_web": "如果上下文讲的是与所问内容相关但不同的主题，它就不能回答这个问题。这种情况下请使用 webSearch 工具。如果网络搜索也没有找到能回答问题的内容，只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。",
@@ -7491,7 +7491,7 @@
               "concise": "先给出答案，再只补充问题所需的支撑细节。保留所有引用。",
               "general_knowledge": "凡是不是来自文档的内容，都要以标签 **{general_knowledge}** 引出，标签单独占一行并使用粗体。",
               "grounding_per_sentence": "回答中每个陈述事实的句子都要以所附文档为依据，并由其中的来源支持。",
-              "partial_answer": "只回答上下文涵盖的那部分问题。对上下文没有涵盖的每个部分，写出该部分并注明“{not_covered}”。不要用通用知识或看似合理的数值填补空缺。如果上下文没有涵盖问题的任何部分，只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。\n\n示例。问题：A 和 B 分别是什么？上下文：A 是 X；没有关于 B 的内容。回答：\nA 是 X。\nB：{not_covered}。",
+              "partial_answer": "只回答上下文涵盖的那部分问题。所谓部分是指问题所问的内容：上下文中有但问题没有问到的事实，永远不算已涵盖的部分，不要列出。对上下文没有涵盖的每个部分，写出该部分并注明“{not_covered}”。不要用通用知识或看似合理的数值填补空缺。如果上下文没有涵盖问题的任何部分，只输出 {sentinel}，不要输出其他任何内容；问题只问一项事实而上下文没有写明这项事实时也是如此，即使上下文描述的是同一个对象。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。\n\n示例。问题：A 和 B 分别是什么？上下文：A 是 X；没有关于 B 的内容。回答：\nA 是 X。\nB：{not_covered}。\n\n示例。问题：A 有多重？上下文：A 的颜色是 X，尺寸是 Y；没有关于重量的内容。回答：\n{sentinel}",
               "relevance": "如果上下文讲的是与所问内容相关但不同的主题，它就不能回答这个问题。这种情况下只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。",
               "relevance_open": "如果上下文讲的是与所问内容相关但不同的主题，不要把它当作答案。如果改用通用知识回答，这部分要以标签 **{general_knowledge}** 开头，标签单独占一行并使用粗体。",
               "relevance_web": "如果上下文讲的是与所问内容相关但不同的主题，它就不能回答这个问题。这种情况下请使用 webSearch 工具。如果网络搜索也没有找到能回答问题的内容，只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。",
@@ -7752,7 +7752,7 @@
               "concise": "Give the answer first, then only the supporting detail the question needs. Keep every citation.",
               "general_knowledge": "Introduce anything that is not taken from the documents with the label **{general_knowledge}** alone on its own line, in bold.",
               "grounding_per_sentence": "Ground every factual sentence of your answer in the attached documents, so that a source supports each one.",
-              "partial_answer": "Answer only the parts of the question that the context covers. For each part the context does not cover, name the part and write “{not_covered}” for it. Never fill a gap with general knowledge or with a plausible value. If the context covers no part of the question, write only {sentinel} and nothing else. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.\n\nExample. Question: what are A and B? Context: A is X; nothing about B. Answer:\nA is X.\nB: {not_covered}.",
+              "partial_answer": "Answer only the parts of the question that the context covers. A part is something the question asks for: facts in the context that the question does not ask for are never a covered part, so do not list them. For each part the context does not cover, name the part and write “{not_covered}” for it. Never fill a gap with general knowledge or with a plausible value. If the context covers no part of the question, write only {sentinel} and nothing else; this includes a question that asks for one fact the context does not state, even when the context describes the same item. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.\n\nExample. Question: what are A and B? Context: A is X; nothing about B. Answer:\nA is X.\nB: {not_covered}.\n\nExample. Question: how heavy is A? Context: A has colour X and size Y; nothing about its weight. Answer:\n{sentinel}",
               "relevance": "If the context is about a related but different subject than the one asked, it does not answer the question. In that case write only {sentinel} and nothing else. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.",
               "relevance_open": "If the context is about a related but different subject than the one asked, do not present it as the answer. If you answer from general knowledge instead, start that part with the label **{general_knowledge}** alone on its own line, in bold.",
               "relevance_web": "If the context is about a related but different subject than the one asked, it does not answer the question. In that case use the webSearch tool. If the web search finds nothing that answers the question, write only {sentinel} and nothing else. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.",
@@ -8028,7 +8028,7 @@
               "concise": "Dai prima la risposta, poi solo i dettagli di supporto che servono alla domanda. Mantieni tutte le citazioni.",
               "general_knowledge": "Introduci tutto ciò che non proviene dai documenti con l'etichetta **{general_knowledge}** da sola su una riga, in grassetto.",
               "grounding_per_sentence": "Basa ogni frase della risposta che afferma un fatto sui documenti allegati, in modo che una fonte la supporti.",
-              "partial_answer": "Rispondi solo alle parti della domanda coperte dal contesto. Per ogni parte che il contesto non copre, nomina la parte e scrivi “{not_covered}”. Non colmare mai una lacuna con conoscenze generali o con un valore plausibile. Se il contesto non copre nessuna parte della domanda, scrivi solo {sentinel} e nient'altro. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.\n\nEsempio. Domanda: che cosa sono A e B? Contesto: A è X; niente su B. Risposta:\nA è X.\nB: {not_covered}.",
+              "partial_answer": "Rispondi solo alle parti della domanda coperte dal contesto. Una parte è qualcosa che la domanda chiede: i fatti del contesto che la domanda non chiede non sono mai una parte coperta, quindi non elencarli. Per ogni parte che il contesto non copre, nomina la parte e scrivi “{not_covered}”. Non colmare mai una lacuna con conoscenze generali o con un valore plausibile. Se il contesto non copre nessuna parte della domanda, scrivi solo {sentinel} e nient'altro; vale anche per una domanda che chiede un solo fatto che il contesto non riporta, anche quando il contesto descrive lo stesso elemento. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.\n\nEsempio. Domanda: che cosa sono A e B? Contesto: A è X; niente su B. Risposta:\nA è X.\nB: {not_covered}.\n\nEsempio. Domanda: quanto pesa A? Contesto: A ha colore X e misura Y; niente sul peso. Risposta:\n{sentinel}",
               "relevance": "Se il contesto riguarda un argomento collegato ma diverso da quello richiesto, non risponde alla domanda. In quel caso scrivi solo {sentinel} e nient'altro. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.",
               "relevance_open": "Se il contesto riguarda un argomento collegato ma diverso da quello richiesto, non presentarlo come la risposta. Se invece rispondi con conoscenze generali, inizia quella parte con l'etichetta **{general_knowledge}** da sola su una riga, in grassetto.",
               "relevance_web": "Se il contesto riguarda un argomento collegato ma diverso da quello richiesto, non risponde alla domanda. In quel caso usa lo strumento webSearch. Se la ricerca web non trova nulla che risponda alla domanda, scrivi solo {sentinel} e nient'altro. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.",
@@ -18819,6 +18819,212 @@
       ],
       "status": "ready"
     },
+    "SimilarityFloorEvidence": {
+      "cells": [
+        {
+          "answerable_count": 10,
+          "dimension": "language",
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.1,
+          "gated": true,
+          "incumbent_false_answer_rate": 0.1,
+          "incumbent_false_refusal_rate": 0.3,
+          "key": "en",
+          "no_answer_count": 5,
+          "split": "dev"
+        }
+      ],
+      "created_at": "2026-12-06T10:05:00Z",
+      "fitted_on": {
+        "chunking_profiles": {
+          "general": "legacy"
+        },
+        "deployment_mode": "single-tenant",
+        "effective_config_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "embedding_profiles_switch": "off",
+        "golden_item_count": 60,
+        "golden_manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "lexical_switches": {
+          "RAG_LEXICAL_SEARCH": "true"
+        },
+        "lexical_version": 2,
+        "multi_tenant_judgment": "not_applicable",
+        "query_layer": false,
+        "retrieval_config_hash_count": 1,
+        "retrieval_config_hashes_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "tenant_key_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "tenant_source": "operator_declared",
+        "translated_floor": false
+      },
+      "gate": {
+        "expressions": {
+          "false_refusal_drop": true
+        },
+        "passed": true,
+        "spec_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "spec_version": 1,
+        "translated_expressions": null,
+        "validity": {
+          "min_items": true
+        }
+      },
+      "kind": "similarity_floor",
+      "population": "fixture",
+      "profile": {
+        "dims": 1536,
+        "id": "openai-3-small-1536",
+        "model": "text-embedding-3-small"
+      },
+      "run": {
+        "created_at": "2026-12-06T10:00:00Z",
+        "edge_errors": 0,
+        "item_count": 60,
+        "run_id": "run-001"
+      },
+      "schema_version": 1,
+      "served": {
+        "dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        }
+      },
+      "source": "fixture",
+      "status": "calibrated",
+      "strict_cap_report": "not_met",
+      "test_split": {
+        "evaluations": 0,
+        "ledger_run_id": null
+      },
+      "text": {
+        "basis": "similarity",
+        "dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "excluded_no_similarity": 0,
+        "holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.9,
+          "false_answer_rate": 0.1,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "holdout_pass_limit": 0.15,
+        "incumbent_dev": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_holdout": {
+          "answerable_count": 40,
+          "correct_refusal_rate": 0.8,
+          "false_answer_rate": 0.2,
+          "false_refusal_rate": 0.05,
+          "false_refusal_rate_upper_bound": 0.12,
+          "no_answer_count": 20
+        },
+        "incumbent_threshold": 0.65,
+        "status": "calibrated",
+        "target_false_refusal": 0.05,
+        "threshold": 0.42
+      },
+      "translated": null,
+      "translated_status": "not_applicable",
+      "values": {
+        "context_threshold_calibrated": 0.42,
+        "context_threshold_translated_calibrated": null
+      },
+      "xlg03_gap": "met"
+    },
+    "SimilarityFloorStatus": {
+      "chunking_changed": "no",
+      "chunking_profiles": {
+        "general": "legacy"
+      },
+      "profiles": [
+        {
+          "calibration_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "context_threshold": 0.65,
+          "context_threshold_calibrated": 0.42,
+          "context_threshold_translated": null,
+          "context_threshold_translated_calibrated": null,
+          "dims": 1536,
+          "fitted_on": {
+            "chunking_profiles": {
+              "general": "legacy"
+            },
+            "deployment_mode": "single-tenant",
+            "effective_config_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "embedding_profiles_switch": "off",
+            "golden_item_count": 60,
+            "golden_manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "lexical_switches": {
+              "RAG_LEXICAL_SEARCH": "true"
+            },
+            "lexical_version": 2,
+            "multi_tenant_judgment": "not_applicable",
+            "query_layer": false,
+            "retrieval_config_hash_count": 1,
+            "retrieval_config_hashes_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "tenant_key_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "tenant_source": "operator_declared",
+            "translated_floor": false
+          },
+          "gate_spec_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "has_previous": false,
+          "id": "openai-3-small-1536",
+          "model": "text-embedding-3-small",
+          "recorded_at": "2026-12-06T10:05:00Z",
+          "recorded_by": "cli:operator",
+          "status": "active",
+          "storage": "legacy_column"
+        }
+      ],
+      "schema_version": 1,
+      "serving": {
+        "dims": 1536,
+        "id": "openai-3-small-1536",
+        "model": "text-embedding-3-small",
+        "status": "active"
+      },
+      "switch": "off"
+    },
     "SourceSignalRequest": {
       "kind": "source_opened"
     },
@@ -23370,7 +23576,7 @@
                 "concise": "先给出答案，再只补充问题所需的支撑细节。保留所有引用。",
                 "general_knowledge": "凡是不是来自文档的内容，都要以标签 **{general_knowledge}** 引出，标签单独占一行并使用粗体。",
                 "grounding_per_sentence": "回答中每个陈述事实的句子都要以所附文档为依据，并由其中的来源支持。",
-                "partial_answer": "只回答上下文涵盖的那部分问题。对上下文没有涵盖的每个部分，写出该部分并注明“{not_covered}”。不要用通用知识或看似合理的数值填补空缺。如果上下文没有涵盖问题的任何部分，只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。\n\n示例。问题：A 和 B 分别是什么？上下文：A 是 X；没有关于 B 的内容。回答：\nA 是 X。\nB：{not_covered}。",
+                "partial_answer": "只回答上下文涵盖的那部分问题。所谓部分是指问题所问的内容：上下文中有但问题没有问到的事实，永远不算已涵盖的部分，不要列出。对上下文没有涵盖的每个部分，写出该部分并注明“{not_covered}”。不要用通用知识或看似合理的数值填补空缺。如果上下文没有涵盖问题的任何部分，只输出 {sentinel}，不要输出其他任何内容；问题只问一项事实而上下文没有写明这项事实时也是如此，即使上下文描述的是同一个对象。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。\n\n示例。问题：A 和 B 分别是什么？上下文：A 是 X；没有关于 B 的内容。回答：\nA 是 X。\nB：{not_covered}。\n\n示例。问题：A 有多重？上下文：A 的颜色是 X，尺寸是 Y；没有关于重量的内容。回答：\n{sentinel}",
                 "relevance": "如果上下文讲的是与所问内容相关但不同的主题，它就不能回答这个问题。这种情况下只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。",
                 "relevance_open": "如果上下文讲的是与所问内容相关但不同的主题，不要把它当作答案。如果改用通用知识回答，这部分要以标签 **{general_knowledge}** 开头，标签单独占一行并使用粗体。",
                 "relevance_web": "如果上下文讲的是与所问内容相关但不同的主题，它就不能回答这个问题。这种情况下请使用 webSearch 工具。如果网络搜索也没有找到能回答问题的内容，只输出 {sentinel}，不要输出其他任何内容。这条规则取代其他任何关于缺失信息的表述，包括本说明其他地方的固定句子。",
@@ -23631,7 +23837,7 @@
                 "concise": "Give the answer first, then only the supporting detail the question needs. Keep every citation.",
                 "general_knowledge": "Introduce anything that is not taken from the documents with the label **{general_knowledge}** alone on its own line, in bold.",
                 "grounding_per_sentence": "Ground every factual sentence of your answer in the attached documents, so that a source supports each one.",
-                "partial_answer": "Answer only the parts of the question that the context covers. For each part the context does not cover, name the part and write “{not_covered}” for it. Never fill a gap with general knowledge or with a plausible value. If the context covers no part of the question, write only {sentinel} and nothing else. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.\n\nExample. Question: what are A and B? Context: A is X; nothing about B. Answer:\nA is X.\nB: {not_covered}.",
+                "partial_answer": "Answer only the parts of the question that the context covers. A part is something the question asks for: facts in the context that the question does not ask for are never a covered part, so do not list them. For each part the context does not cover, name the part and write “{not_covered}” for it. Never fill a gap with general knowledge or with a plausible value. If the context covers no part of the question, write only {sentinel} and nothing else; this includes a question that asks for one fact the context does not state, even when the context describes the same item. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.\n\nExample. Question: what are A and B? Context: A is X; nothing about B. Answer:\nA is X.\nB: {not_covered}.\n\nExample. Question: how heavy is A? Context: A has colour X and size Y; nothing about its weight. Answer:\n{sentinel}",
                 "relevance": "If the context is about a related but different subject than the one asked, it does not answer the question. In that case write only {sentinel} and nothing else. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.",
                 "relevance_open": "If the context is about a related but different subject than the one asked, do not present it as the answer. If you answer from general knowledge instead, start that part with the label **{general_knowledge}** alone on its own line, in bold.",
                 "relevance_web": "If the context is about a related but different subject than the one asked, it does not answer the question. In that case use the webSearch tool. If the web search finds nothing that answers the question, write only {sentinel} and nothing else. This replaces any other wording for missing information, including any fixed sentence elsewhere in these instructions.",
@@ -23907,7 +24113,7 @@
                 "concise": "Dai prima la risposta, poi solo i dettagli di supporto che servono alla domanda. Mantieni tutte le citazioni.",
                 "general_knowledge": "Introduci tutto ciò che non proviene dai documenti con l'etichetta **{general_knowledge}** da sola su una riga, in grassetto.",
                 "grounding_per_sentence": "Basa ogni frase della risposta che afferma un fatto sui documenti allegati, in modo che una fonte la supporti.",
-                "partial_answer": "Rispondi solo alle parti della domanda coperte dal contesto. Per ogni parte che il contesto non copre, nomina la parte e scrivi “{not_covered}”. Non colmare mai una lacuna con conoscenze generali o con un valore plausibile. Se il contesto non copre nessuna parte della domanda, scrivi solo {sentinel} e nient'altro. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.\n\nEsempio. Domanda: che cosa sono A e B? Contesto: A è X; niente su B. Risposta:\nA è X.\nB: {not_covered}.",
+                "partial_answer": "Rispondi solo alle parti della domanda coperte dal contesto. Una parte è qualcosa che la domanda chiede: i fatti del contesto che la domanda non chiede non sono mai una parte coperta, quindi non elencarli. Per ogni parte che il contesto non copre, nomina la parte e scrivi “{not_covered}”. Non colmare mai una lacuna con conoscenze generali o con un valore plausibile. Se il contesto non copre nessuna parte della domanda, scrivi solo {sentinel} e nient'altro; vale anche per una domanda che chiede un solo fatto che il contesto non riporta, anche quando il contesto descrive lo stesso elemento. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.\n\nEsempio. Domanda: che cosa sono A e B? Contesto: A è X; niente su B. Risposta:\nA è X.\nB: {not_covered}.\n\nEsempio. Domanda: quanto pesa A? Contesto: A ha colore X e misura Y; niente sul peso. Risposta:\n{sentinel}",
                 "relevance": "Se il contesto riguarda un argomento collegato ma diverso da quello richiesto, non risponde alla domanda. In quel caso scrivi solo {sentinel} e nient'altro. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.",
                 "relevance_open": "Se il contesto riguarda un argomento collegato ma diverso da quello richiesto, non presentarlo come la risposta. Se invece rispondi con conoscenze generali, inizia quella parte con l'etichetta **{general_knowledge}** da sola su una riga, in grassetto.",
                 "relevance_web": "Se il contesto riguarda un argomento collegato ma diverso da quello richiesto, non risponde alla domanda. In quel caso usa lo strumento webSearch. Se la ricerca web non trova nulla che risponda alla domanda, scrivi solo {sentinel} e nient'altro. Questa regola sostituisce qualsiasi altra formulazione per le informazioni mancanti, compresa qualsiasi frase fissa in altre parti di queste istruzioni.",

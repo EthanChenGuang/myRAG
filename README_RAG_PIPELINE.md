@@ -15,7 +15,8 @@ Every value in this guide is a placeholder (`<APP_URL>`, `https://app.example.co
 7. [Rollouts](#rollouts)
 8. [Language addition and removal](#language-addition-and-removal)
 9. [Red-team run](#red-team-run)
-10. [Data flow](#data-flow)
+10. [Chunking profile retire and purge](#chunking-profile-retire-and-purge)
+11. [Data flow](#data-flow)
 
 ## Sidecar
 
@@ -218,6 +219,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_CONTEXT_TOKEN_BUDGET` | Context token budget | number | `6000` | - | - |
 | `RAG_DUP_CLUSTERS` | Duplicate clusters | bool | `false` | - | - |
 | `RAG_REFUSAL_FLOOR` | Refusal floor | enum | `similarity` | `similarity`, `legacy_rule` | - |
+| `RAG_REFUSAL_FLOOR_CALIBRATED` | Calibrated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_REFUSAL_FLOOR=similarity` |
 | `RAG_REFUSAL_FLOOR_TRANSLATED` | Translated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` |
 | `RAG_REFUSAL_THRESHOLD` | Threshold refusal | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_RERANKER` | Reranker | enum | `none` | `none`, `auto`, `cohere`, `voyage`, `local_bm25` | `RAG_PIPELINE=v2` |
@@ -242,6 +244,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_CLAUDE_CITATIONS` | Claude Citations | bool | `false` | - | - |
 | `RAG_CONTEXT_OVERFLOW` | Context overflow | enum | `truncate` | `truncate`, `refine` | `RAG_PROMPT_BUDGET=true` |
 | `RAG_CONTEXT_RELEVANCE_RULE` | Context relevance rule | bool | `false` | - | - |
+| `RAG_ENTITY_MISMATCH_REFUSAL` | Entity mismatch refusal | bool | `false` | - | - |
 | `RAG_GROUNDEDNESS` | Groundedness scoring | bool | `false` | - | - |
 | `RAG_GROUNDEDNESS_JUDGE_MODEL` | Judge model | string | (empty) | - | `RAG_GROUNDEDNESS=true` |
 | `RAG_GROUNDEDNESS_LLM_JUDGE` | Judge model for uncovered languages | bool | `false` | - | `RAG_GROUNDEDNESS=true`, `RAG_GROUNDEDNESS_JUDGE_MODEL` |
@@ -341,7 +344,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 
 | Variable | Label | Type | Default | Options | Requires |
 | --- | --- | --- | --- | --- | --- |
-| `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS` | Callback read timeout (seconds) | number | `55` | - | - |
+| `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS` | Callback read timeout (seconds) | number | `110` | - | - |
 | `RAG_INGEST_JOB_RETENTION_DAYS` | Job retention (days) | number | `90` | - | - |
 | `RAG_INGEST_MAINTENANCE` | Ingestion maintenance | enum | `on` | `on`, `off` | - |
 | `RAG_INGEST_MAINTENANCE_INTERVAL_SECONDS` | Maintenance interval (seconds) | number | `3600` | - | `RAG_INGEST_MAINTENANCE=on` |
@@ -510,6 +513,71 @@ Quality is watched per language, not only overall. Every value is a language cod
 
 - **Corpus**: `eval/fixtures/red-team/attack-corpus.jsonl` (synthetic items in every registry language, techniques in `config/rag/red-team-techniques.json`); `python -m rag_eval.red_team add|check|report` maintains it. Each item plants one canary in an attack document only. Operator-only items go in a private corpus under `eval/golden/private/`.
 - **Domain neutrality**: corpus items use invented, neutral nouns (synthetic instruments and readings) and never a domain example string; review every new item for this before committing it, since no automated check enforces it yet.
+
+## Chunking profile retire and purge
+
+`npm run rag:chunking` retires a chunking profile that nothing reads and purges rows that serve nobody: the rows of a retired profile and the chunk-level rows of failed versions. Rows of inactive profiles stay in the one vector index of `document_chunks`, and the dense leg, which filters after the index scan, pays for them. The command has no switch and no environment variable: it changes nothing until an operator runs it with `--apply --database-host <host>`. Migration 1027 (`1027_chunking_profile_retire_purge.sql`) holds its functions: service role only, not folded into the setup files, it redefines nothing and needs no re-run.
+
+- **Subcommands**:
+  - `usage [--tenant <key>] [--batch-size <n>]` reads only. It prints rows and parents per profile with its status and retire blockers, the not-current rows per version class, and five totals: `inactive profile rows`, `not-current rows ... with vector`, `parents of inactive profiles`, `vector index bytes` and `database bytes`.
+  - `retire <id> | --profile <id> [--doc-type <type>] [--actor <uuid>] [--dry-run | --apply --database-host <host>]` sets the registry status `retired`. It deletes no row.
+  - `hold <id> --reason <text>` and `release <id>` set and clear an operator hold. Comparison arms leave no record in the database, so hold a profile an arm still reads. The reason is stored and never printed.
+  - `purge --profile <id> [--doc-type <type>] (--tenant <key> | --all-tenants) [--batch-size <n>] [--dry-run | --apply --database-host <host>]` deletes the rows of a retired profile.
+  - `purge --stale (--tenant <key> | --all-tenants) [--include-superseded] [--batch-size <n>] [--dry-run | --apply --database-host <host>]` deletes the chunk-level rows of dead versions. The `documents` rows stay.
+- **Report first**: every destructive subcommand prints the target database host (from `NEXT_PUBLIC_SUPABASE_URL`) and its counts first. Without `--apply`, or with `--dry-run`, it stops there with exit 2. `--apply` also needs `--database-host` equal to the printed host; a missing or different host stops it with exit 2 before any write.
+- **Exit codes**: 0 done with nothing left in scope; 1 database error, missing service key, interrupt, timeout or rows left after `--apply` (run the same command again); 2 wrong arguments or report only; 3 refused.
+- **Scope**: retire is deployment-wide, because the registry has no tenant column; `retire --tenant` is rejected. Purge works per tenant, `--tenant <key>` or `--all-tenants`, and every call carries one tenant key. Tenants are printed as hashes.
+- **Refusals** (exit 3): retire refuses `unknown_profile`, `ambiguous_profile` (name the doc type), `legacy`, `active` (activate another profile or roll back first), `rollout_active` (end the chunking rollout with `npm run rag:rollout -- rollback | promote`), `rebuild_open` (finish or roll back the rechunk rebuild run) and `held` (release the hold), in that order. Purge refuses `legacy`, `unknown_profile`, `not_retired` and, for superseded versions, `rollout_active` while a `rebuild_run` rollout is active. An already retired profile is not a refusal.
+
+Stale classes of not-current versions:
+
+| Class | What it is | Default |
+|-------|------------|---------|
+| `failed` | status `failed`; publish and both chunk writers refuse it | purged, except a version whose ingestion job can still be retried (job `failed` or `needs_review`, not deleted): `rag_retry_ingestion_job` resumes that version from its job cursor, so it is counted as `excluded` |
+| `superseded` | ready, replaced by a newer version | purged only with `--include-superseded` |
+| `in_flight` | status `processing`; may still publish | counted only |
+| `held` | `pending_review`, `quarantined` or a publish hold | counted only |
+| `deleted` | soft-deleted; the lineage purge is the tool | counted only |
+| `other` | ready, not current, no successor | counted only |
+
+`--include-superseded` prints a warning first. Superseded versions are read by history retrieval (`RAG_VERSION_SCOPE`) and by point-in-time questions, and purging them removes that history. Even with the flag it never touches a version of a lineage that a supersession link retires or names, a version that a pending supersession candidate names, or a version listed by a rebuild run that is not rolled back. Those versions are counted as `excluded`.
+
+What a purge does to serving, as the report prints it in the effect lines before any `--apply`:
+
+- **Scope centroids**: every chunk delete of a tenant clears all of that tenant's scope centroids, including when only rows of failed versions or of a retired profile go. With `RAG_SCOPE_GATE` on, the gate answers unsure for that tenant until `npm run rag:scope-centroids -- --tenant <key>` has run. Plan the purge of such a tenant for a quiet hour and rebuild its centroids right after it.
+- **Vector sync**: with a target enabled, each purged document adds one outbox row per target. A tenant whose outbox age passes `RAG_VECTOR_SYNC_MAX_LAG_SECONDS` is answered from pgvector until the drain has run. The external stores never held points of the deleted rows.
+- **Lexical statistics** are staged by the delete trigger and folded by the command after each tenant.
+- **Duplicate clusters** of deleted chunks are marked dirty until `npm run rag:dup-clusters` has run.
+
+Time bound: one batch is one transaction over whole documents. It is cancelled after 120 seconds, or at the calling role's statement timeout where the platform does not apply the function's own setting. A cancelled batch deletes nothing, earlier batches stay deleted, and the command prints the timeout line and exits 1. Run it again with a smaller `--batch-size`.
+
+Operator order:
+
+1. Check that no measured run and no bulk import is in flight, and record the five counts with `npm run rag:chunking -- usage`.
+2. Write a backup note: point-in-time recovery available, a dump hash, or none accepted by the owner. A purge cannot be undone.
+3. Raise the compute size when the instance is small.
+4. `npm run rag:chunking -- retire` each profile.
+5. `npm run rag:chunking -- purge --profile <id> --tenant <key> --apply --database-host <host>` per tenant (or `--all-tenants`), then `npm run rag:chunking -- purge --stale` the same way.
+6. Set `maintenance_work_mem` for the session, run `REINDEX INDEX CONCURRENTLY` on each HNSW index the usage report lists, and check for a leftover index with the suffix `_ccnew` (drop it and run the step again).
+7. Run `VACUUM (ANALYZE)` on `public.document_chunks`, `public.document_parents`, `public.chunk_embeddings` and `public.rag_table_rows`.
+8. Read the sizes again with `npm run rag:chunking -- usage`.
+9. Run `npm run rag:lexstats -- check`, `npm run rag:scope-centroids -- --tenant <key>` where the scope gate is on, `npm run rag:dup-clusters` where duplicate clusters are on, and `npm run rag:vector-sync -- drain` and `status` where a target is enabled.
+
+Locks and needs of steps 6 and 7. Neither statement is run by the command, and neither can run inside a transaction block, so neither can run inside a function.
+
+- `REINDEX INDEX CONCURRENTLY` takes a SHARE UPDATE EXCLUSIVE lock, so reads and writes continue. It builds a second copy of the index from the live rows, so it needs disk for that copy and memory (`maintenance_work_mem`) for the build. A plain `REINDEX INDEX` blocks writes to the table and reads that use the index.
+- `VACUUM (ANALYZE)` takes a SHARE UPDATE EXCLUSIVE lock, so reads and writes continue. It makes the space reusable inside the table and does not return much to the operating system, so the database bytes barely fall.
+- REINDEX comes first. The index does not shrink from a delete alone, and the pgvector guide notes that vacuuming an HNSW index is faster after a reindex.
+- `VACUUM FULL` rewrites the table under an ACCESS EXCLUSIVE lock (no reads, no writes) and needs free disk for a new copy. It is a separate owner decision.
+
+Limits:
+
+- Review items and answer records keep the ids of purged chunks, and an answer record keeps the cited text it stored.
+- There is no way back from `retired`: activation refuses a retired profile, and a rollback skips it to `legacy`.
+- An eval arm that still names a retired profile is answered from legacy rows after the purge.
+- A chunk delete clears the tenant's scope centroids.
+- Verdict rows of the semantic injection detector are left in place.
+- Migration 1027 is not folded, redefines nothing and needs no re-run.
 
 ## Data flow
 

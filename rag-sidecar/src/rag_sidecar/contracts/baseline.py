@@ -78,6 +78,9 @@ class Baseline(_Contract):
     rag_mode: Literal["strict", "balanced", "flexible"] = Field(
         default="strict", exclude_if=lambda value: value == "strict", json_schema_extra=omit_default_schema
     )
+    refusal_reading: Literal["o1", "label_only_v1"] = Field(
+        default="o1", exclude_if=lambda value: value == "o1", json_schema_extra=omit_default_schema
+    )
 
 
 class NoiseConfig(_Contract):

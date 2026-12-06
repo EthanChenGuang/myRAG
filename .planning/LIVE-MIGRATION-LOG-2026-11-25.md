@@ -1638,3 +1638,41 @@ No file under `supabase/migrations/` changes; nothing to apply live and no 0410 
 - CI python: `rag-sidecar/tests/test_golden_contract.py` expects `sub_questions` on `version_compare` items too (the contract's `SUB_QUESTION_CATEGORIES`); `eval/tests/test_committed_contract_files.py` checks `eval/baselines/languages/*.json` as language records (fixed key set, slice stats as `BaselineMetricStat`) instead of as a `Baseline`.
 - Re-recorded with their writers on golden v13: `eval/config/language-confidence-calibration.json` (`npx tsx eval/harness/calibrate-language-confidence.mts`; two bins +3 and +6 items) and `eval/reports/q62-scope-separation/report.json` (`node --import tsx eval/harness/scope-separation.mts`; 9 items added, thresholds, verdict and existing scores unchanged). CI ts-vitest (1/3) and ts-db (4/12) had failed on them.
 - `.planning/STATE.md` from main plus the 261128-ues and 261128-w5v quick rows; `06.2-CONTEXT.md` keeps both tails (main's D-41, then 06.2-31's D-39 extension, D-42, D-43).
+
+## Train 84: 1033 (publish HOT flip)
+
+Branch (merged `--no-ff` onto main `cbe81ee7`): `fix/legal-supersede-publish` @ `5d24f1c3` (debug record `.planning/debug/legal-supersede-publish.md`, status resolved).
+
+New migration: `1033_publish_hot_flip.sql` (common file, both modes, idempotent, not folded): `document_chunks` fillfactor 50; `idx_document_chunks_tenant_current_id` (1022) and `idx_document_chunks_live_profile` (1026, where present) redefined without `is_current`/`status`; stops with 55000 if another index names either column. No function, grant or 0410 delta.
+
+Apply order: after 1022 (and 1026 where applied). Live SQL: `.planning/debug/legal-supersede-publish/train84-live.sql` (legal first, with the A02 version 3 row move; finance and medical later, indexes built CONCURRENTLY first per the 1033 header). Owner desk only; not run by the builder.
+
+## Train 88: no migrations
+
+Branches (merged `--no-ff` onto main `0e8d768e`, in this order): `exec/10-09` @ `da32ea64` (summary `10-09-SUMMARY.md`; the branch already carries a merge of main `496b390e`), `fix/document-sources-all-models` @ `95920a4b` (debug record `.planning/debug/document-sources-all-models.md`, status resolved; the chat finish metadata gains `documentSources`, snapshot `tests/rag/__snapshots__/chat-cache-hit.test.ts.snap` updated on purpose).
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 91: no migrations
+
+Branches (merged `--no-ff` onto main `7c9c4df6`, in this order): `exec/10-13` @ `042d5395` (summary `10-13-SUMMARY.md`), `exec/10-22` @ `bd1aa1d5` (summary `10-22-SUMMARY.md`), `plan/08.1-05-toplimit` @ `c168f134` (plan revision, checker PASS), `plan/08.1-28-r09` @ `81585ca2` (plan revision, checker PASS). No conflicts; no gates file touched.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 92: no migrations
+
+Branches (merged `--no-ff` onto main `f9bfe522`, in this order): `fix/unanswerable-false-answers` @ `cd03903f` (debug record `.planning/debug/unanswerable-false-answers.md`, status diagnosed; fix through quick `261206-uaf`, SUMMARY status done: F1 `instructions.partial_answer` wording in en/zh/it and the sidecar copy, behind `RAG_PARTIAL_ANSWER_RULE`, default off; `eval/config/language-confidence-calibration.json` re-written by its tool and `--check` up to date), `fix/harness-q62-live-items` @ `36770a77` (debug record `.planning/debug/harness-q62-live-items.md`, status resolved). No conflicts.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 93: no migrations
+
+Branch (merged `--no-ff` onto main `f9bfe522`, then main `3fa5ed01` after train 92 merged): `fix/entity-mismatch-refusal` @ `c1a08ca4` (quick `261206-emr`, SUMMARY `.planning/quick/261206-emr-entity-mismatch-refusal/261206-emr-SUMMARY.md`; based on `fix/unanswerable-false-answers` `cd03903f`, already on main through train 92). No conflicts.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 94: no migrations
+
+Branches (merged `--no-ff` onto main `0c33d0a0`, in this order): `exec/quick-vendor-pstack` @ `f9a8813a` (quick `261206-psk`, SUMMARY), `fix/entity-mismatch-paths` @ `468e9253` (quick `261206-emp`, SUMMARY), `fix/chat-input-send-paste` @ `ba421b12` (debug record, status resolved), `fix/verify-ime-enter` @ `a402090a`, `fix/verify-send-debounce-drop` @ `f952178c`, `fix/verify-long-input-blank` @ `e875f706`, `fix/verify-embed-contrast` @ `ccbb458c`, `fix/verify-embed-input-lock` @ `7f52d4dc`, `fix/verify-account-menu-a11y` @ `b3d6110e`, `fix/verify-settings-escape` @ `f1146a9a` (verification session branches: RED-then-fix commits and debug records, accepted as-is by the orchestrator), `exec/10-07` @ `3a55c145` (`10-07-SUMMARY.md`), `exec/11-07` @ `8eccf6f8` (`11-07-SUMMARY.md`), `fix/cross-lingual-floor` @ `a27ba21b` (debug record, status resolved; docs and probes only), `plan/f2-refusal-reading` @ `280d8a69` (plan only). Conflicts in `chat-input.tsx` imports, `chat-composer-state.ts` (both helpers kept) and the embed window `<input>` resolved as instructed; `tests/ui/chat-long-input.test.ts` follows the `isRefusedComposerValue` guard.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.

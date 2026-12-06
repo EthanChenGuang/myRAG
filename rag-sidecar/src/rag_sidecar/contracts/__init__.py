@@ -87,6 +87,7 @@ from rag_sidecar.contracts.injection import (
     SemanticMeasurement,
     VerdictCacheConfig,
 )
+from rag_sidecar.contracts.floor_evidence import SimilarityFloorEvidence, SimilarityFloorStatus
 from rag_sidecar.contracts.judge import JudgeConfig, JudgeItemScore, JudgeReport, OnlineJudgeConfig
 from rag_sidecar.contracts.languages import LanguagePack, LanguageRegistry
 from rag_sidecar.contracts.latency import LatencyBudgets, ProfileBudget, StageLatency
@@ -621,6 +622,8 @@ __all__ = [
     "ProcessingProfile",
     "ProcessingProfileSet",
     "ActivationEvidence",
+    "SimilarityFloorEvidence",
+    "SimilarityFloorStatus",
     "BindingActivationEvidence",
     "BindingArm",
     "BindingCandidateResult",

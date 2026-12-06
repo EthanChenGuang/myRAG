@@ -106,7 +106,8 @@ CAPS_25 = ('public-dev', 'public-test', 'index-l', 'site-arms', 'terminology', '
            'query-vectors', 'gpu', 'scorecard')
 # The cap decisions each paid step spends under; the preflight of the step requires each to read `approved`.
 STEP_CAPS = {
-    'OS-03-1': ['12'], 'OS-03-2': ['12'], 'OS-05-1': ['12'], 'OS-05-2': ['12'], 'OS-06-1': ['12'], 'OS-07-1': ['12'],
+    'OS-03-1': ['12'], 'OS-03-2': ['12'], 'OS-05-1': ['12'], 'OS-05-2': ['12'], 'OS-06-1': ['12'], 'OS-06-2': ['47'],
+    'OS-07-1': ['12'],
     'OS-11-1': ['25/public-dev'], 'OS-11-2': ['25/public-dev'],
     'OS-12-1': ['25/site-arms'], 'OS-12-2': ['25/site-arms'], 'OS-12-3': ['25/site-arms'],
     'OS-13-1': ['12'],
@@ -196,6 +197,36 @@ def last_commit(*paths):
     return out
 
 
+# Gate amendments after a result (10-GATES.md, "Amendment <n>"; rule V-12): each commit of 10-GATES.md that carries the
+# amendment and the steps that run under it. Such a step must start from a checkout that holds the amendment. A step that
+# closed before it, and a plain run-head file, are read against the gates as registered when they ran: the last commit of
+# 10-GATES.md that is not an amendment. Amendment 1 (owner decision 47, machine review of golden v1) starts at 2c3be383;
+# the merge 8e9ac856 brought it onto the branch plan 10-06 resumes on and changes 10-GATES.md against its first parent.
+# Amendment 2 (owner decision 48 (b), no reviewer) starts at 36ecae57 and names the steps OS-13-1, OS-16-1 and OS-16-2, so
+# the steps read under Amendment 1 keep reading it; the merge 2dd1041e brought only its text onto exec/10-25.
+GATE_AMENDMENTS = {
+    '2c3be383a5fe3c3cbf6003d78c9695257c305b70': frozenset({'OS-06-2'}),
+    '0a7a03b3f9abf372e139f2244c4393de80bb0c84': frozenset({'OS-06-2'}),
+    '50966838a01a2fe5d089a68f28d0a7bbc9c53b09': frozenset({'OS-06-2'}),
+    'd0485a331d4d04a9dcf2210be5fd6f2a33db8390': frozenset({'OS-06-2'}),
+    '8e9ac85633498bf858ee52c98936eaef5cbea644': frozenset({'OS-06-2'}),
+    '36ecae57e7cd68e589f5098f9bd9f8708268134c': frozenset({'OS-13-1', 'OS-16-1', 'OS-16-2'}),
+    '2dd1041eee6dd16e0c83bb0c34b4f0244e982ab0': frozenset({'OS-13-1', 'OS-16-1', 'OS-16-2'}),
+}
+
+
+def gates_commit(step=None):
+    """The commit of 10-GATES.md a start of `step` must hold: the newest one, passing over the amendments that do not
+    name the step."""
+    code, out = git('log', '--format=%H', '--', GATES)
+    for commit in out.split() if code == 0 else []:
+        if commit in GATE_AMENDMENTS and step not in GATE_AMENDMENTS[commit]:
+            continue
+        return commit
+    fail('not committed: ' + GATES)
+    return None
+
+
 def is_ancestor(old, new):
     return bool(old) and bool(new) and git('merge-base', '--is-ancestor', old, new)[0] == 0
 
@@ -220,7 +251,7 @@ def commit_of(path):
     return match.group(1)
 
 
-def check_pushed(registered, run_heads):
+def check_pushed(registered, run_heads, step_heads=None):
     paths = registered_paths() + list(registered or [])
     for extra in registered or []:
         if not os.path.isfile(extra):
@@ -239,12 +270,18 @@ def check_pushed(registered, run_heads):
     if git('status', '--porcelain', '--', *paths)[1]:
         fail('uncommitted or untracked file under 10-GATES.md, configs/, checks/ or a registration file')
     for head_file in run_heads or []:
-        if not is_ancestor(last_commit(GATES), commit_of(head_file)):
+        if not is_ancestor(gates_commit(), commit_of(head_file)):
             fail(f'{head_file}: the run started from a checkout without the registered gates')
+    for pair in step_heads or []:
+        step, _, head_file = pair.partition('=')
+        if not re.match(r'^OS-[0-9]{2}-[0-9]$', step) or not head_file:
+            fail(f'--step-head {pair}: not of the form <step>=<file>')
+        elif not is_ancestor(gates_commit(step), commit_of(head_file)):
+            fail(f'{head_file}: step {step} started from a checkout without the registered gates')
 
 
 def cmd_pushed(args):
-    check_pushed(args.registered, args.run_head)
+    check_pushed(args.registered, args.run_head, args.step_head)
 
 
 def listed_step(step, owner_steps):
@@ -293,8 +330,8 @@ NOT_RUN = {
     'OS-15-2': [[r'fine-tune data: not run \((owner decision 32|no consent|cap not approved|resource not admitted)\)'],
                 [r'fine-tune data: not run \(pilot failed, G12-3\)', r'pilot: not started \(projection above the cap\)']],
     'OS-15-3': [[r'fine-tune data: not run \((owner decision 32|no consent|cap not approved|resource not admitted|pilot failed, G12-3|stage 1 projection above the cap)\)']],
-    'OS-16-1': [[r'prompt arm: not run \((owner decision 32|cap not approved)\)']],
-    'OS-16-2': [[r'prompt arm: not run \((owner decision 32|cap not approved)\)'], [r'judge pass: not run \(cap\)'],
+    'OS-16-1': [[r'prompt arm: not run \((owner decision 32|cap not approved|no reviewer)\)']],
+    'OS-16-2': [[r'prompt arm: not run \((owner decision 32|cap not approved|no reviewer)\)'], [r'judge pass: not run \(cap\)'],
                 [r'judge pass: not run \(identity check failed\)', r'G13-4: FAIL']],
     'OS-17-1': [[r'terminology arms: not run \((G6-8 not met|no importable source|no organisation L|cap not approved|BM25 serving not proven)\)']],
     'OS-17-2': [[r'terminology arms: not run \((G6-8 not met|no importable source|no organisation L|cap not approved|BM25 serving not proven)\)']],
@@ -340,6 +377,13 @@ def cap_refused(step, said=''):
     return False
 
 
+def reviewer_declined():
+    """True when the README line `decision 48` is an answer that reads (b) (Amendment 2, owner decision 48: no reviewer)."""
+    body = text(REC + '/README.md') if os.path.isfile(REC + '/README.md') else ''
+    answer = decision_answer(body, '48')
+    return answer is not None and not UNANSWERED.match(answer) and answer_reads(answer, ['b'])
+
+
 def not_run(body, step, preflight_dir=None):
     """The registered reading that says the step never started, or None.
 
@@ -350,6 +394,8 @@ def not_run(body, step, preflight_dir=None):
         if all(has_line(body, pattern) for pattern in alternative):
             said = re.search(LINE + alternative[0], body, re.M).group(0)
             if 'cap not approved' in said and not cap_refused(step, said):
+                continue
+            if 'not run (no reviewer)' in said and not reviewer_declined():
                 continue
             # Revision 8 (rule G16-11): every arm's step starts with a deployment, so "no deployment was made" cannot
             # stand beside the start line of an arm; the restore is then a step that has to run. Revision 9 (plan check
@@ -1110,7 +1156,106 @@ def question_key(question):
     return hashlib.sha256(str(question).encode('utf-8')).hexdigest()[:16]
 
 
+def item_type(item):
+    """An item's type: its `type` field, else the name of its first `type:<name>` tag (draft items carry only the tag)."""
+    if item.get('type') is not None:
+        return item.get('type')
+    for tag in item.get('tags') or []:
+        if isinstance(tag, str) and tag.startswith('type:'):
+            return tag[len('type:'):]
+    return None
+
+
+MACHINE_READER = 'claude-fable-5-2'
+MACHINE_VERDICTS = ('ok', 'error', 'unread')
+
+
+def machine_reads(path):
+    """Rule G3-5 (Amendment 1): the final verdict per question key (the line of the highest round) and the models named.
+    A round is 1 or 2; one line per key and round; a round-2 line only over a round-1 `unread` (a technical resend)."""
+    by_round = {}
+    for line in rows(path):
+        key, round_ = line.get('question_key'), line.get('round')
+        if not isinstance(key, str) or not key:
+            fail(f'{path}: a line without question_key (G3-5)')
+            continue
+        if round_ not in (1, 2) or isinstance(round_, bool):
+            fail(f'{path}: question {key}: round {round_!r} is not 1 or 2 (G3-5, Amendment 1)')
+            continue
+        if (key, round_) in by_round:
+            fail(f'{path}: question {key}: two lines in round {round_} (G3-5, Amendment 1)')
+        by_round[(key, round_)] = line
+    final = {}
+    for (key, round_), line in sorted(by_round.items(), key=lambda pair: pair[0][1]):
+        if round_ == 2 and (by_round.get((key, 1)) or {}).get('verdict') != 'unread':
+            fail(f'{path}: question {key}: a round-2 line stands over a round-1 verdict other than unread (G3-5, Amendment 1)')
+        final[key] = line
+    return final, {line.get('model') for line in by_round.values()}
+
+
+def check_machine_review(args):
+    if not args.record:
+        fail('--machine-read needs --record (G3-5, Amendment 1)')
+        return {}
+    final, models = machine_reads(args.machine_read)
+    draft = [item for path in args.draft for item in rows(path)]
+    types = {}
+    for item in draft:
+        types.setdefault(question_key(item.get('question', '')), item_type(item))
+    missing = [key for key in types if key not in final]
+    outside = [key for key in final if key not in types]
+    if missing:
+        fail(f'{len(missing)} items of the draft have no machine verdict, e.g. {missing[0]} (G3-5, Amendment 1)')
+    if outside:
+        fail(f'{len(outside)} machine verdicts belong to no item of the draft, e.g. {outside[0]} (G3-5, Amendment 1)')
+    words = sorted({str(line.get('verdict')) for line in final.values()} - set(MACHINE_VERDICTS))
+    if words:
+        fail(f'a final machine verdict is not ok, error or unread: {", ".join(words)} (G3-5, Amendment 1)')
+    others = sorted(str(model) for model in models - {MACHINE_READER})
+    if others:
+        fail(f'a machine-read line names a model other than {MACHINE_READER}: {", ".join(others)} (G3-5, Amendment 1)')
+    read = [(types[key], line.get('verdict')) for key, line in final.items() if key in types]
+    order = list(dict.fromkeys(types.values()))
+    high = []
+    for kind in order:
+        verdicts = [verdict for of, verdict in read if of == kind]
+        if len(verdicts) >= 10 and verdicts.count('error') / len(verdicts) > 0.10:
+            high.append(str(kind))
+    expected = {
+        'machine-read items': f'{len(read)} of {len(types)}',
+        'machine errors': str(sum(1 for _, verdict in read if verdict == 'error')),
+        'unread items': str(sum(1 for _, verdict in read if verdict == 'unread')),
+        'items approved by a reader': '0',
+        'G3-5 machine errors': f'high ({", ".join(high)})' if high else 'none above 10%',
+    }
+    for label, wanted in expected.items():
+        said = value(args.record, label)
+        if said is not None and said.strip() != wanted:
+            fail(f'{args.record}: "{label}: {said}" differs from the machine-read file ({wanted}) (G3-5, Amendment 1)')
+    return {key: line.get('verdict') for key, line in final.items()}
+
+
+def one_mode(args):
+    if bool(args.returned) == bool(args.machine_read):
+        fail('give exactly one of --returned (reviewer, G3-5 before Amendment 1) and --machine-read (Amendment 1)')
+        return False
+    return True
+
+
 def cmd_golden_review(args):
+    if not one_mode(args):
+        return None
+    if args.machine_read:
+        verdicts = check_machine_review(args)
+    else:
+        golden_review_returned(args)
+        verdicts = None
+    if args.draft_sha_record and value(args.draft_sha_record, args.draft_sha_label) != sha(args.draft[0]):
+        fail(f'the draft file is not the one recorded as "{args.draft_sha_label}"')
+    return verdicts
+
+
+def golden_review_returned(args):
     try:
         marks = review_marks(args.returned)
     except OSError:
@@ -1121,8 +1266,6 @@ def cmd_golden_review(args):
     hits = sum(1 for key in marks if key in drafted)
     if hits < args.min:
         fail(f'{hits} of the returned marks belong to an item of the draft, at least {args.min} needed (G3-5): the marks are not of this draft')
-    if args.draft_sha_record and value(args.draft_sha_record, args.draft_sha_label) != sha(args.draft[0]):
-        fail(f'the draft file is not the one recorded as "{args.draft_sha_label}"')
 
 
 def split_of(item_id):
@@ -1130,11 +1273,15 @@ def split_of(item_id):
 
 
 def cmd_golden_freeze(args):
-    cmd_golden_review(args)
-    try:
-        marks = review_marks(args.returned)
-    except OSError:
-        marks = {}
+    if not one_mode(args):
+        return
+    verdicts = cmd_golden_review(args)
+    marks = {}
+    if not args.machine_read:
+        try:
+            marks = review_marks(args.returned)
+        except OSError:
+            marks = {}
     items, dev, test = rows(args.all), rows(args.dev), rows(args.test)
     if not dev or not test or len(dev) + len(test) != len(items):
         fail('a half file is empty or the halves do not add up to the whole file')
@@ -1148,14 +1295,21 @@ def cmd_golden_freeze(args):
         review = item.get('native_review') or {}
         if not match or split_of(item['id']) != item.get('split'):
             fail(f'item {item.get("id")}: id shape or hash split does not agree with its split (G3-7)')
+        elif args.machine_read:
+            if (verdicts or {}).get(key) != 'ok':
+                fail(f'item {item["id"]}: frozen without the final machine verdict ok (G3-5, Amendment 1)')
+            if match.group(2) != 'm':
+                fail(f'item {item["id"]}: marker {match.group(2)}, every item of golden v1 carries m (G3-7, Amendment 1)')
         elif (match.group(2) == 'h') != by_reviewer or (review.get('status') == 'approved') != by_reviewer:
             fail(f'item {item["id"]}: marker or native_review does not follow the reviewer\'s returned mark (D-20)')
         elif match.group(1) in ('pt', 'n2', 'n3') and not by_reviewer:
             fail(f'item {item["id"]}: a point_in_time item or a refusal of kind 2 or 3 is frozen without the reviewer\'s approval (G3-5)')
+        if args.machine_read and 'native_review' in item:
+            fail(f'item {item.get("id")}: carries native_review; golden v1 has no reviewer (G3-5, Amendment 1)')
         if item.get('provenance') not in ('claude_draft', 'paraphrased') or item.get('review_status') != 'approved':
             fail(f'item {item.get("id")}: provenance changed or item not approved (D-49)')
         approved += 1 if by_reviewer else 0
-    if not approved:
+    if not approved and not args.machine_read:
         fail('no item carries the reviewer\'s approval')
     for label, path, count in (('sha256', args.all, None), ('dev file sha256', args.dev, len(dev)), ('test file sha256', args.test, len(test))):
         if value(args.record, label) != sha(path):
@@ -2113,15 +2267,14 @@ def preflight_head(preflight_dir, step):
     if not head or said[-1] != 'ok preflight' or any(line.startswith('FAIL') for line in said):
         fail(f'{path}: no passed preflight of step {step} (the registration, decision and egress checks precede every send)')
         return None
-    if not is_ancestor(last_commit(GATES), head.group(1)):
+    if not is_ancestor(gates_commit(step), head.group(1)):
         fail(f'{path}: step {step} started from a checkout without the registered gates')
     return head.group(1)
 
 
 def cmd_owner_started(args):
     body = text(args.record)
-    usage = usage_rows(args.usage)
-    table = price_table(text(args.prices)) if args.prices else {}
+    usage, table = None, None
     if args.usage and not args.prices:
         fail('owner-started --usage needs --prices')
     for step in args.steps:
@@ -2140,7 +2293,10 @@ def cmd_owner_started(args):
         if args.preflight_dir:
             preflight_head(args.preflight_dir, step)
         if args.usage and args.prices:
-            # Revision 5: an `actual` line of an owner-started step is checked like that of an automatic one.
+            # Revision 5: an `actual` line of an owner-started step is checked like that of an automatic one. Plan 10-25
+            # (plan check B1): the price and usage files are read only for a started step; a not-run step writes neither.
+            if table is None:
+                usage, table = usage_rows(args.usage), price_table(text(args.prices))
             amount, positive = usage_amount(usage, table, step)
             said = step_actual(body, step)
             if positive and (said is None or abs(said - amount) > 0.011):
@@ -3150,7 +3306,8 @@ def main():
             one.add_argument(*flags, **extra)
 
     path = lambda *flags, **extra: (flags, extra)
-    command('pushed', cmd_pushed, path('--run-head', action='append'), path('--registered', action='append'))
+    command('pushed', cmd_pushed, path('--run-head', action='append'), path('--step-head', action='append'),
+            path('--registered', action='append'))
     command('run', cmd_run, path('--run', action='append'), path('--runs-under', action='append'), path('--min-runs', type=int, default=1),
             path('--items'), path('--count-record'), path('--count-label', default='dev items'), path('--items-sha-record'),
             path('--items-sha-label', default='dev file sha256'), path('--prompt-record'), path('--prompt-label', default='legal prompt sha256'),
@@ -3181,9 +3338,10 @@ def main():
             path('--moved-record'), path('--moved-label', default='removed by the cross-set rule'))
     command('overlap', cmd_overlap, path('--manifest', required=True), path('--public', required=True), path('--overlap', required=True))
     draft = (path('--draft', action='append', required=True), path('--draft-sha-record'), path('--draft-sha-label', default='draft file sha256'))
-    command('golden-review', cmd_golden_review, path('--returned', required=True), path('--min', type=int, default=150), *draft)
+    command('golden-review', cmd_golden_review, path('--returned'), path('--machine-read'), path('--record'),
+            path('--min', type=int, default=150), *draft)
     command('golden-freeze', cmd_golden_freeze, path('--all', required=True), path('--dev', required=True), path('--test', required=True),
-            path('--returned', required=True), path('--record', required=True), path('--min', type=int, default=150), *draft)
+            path('--returned'), path('--machine-read'), path('--record', required=True), path('--min', type=int, default=150), *draft)
     command('real-freeze', cmd_real_freeze, path('--golden', required=True), path('--split-manifest', required=True), path('--record', required=True),
             path('--writable'), path('--manifest'), path('--documents-request'), path('--documents-response'),
             path('--check-item-request'), path('--check-item-response'), path('--import-outputs', nargs='*'),

@@ -9,6 +9,7 @@ export type { RetrievalFilterInput } from './backend/types';
 export { LEXICAL_VERSION } from './lexical/chunk-text';
 export { RERANK_TEXT_VERSION } from './rerank/types';
 export { countTokens } from './ingest/text/tokens';
+export { countNul, stripNul, stripNulDeep } from './ingest/nul-text';
 export { isQueryLayerEnabled, isSemanticCacheActive, isV2Pipeline, voiceServerCondenses } from './v2/switch';
 export { isSmallTalkResult } from './v2/result';
 export { buildHistoryWindow } from './query/history';
@@ -370,6 +371,9 @@ export {
   type OutputCapDecision,
 } from './generation/output-cap';
 export { CLAUDE_MAX_OUTPUT_TOKENS } from './generation/citations/claude';
+export { NO_ANSWER_SENTINEL } from './generation/sentinel';
+export { entityRefusalModel } from './generation/entity-refusal-model';
+export { checkEntityMismatch, type EntityMismatchKind } from './generation/entity-mismatch';
 export {
   answerFinishFields,
   answerTraceFields,
@@ -905,6 +909,7 @@ export {
   RolloutUnavailableError,
 } from './rollout/promote';
 export type { ActiveRolloutListEntry, EndedRollout, RolloutLanguageRow, RolloutPromoteResult } from './rollout/promote';
+export { drainRolloutRebuildSync } from './rollout/sync-pages';
 export {
   addPilotUser,
   decodePilotCursor,

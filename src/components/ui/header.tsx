@@ -269,6 +269,7 @@ export function Header({ onNewChat, onToggleSidebar, isSidebarOpen }: HeaderProp
                         e.preventDefault();
                       }}
                       onClick={handleGhostModeToggle}
+                      aria-pressed={isGhostMode}
                       className={cn(
                         "chat-pill-icon h-9 w-9 group relative",
                         isGhostMode && "is-ghost-active"

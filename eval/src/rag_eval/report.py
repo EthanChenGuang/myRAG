@@ -53,6 +53,7 @@ from rag_eval.metrics import (
 )
 from rag_eval.native_review import MIN_GATED_ITEMS, REVIEWED_LANGUAGES, counts_in_gated_slices, review_backlog
 from rag_eval.paths import REPO_ROOT
+from rag_eval.refusal_reading import REFUSAL_READING_PATH, RefusalReading
 
 K_VALUES = [5, 10]
 PINNED_EVAL_ENV_PATH = REPO_ROOT / "eval" / "config" / "rag-eval-env.json"
@@ -617,6 +618,17 @@ def _set_boilerplate_share(aggregated: dict[str, object], golden: list[GoldenIte
     by_category[TEMPLATED_CATEGORY] = by_category[TEMPLATED_CATEGORY].model_copy(update={"boilerplate_token_share": share})
 
 
+def refusal_reading_note(reading: RefusalReading, results: list[ItemResult]) -> str:
+    refused = sum(1 for r in results if r.label_only == "refused")
+    answered = sum(1 for r in results if r.label_only == "answered")
+    source = REFUSAL_READING_PATH
+    path = source.relative_to(REPO_ROOT).as_posix() if source.is_relative_to(REPO_ROOT) else str(source)
+    return (
+        f"Refusal reading {reading} ({path}): {refused} refused and {answered} answered item(s) "
+        "marked by the label-only clause."
+    )
+
+
 def build_report(
     manifest: RunManifest,
     results: list[ItemResult],
@@ -628,6 +640,7 @@ def build_report(
     gate_population_config: tuple[GatePopulationConfig, str] | None = None,
     budgets: LatencyBudgets | None = None,
     golden_manifest: GoldenSetManifest | None = None,
+    refusal_reading: RefusalReading = "o1",
 ) -> EvalReport:
     notes: list[str] = []
     if any(item.language == "zh" for item in golden):
@@ -657,6 +670,8 @@ def build_report(
     skipped_note = skip_monolingual_slices(aggregated, languages)
     if skipped_note is not None:
         notes.append(skipped_note)
+    if refusal_reading != "o1":
+        notes.append(refusal_reading_note(refusal_reading, results))
     _set_boilerplate_share(aggregated, golden, traces)
     answer_fields: dict[str, object] = {}
     if traces:
@@ -702,6 +717,7 @@ def build_report(
         stale_count=exclusions["stale_count"],
         stale_share=exclusions["stale_share"],
         rag_mode=manifest.rag_mode,
+        refusal_reading=refusal_reading,
         run_config_name=manifest.run_config.name if manifest.run_config is not None else None,
         golden_set_version=golden_manifest.version if golden_manifest is not None else None,
         golden_manifest_sha256=golden_manifest.manifest_sha256 if golden_manifest is not None else None,

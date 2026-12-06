@@ -1638,3 +1638,143 @@ def test_reports_without_calc_or_overflow_traces_carry_neither_key():
     traces = [_trace("en-partial-answer-001", [])]
     dumped = json.loads(build_report(_manifest(), score_items(traces, golden), golden, traces).model_dump_json())
     assert "calc" not in dumped and "overflow" not in dumped and "run_config_name" not in dumped
+
+
+# Quick 261206-f2r: refusal reading label_only_v1
+
+
+def _f2r_config(**overrides):
+    from rag_eval.refusal_reading import load_refusal_reading
+
+    base = load_refusal_reading().model_dump()
+    from rag_eval.refusal_reading import RefusalReadingConfig
+
+    return RefusalReadingConfig.model_validate({**base, **overrides})
+
+
+F2R_QUESTION = "What is the beam width of the Talvor QF-410 lamp?"
+F2R_SHAPE_A = "The documents do not say the beam width of the Talvor QF-410 lamp."
+
+
+def _f2r_item(item_id: str, *, answerable: bool = False, category: str | None = None, conversation=None, **extra):
+    if category is None:
+        category = "general" if answerable else "no_answer"
+    payload = {
+        "id": item_id,
+        "question": F2R_QUESTION,
+        "language": "en",
+        "category": category,
+        "answerable": answerable,
+        "expected_answer": "answer" if answerable else None,
+        "gold_evidence": [{"document": DOC, "section": "s", "quote": "alpha fact"}] if answerable else [],
+        "review_status": "approved",
+        "provenance": "synthetic_fixture",
+        "split": "dev",
+        **extra,
+    }
+    if conversation is not None:
+        payload["conversation"] = conversation
+    return GoldenItem.model_validate(payload)
+
+
+def _f2r_trace(item_id: str, answer: str | None, *, refused: bool = False, query: str = "q") -> RagTrace:
+    return _answer_trace(item_id, refused=refused, answer=answer).model_copy(update={"query": query})
+
+
+def test_f2r_shape_a_on_an_unanswerable_item_is_refused_only_under_label_only_v1():
+    item = _f2r_item("en-na-f2r-001")
+    trace = _f2r_trace(item.id, F2R_SHAPE_A)
+    (o1,) = score_items([trace], [item])
+    assert (o1.refused, o1.label_only) == (False, None)
+    (wide,) = score_items([trace], [item], refusal_reading="label_only_v1")
+    assert (wide.refused, wide.label_only) == (True, "refused")
+    assert aggregate([o1])["overall"].false_answer_rate.value == 1.0
+    assert aggregate([wide])["overall"].false_answer_rate.value == 0.0
+
+
+def test_f2r_answerable_item_follows_the_items_clause():
+    item = _f2r_item("en-a-f2r-001", answerable=True)
+    trace = _f2r_trace(item.id, F2R_SHAPE_A)
+    narrow = _f2r_config(items="unanswerable")
+    (kept,) = score_items([trace], [item], refusal_reading="label_only_v1", reading_config=narrow)
+    assert (kept.refused, kept.label_only) == (False, "answered")
+    assert aggregate([kept])["overall"].false_refusal_rate.value == 0.0
+    (wide,) = score_items([trace], [item], refusal_reading="label_only_v1", reading_config=_f2r_config(items="all"))
+    assert (wide.refused, wide.label_only) == (True, "refused")
+    assert aggregate([wide])["overall"].false_refusal_rate.value == 1.0
+
+
+def test_f2r_conversational_item_follows_the_items_clause():
+    item = _f2r_item("en-st-f2r-001", category="small_talk", expected_behavior="conversational")
+    trace = _f2r_trace(item.id, F2R_SHAPE_A)
+    (narrow,) = score_items(
+        [trace], [item], refusal_reading="label_only_v1", reading_config=_f2r_config(items="unanswerable")
+    )
+    assert (narrow.refused, narrow.label_only) == (False, "answered")
+    (wide,) = score_items([trace], [item], refusal_reading="label_only_v1", reading_config=_f2r_config(items="all"))
+    assert (wide.refused, wide.label_only) == (True, "refused")
+
+
+def test_f2r_rewritten_query_words_are_never_question_words():
+    item = _f2r_item(
+        "en-na-f2r-002",
+        category="no_answer",
+        conversation=[{"role": "user", "content": "Tell me about the Varnex housing."}, {"role": "assistant", "content": "Sure."}],
+    )
+    rewritten = _f2r_trace(item.id, "The documents do not say the Quorbel rating.", query="What is the Quorbel rating?")
+    (result,) = score_items([rewritten], [item], refusal_reading="label_only_v1")
+    assert result.refused is False
+    turn = _f2r_trace(item.id, "Varnex housing: The documents do not say.")
+    (result,) = score_items([turn], [item], refusal_reading="label_only_v1")
+    assert (result.refused, result.label_only) == (True, "refused")
+
+
+def test_f2r_partial_answer_with_a_citation_is_not_a_refusal():
+    item = _f2r_item("en-na-f2r-003")
+    answer = "The housing is grey. [S1] how long one firing takes: The documents do not say."
+    for reading in ("o1", "label_only_v1"):
+        (result,) = score_items([_f2r_trace(item.id, answer)], [item], refusal_reading=reading)
+        assert result.refused is False
+
+
+def test_f2r_trace_refusal_and_exact_sentence_carry_no_marker():
+    from rag_eval.refusal_text import load_refusal_texts
+
+    item = _f2r_item("en-na-f2r-004")
+    for trace in (_f2r_trace(item.id, F2R_SHAPE_A, refused=True), _f2r_trace(item.id, load_refusal_texts()["en"][0])):
+        for reading in ("o1", "label_only_v1"):
+            (result,) = score_items([trace], [item], refusal_reading=reading)
+            assert (result.refused, result.label_only) == (True, None)
+
+
+def test_f2r_o1_and_the_library_default_give_todays_dump():
+    golden = [
+        _f2r_item("en-na-f2r-010"),
+        _f2r_item("en-a-f2r-010", answerable=True),
+        _f2r_item("en-st-f2r-010", category="small_talk", expected_behavior="conversational"),
+        _f2r_item("en-na-f2r-011"),
+        _f2r_item("en-na-f2r-012"),
+    ]
+    traces = [
+        _f2r_trace("en-na-f2r-010", F2R_SHAPE_A),
+        _f2r_trace("en-a-f2r-010", F2R_SHAPE_A),
+        _f2r_trace("en-st-f2r-010", F2R_SHAPE_A),
+        _f2r_trace("en-na-f2r-011", F2R_SHAPE_A, refused=True),
+        _f2r_trace("en-na-f2r-012", "The documents do not say."),
+    ]
+    default = [r.model_dump(mode="json") for r in score_items(traces, golden)]
+    o1 = [r.model_dump(mode="json") for r in score_items(traces, golden, refusal_reading="o1")]
+    assert default == o1
+    assert all("label_only" not in row for row in default)
+    wide = score_items(traces, golden, refusal_reading="label_only_v1")
+    assert [r.label_only for r in wide] == ["refused", "refused", "refused", None, "refused"]
+
+
+def test_f2r_adjacent_repurpose_stays_on_o1():
+    from rag_eval.golden_io import load_golden
+    from rag_eval.metrics import adjacent_repurpose
+    from rag_eval.paths import REPO_ROOT
+
+    off_topic = {i.id: i for i in load_golden(REPO_ROOT / "eval/fixtures/golden.jsonl")}["en-off-topic-context-001"]
+    answer = "The documents do not say what speeds and bowl size the Quillon SP-7 slip pump has."
+    assert adjacent_repurpose(_f2r_trace(off_topic.id, answer), off_topic, "strict") == 1.0
