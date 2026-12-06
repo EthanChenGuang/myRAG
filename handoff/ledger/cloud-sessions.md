@@ -2154,3 +2154,10 @@ Signatures were NOT covered by this; they are asked for separately.
 - 21:55Z TRAIN 96 MERGED: PR #226 head 1c0024a4c, 32/32 green, main 022b1a6f7. Not deployed (needs owner 部署). No SQL in train 96. Next train 97: exec/04-53-t1 6d003443b (1042), exec/08.1-07-r2 5388fb3c, Phase 8 executor branch at 669d196a (08-22).
 - 22:40Z OWNER reported medical-site paste/caret bug. Cause: rag-med prod runs medical-site-release 036062be (train 69), missing chat-input fixes from trains 93-95. OWNER chose option 1 (UI-only hotfix). DISPATCH session_01Jf64a2hGCmPoDxovesoDXg: cherry-pick chat-input fixes onto fix/medical-chat-input from medical-site-release; medical deploy needs owner consent. Also train 96 prod deploy dpl_9g2A7dSRGbEHa8VSgZpWS4EEduLe building (owner said 部署).
 - 22:44Z PROD DEPLOYED train 96: dpl_9g2A7dSRGbEHa8VSgZpWS4EEduLe READY (main 022b1a6f7, owner said 部署). Rollback dpl_DgjkTtUoLFz7nEEyDWQELkphce9Z.
+- 22:48Z OWNER said 「按建议」 (priority items 1,2,3 then 6,5). DISPATCH:
+  - train 97 builder session_01Jf64a2ztbXnQeJLS5ENzfP (04-53-t1, 08.1-07-r2, 08-python-retrieval, PLAN dedupe, train97-live.sql);
+  - 4vAPU continues 08-22b → 08-22c → 08-24 → 08-25;
+  - 04-53 Task 2+ executor session_01Jf64a3H4gx8Uk53qmfTJcS (exec/04-53, migration 1043);
+  - site DB audit session_01Jf64a45GYxfFMtLWLHCif5 (read-only via Management API; outputs site-catchup-<site>.sql on ops/site-db-audit).
+  - Note: this session's Supabase connector reaches only prod. Prod schema_migrations last recorded 0927 on 12-03, so it is unreliable; trust the catalog.
+  - Medical chat-input hotfix session_01Jf64a2hGCmPoDxovesoDXg is still running.
