@@ -324,6 +324,8 @@ export interface RetrievalConfigHashInput {
   rerank_local_idf?: 'lucene';
   /** D-14: present only while RAG_TRANSLATION_GLOSSARY is effective for the request (glossaryHashBlock). */
   glossary?: RetrievalConfigHashGlossary | null;
+  /** D-34: present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective (calibratedFloorHashBlock). */
+  calibratedFloor?: RetrievalConfigHashCalibratedFloor | null;
 }
 
 export interface RetrievalConfigHashLexicalScoring {
@@ -439,6 +441,7 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.rerank_local_stats ? { rerank_local_stats: input.rerank_local_stats } : {}),
     ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
     ...(input.glossary ? { glossary: input.glossary } : {}),
+    ...(input.calibratedFloor ? { calibrated_floor: input.calibratedFloor } : {}),
   };
 }
 
@@ -461,7 +464,21 @@ export interface RetrievalConfigHashCalibratedFloor {
 }
 
 /** D-34: the only builder of the calibrated_floor block. Undefined while the switch is not effective, so the hash keeps its value. */
-export function calibratedFloorHashBlock(_effective: boolean, _state: CalibratedFloorState | undefined): RetrievalConfigHashCalibratedFloor | undefined {
-  return undefined;
+export function calibratedFloorHashBlock(effective: boolean, state: CalibratedFloorState | undefined): RetrievalConfigHashCalibratedFloor | undefined {
+  if (!effective) return undefined;
+  const resolved: CalibratedFloorState = state ?? { kind: 'unavailable' };
+  switch (resolved.kind) {
+    case 'served':
+      return {
+        profile_id: resolved.profileId,
+        state: 'served',
+        context_threshold_calibrated: resolved.text,
+        context_threshold_translated_calibrated: resolved.translated,
+      };
+    case 'unavailable':
+      return { profile_id: null, state: 'unavailable' };
+    default:
+      return { profile_id: resolved.profileId, state: resolved.kind };
+  }
 }
 

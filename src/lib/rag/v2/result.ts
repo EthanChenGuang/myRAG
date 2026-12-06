@@ -1,4 +1,5 @@
 import { selectedBackendId } from '../backend/factory';
+import type { CalibratedFloorState } from '../refusal/calibrated-floor';
 import { backendIndexParams } from '../backend/index-params';
 import { getRetrievalBackend } from '../backend/registry';
 import { CORE_STAGES, QUERY_LAYER_STAGES, effectiveLexicalVersion, terminologyDenseFor, translatedFloorHashSwitch, type RagConfig } from '../config';
@@ -32,6 +33,7 @@ import {
   answerRulesHashComponent,
   calcBudgetHashComponent,
   terminologyHashBlock,
+  calibratedFloorHashBlock,
   glossaryHashBlock,
   type AnswerRulesHashConfig,
   type CalcBudgetHashConfig,
@@ -106,6 +108,8 @@ export interface BuildV2ResultInput {
   attributeFilter?: AttributeFilterHashStage;
   /** D-14: the glossary state; absent reads as switch off. */
   glossary?: GlossaryHashStage;
+  /** D-34: the request's calibrated floor resolution; set only while RAG_REFUSAL_FLOOR_CALIBRATED is effective. */
+  calibratedFloor?: CalibratedFloorState;
   /** D-46: the source_recheck marker from the search stages; absent when the stage did not run or did not complete. */
   sourceRecheck?: { checked: number; dropped: number };
   /** LANG-11: the candidate chunking profiles of the tenant's rollout arm, for the hash. */
@@ -134,6 +138,8 @@ export interface RequestConfigHashInput {
   attributeFilter?: AttributeFilterHashStage;
   /** D-14: the glossary state; absent reads as switch off, so the hash keeps its value. */
   glossary?: GlossaryHashStage;
+  /** D-34: the request's one calibrated floor resolution; read only while RAG_REFUSAL_FLOOR_CALIBRATED is effective. */
+  calibratedFloor?: CalibratedFloorState;
   /** LANG-11: the candidate chunking profiles of the tenant's rollout arm; absent keeps the hash unchanged. */
   rolloutChunkingOverride?: Record<string, string>;
 }
@@ -201,6 +207,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
     ...rerankLocalStatsHashBlock(config),
     ...rerankLocalIdfHashBlock(config),
     glossary: glossaryHashBlock(ctx.glossary ?? { enabled: false }),
+    calibratedFloor: calibratedFloorHashBlock(config.v2.refusalFloorCalibrated, ctx.calibratedFloor),
   });
 }
 
@@ -398,6 +405,7 @@ export async function buildV2Result(ctx: BuildV2ResultInput): Promise<RetrievalR
     ...(ctx.lexicalStamp ? { lexicalStamp: ctx.lexicalStamp } : {}),
     ...(ctx.attributeFilter ? { attributeFilter: ctx.attributeFilter } : {}),
     ...(ctx.glossary ? { glossary: ctx.glossary } : {}),
+    ...(ctx.calibratedFloor ? { calibratedFloor: ctx.calibratedFloor } : {}),
     ...(ctx.rolloutChunkingOverride ? { rolloutChunkingOverride: ctx.rolloutChunkingOverride } : {}),
   });
 

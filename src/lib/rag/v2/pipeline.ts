@@ -275,6 +275,7 @@ async function runV2PipelineBody(
         ...(await lexicalStampFor()),
         attributeFilter: attributeStage,
         glossary: glossaryStage,
+        ...(config.v2.refusalFloorCalibrated ? { calibratedFloor: (await resolveFloorFor(embedded)) ?? undefined } : {}),
         ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
       }),
   };
@@ -683,6 +684,8 @@ async function runV2PipelineBody(
     throw error;
   }
 
+  // D-34: the result hash reads the same resolution as the cache key and the rank stages (memoized per embedding profile).
+  if (config.v2.refusalFloorCalibrated && calibratedFloor === undefined) calibratedFloor = (await resolveFloorFor(embedding!)) ?? undefined;
   const result = await buildV2Result({
     input,
     config,
@@ -715,6 +718,7 @@ async function runV2PipelineBody(
     ...(queryLexical ? { lexicalStamp: queryLexical.stamp } : {}),
     attributeFilter: attributeStage,
     glossary: glossaryStage,
+    ...(calibratedFloor ? { calibratedFloor } : {}),
     ...(sourceRecheck ? { sourceRecheck } : {}),
     ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
   });
