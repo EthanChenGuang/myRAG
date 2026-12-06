@@ -9,7 +9,7 @@ created: "2026-12-04"
 
 # Phase 9 — Validation Strategy
 
-> Covers plan 09-01 only (the chunking-profile retire and purge command, Phase 9 request 22). The phase's later plans add their rows when they are planned. Source: `09-01-RESEARCH.md`, section "Validation Architecture".
+> Two parts. The sections without a suffix cover plan 09-01 (the chunking-profile retire and purge command, Phase 9 request 22; source `09-01-RESEARCH.md`, section "Validation Architecture") and are unchanged. The sections marked "plans 09-02 to 09-33" were added on 2026-12-06 with `09-PLAN-INDEX.md` and `09-GATES.md` (source `09-RESEARCH.md`, section "Validation Architecture"). Their task ids follow the task outline of the index; the per-plan passes keep them or correct them in the same commit as the plan.
 
 ---
 
@@ -23,6 +23,22 @@ created: "2026-12-04"
 | **Full suite command** | `node --import tsx --test tests/rag-db/*.test.mts` and `npx vitest run` |
 | **Estimated runtime** | quick: about 120 seconds; full database tier: CI `pr-smoke`, 12 shards |
 
+### Test Infrastructure, plans 09-02 to 09-33
+
+| Property | Value |
+|----------|-------|
+| **Frameworks** | `node:test` through `tsx` with PGlite for `tests/rag-db/*.test.mts`, `tests/rag-e2e/*.test.mts` and `tests/*.test.mts`; vitest for `tests/**/*.test.ts`; pytest through `uv` for `eval/tests` and `rag-sidecar/tests`; the eval harness (`npm run test-rag`, `rag_eval.phase_compare`, `rag_eval.phase9_gate`); the self-test of the check helper, `python3 -I .planning/proposed/v6.0-domain-sites/phases/09-structure-time-reference-capabilities/checks/test_phase9_checks.py` |
+| **Config file** | `vitest.config.ts`; none for `node:test` |
+| **Quick run, SQL plan** | `node --import tsx --test tests/rag-db/<new file> tests/rag-db/search-path-empty.test.mts tests/rag-db/definer-search-path-pglite.test.mts`, plus the `*grants*` files and `schema-equality`, in the foreground, both modes |
+| **Quick run, app plan** | `npx vitest run <the test files added or changed and those that import a changed module>` and `npx next typegen && npx tsc --noEmit -p tsconfig.json` |
+| **Quick run, switches plan (09-02)** | `node scripts/check-config.mjs && node scripts/ci/check-settings-classification.mjs && npx vitest run tests/ui/config-phase9-switches.test.ts tests/rag/v2/config-hash-phase9.test.ts tests/eval-env-pin.test.ts tests/rag/rag-pipeline-doc.test.ts`, then the full `npx vitest run` because `src/lib/env.ts` changed |
+| **Quick run, contracts plan (09-03)** | `npm run gen:schemas && git diff --exit-code -- rag-sidecar/schemas src/lib/rag-eval/contracts.generated.ts tests/fixtures/contracts/samples.json`, and the sidecar pytest |
+| **Quick run, fixture plan** | `npm run test-rag -- --golden eval/fixtures/cap/golden.jsonl --run-config eval/config/runs/<cap run>.json --out eval/out/<plan>` |
+| **Quick run, readings plan (09-25)** | the scripts in fake mode, then the commands of `checks/phase9_checks.py` that `09-GATES.md` names for each record line |
+| **Full suite** | `npx vitest run`; `node --import tsx --test tests/rag-db/*.test.mts` (CI only, 12 shards); `npm run test-rag -- --out eval/out/<P>` and `npm run test-rag -- --fixture-mode ingest --out eval/out/<P>-ingest`; `uv run --directory eval pytest -q`; CI `pr-smoke` |
+| **Static checks, every plan** | `node scripts/check-config.mjs`, `node scripts/ci/check-settings-classification.mjs`, `node scripts/ci/check-rag-boundary.mjs`, `node scripts/ci/check-language-literals.mjs`; CI adds `check-migration-numbers`, `check-identifier-domain-words`, `check-zod-isolation`, `check-release-defaults` |
+| **Measured runtimes** | from `scripts/ci/test-durations.json`: `schema-equality` 314 s, `defaults-equal-phase54` 269 s, `v2-two-tenant-matrix` 99 s, `phase33-two-tenant` 81 s, `search-path-empty` 50 s, `phase32-all-off` 47 s; `schema-migrations` 862 s is left to the merge train |
+
 ---
 
 ## Sampling Rate
@@ -30,6 +46,14 @@ created: "2026-12-04"
 - **After every task commit:** the quick run command for the files the task touched, plus `npx vitest run tests/rag/chunking`
 - **After every plan wave:** the new test files, `tests/rag-db/chunking-activation.test.mts`, `chunking-cli.test.mts`, `rechunk.test.mts`, `schema-equality.test.mts`, `purge-store-coverage.test.mts`, `lexical-stats-triggers.test.mts`, `vector-sync-triggers.test.mts`, `live-profile-filter.test.mts`; then `node scripts/ci/check-migration-numbers.mjs` and `node scripts/ci/check-rag-boundary.mjs`
 - **Before `/gsd-verify-work`:** `pr-smoke` green, `npx next typegen && npx tsc --noEmit -p tsconfig.json` with zero errors
+- **Max feedback latency:** 180 seconds
+
+### Sampling Rate, plans 09-02 to 09-33
+
+- **After every task commit:** the quick run of the plan's area (under 180 seconds). `schema-equality` and the defaults-equal tests are per plan, not per commit.
+- **After every plan:** the gates of the executor brief for the plan's area; both smoke tiers (`npm run test-rag` in `prechunked` and in `ingest` mode, `paired.all_zero == true`) for any plan that touches retrieval, ingestion or a golden file (rule G9-OFF-1).
+- **After every wave merge:** the merge train's `pr-smoke`, which holds the full `tests/rag-db` suite.
+- **Phase gate, before `/gsd-verify-work`:** `rag_eval.phase_compare` on `eval/config/phase9-comparison.json`, `rag_eval.phase9_gate evaluate`, `phase9_checks.py proof`, `pr-smoke` green, `npx next typegen && npx tsc --noEmit -p tsconfig.json` with zero errors.
 - **Max feedback latency:** 180 seconds
 
 ---
