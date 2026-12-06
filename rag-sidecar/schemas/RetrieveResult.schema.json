@@ -291,19 +291,23 @@
     },
     "RetrieveRankResult": {
       "additionalProperties": false,
-      "description": "Plan 08-22: the rank stages' outcome for a request that sent a RetrieveRankPlan (the rerank status and the refusal records).",
+      "description": "Plan 08-22: the rank stages' outcome for a request that sent a RetrieveRankPlan (the rerank status and the refusal records).\nPlan 08-22c: a call the sidecar cannot serve (no key, or an unusable base URL) returns only `unserved`, and TS ranks.",
       "properties": {
         "refusal": {
           "$ref": "#/$defs/RetrieveRefusalOutcome"
         },
         "rerank": {
           "$ref": "#/$defs/RetrieveRerankOutcome"
+        },
+        "unserved": {
+          "enum": [
+            "rerank_key_missing",
+            "rerank_unconfigured"
+          ],
+          "title": "Unserved",
+          "type": "string"
         }
       },
-      "required": [
-        "rerank",
-        "refusal"
-      ],
       "title": "RetrieveRankResult",
       "type": "object"
     },
@@ -400,7 +404,43 @@
     },
     "RetrieveRerankOutcome": {
       "additionalProperties": false,
+      "description": "The rerank status; for a call (plan 08-22c) the scores aligned with fused_hits (unrounded), the rerank order as fused-hit\nindexes, the spans when the plan asked for them, and the vendor usage.",
       "properties": {
+        "order": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 500,
+          "title": "Order",
+          "type": "array"
+        },
+        "scores": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 500,
+          "title": "Scores",
+          "type": "array"
+        },
+        "spans": {
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/RetrieveRerankSpan"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 500,
+          "title": "Spans",
+          "type": "array"
+        },
         "status": {
           "enum": [
             "ok",
@@ -409,12 +449,47 @@
           ],
           "title": "Status",
           "type": "string"
+        },
+        "usage": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "maxProperties": 64,
+          "propertyNames": {
+            "maxLength": 256
+          },
+          "title": "Usage",
+          "type": "object"
         }
       },
       "required": [
         "status"
       ],
       "title": "RetrieveRerankOutcome",
+      "type": "object"
+    },
+    "RetrieveRerankSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "title": "End",
+          "type": "integer"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "start": {
+          "title": "Start",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "score"
+      ],
+      "title": "RetrieveRerankSpan",
       "type": "object"
     },
     "RetrieveStageRecord": {

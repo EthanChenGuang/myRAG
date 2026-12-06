@@ -16589,7 +16589,28 @@
           }
         },
         "rerank": {
-          "status": "skipped"
+          "order": [
+            1,
+            0
+          ],
+          "scores": [
+            0.25,
+            0.875
+          ],
+          "spans": [
+            null,
+            [
+              {
+                "end": 13,
+                "score": 0.5,
+                "start": 0
+              }
+            ]
+          ],
+          "status": "ok",
+          "usage": {
+            "search_units": 1.0
+          }
         }
       },
       "request_id": "00000000000000000000000000000001",

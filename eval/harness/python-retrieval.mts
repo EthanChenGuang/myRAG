@@ -209,10 +209,16 @@ async function errorCode(response: Response): Promise<string | null> {
   return null;
 }
 
+/** Plan 08-22c RED placeholder. */
+export function pythonWorkerRerankEnv(_source: Readonly<Record<string, string | undefined>>): Record<string, string> {
+  return {};
+}
+
 export async function startPythonRetrievalWorker(options: {
   edgeUrl: string;
   serviceKey: string;
   requestTimeoutMs?: number;
+  rerankEnv?: Record<string, string>;
 }): Promise<PythonRetrievalWorker> {
   assertLoopback(options.edgeUrl);
   const requestTimeoutMs = options.requestTimeoutMs ?? 120_000;

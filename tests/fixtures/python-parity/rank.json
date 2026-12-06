@@ -3533,6 +3533,1865 @@
           "c1"
         ]
       }
+    },
+    {
+      "name": "call_auto_cohere_cell_answers",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "auto",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": [{\"index\": 0, \"relevance_score\": 0.9}, {\"index\": 2, \"relevance_score\": 0.5}, {\"index\": 1, \"relevance_score\": 0.3}], \"meta\": {\"billed_units\": {\"search_units\": 1}}}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": 3,
+            "detail": "auto:cohere",
+            "counts": {
+              "rerank_input": 3,
+              "capped_from": 3,
+              "usage_search_units": 1
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "above_threshold",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.9,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          },
+          "gate": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.9,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          }
+        },
+        "survivors": [
+          "c0",
+          "c2",
+          "c1"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"]}",
+        "rerank": {
+          "status": "ok",
+          "scores": [
+            0.9,
+            0.3,
+            0.5
+          ],
+          "order": [
+            "c0",
+            "c2",
+            "c1"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_cell_refuses",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": [{\"index\": 2, \"relevance_score\": 0.3}, {\"index\": 0, \"relevance_score\": 0.2}, {\"index\": 1, \"relevance_score\": 0.1}]}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": 3,
+            "detail": "cohere:fake-quality-v1",
+            "counts": {
+              "rerank_input": 3,
+              "capped_from": 3
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "rerank_threshold",
+            "counts": {
+              "refused": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "refuse",
+            "basis": "rerank_threshold",
+            "reason": "below_threshold",
+            "top_score": 0.3,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          },
+          "gate": {
+            "decision": "refuse",
+            "basis": "rerank_threshold",
+            "reason": "below_threshold",
+            "top_score": 0.3,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          }
+        },
+        "survivors": [],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"]}",
+        "rerank": {
+          "status": "ok",
+          "scores": [
+            0.2,
+            0.1,
+            0.3
+          ],
+          "order": [
+            "c2",
+            "c0",
+            "c1"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_voyage_ok",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "voyage",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9",
+          "VOYAGE_API_KEY": "voyage-fixture-placeholder-key-00000000",
+          "VOYAGE_BASE_URL": "http://127.0.0.1:9/v1"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"object\": \"list\", \"data\": [{\"relevance_score\": 0.8, \"index\": 2}, {\"relevance_score\": 0.7, \"index\": 0}, {\"relevance_score\": 0.1, \"index\": 1}], \"model\": \"fake-quality-v1\", \"usage\": {\"total_tokens\": 17}}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": 3,
+            "detail": "voyage:fake-quality-v1",
+            "counts": {
+              "rerank_input": 3,
+              "capped_from": 3,
+              "usage_total_tokens": 17
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "cell_uncalibrated",
+            "top_score": 0.8,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c2",
+          "c0",
+          "c1"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"],\"truncation\":true,\"return_documents\":false}",
+        "rerank": {
+          "status": "ok",
+          "scores": [
+            0.7,
+            0.1,
+            0.8
+          ],
+          "order": [
+            "c2",
+            "c0",
+            "c1"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_spans",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9",
+          "RAG_CONTEXT_COMPRESSION": "true"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": [{\"index\": 1, \"relevance_score\": 0.95, \"relevant_spans\": [{\"start\": 0, \"end\": 4, \"score\": 0.475}]}, {\"index\": 0, \"relevance_score\": 0.4, \"relevant_spans\": [{\"start\": 0, \"end\": 4, \"score\": 0.2}]}, {\"index\": 2, \"relevance_score\": 0.2, \"relevant_spans\": [{\"start\": 0, \"end\": 4, \"score\": 0.1}]}]}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": 3,
+            "detail": "cohere:fake-quality-v1",
+            "counts": {
+              "rerank_input": 3,
+              "capped_from": 3
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "above_threshold",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.95,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          },
+          "gate": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.95,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          }
+        },
+        "survivors": [
+          "c1",
+          "c0",
+          "c2"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"],\"relevant_spans\":{\"mode\":\"enabled\"}}",
+        "rerank": {
+          "status": "ok",
+          "scores": [
+            0.4,
+            0.95,
+            0.2
+          ],
+          "order": [
+            "c1",
+            "c0",
+            "c2"
+          ],
+          "spans": [
+            [
+              {
+                "start": 0,
+                "end": 4,
+                "score": 0.2
+              }
+            ],
+            [
+              {
+                "start": 0,
+                "end": 4,
+                "score": 0.475
+              }
+            ],
+            [
+              {
+                "start": 0,
+                "end": 4,
+                "score": 0.1
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "call_cohere_ties",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": [{\"index\": 0, \"relevance_score\": 0.5}, {\"index\": 1, \"relevance_score\": 0.5}, {\"index\": 2, \"relevance_score\": 0.5}]}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": 3,
+            "detail": "cohere:fake-quality-v1",
+            "counts": {
+              "rerank_input": 3,
+              "capped_from": 3
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "rerank_threshold",
+            "counts": {
+              "refused": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "refuse",
+            "basis": "rerank_threshold",
+            "reason": "below_threshold",
+            "top_score": 0.5,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          },
+          "gate": {
+            "decision": "refuse",
+            "basis": "rerank_threshold",
+            "reason": "below_threshold",
+            "top_score": 0.5,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          }
+        },
+        "survivors": [],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"]}",
+        "rerank": {
+          "status": "ok",
+          "scores": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "order": [
+            "c0",
+            "c1",
+            "c2"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_usage_float",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": [{\"index\": 1, \"relevance_score\": 0.8}, {\"index\": 0, \"relevance_score\": 0.7}, {\"index\": 2, \"relevance_score\": 0.1}], \"meta\": {\"billed_units\": {\"search_units\": 1.5, \"Input Tokens\": 12.25}}}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": 3,
+            "detail": "cohere:fake-quality-v1",
+            "counts": {
+              "rerank_input": 3,
+              "capped_from": 3,
+              "usage_search_units": 1.5,
+              "usage_input_tokens": 12.25
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "above_threshold",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.8,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          },
+          "gate": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.8,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          }
+        },
+        "survivors": [
+          "c1",
+          "c0",
+          "c2"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"]}",
+        "rerank": {
+          "status": "ok",
+          "scores": [
+            0.7,
+            0.8,
+            0.1
+          ],
+          "order": [
+            "c1",
+            "c0",
+            "c2"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_zero_hits",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": []}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 0,
+            "candidates_out": 0,
+            "detail": "cohere:fake-quality-v1",
+            "counts": {
+              "rerank_input": 0,
+              "capped_from": 0
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 0,
+            "candidates_out": null,
+            "detail": "no_candidates",
+            "counts": {
+              "not_applied": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "no_candidates",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "no_candidates",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [],
+        "vendor_body": null,
+        "rerank": {
+          "status": "ok",
+          "scores": [],
+          "order": [],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_input_cap",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c3",
+            "similarity": 0.87,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c4",
+            "similarity": 0.86,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c5",
+            "similarity": 0.85,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c6",
+            "similarity": 0.84,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c7",
+            "similarity": 0.83,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c8",
+            "similarity": 0.82,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c9",
+            "similarity": 0.81,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c10",
+            "similarity": 0.8,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c11",
+            "similarity": 0.79,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c12",
+            "similarity": 0.78,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c13",
+            "similarity": 0.77,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c14",
+            "similarity": 0.76,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c15",
+            "similarity": 0.75,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c16",
+            "similarity": 0.74,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c17",
+            "similarity": 0.73,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c18",
+            "similarity": 0.72,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c19",
+            "similarity": 0.71,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c20",
+            "similarity": 0.7,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c21",
+            "similarity": 0.69,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c22",
+            "similarity": 0.68,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c23",
+            "similarity": 0.67,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c24",
+            "similarity": 0.66,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c25",
+            "similarity": 0.65,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c26",
+            "similarity": 0.64,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c27",
+            "similarity": 0.63,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c28",
+            "similarity": 0.62,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c29",
+            "similarity": 0.61,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c30",
+            "similarity": 0.6,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c31",
+            "similarity": 0.59,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c32",
+            "similarity": 0.58,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c33",
+            "similarity": 0.57,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c34",
+            "similarity": 0.56,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c35",
+            "similarity": 0.55,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c36",
+            "similarity": 0.54,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c37",
+            "similarity": 0.53,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c38",
+            "similarity": 0.52,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c39",
+            "similarity": 0.51,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c40",
+            "similarity": 0.5,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c41",
+            "similarity": 0.49,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c42",
+            "similarity": 0.48,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c43",
+            "similarity": 0.47,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c44",
+            "similarity": 0.46,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c45",
+            "similarity": 0.45,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c46",
+            "similarity": 0.44,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c47",
+            "similarity": 0.43,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c48",
+            "similarity": 0.42,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c49",
+            "similarity": 0.41,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c50",
+            "similarity": 0.4,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c51",
+            "similarity": 0.39,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c52",
+            "similarity": 0.38,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c53",
+            "similarity": 0.37,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c54",
+            "similarity": 0.36,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c55",
+            "similarity": 0.35,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c56",
+            "similarity": 0.34,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c57",
+            "similarity": 0.33,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c58",
+            "similarity": 0.32,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c59",
+            "similarity": 0.31,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c60",
+            "similarity": 0.3,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c61",
+            "similarity": 0.29,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c62",
+            "similarity": 0.28,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c63",
+            "similarity": 0.27,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c64",
+            "similarity": 0.26,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c65",
+            "similarity": 0.25,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c66",
+            "similarity": 0.24,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c67",
+            "similarity": 0.23,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c68",
+            "similarity": 0.22,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c69",
+            "similarity": 0.21,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c70",
+            "similarity": 0.2,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c71",
+            "similarity": 0.19,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c72",
+            "similarity": 0.18,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c73",
+            "similarity": 0.17,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c74",
+            "similarity": 0.16,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": [{\"index\": 0, \"relevance_score\": 0.99}, {\"index\": 1, \"relevance_score\": 0.98}, {\"index\": 2, \"relevance_score\": 0.97}, {\"index\": 3, \"relevance_score\": 0.96}, {\"index\": 4, \"relevance_score\": 0.95}, {\"index\": 5, \"relevance_score\": 0.94}, {\"index\": 6, \"relevance_score\": 0.93}, {\"index\": 7, \"relevance_score\": 0.92}, {\"index\": 8, \"relevance_score\": 0.91}, {\"index\": 9, \"relevance_score\": 0.9}, {\"index\": 10, \"relevance_score\": 0.89}, {\"index\": 11, \"relevance_score\": 0.88}, {\"index\": 12, \"relevance_score\": 0.87}, {\"index\": 13, \"relevance_score\": 0.86}, {\"index\": 14, \"relevance_score\": 0.85}, {\"index\": 15, \"relevance_score\": 0.84}, {\"index\": 16, \"relevance_score\": 0.83}, {\"index\": 17, \"relevance_score\": 0.82}, {\"index\": 18, \"relevance_score\": 0.81}, {\"index\": 19, \"relevance_score\": 0.8}, {\"index\": 20, \"relevance_score\": 0.79}, {\"index\": 21, \"relevance_score\": 0.78}, {\"index\": 22, \"relevance_score\": 0.77}, {\"index\": 23, \"relevance_score\": 0.76}, {\"index\": 24, \"relevance_score\": 0.75}, {\"index\": 25, \"relevance_score\": 0.74}, {\"index\": 26, \"relevance_score\": 0.73}, {\"index\": 27, \"relevance_score\": 0.72}, {\"index\": 28, \"relevance_score\": 0.71}, {\"index\": 29, \"relevance_score\": 0.7}, {\"index\": 30, \"relevance_score\": 0.69}, {\"index\": 31, \"relevance_score\": 0.68}, {\"index\": 32, \"relevance_score\": 0.67}, {\"index\": 33, \"relevance_score\": 0.66}, {\"index\": 34, \"relevance_score\": 0.65}, {\"index\": 35, \"relevance_score\": 0.64}, {\"index\": 36, \"relevance_score\": 0.63}, {\"index\": 37, \"relevance_score\": 0.62}, {\"index\": 38, \"relevance_score\": 0.61}, {\"index\": 39, \"relevance_score\": 0.6}, {\"index\": 40, \"relevance_score\": 0.59}, {\"index\": 41, \"relevance_score\": 0.58}, {\"index\": 42, \"relevance_score\": 0.57}, {\"index\": 43, \"relevance_score\": 0.56}, {\"index\": 44, \"relevance_score\": 0.55}, {\"index\": 45, \"relevance_score\": 0.54}, {\"index\": 46, \"relevance_score\": 0.53}, {\"index\": 47, \"relevance_score\": 0.52}, {\"index\": 48, \"relevance_score\": 0.51}, {\"index\": 49, \"relevance_score\": 0.5}, {\"index\": 50, \"relevance_score\": 0.49}, {\"index\": 51, \"relevance_score\": 0.48}, {\"index\": 52, \"relevance_score\": 0.47}, {\"index\": 53, \"relevance_score\": 0.46}, {\"index\": 54, \"relevance_score\": 0.45}, {\"index\": 55, \"relevance_score\": 0.44}, {\"index\": 56, \"relevance_score\": 0.43}, {\"index\": 57, \"relevance_score\": 0.42}, {\"index\": 58, \"relevance_score\": 0.41}, {\"index\": 59, \"relevance_score\": 0.4}, {\"index\": 60, \"relevance_score\": 0.39}, {\"index\": 61, \"relevance_score\": 0.38}, {\"index\": 62, \"relevance_score\": 0.37}, {\"index\": 63, \"relevance_score\": 0.36}, {\"index\": 64, \"relevance_score\": 0.35}, {\"index\": 65, \"relevance_score\": 0.34}, {\"index\": 66, \"relevance_score\": 0.33}, {\"index\": 67, \"relevance_score\": 0.32}, {\"index\": 68, \"relevance_score\": 0.31}, {\"index\": 69, \"relevance_score\": 0.3}, {\"index\": 70, \"relevance_score\": 0.29}, {\"index\": 71, \"relevance_score\": 0.28}, {\"index\": 72, \"relevance_score\": 0.27}, {\"index\": 73, \"relevance_score\": 0.26}, {\"index\": 74, \"relevance_score\": 0.25}]}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 75,
+            "candidates_out": 75,
+            "detail": "cohere:fake-quality-v1",
+            "counts": {
+              "rerank_input": 75,
+              "capped_from": 75
+            }
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 75,
+            "candidates_out": null,
+            "detail": "above_threshold",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.99,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          },
+          "gate": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_threshold",
+            "top_score": 0.99,
+            "threshold": 0.6609496541628952,
+            "cell_key": "cohere|fake-quality-v1|en|same|strict"
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1",
+          "c2",
+          "c3",
+          "c4",
+          "c5",
+          "c6",
+          "c7",
+          "c8",
+          "c9",
+          "c10",
+          "c11",
+          "c12",
+          "c13",
+          "c14",
+          "c15",
+          "c16",
+          "c17",
+          "c18",
+          "c19",
+          "c20",
+          "c21",
+          "c22",
+          "c23",
+          "c24",
+          "c25",
+          "c26",
+          "c27",
+          "c28",
+          "c29",
+          "c30",
+          "c31",
+          "c32",
+          "c33",
+          "c34",
+          "c35",
+          "c36",
+          "c37",
+          "c38",
+          "c39",
+          "c40",
+          "c41",
+          "c42",
+          "c43",
+          "c44",
+          "c45",
+          "c46",
+          "c47",
+          "c48",
+          "c49",
+          "c50",
+          "c51",
+          "c52",
+          "c53",
+          "c54",
+          "c55",
+          "c56",
+          "c57",
+          "c58",
+          "c59",
+          "c60",
+          "c61",
+          "c62",
+          "c63",
+          "c64",
+          "c65",
+          "c66",
+          "c67",
+          "c68",
+          "c69",
+          "c70",
+          "c71",
+          "c72",
+          "c73",
+          "c74"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\",\"body 3\",\"body 4\",\"body 5\",\"body 6\",\"body 7\",\"body 8\",\"body 9\",\"body 10\",\"body 11\",\"body 12\",\"body 13\",\"body 14\",\"body 15\",\"body 16\",\"body 17\",\"body 18\",\"body 19\",\"body 20\",\"body 21\",\"body 22\",\"body 23\",\"body 24\",\"body 25\",\"body 26\",\"body 27\",\"body 28\",\"body 29\",\"body 30\",\"body 31\",\"body 32\",\"body 33\",\"body 34\",\"body 35\",\"body 36\",\"body 37\",\"body 38\",\"body 39\",\"body 40\",\"body 41\",\"body 42\",\"body 43\",\"body 44\",\"body 45\",\"body 46\",\"body 47\",\"body 48\",\"body 49\",\"body 50\",\"body 51\",\"body 52\",\"body 53\",\"body 54\",\"body 55\",\"body 56\",\"body 57\",\"body 58\",\"body 59\",\"body 60\",\"body 61\",\"body 62\",\"body 63\",\"body 64\",\"body 65\",\"body 66\",\"body 67\",\"body 68\",\"body 69\",\"body 70\",\"body 71\",\"body 72\",\"body 73\",\"body 74\"]}",
+        "rerank": {
+          "status": "ok",
+          "scores": [
+            0.99,
+            0.98,
+            0.97,
+            0.96,
+            0.95,
+            0.94,
+            0.93,
+            0.92,
+            0.91,
+            0.9,
+            0.89,
+            0.88,
+            0.87,
+            0.86,
+            0.85,
+            0.84,
+            0.83,
+            0.82,
+            0.81,
+            0.8,
+            0.79,
+            0.78,
+            0.77,
+            0.76,
+            0.75,
+            0.74,
+            0.73,
+            0.72,
+            0.71,
+            0.7,
+            0.69,
+            0.68,
+            0.67,
+            0.66,
+            0.65,
+            0.64,
+            0.63,
+            0.62,
+            0.61,
+            0.6,
+            0.59,
+            0.58,
+            0.57,
+            0.56,
+            0.55,
+            0.54,
+            0.53,
+            0.52,
+            0.51,
+            0.5,
+            0.49,
+            0.48,
+            0.47,
+            0.46,
+            0.45,
+            0.44,
+            0.43,
+            0.42,
+            0.41,
+            0.4,
+            0.39,
+            0.38,
+            0.37,
+            0.36,
+            0.35,
+            0.34,
+            0.33,
+            0.32,
+            0.31,
+            0.3,
+            0.29,
+            0.28,
+            0.27,
+            0.26,
+            0.25
+          ],
+          "order": [
+            "c0",
+            "c1",
+            "c2",
+            "c3",
+            "c4",
+            "c5",
+            "c6",
+            "c7",
+            "c8",
+            "c9",
+            "c10",
+            "c11",
+            "c12",
+            "c13",
+            "c14",
+            "c15",
+            "c16",
+            "c17",
+            "c18",
+            "c19",
+            "c20",
+            "c21",
+            "c22",
+            "c23",
+            "c24",
+            "c25",
+            "c26",
+            "c27",
+            "c28",
+            "c29",
+            "c30",
+            "c31",
+            "c32",
+            "c33",
+            "c34",
+            "c35",
+            "c36",
+            "c37",
+            "c38",
+            "c39",
+            "c40",
+            "c41",
+            "c42",
+            "c43",
+            "c44",
+            "c45",
+            "c46",
+            "c47",
+            "c48",
+            "c49",
+            "c50",
+            "c51",
+            "c52",
+            "c53",
+            "c54",
+            "c55",
+            "c56",
+            "c57",
+            "c58",
+            "c59",
+            "c60",
+            "c61",
+            "c62",
+            "c63",
+            "c64",
+            "c65",
+            "c66",
+            "c67",
+            "c68",
+            "c69",
+            "c70",
+            "c71",
+            "c72",
+            "c73",
+            "c74"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_vendor_503",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 503,
+          "body": "{\"message\": \"fixture rerank failure injected\"}"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "skipped",
+            "reason": "failed",
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "reranker_unavailable",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1",
+          "c2"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"]}",
+        "rerank": {
+          "status": "skipped",
+          "scores": null,
+          "order": [
+            "c0",
+            "c1",
+            "c2"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_malformed",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"results\": [ {\"index\": 0"
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "skipped",
+            "reason": "failed",
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "reranker_unavailable",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1",
+          "c2"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"]}",
+        "rerank": {
+          "status": "skipped",
+          "scores": null,
+          "order": [
+            "c0",
+            "c1",
+            "c2"
+          ],
+          "spans": null
+        }
+      }
+    },
+    {
+      "name": "call_cohere_timeout",
+      "input": {
+        "env": {
+          "RAG_PIPELINE": "v2",
+          "RAG_LEXICAL_SEARCH": "false",
+          "RAG_RERANKER": "cohere",
+          "RAG_REFUSAL_THRESHOLD": "true",
+          "RAG_REFUSAL_FLOOR": "similarity",
+          "COHERE_API_KEY": "cohere-fixture-placeholder-key-00000000",
+          "COHERE_BASE_URL": "http://127.0.0.1:9",
+          "RAG_STAGE_TIMEOUTS": "rerank=50"
+        },
+        "profile": "eval",
+        "rag_mode": "strict",
+        "query_language": "en",
+        "query_plan": null,
+        "variants": null,
+        "calibration": {
+          "context_threshold": 0.3,
+          "context_image_threshold": 0.5
+        },
+        "options": {},
+        "test_hooks": null,
+        "coverage": null,
+        "hits": [
+          {
+            "chunk_id": "c0",
+            "similarity": 0.9,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c1",
+            "similarity": 0.89,
+            "language": "en"
+          },
+          {
+            "chunk_id": "c2",
+            "similarity": 0.88,
+            "language": "en"
+          }
+        ],
+        "vendor": {
+          "status": 200,
+          "body": "{\"id\": \"fixture-response-id-placeholder\", \"results\": [{\"index\": 0, \"relevance_score\": 0.9}, {\"index\": 1, \"relevance_score\": 0.8}, {\"index\": 2, \"relevance_score\": 0.7}]}",
+          "delay_ms": 400
+        },
+        "retrieval_overrides": {
+          "rerankModel": "fake-quality-v1"
+        }
+      },
+      "expected": {
+        "decision": {
+          "kind": "ts",
+          "code": "rerank_hosted"
+        },
+        "stages": [
+          {
+            "name": "rerank",
+            "status": "skipped",
+            "reason": "timeout",
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": null,
+            "counts": null
+          },
+          {
+            "name": "refusal",
+            "status": "ok",
+            "reason": null,
+            "candidates_in": 3,
+            "candidates_out": null,
+            "detail": "above_similarity_floor",
+            "counts": {
+              "answered": 1
+            }
+          }
+        ],
+        "refusal": {
+          "decision": {
+            "decision": "answer",
+            "basis": "none",
+            "reason": "above_similarity_floor",
+            "top_score": 0.9,
+            "threshold": 0.3,
+            "cell_key": null
+          },
+          "gate": {
+            "decision": "not_applied",
+            "basis": "none",
+            "reason": "reranker_unavailable",
+            "top_score": null,
+            "threshold": null,
+            "cell_key": null
+          }
+        },
+        "survivors": [
+          "c0",
+          "c1",
+          "c2"
+        ],
+        "vendor_body": "{\"model\":\"fake-quality-v1\",\"query\":\"neutral sample question\",\"documents\":[\"body 0\",\"body 1\",\"body 2\"]}",
+        "rerank": {
+          "status": "skipped",
+          "scores": null,
+          "order": [
+            "c0",
+            "c1",
+            "c2"
+          ],
+          "spans": null
+        }
+      }
     }
   ],
   "to_fixed": [

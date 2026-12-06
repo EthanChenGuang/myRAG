@@ -705,3 +705,246 @@ def test_load_settings_reads_the_four_variables(monkeypatch):
     assert settings.voyage_api_key is None
     assert settings.cohere_base_url == "https://api.cohere.com"
     assert settings.voyage_base_url is None
+
+
+# --- plan 08-22c (Task 5): hosted rerank served by the sidecar --------------------------------------------------------------------
+
+from fastapi import APIRouter, FastAPI
+from pydantic import SecretStr
+from test_retrieve_route import NOW, settings
+
+from rag_sidecar.retrieval.rerank_client import RerankClients
+from rag_sidecar.retrieval.router import build_retrieve_router
+from rag_sidecar.auth import SharedSecretMiddleware
+
+RERANK_BASE = "http://127.0.0.1:9"
+COHERE_FIXTURE_KEY = "cohere-fixture-placeholder-key-00000000"
+
+
+def call(provider: str = "cohere", **overrides: Any) -> dict[str, Any]:
+    action: dict[str, Any] = {
+        "action": "call",
+        "provider": provider,
+        "model": "fake-quality-v1",
+        "query": "neutral sample question",
+        "want_spans": False,
+        "timeout_ms": 1000,
+        "detail": f"auto:{provider}",
+    }
+    action.update(overrides)
+    return action
+
+
+def rerank_clients(handler, *, cohere_key: str | None = COHERE_FIXTURE_KEY, cohere_base: str | None = RERANK_BASE) -> RerankClients:
+    resolved = settings().model_copy(
+        update={
+            "cohere_api_key": SecretStr(cohere_key) if cohere_key is not None else None,
+            "cohere_base_url": cohere_base,
+            "voyage_api_key": SecretStr("voyage-fixture-placeholder-key-00000000"),
+            "voyage_base_url": f"{RERANK_BASE}/v1",
+        }
+    )
+    return RerankClients(resolved, client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+
+
+def rank_route_app(client, rerank: RerankClients | None) -> FastAPI:
+    resolved = settings()
+    app = FastAPI()
+    app.add_middleware(SharedSecretMiddleware, settings=resolved)
+    v1 = APIRouter(prefix="/v1")
+    v1.include_router(build_retrieve_router(resolved, lambda: client, clock=lambda: float(NOW), rerank_factory=lambda: rerank))
+    app.include_router(v1)
+    return app
+
+
+def cohere_reply(scores: list[float], **extra: Any) -> dict[str, Any]:
+    results = sorted(({"index": i, "relevance_score": s} for i, s in enumerate(scores)), key=lambda r: -r["relevance_score"])
+    return {"id": "fixture-response-id-placeholder", "results": results, **extra}
+
+
+def vendor(status: int, payload: Any):
+    bodies: list[bytes] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(request.content)
+        return httpx.Response(status, json=payload)
+
+    return handler, bodies
+
+
+def served_with(body: dict[str, Any], rerank: RerankClients | None, *rows: dict[str, Any]) -> tuple[httpx.Response, list]:
+    handler, calls = rows_of(*rows)
+    response = post(rank_route_app(mock_client(handler), rerank), envelope(body), AUTH)
+    assert response.status_code == 200, response.text
+    return response, calls
+
+
+def test_a_call_is_served_with_scores_order_and_the_refusal_after_rerank():
+    handler, bodies = vendor(200, cohere_reply([0.25, 0.75], meta={"billed_units": {"search_units": 1}}))
+    response, _ = served_with(payload_with(rank_plan(call())), rerank_clients(handler), *TWO_ROWS)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert [entry["name"] for entry in result["stages"]] == STAGES
+    assert result["rank"]["rerank"] == {"status": "ok", "scores": [0.25, 0.75], "order": [1, 0], "usage": {"search_units": 1}}
+    rerank = untimed(stage(result, "rerank"))
+    assert rerank == {
+        "name": "rerank",
+        "status": "ok",
+        "candidates_in": 2,
+        "candidates_out": 2,
+        "counts": {"rerank_input": 2, "capped_from": 2},
+        "detail": "auto:cohere",
+    }
+    assert len(bodies) == 1
+    sent = json.loads(bodies[0])
+    assert list(sent) == ["model", "query", "documents"]
+    assert sent["query"] == "neutral sample question"
+
+
+def test_a_call_without_a_key_is_unserved_before_any_rank_stage():
+    handler, bodies = vendor(200, cohere_reply([0.5, 0.5]))
+    response, calls = served_with(payload_with(rank_plan(call())), rerank_clients(handler, cohere_key=None), *TWO_ROWS)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert [entry["name"] for entry in result["stages"]] == ["search", "fuse", "dedupe"]
+    assert result["rank"] == {"unserved": "rerank_key_missing"}
+    assert bodies == []
+    assert len(calls) == 1
+
+
+def test_a_call_with_an_unusable_base_url_is_unconfigured():
+    handler, bodies = vendor(200, cohere_reply([0.5, 0.5]))
+    clients = rerank_clients(handler, cohere_base="ftp://127.0.0.1:9")
+    response, _ = served_with(payload_with(rank_plan(call())), clients, *TWO_ROWS)
+    assert response.json()["rank"] == {"unserved": "rerank_unconfigured"}
+    assert bodies == []
+
+
+def test_a_call_without_rerank_clients_is_unconfigured():
+    response, _ = served_with(payload_with(rank_plan(call())), None, *TWO_ROWS)
+    assert response.json()["rank"] == {"unserved": "rerank_unconfigured"}
+
+
+@pytest.mark.parametrize(
+    ("status", "payload"),
+    [(503, {"message": "fixture rerank failure injected"}), (200, {"results": "malformed"}), (200, {"results": [{"index": 0, "relevance_score": 0.5}]})],
+)
+def test_a_vendor_failure_skips_the_stage_and_refuses_on_dedupe_order(status, payload):
+    handler, bodies = vendor(status, payload)
+    response, _ = served_with(payload_with(rank_plan(call(), threshold_enabled=True)), rerank_clients(handler), *TWO_ROWS)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert untimed(stage(result, "rerank")) == {"name": "rerank", "status": "skipped", "reason": "failed", "candidates_in": 2, "candidates_out": None}
+    assert result["rank"]["rerank"] == {"status": "skipped"}
+    assert result["rank"]["refusal"]["gate"]["reason"] == "reranker_unavailable"
+    assert len(bodies) == 1
+
+
+def test_a_slow_vendor_times_the_stage_out():
+    async def slow(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(1.0)
+        return httpx.Response(200, json=cohere_reply([0.5, 0.5]))
+
+    response, _ = served_with(payload_with(rank_plan(call(timeout_ms=20))), rerank_clients(slow), *TWO_ROWS)
+    result = response.json()
+    assert untimed(stage(result, "rerank"))["reason"] == "timeout"
+    assert result["rank"]["rerank"] == {"status": "skipped"}
+
+
+def test_zero_hits_make_no_vendor_call():
+    handler, bodies = vendor(200, cohere_reply([]))
+    response, _ = served_with(payload_with(rank_plan(call())), rerank_clients(handler))
+    result = response.json()
+    assert result["rank"]["rerank"] == {"status": "ok", "scores": [], "order": []}
+    assert bodies == []
+
+
+def test_spans_are_returned_only_when_asked():
+    reply = cohere_reply([0.25, 0.75])
+    for row in reply["results"]:
+        row["relevant_spans"] = [{"start": 0, "end": 4, "score": 0.5}]
+    handler, bodies = vendor(200, reply)
+    response, _ = served_with(payload_with(rank_plan(call(want_spans=True))), rerank_clients(handler), *TWO_ROWS)
+    result = response.json()["rank"]["rerank"]
+    assert result["spans"] == [[{"start": 0, "end": 4, "score": 0.5}], [{"start": 0, "end": 4, "score": 0.5}]]
+    assert json.loads(bodies[0])["relevant_spans"] == {"mode": "enabled"}
+
+
+def test_usage_beyond_the_contract_limits_is_not_carried():
+    units = {f"unit_{i}": 1 for i in range(65)}
+    handler, _ = vendor(200, cohere_reply([0.25, 0.75], meta={"billed_units": units}))
+    response, _ = served_with(payload_with(rank_plan(call())), rerank_clients(handler), *TWO_ROWS)
+    assert "usage" not in response.json()["rank"]["rerank"]
+
+
+@pytest.mark.parametrize("extra", [{"api_key": "x"}, {"token": "x"}, {"base_url": "https://example.invalid"}, {"authorization": "Bearer x"}])
+def test_a_credential_or_url_field_in_rank_is_refused(extra):
+    handler, bodies = vendor(200, cohere_reply([0.5, 0.5]))
+    rows, calls = rows_of(*TWO_ROWS)
+    response = post(rank_route_app(mock_client(rows), rerank_clients(handler)), envelope(payload_with(rank_plan(call(**extra)))), AUTH)
+    assert response.status_code == 422
+    assert response.json() == {"error": "invalid_payload"}
+    assert calls == [] and bodies == []
+
+
+def test_hosted_rerank_logs_and_replies_no_key_query_text_or_url(caplog, capsys):
+    caplog.set_level(logging.DEBUG)
+    handler, _ = vendor(200, cohere_reply([0.25, 0.75]))
+    failing, _ = vendor(503, {"message": "fixture rerank failure injected"})
+    texts = []
+    for clients in (rerank_clients(handler), rerank_clients(failing), rerank_clients(handler, cohere_key=None)):
+        response, _ = served_with(payload_with(rank_plan(call(query="secretive neutral query"))), clients, *TWO_ROWS)
+        texts.append(response.text)
+    captured = capsys.readouterr()
+    own = [entry for entry in caplog.records if entry.name.startswith("rag_sidecar")]
+    assert own == []
+    for text in [*texts, captured.out, captured.err]:
+        for needle in (COHERE_FIXTURE_KEY, "secretive neutral query", RERANK_BASE, "body 0"):
+            assert needle not in text
+
+
+def _usage_counts(usage: dict[str, float] | None) -> dict[str, float]:
+    """rerankUsageCounts of rank.ts: usage_<key lowercased, other characters as _>."""
+    return {f"usage_{re.sub(r'[^a-z0-9_]', '_', key.lower())}": amount for key, amount in (usage or {}).items()}
+
+
+@pytest.mark.parametrize("case", [c for c in _cases("rank_stage") if "vendor" in c.values[0]["input"]])
+def test_vector_rank_stage_call(case):
+    """The call cases (plan 08-22c): the same vendor reply on a MockTransport; body, records, scores, order, spans and refusal."""
+    i = case["input"]
+    expected = case["expected"]
+    assert expected["decision"]["kind"] == "python", "a call case must be served by Python"
+    plan = RankPlan.model_validate(expected["decision"]["plan"])
+    hits = [FusedHitOut.model_validate(_wire_hit(spec, index)) for index, spec in enumerate(i["hits"])]
+    spec = i["vendor"]
+    bodies: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(request.content.decode("utf-8"))
+        if spec.get("delay_ms"):
+            await asyncio.sleep(spec["delay_ms"] / 1000)
+        return httpx.Response(spec["status"], content=spec["body"].encode("utf-8"), headers={"content-type": "application/json"})
+
+    records: list[Any] = []
+    result = asyncio.run(
+        core_module.run_rank(plan, hits, capped_from=len(hits), records=records, started_at=0.0, rerank=rerank_clients(handler))
+    )
+    assert (bodies[0] if bodies else None) == expected["vendor_body"]
+    stages = [_untimed(r) for r in records]
+    if result.rerank.status == "ok" and result.rerank.usage:
+        stages[0]["counts"] = {**(stages[0]["counts"] or {}), **_usage_counts(result.rerank.usage)}
+    assert stages == expected["stages"]
+    assert result.refusal.decision.model_dump() == expected["refusal"]["decision"]
+    assert result.refusal.gate.model_dump() == expected["refusal"]["gate"]
+    ids = [row.hit.chunk_id for row in hits]
+    want = expected["rerank"]
+    assert result.rerank.status == want["status"]
+    assert (result.rerank.scores if result.rerank.status == "ok" else None) == want["scores"]
+    order = [ids[index] for index in result.rerank.order] if result.rerank.order is not None else ids
+    assert order == want["order"]
+    spans = (
+        [[span.model_dump() for span in entry] if entry else None for entry in result.rerank.spans]
+        if result.rerank.spans is not None
+        else None
+    )
+    assert spans == want["spans"]

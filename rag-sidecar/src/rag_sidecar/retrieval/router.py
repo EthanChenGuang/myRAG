@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -93,9 +94,14 @@ def _stage_failed(error: StageFailed) -> JSONResponse:
 
 
 def build_retrieve_router(
-    settings: SidecarSettings, client_factory: RpcClientFactory, *, clock: Callable[[], float] = time.time
+    settings: SidecarSettings,
+    client_factory: RpcClientFactory,
+    *,
+    clock: Callable[[], float] = time.time,
+    rerank_factory: Callable[[], Any] | None = None,
 ) -> APIRouter:
     """`clock` gives epoch seconds for the token's expiry check (tests pin it to the shared vectors' time)."""
+    del rerank_factory  # 08-22c RED placeholder
     router = APIRouter()
 
     @router.post(RETRIEVE_PATH)

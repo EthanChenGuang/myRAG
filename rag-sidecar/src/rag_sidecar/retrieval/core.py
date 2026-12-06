@@ -129,6 +129,8 @@ def _check_rank(request: CoreRequest) -> None:
     if rank is None:
         return
     record = rank.rerank
+    if record.action == "call":
+        raise UnsupportedArgumentError("rank_call_unsupported")  # 08-22c RED: the Task 1a core refuses a call action
     if record.status == "disabled":
         consistent = record.reason == "disabled" and record.reranker is None
     else:
@@ -165,10 +167,11 @@ async def run_rank(
     capped_from: int,
     records: list[StageRecord],
     started_at: float,
+    rerank: Any = None,
 ) -> RankResult:
     """The rank stages of runRankStages up to refusal, for a rerank record (no vendor call): the record TS resolved, then the refusal
     stage on the hits in dedupe order. capped_from is the dedupe count a rerank call reports (unused by a record)."""
-    del capped_from
+    del capped_from, rerank  # 08-22c RED placeholder
     count = len(hits)
     rerank = plan.rerank
     record_not_run(

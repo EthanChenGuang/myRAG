@@ -972,3 +972,88 @@ def test_the_default_samples_carry_rank_and_the_nulls_variants_do_not():
     assert "rank" in built["samples"]["RetrieveResult"]
     assert built["variants"]["RetrieveSearchPayload:nulls"]["value"].get("rank") is None
     assert "rank" not in built["variants"]["RetrieveResult:nulls"]["value"]
+
+
+# --- plan 08-22c: the call action and the Task 5 result members -----------------------------------------------------------------
+
+_CALL = {
+    "action": "call",
+    "provider": "cohere",
+    "model": "fake-quality-v1",
+    "query": "neutral sample question",
+    "want_spans": False,
+    "timeout_ms": 1000,
+    "detail": "auto:cohere",
+}
+_REFUSAL_PLAN = {
+    "timeout_ms": 1000,
+    "threshold_enabled": True,
+    "fixture_cells_allowed": True,
+    "query_language": "en",
+    "gate_languages": ["en"],
+    "rag_mode": "strict",
+    "lexical_version": 2,
+    "rerank_text_version": 1,
+    "cells": [],
+    "floor_text": 0.3,
+    "floor_image": 0.5,
+    "floor_standalone": False,
+    "floor_translated": False,
+}
+
+
+def _call_payload(**call: Any) -> dict[str, Any]:
+    return _payload(rank={"rerank": {**_CALL, **call}, "refusal": dict(_REFUSAL_PLAN)})
+
+
+def test_a_call_action_is_accepted():
+    parsed = RetrieveSearchPayload.model_validate(_call_payload())
+    assert parsed.rank is not None and parsed.rank.rerank.action == "call"
+
+
+@pytest.mark.parametrize(
+    ("name", "call"),
+    [
+        ("an api key", {"api_key": "x"}),
+        ("a base url", {"base_url": "https://example.invalid"}),
+        ("a token", {"token": "x"}),
+        ("local_bm25", {"provider": "local_bm25"}),
+        ("an empty model", {"model": ""}),
+        ("an integer flag", {"want_spans": 1}),
+        ("a zero timeout", {"timeout_ms": 0}),
+        ("an empty detail", {"detail": ""}),
+        ("a query beyond the bound", {"query": "x" * 65537}),
+        ("a record status on a call", {"status": "ok"}),
+    ],
+)
+def test_a_call_action_rejects(name, call):
+    with pytest.raises(ValidationError):
+        RetrieveSearchPayload.model_validate(_call_payload(**call))
+
+
+def _rank_result(**rerank: Any) -> dict[str, Any]:
+    decision = {"decision": "answer", "basis": "none", "reason": "above_similarity_floor", "top_score": 0.9, "threshold": 0.3, "cell_key": None}
+    return {"rerank": {"status": "ok", **rerank}, "refusal": {"decision": decision, "gate": dict(decision, decision="not_applied")}}
+
+
+def test_the_result_carries_scores_order_spans_usage_or_unserved():
+    RetrieveResult.model_validate(_result(rank=_rank_result(scores=[0.5], order=[0], spans=[[{"start": 0, "end": 2, "score": 0.25}]], usage={"search_units": 1.5})))
+    RetrieveResult.model_validate(_result(rank={"unserved": "rerank_key_missing"}))
+    dumped = RetrieveResult.model_validate(_result(rank={"unserved": "rerank_unconfigured"})).model_dump(mode="json")
+    assert dumped["rank"] == {"unserved": "rerank_unconfigured"}
+
+
+@pytest.mark.parametrize(
+    ("name", "rank"),
+    [
+        ("a non-finite score", _rank_result(scores=[math.inf], order=[0])),
+        ("a negative order index", _rank_result(scores=[0.5], order=[-1])),
+        ("a float span start", _rank_result(spans=[[{"start": 0.5, "end": 2, "score": 0.25}]])),
+        ("usage with 65 entries", _rank_result(usage={f"k{i}": 1 for i in range(65)})),
+        ("a usage key of 257 characters", _rank_result(usage={"k" * 257: 1})),
+        ("an unknown unserved code", {"unserved": "rerank_down"}),
+    ],
+)
+def test_the_rank_result_rejects(name, rank):
+    with pytest.raises(ValidationError):
+        RetrieveResult.model_validate(_result(rank=rank))

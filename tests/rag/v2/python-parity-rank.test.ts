@@ -270,8 +270,32 @@ describe('rank_stage: pythonRankPlan and runRankStages', () => {
       test_hooks: { auto_no_key_fallback?: 'local_bm25' | 'none' } | null;
       hits: HitSpec[];
       coverage: { enabled: boolean; topK: number } | null;
+      /** Plan 08-22c: the scripted vendor reply of a call case (deps.fetch here, a MockTransport in Python). */
+      vendor?: { status: number; body: string; delay_ms?: number };
+      retrieval_overrides?: Record<string, unknown>;
     };
     env = { ...i.env };
+    const vendorBodies: string[] = [];
+    if (i.vendor) {
+      const spec = i.vendor;
+      installDeps({
+        ragEnv: () => env,
+        fetch: (async (_url: unknown, init?: RequestInit) => {
+          vendorBodies.push(String(init?.body ?? ''));
+          if (spec.delay_ms) {
+            const signal = init?.signal ?? undefined;
+            await new Promise<void>((resolve, reject) => {
+              const timer = setTimeout(resolve, spec.delay_ms);
+              signal?.addEventListener('abort', () => {
+                clearTimeout(timer);
+                reject(signal.reason ?? new DOMException('Aborted', 'AbortError'));
+              });
+            });
+          }
+          return new Response(spec.body, { status: spec.status, headers: { 'content-type': 'application/json' } });
+        }) as typeof fetch,
+      });
+    }
     if (i.test_hooks?.auto_no_key_fallback) setAutoNoKeyFallbackForTests(i.test_hooks.auto_no_key_fallback);
     setEvalScoreCalibration(i.calibration);
     const base: RankPlanInput = {
@@ -289,6 +313,7 @@ describe('rank_stage: pythonRankPlan and runRankStages', () => {
       ...(i.query_plan ? { queryPlan: i.query_plan as never } : {}),
       ...(i.variants ? { variants: i.variants } : {}),
       ...(i.coverage ? { coverage: i.coverage } : {}),
+      ...(i.retrieval_overrides ? { stageOverrides: { retrievalOverrides: i.retrieval_overrides } } : {}),
     } as RankPlanInput;
     const decision = pythonRankPlan(base);
     const collector = createTraceCollector({ profile: i.profile, tenantKey: 's:default' });
@@ -317,6 +342,17 @@ describe('rank_stage: pythonRankPlan and runRankStages', () => {
       stages,
       refusal: { decision: wireRecord(out.decision), gate: wireRecord(out.gate) },
       survivors: out.survivors.map((row) => row.hit.chunkId),
+      ...(i.vendor
+        ? {
+            vendor_body: vendorBodies[0] ?? null,
+            rerank: {
+              status: out.rerank.status,
+              scores: out.rerank.status === 'ok' ? i.hits.map((hit) => out.rerank.scoreByChunk.get(hit.chunk_id) ?? null) : null,
+              order: out.preRefusalHits.map((row) => row.hit.chunkId),
+              spans: out.rerank.spansByChunk ? i.hits.map((hit) => out.rerank.spansByChunk?.get(hit.chunk_id) ?? null) : null,
+            },
+          }
+        : {}),
     });
   });
 });
