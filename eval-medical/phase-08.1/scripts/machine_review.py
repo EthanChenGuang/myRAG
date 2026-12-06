@@ -21,6 +21,7 @@ Run every command from a copy of this file outside the repository, in the eval e
   handover   --work W                                       local: kept.jsonl and the drop counts
   status     --work W [--record R | --cap USD]              local: spend per role and the limits
   split      --kept K --manifest M --out-dir O [--verdict-docs V]   local, plan 08.1-16: the tool's split, the files
+  map-verdict --work W --verdict-list V --documents D   local: VERDICT file names to ids (W/verdict-document-ids.txt)
 
 Every output under W is private (eval/golden/private/medical/review-machine/). The script prints counts, hashes,
 amounts and record lines only: never a question, answer, quote, passage, reason text or any part of the key. The key is
@@ -1474,6 +1475,64 @@ def cmd_split(a):
 
 # ------------------------------------------------------------------ main
 
+def cmd_map_verdict(a):
+    """VERDICT file names to document ids through the documents table (rows with id and filename); no client."""
+    work = Path(a.work)
+    live = {c["document_id"] for c in load_chunks(input_path(work, "chunks"))}
+    entries = []
+    for raw in Path(a.verdict_list).read_text(encoding="utf-8").splitlines():
+        entry = raw.strip()
+        if entry and not entry.startswith("#"):
+            entries.append(entry)
+    if not entries:
+        raise SystemExit("refused: the verdict list is empty")
+    bad_table = "refused: the documents table is not a JSON list of rows with id and filename"
+    try:
+        rows = json.loads(Path(a.documents).read_text(encoding="utf-8"))
+    except ValueError:
+        raise SystemExit(bad_table)
+    if not isinstance(rows, list) or not all(
+            isinstance(r, dict) and isinstance(r.get("id"), str) and r["id"] and isinstance(r.get("filename"), str)
+            and r["filename"] for r in rows):
+        raise SystemExit(bad_table)
+    by_name = defaultdict(list)
+    for r in rows:
+        doc = r["id"].lower()
+        if doc not in by_name[r["filename"]]:
+            by_name[r["filename"]].append(doc)
+    counts = Counter()
+    seen, mapped = set(), []
+    for entry in entries:
+        candidates = by_name.get(entry, [])
+        hits = [doc for doc in candidates if doc in live]
+        if entry in seen or (len(hits) == 1 and hits[0] in mapped):
+            counts["duplicate"] += 1
+        elif not candidates:
+            counts["no row"] += 1
+        elif not hits:
+            counts["not in the formal export"] += 1
+        elif len(hits) > 1:
+            counts["ambiguous"] += 1
+        else:
+            mapped.append(hits[0])
+        seen.add(entry)
+    k = sum(counts.values())
+    if k:
+        raise SystemExit(f"refused: verdict document map: {k} of {len(entries)} entries not mapped (no row "
+                         f"{counts['no row']}, not in the formal export {counts['not in the formal export']}, "
+                         f"ambiguous {counts['ambiguous']}, duplicate {counts['duplicate']})")
+    out = work / "verdict-document-ids.txt"
+    body = "".join(doc + "\n" for doc in mapped).encode("utf-8")
+    if out.exists():
+        if out.read_bytes() != body:
+            raise SystemExit("refused: verdict-document-ids.txt exists with other content")
+    else:
+        out.write_bytes(body)
+    record_inputs(work, verdict_list=a.verdict_list, documents_table=a.documents, verdict_docs=str(out))
+    line(f"verdict document map: documents={len(entries)} mapped={len(mapped)} sha256 {file_sha256(out)} "
+         f"(list sha256 {file_sha256(a.verdict_list)}; documents table sha256 {file_sha256(a.documents)})")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1497,6 +1556,10 @@ def main(argv=None):
     for name in ("--kept", "--manifest", "--out-dir"):
         sp.add_argument(name, required=True)
     sp.add_argument("--verdict-docs"); sp.set_defaults(fn=cmd_split)
+    sp = sub.add_parser("map-verdict")
+    for name in ("--work", "--verdict-list", "--documents"):
+        sp.add_argument(name, required=True)
+    sp.set_defaults(fn=cmd_map_verdict)
     a = p.parse_args(argv)
     if getattr(a, "fake_plan", None) and not a.fake:
         raise SystemExit("refused: --fake-plan needs --fake")
