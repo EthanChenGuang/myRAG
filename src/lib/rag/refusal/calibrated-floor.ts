@@ -63,3 +63,5 @@ export async function resolveCalibratedFloor(embedding: QueryEmbedding): Promise
 }
 
 export function resetCalibratedFloorForTests(): void {}
+
+export const CALIBRATED_FLOOR_READ_TIMEOUT_MS = 0;
