@@ -182,6 +182,7 @@
   "RAG_RETRIEVAL_LOG": "off",
   "RAG_RETRIEVAL_LOG_RETENTION_DAYS": "30",
   "RAG_RETRIEVAL_PARAMS_OVERRIDE": "",
+  "RAG_RETRIEVAL_RUNTIME": "ts",
   "RAG_ROLLOUTS": "false",
   "RAG_ROUTING_FAST_MODEL": "anthropic/claude-haiku-5.5",
   "RAG_ROUTING_QUALITY_MODEL": "anthropic/claude-sonnet-5.5",

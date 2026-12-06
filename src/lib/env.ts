@@ -173,6 +173,7 @@ class EnvironmentConfig {
       RAG_SIDECAR_SECRET: process.env.RAG_SIDECAR_SECRET || '',
       RAG_FINAL_RESULT_COUNT: process.env.RAG_FINAL_RESULT_COUNT || '25',
       RAG_PIPELINE: process.env.RAG_PIPELINE || 'legacy',
+      RAG_RETRIEVAL_RUNTIME: process.env.RAG_RETRIEVAL_RUNTIME || 'ts',
       RAG_DISABLED_STAGES: process.env.RAG_DISABLED_STAGES || '',
       RAG_STAGE_TIMEOUTS: process.env.RAG_STAGE_TIMEOUTS || '',
 
@@ -217,6 +218,7 @@ class EnvironmentConfig {
       RAG_EMBED_ACCESS_GROUP: process.env.RAG_EMBED_ACCESS_GROUP || '',
       RAG_VOICE_TOKEN_SECRET: process.env.RAG_VOICE_TOKEN_SECRET || '',
       RAG_VOICE_TOKEN_TTL_SECONDS: process.env.RAG_VOICE_TOKEN_TTL_SECONDS || '3600',
+      RAG_RETRIEVE_TOKEN_SECRET: process.env.RAG_RETRIEVE_TOKEN_SECRET || '',
       VOICE_MAX_ACTIVE_ROOMS: process.env.VOICE_MAX_ACTIVE_ROOMS || '4',
       RAG_RETRIEVAL_BACKEND: process.env.RAG_RETRIEVAL_BACKEND || 'pgvector',
       RAG_RETRIEVAL_BACKEND_VOICE: process.env.RAG_RETRIEVAL_BACKEND_VOICE || 'pgvector',
