@@ -626,8 +626,10 @@ Append-only. One row per Management API, Supabase connector or Vercel call made 
 | 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 42 (select only) | 201 |
 | 2026-12-05T23:09 | POST (read) | Supabase Management API: database/query (finance reference) | 11-07 export R chunks page 43 (select only) | 201 |
 | 2026-12-06T10:18 | POST | storage: object upload | 11-07 backup exp/11-07/results-11-07.tar.gz | 200 |
+| 2026-12-06T10:19 | POST | storage: object upload | 11-07 backup exp/11-07/misses.jsonl | 200 |
+| 2026-12-06T10:19 | POST | storage: object upload | 11-07 backup exp/11-07/calls.jsonl | 200 |
 
-11-07 calls logged: 57 of 57
+11-07 calls logged: 59 of 59
 
 ## Write runs
 

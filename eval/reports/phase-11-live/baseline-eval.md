@@ -457,3 +457,57 @@ Latency rerank-3: 357 calls, p50 0.24 s, p95 2.36 s per call (50 passages).
 
 
 arms recorded
+
+## Failure report (task 3, rules G4-7 and G4-8)
+
+Script: `eval-finance/failure_report.py` on `ops/orchestrator-briefs` (sha256 ddf67cba4a1114138d21a41f308b27fd7845f99e92c68c36f5ebaf2d5edac8f2). It calls no provider and no project. It reads the arm-0 ranks, the arm-0 top 100, the export, the document map, the gold passages and the DEV half file, and writes `PRIV/exp2/misses.jsonl`: one line per arm-0 miss at rank 10 with its type, cell, gold rank, the five facts and the cause, first match wins in the registered order. The miss file and the call log are in the bucket under `exp/11-07/`.
+
+arm-0 misses at rank 10: 105
+cause value split across chunks: 0
+cause wrong period or version: 21
+cause cross-lingual miss: 47
+cause table miss: 10
+cause not retrieved at 50: 13
+cause retrieved below 10: 14
+misses zh->zh: 3
+misses en->en: 16
+misses it->it: 18
+misses zh->en: 7
+misses zh->it: 12
+misses en->zh: 1
+misses en->it: 20
+misses it->zh: 7
+misses it->en: 21
+
+Causes per type and per question language (counts of arm-0 misses at rank 10):
+
+| slice | misses | value split across chunks | wrong period or version | cross-lingual miss | table miss | not retrieved at 50 | retrieved below 10 |
+|---|---|---|---|---|---|---|---|
+| type fl | 5 | 0 | 0 | 0 | 0 | 1 | 4 |
+| type tv | 21 | 0 | 0 | 0 | 6 | 7 | 8 |
+| type cv | 11 | 0 | 0 | 0 | 4 | 5 | 2 |
+| type xf | 41 | 0 | 16 | 25 | 0 | 0 | 0 |
+| type xt | 27 | 0 | 5 | 22 | 0 | 0 | 0 |
+| question zh | 22 | 0 | 1 | 18 | 0 | 1 | 2 |
+| question en | 37 | 0 | 13 | 8 | 5 | 4 | 7 |
+| question it | 46 | 0 | 7 | 21 | 5 | 8 | 5 |
+
+golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
+G3-5 rejection: high (cv, tv, xt)
+
+No miss falls under `value split across chunks`: every answerable DEV item has its gold quote in one chunk (task 1). Every cross-lingual miss whose top 10 holds no chunk of the gold document but holds another document of its group counts as `wrong period or version` first, by the registered order.
+
+priority S: not confirmed by the baseline (0 of 105 misses)
+priority P: confirmed (21 of 105 misses, 20%)
+priority X: confirmed (47 of 105 misses, 45%)
+priority T: confirmed (type cv: 4 of its 11 misses, 36%; 10 of 105 misses in all, 9.5%)
+
+Confirmed priorities in order of count: X (47), P (21), T (10).
+
+What the baseline cannot show. It is retrieval only, in memory, over the chunks and vectors stored in R; no answer was generated and no request went through the application. Golden v1 was drafted by one model and read by a model of the same vendor, with no human review and no independent check (gate amendment 2); an item the reader wrongly passed is still in it, and the types `cv`, `tv` and `xt` are the ones to trust least (`G3-5 rejection: high (cv, tv, xt)`). It holds no production question mix. The cells zh->zh, zh->en, zh->it, en->zh and it->zh (named short by `G3-3`) and the category `multi_step_calc` hold fewer than 30 answerable items and carry no reading. These DEV readings pick arms and explain misses; they are not the scorecard verdict.
+
+Hand-off note (rule G4-9): `.planning/proposed/v6.0-domain-sites/phases/11-finance-domain-site/handoffs/11-07-capability-gaps.md`, with the six needs of A-13 and what the baseline measured for each. Nothing was patched.
+
+hand-off note sha256: 33ebc8564487d4f39c044353c335e42f8c2fa6dbb7ac9d06d8b35975690e5b9f
+
+failure report recorded
