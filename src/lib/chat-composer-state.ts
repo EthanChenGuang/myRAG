@@ -75,10 +75,13 @@ export function hasPendingAssistantMedia(messages: readonly ComposerChatMessage[
 
 export const COMPOSER_LONG_VALUE_CHARS = 10000;
 
+const INLINE_BASE64_DATA_URL = /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,/i;
+
 /**
- * Whether a new composer value is refused because it looks like inline image data pasted as text.
+ * A long new composer value is refused only when it carries an inline base64 data URL (image data pasted as text).
+ * Long text that merely mentions "base64" or "data:" is accepted, so a long paste is never dropped silently.
  */
 export function isRefusedComposerValue(value: string): boolean {
   if (value.length <= COMPOSER_LONG_VALUE_CHARS) return false;
-  return value.includes('data:image') || value.includes('base64');
+  return INLINE_BASE64_DATA_URL.test(value);
 }
