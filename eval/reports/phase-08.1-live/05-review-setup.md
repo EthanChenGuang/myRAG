@@ -52,3 +52,13 @@ anthropic credential check: organization ends f56e72, equal to the confirmed lin
 
 MREV step 2 actual: $0.00
 
+## The owner's start
+
+The owner typed the registered phrase in this executing session on 2026-12-06 with the amount 60 (a first message without its opening word was not taken as the phrase).
+
+MREV cap approved: $60.00 (2026-12-06)
+MREV owner start: 2026-12-06
+E14 evaluation use: allowed (2026-12-06)
+E14 customer data: refused (2026-12-06)
+MREV role limits: reader $40.00 drafter $20.00 (cap $60.00)
+
