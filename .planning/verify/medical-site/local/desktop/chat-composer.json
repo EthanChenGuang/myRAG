@@ -1,0 +1,128 @@
+[
+  {
+    "id": "send-button-appears",
+    "status": "pass",
+    "ms": 821,
+    "note": ""
+  },
+  {
+    "id": "click-send",
+    "status": "pass",
+    "ms": 831,
+    "note": ""
+  },
+  {
+    "id": "enter-sends",
+    "status": "pass",
+    "ms": 820,
+    "note": ""
+  },
+  {
+    "id": "shift-enter-newline",
+    "status": "pass",
+    "ms": 1348,
+    "note": ""
+  },
+  {
+    "id": "ime-enter-does-not-send",
+    "status": "pass",
+    "ms": 1536,
+    "note": ""
+  },
+  {
+    "id": "chinese-text-roundtrip",
+    "status": "pass",
+    "ms": 875,
+    "note": ""
+  },
+  {
+    "id": "whitespace-not-sendable",
+    "status": "pass",
+    "ms": 1639,
+    "note": ""
+  },
+  {
+    "id": "second-message-after-answer",
+    "status": "pass",
+    "ms": 1849,
+    "note": ""
+  },
+  {
+    "id": "send-after-answer-with-status-words",
+    "status": "pass",
+    "ms": 1704,
+    "note": ""
+  },
+  {
+    "id": "stop-while-streaming",
+    "status": "pass",
+    "ms": 2505,
+    "note": ""
+  },
+  {
+    "id": "type-while-streaming",
+    "status": "pass",
+    "ms": 891,
+    "note": ""
+  },
+  {
+    "id": "paste-text",
+    "status": "pass",
+    "ms": 1228,
+    "note": ""
+  },
+  {
+    "id": "paste-long-text",
+    "status": "pass",
+    "ms": 1524,
+    "note": ""
+  },
+  {
+    "id": "server-error-recovers",
+    "status": "pass",
+    "ms": 2980,
+    "note": ""
+  },
+  {
+    "id": "copy-answer",
+    "status": "pass",
+    "ms": 2126,
+    "note": ""
+  },
+  {
+    "id": "mobile-send",
+    "status": "pass",
+    "ms": 1314,
+    "note": ""
+  },
+  {
+    "id": "model-picker",
+    "status": "pass",
+    "ms": 1920,
+    "note": "picked GPT-4.1 Mini; request model=openai/gpt-4.1-mini"
+  },
+  {
+    "id": "keyboard-open-keeps-composer-visible",
+    "status": "pass",
+    "ms": 663,
+    "note": "skipped (desktop)"
+  },
+  {
+    "id": "long-unbroken-answer-no-overflow",
+    "status": "pass",
+    "ms": 1420,
+    "note": ""
+  },
+  {
+    "id": "scroll-long-conversation",
+    "status": "pass",
+    "ms": 2093,
+    "note": ""
+  },
+  {
+    "id": "send-tap-target-size",
+    "status": "pass",
+    "ms": 771,
+    "note": "36x36px"
+  }
+]

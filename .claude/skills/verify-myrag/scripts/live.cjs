@@ -96,6 +96,18 @@ const checks = {
     const text = await s.page.locator('body').innerText();
     assert(!/Application error|Unhandled Runtime Error/i.test(text), 'raw error page for an unknown share link');
   }, { stays: true }),
+  'no-debug-text': (id) => visit(id, '/auth', async (s) => {
+    // Debug UI must not reach customers: no 'NotificationSound: Ready' badge, no 'Debug Info' disclosure (read by
+    // screen readers even when visually hidden, so check textContent, not visibility).
+    const text = await s.page.evaluate(() => {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let out = ''; let n;
+      while ((n = w.nextNode())) if (!['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(n.parentElement.tagName)) out += n.data + '\n';
+      return out;
+    });
+    const hit = ['NotificationSound', 'Debug Info'].filter((t) => text.includes(t));
+    assert(hit.length === 0, `debug text in the page: ${hit.join(', ')}`);
+  }),
   'not-found-404': (id) => visit(id, '/this-page-does-not-exist', async (s, resp) => {
     assert(resp && resp.status() === 404, `HTTP ${resp && resp.status()}`);
   }),

@@ -49,6 +49,22 @@ for (const [name, [route, want, status]] of Object.entries(routes)) {
   checks[name] = (id) => visit(route, { expect: want, id, status });
 }
 
+checks['no-debug-text'] = async (id) => {
+  const s = await launch();
+  try {
+    await s.page.goto(BASE + '/auth', { waitUntil: 'domcontentloaded' });
+    await s.page.waitForTimeout(1500);
+    const text = await s.page.evaluate(() => {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let out = ''; let n;
+      while ((n = w.nextNode())) if (!['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(n.parentElement.tagName)) out += n.data + '\n';
+      return out;
+    });
+    const hit = ['NotificationSound', 'Debug Info'].filter((t) => text.includes(t));
+    assert(hit.length === 0, `debug text in the page: ${hit.join(', ')}`);
+  } finally { await s.browser.close(); }
+};
+
 checks['auth-wrong-password-shows-error'] = async (id) => {
   if (READONLY) return 'skipped (read-only target)';
   const s = await launch();

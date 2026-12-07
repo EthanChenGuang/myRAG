@@ -1,0 +1,111 @@
+[
+  {
+    "id": "signed-out-root-redirects-to-auth",
+    "status": "pass",
+    "ms": 3456,
+    "note": "-> /auth; console errors: 3 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "auth-page-renders-and-accepts-typing",
+    "status": "pass",
+    "ms": 3364,
+    "note": "submit 295x48 (not pressed); console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "auth-paste-into-email",
+    "status": "pass",
+    "ms": 3356,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "auth-ime-enter-does-not-submit",
+    "status": "pass",
+    "ms": 3775,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "signup-renders",
+    "status": "pass",
+    "ms": 2899,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "verify-email-renders",
+    "status": "pass",
+    "ms": 2928,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "pricing-renders",
+    "status": "pass",
+    "ms": 2920,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "pricing-stripe-renders",
+    "status": "pass",
+    "ms": 3088,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "source-unavailable-renders",
+    "status": "pass",
+    "ms": 3320,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "embed-window-stays",
+    "status": "pass",
+    "ms": 3249,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "embed-demo-stays",
+    "status": "pass",
+    "ms": 6876,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "shared-unknown-friendly",
+    "status": "pass",
+    "ms": 3297,
+    "note": "console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "no-debug-text",
+    "status": "fail",
+    "ms": 2871,
+    "note": "debug text in the page: NotificationSound",
+    "detail": "debug text in the page: NotificationSound"
+  },
+  {
+    "id": "not-found-404",
+    "status": "pass",
+    "ms": 2956,
+    "note": "console errors: 3 (first: Failed to load resource: the server responded with a status of 404 (Not Found))"
+  },
+  {
+    "id": "theme-first-visit-light-os",
+    "status": "pass",
+    "ms": 1823,
+    "note": "{\"first\":\"light\",\"settled\":\"light\",\"stored\":null}"
+  },
+  {
+    "id": "embed-window-readable-and-typable",
+    "status": "pass",
+    "ms": 3235,
+    "note": "greeting 17.7:1; typed without sending; console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "embed-script-injects-launcher",
+    "status": "pass",
+    "ms": 462,
+    "note": "not applicable: embed disabled on this deployment (/embed/chat.js 403)"
+  },
+  {
+    "id": "embed-live-config-has-no-debug",
+    "status": "pass",
+    "ms": 314,
+    "note": "HTTP 200"
+  }
+]

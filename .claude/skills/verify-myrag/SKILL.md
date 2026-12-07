@@ -58,6 +58,9 @@ reports the embed as not applicable when `/embed/chat.js` answers 403. Commit it
 Each script runs one browser per check, prints `PASS id` / `FAIL id - reason`, exits 1 on any failure, and finishes in
 under ~5 minutes (run suites in the foreground, one at a time; background jobs here die around 30 minutes).
 
+Touch keyboards: Enter inserts a newline (`getComposerEnterAction`); phone checks send with `lib.cjs submitComposer()`
+(taps Send). `VERIFY_DEPLOYMENT_MODE=multi-tenant launch.sh` builds like a multi-tenant site (e.g. rag-med).
+
 Handles (no `data-testid` exists in the app; these are the stable ones):
 - Composer: `textarea[placeholder="Ask anything"]:visible` (`lib.cjs composer()`; layouts keep a hidden twin textarea).
   The placeholder is localized (`询问任何问题` in Chinese); launch in English.

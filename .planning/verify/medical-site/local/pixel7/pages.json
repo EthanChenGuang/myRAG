@@ -1,0 +1,80 @@
+[
+  {
+    "id": "home",
+    "status": "pass",
+    "ms": 16424,
+    "note": "HTTP 200, final /"
+  },
+  {
+    "id": "auth",
+    "status": "pass",
+    "ms": 2154,
+    "note": "HTTP 200, final /auth"
+  },
+  {
+    "id": "signup",
+    "status": "pass",
+    "ms": 2116,
+    "note": "HTTP 200, final /auth/signup"
+  },
+  {
+    "id": "verify-email",
+    "status": "pass",
+    "ms": 2132,
+    "note": "HTTP 200, final /auth/verify-email"
+  },
+  {
+    "id": "pricing",
+    "status": "pass",
+    "ms": 2168,
+    "note": "HTTP 200, final /pricing"
+  },
+  {
+    "id": "pricing-stripe",
+    "status": "pass",
+    "ms": 2165,
+    "note": "HTTP 200, final /pricing-stripe"
+  },
+  {
+    "id": "embed-window",
+    "status": "pass",
+    "ms": 2152,
+    "note": "HTTP 200, final /embed/window"
+  },
+  {
+    "id": "embed-demo",
+    "status": "pass",
+    "ms": 2163,
+    "note": "HTTP 200, final /embed/demo"
+  },
+  {
+    "id": "source-unavailable",
+    "status": "pass",
+    "ms": 2234,
+    "note": "HTTP 200, final /source-unavailable"
+  },
+  {
+    "id": "shared-unknown",
+    "status": "pass",
+    "ms": 2272,
+    "note": "HTTP 200, final /shared/00000000-0000-4000-8000-000000000000"
+  },
+  {
+    "id": "not-found",
+    "status": "pass",
+    "ms": 2162,
+    "note": "HTTP 404, final /this-page-does-not-exist"
+  },
+  {
+    "id": "auth-wrong-password-shows-error",
+    "status": "pass",
+    "ms": 3994,
+    "note": ""
+  },
+  {
+    "id": "auth-empty-submit-blocked",
+    "status": "pass",
+    "ms": 490,
+    "note": ""
+  }
+]

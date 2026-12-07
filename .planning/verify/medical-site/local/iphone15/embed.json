@@ -1,0 +1,50 @@
+[
+  {
+    "id": "window-greeting-contrast@light",
+    "status": "pass",
+    "ms": 523,
+    "note": "greeting 17.7:1, input 17.7:1"
+  },
+  {
+    "id": "window-greeting-contrast@dark",
+    "status": "pass",
+    "ms": 532,
+    "note": "greeting 17.7:1, input 17.7:1"
+  },
+  {
+    "id": "window-send-and-answer",
+    "status": "pass",
+    "ms": 631,
+    "note": ""
+  },
+  {
+    "id": "window-enter-sends",
+    "status": "pass",
+    "ms": 569,
+    "note": ""
+  },
+  {
+    "id": "window-type-while-answering",
+    "status": "pass",
+    "ms": 1279,
+    "note": ""
+  },
+  {
+    "id": "window-send-disabled-empty",
+    "status": "pass",
+    "ms": 496,
+    "note": ""
+  },
+  {
+    "id": "widget-script-injects-launcher",
+    "status": "pass",
+    "ms": 480,
+    "note": "launcher buttons=9"
+  },
+  {
+    "id": "demo-page-contrast",
+    "status": "pass",
+    "ms": 967,
+    "note": "heading 17.7:1"
+  }
+]
