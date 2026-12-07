@@ -12,3 +12,10 @@
   documentSources), q6 it out-of-KB follow-up -> refusal, q7 en out-of-KB follow-up -> refusal). q3 not reproduced (2 tries).
 - Candidate defects: (A) one-off KB-unavailable on a follow-up (q3); (B) sidebar title generated in Lithuanian for an
   Italian chat. Created so far: 3 chats (to delete at the end).
+- Harness: scripts/live-signed-in.cjs (stubbed answers; own rows via /api/chats?organization_id=<current>, /api/folders);
+  lib.cjs reuses VERIFY_STATE_DIR/state-<device>.json (scratchpad only). shell.cjs account button matches the email.
+- Desktop: live-signed-in 15/15 P, shell 15/17 (web search + image mode not offered on this site), composer 20/21
+  (mobile-send = phone-only). Pixel 7: live-signed-in 15/15 P after harness fixes.
+- More candidate defects: (C) sign-in fires /api/chats + /api/folders before the session cookie -> two 401s on every sign-in;
+  (D) relative time shows raw key `oneMinuteAgo` (missing in all 21 translation files; main too) -> fix branch;
+  (E) Settings shows an "Admin" tab to a non-admin (to check).

@@ -72,6 +72,9 @@ const inViewport = async (page, loc) => {
 async function openSidebar(page) {
   const closes = page.getByRole('button', { name: 'Close sidebar' });
   for (let i = 0; i < await closes.count(); i++) if (await inViewport(page, closes.nth(i))) return;
+  // A phone may restore the drawer open after a reload; its header has a back arrow, not "Close sidebar".
+  const folderBtns = page.getByRole('button', { name: 'New folder' });
+  for (let i = 0; i < await folderBtns.count(); i++) if (await inViewport(page, folderBtns.nth(i))) return;
   const open = page.getByRole('button', { name: 'Open sidebar' });
   if (await open.isVisible().catch(() => false)) { await act(open); await page.waitForTimeout(600); }
 }
@@ -230,8 +233,9 @@ const checks = {
   'search-chats': (id) => withUser(async (s) => {
     const title = await seedChat(s, 'search');
     await openSidebar(s.page);
-    await act(s.page.getByRole('button', { name: 'Search' }).locator('visible=true').first());
-    const input = s.page.locator('input[placeholder]:visible').filter({ hasNot: s.page.locator('[type=password]') }).last();
+    // Phones: the drawer has its own search field; desktop: the Search icon opens one.
+    if (!phone) await act(s.page.getByRole('button', { name: 'Search' }).locator('visible=true').first());
+    const input = s.page.locator('input[type=text][placeholder]:visible').last();
     await input.waitFor({ timeout: 5000 });
     await input.fill(title.split('-').slice(0, 2).join('-') + '-' + title.split('-')[2]);
     await s.page.waitForTimeout(1500);
@@ -249,7 +253,7 @@ const checks = {
     await s.page.getByText('Shared stub answer.').first().waitFor({ timeout: 15000 });
     await closeSidebarOnPhone(s.page);
     if (phone) { const t = s.page.getByRole('button', { name: 'Open toolbar' }); if (await t.isVisible().catch(() => false)) { await act(t); await s.page.waitForTimeout(500); } }
-    const shares = s.page.getByRole('button', { name: /share chat/i });
+    const shares = s.page.getByRole('button', { name: /^share( chat)?$/i });
     let btn = null;
     for (let i = 0; i < await shares.count(); i++) if (await inViewport(s.page, shares.nth(i))) { btn = shares.nth(i); break; }
     assert(btn, 'no Share chat button on screen');

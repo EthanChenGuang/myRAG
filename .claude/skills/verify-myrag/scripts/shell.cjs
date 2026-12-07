@@ -102,7 +102,13 @@ const checks = {
     await page.waitForTimeout(400);
     const items = await page.getByRole('menuitem').count();
     assert(items > 0, 'account menu has no menuitem: Settings / Log out are not reachable by keyboard or screen reader');
-    await page.keyboard.press('ArrowDown');
+    // Move focus to "Settings" by name; never press Enter on another entry (signed in, the next one is "Log out").
+    let onSettings = false;
+    for (let i = 0; i < items + 1 && !onSettings; i++) {
+      onSettings = await page.evaluate(() => /^\s*Settings\s*$/.test(document.activeElement?.textContent || ''));
+      if (!onSettings) await page.keyboard.press('ArrowDown');
+    }
+    assert(onSettings, 'keyboard focus never reached the Settings entry');
     await page.keyboard.press('Enter');
     await page.getByText('Select language').first().waitFor({ timeout: 5000 });
   }, { id }),
