@@ -222,8 +222,11 @@ async function run(options: RunOptions = {}) {
 
 function untimed(record: StageRecord | undefined) {
   if (!record) return record;
-  const { startedAt: _s, endedAt: _e, latency_ms: latency, ...rest } = record as StageRecord & { startedAt?: number; endedAt?: number; latency_ms?: number };
-  return latency === undefined ? rest : { ...rest, latency_ms: 0 };
+  const rest: Record<string, unknown> = { ...record };
+  delete rest.startedAt;
+  delete rest.endedAt;
+  if ('latency_ms' in rest) rest.latency_ms = 0;
+  return rest;
 }
 
 describe('reference_resolve stage (09-13, CAP-08)', () => {

@@ -71,7 +71,8 @@ if (CHILD_MODE === undefined) {
     for (const mode of ['multi-tenant', 'single-tenant'] as const) {
       test(mode, () => {
         // NODE_TEST_CONTEXT makes a nested node --test skip its files, so the child must not inherit it.
-        const { NODE_TEST_CONTEXT: _context, ...parentEnv } = process.env;
+        const parentEnv: NodeJS.ProcessEnv = { ...process.env };
+        delete parentEnv.NODE_TEST_CONTEXT;
         const result = spawnSync(process.execPath, ['--import', 'tsx', '--test', '--test-reporter=tap', SELF], {
           cwd: REPO_ROOT,
           encoding: 'utf8',
