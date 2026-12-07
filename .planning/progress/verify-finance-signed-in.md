@@ -46,3 +46,9 @@ Admin: /api/admin/check still isAdmin:false; told orchestrator. Document upload 
 4. workspace-switch-stale-chats: after switch to personal + one send, sidebar lists 10 Eval reference chats (new chat stored correctly). Fixer running.
 5. folders-not-workspace-scoped: folders created with organization_id NULL and listed in every workspace. Fixer running.
 Documents row: NV for non-admin (dashboard button hidden unless isAdmin or NEXT_PUBLIC_READ_ONLY_DOCUMENTS_ENABLED).
+
+## Pixel 7 batch 1
+PASS signed-out redirect, wrong password, sign-in, reload, workspace switcher (fresh session landed in "Eval reference" this time), copy + long answer.
+Known/defect repeats: Stop (defect 1), HTTP 500 (defect 2). Touch Enter sends: already fixed on main 9e204b31, not in this release.
+Harness: phone model pill shows only in the expanded composer (by design, chat-shell.css) -> chooseModel taps the composer first; batch 2 running.
+Admin: orchestrator says use Settings > Admin > "Activate Admin Access" (POST /api/admin/login); check written, runs after Pixel.

@@ -186,10 +186,12 @@ async function onScreenButton(page, name) {
   return b;
 }
 async function chooseModel(page, label) {
+  if (isPhoneDev) { await act(composer(page)); await page.waitForTimeout(500); } // phones reveal the model pill only in the expanded composer
   await act(page.getByRole('button', { name: /Select AI model/ }).locator('visible=true').first());
   await page.waitForTimeout(500);
   await act(page.locator('[role=menu] button', { hasText: label }).first());
   await page.waitForTimeout(500);
+  if (isPhoneDev) { await act(composer(page)); await page.waitForTimeout(400); }
   const cur = await page.getByRole('button', { name: /Select AI model/ }).locator('visible=true').first().getAttribute('aria-label');
   return cur;
 }
