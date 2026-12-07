@@ -281,6 +281,7 @@ from rag_sidecar.contracts.config_change import (
     ConfigGateNotEvaluated,
     WeeklyGatesSection,
 )
+from rag_sidecar.contracts.references import ReferenceAlias, ReferenceRuleSet, TenantReferenceFile
 from rag_sidecar.contracts.templated import (
     AttributeDefinition,
     AttributeFilterConfig,
@@ -527,6 +528,9 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (AttributeSchema, "validation"),
     (AttributeHeaderTemplate, "validation"),
     (TenantRulesFile, "validation"),
+    (ReferenceRuleSet, "validation"),
+    (ReferenceAlias, "validation"),
+    (TenantReferenceFile, "validation"),
     (AttributeImportRow, "validation"),
     (BoilerplateRulesConfig, "validation"),
     (AttributeFilterConfig, "validation"),

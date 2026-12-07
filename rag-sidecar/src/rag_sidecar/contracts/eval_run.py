@@ -327,33 +327,45 @@ class TraceAttributeFilter(_Contract):
     too_broad: bool
 
 
+TraceChunkId = Annotated[str, Field(min_length=1, max_length=128)]
+TraceCodeWord = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+
+
 class TraceReferenceResolve(_Contract):
-    matched: int
-    resolved: int
-    unresolved: int
-    ambiguous: int
-    doc_only: int
-    capped: int
-    timed_out: bool = False
+    """D-40: what the reference resolve stage found, as counts; a resolve timeout is unresolved and recorded."""
+
+    matched: Count
+    resolved: Count
+    unresolved: Count
+    ambiguous: Count
+    doc_only: Count
+    capped: Count
+    timed_out: bool = Field(default=False, exclude_if=lambda value: value is False, json_schema_extra=omit_default_schema)
 
 
 class TraceReferenceLeg(_Contract):
-    chunk_ids: list[str]
-    leg_only: int
-    reserved: int
-    stood_down: str | None = None
+    """The exact reference leg: the ordered chunk ids of list ref:0, counts and the code word of a stand-down."""
+
+    chunk_ids: list[TraceChunkId] = Field(max_length=50)
+    leg_only: Count
+    reserved: Count
+    stood_down: TraceCodeWord | None = _optional_field()
 
 
 class TraceReferenceExpansion(_Contract):
-    appended_chunk_ids: list[str]
-    appended_tokens: int
-    budget_tokens: int
+    """One-hop expansion: the appended chunk ids and the tokens they took against their budget."""
+
+    appended_chunk_ids: list[TraceChunkId] = Field(max_length=10)
+    appended_tokens: Count
+    budget_tokens: Count
 
 
 class TraceReference(_Contract):
+    """Phase 9 CAP-08, D-40: counts, fixed code words and chunk ids only; never a spelling, a key, an alias or text."""
+
     resolve: TraceReferenceResolve
-    leg: TraceReferenceLeg | None = None
-    expansion: TraceReferenceExpansion | None = None
+    leg: TraceReferenceLeg | None = _optional_field()
+    expansion: TraceReferenceExpansion | None = _optional_field()
 
 
 RefusalOrigin = Literal["server", "model_relevance"]
@@ -452,6 +464,8 @@ class RagTrace(_Contract):
     attribute_filter: TraceAttributeFilter | None = Field(
         default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
     )
+    # Phase 9 CAP-08, D-40: counts, code words and chunk ids only; present only when the reference switch is effective for the request.
+    reference: TraceReference | None = _optional_field()
     # Phase 5.2 (D-16, D-18, D-33, D-41, D-42, D-52, D-89); absent on traces recorded before it.
     answer_language: str | None = _optional_field(min_length=1, max_length=16)
     sentences: list[AnswerSentence] | None = _optional_field()

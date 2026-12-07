@@ -409,6 +409,12 @@ from rag_sidecar.contracts.config_change import (
     ConfigGateNotEvaluated,
     WeeklyGatesSection,
 )
+from rag_sidecar.contracts.references import (
+    ReferenceAlias,
+    ReferencePattern,
+    ReferenceRuleSet,
+    TenantReferenceFile,
+)
 from rag_sidecar.contracts.templated import (
     AttributeDefinition,
     AttributeFilterConfig,
@@ -834,6 +840,10 @@ __all__ = [
     "TranslateOutcome",
     "BackfillManifestEntry",
     "ImportValidity",
+    "ReferenceAlias",
+    "ReferencePattern",
+    "ReferenceRuleSet",
+    "TenantReferenceFile",
     "BackfillDryRunReport",
     "ParserExpected",
     "ParserEvalReport",
