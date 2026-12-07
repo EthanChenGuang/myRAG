@@ -45,6 +45,7 @@ node embed.cjs                       # embed window (contrast, send, Enter) and 
 ./run-all.sh                         # every suite on desktop, pixel7, iphone15, then summarize.cjs -> <VERIFY_OUT>/matrix.md
 VERIFY_DEVICE=pixel7 node shell.cjs  # one suite on one device (desktop | pixel7 | iphone15)
 VERIFY_BASE_URL=https://<deployed-host> VERIFY_DEVICE=iphone15 node live.cjs   # deployed site: read-only, signed out
+VERIFY_BASE_URL=https://<deployed-host> VERIFY_DEVICE=pixel7 node live-composer.cjs  # deployed site, signed in, chat stubbed (see features/signed-in-data.md)
 ```
 
 Devices: `desktop` (Chromium 1280x800), `pixel7` (Playwright "Pixel 7"), `iphone15` (Playwright "iPhone 15" profile; WebKit

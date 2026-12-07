@@ -31,7 +31,27 @@ Preconditions:
 - Sign in through the form (`#email`, `#password`, submit), wait for `/` and the composer.
 - Use the composer recipes from `chat-composer.md`; then reload and assert the chat title appears in the sidebar.
 
+## Deployed site, signed in (live-session.cjs, live-composer.cjs)
+
+- Preflight first: `scripts/supabase-proxy-check.sh <ref>` must print OK.
+- `live-session.cjs signedIn()` signs in with VERIFY_EMAIL / VERIFY_PASSWORD (typed, never printed), keeps cookies and storage
+  only under VERIFY_STATE_DIR (outside the repo) and counts paid questions in `<state>/<host>-spend.json` (`countQuestion`,
+  cap VERIFY_QUESTION_CAP, default 25). `shot()` masks password fields.
+- `live-composer.cjs` runs every chat-composer check against the live site with `/api/chat` stubbed in the browser: no
+  model call, but the client saves each stub turn as a chat of the test account, so record the pre-existing chat ids
+  first and delete only the others at the end (GET `/api/chats?organization_id=<id|null>&limit=100` per workspace).
+- The account button's accessible name is the account email: redact it from every log line.
+
 ## Gotchas
+
+- Playwright `response.body()` of the SSE chat stream returns double-encoded UTF-8 (è shows as Ã¨) while the page renders
+  correctly; judge text from the DOM, not from the captured body.
+- Phones: theme and ghost are items of the "Open toolbar" menu ("Theme", "Ghost Mode"); Share is the toolbar item "Share"
+  (the "Share chat" button in the DOM sits off-screen at -9999px and cannot be tapped).
+- Rename in the sidebar commits on Enter only; tapping elsewhere discards the edit.
+- Sign-out revokes the session for every device's saved state; sign in fresh (FRESH=1) afterwards. Restoring a phone state
+  after a sign-out logged "Cannot create property 'user' on string"; a fresh sign-in does not.
+- The delete-folder confirm is not a role=dialog; find it by its heading text.
 
 - Not run in the 2026-12-06 verification: the staging project ref and a test user were not available. Report each row
   here as "not verified" until a run covers it.
