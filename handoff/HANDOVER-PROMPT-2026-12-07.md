@@ -102,6 +102,17 @@
   - 如果工单不行，就做新迁移（1044+），用配置表或函数参数给 1043 一个可选默认值，并加 eval 门禁。
 - 第 1 项（函数固定在 dub1）已经生效。冷启动预热方案（付费计划或定时 ping）给我建议。
 
+- 任务 C：medical 的 pg_prewarm 和缓存命中率告警（我已同意，告警渠道选 Telegram）。
+  - 用 /gsd-quick 完成。
+  - 写一个可选 SQL 脚本，放在 supabase/optional/，附测试：
+    a. CREATE EXTENSION pg_prewarm，并预热 HNSW 索引 idx_document_chunks_embedding 和词法 GIN 索引；
+    b. pg_cron 每 15 分钟读取 pg_statio_user_indexes / pg_statio_user_tables 的快照，按和上一次快照的差值计算命中率；
+    c. 索引命中率连续两次低于 99% 时，用 pg_net 发 Telegram 消息（Bot API sendMessage），并设冷却期，几小时内只发一次。
+  - Telegram 的 bot token 和 chat id 只放在 Supabase Vault，不进仓库，也不在聊天里问我要；我自己填进 Vault。
+  - 在 medical 上执行要在 owner desk 里做，我说"执行"后才动。
+  - 先用中文给我看要执行的 SQL 和预期效果。
+  - 以后数据库重启或换规格后，都要重新跑一次预热。
+
 【优先顺序】
 1. medical 数据库收尾：开一个新的 owner desk 会话（myRAG 环境，管理 API）。
    - 先只读查看索引大小和剩余行数，用中文给我看。
