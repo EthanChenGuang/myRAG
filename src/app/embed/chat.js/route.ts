@@ -856,6 +856,7 @@ export async function GET(request: NextRequest) {
     header.querySelector('#myrag-close-btn').addEventListener('click', toggleChat);
     sendButton.addEventListener('click', sendMessage);
     input.addEventListener('keypress', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         sendMessage();

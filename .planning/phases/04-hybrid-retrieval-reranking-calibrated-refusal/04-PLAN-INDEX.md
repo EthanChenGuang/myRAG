@@ -118,3 +118,16 @@ Deferred ideas (filter UI, stemming, MMR, removing legacy voice heuristics, per-
 
 - 04-46 (2026-11-25, `gap_closure: true`, depends on 04-40): 04-40 rule (b) failed on measurement, not on production logic (`.planning/debug/04-40-rule-b.md`). Correct refusal is compared at matched false refusal (research D-28 row), category slices count as drops only with paired support, and the strict refusal gain stays open for 04-43. Touches only the eval comparison tool, its tests, the regenerated report and 04-CONTEXT.md; shares no file with 04-36.
 - 04-47 (2026-11-25, `gap_closure: true`, depends on 04-42; base also merges 03.1-52): closes both 04-VERIFICATION gaps. Migration 0425 (next free number after 0424 on every branch) gives every public SECURITY DEFINER function, every trigger function and every function created from 0301 on `SET search_path = ''` with schema-qualified bodies and is folded after the 0420-0424 section; the frontend design gate checks only UI plans, 04-02 gets its Design skills record and its Config UI controls the web-design-guidelines fixes. Shares no file with 04-43.
+- 04-48 to 04-52 (2026-12-06, `gap_closure: true`, decision D-34; source: debug record `.planning/debug/cross-lingual-similarity-floor.md` on `fix/cross-lingual-floor`, owner decision 2026-12-06): calibrated similarity floor for the active embedding profile, behind `RAG_REFUSAL_FLOOR_CALIBRATED` (default `false`, off equals today). Planned as one plan, split into five by the planner for budget (the translated floor alone took 06.2-44, 45 and 47).
+
+| Plan | Wave | Depends on | Scope | Autonomous |
+|---|---|---|---|---|
+| 04-48 | 15 | 04-47 | Evidence contract, migration 1034 (`rag_record_similarity_floor`, `rag_rollback_similarity_floor`, `rag_similarity_floor_status`), `rag:embedding -- record-floor / rollback-floor / floor-status` | yes |
+| 04-49 | 15 | 04-47 | `RAG_REFUSAL_FLOOR_CALIBRATED` in every config location, effective rule, one Config UI checkbox; no behaviour | yes |
+| 04-50 | 16 | 04-30, 04-48 | Floor-only live fit (text and translated), holdout, gate spec `eval/config/similarity-floor-gate.json`, registration, decision record at `pending_owner` | yes |
+| 04-51 | 16 | 04-13, 04-20, 04-48, 04-49 | Serve path (also with `RAG_EMBEDDING_PROFILES=off`), fallbacks, `calibrated_floor` hash block, off-state proofs | yes |
+| 04-52 | 17 | 04-48 to 04-51 | AGENTS.md and README, blocking owner checkpoint (`START 04-52 FLOOR LIVE FIT`), outcome record | no |
+
+  - Plan check (gsd-plan-checker, 2026-12-06): round 1 found 0 blockers and 2 warnings (04-49 file budget; the restart rule of 04-52 against the registered outcome rule of 04-50), both revised; round 2 passed with no blocker or warning. Round 2 did not open every symbol in the read_first list of 04-51 (`query-embedding.ts`, `rank.ts` internals) or the 0410 grants file.
+  - Orchestrator rulings recorded in the plans: a deployment with the query layer on and the translated floor off is void for the fit (`basis_unverified`); the false-answer bound is the net rule against the incumbent floor, the strict 0.05 cap is report-only and is shown to the owner before the start phrase; `record-floor`, the hosted apply of 1034, the ship check and the switch change are owner-run.
+  - Not updated here: ROADMAP.md and STATE.md (plan list and counts for Phase 4).

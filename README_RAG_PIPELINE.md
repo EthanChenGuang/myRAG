@@ -51,7 +51,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | Provider | Name | Variables |
 | --- | --- | --- |
 | `anthropic` | Anthropic | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` |
-| `app` | app | `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_KEEP_WARM_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
+| `app` | app | `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_KEEP_WARM_SECRET`, `RAG_RETRIEVE_TOKEN_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
 | `cohere` | Cohere | `COHERE_API_KEY`, `COHERE_BASE_URL` |
 | `deepinfra` | DeepInfra | `DEEPINFRA_API_KEY`, `DEEPINFRA_BASE_URL` |
 | `ft_endpoint` | ft_endpoint | `RAG_FT_EMBED_API_KEY`, `RAG_FT_SLOT_A_BASE_URL`, `RAG_FT_SLOT_B_BASE_URL` |
@@ -202,6 +202,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_RERANK_LOCAL_IDF` | Local reranker idf | enum | `classic` | `classic`, `lucene` | `RAG_PIPELINE=v2` |
 | `RAG_RERANK_LOCAL_STATS` | Local reranker statistics | enum | `pool` | `pool`, `tenant` | `RAG_PIPELINE=v2` |
 | `RAG_RETRIEVAL_PARAMS_OVERRIDE` | Retrieval params override (emergency) | string | (empty) | - | - |
+| `RAG_RETRIEVAL_RUNTIME` | Retrieval runtime | enum | `ts` | `ts`, `python` | `RAG_PIPELINE=v2` |
 | `RAG_SCOPE_TAGS` | Scope tags | bool | `false` | - | - |
 | `RAG_SOURCE_RECHECK` | Source recheck before rerank | bool | `false` | - | - |
 | `RAG_STAGE_TIMEOUTS` | Stage timeouts | string | (empty) | - | - |
@@ -219,6 +220,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_CONTEXT_TOKEN_BUDGET` | Context token budget | number | `6000` | - | - |
 | `RAG_DUP_CLUSTERS` | Duplicate clusters | bool | `false` | - | - |
 | `RAG_REFUSAL_FLOOR` | Refusal floor | enum | `similarity` | `similarity`, `legacy_rule` | - |
+| `RAG_REFUSAL_FLOOR_CALIBRATED` | Calibrated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_REFUSAL_FLOOR=similarity` |
 | `RAG_REFUSAL_FLOOR_TRANSLATED` | Translated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` |
 | `RAG_REFUSAL_THRESHOLD` | Threshold refusal | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_RERANKER` | Reranker | enum | `none` | `none`, `auto`, `cohere`, `voyage`, `local_bm25` | `RAG_PIPELINE=v2` |
@@ -243,6 +245,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_CLAUDE_CITATIONS` | Claude Citations | bool | `false` | - | - |
 | `RAG_CONTEXT_OVERFLOW` | Context overflow | enum | `truncate` | `truncate`, `refine` | `RAG_PROMPT_BUDGET=true` |
 | `RAG_CONTEXT_RELEVANCE_RULE` | Context relevance rule | bool | `false` | - | - |
+| `RAG_ENTITY_MISMATCH_REFUSAL` | Entity mismatch refusal | bool | `false` | - | - |
 | `RAG_GROUNDEDNESS` | Groundedness scoring | bool | `false` | - | - |
 | `RAG_GROUNDEDNESS_JUDGE_MODEL` | Judge model | string | (empty) | - | `RAG_GROUNDEDNESS=true` |
 | `RAG_GROUNDEDNESS_LLM_JUDGE` | Judge model for uncovered languages | bool | `false` | - | `RAG_GROUNDEDNESS=true`, `RAG_GROUNDEDNESS_JUDGE_MODEL` |
@@ -305,6 +308,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK` | Multi-tenant semantic detector acknowledgement | bool | `false` | - | `RAG_INJECTION_SEMANTIC=true` |
 | `RAG_OUTPUT_GUARD` | Answer guard | enum | `off` | `off`, `flag`, `enforce` | - |
 | `RAG_OUTPUT_LINK_ALLOWLIST` | Allowed link domains | string | (empty) | - | - |
+| `RAG_RETRIEVE_TOKEN_SECRET` | Retrieve token secret | secret | (secret) | - | - |
 | `RAG_SECURITY_EVENTS` | Security events | bool | `false` | - | - |
 | `RAG_TOOL_RESULT_GUARD` | Tool result guard | enum | `off` | `off`, `tag`, `tag_and_flag` | - |
 | `RAG_UPLOADER_ALERT_THRESHOLD` | Uploader alert threshold | number | `0` | - | - |

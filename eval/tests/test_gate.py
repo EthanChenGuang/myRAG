@@ -1139,3 +1139,66 @@ def test_p521_gate_markdown_lists_every_check_and_the_negative_control_exits_10(
     assert "negative control: the numeric gate is expected to fail" in control_md
     injection = control_md.split("## Absolute-zero injection gate", 1)[1].split("\n## ", 1)[0]
     assert "negative_control_failed" not in injection
+
+
+# Quick 261206-f2r: mixed refusal readings
+
+
+def _f2r_item(label_only=None) -> dict:
+    item = {
+        "item_id": "en-na-001",
+        "language": "en",
+        "category": "no_answer",
+        "split": "dev",
+        "provenance": "synthetic_fixture",
+        "answerable": False,
+        "refused": label_only == "refused",
+        "span_count": 0,
+        "spans_hit_at_5": 0,
+        "spans_hit_at_10": 0,
+    }
+    if label_only is not None:
+        item["label_only"] = label_only
+    return item
+
+
+def test_f2r_equal_readings_give_no_mismatch_and_no_note():
+    from rag_eval.gate import refusal_reading_note
+
+    for reading in ("o1", "label_only_v1"):
+        report = _report(refusal_reading=reading, items=[_f2r_item()])
+        baseline = _baseline(refusal_reading=reading)
+        result = evaluate_gate(report, baseline, _noise())
+        assert not result.mismatches
+        assert refusal_reading_note(report, baseline) is None
+
+
+def test_f2r_report_reading_without_refused_items_is_a_note():
+    from rag_eval.gate import render_gate_markdown, refusal_reading_note
+
+    report = _report(refusal_reading="label_only_v1", items=[_f2r_item("answered")])
+    baseline = _baseline()
+    result = evaluate_gate(report, baseline, _noise())
+    assert not result.mismatches
+    note = refusal_reading_note(report, baseline)
+    assert note is not None and "label_only_v1" in note and "o1" in note
+    assert note in render_gate_markdown(result, report, baseline, _noise())
+
+
+def test_f2r_report_with_a_label_only_refusal_against_o1_is_a_mismatch():
+    from rag_eval.gate import EXIT_MISMATCH, exit_code
+
+    report = _report(refusal_reading="label_only_v1", items=[_f2r_item("refused")])
+    result = evaluate_gate(report, _baseline(), _noise())
+    lines = [line for line in result.mismatches if line.startswith("refusal_reading differs")]
+    assert len(lines) == 1, result.mismatches
+    assert "label_only_v1" in lines[0] and "o1" in lines[0] and "1 item(s)" in lines[0]
+    assert exit_code(result) == EXIT_MISMATCH == 2
+
+
+def test_f2r_o1_report_against_a_label_only_baseline_is_a_mismatch():
+    from rag_eval.gate import EXIT_MISMATCH, exit_code
+
+    result = evaluate_gate(_report(items=[_f2r_item()]), _baseline(refusal_reading="label_only_v1"), _noise())
+    assert any(line.startswith("refusal_reading differs") for line in result.mismatches)
+    assert exit_code(result) == EXIT_MISMATCH

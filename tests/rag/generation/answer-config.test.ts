@@ -41,6 +41,7 @@ describe('readAnswerConfig', () => {
       calcCheck: false,
       promptBudget: false,
       contextOverflow: 'truncate',
+      entityMismatchRefusal: false,
       anyNonDefault: false,
       warnings: [],
     });

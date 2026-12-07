@@ -593,6 +593,9 @@ RAG_SEMANTIC_CACHE_EMBED_STORE=false
 # legacy keeps today's retrieval path; unified switches to the staged pipeline
 # Retrieval pipeline
 RAG_PIPELINE=legacy
+# Where v2 retrieval runs: ts in the app (default); python in the sidecar retrieval service for chat and embedded chat only, which needs RAG_PIPELINE=v2, RAG_SIDECAR_URL, RAG_SIDECAR_SECRET and RAG_RETRIEVE_TOKEN_SECRET, otherwise ts
+# Retrieval runtime
+RAG_RETRIEVAL_RUNTIME=ts
 # Stages to skip, comma-separated (empty runs every stage)
 # Disabled stages
 RAG_DISABLED_STAGES=
@@ -707,6 +710,9 @@ RAG_REFUSAL_FLOOR=similarity
 # Let the refusal floor accept a match found by the translated question (query layer only)
 # Translated refusal floor
 RAG_REFUSAL_FLOOR_TRANSLATED=false
+# Use the value recorded for the embedding profile as the refusal floor (RAG_REFUSAL_FLOOR=similarity only)
+# Calibrated refusal floor
+RAG_REFUSAL_FLOOR_CALIBRATED=false
 # Context edge order
 RAG_CONTEXT_EDGE_ORDER=false
 # Context compression
@@ -768,6 +774,9 @@ RAG_PARTIAL_ANSWER_RULE=false
 # Do not answer from documents on a neighbouring subject
 # Context relevance rule
 RAG_CONTEXT_RELEVANCE_RULE=false
+# Refuse when the asked name or code is not the one in the documents
+# Entity mismatch refusal
+RAG_ENTITY_MISMATCH_REFUSAL=false
 # One citation per factual sentence and marks on uncited sentences (needs RAG_CITATIONS or RAG_CLAUDE_CITATIONS)
 # Citation per sentence
 RAG_CITATION_PER_SENTENCE=false
@@ -873,6 +882,9 @@ RAG_VOICE_TOKEN_SECRET=
 # Lifetime of a voice retrieval token in seconds
 # Voice token lifetime (seconds)
 RAG_VOICE_TOKEN_TTL_SECONDS=3600
+# Signing secret for the tenant tokens sent to the Python retrieval service; at least 32 characters, the same value is set on the sidecar
+# Retrieve token secret
+RAG_RETRIEVE_TOKEN_SECRET=
 # Wrap retrieved chunks in tagged <doc> blocks with an untrusted-content notice
 # Context tagging
 RAG_CONTEXT_TAGGING=false

@@ -30,6 +30,8 @@ import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
 import type { SemanticCache } from './cache/types';
+import type { RetrievalCoreDelegate } from './v2/python-core';
+import type { QueryTransformerOverride } from './query/transformer';
 
 export interface ProfileQueryEmbedding {
   vector: number[];
@@ -81,6 +83,13 @@ export interface RagDeps {
   semanticCache: () => SemanticCache | null;
   /** The same backend without the fail-open wrapper, for the admin clear action that must report failures (D-44). */
   semanticCacheAdmin: () => SemanticCache | null;
+  /** Phase 8 D-31: eval harness only; absent in production. Serves the search, fuse and dedupe stages of eval requests. */
+  retrievalCore?: RetrievalCoreDelegate;
+  /**
+   * Phase 8 stage 3 (PYR-03): eval harness only; absent in production. Builds the query transformer of each eval request
+   * (getQueryTransformer); chat, embed, voice and media requests never read it.
+   */
+  queryTransformerOverride?: QueryTransformerOverride;
 }
 
 function semanticCacheIo(deps: RagDeps): SemanticCacheIo {
@@ -135,6 +144,7 @@ function readRagEnvInput(): RagEnvInput {
     RAG_REFUSAL_THRESHOLD: process.env.RAG_REFUSAL_THRESHOLD ?? env.RAG_REFUSAL_THRESHOLD,
     RAG_REFUSAL_FLOOR: process.env.RAG_REFUSAL_FLOOR,
     RAG_REFUSAL_FLOOR_TRANSLATED: process.env.RAG_REFUSAL_FLOOR_TRANSLATED ?? env.RAG_REFUSAL_FLOOR_TRANSLATED,
+    RAG_REFUSAL_FLOOR_CALIBRATED: process.env.RAG_REFUSAL_FLOOR_CALIBRATED ?? env.RAG_REFUSAL_FLOOR_CALIBRATED,
     RAG_CONTEXT_EDGE_ORDER: process.env.RAG_CONTEXT_EDGE_ORDER ?? env.RAG_CONTEXT_EDGE_ORDER,
     RAG_CONTEXT_COMPRESSION: process.env.RAG_CONTEXT_COMPRESSION ?? env.RAG_CONTEXT_COMPRESSION,
     RAG_CONTEXT_TOKEN_BUDGET: process.env.RAG_CONTEXT_TOKEN_BUDGET ?? env.RAG_CONTEXT_TOKEN_BUDGET,
@@ -178,6 +188,10 @@ function readRagEnvInput(): RagEnvInput {
     RAG_DOMAIN_EMBEDDING_TIMEOUT_MS: process.env.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS ?? env.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS,
     RAG_ROLLOUTS: process.env.RAG_ROLLOUTS ?? env.RAG_ROLLOUTS,
     RAG_LANG_CONFIDENCE: process.env.RAG_LANG_CONFIDENCE ?? env.RAG_LANG_CONFIDENCE,
+    RAG_RETRIEVAL_RUNTIME: process.env.RAG_RETRIEVAL_RUNTIME ?? env.RAG_RETRIEVAL_RUNTIME,
+    RAG_RETRIEVE_TOKEN_SECRET: process.env.RAG_RETRIEVE_TOKEN_SECRET ?? env.RAG_RETRIEVE_TOKEN_SECRET,
+    RAG_SIDECAR_URL: process.env.RAG_SIDECAR_URL ?? env.RAG_SIDECAR_URL,
+    RAG_SIDECAR_SECRET: process.env.RAG_SIDECAR_SECRET ?? env.RAG_SIDECAR_SECRET,
     RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER ?? env.RAG_QUERY_LAYER,
     RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK ?? env.RAG_QUERY_FRAMEWORK,
     RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL ?? env.RAG_QUERY_LLM_MODEL,

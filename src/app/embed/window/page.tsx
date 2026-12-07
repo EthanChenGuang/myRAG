@@ -6,6 +6,7 @@ import { useState, useRef, useEffect } from 'react';
 import { toEmbedRequestBody } from './embed-request';
 import { EmbedRating, embedRatingToken } from './embed-rating';
 import { renderEmbedMarkdown } from '@/lib/embed/render-markdown';
+import { EMBED_UNAVAILABLE_STRINGS, embedRatingLocale } from '../embed-rating-strings';
 
 const EMBED_MODEL = 'openai/gpt-4o-mini';
 
@@ -79,7 +80,7 @@ export default function EmbedWindow() {
         }
         
         if (!data.config.embedEnabled) {
-          throw new Error('Embed widget is disabled. Please enable it in your environment configuration.');
+          throw new Error('embed_disabled');
         }
         
         setConfig(data.config);
@@ -111,36 +112,31 @@ export default function EmbedWindow() {
   // Loading state
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-100">
+      <div className="flex items-center justify-center h-screen bg-gray-100 text-gray-900 [color-scheme:light]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto mb-2"></div>
-          <p className="text-gray-500">Loading chat...</p>
+          <p className="text-gray-500">Loading chat…</p>
         </div>
       </div>
     );
   }
 
-  // Error state
+  // Error state: a generic, localized message. The cause is logged to the console here and, for configuration
+  // problems, to the server log by /api/config/embed/live; visitors never see setting names.
   if (error || !config) {
+    const unavailable = EMBED_UNAVAILABLE_STRINGS[embedRatingLocale(typeof navigator === 'undefined' ? '' : navigator.language)];
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-100">
-        <div className="text-center max-w-md p-6">
-          <h1 className="text-xl font-semibold text-red-600 mb-2">
-            Configuration Error
-          </h1>
-          <p className="text-gray-600 mb-4">
-            {error || 'Failed to load configuration'}
-          </p>
-          <div className="text-left text-sm text-gray-500">
-            <p className="font-medium mb-2">Please check:</p>
-            <ul className="list-disc list-inside space-y-1">
-              <li>
-                NEXT_PUBLIC_EMBED_ENABLED is set to <code>true</code>
-              </li>
-              <li>Your myRAG server is running</li>
-              <li>Browser console for details</li>
-            </ul>
-          </div>
+      <div className="flex items-center justify-center h-screen bg-gray-100 text-gray-900 [color-scheme:light]">
+        <div role="alert" className="text-center max-w-md p-6">
+          <h1 className="text-xl font-semibold text-gray-900 mb-2">{unavailable.title}</h1>
+          <p className="text-gray-600 mb-4">{unavailable.body}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 rounded-full border border-gray-300 bg-white text-gray-900 text-sm font-medium hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
+          >
+            {unavailable.retry}
+          </button>
         </div>
       </div>
     );
@@ -148,7 +144,7 @@ export default function EmbedWindow() {
 
   // Main chat interface
   return (
-    <div className="flex flex-col h-screen bg-gray-50">
+    <div className="flex flex-col h-screen bg-gray-50 text-gray-900 [color-scheme:light]">
       {/* Header */}
       <div 
         className="flex items-center justify-center p-4 text-white font-semibold"
@@ -209,9 +205,11 @@ export default function EmbedWindow() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message..."
-            disabled={isLoading}
-            className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-opacity-50"
+            name="message"
+            aria-label="Message"
+            autoComplete="off"
+            placeholder="Type your message…"
+            className="flex-1 px-4 py-2 border border-gray-300 rounded-full bg-white text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-opacity-50"
             style={{ 
               '--tw-ring-color': config.primaryColor + '80'
             } as React.CSSProperties}

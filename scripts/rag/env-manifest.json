@@ -648,6 +648,18 @@
       "help": "Strict mode gives the “information not available” text; other modes label a general answer."
     },
     {
+      "name": "RAG_ENTITY_MISMATCH_REFUSAL",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "generation",
+      "label": "Entity mismatch refusal",
+      "type": "bool",
+      "requires": [],
+      "default": "false",
+      "help": "Strict mode, before the model answers: a code missing from the documents, or a document name with extra words in the question, gives the “information not available” text."
+    },
+    {
       "name": "RAG_CONTEXT_TAGGING",
       "status": "managed",
       "knownGaps": [],
@@ -2715,6 +2727,22 @@
       "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor use the similarity value recorded for the embedding profile; inert unless RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "Calibrated refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_REFUSAL_FLOOR=similarity"
+      ],
+      "default": "false",
+      "help": "Off by default. The refusal floor uses the value recorded for the embedding profile; without a recorded value the built-in value is used."
+    },
+    {
       "name": "RAG_REFUSAL_THRESHOLD",
       "status": "managed",
       "knownGaps": [],
@@ -3771,6 +3799,37 @@
         "RAG_QUERY_LAYER=true"
       ],
       "default": "false"
+    },
+    {
+      "name": "RAG_RETRIEVAL_RUNTIME",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Retrieval runtime",
+      "type": "enum",
+      "options": [
+        "ts",
+        "python"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "ts",
+      "help": "ts keeps retrieval in the app. python sends search, fusion, rerank and the refusal check of chat and embedded chat to the sidecar retrieval service and needs Sidecar URL and Sidecar secret (Sidecar group) and Retrieve token secret (Security group, at least 32 characters). Without them, or when the service fails, the app uses ts. Voice always uses ts."
+    },
+    {
+      "name": "RAG_RETRIEVE_TOKEN_SECRET",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "security",
+      "label": "Retrieve token secret",
+      "type": "secret",
+      "requires": [],
+      "default": "",
+      "provider": "app",
+      "help": "Signs the tenant token sent with each request to the sidecar retrieval service; used only while Retrieval runtime is python. At least 32 characters; set the same value on the sidecar. Stays on the server; only its presence is reported. Generate one with openssl rand -hex 32."
     }
   ]
 }

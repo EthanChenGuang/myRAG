@@ -44,6 +44,7 @@ REAL = "real"
 
 NOT_REAL_POPULATION = "not_real_population"
 MANIFEST_MISMATCH = "manifest_mismatch"
+REFUSAL_READING_MISMATCH = "refusal_reading_mismatch"
 ITEM_SET_MISMATCH = "item_set_mismatch"
 NO_GATED_ITEMS = "no_gated_items"
 TARGET_NOT_SCORED = "target_not_scored"
@@ -121,6 +122,11 @@ def run_ship_check(
     if not same_manifest:
         reasons.append(MANIFEST_MISMATCH)
         details.append(f"{MANIFEST_MISMATCH}: golden_sha256 or golden_filter differs")
+    if baseline.refusal_reading != candidate.refusal_reading:
+        reasons.append(REFUSAL_READING_MISMATCH)
+        details.append(
+            f"{REFUSAL_READING_MISMATCH}: baseline {baseline.refusal_reading}, candidate {candidate.refusal_reading}"
+        )
     if reasons:
         return finish(reasons, details)
 

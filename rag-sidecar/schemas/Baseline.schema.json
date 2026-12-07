@@ -1610,6 +1610,14 @@
       "title": "Rag Mode",
       "type": "string"
     },
+    "refusal_reading": {
+      "enum": [
+        "o1",
+        "label_only_v1"
+      ],
+      "title": "Refusal Reading",
+      "type": "string"
+    },
     "request_options": {
       "$ref": "#/$defs/RagRunOptions"
     },

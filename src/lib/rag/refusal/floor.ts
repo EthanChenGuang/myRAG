@@ -19,16 +19,34 @@ function inUnitOpen(n: unknown): n is number {
 }
 
 /** The calibration key the text floor reads. */
-export type TextFloorKey = 'context_threshold' | 'context_threshold_translated';
+export type TextFloorKey =
+  | 'context_threshold'
+  | 'context_threshold_translated'
+  | 'context_threshold_calibrated'
+  | 'context_threshold_translated_calibrated';
 
 export interface FloorCalibrationOptions {
   /** Phase 6 D-06 revision 1: the request's plan holds a translated variant and RAG_REFUSAL_FLOOR_TRANSLATED is effective. */
   translated?: boolean;
+  /** D-34: RAG_REFUSAL_FLOOR_CALIBRATED is effective and the calibration carries the recorded values of the serving profile. */
+  calibrated?: boolean;
 }
 
-/** Phase 6 D-06 revision 1: context_threshold_translated when the option is set and the value is valid, else context_threshold. */
-export function textFloorKey(calibration: Record<string, unknown> | null | undefined, options: FloorCalibrationOptions = {}): TextFloorKey {
+function todaysTextFloorKey(calibration: Record<string, unknown> | null | undefined, options: FloorCalibrationOptions): TextFloorKey {
   return options.translated === true && inUnitOpen(calibration?.context_threshold_translated) ? 'context_threshold_translated' : 'context_threshold';
+}
+
+/**
+ * Phase 6 D-06 revision 1: context_threshold_translated when the option is set and the value is valid, else context_threshold.
+ * D-34: with calibrated set, a translated request reads context_threshold_translated_calibrated, then context_threshold_calibrated, and
+ * every other request context_threshold_calibrated, each only when valid; otherwise the choice above.
+ */
+export function textFloorKey(calibration: Record<string, unknown> | null | undefined, options: FloorCalibrationOptions = {}): TextFloorKey {
+  if (options.calibrated === true) {
+    if (options.translated === true && inUnitOpen(calibration?.context_threshold_translated_calibrated)) return 'context_threshold_translated_calibrated';
+    if (inUnitOpen(calibration?.context_threshold_calibrated)) return 'context_threshold_calibrated';
+  }
+  return todaysTextFloorKey(calibration, options);
 }
 
 export function floorsFromCalibration(calibration: Record<string, unknown> | null | undefined, options: FloorCalibrationOptions = {}): SimilarityFloors {

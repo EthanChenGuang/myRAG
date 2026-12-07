@@ -45,3 +45,22 @@ def test_package_exports_resolve_on_first_access():
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "ok"
+
+
+def test_importing_the_retrieval_modules_loads_no_heavy_module():
+    for module in ("rag_sidecar.retrieval.rpc_client", "rag_sidecar.retrieval.core", "rag_sidecar.retrieval.eval_app"):
+        result = _run(
+            f"""
+            import sys
+            import {module}  # noqa: F401
+            heavy = sorted(
+                name
+                for name in sys.modules
+                if name.split(".")[0] in {{"docling", "docling_core", "torch", "transformers"}}
+            )
+            assert not heavy, heavy
+            print("ok")
+            """
+        )
+        assert result.returncode == 0, f"{module}: {result.stderr}"
+        assert result.stdout.strip() == "ok"

@@ -6,9 +6,9 @@ stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + ex
 last_updated: "2026-12-05T03:51:06.762Z"
 state_head: 05265d256ba9e0ae7261a3d72ef390501b0789ef
 progress:
-  total_phases: 27
+  total_phases: 28
   completed_phases: 14
-  total_plans: 934
+  total_plans: 965
   completed_plans: 865
 package_legitimacy_03_1_04:
   approved_at: 2026-11-24
@@ -29,7 +29,7 @@ last_activity_desc: Phase 06 gap closure 06-47..06-58 and the 06-50 live re-meas
 See: .planning/PROJECT.md (updated 2026-11-22)
 
 **Core value:** Questions the knowledge base can answer get correct answers with accurate citations; questions it cannot answer get an explicit "I don't know". Both are proven by eval scores.
-**Current focus:** Phase 02 — Unified Retrieval Pipeline & Tenant Scope (Phase 01 code complete; its human verification items remain open)
+**Current focus:** Phase 08 — Python Retrieval Service
 
 ## Current Position
 
@@ -262,6 +262,7 @@ None yet.
 - Phase 5.1.1 inserted after Phase 5.1: Feedback loop + real domain test set (pulls EVAL-16/EVAL-17 forward): thumbs, failed-query mining into dictionary, training data and golden set
 - Phase 6.1 inserted after Phase 6: Embedding fine-tuning: synthetic queries, filtering, hard negatives, MNRL, document-level split, re-embed + profile switch
 - Phase 05.4 inserted after Phase 5: Prompt Injection Defense Layer 2: red-team gate registered per technique, existing switches as arms, carrier-aware rules, optional semantic detector (owner decision 2026-11-28) (URGENT)
+- Phase 8 added: Python Retrieval Service: optional POST /v1/retrieve in rag-sidecar behind a runtime switch (default ts), parity with TS v2 and latency in budget at each of 5 stages (owner brief 2026-12-02)
 
 ## Deferred Items
 

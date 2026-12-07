@@ -119,6 +119,20 @@ describe('pinned eval env', () => {
     for (const name of Object.keys(pinned)) expect(name).not.toMatch(/^(WEAVIATE|QDRANT)_/);
   });
 
+  test('pins the Phase 8 retrieval runtime at ts and never a retrieve token name; a run config cannot set the runtime (D-03, D-31, F-10)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_RETRIEVAL_RUNTIME).toBe('ts');
+    expect(Object.keys(pinned).filter((name) => name.startsWith('RAG_RETRIEVE_TOKEN_'))).toEqual([]);
+    const madeUp = 'x'.repeat(40);
+    const derived = derivePinnedEvalEnv(['RAG_RETRIEVAL_RUNTIME=ts', `RAG_RETRIEVE_TOKEN_SECRET=${madeUp}`].join('\n'));
+    expect(derived.RAG_RETRIEVAL_RUNTIME).toBe('ts');
+    expect(Object.keys(derived).filter((name) => name.startsWith('RAG_RETRIEVE_TOKEN_'))).toEqual([]);
+    expect(JSON.stringify(derived)).not.toContain(madeUp);
+    expect(RUN_CONFIG_ENV_ALLOWLIST).not.toContain('RAG_RETRIEVAL_RUNTIME');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).not.toContain('RAG_RETRIEVE_TOKEN_SECRET');
+    expect(() => parseRunConfig({ name: 'python-runtime', env: { RAG_RETRIEVAL_RUNTIME: 'python' } }, 'inline')).toThrow(RunConfigError);
+  });
+
   test('pins the revision-4 switches at today\'s behaviour (plan 07-45)', () => {
     const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
     expect(pinned.RAG_ROLLOUTS).toBe('false');
@@ -221,6 +235,15 @@ describe('pinned eval env', () => {
     expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_REFUSAL_FLOOR_TRANSLATED');
     expect(parseRunConfig({ name: 'floor-translated', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'true' } }, 'inline').env).toEqual({ RAG_REFUSAL_FLOOR_TRANSLATED: 'true' });
     expect(() => parseRunConfig({ name: 'bad-floor', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'on' } }, 'inline')).toThrow(RunConfigError);
+  });
+
+  test('pins RAG_REFUSAL_FLOOR_CALIBRATED off and lets a run config set it to true or false only (D-34)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_REFUSAL_FLOOR_CALIBRATED).toBe('false');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_REFUSAL_FLOOR_CALIBRATED');
+    expect(parseRunConfig({ name: 'floor-calibrated', env: { RAG_REFUSAL_FLOOR_CALIBRATED: 'true' } }, 'inline').env).toEqual({ RAG_REFUSAL_FLOOR_CALIBRATED: 'true' });
+    expect(parseRunConfig({ name: 'floor-calibrated-off', env: { RAG_REFUSAL_FLOOR_CALIBRATED: 'false' } }, 'inline').env).toEqual({ RAG_REFUSAL_FLOOR_CALIBRATED: 'false' });
+    expect(() => parseRunConfig({ name: 'bad-floor-calibrated', env: { RAG_REFUSAL_FLOOR_CALIBRATED: 'on' } }, 'inline')).toThrow(RunConfigError);
   });
 
   test('a run config may set RAG_SCOPE_TAGS to true or false only, while the pin stays false and RAG_SCOPE_TAG_SUGGEST stays out of reach (06.2-49)', () => {

@@ -105,6 +105,9 @@ class ItemResult(_Contract):
     subq_total: int | None = Field(default=None, ge=0, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
     subq_hit_at_5: int | None = Field(default=None, ge=0, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
     subq_hit_at_10: int | None = Field(default=None, ge=0, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    label_only: Literal["refused", "answered"] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
 
 
 class NativeReviewBacklogEntry(_Contract):
@@ -332,6 +335,9 @@ class EvalReport(_Contract):
     gate_population: Literal["all", "production", "real"] = "all"
     rag_mode: Literal["strict", "balanced", "flexible"] = Field(
         default="strict", exclude_if=lambda value: value == "strict", json_schema_extra=omit_default_schema
+    )
+    refusal_reading: Literal["o1", "label_only_v1"] = Field(
+        default="o1", exclude_if=lambda value: value == "o1", json_schema_extra=omit_default_schema
     )
     golden_set_version: int | None = Field(default=None, ge=1, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
     golden_manifest_sha256: str | None = Field(
