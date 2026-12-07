@@ -1727,7 +1727,8 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       console.log("Running debounced fetch");
       lastFetchTimeRef.current = now;
       try {
-        const fetchedChats = await fetchChats(orgId);
+        // No orgId from this render: the callback outlives workspace switches, fetchChats() reads the selected one
+        const fetchedChats = await fetchChats();
         // Note: fetchChats() already updates the store internally with merged chats
         // that preserve titlePending. We only update the cache here.
         if (fetchedChats && Array.isArray(fetchedChats)) {

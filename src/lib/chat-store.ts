@@ -268,9 +268,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     // Only the newest call may write the list: an older answer that lands later is stale.
     const requestSeq = ++chatListRequestSeq;
     try {
-      // Build URL with organization context if provided
-      const orgParam = organizationId !== undefined
-        ? `&organization_id=${organizationId === null ? 'null' : organizationId}`
+      // Without an argument the list of the workspace selected now is loaded
+      const workspace = organizationId !== undefined ? organizationId : getListWorkspace();
+      const orgParam = workspace !== undefined
+        ? `&organization_id=${workspace === null ? 'null' : workspace}`
         : '';
       // Fetch initial page with higher limit for sidebar
       const response = await fetch(`/api/chats?page=1&limit=50${orgParam}`, {
@@ -288,6 +289,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
       const { chats, pagination } = await response.json();
       if (requestSeq !== chatListRequestSeq) return chats;
+
+      // A caller holding an earlier workspace, or a switch while the request ran: never show another workspace's list
+      if (!isSameListWorkspace(workspace, getListWorkspace())) {
+        return undefined;
+      }
 
       // Debug: Logging chat IDs for verification
 
