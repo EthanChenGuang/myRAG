@@ -13,6 +13,7 @@
 - PR CI on cb1fdaba: ts-checks red (fixed in 0d305b2b).
 - defaults-equal-phase9 4/17 red locally (09-03 x 09-04 eval as_of body); fixed by quick 261207-p9ref (route keeps the pre-phase 400 body); 17/17 locally. CI on the new head: pending.
 - ts-db 8/12 red on 2a5cc57e: phase54-migrations vs 1038 inventory; fixed by quick 261207-p54inv (652a655e). Other shards of 2a5cc57e were still running at push time.
+- a6f5ba1d: ts-db 4, 6, 10, 11 red (re-run lists missing 1038/1039, chunking-purge handling map); fixed by quick 261207-rr1038.
 
 ## Next step
 - Watch `gh api repos/EthanChenGuang/myRAG/commits/<head>/check-runs?per_page=100`. If red: root-cause, plain commit fix, push. When all green: `gh api -X PUT repos/EthanChenGuang/myRAG/pulls/229/merge -f merge_method=merge -f sha=<head>`, then send_message the orchestrator the merge sha and the live SQL path.
