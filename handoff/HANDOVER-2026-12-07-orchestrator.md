@@ -68,3 +68,37 @@ Vercel team team_tHRDIP8AtALXIH4nKvMjUBwg. create_deployment body: {name, projec
 
 ## Self-check
 A one-shot send_later trig_01SzGTrvsLNkRBLG7yJ1zoV1 fires into the OLD session at 13:31Z. The new orchestrator should arm its own ~20-min self-check.
+
+## Cloud environments to recreate in the new account (names only; the owner re-enters values in claude.ai → Code → Environments)
+
+### Environment "myRAG" (orchestrator, owner desk, executors). Network: unrestricted. No setup script.
+Environment variables:
+- MYRAG_EVAL_ANTHROPIC_KEY: the only key for Anthropic calls (golden_review judges).
+- NEXT_PUBLIC_SUPABASE_URL
+- SEC_EDGAR_USER_AGENT: generic client string, no personal email.
+- VERIFY_EMAIL, VERIFY_PASSWORD: test account (never print).
+- Recommended NOT to recreate: ANTHROPIC_API_KEY (the rule requires it unset for Anthropic calls) and SUPABASE_SERVICE_ROLE_KEY (never read or used; it caused the "Forbidden use of secret API key in browser" verify failures). If the owner wants them anyway, sessions must still never use them.
+
+Network secrets (host → header, name):
+| Host | Header | Purpose |
+|---|---|---|
+| api.supabase.com | Authorization | Supabase Management API token (Pro org: medical + legal); the owner desk needs it |
+| api.vercel.com | Authorization | Vercel token |
+| api.openai.com | Authorization | OpenAI key |
+| openrouter.ai | Authorization | OpenRouter key |
+| api.deepinfra.com | Authorization | DeepInfra (medical eval) |
+| api.voyageai.com | Authorization | Voyage (medical eval) |
+| backboard.railway.com | Authorization | Railway account token (sidecar) |
+| fsgaeysipkukqoocgzbx.supabase.co | apikey | medical storage read (eval-proxy-read) |
+| muqcvcufvtfwhmrhqdjc.supabase.co | apikey | finance storage upload |
+| qxtrsysycjypvnamozzt.supabase.co | apikey | legal storage backup |
+| rag-med.laoxiang.app | x-rag-eval-secret | rag-med production RAG_EVAL_SECRET |
+
+### Environment "myRAG site verify" (signed-in site verifiers only). Network: limited, with package managers and MCP servers allowed. No secrets.
+- Allowed hosts: myrag.laoxiang.app, rag-med.laoxiang.app, rag-leg.laoxiang.app, rag-fin.laoxiang.app, ppvywaxrycaxrtrrditl.supabase.co, fsgaeysipkukqoocgzbx.supabase.co, qxtrsysycjypvnamozzt.supabase.co, muqcvcufvtfwhmrhqdjc.supabase.co
+- Variables: VERIFY_EMAIL, VERIFY_PASSWORD
+- Repository: EthanChenGuang/myRAG
+- No network secrets, on purpose: the preflight scripts/supabase-proxy-check.sh must print OK.
+
+### Connectors to reconnect on the new account
+Vercel (team team_tHRDIP8AtALXIH4nKvMjUBwg), Supabase (general project ppvywaxrycaxrtrrditl; the others go through the Management API token), GitHub (repo EthanChenGuang/myRAG, Claude GitHub App installed), Google Drive/Docs if used.
