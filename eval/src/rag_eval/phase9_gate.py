@@ -25,15 +25,24 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
-from rag_sidecar.contracts.baseline import NoiseConfig
+from rag_sidecar.contracts.baseline import Baseline, NoiseConfig
 from rag_sidecar.contracts.eval_run import RagTrace, TraceCandidate, TraceKeptChunk
 from rag_sidecar.contracts.golden import GoldenItem
+from rag_sidecar.contracts.latency import LatencyBudgets
+from rag_sidecar.contracts.report import EvalReport
 from rag_sidecar.contracts.retrieval import VersionRange
 
 from rag_eval.golden_io import load_golden
 from rag_eval.matching import normalize_text
+from rag_eval.metrics import POPULATION_EXCLUSIONS, aggregate
 from rag_eval.paths import REPO_ROOT, repo_relative, resolve_cli_path
-from rag_eval.phase_compare import RunOutput, SwitchComparisonSpec
+from rag_eval.phase_compare import (
+    RunOutput,
+    SwitchComparisonSpec,
+    no_slice_drop_check,
+    with_min_gate_n,
+)
+from rag_eval.profile_compare import baseline_from_report
 from rag_eval.traces import load_manifest, load_traces
 
 EXIT_PASS = 0
@@ -205,6 +214,18 @@ class ExpansionGate(_PairGate):
     tag: Tag
 
 
+class NoOtherSliceGate(_PairGate):
+    kind: Literal["no_other_slice"]
+
+
+class MainNoReferenceWorkGate(_Gate):
+    kind: Literal["main_no_reference_work"]
+    runs: list[MainRunName] = Field(min_length=1)
+
+    def main_runs(self) -> list[str]:
+        return list(self.runs)
+
+
 Gate = Annotated[
     CompositionGate
     | PointInTimeGate
@@ -213,9 +234,60 @@ Gate = Annotated[
     | ReferenceLegGate
     | ReferenceUnresolvedGate
     | RefusalUnchangedGate
-    | ExpansionGate,
+    | ExpansionGate
+    | NoOtherSliceGate
+    | MainNoReferenceWorkGate,
     Field(discriminator="kind"),
 ]
+
+
+class MainPair(_Model):
+    run: MainRunName
+    control: MainRunName
+
+    @model_validator(mode="after")
+    def _one_mode(self) -> MainPair:
+        _same_mode(self.run, self.control)
+        return self
+
+
+class VersionAtOneSpec(_Model):
+    runs: list[FixtureRunName] = Field(min_length=1)
+    tag: Tag
+
+
+class LatencyReadingSpec(_Model):
+    runs: list[FixtureRunName] = Field(min_length=1)
+    stages: list[Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,63}$")]] = Field(min_length=1)
+    budgets: str = Field(min_length=1)
+    profile: Literal["chat", "embed", "voice"]
+
+
+class ControlReadingSpec(_Model):
+    runs: list[FixtureRunName] = Field(min_length=1)
+    file: Literal["cap-seeding.json"]
+    key: Literal["as_of_stripped"]
+
+
+class MainMovesSpec(_Model):
+    pairs: list[MainPair] = Field(min_length=1)
+
+
+class ReportOnlySpec(_Model):
+    """D-15: readings that never change the exit code."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
+
+    version_at_1: VersionAtOneSpec
+    r9_lat: LatencyReadingSpec = Field(alias="R9-LAT")
+    r9_ctl: ControlReadingSpec = Field(alias="R9-CTL")
+    g9_main_2: MainMovesSpec = Field(alias="G9-MAIN-2")
+
+    def fixture_runs(self) -> list[str]:
+        return [*self.version_at_1.runs, *self.r9_lat.runs, *self.r9_ctl.runs]
+
+    def main_runs(self) -> list[str]:
+        return [name for pair in self.g9_main_2.pairs for name in (pair.run, pair.control)]
 
 
 class Phase9GatesSpec(_Model):
@@ -234,6 +306,7 @@ class Phase9GatesSpec(_Model):
     composition: dict[Tag, int]
     runs: list[FixtureRun] = Field(min_length=1)
     gates: list[Gate] = Field(min_length=1)
+    report_only: ReportOnlySpec
 
     @model_validator(mode="after")
     def _unique(self) -> Phase9GatesSpec:
@@ -246,10 +319,12 @@ class Phase9GatesSpec(_Model):
         return self
 
     def fixture_run_names(self) -> list[str]:
-        return list(dict.fromkeys(name for gate in self.gates for name in gate.fixture_runs()))
+        names = [name for gate in self.gates for name in gate.fixture_runs()] + self.report_only.fixture_runs()
+        return list(dict.fromkeys(names))
 
     def main_run_names(self) -> list[str]:
-        return list(dict.fromkeys(name for gate in self.gates for name in gate.main_runs()))
+        names = [name for gate in self.gates for name in gate.main_runs()] + self.report_only.main_runs()
+        return list(dict.fromkeys(names))
 
 
 # ---------- fixture manifest (plan 09-27), read-only view of the keys this module reads
@@ -368,6 +443,10 @@ def spec_problems(spec: Phase9GatesSpec) -> tuple[list[str], SwitchComparisonSpe
         NoiseConfig.model_validate_json(resolve_cli_path(spec.noise).read_text(encoding="utf-8"))
     except (OSError, ValidationError, ValueError) as exc:
         problems.append(f"noise file {spec.noise} is unreadable: {exc}")
+    try:
+        LatencyBudgets.model_validate_json(resolve_cli_path(spec.report_only.r9_lat.budgets).read_text(encoding="utf-8"))
+    except (OSError, ValidationError, ValueError) as exc:
+        problems.append(f"latency budgets {spec.report_only.r9_lat.budgets} are unreadable: {exc}")
     if comparison is not None:
         modes = {run.name: run.fixture_mode for run in comparison.runs}
         for name in spec.main_run_names():
@@ -383,8 +462,6 @@ def read_run(reports_dir: Path, name: str, *, golden: Path | None = None) -> Run
     paths = [directory / "report.json", directory / "traces.jsonl", directory / "run.json"]
     if not all(path.is_file() for path in paths):
         raise InputError(f"run {name}: missing report.json, traces.jsonl or run.json in {repo_relative(directory)}")
-    from rag_sidecar.contracts.report import EvalReport
-
     try:
         report = EvalReport.model_validate_json(paths[0].read_text(encoding="utf-8"))
         traces = load_traces(paths[1])
@@ -415,7 +492,17 @@ def git_history(path: Path) -> tuple[str | None, int]:
 class Context:
     """What every evaluator reads: the spec, the run outputs, the fixture golden items and the fixture manifest."""
 
-    def __init__(self, spec: Phase9GatesSpec, runs: Mapping[str, RunOutput], golden: list[GoldenItem], manifest: FixtureManifest):
+    def __init__(
+        self,
+        spec: Phase9GatesSpec,
+        runs: Mapping[str, RunOutput],
+        golden: list[GoldenItem],
+        manifest: FixtureManifest,
+        noise: NoiseConfig | None = None,
+        reports_dir: Path | None = None,
+    ):
+        self.noise = noise
+        self.reports_dir = reports_dir
         self.spec = spec
         self.runs = runs
         self.golden = golden
@@ -557,7 +644,7 @@ def _version_checks(ctx: Context, tally: Tally, mode: str, items: list[GoldenIte
             continue
         n += 1
         quote = item.gold_evidence[0].quote
-        rank = first_rank(trace.candidates, lambda content: holds(content, quote))
+        rank = first_rank(trace.candidates, lambda content, quote=quote: holds(content, quote))
         if rank is not None and rank <= k:
             hits += 1
         count = wrong_version_kept(trace, unit, quote)
@@ -667,7 +754,7 @@ def _reference_leg(gate: ReferenceLegGate, ctx: Context) -> GateOutcome:
                 tally.offend(mode, item.id, "ref_leg_first_not_named_unit")
             else:
                 first_by_case.setdefault(case.id, set()).add(ref.chunk_id)  # type: ignore[union-attr]
-            rank = first_rank(on_keys.candidates, lambda content: holds_unit(content, unit))
+            rank = first_rank(on_keys.candidates, lambda content, unit=unit: holds_unit(content, unit))
             in_top += int(rank is not None and rank <= k)
             first_place += int(bool(on_all.candidates) and holds_unit(on_all.candidates[0].content, unit))
             filters = item.retrieval_filters
@@ -794,6 +881,61 @@ def _expansion(gate: ExpansionGate, ctx: Context) -> GateOutcome:
     return tally.outcome(gate)
 
 
+def without_items(report: EvalReport, excluded: set[str]) -> EvalReport:
+    """The report re-aggregated over the items outside `excluded` (the phase 3.3 route, by item id)."""
+    items = [item for item in report.items if item.item_id not in excluded]
+    aggregated = aggregate(items, gate_split=report.golden_filter.gate_split)
+    aggregated.pop(POPULATION_EXCLUSIONS)
+    return report.model_copy(update={**aggregated, "items": items})
+
+
+def aligned_reference(run: EvalReport, reference: EvalReport, *, tag: str) -> Baseline:
+    """The reference run as a one-run baseline, aligned on the run's corpus hash and request options."""
+    baseline = baseline_from_report(reference, tag=tag)
+    return baseline.model_copy(update={"request_options": run.request_options, "corpus_sha256": run.corpus_sha256})
+
+
+def _no_other_slice(gate: NoOtherSliceGate, ctx: Context) -> GateOutcome:
+    tally = Tally()
+    if ctx.noise is None:
+        tally.lack("all", "noise")
+        return tally.outcome(gate)
+    noise = with_min_gate_n(ctx.noise, ctx.spec.no_slice_drop_rule.min_gate_n)
+    tagged = {item.id for item in ctx.golden if any(tag.startswith(FEATURE_PREFIX) for tag in item.tags)}
+    for pair in gate.pairs:
+        mode = run_mode(pair.run)
+        run, control = ctx.runs[pair.run], ctx.runs[pair.control]
+        observed = without_items(run.report, tagged)
+        reference = without_items(control.report, tagged)
+        tally.measure(mode, "untagged_items", float(len(observed.items)))
+        if not observed.items:
+            tally.lack(mode, "no_untagged_items")
+            continue
+        baseline = aligned_reference(observed, reference, tag=pair.control)
+        check = no_slice_drop_check(RunOutput(report=observed, traces=run.traces, golden=run.golden), baseline, noise)
+        if not check.passed:
+            tally.offenders.extend(f"{mode}:{line.split(' ', 1)[0]}" for line in check.detail)
+            tally.failed = True
+    return tally.outcome(gate)
+
+
+def _main_no_reference_work(gate: MainNoReferenceWorkGate, ctx: Context) -> GateOutcome:
+    tally = Tally()
+    for name in gate.runs:
+        mode = run_mode(name)
+        traces = ctx.runs[name].traces
+        if not traces:
+            tally.lack(mode, "no_traces")
+        for trace in traces:
+            item_id = trace.item_id or "unknown"
+            if trace.reference is not None and trace.reference.resolve.matched != 0:
+                tally.offend(mode, item_id, "reference_matched")
+            if is_one_day_range(trace.version_scope):
+                tally.offend(mode, item_id, "one_day_scope")
+        tally.measure(mode, "traces", float(len(traces)))
+    return tally.outcome(gate)
+
+
 EVALUATORS: dict[str, Callable] = {
     "composition": _composition,
     "point_in_time": _point_in_time,
@@ -803,7 +945,80 @@ EVALUATORS: dict[str, Callable] = {
     "reference_unresolved": _reference_unresolved,
     "refusal_unchanged": _refusal_unchanged,
     "expansion": _expansion,
+    "no_other_slice": _no_other_slice,
+    "main_no_reference_work": _main_no_reference_work,
 }
+
+
+# ---------- report-only (D-15: never changes the exit code)
+
+
+def _version_at_1(ctx: Context, run: str, tag: str) -> ReportOnlyRow:
+    traces = ctx.traces(run)
+    values: list[bool] = []
+    for item in ctx.dev_items(tag):
+        filters = item.retrieval_filters
+        unit, trace = ctx.unit_of(item), traces.get(item.id)
+        if not item.answerable or filters is None or filters.as_of is None or unit is None or trace is None:
+            continue
+        lineage = [chunk for chunk in trace.kept if holds_unit(chunk.content, unit)]
+        values.append(bool(lineage) and holds(lineage[0].content, item.gold_evidence[0].quote))
+    rate = sum(values) / len(values) if values else None
+    return ReportOnlyRow(name="version_at_1", run=run, measures={"version_at_1": rate, "n": float(len(values))})
+
+
+def _latency_row(ctx: Context, run: str, spec: LatencyReadingSpec, budgets: LatencyBudgets | None) -> ReportOnlyRow:
+    latency = ctx.runs[run].report.latency or {}
+    profile = budgets.profiles.get(spec.profile) if budgets is not None else None
+    measures: dict[str, float | None] = {}
+    for stage in spec.stages:
+        value = latency.get(stage)
+        measures[f"{stage}:n"] = float(value.n) if value is not None else None
+        measures[f"{stage}:p50_ms"] = value.p50_ms if value is not None else None
+        measures[f"{stage}:p95_ms"] = value.p95_ms if value is not None else None
+        measures[f"{stage}:budget_p95_ms"] = profile.stages.get(stage) if profile is not None else None
+    return ReportOnlyRow(name="R9-LAT", run=run, measures=measures)
+
+
+def _control_row(ctx: Context, run: str, spec: ControlReadingSpec) -> ReportOnlyRow:
+    tagged = sum(1 for item in ctx.dev_items() if any(tag.startswith(FEATURE_PREFIX) for tag in item.tags))
+    stripped: float | None = None
+    detail: list[str] = []
+    path = ctx.reports_dir / run / spec.file if ctx.reports_dir is not None else None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8")).get(spec.key) if path is not None else None
+        stripped = float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    except (OSError, ValueError, AttributeError):
+        stripped = None
+    if stripped is None:
+        detail.append("not measured")
+    return ReportOnlyRow(name="R9-CTL", run=run, measures={spec.key: stripped, "feature_tagged_dev_items": float(tagged)}, detail=detail)
+
+
+def _main_moves_row(ctx: Context, pair: MainPair) -> ReportOnlyRow:
+    on = {trace.item_id: trace for trace in ctx.runs[pair.run].traces if trace.item_id is not None}
+    off = {trace.item_id: trace for trace in ctx.runs[pair.control].traces if trace.item_id is not None}
+    changed = sorted(item_id for item_id in on.keys() & off.keys() if candidate_ids(on[item_id]) != candidate_ids(off[item_id]))
+    return ReportOnlyRow(
+        name="G9-MAIN-2",
+        run=pair.run,
+        reference=pair.control,
+        measures={"changed_items": float(len(changed)), "items": float(len(on.keys() & off.keys()))},
+        detail=changed,
+    )
+
+
+def report_only_rows(ctx: Context) -> list[ReportOnlyRow]:
+    spec = ctx.spec.report_only
+    try:
+        budgets = LatencyBudgets.model_validate_json(resolve_cli_path(spec.r9_lat.budgets).read_text(encoding="utf-8"))
+    except (OSError, ValidationError, ValueError):
+        budgets = None
+    rows = [_version_at_1(ctx, run, spec.version_at_1.tag) for run in spec.version_at_1.runs]
+    rows += [_latency_row(ctx, run, spec.r9_lat, budgets) for run in spec.r9_lat.runs]
+    rows += [_control_row(ctx, run, spec.r9_ctl) for run in spec.r9_ctl.runs]
+    rows += [_main_moves_row(ctx, pair) for pair in spec.g9_main_2.pairs]
+    return rows
 
 
 def evaluate_gate(gate, ctx: Context) -> GateOutcome:
@@ -819,13 +1034,15 @@ def evaluate_phase9(
     golden: list[GoldenItem],
     manifest: FixtureManifest,
     *,
+    noise: NoiseConfig | None = None,
+    reports_dir: Path | None = None,
     spec_path: str,
     spec_sha256: str,
     spec_commit: str | None,
     spec_commit_count: int,
     comparison_spec_sha256: str,
 ) -> Phase9GateResult:
-    ctx = Context(spec, runs, golden, manifest)
+    ctx = Context(spec, runs, golden, manifest, noise=noise, reports_dir=reports_dir)
     outcomes = [evaluate_gate(gate, ctx) for gate in spec.gates]
     failures = [
         f"{outcome.id}: {outcome.reason or 'failed'}" + (f" ({', '.join(outcome.offenders[:10])})" if outcome.offenders else "")
@@ -841,7 +1058,7 @@ def evaluate_phase9(
         spec_commit_count=spec_commit_count,
         comparison_spec_sha256=comparison_spec_sha256,
         gates=outcomes,
-        report_only=[],
+        report_only=report_only_rows(ctx),
         failures=failures,
         notes=[G9_C_3_NOTE],
     )
@@ -920,11 +1137,14 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     runs = {name: read_run(reports_dir, name, golden=golden_path) for name in spec.fixture_run_names()}
     runs.update({name: read_run(reports_dir, name) for name in spec.main_run_names()})
     commit, count = git_history(spec_path)
+    noise = NoiseConfig.model_validate_json(resolve_cli_path(spec.noise).read_text(encoding="utf-8"))
     result = evaluate_phase9(
         spec,
         runs,
         golden,
         manifest,
+        noise=noise,
+        reports_dir=reports_dir,
         spec_path=repo_relative(spec_path),
         spec_sha256=sha256_file(spec_path),
         spec_commit=commit,

@@ -1,13 +1,23 @@
 """rag_eval.phase9_gate (plan 09-26; D-20, D-43, CAP-10). Registered files and synthetic run directories in invented vocabulary."""
 
 import json
+import math
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from rag_sidecar.contracts.eval_run import RagTrace, RunManifest
+from rag_sidecar.contracts.golden import GoldenItem
+from rag_sidecar.contracts.latency import LatencyBudgets, StageLatency
+from rag_sidecar.contracts.report import MetricValue
+from rag_sidecar.contracts.retrieval import VersionRange
 
 import rag_eval.phase9_gate as gate_module
+from rag_eval.golden_io import write_golden
+from rag_eval.metrics import score_items
 from rag_eval.phase_compare import SwitchComparisonSpec
+from rag_eval.report import build_report
 
 REPO = Path(__file__).resolve().parents[2]
 RUNS_DIR = REPO / "eval" / "config" / "runs"
@@ -188,19 +198,8 @@ def test_the_module_exposes_the_cli_frame():
 
 # ---------- Task 2: the gates file and the fixture gates on synthetic run directories
 
-import math  # noqa: E402
-from hashlib import sha256  # noqa: E402
 
-from rag_sidecar.contracts.eval_run import RagTrace, RunManifest  # noqa: E402
-from rag_sidecar.contracts.golden import GoldenItem  # noqa: E402
-from rag_sidecar.contracts.retrieval import VersionRange  # noqa: E402
-from rag_sidecar.contracts.latency import StageLatency  # noqa: E402
-from rag_sidecar.contracts.report import MetricValue  # noqa: E402
 
-from rag_eval.golden_io import write_golden  # noqa: E402
-from rag_eval.metrics import score_items  # noqa: E402
-from rag_eval.profile_compare import baseline_from_report  # noqa: E402
-from rag_eval.report import build_report  # noqa: E402
 
 REGISTERED_NUMBERS = {"rank_floor_share": 0.95, "first_place_share": 0.95, "structural_max": 0, "expansion_token_budget": 800}
 REGISTERED_COMPOSITION = {
@@ -681,7 +680,6 @@ def test_g9_c_3_readme_states_why_hashes_can_match(tmp_path):
 
 # ---------- Task 3: no other slice, the main-set trace gate, the report-only rows and the latency budgets
 
-from rag_sidecar.contracts.latency import LatencyBudgets  # noqa: E402
 
 REFERENCE_STAGES = {"reference_resolve": 60, "reference_lookup": 60, "reference_expand": 100}
 

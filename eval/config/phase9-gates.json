@@ -313,6 +313,85 @@
       "requirements": [
         "CAP-10"
       ]
+    },
+    {
+      "id": "G9-X-1",
+      "kind": "no_other_slice",
+      "pairs": [
+        {
+          "run": "fx-all-on-prechunked",
+          "control": "fx-reference-prechunked"
+        },
+        {
+          "run": "fx-all-on-ingest",
+          "control": "fx-reference-ingest"
+        }
+      ],
+      "decisions": [
+        "D-15",
+        "D-20"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-MAIN-1-trace",
+      "kind": "main_no_reference_work",
+      "runs": [
+        "main-cap-all-on-prechunked",
+        "main-cap-all-on-ingest"
+      ],
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
     }
-  ]
+  ],
+  "report_only": {
+    "version_at_1": {
+      "runs": [
+        "fx-all-on-prechunked",
+        "fx-all-on-ingest"
+      ],
+      "tag": "feature:point_in_time"
+    },
+    "R9-LAT": {
+      "runs": [
+        "fx-all-on-prechunked",
+        "fx-all-on-ingest"
+      ],
+      "stages": [
+        "reference_resolve",
+        "reference_lookup",
+        "reference_expand",
+        "source_recheck"
+      ],
+      "budgets": "eval/config/latency-budgets.json",
+      "profile": "chat"
+    },
+    "R9-CTL": {
+      "runs": [
+        "fx-reference-prechunked",
+        "fx-reference-ingest"
+      ],
+      "file": "cap-seeding.json",
+      "key": "as_of_stripped"
+    },
+    "G9-MAIN-2": {
+      "pairs": [
+        {
+          "run": "main-cap-proposal-prechunked",
+          "control": "main-cap-layer-prechunked"
+        },
+        {
+          "run": "main-cap-proposal-ingest",
+          "control": "main-cap-layer-ingest"
+        }
+      ]
+    }
+  }
 }
