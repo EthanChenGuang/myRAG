@@ -77,6 +77,31 @@
   - 通用站、finance、medical 签入核心功能都通过，有缺陷，修复分支都在上面，都没部署，main 上也有同样的问题；
   - legal 进行中被暂停，已用 7 题左右，测试账号允许选自己的团队 c9c1d6fe。
 
+【更新（2026-12-07 22:30Z，优先于下面的"当前状态"和"优先顺序"）】
+- 已完成，不要再做：
+  - medical 收尾（REINDEX 和 lexstats；VACUUM 由 autovacuum 处理）；
+  - 数据库已降到 Small；
+  - 词法检索已重新打开；
+  - 搜索约 2 s；
+  - train99-live.sql 已在 4 个库执行；
+  - train 100a/b/c 已合并（PR #230、#231、#232）。
+- 仍待做：
+  - train 100 只剩 Phase 8/9 计划和 p521-baseline、brand-proof、意大利语界面 quick；
+  - legal 验证剩余部分；
+  - main 上的修复都还没部署到任何站点，部署要我同意。
+- 新任务 A：评估"按问题难易选模型"。这是我批准的三项配置中的第 2 项。
+  - 配置：RAG_MODEL_ROUTING=auto，再加更小的上下文预算。
+  - 它依赖 RAG_QUERY_LAYER=true，会多一次 LLM 调用，可能影响质量。
+  - 先用 /gsd-plan-phase 或 /gsd-quick 预注册对比：当前 medical 配置对比 routing 开启（必要时再对比更小上下文），指标是答案质量、拒答和延迟。
+  - 用 eval 跑，不碰生产。
+  - 付费调用先给我估价，低于 $3 可以直接跑。
+  - 结果用中文汇报，由我决定是否在 rag-med 上开启。
+- 任务 B：rag.lexical_gather_limit=50000（第 3 项）。
+  - 通过 ALTER ROLE 和 ALTER FUNCTION 设置都被拒（42501），我已向 Supabase 提交工单。
+  - 工单回复后，在 owner desk 执行。
+  - 如果工单不行，就做新迁移（1044+），用配置表或函数参数给 1043 一个可选默认值，并加 eval 门禁。
+- 第 1 项（函数固定在 dub1）已经生效。冷启动预热方案（付费计划或定时 ping）给我建议。
+
 【优先顺序】
 1. medical 数据库收尾：开一个新的 owner desk 会话（myRAG 环境，管理 API）。
    - 先只读查看索引大小和剩余行数，用中文给我看。
