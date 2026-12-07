@@ -118,10 +118,51 @@ Plans:
   5. Patterns, templates, aliases and keys never cross tenants in either deployment mode; their functions are service-role only; every tenant pattern is validated when saved and runs only in the time-boxed worker; purge removes the new values.
   6. The synthetic fixture items for unit citation, point-in-time and reference lookup pass the pre-registered gates with the switches on, and no other slice drops beyond the noise band.
 **Live verification**: Apply the phase's migrations on the legal project and check grants; import the legal tenant's rule, pattern and alias files (kept outside the repository) and run the capability arms of Phase 10 on the real golden set.
-**Plans**: not planned yet. Estimated 20 to 28 plans; migration block to be claimed at planning time (the next free block above 1019 on trunk then).
+**Plans**: 33 plans: 09-01 (done) and 32 plans in 9 waves written by `/gsd-plan-phase 9` (09-02 to 09-33, see `phases/09-structure-time-reference-capabilities/09-PLAN-INDEX.md`); plan check passed at iteration 4 (`09-PLAN-CHECK-4.md`). Migrations: roles 1 to 5 claim 1037 to 1041 by each executor's scan (1042 and 1043 are on main, D-52). CAP-11 deferred and CAP-12 an owner decision (D-18). 09-25 and 09-33 are marked (human).
 
 Plans:
-- [ ] 09-01-PLAN.md: Chunking profile retire and purge command (CAP-13; Phase 9 request 22). Planned ahead of the phase on 2026-12-04 by the relayed owner decision C-S7. It depends on no other CAP requirement and none depends on it. Migration number 1027 is reserved for it. The live apply is an owner checkpoint. The other plans of the phase are not planned yet.
+- [x] 09-01-PLAN.md: Chunking profile retire and purge command (CAP-13; Phase 9 request 22). Planned ahead of the phase on 2026-12-04 by the relayed owner decision C-S7; executed and on main (09-01-SUMMARY.md); migration 1027. The live apply is an owner checkpoint.
+**Wave 1**
+- [ ] 09-02-PLAN.md — Switches of the run, inert
+- [ ] 09-03-PLAN.md — Contracts of the run: three optional fields and an order rule on the backfill manifest entry
+- [ ] 09-04-PLAN.md — Off reference
+- [ ] 09-05-PLAN.md — Fixture tenant wiring and tracer
+- [ ] 09-06-PLAN.md — Migration "reference tenant data"
+- [ ] 09-07-PLAN.md — Migration "reference key store and phase registration"
+- [ ] 09-08-PLAN.md — Reference rules core: template grammar, marker and document-key normalization, save-time validation on the existing validator…
+- [ ] 09-17-PLAN.md — Migration "import origin for effective dates"
+- [ ] 09-25-PLAN.md — Real-data readings of A, B and C (human: paid step S25-1 auto under USD 2.00; the upload needs the owner's go)
+**Wave 2**
+- [ ] 09-09-PLAN.md — Reference service, rule-set loader, admin routes (reference-rules, reference-rules/test, reference-aliases
+- [ ] 09-10-PLAN.md — Migration "reference read functions"
+- [ ] 09-18-PLAN.md — Import validity through ingestion
+- [ ] 09-19-PLAN.md — The as-of request
+- [ ] 09-26-PLAN.md — Gate registration files and gate module
+- [ ] 09-27-PLAN.md — Fixture corpus and tenant data: per language one document in three versions of one lineage and two single-version documents…
+**Wave 3**
+- [ ] 09-11-PLAN.md — The command rag:references with import and export (report first, the exit codes of rag:rules)
+- [ ] 09-12-PLAN.md — Key builder and ingest-time indexer
+- [ ] 09-13-PLAN.md — Resolve stage, lookup client, hash block, result summary
+- [ ] 09-20-PLAN.md — Backfill manifest validity
+- [ ] 09-21-PLAN.md — Upload routes
+- [ ] 09-28-PLAN.md — Fixture golden items in their own golden file, with manifest and split, in the composition of the gates file
+**Wave 4**
+- [ ] 09-14-PLAN.md — The command rag:reference-keys with rebuild (report first: exit 2 means stopped after the report, 64 means usage
+- [ ] 09-15-PLAN.md — Exact reference leg: list ref:0 at weight N9-1, built by a row builder of its own so that leg-only hits carry no similarity,…
+**Wave 5**
+- [ ] 09-16-PLAN.md — One-hop expansion
+- [ ] 09-22-PLAN.md — As-of on every leg: migration "as-of check for candidate chunks" (a SECURITY INVOKER function with its own grants, on the body…
+- [ ] 09-23-PLAN.md — Validity for stored versions
+- [ ] 09-29-PLAN.md — Fixture seeding in both modes
+**Wave 6**
+- [ ] 09-24-PLAN.md — Proposal of an as-of date from one explicit date in the question (own switch, D-37), computed once in the query layer and…
+- [ ] 09-30-PLAN.md — Isolation, access and purge sweep
+**Wave 7**
+- [ ] 09-31-PLAN.md — Proof run and record: off identity on the complete tree, the comparison on the main set, the gate runs on the fixture set,…
+**Wave 8**
+- [ ] 09-32-PLAN.md — Documentation and hand-off
+**Wave 9**
+- [ ] 09-33-PLAN.md — Live verification on the legal pre-launch project (human: live verification on the legal project)
 
 **UI hint**: yes (switch controls only)
 
