@@ -24,7 +24,7 @@ tenant archive sha256: 8786610b2d344d42dff12528daaf2c87aa2dabf1475c0e82966a4493b
 `phase9_checks.py export`: FAIL. The helper reads manifest entries by `name`, `path` or `file`; the 10-07 `MANIFEST.json` is a list of entries keyed `key` (`legal-eval/10-07/exp2/<file>`), `sha256`, `bytes`, `source`, `parts`, so the helper finds no entry and names every file "not named". A check by the session outside the helper (each downloaded file's SHA-256 against the manifest entry with the same full key) found all 13 equal; that check is not the registered command and does not stand for it.
 
 plan 09-25 stopped: inputs
-(G9A-1: the registered `export` command could not read the 10-07 manifest form; no count existed and no pattern file was written; the stop line was shortened to its registered form `plan <id> stopped: <rule or check>` at 10:3xZ, before preflight, so that `exits` pairs it with the resume line)
+(G9A-1: the registered `export` command could not read the 10-07 manifest form; no count existed and no pattern file was written; the stop line was shortened to its registered form `plan <id> stopped: <rule or check>` before preflight, so that `exits` pairs it with the resume line)
 plan 09-25 resumed after: inputs (orchestrator, 2026-12-07T09:47Z)
 Helper fix `5d449deb6` (quick session, "phase9_checks export reads the 10-07 manifest key form") merged fast-forward; self-test passes; `registered`: ok.
 `phase9_checks.py export --dir <download> --require` (chunks, document map, rankings, ranks, misses, baseline vectors and mask, both cached vector files): ok export
@@ -155,3 +155,5 @@ embedding access: held
 egress E-01: allowed
 egress E-02: allowed
 (the lines `decision 32 (i) E-01` and `decision 32 (i) E-02` of `eval/reports/phase-10-live/README.md` read `yes`, and rows E-01 and E-02 of `egress.md` are verified on 2026-12-04; the step sends chunk text of the same corpus to the same vendor route and model for a private evaluation)
+
+preflight S25-1: ok head=ab4c34cfd6a0e4169e48976064974361c419f240 at=2026-12-07T10:00
