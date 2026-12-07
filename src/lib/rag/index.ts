@@ -498,7 +498,7 @@ export {
 } from './ingest/approval/legacy-refusal';
 export { assertCloudAllowed, CloudRefused } from './ingest/guard/cloud-budget';
 export { strictPlainText } from './ingest/parsers/plain-text';
-export { legacyLlamaparseLanguages } from './ingest/routing/effective-settings';
+export { appendLlamaparseLanguages, legacyLlamaparseLanguages } from './ingest/routing/effective-settings';
 export {
   LANGUAGE_AWARE_REQUIRES_UNIFIED,
   LanguageAwareIngestError,
