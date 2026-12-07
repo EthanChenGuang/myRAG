@@ -102,6 +102,7 @@ async function closeSidebarOnPhone(page) {
 }
 
 async function pickModel(page, label = MODEL) {
+  if (DEVICE !== 'desktop') { await composer(page).tap(); await page.waitForTimeout(700); } // phones show the pill once the composer has focus
   await act(page.getByRole('button', { name: /Select AI model/ }).locator('visible=true').first());
   const item = page.locator('[role=menu] button, [role=menu] [role=menuitem], [role=dialog] button').filter({ hasText: new RegExp(label.replace(/\./g, '\\.'), 'i') }).locator('visible=true').first();
   await item.waitFor({ timeout: 8000 });

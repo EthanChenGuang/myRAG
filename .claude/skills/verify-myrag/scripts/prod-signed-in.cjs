@@ -88,7 +88,9 @@ const checks = {
       await box.press('Shift+Enter'); await box.type('line two');
       assert((await box.inputValue()).includes('\n'), 'Shift+Enter did not insert a newline');
     } else {
-      await box.press('Enter'); await box.type('line two');
+      await box.press('Enter'); await s.page.waitForTimeout(800);
+      assert(s.blocked.length === 0, 'Enter on a touch keyboard sent the message (main has the touch-Enter fix getComposerEnterAction; this release does not)');
+      await box.type('line two');
       assert((await box.inputValue()).includes('\n'), 'Enter on a touch keyboard did not insert a newline');
     }
     // IME: Enter while composing must not send.
@@ -114,7 +116,7 @@ const checks = {
 
   'web-search-toggle-reaches-request': (id) => withS({}, async (s) => {
     await blockChat(s); await home(s);
-    if (DEVICE !== 'desktop') { await act(s.page.getByRole('button', { name: 'MCP Tools' }).locator('visible=true').first()); await s.page.waitForTimeout(600); }
+    if (DEVICE !== 'desktop') { await composer(s.page).tap(); await s.page.waitForTimeout(700); await act(s.page.getByRole('button', { name: 'MCP Tools' }).locator('visible=true').first()); await s.page.waitForTimeout(600); }
     const btn = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: /^Search$|web search/i }).or(s.page.getByText(/^Web Search$/i)));
     assert(btn, 'no web search toggle on screen');
     await act(btn); await s.page.waitForTimeout(400);
@@ -127,6 +129,22 @@ const checks = {
     const flag = b.data?.settings?.webSearch ?? b.webSearch ?? b.data?.webSearch;
     assert(flag === true, `request web search flag = ${JSON.stringify(flag)} (data keys: ${Object.keys(b.data||{}).join(',')}; settings keys: ${Object.keys(b.data?.settings||{}).join(',')})`);
     return 'webSearch=true in request (request aborted, not sent)';
+  }, id),
+
+  'network-failure-recovers': (id) => withS({}, async (s) => {
+    await blockChat(s); await home(s); await L.newChat(s);
+    const box = composer(s.page); await act(box); await box.fill('drop probe 7');
+    if (DEVICE === 'desktop') await box.press('Enter'); else await sendButton(s.page).tap();
+    await s.page.waitForTimeout(10000);
+    const searching = await s.page.getByText(/Searching the knowledge base/i).locator('visible=true').count();
+    const stop = await stopButton(s.page).isVisible().catch(() => false);
+    const err = await s.page.getByText(/error|failed|try again|connection|网络|出错/i).locator('visible=true').count();
+    await act(box); await box.fill('second try');
+    const canSend = await sendButton(s.page).isEnabled().catch(() => false);
+    const note = `10 s after a dropped /api/chat: "Searching the knowledge base" visible ${searching}, Stop visible ${stop}, error text ${err}, Send enabled ${canSend}`;
+    assert(searching === 0 && !stop, note);
+    assert(err > 0, 'no error shown to the user: ' + note);
+    return note;
   }, id),
 
   // ---------- chat (paid) ----------
@@ -330,7 +348,7 @@ const checks = {
     await L.closeSidebarOnPhone(s.page);
     const cur = await s.page.evaluate(() => localStorage.getItem('currentChatId'));
     if (DEVICE !== 'desktop') { const tb = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Open toolbar' })); if (tb) { await act(tb); await s.page.waitForTimeout(500); } }
-    const shareBtn = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Share chat' }));
+    const shareBtn = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Share chat' }).or(s.page.getByText(/^Share$/)));
     assert(shareBtn, 'no Share chat button on screen');
     await act(shareBtn);
     await act(s.page.getByRole('button', { name: /generate share link/i }).locator('visible=true').first());
@@ -372,7 +390,9 @@ const checks = {
     folders = await L.folderList(s.page);
     assert(folders.some((f) => f.id === folder.id && f.name === name2), 'folder rename not stored');
     // move the oldest chat into the folder
-    const chats = (await L.chatList(s.page)).chats; const target = chats.find((c) => !c.folder_id); // newest chat outside folders (lower rows render lazily)
+    const chats = (await L.chatList(s.page)).chats; const count = (t) => chats.filter((c) => (c.title || '').toLowerCase() === (t || '').toLowerCase()).length;
+    const target = chats.find((c) => !c.folder_id && count(c.title) === 1); // a uniquely titled chat outside folders
+    assert(target, 'no uniquely titled chat to move');
     await rowMenu(s.page, rowWith(s.page, target.title));
     await act(s.page.getByText('Move to folder').locator('visible=true').first()); await s.page.waitForTimeout(600);
     await act(s.page.locator('[role=menu]').getByText(name2).locator('visible=true').first()); await s.page.waitForTimeout(2500);
@@ -380,7 +400,11 @@ const checks = {
     assert(moved.folder_id === folder.id, `chat folder_id ${moved.folder_id}`);
     // and out again
     await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 40000 }); await L.openSidebar(s.page);
-    { const fr = rowWith(s.page, name2); const chev = fr.locator('svg').first(); if (await fr.locator('svg.lucide-chevron-down').count() === 0) { const bb = await chev.boundingBox(); if (DEVICE === 'desktop') await s.page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); else await s.page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); } } await s.page.waitForTimeout(1500);
+    if (!(await ROWS(s.page).filter({ hasText: new RegExp(reEsc(target.title), 'i') }).locator('visible=true').count())) {
+      const fr = rowWith(s.page, name2); const bb = await fr.locator('svg').first().boundingBox();
+      if (DEVICE === 'desktop') await s.page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); else await s.page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      await s.page.waitForTimeout(1500);
+    }
     // the copy inside the expanded folder: the first matching row below the folder row (titles can repeat in Recent)
     const fy = (await rowWith(s.page, name2).boundingBox()).y;
     const cands = ROWS(s.page).filter({ hasText: new RegExp(reEsc(target.title), 'i') }).locator('visible=true');
@@ -450,9 +474,10 @@ const checks = {
     const openAfterEsc = await s.page.locator('[role=dialog]').locator('visible=true').count();
     // theme
     const html0 = await s.page.evaluate(() => document.documentElement.className);
-    const tbtn = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Toggle theme' }));
+    if (DEVICE !== 'desktop') { const tb = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Open toolbar' })); if (tb) { await act(tb); await s.page.waitForTimeout(500); } }
+    const tbtn = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Toggle theme' }).or(s.page.getByText(/^Theme$/)));
     let theme = 'no theme button';
-    if (tbtn) { await act(tbtn); await s.page.waitForTimeout(800); const html1 = await s.page.evaluate(() => document.documentElement.className); theme = `dark ${/dark/.test(html0)} -> ${/dark/.test(html1)}`; assert(/dark/.test(html0) !== /dark/.test(html1), 'theme did not change'); await act(tbtn); }
+    if (tbtn) { await act(tbtn); await s.page.waitForTimeout(800); const html1 = await s.page.evaluate(() => document.documentElement.className); theme = `dark ${/dark/.test(html0)} -> ${/dark/.test(html1)}`; assert(/dark/.test(html0) !== /dark/.test(html1), 'theme did not change'); if (DEVICE !== 'desktop') { const tb = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Open toolbar' })); if (tb) { await act(tb); await s.page.waitForTimeout(500); } } const t2 = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Toggle theme' }).or(s.page.getByText(/^Theme$/))); if (t2) await act(t2); }
     assert(options.length >= 18, `language options ${options.length}`);
     assert(switched && back, `language switch zh ${switched}, back ${back}`);
     assert(openAfterEsc === 0, 'settings dialog still open after Escape');
