@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { PasswordInput } from '@/components/ui/password-input';
 import { initialThemePreference, resolveTheme } from '@/lib/theme-default';
+import { useLanguage } from '@/components/providers/language-provider';
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -18,6 +19,7 @@ export default function AuthPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const router = useRouter();
+  const { t } = useLanguage();
 
   useEffect(() => {
     // Check localStorage for theme preference
@@ -80,7 +82,7 @@ export default function AuthPage() {
         }, 500);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : t('authGenericError'));
     } finally {
       setIsLoading(false);
     }
@@ -115,10 +117,10 @@ export default function AuthPage() {
         <div className={`${cardBgColor} rounded-2xl shadow-lg border ${cardBorderColor}`}>
           <div className="px-8 pt-8 pb-6">
             <h2 className={`text-3xl font-bold text-center ${headingTextColor} mb-2`}>
-              {isLogin ? 'Welcome back' : 'Create an account'}
+              {isLogin ? t('authWelcomeBack') : t('authCreateAccount')}
             </h2>
             <p className={`text-center ${subTextColor} text-sm`}>
-              {isLogin ? 'Sign in to continue to myRAG' : 'Sign up to get started with myRAG'}
+              {isLogin ? t('authSignInSubtitle') : t('authSignUpSubtitle')}
             </p>
           </div>
           <div className="px-8 pb-8">
@@ -126,7 +128,7 @@ export default function AuthPage() {
               <div className="space-y-4">
                 <div>
                   <label htmlFor="email" className={`block text-sm font-medium ${labelColor} mb-1`}>
-                    Email address
+                    {t('authEmailLabel')}
                   </label>
                   <input
                     id="email"
@@ -148,7 +150,7 @@ export default function AuthPage() {
                 </div>
                 <div>
                   <label htmlFor="password" className={`block text-sm font-medium ${labelColor} mb-1`}>
-                    Password
+                    {t('authPasswordLabel')}
                   </label>
                   <PasswordInput
                     id="password"
@@ -179,7 +181,7 @@ export default function AuthPage() {
                     className={`h-4 w-4 rounded border-gray-600 text-orange-600 focus:ring-orange-600 ${ringOffsetColor}`}
                   />
                   <label htmlFor="remember-me" className={`ml-2 block text-sm ${labelColor}`}>
-                    Remember me for 14 days
+                    {t('authRememberMe')}
                   </label>
                 </div>
               </div>
@@ -208,10 +210,10 @@ export default function AuthPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    {isLogin ? 'Signing in…' : 'Signing up…'}
+                    {isLogin ? t('authSigningIn') : t('authSigningUp')}
                   </>
                 ) : (
-                  isLogin ? 'Sign in' : 'Sign up'
+                  isLogin ? t('authSignIn') : t('authSignUp')
                 )}
               </button>
 
@@ -221,7 +223,7 @@ export default function AuthPage() {
                 </div>
                 <div className="relative flex justify-center text-sm">
                   <span className={`px-2 ${subTextColor} ${cardBgColor}`}>
-                    OR CONTINUE WITH
+                    {t('authOrContinueWith')}
                   </span>
                 </div>
               </div>
@@ -232,7 +234,7 @@ export default function AuthPage() {
                   onClick={() => {
                     setError('');
                     signInWithSocial('google').catch(err => 
-                      setError(err instanceof Error ? err.message : 'Failed to sign in with Google')
+                      setError(err instanceof Error ? err.message : t('authGoogleFailed'))
                     );
                   }}
                   className={cn(
@@ -268,7 +270,7 @@ export default function AuthPage() {
                   onClick={() => {
                     setError('');
                     signInWithSocial('github').catch(err => 
-                      setError(err instanceof Error ? err.message : 'Failed to sign in with GitHub')
+                      setError(err instanceof Error ? err.message : t('authGithubFailed'))
                     );
                   }}
                   className={cn(
@@ -289,7 +291,7 @@ export default function AuthPage() {
                   onClick={() => setIsLogin(!isLogin)}
                   className={`text-sm ${subTextColor} hover:text-orange-500 font-medium transition-colors duration-200`}
                 >
-                  {isLogin ? 'Don\'t have an account? Sign up' : 'Already have an account? Sign in'}
+                  {isLogin ? t('authNoAccount') : t('authHaveAccount')}
                 </button>
               </div>
             </form>
