@@ -40,7 +40,7 @@ inline marker patterns sha256: 8f300e10d50cbaa551a41015b5b2d5448939fe91e46f7742b
 reference patterns sha256: 271b3118853a32519ef1fcb9515ed063f1590c18a661d062562567716098219b
 The two new files are written by a private generator (it holds patterns, so it is not copied to the ops branch) from the tenant rule file (its suffix order) and the alias seed of plan 10-10; a second write is byte-identical. Three inline marker levels, one capture group each; the reference file holds the unit forms and names the alias seed as the document form beside one number-and-year form.
 
-operations lines: 31 of 31
+operations lines: 64 of 64
 resume point R25-2: pattern hashes pushed 2026-12-07T09:48Z
 
 ## Free readings (in memory, after the pattern hashes were pushed)
@@ -225,3 +225,8 @@ Whether naming the unit in a citation matters to a reader (no answer is generate
 
 R9-B: 26 items, below the floor of 30, machine-read, a type with a high machine error rate; every number is recorded with its interval and this sentence.
 R9-C: 27 items, below the floor of 30, machine-read; no gain is promised (capability C is confirmed by the baseline on 3 misses only, D-11).
+
+answered: go S25-2 (owner, 2026-12-07T10:10Z)
+target check before the upload: passed 2026-12-07T10:10Z (sha256 prefix aa0159ea); the prefix `legal-eval/09-25/` was empty before the upload
+upload: made (17 files, owner go 2026-12-07T10:10)
+The 17 files of the table above and `MANIFEST.json` (key, SHA-256, bytes, source per file) went to `eval-artifacts/legal-eval/09-25/` with no upsert: 18 uploads, all HTTP 200, one operations row each (purpose `09-25 upload`). Round-trip check: the 14 files under 5 MB were downloaded again; 13 equal their manifest SHA-256. The fourteenth is `phase9/calls.jsonl`: the private call log is appended by every call, so the uploaded copy holds the log as it stood during the upload, not the state hashed into the manifest just before it. The 3 vector files (over 5 MB) were not downloaded again.

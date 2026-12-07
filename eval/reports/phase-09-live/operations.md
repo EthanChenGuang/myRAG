@@ -41,3 +41,36 @@ Append-only. One row per call a session makes to a hosted project for Phase 9.
 | 2026-12-07T09:24:07Z | GET | Supabase Storage: object download, legal-tenant/2026-12-04/legal-tenant-2026-12-04.tar.gz | 09-25 download | 200 |
 | 2026-12-07T09:24:08Z | GET | Supabase Storage: object download, legal-tenant/2026-12-04/SHA256SUMS.tenant | 09-25 download | 200 |
 | 2026-12-07T09:49:24Z | POST | Supabase Management API: database query (read_only true) | 09-25 read | 201 |
+| 2026-12-07T10:10:28Z | POST | Supabase Storage: object list, eval-artifacts prefix legal-eval/09-25/ | 09-25 upload | 200 |
+| 2026-12-07T10:10:36Z | POST | Supabase Storage: object upload, legal-eval/09-25/tenant/phase9/inline-markers.json (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:36Z | POST | Supabase Storage: object upload, legal-eval/09-25/tenant/phase9/reference-patterns.json (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:37Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/private-scripts/make_patterns.py (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:39Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/preflight/preflight-S25-1.txt (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:39Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/calls.jsonl (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:39Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/doc-created.json (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:40Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/date-count-run-head.txt (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:41Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/readings/m0-built.npy (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:41Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/readings/record-lines.md (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:41Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/readings/run-head.txt (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:42Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/readings/s25-1-plan.json (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:42Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/readings/s25-1-tokens.json (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:43Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/sim/record-lines.md (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:43Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/sim/run-head.txt (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:44Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/sim/vec-L1.npz (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:49Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/sim/vec-L2.npz (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:52Z | POST | Supabase Storage: object upload, legal-eval/09-25/phase9/work/sim/vec-control.npz (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:10:55Z | POST | Supabase Storage: object upload, legal-eval/09-25/MANIFEST.json (no upsert) | 09-25 upload | 200 |
+| 2026-12-07T10:11:00Z | GET | Supabase Storage: object download, legal-eval/09-25/tenant/phase9/inline-markers.json (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:01Z | GET | Supabase Storage: object download, legal-eval/09-25/tenant/phase9/reference-patterns.json (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:02Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/private-scripts/make_patterns.py (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:03Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/preflight/preflight-S25-1.txt (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:04Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/calls.jsonl (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:05Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/doc-created.json (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:06Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/date-count-run-head.txt (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:06Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/readings/m0-built.npy (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:07Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/readings/record-lines.md (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:08Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/readings/run-head.txt (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:09Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/readings/s25-1-plan.json (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:10Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/readings/s25-1-tokens.json (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:11Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/sim/record-lines.md (round-trip check) | 09-25 upload | 200 |
+| 2026-12-07T10:11:12Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/sim/run-head.txt (round-trip check) | 09-25 upload | 200 |
