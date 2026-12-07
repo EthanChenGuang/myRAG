@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Mail, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { initialThemePreference, resolveTheme } from '@/lib/theme-default';
+import { getAppName } from '@/lib/env';
 
 type ThemeName = 'dark' | 'light';
 
@@ -147,7 +148,7 @@ export default function VerifyEmail() {
               transition={{ delay: 0.7, duration: 0.5 }}
               className={`text-sm ${mutedTextColor}`}
             >
-              <p>Once verified, you&apos;ll be able to sign in and start using myRAG.</p>
+              <p>Once verified, you&apos;ll be able to sign in and start using <span translate="no" className="whitespace-nowrap">{getAppName()}</span>.</p>
             </motion.div>
           </div>
           
