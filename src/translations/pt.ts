@@ -210,6 +210,8 @@ export const pt = {
   documentReady: "Documento pronto",
   processingDocument: "Processando documento...",
   errorProcessingDocument: "Erro ao processar documento",
+  tempDocNotAttached: "O documento não foi adicionado à sua mensagem. Tente novamente ou escolha outro arquivo.",
+  tempDocPlainTextOnly: "Aqui só é possível anexar arquivos de texto simples (.txt) como documentos temporários. O documento não foi adicionado à sua mensagem.",
   imageReady: "Imagem pronta",
   
   // 3D generation

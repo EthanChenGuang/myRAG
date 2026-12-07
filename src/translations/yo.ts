@@ -209,6 +209,8 @@ export const yo = {
   documentReady: "Ìwé ti ṣetán",
   processingDocument: "Ìṣiṣẹ́ ìwé ń lọ...",
   errorProcessingDocument: "Àṣìṣe ìṣiṣẹ́ ìwé",
+  tempDocNotAttached: "A kò fi ìwé náà kún ìfiránṣẹ́ rẹ. Gbìyànjú lẹ́ẹ̀kan sí i tàbí yan fáìlì mìíràn.",
+  tempDocPlainTextOnly: "Fáìlì ọ̀rọ̀ lásán (.txt) nìkan ni a lè so mọ́ bí ìwé ìgbà díẹ̀ níbí. A kò fi ìwé náà kún ìfiránṣẹ́ rẹ.",
   imageReady: "Àwòrán ti ṣetán",
   
   // 3D generation

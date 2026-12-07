@@ -209,6 +209,8 @@ export const fr = {
   documentReady: "Document prêt",
   processingDocument: "Traitement du document...",
   errorProcessingDocument: "Erreur lors du traitement du document",
+  tempDocNotAttached: "Le document n'a pas été ajouté à votre message. Réessayez ou choisissez un autre fichier.",
+  tempDocPlainTextOnly: "Seuls les fichiers texte brut (.txt) peuvent être joints ici comme documents temporaires. Le document n'a pas été ajouté à votre message.",
   imageReady: "Image prête",
   
   // 3D generation
