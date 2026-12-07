@@ -12,6 +12,7 @@ import {
   unifiedIngestRefusal,
   legacyApprovalRefusal,
   legacyWriteRefused,
+  appendLlamaparseLanguages,
   legacyLlamaparseLanguages,
   currentLegacyUploadRoute,
   embedText,
@@ -236,7 +237,7 @@ async function uploadToLlamaCloud(buffer: Buffer, filename: string): Promise<Lla
   } else {
     formData.append('parsing_config', JSON.stringify(parsing_config));
     formData.append('output_config', JSON.stringify({ result_type: "markdown" }));
-    formData.append('language', llamaparseLanguages.join(','));
+    appendLlamaparseLanguages(formData, llamaparseLanguages);
   }
   formData.append('auto_mode', 'true');
   formData.append('auto_mode_trigger_on_table', 'true');
