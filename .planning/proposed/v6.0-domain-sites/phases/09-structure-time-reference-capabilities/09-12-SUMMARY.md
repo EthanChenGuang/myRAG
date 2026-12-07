@@ -66,7 +66,7 @@ Task 2's RED: the off, no-rules and failing-writer end-to-end cases already pass
 | `tests/rag-db/identifier-index.test.mts` | pass 15, fail 0 |
 | vitest, importers of writer / write-indexers / embed-write / lookup-backfill, plus `tests/rag/references` and terminology aliases | 39 files, 798 passed, 1 skipped |
 | node DB/e2e importers: table-rows 29, attributes-import 27, ingest-tracer 11, ingest-resume 6, reference-keys-writer 14 (both modes), identifier-filter 24, stage-idempotency 10, queued-callbacks-two-tenant 14 | all pass, 0 fail |
-| `tests/rag-db/reembed.test.mts` | see report line below |
+| `tests/rag-db/reembed.test.mts` | pass 44, fail 0 |
 | smoke tier prechunked (`npm run test-rag -- --out eval/out/09-12 --gates-report-only false_refusal_rate`) | gate PASS, `paired.all_zero == true` |
 | smoke tier ingest (`--fixture-mode ingest --out eval/out/09-12-ingest`) | gate PASS, `paired.all_zero == true` |
 | `npx next typegen && npx tsc --noEmit -p tsconfig.json` | 0 `error TS` |
