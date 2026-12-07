@@ -2235,3 +2235,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:17Z 09-11 DONE exec/09-11 bb47f33d -> train 100. rag:references transfer CLI; vitest 165 pass, tsc/typecheck:new/checks 0; no migration, $0. Session finishing background gate; archive when idle.
 - 10:20Z ARCHIVED (owner asked to clean up): 09-02 2SiL, 09-03 4bUV, 09-04 1fdh, 09-11 4BPu (all idle, unpushed_work false, SUMMARY on branch).
 - 10:29Z 09-19 DONE exec/09-19 95eeb702 -> train 100. asOf filter wiring; tsc/typecheck:new/checks ok, 221 importer vitest files, smoke both PASS. Deferred: defaults-equal-phase9 reference stale once 09-03+09-04 merge (4/17) -> sent to train 99 builder 4JAC to re-record with the tool if PR #229 goes red.
+- 10:29Z 09-19 tip b96af2df (progress file). Archived 1Zmi (idle, unpushed false).
