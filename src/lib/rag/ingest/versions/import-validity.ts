@@ -1,3 +1,4 @@
+import type { JobSettingsSnapshot } from '@/lib/rag-eval/contracts.generated';
 import type { RpcClient } from '../../backend/supabase-rpc';
 import type { TenantScope } from '../../tenant/scope';
 import type { IngestConfig, IngestEnvInput } from '../config';
@@ -12,6 +13,9 @@ import { isIsoDate, isValidWindow, normalizeVersionLabel } from './effective-dat
  */
 
 /** At least one field set; dates YYYY-MM-DD; the label already trimmed. */
+/** The JobSettingsSnapshot.import_validity field of plan 09-03. */
+export type SnapshotImportValidity = NonNullable<JobSettingsSnapshot['import_validity']>;
+
 export interface ImportValidity {
   effectiveFrom?: string;
   effectiveTo?: string;
@@ -146,12 +150,25 @@ export async function applyImportValidity(ctx: StageContext): Promise<void> {
   console.log(`${LOG} import validity applied`, { documentId: ctx.document.id, outcome, label: checked.validity.versionLabel !== undefined });
 }
 
-export function importValidityFromSnapshot(_value: unknown): ImportValidity | undefined {
-  return undefined;
+/** The job settings snapshot field (plan 09-03, written by plan 09-20); undefined when absent or empty. Validated again at begin. */
+export function importValidityFromSnapshot(value: unknown): ImportValidity | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Partial<Record<keyof SnapshotImportValidity, unknown>>;
+  const validity: ImportValidity = {};
+  if (typeof raw.effective_from === 'string') validity.effectiveFrom = raw.effective_from;
+  if (typeof raw.effective_to === 'string') validity.effectiveTo = raw.effective_to;
+  if (typeof raw.version_label === 'string') validity.versionLabel = raw.version_label;
+  return Object.keys(validity).length > 0 ? validity : undefined;
 }
 
-export function importValidityToSnapshot(_value: ImportValidity | undefined): { effective_from?: string; effective_to?: string; version_label?: string } | null {
-  return null;
+/** The inverse, for the backfill enqueue of plan 09-20: null for no values (the snapshot then omits the key). */
+export function importValidityToSnapshot(value: ImportValidity | undefined): SnapshotImportValidity | null {
+  if (value === undefined) return null;
+  const snapshot: SnapshotImportValidity = {};
+  if (value.effectiveFrom !== undefined) snapshot.effective_from = value.effectiveFrom;
+  if (value.effectiveTo !== undefined) snapshot.effective_to = value.effectiveTo;
+  if (value.versionLabel !== undefined) snapshot.version_label = value.versionLabel;
+  return Object.keys(snapshot).length > 0 ? snapshot : null;
 }
 
 export function uploadValidityOutsideIngest(_read: (name: string) => FormDataEntryValue | null): { ok: false; status: 400; error: 'validity_not_enabled' } | null {
