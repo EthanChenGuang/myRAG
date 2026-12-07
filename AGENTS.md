@@ -324,6 +324,16 @@ myrag/
 - Proof: `uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase54-comparison.json --out eval/reports/phase-05.4`.
 - Log prefixes `[RAG Security]`, `[RAG Rescan]`, `[Red Team]`, `[Red Team Gate]` carry ids, rule ids, codes and counts only.
 
+### Python retrieval runtime (Phase 8)
+- Switch: `RAG_RETRIEVAL_RUNTIME=ts` (default; `python`). `python` is effective only with `RAG_PIPELINE=v2`, `RAG_SIDECAR_URL`, `RAG_SIDECAR_SECRET` and `RAG_RETRIEVE_TOKEN_SECRET` (32 or more characters); otherwise one `[RAG Config]` warning and `ts`. With `ts` nothing new runs: no capability check, no token, no sidecar call, no `python_runtime` record (`tests/rag-e2e/defaults-equal-phase8.test.mts`).
+- Scope: chat and embedded chat only (`retrievalRuntimeFor`); voice, media and eval stay on TS v2. The app keeps the query layer, embeddings, context assembly and generation; the sidecar's `POST /v1/retrieve` serves search, fuse and dedupe and the rank stages it supports (hosted rerank, the refusal stage).
+- Token: minted only by Next.js from the request's verified scope, valid 60 seconds, signed with its own secret `RAG_RETRIEVE_TOKEN_SECRET` (never `RAG_SIDECAR_SECRET` or `RAG_VOICE_TOKEN_SECRET`); a tenant named in a request body is never sent.
+- Capabilities: `config/rag/python-runtime-capabilities.json` (sidecar copy in `rag-sidecar/config/rag/`, kept equal) lists what Python supports; a request using anything else is served by TS and records `python_runtime` `disabled` with detail `runtime_unsupported:<code>`. A sidecar answering another capability version is `capability_mismatch`.
+- Fallback: any failed hop (timeout at 80% of the search stage timeout, non-200, capability mismatch, invalid reply) is served by TS v2 in the same request; the trace keeps one `python_runtime` record with status `skipped` and the reason code in its detail, and one `[Python Runtime]` line (trace id, profile, reason code). The marker never changes the result status, so a fallback never turns an answer into "information not available" or "knowledge base temporarily unavailable".
+- Standing parity: `eval/config/phase8-stage4-comparison.json` pairs every supported configuration (dense, lexical `ts_rank_cd`, BM25, cluster document frequencies, hosted rerank on the fake endpoints, the refusal threshold, query variants, sub-question filters, the translated floor, access groups on) and the forced-failure fallback with its TS reference: whole trace equal, scores included. Run it with `uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json --out eval/out/phase-08-parity --fixture-mode prechunked` (`--fixture-mode ingest` for the ingest pairs); the `python-parity` job of pr-smoke runs the prechunked pairs on every pull request and the ingest pairs on manual dispatch. `tests/rag/v2/python-capabilities-coverage.test.ts` fails when a supported capability has no pair.
+- A retrieval change is made on both sides: a change to search, fusion, dedupe, rerank or refusal in TS v2 needs the same change in `rag-sidecar/src/rag_sidecar/retrieval/` (or the capability declared unsupported) in the same pull request, or the parity job fails.
+- The default stays `ts` until a ship check on the real population and the owner's signature.
+
 ---
 
 ## 7. AI Model Management
@@ -491,6 +501,7 @@ Unified OAuth for Google Drive, Notion, Dropbox:
 | `uv run --directory eval python -m rag_eval.layer2_decision` | Phase 5.4 decision record: `build`, `check-current` |
 | `npx tsx eval/harness/calibrate-language-confidence.mts` | Language-confidence calibration (`--check`); the only writer of `eval/config/language-confidence-calibration.json` |
 | `npx tsx eval/harness/query-llm-stats.mts` | Statistics of a live query model run (`--calls <dir>/query-llm-calls.jsonl --out <file> [--limits <stage=ms,...>]`): nearest-rank p50/p95 and share within limits per transform, numbers only |
+| `uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json --out eval/out/phase-08-parity --fixture-mode prechunked` | Phase 8 standing parity: the Python retrieval runtime against TS v2 on every supported configuration (`--fixture-mode ingest` for the ingest pairs) |
 | `scripts/init-env.js` | Default environment template (managed RAG variables under `# RAG: <group>` banners) |
 
 ---

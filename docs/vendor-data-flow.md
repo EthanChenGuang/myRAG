@@ -7,7 +7,7 @@ Generated from config/rag/vendor-data-flow.json (ADM-04, D-20). Each row is one 
 | Vendor | Name | Host | Content | Switch | Opt-in | Multi-tenant | Retention | Training |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `anthropic` | Anthropic (direct Claude Citations answer path) | `api.anthropic.com` | `query`, `chunk_text`, `answer` | `RAG_CLAUDE_CITATIONS` | yes | allowed | to_verify | to_verify |
-| `cohere` | Cohere rerank (RAG_RERANKER=cohere, or auto with COHERE_API_KEY set) | `api.cohere.com` | `query`, `chunk_text` | `RAG_RERANKER` | yes | allowed | to_verify | to_verify |
+| `cohere` | Cohere rerank (RAG_RERANKER=cohere, or auto with COHERE_API_KEY set), from the app or the sidecar (RAG_RETRIEVAL_RUNTIME=python) | `api.cohere.com` | `query`, `chunk_text` | `RAG_RERANKER` | yes | allowed | to_verify | to_verify |
 | `deepinfra` | DeepInfra hosted BGE-M3 embeddings (profile bge-m3-1024, RAG_BGE_M3_SERVING=hosted) | `api.deepinfra.com` | `query`, `chunk_text` | `RAG_BGE_M3_SERVING` | yes | allowed | to_verify | to_verify |
 | `exa` | Exa web search (per-request webSearch toggle, needs EXA_API_KEY) | `api.exa.ai` | `query` | - | yes | allowed | to_verify | to_verify |
 | `ft_endpoint` | Operator fine-tuned embedding endpoint (RAG_FT_SLOT_A/B_BASE_URL; host set by the operator) | `ft-endpoint.operator.invalid` | `query`, `chunk_text` | `RAG_FINETUNE` | yes | allowed | to_verify | to_verify |
@@ -24,7 +24,7 @@ Generated from config/rag/vendor-data-flow.json (ADM-04, D-20). Each row is one 
 | `prompt_guard` | Hugging Face Hub (Prompt Guard weights at image build; nothing uploaded, scoring runs in the sidecar) | `huggingface.co` | `chunk_text` | `RAG_INJECTION_PROMPT_GUARD` | yes | allowed | to_verify | to_verify |
 | `qdrant` | Qdrant external retrieval backend (cluster host from QDRANT_URL) | `cloud.qdrant.io` | `vectors`, `lexical_text` | `RAG_RETRIEVAL_BACKEND` | yes | allowed | to_verify | to_verify |
 | `vectara` | Vectara HHEM groundedness scoring, called from the sidecar | `api.vectara.io` | `chunk_text`, `answer` | `RAG_GROUNDEDNESS_VECTARA_OPT_IN` | yes | requires `RAG_GROUNDEDNESS_VECTARA_MULTI_TENANT_ACK`=true | to_verify | to_verify |
-| `voyage` | Voyage rerank and embedding profiles | `api.voyageai.com` | `query`, `chunk_text` | `RAG_RERANKER` | yes | allowed | to_verify | to_verify |
+| `voyage` | Voyage rerank and embedding profiles; rerank from the app or the sidecar (RAG_RETRIEVAL_RUNTIME=python) | `api.voyageai.com` | `query`, `chunk_text` | `RAG_RERANKER` | yes | allowed | to_verify | to_verify |
 | `weaviate` | Weaviate external retrieval backend (cluster host from WEAVIATE_URL) | `weaviate.cloud` | `vectors`, `lexical_text` | `RAG_RETRIEVAL_BACKEND` | yes | allowed | to_verify | to_verify |
 
 ## Manifest providers
