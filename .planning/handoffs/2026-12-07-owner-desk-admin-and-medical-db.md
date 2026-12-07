@@ -134,3 +134,12 @@ Options, cheapest first (each is an owner decision; anything that changes retrie
 - idx_document_chunks_embedding (HNSW): REINDEX CONCURRENTLY was cut by the Management API's 2 min statement cap (57014); the invalid `_ccnew` left behind (207 MB) was dropped. Then a non-concurrent `REINDEX INDEX` in one request with `SET statement_timeout='40min'; SET maintenance_work_mem='1GB'` completed: 1225 MB → 293 MB. 0 invalid indexes.
 - `VACUUM` cannot run through the API: in one request with a SET it fails with 25001 (transaction block), and alone it is cut at 2 min. `ANALYZE public.document_chunks` done. n_live 49,921, n_dead 235,391: autovacuum will clean them, or the owner can run `VACUUM (ANALYZE) public.document_chunks;` in the SQL editor.
 - `rag_lexstats_check(83d6)`: clean, ready, pending 169,921, 0 mismatches with pending counted. A compact is due (`npm run rag:lexstats -- compact --tenant o:83d6…`, or `rag_lexstats_compact_tenant`).
+
+### Keyword search on, compute back to Small (owner approved in the owner desk session, 2026-12-07 ~14:20Z)
+
+- rag-med production `RAG_LEXICAL_SEARCH` false → true (Vercel env id WSoUscPlA4QHl4qb). Redeployed the same commit 5ad314b8: dpl_CgLYfraAXYBwohP97adwxhzEfU7e, READY. Rollback: set it back to false and redeploy.
+- Not turned on: `RAG_LEXICAL_SCORING=bm25` stays preview-only. `rag_bm25_search_chunks` measured 1.6–2.6 s DB time, and 2 of 3 runs did not return within the API's 2 min window; it needs the 1036/1043 bounds plus an eval first. Voyage rerank-3 (the chat model for 'it') measured 0.3–0.4 s for 40 or 150 candidates; RAG_RERANKER=voyage was already on.
+- Compute Medium → Small (`ci_small`, about $15/month), ACTIVE_HEALTHY at 14:22Z. shared_buffers 512 MB, effective_cache_size 1.5 GB.
+- Hybrid search on Small: cold cache after the restart 1.8–5.6 s; warm repeats 0.1–0.4 s; new queries 0.9–2.6 s while the cache fills. Medium was a steady 0.3–0.5 s.
+- If medical users report slow answers, go back to Medium (`ci_medium`, about 1 min restart). The 2026-12-14 review stands.
+- Still open: VACUUM (owner, SQL editor), lexstats compact, P1b, deploy of a116a52b.
