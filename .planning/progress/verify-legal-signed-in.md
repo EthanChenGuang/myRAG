@@ -27,3 +27,8 @@
 - Pixel 7 composer: enter-sends + type-while-streaming fail = touch Enter sends; fixed on main 9e204b31, not deployed.
 - Sign-in 401s (C): fixed on main (sidebar canLoadChats), not deployed.
 - Workspace selected after a fresh sign-in varies (Legal index / Isolation check / Eval reference seen).
+- 2026-12-07 handover (orchestrator: stop, clean up, pause). Paid questions 15/25, est. < 0.50 USD. Cleanup proven:
+  chats 18+21+24 -> 0, folders 3 -> 0, documents none created. Fix branches: row-menu-tap-through 7087dd78,
+  sidebar-chats-race 29997923, one-minute-ago e39c92f1, title-language 33d9a165 (none deployed). Admin rows NV
+  (permission classifier refused "Activate Admin Access"). Report: .planning/verify/legal-signed-in-VERIFICATION.md;
+  resume note: .planning/verify/legal-signed-in.continue-here.md.
