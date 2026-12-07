@@ -36,6 +36,9 @@ export const OPTIONAL_STAGES = [
   'attribute_resolve',
   'scope_gate',
   'source_recheck',
+  'reference_resolve',
+  'reference_lookup',
+  'reference_expand',
 ] as const;
 
 /** Phase 6 query-layer stages (D-05); translate is the shared Phase 4 slot and is not listed here. */
@@ -160,13 +163,21 @@ const SCOPE_GATE_TIMEOUTS: Partial<Record<Profile, StageTimeouts>> = {
   eval: { scope_gate: 60000 },
 };
 
+/** Phase 9 D-40, D-41: the reference stages; voice has no entry because they never run there. */
+const REFERENCE_STAGE_TIMEOUTS: Partial<Record<Profile, StageTimeouts>> = {
+  chat: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  embed: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  media: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  eval: { reference_resolve: 60000, reference_lookup: 60000, reference_expand: 60000 },
+};
+
 function mergeProfileDefaults(legacy: StageTimeouts, v2: StageTimeouts, extra?: StageTimeouts): StageTimeouts {
   return { ...legacy, ...v2, ...extra };
 }
 
 export const PROFILE_STAGE_DEFAULTS: Record<Profile, StageTimeouts> = {
-  chat: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.chat, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.chat }),
-  embed: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.embed, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.embed }),
+  chat: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.chat, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.chat, ...REFERENCE_STAGE_TIMEOUTS.chat }),
+  embed: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.embed, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.embed, ...REFERENCE_STAGE_TIMEOUTS.embed }),
   eval: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, {
     ...V2_EVAL,
     translate: 1000,
@@ -178,8 +189,9 @@ export const PROFILE_STAGE_DEFAULTS: Record<Profile, StageTimeouts> = {
     injection_check: INJECTION_CHECK_TIMEOUTS.eval,
     ...QUERY_EVAL,
     ...SCOPE_GATE_TIMEOUTS.eval,
+    ...REFERENCE_STAGE_TIMEOUTS.eval,
   }),
-  media: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.media, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.media }),
+  media: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.media, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.media, ...REFERENCE_STAGE_TIMEOUTS.media }),
   voice: {
     ...mergeProfileDefaults(
       {
@@ -1349,6 +1361,11 @@ function applyV2DisabledStages(v2: V2Config, disabled: Set<StageName>): void {
   }
   if (!v2.terminology) disabled.add('terminology');
   if (v2.attributeFilter === 'off') disabled.add('attribute_resolve');
+  if (!v2.referenceKeys) {
+    disabled.add('reference_resolve');
+    disabled.add('reference_lookup');
+  }
+  if (v2.referenceExpansion === 'off') disabled.add('reference_expand');
 }
 
 /** D-42: the version stored with lexical text and refusal cells; LEXICAL_VERSION (2) itself never changes. */
