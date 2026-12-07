@@ -1,27 +1,27 @@
-# 09-25 checkpoint: Task 1, scratch package check (D-48, T-09-SC)
+# 09-25 checkpoint: stop at G9A-1 (inputs)
 
-Status: waiting at the blocking `checkpoint:human-verify` of Task 1. Nothing installed, no call to any hosted project, no spend.
+Task 1 closed: `packages verified: orchestrator (citing plan 10-07 ...)`; the three pins are installed in scratch.
 
-Branch `exec/09-25`, pushed head d062d0f7 (base 8609f6dc). Record: `eval/reports/phase-09-live/measurements.md` holds `branch start` and `registration: ok registered`.
+Task 2 stopped before any count and before the pattern files exist:
 
-## What is asked
+    plan 09-25 stopped: inputs (G9A-1: the registered `export` command cannot read the 10-07 manifest form ...)
 
-The plan installs three pinned Python packages in a scratch virtual environment outside the repository (the same pins plan 10-07 used on 2026-12-06):
+## Cause
 
-- numpy 2.2.6: https://pypi.org/project/numpy/2.2.6/
-- tiktoken 0.9.0: https://pypi.org/project/tiktoken/0.9.0/
-- snowballstemmer 2.2.0: https://pypi.org/project/snowballstemmer/2.2.0/
+`checks/phase9_checks.py`, `manifest_entries()`, takes a file name from `name`, `path` or `file`. The 10-07 `MANIFEST.json` in `eval-artifacts/legal-eval/10-07/` is a JSON list of entries `{key, sha256, bytes, source[, parts]}` with `key` = `legal-eval/10-07/<dir>/<file>`. The helper finds no entry. Basenames also repeat across `exp2/`, `exp3/` and `preflight/` (for example `run-head.txt.gz`, `results.json.gz`), so a basename fallback alone is ambiguous.
 
-For each page: the name is spelled exactly so, the version exists, it was released more than 14 days ago, and it links to its known source repository.
+The session checked every downloaded file against the entry with the same full key: all 13 are equal. That is not the registered command (V9-1: the plan never edits `checks/`).
 
-## Exact answer words
+## What answers the stop
 
-The owner, or the orchestrator citing plan 10-07's run with the same pins (the plan allows either; the record names which):
+A helper fix committed before the run (rule V9-1: "a defect in it is fixed by a new commit before the affected run"), by the orchestrator or a planning session, for example: in `manifest_entries`, also read `key`, and strip the leading `legal-eval/10-07/` (the text up to and including the plan directory), so entries are named `exp2/chunks.jsonl.gz` and so on. Add a self-test case and the commit to `GATE_AMENDMENTS` if that applies. Then merge or cherry-pick it onto `exec/09-25`.
 
-    packages verified (<owner | orchestrator, citing plan 10-07>)
+Exact answer words: `plan 09-25 resumed after: inputs (<who>, <UTC time>)`, with the fix commit sha.
 
-or, to refuse one: `refused: <pin>` (the plan then records `plan 09-25 stopped: packages verified`).
+Alternatively, if the orchestrator rules that the session's full-key check is enough: say so explicitly. The Task 2 verify still runs `export --dir` and would fail without the fix.
 
-## What runs after the answer
+## State
 
-Task 1 writes `packages verified: <who>, <UTC minute>`, pushes, installs the pins in scratch, then Task 2 (free reads of the legal pre-launch project, the pattern hashes, the free readings) and Task 3 (paid step S25-1, hard cap USD 2.00, estimate pushed first) up to the S25-2 upload checkpoint, which needs the owner's own `go S25-2` or `no upload`.
+- Pushed: `measurements.md` (branch start, registration, packages verified, target check, downloads, cached vectors present, tenant hashes, `inputs` ok, export FAIL, stop line), `operations.md` (30 rows, 30 logged calls).
+- Container only: scratch venv, all downloads under `eval/golden/private/legal/phase9/` (about 470 MB), the call log. A fresh container re-downloads them (free reads).
+- Spend: $0.00. No pattern file, count or price file yet.
