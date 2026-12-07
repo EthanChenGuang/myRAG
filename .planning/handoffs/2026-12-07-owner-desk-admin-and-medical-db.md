@@ -44,7 +44,7 @@ Finance follow-up: the finance verifier saw `GET /api/admin/check` answer `{"isA
 
 ### 2. Supabase SQL runs without prompts (owner decision)
 
-- `.claude/settings.json` → `permissions.allow`: `mcp__Supabase__execute_sql` and `mcp__a8b9d5f1-ee95-4101-a31b-59298f5833af__execute_sql`.
+- `.claude/settings.json` → `permissions.allow`: `mcp__Supabase__execute_sql` and `mcp__a8b9d5f1-ee95-4101-a31b-59298f5833af__execute_sql`. **Not merged:** the owner decided in the orchestrator session (2026-12-07) that this allow rule stays off main; Supabase writes stay owner-approved per session.
 - The owner also set `execute_sql` to "Always allow" in the claude.ai Supabase connector settings (https://claude.ai/customize/connectors). That connector prompt is separate from the repository rule.
 - Both rules apply to every SQL statement on every project the accounts can see. Writes still need the owner's own words in the session.
 
@@ -77,7 +77,7 @@ Script: `.planning/debug/medical-search-timeout-owner-desk.sql` on branch `fix/m
 | Deploy | Code fix `a116a52b` on `fix/medical-search-timeout`: skip the startup coverage scan when no non-legacy chunking profile is active. | The orchestrator asks the owner for deploy consent for rag-med. |
 | Purge | Remove the about 23k failed/processing chunk rows, and possibly the three variant profiles (named by proposed plan 08.1-32, not in force). Then `REINDEX INDEX CONCURRENTLY idx_document_chunks_embedding` (76 min on Micro), then `VACUUM (ANALYZE)`. | The owner decides whether the variants go; the orchestrator confirms the route. Route: report first through the migration 1027 functions that `npm run rag:chunking -- retire/purge` uses, which keep the refusals (`held`, `rollout_active`, `rebuild_open`). No ad-hoc DELETE. No chunk data has been touched. |
 | Review | About 2026-12-14: re-run the read-only checks (pg_stat_statements for search and coverage, cache hit, purge state), then recommend staying on Medium or downgrading to Small. | A one-shot reminder (`trig_01GH6VfngGWKCfpmNPq7XhDH`, fires 2026-12-14 12:32Z) is bound to the original owner desk session only. A session on another account will not receive it, so put it on your own calendar. |
-| Merge | Branch `ops/admin-grant-verify` (settings allow rule, `.claude/rules/supabase-access.md`, this file) into main. | Orchestrator's merge train. |
+| Merge | `.claude/rules/supabase-access.md` and this file into main via branch `ops/supabase-access-rule` (the settings allow rule is excluded by owner decision). | Orchestrator's merge train. |
 | Disk IO | Optional: re-read the dashboard after the upgrade (Reports → Database, 24–48 h: IOwait, Disk IO) to confirm the effect: https://supabase.com/dashboard/project/fsgaeysipkukqoocgzbx/reports/database | Owner or desk. |
 
 ## Contacts at the time of writing
