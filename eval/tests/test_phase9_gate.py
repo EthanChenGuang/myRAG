@@ -184,3 +184,468 @@ def test_the_module_exposes_the_cli_frame():
     assert callable(gate_module.load_spec) and callable(gate_module.evaluate_phase9)
     with pytest.raises(SystemExit):
         _main("--help")
+
+
+# ---------- Task 2: the gates file and the fixture gates on synthetic run directories
+
+import math  # noqa: E402
+from hashlib import sha256  # noqa: E402
+
+from rag_sidecar.contracts.eval_run import RagTrace, RunManifest  # noqa: E402
+from rag_sidecar.contracts.golden import GoldenItem  # noqa: E402
+from rag_sidecar.contracts.report import MetricValue  # noqa: E402
+
+from rag_eval.golden_io import write_golden  # noqa: E402
+from rag_eval.metrics import score_items  # noqa: E402
+from rag_eval.profile_compare import baseline_from_report  # noqa: E402
+from rag_eval.report import build_report  # noqa: E402
+
+REGISTERED_NUMBERS = {"rank_floor_share": 0.95, "first_place_share": 0.95, "structural_max": 0, "expansion_token_budget": 800}
+REGISTERED_COMPOSITION = {
+    "feature:point_in_time": 21,
+    "feature:reference_lookup": 30,
+    "feature:reference_unresolved": 12,
+    "feature:reference_expansion": 15,
+    "feature:as_of_proposal": 12,
+}
+CONFIGS = ("reference", "all-on", "keys", "expansion", "as-of", "validity", "layer", "proposal")
+GATE_IDS = ("G9-B-3", "G9-B-5", "G9-C-1", "G9-C-2", "G9-C-3", "G9-C-4", "G9-C-5")
+
+HANDBOOK = "kelvo-handbook.en.md"
+GUIDE = "kelvo-guide.en.md"
+SHEET = "kelvo-sheet.en.md"
+PLAIN = "fendel-notes.en.md"
+QUOTES = {"1": "the drimble rests fourteen pell", "2": "the drimble rests seventeen pell", "3": "the drimble rests twentyone pell"}
+GUIDE_QUOTE = "the pellam holds nine sorrels"
+SHEET_QUOTE = "the vintor spans six brells"
+VERSION_OF_DATE = {"2023-06-15": "1", "2024-06-15": "2", "2025-06-15": "3"}
+QUESTION = "which brask keeps the quenmar tally"
+SPELLINGS = ("klv one point one", "kelvo unit 1.1")
+MARKER = "[Referenced context, cited by "
+SECRET_TEXTS = (*QUOTES.values(), GUIDE_QUOTE, SHEET_QUOTE, QUESTION, *SPELLINGS, "fendel fact")
+
+
+def _manifest_data() -> dict:
+    return {
+        "description": "synthetic",
+        "units": [
+            {"id": "en-handbook-1.1", "language": "en", "document": HANDBOOK, "files": {v: f"kelvo-handbook.v{v}.en.md" for v in QUOTES},
+             "doc_key": "kelvo", "unit_path": ["1", "1.1"], "quotes": dict(QUOTES)},
+            {"id": "en-guide-2.1", "language": "en", "document": GUIDE, "files": {"1": GUIDE}, "doc_key": "kelguide", "unit_path": ["2", "2.1"],
+             "quotes": {"1": GUIDE_QUOTE}},
+            {"id": "en-sheet-3.1", "language": "en", "document": SHEET, "files": {"1": SHEET}, "doc_key": "kelsheet", "unit_path": ["3", "3.1"],
+             "quotes": {"1": SHEET_QUOTE}},
+        ],
+        "citations": [{"from": "en-guide-2.1", "to": "en-sheet-3.1"}],
+        "reference_cases": [
+            *[
+                {"id": f"en-lookup-{n:02d}", "language": "en", "kind": "lookup", "spellings": list(SPELLINGS), "unit": "en-handbook-1.1",
+                 "alias": "imported", "as_of": "2024-06-15" if n == 0 else None}
+                for n in range(15)
+            ],
+            *[
+                {"id": f"en-unres-{n:02d}", "language": "en", "kind": "unresolved", "spellings": [SPELLINGS[0]], "unit": None, "alias": "none",
+                 "as_of": None}
+                for n in range(12)
+            ],
+        ],
+    }
+
+
+def _gi(item_id, *, tags, answerable=True, gold=(), as_of=None, category="exact_term", split="dev") -> GoldenItem:
+    return GoldenItem(
+        id=item_id,
+        question=QUESTION,
+        language="en",
+        category=("no_answer" if not answerable else category),
+        answerable=answerable,
+        expected_answer="tally" if answerable else None,
+        gold_evidence=[{"document": doc, "section": "1. Bel", "quote": quote} for doc, quote in gold],
+        review_status="approved",
+        provenance="synthetic_fixture",
+        split=split,
+        retrieval_filters={"as_of": as_of} if as_of else None,
+        tags=list(tags),
+    )
+
+
+def _cap_golden() -> list[GoldenItem]:
+    items: list[GoldenItem] = []
+    dates = list(VERSION_OF_DATE)
+    for n in range(21):
+        date = dates[n % 3]
+        items.append(_gi(f"cap-en-pit-{n:03d}", tags=["feature:point_in_time", f"asked_date:{date}"], gold=[(HANDBOOK, QUOTES[VERSION_OF_DATE[date]])], as_of=date))
+    items.append(_gi("cap-en-pit-900", tags=["feature:point_in_time", "asked_date:2022-06-15"], answerable=False, as_of="2022-06-15"))
+    items.append(_gi("cap-en-pit-901", tags=["feature:point_in_time"], gold=[(HANDBOOK, QUOTES["3"])]))
+    for n in range(15):
+        for s in range(2):
+            as_of = "2024-06-15" if n == 0 else None
+            quote = QUOTES["2"] if as_of else QUOTES["3"]
+            items.append(_gi(f"cap-en-ref-{n:02d}{s}", tags=["feature:reference_lookup", f"ref_case:en-lookup-{n:02d}"], gold=[(HANDBOOK, quote)], as_of=as_of))
+    for n in range(12):
+        items.append(_gi(f"cap-en-unr-{n:03d}", tags=["feature:reference_unresolved", f"ref_case:en-unres-{n:02d}"], answerable=False))
+    for n in range(15):
+        items.append(_gi(f"cap-en-exp-{n:03d}", tags=["feature:reference_expansion"], gold=[(GUIDE, GUIDE_QUOTE), (SHEET, SHEET_QUOTE)]))
+    items.append(_gi("cap-en-exp-900", tags=["feature:reference_expansion"], answerable=False))
+    for n in range(12):
+        items.append(_gi(f"cap-en-prop-{n:03d}", tags=["feature:as_of_proposal", "asked_date:2024-06-15"], gold=[(HANDBOOK, QUOTES["2"])]))
+    for n in range(12):
+        items.append(_gi(f"cap-en-plain-{n:03d}", tags=[], gold=[(PLAIN, f"fendel fact {n}")], category="general"))
+    return items
+
+
+def _cid(doc: str, content: str) -> str:
+    return "c-" + sha256(f"{doc}|{content}".encode()).hexdigest()[:16]
+
+
+def _chunk(doc, content, rank, legs=None):
+    return {"rank": rank, "chunk_id": _cid(doc, content), "document_id": f"d-{doc}", "document_name": doc, "content": content,
+            "similarity": 0.5, "has_image": False, "legs": legs or {"dense": rank}}
+
+
+def _kept(doc, content, rank):
+    return {"rank": rank, "chunk_id": _cid(doc, content), "document_id": f"d-{doc}", "document_name": doc, "content": content,
+            "similarity": 0.5, "kept_by": "similarity"}
+
+
+def _ref_block(matched, resolved, unresolved, leg_ids=(), expansion=None):
+    block = {"resolve": {"matched": matched, "resolved": resolved, "unresolved": unresolved, "ambiguous": 0, "doc_only": 0, "capped": 0}}
+    if leg_ids:
+        block["leg"] = {"chunk_ids": list(leg_ids), "leg_only": 0, "reserved": 0}
+    if expansion is not None:
+        block["expansion"] = expansion
+    return block
+
+
+def _tag(item: GoldenItem, prefix: str) -> str | None:
+    return next((tag[len(prefix):] for tag in item.tags if tag.startswith(prefix)), None)
+
+
+FILLER = [(PLAIN, f"filler sorrel {n}") for n in range(12)]
+
+
+def _cap_trace(item: GoldenItem, config: str, bad: frozenset[str]) -> RagTrace:
+    keys = config in ("keys", "all-on", "expansion", "layer", "proposal")
+    refused = not item.answerable
+    candidates: list[tuple[str, str, dict | None]] = []
+    kept: list[tuple[str, str]] = []
+    context_parts: list[str] = []
+    reference = _ref_block(0, 0, 0) if keys else None
+    config_hash = "h-base"
+    version_scope = None
+    tokens = 100
+    case = _tag(item, "ref_case:")
+    feature = next((t for t in item.tags if t.startswith("feature:")), None)
+    if refused:
+        if case is not None and keys:
+            reference = _ref_block(1, 0, 1)
+        if feature == "feature:reference_unresolved" and config == "keys":
+            if "unresolved_candidates" in bad:
+                candidates = [(PLAIN, "stray sorrel", None)]
+            if "unresolved_hash" in bad:
+                config_hash = "h-other"
+            if "refusal" in bad:
+                refused = False
+        trace_refused = refused
+    else:
+        gold_doc, gold_quote = item.gold_evidence[0].document, item.gold_evidence[0].quote
+        trace_refused = False
+        first = (gold_doc, gold_quote, None)
+        if case is not None and keys:
+            first = (gold_doc, gold_quote, {"ref:0": 1, "dense": 1})
+            if "ref_unit" in bad and item.id.startswith("cap-en-ref-03"):
+                first = (PLAIN, "stray sorrel", {"ref:0": 1, "dense": 1})
+            reference = _ref_block(1, 1, 0, leg_ids=[_cid(first[0], first[1])])
+            config_hash = f"h-{case}"
+            if "pair_hash" in bad and item.id == "cap-en-ref-051":
+                config_hash = "h-split"
+        candidates = [first] + [(doc, content, None) for doc, content in FILLER]
+        if "rank" in bad and config == "all-on" and item.id in ("cap-en-pit-000", "cap-en-pit-001"):
+            candidates = [(doc, content, None) for doc, content in FILLER] + [first]
+        if "proposal_rank" in bad and config == "proposal" and item.id in ("cap-en-prop-000",):
+            candidates = [(doc, content, None) for doc, content in FILLER] + [first]
+        kept = [(first[0], first[1])]
+        if "wrong_version" in bad and config == "all-on" and item.id == "cap-en-pit-004":
+            kept.append((HANDBOOK, QUOTES["3"] if gold_quote != QUOTES["3"] else QUOTES["1"]))
+        context_parts.append(f"[S1] {first[1]}")
+        if feature == "feature:as_of_proposal" and config == "proposal":
+            version_scope = {"from": "2024-06-15", "to": "2024-06-15"}
+        if feature == "feature:reference_expansion" and config == "expansion":
+            extra_tokens = 900 if "budget" in bad else 200
+            kept.append((SHEET, SHEET_QUOTE))
+            if "prefix" in bad:
+                kept.reverse()
+            context_parts.append(f"{MARKER}S1]\n[S2] {SHEET_QUOTE}")
+            tokens += extra_tokens
+            reference = _ref_block(0, 0, 0, expansion={"appended_chunk_ids": [_cid(SHEET, SHEET_QUOTE)], "appended_tokens": extra_tokens, "budget_tokens": 800})
+    if feature == "feature:reference_expansion" and refused and config == "expansion" and "expansion_no_answer" in bad:
+        trace_refused = False
+    if "missing_tokens" in bad:
+        tokens = None
+    return RagTrace.model_validate(
+        {
+            "item_id": item.id,
+            "query": item.question,
+            "query_context": {"is_temporal_query": False, "is_financial_query": False, "required_precision": "low",
+                              "suggested_threshold": 0.3, "search_strategy": "semantic_only"},
+            "retrieval_strategy": "standard",
+            "candidates": [_chunk(doc, content, rank, legs) for rank, (doc, content, legs) in enumerate(candidates, start=1)],
+            "kept": [_kept(doc, content, rank) for rank, (doc, content) in enumerate(kept, start=1)],
+            "used_documents": [],
+            "context": "\n".join(context_parts),
+            "refused": trace_refused,
+            "refusal_reason": "no_relevant_context" if trace_refused else None,
+            "retrieval_config_hash": config_hash,
+            "context_tokens": tokens,
+            "citations": [],
+            "stage_latency_ms": {},
+            "effective_config": {"rag_env": {}, "rag_prompt_sha256": {}, "deployment_mode": "single", "embedding_model": "fixture", "endpoint_version": "1"},
+            "config_hash": "0" * 64,
+            **({"version_scope": version_scope} if version_scope else {}),
+            **({"reference": reference} if reference is not None and "no_reference_block" not in bad else {}),
+        }
+    )
+
+
+def _run_manifest(golden_path: Path, run_id: str) -> RunManifest:
+    return RunManifest.model_validate(
+        {"run_id": run_id, "tier": "smoke", "created_at": "2026-01-01T00:00:00Z", "git_sha": None, "deployment_mode": "single",
+         "embedder": {"id": "fixture-embedder", "version": "3", "source_sha256": "e" * 64}, "corpus_sha256": "c" * 64,
+         "golden_path": str(golden_path), "golden_sha256": "g" * 64, "golden_filter": {"review_statuses": ["approved"], "gate_split": "dev"},
+         "sql_sha256": {}, "request_options": {"max_results": 10}, "effective_config_hash": "h" * 64, "run_config_hash": "r" * 64,
+         "item_count": 1, "edge_errors": 0}
+    )
+
+
+def _write_run(reports: Path, name: str, golden_path: Path, golden: list[GoldenItem], traces: list[RagTrace], *, invalid_rate: float | None = 0.0):
+    directory = reports / name
+    directory.mkdir(parents=True)
+    manifest = _run_manifest(golden_path, name)
+    report = build_report(manifest, score_items(traces, golden), golden, traces)
+    if invalid_rate is not None:
+        report = report.model_copy(update={"invalid_citation_rate": MetricValue(value=invalid_rate, n=10)})
+    (directory / "report.json").write_text(report.model_dump_json(), encoding="utf-8")
+    (directory / "traces.jsonl").write_text("".join(trace.model_dump_json() + "\n" for trace in traces), encoding="utf-8")
+    (directory / "run.json").write_text(manifest.model_dump_json(), encoding="utf-8")
+    return report
+
+
+def _gates_raw() -> dict:
+    assert GATES_FILE.is_file(), "eval/config/phase9-gates.json is missing"
+    return json.loads(GATES_FILE.read_text(encoding="utf-8"))
+
+
+def _cap_world(tmp_path: Path, *, bad: frozenset[str] = frozenset(), golden: list[GoldenItem] | None = None, run_golden: Path | None = None,
+               spec_update: dict | None = None, invalid_rate: float | None = 0.0) -> Path:
+    golden = golden if golden is not None else _cap_golden()
+    golden_path = tmp_path / "cap-golden.jsonl"
+    write_golden(golden_path, golden)
+    manifest_path = tmp_path / "cap-manifest.json"
+    manifest_path.write_text(json.dumps(_manifest_data()), encoding="utf-8")
+    reports = tmp_path / "harness"
+    raw = _gates_raw()
+    fx = [run["name"] for run in raw["runs"]]
+    for name in fx:
+        config = name[len("fx-"):].rsplit("-", 1)[0]
+        traces = [_cap_trace(item, config, bad) for item in golden]
+        _write_run(reports, name, run_golden or golden_path, golden, traces, invalid_rate=invalid_rate if config == "expansion" else 0.0)
+    main_golden = [_gi(f"main-{n:03d}", tags=[], gold=[(PLAIN, f"fendel fact {n}")], category="general") for n in range(12)]
+    main_path = tmp_path / "main-golden.jsonl"
+    write_golden(main_path, main_golden)
+    comparison = SwitchComparisonSpec.model_validate_json(COMPARISON_FILE.read_text(encoding="utf-8"))
+    for run in comparison.runs:
+        traces = [_cap_trace(item, "reference", frozenset()) for item in main_golden]
+        _write_run(reports, run.name, main_path, main_golden, traces)
+    raw.update({"golden": str(golden_path), "fixture_manifest": str(manifest_path), **(spec_update or {})})
+    spec_path = tmp_path / "phase9-gates.json"
+    spec_path.write_text(json.dumps(raw), encoding="utf-8")
+    return spec_path
+
+
+def _evaluate(tmp_path: Path, **world) -> tuple[int, dict, str]:
+    spec_path = _cap_world(tmp_path, **world)
+    out = tmp_path / "out"
+    code = _main("evaluate", "--spec", str(spec_path), "--reports", str(tmp_path / "harness"), "--out", str(out))
+    result = json.loads((out / "gates.json").read_text(encoding="utf-8")) if (out / "gates.json").is_file() else {}
+    readme = (out / "README.md").read_text(encoding="utf-8") if (out / "README.md").is_file() else ""
+    return code, result, readme
+
+
+def _gate(result: dict, gate_id: str) -> dict:
+    matches = [gate for gate in result.get("gates", []) if gate["id"] == gate_id]
+    assert matches, f"no outcome for {gate_id}"
+    return matches[0]
+
+
+def test_gates_file_holds_the_registered_numbers_and_composition():
+    raw = _gates_raw()
+    assert (raw["schema_version"], raw["phase"], raw["gate_split"], raw["k"]) == (1, "09", "dev", 10)
+    assert raw["numbers"] == REGISTERED_NUMBERS
+    assert raw["composition"] == REGISTERED_COMPOSITION
+    assert raw["comparison_spec"] == "eval/config/phase9-comparison.json" and raw["noise"] == "eval/config/noise.json"
+    assert raw["no_slice_drop_rule"] == {"version": 2, "min_gate_n": 10}
+    assert raw["golden"] == "eval/fixtures/cap/golden.jsonl"
+    assert raw["golden_manifest"] == "eval/fixtures/cap/golden.manifest.json"
+    assert raw["fixture_manifest"] == "eval/fixtures/cap-corpus/manifest.json"
+    assert math.ceil(REGISTERED_NUMBERS["rank_floor_share"] * 21) == 20 and math.ceil(0.95 * 30) == 29 and math.ceil(0.95 * 12) == 12
+
+
+def test_gates_file_registers_sixteen_fixture_runs_with_citations():
+    runs = _gates_raw()["runs"]
+    expected = {f"fx-{config}-{mode}" for config in CONFIGS for mode in MODES}
+    assert {run["name"] for run in runs} == expected and len(runs) == 16
+    for run in runs:
+        config, mode = run["name"][3:].rsplit("-", 1)
+        assert run["run_config"] == f"eval/config/runs/cap-{config}.json" and run["fixture_mode"] == mode
+        assert run["harness_flags"] == ["--citations"]
+
+
+def test_gates_file_has_one_entry_per_rule_id():
+    ids = [gate["id"] for gate in _gates_raw()["gates"]]
+    assert set(GATE_IDS) <= set(ids) and len(ids) == len(set(ids))
+
+
+def test_check_passes_on_the_committed_gates_file():
+    assert _main("check", "--spec", str(GATES_FILE)) == 0
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "number",
+        "composition",
+        "unlisted_run",
+        "missing_config",
+        "two_modes",
+        "main_not_in_comparison",
+    ],
+)
+def test_check_refuses_a_broken_gates_file(tmp_path, mutation):
+    raw = _gates_raw()
+    if mutation == "number":
+        raw["numbers"]["rank_floor_share"] = 0.9
+    elif mutation == "composition":
+        raw["composition"]["feature:reference_lookup"] = 20
+    elif mutation == "unlisted_run":
+        raw["runs"] = [run for run in raw["runs"] if run["name"] != "fx-keys-ingest"]
+    elif mutation == "missing_config":
+        raw["runs"][0]["run_config"] = "eval/config/runs/cap-missing.json"
+    elif mutation == "two_modes":
+        for gate in raw["gates"]:
+            if gate["id"] == "G9-C-3":
+                gate["pairs"][0]["control"] = "fx-reference-ingest"
+    elif mutation == "main_not_in_comparison":
+        comparison = json.loads(COMPARISON_FILE.read_text(encoding="utf-8"))
+        comparison["runs"] = [run for run in comparison["runs"] if not run["name"].startswith(("main-cap-all-on", "main-cap-layer", "main-cap-proposal"))]
+        other = tmp_path / "comparison.json"
+        other.write_text(json.dumps(comparison), encoding="utf-8")
+        raw["comparison_spec"] = str(other)
+    path = tmp_path / "gates.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    assert _main("check", "--spec", str(path)) == 2
+
+
+def test_evaluate_passes_on_a_good_synthetic_world(tmp_path):
+    code, result, _ = _evaluate(tmp_path)
+    failing = [(gate["id"], gate.get("reason"), gate.get("offenders")) for gate in result.get("gates", []) if not gate["passed"]]
+    assert failing == []
+    assert code == 0
+    assert {gate["id"] for gate in result["gates"]} >= {*GATE_IDS, "composition"}
+
+
+NEGATIVE = [
+    ("wrong_version", "G9-B-3"),
+    ("rank", "G9-B-3"),
+    ("pair_hash", "G9-C-1"),
+    ("ref_unit", "G9-C-2"),
+    ("unresolved_candidates", "G9-C-3"),
+    ("unresolved_hash", "G9-C-3"),
+    ("refusal", "G9-C-4"),
+    ("budget", "G9-C-5"),
+    ("prefix", "G9-C-5"),
+]
+
+
+@pytest.mark.parametrize(("bad", "gate_id"), NEGATIVE)
+def test_one_changed_number_fails_its_gate(tmp_path, bad, gate_id):
+    code, result, _ = _evaluate(tmp_path, bad=frozenset({bad}))
+    outcome = _gate(result, gate_id)
+    assert outcome["passed"] is False and outcome.get("reason") != "missing_data"
+    assert code == 1
+
+
+def test_a_rank_above_ten_on_one_of_twentyone_items_still_passes(tmp_path):
+    golden = _cap_golden()
+    spec_path = _cap_world(tmp_path, golden=golden)
+    # 20 of 21 is the registered floor (rounded up); one item out is a pass
+    traces_dir = tmp_path / "harness" / "fx-all-on-prechunked"
+    lines = (traces_dir / "traces.jsonl").read_text(encoding="utf-8").splitlines()
+    patched = []
+    for line in lines:
+        trace = RagTrace.model_validate_json(line)
+        if trace.item_id == "cap-en-pit-000":
+            moved = [trace.candidates[0]] 
+            rest = trace.candidates[1:]
+            trace = trace.model_copy(update={"candidates": [c.model_copy(update={"rank": i}) for i, c in enumerate(rest + moved, start=1)]})
+        patched.append(trace.model_dump_json())
+    (traces_dir / "traces.jsonl").write_text("\n".join(patched) + "\n", encoding="utf-8")
+    out = tmp_path / "out"
+    _main("evaluate", "--spec", str(spec_path), "--reports", str(tmp_path / "harness"), "--out", str(out))
+    outcome = _gate(json.loads((out / "gates.json").read_text(encoding="utf-8")), "G9-B-3")
+    assert outcome["passed"] is True
+
+
+def test_composition_counts_dev_items_only(tmp_path):
+    golden = [item.model_copy(update={"split": "test"}) if item.id == "cap-en-prop-000" else item for item in _cap_golden()]
+    code, result, _ = _evaluate(tmp_path, golden=golden)
+    outcome = _gate(result, "composition")
+    assert outcome["passed"] is False and "feature:as_of_proposal" in " ".join(outcome["offenders"])
+    assert code == 1
+
+
+def test_a_run_of_another_golden_file_is_refused(tmp_path):
+    other = tmp_path / "other-golden.jsonl"
+    write_golden(other, _cap_golden())
+    code, result, _ = _evaluate(tmp_path, run_golden=other)
+    assert code == 2 and result == {}
+
+
+def test_missing_reference_block_is_missing_data(tmp_path):
+    _, result, _ = _evaluate(tmp_path, bad=frozenset({"no_reference_block"}))
+    for gate_id in ("G9-C-1", "G9-C-3"):
+        outcome = _gate(result, gate_id)
+        assert outcome["passed"] is False and outcome["reason"] == "missing_data"
+
+
+def test_missing_context_tokens_is_missing_data(tmp_path):
+    _, result, _ = _evaluate(tmp_path, bad=frozenset({"missing_tokens"}))
+    outcome = _gate(result, "G9-C-5")
+    assert outcome["passed"] is False and outcome["reason"] == "missing_data"
+
+
+def test_missing_invalid_citation_rate_is_missing_data(tmp_path):
+    _, result, _ = _evaluate(tmp_path, invalid_rate=None)
+    outcome = _gate(result, "G9-C-5")
+    assert outcome["passed"] is False and outcome["reason"] == "missing_data"
+
+
+def test_unrefused_expansion_no_answer_item_fails(tmp_path):
+    _, result, _ = _evaluate(tmp_path, bad=frozenset({"expansion_no_answer"}))
+    assert _gate(result, "G9-C-5")["passed"] is False
+
+
+def test_outputs_hold_no_question_quote_spelling_or_context_text(tmp_path):
+    bad = frozenset({"wrong_version", "ref_unit", "budget"})
+    spec_path = _cap_world(tmp_path, bad=bad)
+    out = tmp_path / "out"
+    _main("evaluate", "--spec", str(spec_path), "--reports", str(tmp_path / "harness"), "--out", str(out))
+    for name in ("gates.json", "README.md"):
+        text = (out / name).read_text(encoding="utf-8").casefold()
+        for secret in SECRET_TEXTS:
+            assert secret.casefold() not in text, f"{name} leaks a synthetic text"
+        assert MARKER.casefold() not in text
+
+
+def test_g9_c_3_readme_states_why_hashes_can_match(tmp_path):
+    _, _, readme = _evaluate(tmp_path)
+    assert "RAG_REFERENCE_KEYS" in readme and "09-13" in readme
