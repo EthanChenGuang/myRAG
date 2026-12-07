@@ -93,6 +93,12 @@ every failed check, named screenshots for visual checks, and `matrix.md` from `s
 
 Stops only the pids `launch.sh` recorded; never kills by process name. Evidence in `artifacts/verify-myrag/` stays.
 
+## Signed-in checks on a deployed site
+
+`scripts/prod-signed-in.cjs` (helpers `scripts/prod-lib.cjs`) drives one owner-approved test account on a deployed site; recipe
+and rules in `features/prod-signed-in.md`. Never run it without the owner's written approval of the account, the spend cap and
+the cleanup rule.
+
 ## Signed-in data paths (not covered by the stub)
 
 Chat history persistence, rename/delete/share, the shared page with a real share, documents upload/list/delete, folders,

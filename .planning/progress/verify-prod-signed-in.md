@@ -7,9 +7,9 @@ Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm.
 - [x] Branch created and pushed; harness copied from verify/medical-site
 - [x] Sign-in probe: BLOCKED. 2026-12-07 one attempt via /auth form -> "Invalid login credentials" (Supabase), stayed on /auth. VERIFY_EMAIL/VERIFY_PASSWORD present, no whitespace/quotes. Stopped per rule; no retry, no account change. Waiting on orchestrator.
 - [x] Sign-up (owner approved in this session: "同意建账号"): one submit of /auth/signup -> POST /auth/v1/signup 200 -> /auth/verify-email "Check Your Email". Outcome (b) needs email confirmation. STOPPED.
-- [ ] Prod signed-in suite (scripts/prod-signed-in.cjs) desktop / iphone15 / pixel7
-- [ ] Cleanup proof
-- [ ] VERIFICATION.md + report
+- [x] Prod signed-in suite (scripts/prod-signed-in.cjs) desktop / iphone15 / pixel7
+- [x] Cleanup proof (chats 12->0, folders 0, docs 0, shares 404)
+- [x] VERIFICATION.md + report
 
 ## Paid chat questions used (cap ~25, 1 USD)
 12 after desktop KB + stop repro (ledger in scratchpad; model openai/gpt-4.1-mini)
@@ -30,3 +30,7 @@ Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm.
 - DEFECT candidate D1: Stop on a follow-up answer removes the partial answer at once (assistant msgs 2->1 within 400 ms); after reload the turn is missing (run 1) or holds more text than shown (run 2). First-turn stop is fine.
 - Observations: /api/rag/retrieval/<id>/signal 404 when opening sources; /api/chats + /api/folders 401 fired on /auth and /shared pages; chats answered from KB keep title "New Chat" (2 of 3), an English chat got a Chinese title.
 - Open objects: test doc a54ee7e4; chats (7); share bc0437.. on deleted chat 8c2c2779 (check link dead).
+
+## Done 2026-12-07
+- Paid questions 20/25. Defects D1-D4 fixed on fix/verify-prod-{stop-followup,temp-doc-language,send-failure-spinner,one-minute-ago}.
+- Report: .planning/verify/prod-signed-in-VERIFICATION.md

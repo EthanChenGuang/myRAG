@@ -68,3 +68,8 @@ preview build, never pushed). Harness-only failures that were corrected in the s
 
 Last full run on the fixed build: 61 checks, 61 pass (`./run-all.sh`, build f33c4f5a = main + the seven fix/verify-*
 branches, 2026-12-06). Evidence: `artifacts/verify-myrag/fixed/` (`matrix.md` is the per-check table).
+
+## Deployed site, signed in (prod-signed-in.cjs, 2026-12-07, myrag.laoxiang.app @ 05ab1f7c)
+Matrix and defects: `.planning/verify/prod-signed-in-VERIFICATION.md`. Recipe: `features/prod-signed-in.md`.
+Defects found live: Stop on follow-up (fix/verify-prod-stop-followup), temporary attachment 500 (fix/verify-prod-temp-doc-language),
+failed send leaves the searching status (fix/verify-prod-send-failure-spinner), `oneMinuteAgo` key (fix/verify-prod-one-minute-ago).

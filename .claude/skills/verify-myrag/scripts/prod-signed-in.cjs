@@ -758,5 +758,5 @@ const checks = {
 
 const only = process.argv.slice(2);
 if (!only.length) { console.error('name the checks to run (sign-in first)'); process.exit(2); }
-runSuite(`prod-signed-in-${only.length === 1 ? only[0] : 'batch'}`, checks, only).then((f) => process.exit(f ? 1 : 0));
+runSuite(`prod-signed-in-${only.length === 1 ? only[0] : 'batch-' + new Date().toISOString().replace(/[:.]/g, '')}`, checks, only).then((f) => process.exit(f ? 1 : 0));
 module.exports = { checks };
