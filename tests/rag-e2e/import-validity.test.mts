@@ -25,9 +25,11 @@ if (MODE === undefined) {
   describe('import validity end to end, one child process per deployment mode', () => {
     for (const mode of ['single-tenant', 'multi-tenant'] as const) {
       test(`${mode}: inline, queued and progressive runs keep the imported validity`, async () => {
+        // NODE_TEST_CONTEXT would make the child skip its own run as a nested call.
+        const { NODE_TEST_CONTEXT: _context, ...inherited } = process.env;
         const child = spawn(process.execPath, ['--import', 'tsx', '--test', SELF], {
           cwd: ROOT,
-          env: { ...process.env, IMPORT_VALIDITY_E2E_MODE: mode },
+          env: { ...inherited, IMPORT_VALIDITY_E2E_MODE: mode },
           stdio: ['ignore', 'pipe', 'pipe'],
         });
         let output = '';
