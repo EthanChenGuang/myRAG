@@ -1860,7 +1860,7 @@ export function DocumentDashboard({
                                     <div className="flex items-center gap-2">
                                       <div className="flex-1 min-w-0">
                                         <div
-                                          className="font-medium text-sm text-gray-900 dark:text-white break-all line-clamp-3"
+                                          className="font-medium text-sm text-gray-900 dark:text-white whitespace-normal break-all line-clamp-3"
                                           style={{ maxWidth: `${columnWidths.name}px` }}
                                           title={doc.name}
                                         >
