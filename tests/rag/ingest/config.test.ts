@@ -54,6 +54,7 @@ const DEFAULTS: IngestConfig = {
   pageBoilerplate: 'off',
   docAttributes: false,
   attributeHeader: false,
+  importValidity: false,
   embedCheckpoint: false,
   chunkingPublishWrite: 'live',
   sectionOutlinesPath: '',

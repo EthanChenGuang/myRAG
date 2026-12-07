@@ -36,6 +36,9 @@ export const OPTIONAL_STAGES = [
   'attribute_resolve',
   'scope_gate',
   'source_recheck',
+  'reference_resolve',
+  'reference_lookup',
+  'reference_expand',
 ] as const;
 
 /** Phase 6 query-layer stages (D-05); translate is the shared Phase 4 slot and is not listed here. */
@@ -160,13 +163,21 @@ const SCOPE_GATE_TIMEOUTS: Partial<Record<Profile, StageTimeouts>> = {
   eval: { scope_gate: 60000 },
 };
 
+/** Phase 9 D-40, D-41: the reference stages; voice has no entry because they never run there. */
+const REFERENCE_STAGE_TIMEOUTS: Partial<Record<Profile, StageTimeouts>> = {
+  chat: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  embed: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  media: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  eval: { reference_resolve: 60000, reference_lookup: 60000, reference_expand: 60000 },
+};
+
 function mergeProfileDefaults(legacy: StageTimeouts, v2: StageTimeouts, extra?: StageTimeouts): StageTimeouts {
   return { ...legacy, ...v2, ...extra };
 }
 
 export const PROFILE_STAGE_DEFAULTS: Record<Profile, StageTimeouts> = {
-  chat: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.chat, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.chat }),
-  embed: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.embed, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.embed }),
+  chat: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.chat, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.chat, ...REFERENCE_STAGE_TIMEOUTS.chat }),
+  embed: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.embed, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.embed, ...REFERENCE_STAGE_TIMEOUTS.embed }),
   eval: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, {
     ...V2_EVAL,
     translate: 1000,
@@ -178,8 +189,9 @@ export const PROFILE_STAGE_DEFAULTS: Record<Profile, StageTimeouts> = {
     injection_check: INJECTION_CHECK_TIMEOUTS.eval,
     ...QUERY_EVAL,
     ...SCOPE_GATE_TIMEOUTS.eval,
+    ...REFERENCE_STAGE_TIMEOUTS.eval,
   }),
-  media: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.media, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.media }),
+  media: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.media, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.media, ...REFERENCE_STAGE_TIMEOUTS.media }),
   voice: {
     ...mergeProfileDefaults(
       {
@@ -304,6 +316,14 @@ export interface V2Config {
   lexicalQuantity: boolean;
   /** D-42: LEXICAL_VERSION plus 1 for the dictionary, 2 for Italian stemming and 4 for quantity tokens. */
   lexicalVersion: number;
+  /** Phase 9 D-19: effective; true only with RAG_REFERENCE_KEYS=true and RAG_PIPELINE=v2. */
+  referenceKeys: boolean;
+  /** Phase 9 D-19: effective; 'on' only with RAG_REFERENCE_EXPANSION=on and an effective referenceKeys. */
+  referenceExpansion: 'off' | 'on';
+  /** Phase 9 D-19: effective; true only with RAG_AS_OF_FILTER=true and an effective versionScope. */
+  asOfFilter: boolean;
+  /** Phase 9 D-37: effective; true only with an effective asOfFilter, the query layer on and date normalisation on. */
+  asOfPropose: boolean;
 }
 
 export type QueryFramework = 'llamaindex' | 'langchain';
@@ -417,6 +437,11 @@ export interface RagEnvInput {
   RAG_RERANK_LOCAL_STATS?: string;
   RAG_RERANK_LOCAL_IDF?: string;
   RAG_VERSION_SCOPE?: string;
+  RAG_REFERENCE_KEYS?: string;
+  RAG_REFERENCE_EXPANSION?: string;
+  RAG_AS_OF_FILTER?: string;
+  RAG_AS_OF_PROPOSE?: string;
+  RAG_IMPORT_VALIDITY?: string;
   RAG_EMBED_VERSION_SCOPE?: string;
   RAG_TABLE_LOOKUP?: string;
   RAG_DUP_CLUSTERS?: string;
@@ -542,6 +567,8 @@ export interface RagConfig {
   scopeTags: boolean;
   /** The raw RAG_DOC_ATTRIBUTES flag; v2.attributeFilter carries the effective filter. */
   docAttributes: boolean;
+  /** Phase 9: the requested RAG_IMPORT_VALIDITY flag, read only for the hash key; ingestion reads the effective IngestConfig.importValidity. */
+  importValidity: boolean;
   docTranslation: 'off' | 'on';
   bgeM3Serving: BgeM3Serving;
   bgeM3Via: BgeM3Via;
@@ -1334,6 +1361,11 @@ function applyV2DisabledStages(v2: V2Config, disabled: Set<StageName>): void {
   }
   if (!v2.terminology) disabled.add('terminology');
   if (v2.attributeFilter === 'off') disabled.add('attribute_resolve');
+  if (!v2.referenceKeys) {
+    disabled.add('reference_resolve');
+    disabled.add('reference_lookup');
+  }
+  if (v2.referenceExpansion === 'off') disabled.add('reference_expand');
 }
 
 /** D-42: the version stored with lexical text and refusal cells; LEXICAL_VERSION (2) itself never changes. */
@@ -1435,6 +1467,65 @@ function parseAttributeFilter(env: RagEnvInput, pipeline: 'legacy' | 'v2', docAt
 }
 
 
+type Phase9Switches = Pick<V2Config, 'referenceKeys' | 'referenceExpansion' | 'asOfFilter' | 'asOfPropose'>;
+
+/** Phase 9 D-19, D-37: each unmet need logs one warning and turns that feature off; consumers read only the effective fields. */
+function parsePhase9Switches(
+  env: RagEnvInput,
+  pipeline: 'legacy' | 'v2',
+  tuning: Pick<V2Config, 'versionScope'>,
+  queryLayer: QueryLayerConfig,
+  warnings: string[],
+): Phase9Switches {
+  const raw = (value: string | undefined, fallback: string): string => (value ?? '').trim() || fallback;
+  const keysRequested = parseBooleanSwitch(env.RAG_REFERENCE_KEYS, false, 'reference-keys', warnings);
+  if (keysRequested && pipeline !== 'v2') {
+    problem(warnings, 'reference-keys-needs-v2', 'RAG_REFERENCE_KEYS needs RAG_PIPELINE=v2; reference keys stay off', { RAG_PIPELINE: pipeline });
+  }
+  const referenceKeys = keysRequested && pipeline === 'v2';
+
+  const expansionRequested = parseNamedChoice('RAG_REFERENCE_EXPANSION', env.RAG_REFERENCE_EXPANSION, ['off', 'on'] as const, 'off', warnings);
+  if (expansionRequested === 'on' && !referenceKeys) {
+    problem(warnings, 'reference-expansion-needs-keys', 'RAG_REFERENCE_EXPANSION needs an effective RAG_REFERENCE_KEYS=true; expansion stays off', {
+      RAG_REFERENCE_EXPANSION: 'on',
+      RAG_REFERENCE_KEYS: raw(env.RAG_REFERENCE_KEYS, 'false'),
+    });
+  }
+
+  const asOfRequested = parseBooleanSwitch(env.RAG_AS_OF_FILTER, false, 'as-of-filter', warnings);
+  if (asOfRequested && !tuning.versionScope) {
+    problem(warnings, 'as-of-filter-needs-version-scope', 'RAG_AS_OF_FILTER needs an effective RAG_VERSION_SCOPE=true; the as-of filter stays off', {
+      RAG_AS_OF_FILTER: 'true',
+      RAG_VERSION_SCOPE: raw(env.RAG_VERSION_SCOPE, 'false'),
+    });
+  }
+  const asOfFilter = asOfRequested && tuning.versionScope;
+
+  const proposeRequested = parseBooleanSwitch(env.RAG_AS_OF_PROPOSE, false, 'as-of-propose', warnings);
+  const layerReady = queryLayer.enabled && queryLayer.transforms.normalizeDates;
+  if (proposeRequested && !asOfFilter) {
+    problem(warnings, 'as-of-propose-needs-as-of-filter', 'RAG_AS_OF_PROPOSE needs an effective RAG_AS_OF_FILTER=true; the proposal stays off', {
+      RAG_AS_OF_PROPOSE: 'true',
+      RAG_AS_OF_FILTER: raw(env.RAG_AS_OF_FILTER, 'false'),
+    });
+  }
+  if (proposeRequested && !layerReady) {
+    problem(
+      warnings,
+      'as-of-propose-needs-query-layer',
+      'RAG_AS_OF_PROPOSE needs RAG_QUERY_LAYER=true and RAG_QUERY_DATE_NORMALIZE=true; the proposal stays off',
+      { RAG_AS_OF_PROPOSE: 'true', RAG_QUERY_LAYER: raw(env.RAG_QUERY_LAYER, 'false'), RAG_QUERY_DATE_NORMALIZE: raw(env.RAG_QUERY_DATE_NORMALIZE, 'true') },
+    );
+  }
+
+  return {
+    referenceKeys,
+    referenceExpansion: referenceKeys ? expansionRequested : 'off',
+    asOfFilter,
+    asOfPropose: proposeRequested && asOfFilter && layerReady,
+  };
+}
+
 function parseTerminologyDense(env: RagEnvInput, terminology: boolean, warnings: string[]): boolean {
   const dense = parseBooleanSwitch(env.RAG_TERMINOLOGY_DENSE, false, 'terminology-dense', warnings);
   if (dense && !terminology) {
@@ -1489,6 +1580,11 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_RERANK_LOCAL_STATS ?? '',
     env.RAG_RERANK_LOCAL_IDF ?? '',
     env.RAG_VERSION_SCOPE ?? '',
+    env.RAG_REFERENCE_KEYS ?? '',
+    env.RAG_REFERENCE_EXPANSION ?? '',
+    env.RAG_AS_OF_FILTER ?? '',
+    env.RAG_AS_OF_PROPOSE ?? '',
+    env.RAG_IMPORT_VALIDITY ?? '',
     env.RAG_EMBED_VERSION_SCOPE ?? '',
     env.RAG_TABLE_LOOKUP ?? '',
     env.RAG_DUP_CLUSTERS ?? '',
@@ -1612,7 +1708,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
   warnTerminologyWithoutLexical(terminology, lexicalSearch, warnings);
   const docAttributes = parseNamedFlag('RAG_DOC_ATTRIBUTES', env.RAG_DOC_ATTRIBUTES, warnings);
   const refusalFloor = parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings);
-  const v2: V2Config = {
+  const v2Base: Omit<V2Config, keyof Phase9Switches> = {
     lexicalSearch,
     reranker: parseReranker(env.RAG_RERANKER, warnings),
     rerankTier: {
@@ -1644,6 +1740,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     ...parseTuningSwitches(env, lexicalSearch, warnings),
     attributeFilter: parseAttributeFilter(env, pipeline, docAttributes, warnings),
   };
+  const v2: V2Config = { ...v2Base, ...parsePhase9Switches(env, pipeline, v2Base, queryLayer, warnings) };
 
   v2.lexicalScoring.dfMode = parseLexicalDfMode(env, v2.lexicalScoring.mode, v2.dupClusters, warnings);
 
@@ -1667,6 +1764,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     effectiveDates: parseNamedFlag('RAG_EFFECTIVE_DATES', env.RAG_EFFECTIVE_DATES, warnings),
     scopeTags: parseNamedFlag('RAG_SCOPE_TAGS', env.RAG_SCOPE_TAGS, warnings),
     docAttributes,
+    importValidity: parseNamedFlag('RAG_IMPORT_VALIDITY', env.RAG_IMPORT_VALIDITY, warnings),
     docTranslation: parseNamedChoice('RAG_DOC_TRANSLATION', env.RAG_DOC_TRANSLATION, ['off', 'on'], 'off', warnings),
     bgeM3Serving: parseNamedChoice('RAG_BGE_M3_SERVING', env.RAG_BGE_M3_SERVING, ['hosted', 'sidecar'], 'hosted', warnings),
     bgeM3Via: parseNamedChoice('RAG_BGE_M3_VIA', env.RAG_BGE_M3_VIA, ['deepinfra', 'openrouter'], 'deepinfra', warnings),
