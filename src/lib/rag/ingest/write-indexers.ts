@@ -22,6 +22,8 @@ export interface IndexDocumentInput {
   tables: boolean;
   /** RAG_IDENTIFIER_INDEX: write identifiers on chunks and the document. */
   identifiers: boolean;
+  /** RAG_REFERENCE_KEYS (effective): write the document's reference keys to the key store. Absent reads false. */
+  references?: boolean;
   signal: AbortSignal;
   /** Test seam; defaults to loadTenantIdentifierPatterns. */
   loadPatterns?: (scope: TenantScope, options: { signal: AbortSignal }) => Promise<TenantIdentifierPatterns>;
@@ -33,6 +35,7 @@ export interface IndexDocumentReport {
   chunksRead: number;
   tables: { profiles: number; rowsWritten: number; rowsDeleted: number; truncated: TableTruncation } | null;
   identifiers: { chunksIndexed: number; chunksWritten: number; documentIdentifiers: number; documentChanged: boolean; truncated: number; tenantPatterns: number; attributeEntries?: number } | null;
+  references: null;
   warnings: IndexWarningCode[];
 }
 
@@ -140,7 +143,7 @@ async function indexIdentifiers(
  * with its warning code and the error class, and returned in `warnings`. Logs carry counts, ids and error names only.
  */
 export async function indexDocumentForLookup(input: IndexDocumentInput): Promise<IndexDocumentReport> {
-  const report: IndexDocumentReport = { chunksRead: 0, tables: null, identifiers: null, warnings: [] };
+  const report: IndexDocumentReport = { chunksRead: 0, tables: null, identifiers: null, references: null, warnings: [] };
   if (!input.tables && !input.identifiers) return report;
 
   let chunks: IndexChunkRow[];
