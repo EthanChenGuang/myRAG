@@ -5,7 +5,7 @@ Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm.
 
 ## State
 - [x] Branch created and pushed; harness copied from verify/medical-site
-- [ ] Sign-in probe
+- [x] Sign-in probe: BLOCKED. 2026-12-07 one attempt via /auth form -> "Invalid login credentials" (Supabase), stayed on /auth. VERIFY_EMAIL/VERIFY_PASSWORD present, no whitespace/quotes. Stopped per rule; no retry, no account change. Waiting on orchestrator.
 - [ ] Prod signed-in suite (scripts/prod-signed-in.cjs) desktop / iphone15 / pixel7
 - [ ] Cleanup proof
 - [ ] VERIFICATION.md + report
