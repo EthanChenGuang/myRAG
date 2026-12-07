@@ -336,7 +336,7 @@ describe('ingestLanguageSettings under RAG_INGEST_PIPELINE=legacy (D-16)', () =>
 describe('process-document temporary attachment: LlamaParse language field (verify-prod D2)', () => {
   it('sends each configured language as its own field, primary first', async () => {
     const POST = await loadPost({ languageAware: 'off' });
-    const response = await POST(upload({ temporary: true }));
+    const response = await POST(upload({ temporary: true, name: 'notes.pdf', type: 'application/pdf' }));
     expect(response.status).toBe(200);
     expect(state.llamaUploadBodies).toHaveLength(1);
     const fields = languageFields(state.llamaUploadBodies[0]);
@@ -346,7 +346,7 @@ describe('process-document temporary attachment: LlamaParse language field (veri
 
   it('languages unset: no top-level language field (output_config carries en, as today)', async () => {
     const POST = await loadPost({ languageAware: 'off', languages: null });
-    const response = await POST(upload({ temporary: true }));
+    const response = await POST(upload({ temporary: true, name: 'notes.pdf', type: 'application/pdf' }));
     expect(response.status).toBe(200);
     expect(languageFields(state.llamaUploadBodies[0])).toEqual([]);
   });
