@@ -483,8 +483,10 @@ const checks = {
 
   'kb-out-of-scope-refusal': (id) => run(id, async (s) => {
     await switchWorkspace(s.page, KB_WORKSPACE); await newChat(s.page);
+    if (PAID_MODEL) await chooseModel(s.page, PAID_MODEL);
     const r = await paidSend(s, id, 'What is the melting point of tungsten in kelvin?');
     const ans = await lastAnswer(s.page);
+    if (PAID_MODEL) await chooseModel(s.page, DEFAULT_MODEL);
     const c = await newestChatId(s); if (c) noteCreated('chat', c.id, id);
     assert(!/temporarily unavailable/i.test(ans), 'healthy KB answered "temporarily unavailable"');
     const refused = /not available|no information|don't have|do not have|couldn't find|could not find|not (found|contained|included) in/i.test(ans);
