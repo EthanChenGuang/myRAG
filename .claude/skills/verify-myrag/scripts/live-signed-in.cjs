@@ -852,20 +852,38 @@ const checks = {
   }),
 };
 
-// cleanup: delete every chat/folder this account owns that a run created (from the ledger), via the UI.
+// cleanup: delete, through the UI, only the chats and folders the ledger lists as created by this run; prove the counts.
 checks['cleanup-ledger'] = (id) => run(id, async (s) => {
-  const l = ledger(); const created = l.created.filter((c) => !l.deleted.some((d) => d.kind === c.kind && d.id === c.id));
-  const chats = await allChats(s); const folders = await allFolders(s);
-  let ok = 0; const left = [];
-  for (const c of created.filter((x) => x.kind === 'chat')) {
-    const row = chats.find((x) => x.id === c.id); if (!row) { noteDeleted('chat', c.id); ok++; continue; }
-    await switchWorkspace(s.page, row.scope ? (await orgs(s)).find((t) => t.id === row.scope).name : PERSONAL_WORKSPACE);
-    try { if (await deleteChatViaUi(s, row.title, c.id)) ok++; else left.push(c.id); } catch { left.push(c.id); }
+  const l = ledger(); const mineIds = new Set(l.created.map((c) => c.id));
+  const counts = async () => ({ chats: (await allChats(s)).length, folders: (await allFolders(s)).length, personalDocs: (await docs(s)).list.length });
+  const before = await counts(); const left = [];
+  const scopes = [{ id: null, name: PERSONAL_WORKSPACE }, ...(await orgs(s)).map((t) => ({ id: t.id, name: t.name }))];
+  for (const sc of scopes) {
+    const mine = (await allChats(s)).filter((c) => (c.scope || null) === sc.id && mineIds.has(c.id));
+    if (!mine.length) continue;
+    await switchWorkspace(s.page, sc.name);
+    for (const c of mine) {
+      await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 30000 }); await s.page.waitForTimeout(1200);
+      try { if (!(await deleteChatViaUi(s, c.title, c.id))) left.push(c.id); } catch { left.push(c.id); }
+    }
   }
-  for (const f of created.filter((x) => x.kind === 'folder')) { if (!folders.some((x) => x.id === f.id)) { noteDeleted('folder', f.id); ok++; } else left.push(f.id); }
+  for (const f of (await allFolders(s)).filter((x) => mineIds.has(x.id))) {
+    try {
+      await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 30000 }); await s.page.waitForTimeout(1200);
+      await expandFolders(s.page, f.name);
+      await openMenuOfRow(s.page, sidebar(s.page).getByText(f.name, { exact: true }).locator('visible=true').first());
+      await act(menuItem(s.page, /^Delete$/)); await s.page.waitForTimeout(600);
+      const conf = s.page.getByRole('button', { name: /^Delete/ }).locator('visible=true').last(); if (await conf.count()) await act(conf);
+      await s.page.waitForTimeout(2000);
+      if ((await allFolders(s)).some((x) => x.id === f.id)) left.push(f.id); else noteDeleted('folder', f.id);
+    } catch { left.push(f.id); }
+  }
   await switchWorkspace(s.page, KB_WORKSPACE);
-  return `removed ${ok}; left ${left.length}${left.length ? ': ' + left.join(',') : ''}`;
-});
+  const after = await counts();
+  const remainingMine = [...(await allChats(s)), ...(await allFolders(s))].filter((x) => mineIds.has(x.id)).map((x) => x.id);
+  assert(remainingMine.length === 0, `ledger objects left: ${remainingMine.join(',')}`);
+  return `before ${JSON.stringify(before)} -> after ${JSON.stringify(after)}; ledger objects left 0; KB workspace selected again`;
+}, { keepChat: true });
 
 const only = process.argv.slice(2);
 runSuite('live-signed-in', checks, only.length ? only : Object.keys(checks).filter((k) => k !== 'cleanup-ledger')).then((f) => process.exit(f ? 1 : 0));
