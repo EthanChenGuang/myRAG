@@ -20,6 +20,8 @@ describe('sidebar chat title display', () => {
     expect(sanitizeTitlePure('**Bold** title')).toBe('Bold title');
     expect(sanitizeTitlePure('# Heading text')).toBe('Heading text');
     expect(sanitizeTitlePure('')).toBe('New Chat');
-    expect(sanitizeTitlePure('x '.repeat(60)).length).toBeLessThanOrEqual(70);
+    const long = sanitizeTitlePure('word '.repeat(30));
+    expect(long.length).toBeLessThanOrEqual(70);
+    expect(long.endsWith('…')).toBe(true);
   });
 });
