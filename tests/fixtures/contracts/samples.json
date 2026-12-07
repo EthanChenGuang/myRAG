@@ -6371,6 +6371,9 @@
       "name": "reference-code",
       "pattern": "[A-Z]{2}-[0-9]{4}"
     },
+    "ImportValidity": {
+      "effective_from": "2024-01-01"
+    },
     "IngestFingerprintParts": {
       "assumed_defaults": [
         "switches"
@@ -17578,6 +17581,28 @@
       "transport": "in_process",
       "verdict_coverage": null
     },
+    "ReferenceAlias": {
+      "alias": "the ledger",
+      "document_key": "alpha-ledger"
+    },
+    "ReferenceRuleSet": {
+      "document_key_attribute": "alpha_code",
+      "key_template": "{doc}/{part}",
+      "reference_patterns": [
+        {
+          "flags": "u",
+          "name": "part",
+          "pattern": "(?<doc>[a-z]+-[a-z]+)\\s+part\\s+(?<part>\\d+)"
+        }
+      ],
+      "unit_patterns": [
+        {
+          "flags": "u",
+          "name": "part heading",
+          "pattern": "^part\\s+(?<part>\\d+)"
+        }
+      ]
+    },
     "RefusalCalibrationConfig": {
       "config_hash": null,
       "dev_minimums": {
@@ -19505,6 +19530,10 @@
       "row_index": 0,
       "table_key": "table-0"
     },
+    "TenantReferenceFile": {
+      "aliases": [],
+      "schema_version": 1
+    },
     "TenantRulesFile": {
       "boilerplate_rules": [],
       "schema_version": 1,
@@ -20450,6 +20479,18 @@
         "path": "/data/doc-1.pdf",
         "source_key": "kb/doc-1",
         "url": null
+      }
+    },
+    "BackfillManifestEntry:validity": {
+      "model": "BackfillManifestEntry",
+      "value": {
+        "doc_type": null,
+        "effective_from": "2024-01-01",
+        "effective_to": "2024-12-31",
+        "path": "/data/doc-1.pdf",
+        "source_key": "kb/doc-1",
+        "url": null,
+        "version_label": "edition two"
       }
     },
     "BoilerplateReport:full": {
@@ -23495,6 +23536,20 @@
         "truncated": false
       }
     },
+    "ImportValidity:full": {
+      "model": "ImportValidity",
+      "value": {
+        "effective_from": "2024-01-01",
+        "effective_to": "2024-12-31",
+        "version_label": "edition two"
+      }
+    },
+    "ImportValidity:label_only": {
+      "model": "ImportValidity",
+      "value": {
+        "version_label": "edition two"
+      }
+    },
     "IngestFingerprintParts:chunk_prep": {
       "model": "IngestFingerprintParts",
       "value": {
@@ -23757,6 +23812,46 @@
           "tax_id_scheme": "unknown"
         },
         "tax_total": null
+      }
+    },
+    "JobSettingsSnapshot:import_validity": {
+      "model": "JobSettingsSnapshot",
+      "value": {
+        "access_keys": null,
+        "approval": null,
+        "carry_table_header": false,
+        "cloud_allowed": true,
+        "doc_type": "general",
+        "embed_mode": "sync",
+        "escalation": true,
+        "hidden_text_check": "off",
+        "hold_publish": false,
+        "import_validity": {
+          "effective_from": "2024-01-01",
+          "effective_to": "2024-12-31",
+          "version_label": "edition two"
+        },
+        "language_aware": false,
+        "languages": [],
+        "max_tier": "premium",
+        "min_tier": "fast",
+        "ocr_languages": [
+          "en"
+        ],
+        "ocr_primary_language": null,
+        "premium_max_pages_per_doc": 20,
+        "premium_page_budget": 0,
+        "primary_language": null,
+        "profile_id": "general@1",
+        "profile_version": 1,
+        "progressive": false,
+        "repeat_table_header_effective": null,
+        "routing": "tiered",
+        "routing_config_version": "1",
+        "row_serialization": false,
+        "target_language": null,
+        "vlm_detect": false,
+        "vlm_model": null
       }
     },
     "JudgeRecord:error": {
@@ -26681,6 +26776,167 @@
         ]
       }
     },
+    "RagTrace:reference": {
+      "model": "RagTrace",
+      "value": {
+        "answer": null,
+        "candidates": [
+          {
+            "chunk_id": "chunk-001",
+            "content": "Employees receive twenty days of leave per year.",
+            "document_id": "doc-001",
+            "document_name": "handbook.md",
+            "final_score": 0.85,
+            "fused_score": null,
+            "has_image": false,
+            "language": null,
+            "legs": {},
+            "match_reason": "vector",
+            "rank": 1,
+            "rerank_score": null,
+            "similarity": 0.82
+          },
+          {
+            "chunk_id": "chunk-002",
+            "content": "Office hours are nine to five.",
+            "document_id": "doc-002",
+            "document_name": null,
+            "final_score": null,
+            "fused_score": null,
+            "has_image": false,
+            "language": null,
+            "legs": {},
+            "match_reason": null,
+            "rank": 2,
+            "rerank_score": null,
+            "similarity": 0.41
+          }
+        ],
+        "citation_strategy": "chunk-alias",
+        "citations": [
+          {
+            "alias": "S1",
+            "chunkIds": [
+              "chunk-001"
+            ],
+            "documentId": "doc-001",
+            "documentName": "handbook.md",
+            "documentVersion": null,
+            "n": 1,
+            "page": null,
+            "quote": "Employees receive twenty days of leave per year.",
+            "quoteHash": "8ce0aa222a8339916769a9552a8ffcc2834d2f6aa1101ab636571873bf2c7bb2",
+            "sectionPath": null,
+            "strategy": "chunk-alias"
+          }
+        ],
+        "config_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "context": "Employees receive twenty days of leave per year.",
+        "context_tokens": null,
+        "effective_config": {
+          "deployment_mode": "single-tenant",
+          "embedding_model": "text-embedding-3-small",
+          "endpoint_version": "1",
+          "generator_model": null,
+          "rag_env": {
+            "RAG_BEHAVIOR_MODE": "strict"
+          },
+          "rag_prompt_sha256": {
+            "RAG_SYSTEM_PROMPT": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "security": null
+        },
+        "groundedness": null,
+        "injection": null,
+        "invalid_citations": 0,
+        "item_id": "en-general-001",
+        "kept": [
+          {
+            "chunk_id": "chunk-001",
+            "content": "Employees receive twenty days of leave per year.",
+            "document_id": "doc-001",
+            "document_name": "handbook.md",
+            "kept_by": "similarity",
+            "rank": 1,
+            "similarity": 0.82
+          }
+        ],
+        "query": "How many leave days do employees get?",
+        "query_context": {
+          "is_financial_query": false,
+          "is_temporal_query": false,
+          "required_precision": "medium",
+          "search_strategy": "semantic_only",
+          "suggested_threshold": 0.3
+        },
+        "query_language": null,
+        "query_plan": null,
+        "query_transforms": [
+          {
+            "kind": "rewrite",
+            "reason": null,
+            "status": null,
+            "text": "leave days per year",
+            "transform": null
+          }
+        ],
+        "reference": {
+          "expansion": {
+            "appended_chunk_ids": [
+              "chunk-3"
+            ],
+            "appended_tokens": 120,
+            "budget_tokens": 600
+          },
+          "leg": {
+            "chunk_ids": [
+              "chunk-1",
+              "chunk-2"
+            ],
+            "leg_only": 1,
+            "reserved": 1,
+            "stood_down": "narrowing_filter"
+          },
+          "resolve": {
+            "ambiguous": 0,
+            "capped": 0,
+            "doc_only": 0,
+            "matched": 2,
+            "resolved": 1,
+            "timed_out": true,
+            "unresolved": 1
+          }
+        },
+        "refusal": null,
+        "refusal_reason": null,
+        "refused": false,
+        "retrieval_config_hash": null,
+        "retrieval_strategy": "standard",
+        "retrieval_versions": null,
+        "schema_version": 1,
+        "stage_counts": {},
+        "stage_latency_ms": {
+          "analyze": 1.5,
+          "embed": 4.0,
+          "generation": 0.0,
+          "search": 7.0
+        },
+        "stage_status": {
+          "analyze": "ok",
+          "embed": "ok",
+          "generation": "ok",
+          "search": "ok"
+        },
+        "used_documents": [
+          {
+            "document_id": "doc-001",
+            "image_url": "https://example.invalid/image.png",
+            "name": "handbook.md",
+            "similarity": 0.82
+          }
+        ]
+      }
+    },
     "RagTrace:retrieval_backend": {
       "model": "RagTrace",
       "value": {
@@ -27562,6 +27818,44 @@
         "verdict_coverage": null
       }
     },
+    "ReferenceAlias:second": {
+      "model": "ReferenceAlias",
+      "value": {
+        "alias": "ledger one",
+        "document_key": "alpha-ledger"
+      }
+    },
+    "ReferenceRuleSet:full": {
+      "model": "ReferenceRuleSet",
+      "value": {
+        "document_key_attribute": "alpha_code",
+        "key_template": "{doc}/{part}/{item}",
+        "reference_patterns": [
+          {
+            "flags": "iu",
+            "name": "part item",
+            "pattern": "(?<doc>[a-z]+-[a-z]+)\\s+part\\s+(?<part>\\d+)(?:\\s+item\\s+(?<item>\\d+))?"
+          },
+          {
+            "flags": "iu",
+            "name": "item of part",
+            "pattern": "item\\s+(?<item>\\d+)\\s+of\\s+part\\s+(?<part>\\d+)"
+          }
+        ],
+        "unit_patterns": [
+          {
+            "flags": "iu",
+            "name": "part heading",
+            "pattern": "^part\\s+(?<part>\\d+)"
+          },
+          {
+            "flags": "iu",
+            "name": "item heading",
+            "pattern": "^item\\s+(?<item>\\d+)"
+          }
+        ]
+      }
+    },
     "RefusalCalibrationConfig:targets_by_mode": {
       "model": "RefusalCalibrationConfig",
       "value": {
@@ -27801,6 +28095,19 @@
         "sha": "0123456789abcdef0123456789abcdef01234567",
         "skip_reason": null,
         "source": "ci"
+      }
+    },
+    "RetrievalFilters:as_of": {
+      "model": "RetrievalFilters",
+      "value": {
+        "as_of": "2025-06-30",
+        "current_only": true,
+        "date_range": null,
+        "doc_types": null,
+        "document_ids": null,
+        "invoice": null,
+        "languages": null,
+        "sources": null
       }
     },
     "RetrievalFilters:attributes": {
@@ -28283,6 +28590,50 @@
           "title_match": true
         },
         "status": "confirmed"
+      }
+    },
+    "TenantReferenceFile:full": {
+      "model": "TenantReferenceFile",
+      "value": {
+        "aliases": [
+          {
+            "alias": "the ledger",
+            "document_key": "alpha-ledger"
+          },
+          {
+            "alias": "ledger one",
+            "document_key": "alpha-ledger"
+          }
+        ],
+        "rule_set": {
+          "document_key_attribute": "alpha_code",
+          "key_template": "{doc}/{part}/{item}",
+          "reference_patterns": [
+            {
+              "flags": "iu",
+              "name": "part item",
+              "pattern": "(?<doc>[a-z]+-[a-z]+)\\s+part\\s+(?<part>\\d+)(?:\\s+item\\s+(?<item>\\d+))?"
+            },
+            {
+              "flags": "iu",
+              "name": "item of part",
+              "pattern": "item\\s+(?<item>\\d+)\\s+of\\s+part\\s+(?<part>\\d+)"
+            }
+          ],
+          "unit_patterns": [
+            {
+              "flags": "iu",
+              "name": "part heading",
+              "pattern": "^part\\s+(?<part>\\d+)"
+            },
+            {
+              "flags": "iu",
+              "name": "item heading",
+              "pattern": "^item\\s+(?<item>\\d+)"
+            }
+          ]
+        },
+        "schema_version": 1
       }
     },
     "TenantRulesFile:full": {

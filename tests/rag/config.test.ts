@@ -31,9 +31,10 @@ afterEach(() => {
 const PHASE42_STAGES = ['table_lookup', 'diversify', 'identifier_resolve', 'identifier_guard'];
 const PHASE33_STAGES = ['attribute_resolve'];
 const PHASE62_STAGES = ['scope_gate'];
+const PHASE9_STAGES = ['reference_resolve', 'reference_lookup', 'reference_expand'];
 
 function phase4Disabled(config: { disabledStages: ReadonlySet<string> }): string[] {
-  const skip = new Set<string>([...QUERY_LAYER_STAGES, ...PHASE42_STAGES, ...PHASE33_STAGES, ...PHASE62_STAGES]);
+  const skip = new Set<string>([...QUERY_LAYER_STAGES, ...PHASE42_STAGES, ...PHASE33_STAGES, ...PHASE62_STAGES, ...PHASE9_STAGES]);
   return [...config.disabledStages].filter((name) => !skip.has(name)).sort();
 }
 
@@ -55,8 +56,11 @@ const PHASE42_V2_FIELDS = [
   'rerankLocalIdf',
 ];
 
+// Plan 09-02: the Phase 9 switch fields; later snapshots leave them out like the Phase 4.2 fields.
+const PHASE9_V2_FIELDS = ['referenceKeys', 'referenceExpansion', 'asOfFilter', 'asOfPropose'];
+
 function withoutPhase42(v2: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(v2).filter(([key]) => !PHASE42_V2_FIELDS.includes(key)));
+  return Object.fromEntries(Object.entries(v2).filter(([key]) => !PHASE42_V2_FIELDS.includes(key) && !PHASE9_V2_FIELDS.includes(key)));
 }
 
 function configWarnings(): string[] {
@@ -97,6 +101,9 @@ const CHAT_DEFAULTS = {
   attribute_resolve: 1000,
   scope_gate: 20,
   source_recheck: 1000,
+  reference_resolve: 1000,
+  reference_lookup: 1000,
+  reference_expand: 1000,
 };
 
 describe('stage tables', () => {
@@ -133,6 +140,9 @@ describe('stage tables', () => {
       'attribute_resolve',
       'scope_gate',
       'source_recheck',
+      'reference_resolve',
+      'reference_lookup',
+      'reference_expand',
     ]);
   });
 
@@ -160,6 +170,10 @@ describe('stage tables', () => {
     expect(PROFILE_STAGE_DEFAULTS.voice).not.toHaveProperty('scope_gate');
     expect(PROFILE_STAGE_DEFAULTS.voice.source_recheck).toBe(300);
     expect(PROFILE_STAGE_DEFAULTS.eval.source_recheck).toBe(1000);
+    for (const stage of PHASE9_STAGES) {
+      expect(PROFILE_STAGE_DEFAULTS.eval, stage).toHaveProperty(stage, 60000);
+      expect(PROFILE_STAGE_DEFAULTS.voice, stage).not.toHaveProperty(stage);
+    }
   });
 });
 
@@ -1817,5 +1831,139 @@ describe('RAG_RETRIEVAL_RUNTIME (08-23, D-03)', () => {
       expect(config).not.toBe(full);
       expect(config).toMatchObject({ retrievalRuntime: { effective: 'ts' } });
     }
+  });
+});
+
+describe('Phase 9 switches (09-02, D-19)', () => {
+  test.each([undefined, '', 'false'])('RAG_REFERENCE_KEYS=%s reads false with no warning', (raw) => {
+    const env = raw === undefined ? { RAG_PIPELINE: 'v2' } : { RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: raw };
+    expect(loadRagConfig(env).v2.referenceKeys).toBe(false);
+    expect(configWarnings().filter((line) => line.includes('RAG_REFERENCE_KEYS'))).toHaveLength(0);
+  });
+
+  test('RAG_REFERENCE_KEYS=true reads true under RAG_PIPELINE=v2', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'true' }).v2.referenceKeys).toBe(true);
+    expect(configWarnings().filter((line) => line.includes('RAG_REFERENCE_KEYS'))).toHaveLength(0);
+  });
+
+  test.each([{ RAG_PIPELINE: 'legacy' }, {}])('RAG_REFERENCE_KEYS=true without v2 (%j) reads false with one warning', (pipeline) => {
+    expect(loadRagConfig({ ...pipeline, RAG_REFERENCE_KEYS: 'true' }).v2.referenceKeys).toBe(false);
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_REFERENCE_KEYS');
+    expect(warnings[0]).toContain('RAG_PIPELINE');
+  });
+
+  test('an unsupported RAG_REFERENCE_KEYS value reads false with one warning', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'maybe' }).v2.referenceKeys).toBe(false);
+    expect(configWarnings()).toHaveLength(1);
+  });
+});
+
+describe('Phase 9 prerequisite switches (09-02, D-19, D-37)', () => {
+  const V2 = { RAG_PIPELINE: 'v2' };
+  const KEYS = { ...V2, RAG_REFERENCE_KEYS: 'true' };
+  const VERSION = { ...V2, RAG_LEXICAL_SEARCH: 'true', RAG_VERSION_SCOPE: 'true' };
+  const AS_OF = { ...VERSION, RAG_AS_OF_FILTER: 'true' };
+  const LAYER = { ...AS_OF, RAG_QUERY_LAYER: 'true' };
+
+  function named(name: string): string[] {
+    return configWarnings().filter((line) => line.includes(name));
+  }
+
+  test.each([undefined, '', 'off'])('RAG_REFERENCE_EXPANSION=%s reads off', (raw) => {
+    expect(loadRagConfig(raw === undefined ? KEYS : { ...KEYS, RAG_REFERENCE_EXPANSION: raw }).v2.referenceExpansion).toBe('off');
+    expect(named('RAG_REFERENCE_EXPANSION')).toHaveLength(0);
+  });
+
+  test('RAG_REFERENCE_EXPANSION=on reads on with effective reference keys', () => {
+    expect(loadRagConfig({ ...KEYS, RAG_REFERENCE_EXPANSION: 'on' }).v2.referenceExpansion).toBe('on');
+    expect(configWarnings()).toHaveLength(0);
+  });
+
+  test('RAG_REFERENCE_EXPANSION=on without reference keys reads off with one warning naming both', () => {
+    expect(loadRagConfig({ ...V2, RAG_REFERENCE_EXPANSION: 'on' }).v2.referenceExpansion).toBe('off');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_REFERENCE_EXPANSION');
+    expect(warnings[0]).toContain('RAG_REFERENCE_KEYS');
+  });
+
+  test('an unsupported RAG_REFERENCE_EXPANSION value reads off with one warning', () => {
+    expect(loadRagConfig({ ...KEYS, RAG_REFERENCE_EXPANSION: 'yes' }).v2.referenceExpansion).toBe('off');
+    expect(configWarnings()).toHaveLength(1);
+  });
+
+  test('RAG_AS_OF_FILTER=true reads true with an effective version scope', () => {
+    expect(loadRagConfig(AS_OF).v2.asOfFilter).toBe(true);
+    expect(configWarnings()).toHaveLength(0);
+  });
+
+  test.each([
+    { ...V2, RAG_AS_OF_FILTER: 'true' },
+    { ...V2, RAG_VERSION_SCOPE: 'true', RAG_AS_OF_FILTER: 'true' },
+  ])('RAG_AS_OF_FILTER without an effective version scope (%j) reads false with one warning', (env) => {
+    expect(loadRagConfig(env).v2.asOfFilter).toBe(false);
+    const warnings = named('RAG_AS_OF_FILTER');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_VERSION_SCOPE');
+  });
+
+  test('RAG_AS_OF_PROPOSE=true reads true with the as-of filter, the query layer and date normalisation', () => {
+    const config = loadRagConfig({ ...LAYER, RAG_AS_OF_PROPOSE: 'true' });
+    expect(config.v2.asOfPropose).toBe(true);
+    expect(named('RAG_AS_OF_PROPOSE')).toHaveLength(0);
+  });
+
+  test('RAG_AS_OF_PROPOSE without the as-of filter reads false with one warning', () => {
+    expect(loadRagConfig({ ...VERSION, RAG_QUERY_LAYER: 'true', RAG_AS_OF_PROPOSE: 'true' }).v2.asOfPropose).toBe(false);
+    const warnings = named('RAG_AS_OF_PROPOSE');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_AS_OF_FILTER');
+  });
+
+  test('RAG_AS_OF_PROPOSE without the query layer reads false with one warning', () => {
+    expect(loadRagConfig({ ...AS_OF, RAG_AS_OF_PROPOSE: 'true' }).v2.asOfPropose).toBe(false);
+    const warnings = named('RAG_AS_OF_PROPOSE');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_QUERY_LAYER');
+  });
+
+  test('RAG_AS_OF_PROPOSE with the layer on and date normalisation off reads false with one warning', () => {
+    expect(loadRagConfig({ ...LAYER, RAG_QUERY_DATE_NORMALIZE: 'false', RAG_AS_OF_PROPOSE: 'true' }).v2.asOfPropose).toBe(false);
+    expect(named('RAG_AS_OF_PROPOSE')).toHaveLength(1);
+  });
+
+  test('RAG_IMPORT_VALIDITY: RagConfig carries the requested flag; ingestion the effective one', () => {
+    expect(loadRagConfig({}).importValidity).toBe(false);
+    expect(loadRagConfig({ RAG_IMPORT_VALIDITY: 'true' }).importValidity).toBe(true);
+    expect(loadIngestConfig({ RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'true' }).importValidity).toBe(true);
+    expect(loadIngestConfig({}).importValidity).toBe(false);
+  });
+
+  test('RAG_IMPORT_VALIDITY=true under the legacy ingest pipeline reads false with one warning', () => {
+    expect(loadIngestConfig({ RAG_INGEST_PIPELINE: 'legacy', RAG_IMPORT_VALIDITY: 'true' }).importValidity).toBe(false);
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_IMPORT_VALIDITY needs RAG_INGEST_PIPELINE=unified; the switch stays off');
+  });
+});
+
+describe('Phase 9 stages (09-02, D-40, D-41)', () => {
+  test('the three reference stages are disabled while their switches are not effective', () => {
+    for (const env of [{}, { RAG_PIPELINE: 'v2' }, { RAG_PIPELINE: 'legacy', RAG_REFERENCE_KEYS: 'true' }]) {
+      resetRagConfigForTests();
+      const disabled = loadRagConfig(env).disabledStages;
+      for (const stage of PHASE9_STAGES) expect(disabled.has(stage as never), `${JSON.stringify(env)} ${stage}`).toBe(true);
+    }
+  });
+
+  test('effective reference keys enable resolve and lookup; expand needs effective expansion', () => {
+    const keys = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'true' }).disabledStages;
+    expect(keys.has('reference_resolve')).toBe(false);
+    expect(keys.has('reference_lookup')).toBe(false);
+    expect(keys.has('reference_expand')).toBe(true);
+    const expand = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'true', RAG_REFERENCE_EXPANSION: 'on' }).disabledStages;
+    for (const stage of PHASE9_STAGES) expect(expand.has(stage as never), stage).toBe(false);
   });
 });

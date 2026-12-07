@@ -496,6 +496,9 @@ RAG_PAGE_BOILERPLATE=off
 # Store schema-checked attributes with documents and chunks (needs the unified ingest pipeline): true | false
 # Document attributes
 RAG_DOC_ATTRIBUTES=false
+# Store validity dates supplied with an import alongside each document version (needs the unified ingest pipeline): true | false
+# Import-supplied validity
+RAG_IMPORT_VALIDITY=false
 # Add the rendered attribute header line to embedding and keyword text (needs RAG_DOC_ATTRIBUTES=true): true | false
 # Attribute header in search text
 RAG_ATTRIBUTE_HEADER=false
@@ -648,6 +651,18 @@ RAG_VERSION_SCOPE=false
 # Embedded chat may request earlier versions only while this and RAG_VERSION_SCOPE are on
 # Version scope in embedded chat
 RAG_EMBED_VERSION_SCOPE=false
+# Resolve references in questions to stored units through tenant reference rules (needs RAG_PIPELINE=v2): true | false
+# Reference keys
+RAG_REFERENCE_KEYS=false
+# Add the units a resolved reference points to as one more retrieval list (needs RAG_REFERENCE_KEYS=true): off | on
+# Reference expansion
+RAG_REFERENCE_EXPANSION=off
+# Requests may ask for the document versions valid on a given date (needs RAG_VERSION_SCOPE=true): true | false
+# As-of version filter
+RAG_AS_OF_FILTER=false
+# Propose an as-of date taken from the question (needs RAG_AS_OF_FILTER=true, RAG_QUERY_LAYER=true and RAG_QUERY_DATE_NORMALIZE=true): true | false
+# As-of date from the question
+RAG_AS_OF_PROPOSE=false
 # Structured table row lookup (needs the table-rows backfill)
 # Table row lookup
 RAG_TABLE_LOOKUP=false

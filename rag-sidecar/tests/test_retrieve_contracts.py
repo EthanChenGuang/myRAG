@@ -729,6 +729,10 @@ def _serve(payload: dict[str, Any]) -> Any:
     from pydantic import SecretStr
 
     from rag_sidecar.auth import SharedSecretMiddleware
+    from rag_sidecar.retrieval.capabilities import (
+        CAPABILITY_VERSION_HEADER,
+        runtime_capabilities,
+    )
     from rag_sidecar.retrieval.router import build_retrieve_router
     from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient
     from rag_sidecar.settings import SidecarSettings
@@ -751,7 +755,11 @@ def _serve(payload: dict[str, Any]) -> Any:
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
             try:
-                return await http.post("/v1/retrieve", json=body, headers={"x-sidecar-secret": secret})
+                return await http.post(
+                    "/v1/retrieve",
+                    json=body,
+                    headers={"x-sidecar-secret": secret, CAPABILITY_VERSION_HEADER: str(runtime_capabilities().version)},
+                )
             finally:
                 await rpc._client.aclose()
 

@@ -38,6 +38,7 @@ const DERIVED_TABLES = [
   'rag_semantic_cache',
   'rag_golden_evidence_index',
   'rag_scope_centroids',
+  'rag_reference_keys',
 ];
 
 const FILTERED_COMMON = [
@@ -58,6 +59,9 @@ const FILTERED_COMMON = [
   'rag_tenant_doc_types',
   'rag_voice_keyword_candidates',
   'rag_source_recheck',
+  'rag_reference_lookup',
+  'rag_reference_cited',
+  'rag_as_of_valid_chunks',
 ];
 
 const FILTERED: Record<DeploymentMode, string[]> = {
@@ -152,6 +156,8 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_fingerprint_backfill_write',
       'rag_online_judge_scores_record',
       'rag_query_cluster_assign',
+      'rag_write_reference_keys',
+      'rag_reference_key_state_for',
     ],
   },
   {
@@ -371,6 +377,20 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_vector_sync_reconcile_summary',
     ],
   },
+  {
+    reason:
+      'Reference tenant data (Phase 9, role 1): service_role only; the admin functions take p_actor and admit only an admin of the tenant; they read and write tenant rule sets and aliases, never a content table; listed so that a later body that joins a content table is named by this test.',
+    functions: [
+      'rag_reference_rule_sets_list',
+      'rag_reference_rule_set_upsert',
+      'rag_reference_rule_set_delete',
+      'rag_reference_aliases_list',
+      'rag_reference_alias_upsert',
+      'rag_reference_alias_delete',
+      'rag_reference_rules_for',
+      'rag_reference_tenant_data_delete',
+    ],
+  },
 ];
 
 const MODES: DeploymentMode[] = ['single-tenant', 'multi-tenant'];
@@ -542,6 +562,7 @@ for (const mode of MODES) {
         rag_semantic_cache: 'tenant_key',
         rag_golden_evidence_index: 'item_id',
         rag_scope_centroids: 'group_key',
+        rag_reference_keys: 'doc_key',
       };
       assert.deepEqual(Object.keys(column).sort(), [...DERIVED_TABLES].sort());
       for (const table of DERIVED_TABLES) {

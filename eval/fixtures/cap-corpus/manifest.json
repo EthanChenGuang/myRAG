@@ -1,0 +1,6 @@
+{
+  "description": "Stub corpus of the Phase 9 isolated capability tenant (plan 09-05): one invented document that proves a run with the cap golden file loads this tenant. Plans 09-27 and 09-28 replace it; validity and reference data go under keys of their own, never under effective_dates.",
+  "vocabulary": [],
+  "document_scopes": {},
+  "glossary": []
+}

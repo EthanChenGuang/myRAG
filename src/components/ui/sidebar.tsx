@@ -29,6 +29,7 @@ import { CreateFolderModal } from '@/components/ui/create-folder-modal';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { usePerformanceMonitor, performanceMonitor, measurePerformance } from '@/lib/performance-monitor';
 import { sanitizeTitleCached } from '@/lib/utils/sanitize-title';
+import { useAuth } from '@/components/providers/auth-provider';
 import { getRelativeTimeCached, groupChatsByTimeCached } from '@/lib/utils/date-grouping';
 import {
   DROPDOWN_STYLES,
@@ -947,6 +948,8 @@ const MAX_CHATS_TO_CACHE = 10; // Limit to storing only 10 most recent chats
 export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, onSignOut }: SidebarProps) {
   // Add performance monitoring
   usePerformanceMonitor('Sidebar');
+  const { user: authUser, isAuthEnabled: authEnabled } = useAuth();
+  const canLoadChats = !authEnabled || !!authUser;
 
   const {
     chats,
@@ -1178,6 +1181,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
 
   // IMPORTANT: Refetch chats immediately when workspace/organization changes
   useEffect(() => {
+    if (!canLoadChats) return;
     if (isMultiTenant()) {
       console.log('[Sidebar] Organization context changed, refetching chats for workspace:', orgId || 'personal');
       // Clear cache when switching workspaces
@@ -1190,7 +1194,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       });
       fetchFolders();
     }
-  }, [orgId]); // Only depend on orgId - refetch whenever it changes
+  }, [orgId, canLoadChats]); // Refetch whenever the workspace changes or the user signs in
 
   // Simplified initial load - single source of truth
   useEffect(() => {
@@ -1198,6 +1202,15 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       // Prevent body scroll on mobile
       if (window.innerWidth < 1024) {
         document.body.style.overflow = 'hidden';
+      }
+
+      // Signed out: the chat and folder routes answer 401, so there is nothing to load.
+      if (!canLoadChats) {
+        dispatch({ type: 'SET_INITIAL_LOAD', value: false });
+        dispatch({ type: 'SET_HAS_FETCHED', value: true });
+        return () => {
+          document.body.style.overflow = '';
+        };
       }
 
       // Check throttle timing
@@ -1239,7 +1252,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isOpen, fetchChats, fetchFolders, updateCache]); // Removed orgId from here since it has its own effect
+  }, [isOpen, canLoadChats, fetchChats, fetchFolders, updateCache]); // Removed orgId from here since it has its own effect
 
   // Initialize all folders as collapsed when they are first loaded
   useEffect(() => {

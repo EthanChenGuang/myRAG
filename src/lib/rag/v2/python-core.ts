@@ -199,44 +199,52 @@ function refuse(code: PythonCoreUnsupportedCode): never {
 /**
  * The closed refusal list (PYTHON_CORE_UNSUPPORTED_CODES, in this order): every branch of runSearchStages other than the per-variant
  * search (filters, retries, the lexical ts_rank_cd leg), list building, RRF with standalone tracking, and dedupe on pgvector. A
- * condition is refused whenever TS would run or record something for it.
+ * condition is refused whenever TS would run or record something for it. Pure: returns the first refused code, or null (plan 08-24:
+ * pythonRuntimeSupports reads it).
  */
-export function assertStage1Supported(ctx: SearchStagesInput): void {
+export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsupportedCode | null {
   const { input, config, profile, stageOverrides } = ctx;
   const variants = requestVariants(ctx);
 
-  if (ctx.filters === undefined) refuse('filters_missing');
-  if (variants.length === 0 || variants.length > MAX_CORE_VARIANTS) refuse('multiple_variants');
-  if (variants.some((variant) => variant.kind === 'terminology')) refuse('variant_kind');
+  if (ctx.filters === undefined) return 'filters_missing';
+  if (variants.length === 0 || variants.length > MAX_CORE_VARIANTS) return 'multiple_variants';
+  if (variants.some((variant) => variant.kind === 'terminology')) return 'variant_kind';
   const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
   // An ignored ask (RAG_VERSION_SCOPE off) reads the current versions and only adds versions_ignored; requestVariants drops an
   // ignored variant scope. A scope TS honours reads superseded versions, which the Python core does not perform.
-  if (versions.scope !== 'current' || variants.some((variant) => variant.versionScope !== undefined)) refuse('version_scope');
-  if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) refuse('bindings');
-  if (ctx.searchDelegate !== undefined) refuse('search_delegate');
-  if (hasTranslationWork(ctx.translations)) refuse('translations');
-  if (ctx.terminology !== undefined && ctx.terminology !== null) refuse('terminology');
-  if (ctx.lexical !== undefined) refuse('lexical_options');
-  if (ctx.attributes !== undefined) refuse('attributes');
-  if (ctx.speculative !== undefined) refuse('speculative');
-  if (ctx.rolloutChunkingOverride !== undefined || ctx.rolloutDetail !== undefined) refuse('rollout');
+  if (versions.scope !== 'current' || variants.some((variant) => variant.versionScope !== undefined)) return 'version_scope';
+  if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) return 'bindings';
+  if (ctx.searchDelegate !== undefined) return 'search_delegate';
+  if (hasTranslationWork(ctx.translations)) return 'translations';
+  if (ctx.terminology !== undefined && ctx.terminology !== null) return 'terminology';
+  if (ctx.lexical !== undefined) return 'lexical_options';
+  if (ctx.attributes !== undefined) return 'attributes';
+  if (ctx.speculative !== undefined) return 'speculative';
+  if (ctx.rolloutChunkingOverride !== undefined || ctx.rolloutDetail !== undefined) return 'rollout';
   // Plan 08-22c: the eval seam admits retrieval overrides whose defined keys are only the rank keys (they reach pythonRankPlan, never
   // the search payload); any other key is refused. Plan 08-25's production hand-off must re-check this allowance.
   if (!rankOverridesOnly(stageOverrides?.retrievalOverrides) || !rankOverridesOnly(input.stageOverrides?.retrievalOverrides)) {
-    refuse('stage_overrides');
+    return 'stage_overrides';
   }
 
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
-  if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') refuse('backend_not_pgvector');
+  if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') return 'backend_not_pgvector';
   // TS records a lexical search without ICU as a degraded search run without a stage timeout, which the Python core does not perform.
-  if (config.v2.lexicalSearch && !getV2StartupVerdict().icuAvailable) refuse('lexical_icu_unavailable');
-  if (config.v2.identifierFilter) refuse('identifier_filter');
-  if (config.v2.tableLookup) refuse('table_lookup');
-  if (config.exactIdLookup) refuse('exact_id_lookup');
-  if (sourceRecheckDecision('pgvector', config.sourceRecheck).run) refuse('source_recheck');
+  if (config.v2.lexicalSearch && !getV2StartupVerdict().icuAvailable) return 'lexical_icu_unavailable';
+  if (config.v2.identifierFilter) return 'identifier_filter';
+  if (config.v2.tableLookup) return 'table_lookup';
+  if (config.exactIdLookup) return 'exact_id_lookup';
+  if (sourceRecheckDecision('pgvector', config.sourceRecheck).run) return 'source_recheck';
   for (const name of CORE_STAGE_NAMES) {
-    if (!stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).enabled) refuse('stage_disabled');
+    if (!stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).enabled) return 'stage_disabled';
   }
+  return null;
+}
+
+/** The eval arm's form of stage1UnsupportedCode: throws PythonCoreUnsupportedError with the first refused code. */
+export function assertStage1Supported(ctx: SearchStagesInput): void {
+  const code = stage1UnsupportedCode(ctx);
+  if (code !== null) refuse(code);
 }
 
 function wireFilters(filters: RetrievalFilters): RetrievalCoreFilters {

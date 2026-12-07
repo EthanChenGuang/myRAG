@@ -230,8 +230,9 @@ for (const mode of MODES) {
           // 1031 and 1032 put back the writer statement_timeout every redefinition drops (their operator rule); 1032 also redefines the
           // 0809 activation and rollback with its page budget. 1026 (a later file) also redefines rag_bm25_search_chunks, so 1036 is
           // re-run after it (1036 operator rule: after 1026, re-run 1035 and then 1036). 1043 rebuilds both lexical search functions on
-          // the 1035 and 1036 bodies (its rule: re-run 1035, 1036 and then 1043), and 1042 puts back the lexstats timeouts.
-          ...migrationFiles(mode).filter((file) => [930, 932, 933, 938, 986, 1031, 1032, 1035, 1036, 1042, 1043].includes(numberOf(file))),
+          // the 1035 and 1036 bodies (its rule: re-run 1035, 1036 and then 1043), and 1042 puts back the lexstats timeouts. 1038 redefines
+          // 0986's rag_access_readiness last (its rule: after re-running 0933, 0981 or 0986, re-run 1038).
+          ...migrationFiles(mode).filter((file) => [930, 932, 933, 938, 986, 1031, 1032, 1035, 1036, 1038, 1042, 1043].includes(numberOf(file))),
         ]);
         const restore = migrationFiles(mode).filter((file) => restoreSet.has(file));
         const laterNames = new Set([
@@ -239,7 +240,7 @@ for (const mode of MODES) {
           ...[...LARGE_VERSION_WRITER_SIGNATURES, ...WHOLE_VERSION_WRITER_SIGNATURES].map((sig) => sig.slice(0, sig.indexOf('('))),
         ]);
         const changed = changedFunctionNames(final, reapplied);
-        assert.deepEqual(changed.filter((name) => !laterNames.has(name)), [], 'only functions a later 08xx, the 0930, 0933 or 0986 file redefines change');
+        assert.deepEqual(changed.filter((name) => !laterNames.has(name)), [], 'only functions a later 08xx, the 0930, 0933, 0986 or 1038 file redefines change');
         await applyMigrationFiles(db, restore);
         assert.deepEqual(differences(final, await snapshot(db)), []);
       } finally {

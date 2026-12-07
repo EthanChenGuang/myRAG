@@ -1,4 +1,5 @@
 import type { z } from 'zod/v3';
+import capabilities from '../../../../config/rag/python-runtime-capabilities.json';
 import { RetrieveResultSchema, type RetrieveResult, type RetrieveSearchPayloadSchema } from '../../rag-eval/contracts.generated';
 import { mintRetrieveToken, type RetrieveTokenProfile } from '../tenant/retrieve-token';
 import type { TenantScope } from '../tenant/scope';
@@ -11,6 +12,9 @@ import type { TenantScope } from '../tenant/scope';
 const RETRIEVE_PATH = '/v1/retrieve';
 const SECRET_HEADER = 'x-sidecar-secret';
 const CONTRACT_VERSION = 1;
+/** Plan 08-24: the sidecar answers 409 capability_mismatch, before reading the body, when this differs from its own copy's version. */
+export const CAPABILITY_VERSION_HEADER = 'x-rag-capability-version';
+const CAPABILITY_VERSION = String(capabilities.version);
 
 /** The env variable that holds the token secret, for callers that must hand it to a sidecar process (the eval worker). */
 export const RETRIEVE_TOKEN_SECRET_ENV = 'RAG_RETRIEVE_TOKEN_SECRET';
@@ -63,7 +67,7 @@ async function postOnce(
 ): Promise<RetrieveResult> {
   const response = await fetchImpl(endpoint, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', [SECRET_HEADER]: sidecarSecret },
+    headers: { 'content-type': 'application/json', [SECRET_HEADER]: sidecarSecret, [CAPABILITY_VERSION_HEADER]: CAPABILITY_VERSION },
     body,
     signal,
   });

@@ -1433,6 +1433,7 @@ export function DocumentDashboard({
             <button
               ref={triggerRef}
               type="button"
+              aria-label={tooltip}
               onClick={() => { }}
               disabled={disabled || isProcessing}
               className={cn(
@@ -1448,7 +1449,7 @@ export function DocumentDashboard({
                 backgroundColor: open && !className ? (isDarkMode ? '#2E2E2E' : '#FFE8DC') : undefined
               }}
             >
-              <HardDriveUpload className="h-5 w-5" />
+              <HardDriveUpload className="h-5 w-5" aria-hidden="true" />
             </button>
           </DialogTrigger>
         </PortalTooltip>
@@ -1457,6 +1458,7 @@ export function DocumentDashboard({
           <button
             ref={triggerRef}
             type="button"
+            aria-label={readOnly ? t('viewDocuments') : t('uploadDocument')}
             onClick={() => { }}
             disabled={disabled || isProcessing}
             className={cn(
@@ -1472,7 +1474,7 @@ export function DocumentDashboard({
               backgroundColor: open && !className ? (isDarkMode ? '#2E2E2E' : '#FFE8DC') : undefined
             }}
           >
-            <HardDriveUpload className="h-5 w-5" />
+            <HardDriveUpload className="h-5 w-5" aria-hidden="true" />
           </button>
         </DialogTrigger>
       )}
@@ -1806,7 +1808,7 @@ export function DocumentDashboard({
                         className={
                           accessAdmin
                             ? "h-full overflow-y-auto overflow-x-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#FFE0D0] [&::-webkit-scrollbar-track]:dark:bg-[#2A2A2A] [&::-webkit-scrollbar-thumb]:bg-[#FF6417]/50 [&::-webkit-scrollbar-thumb]:dark:bg-[#3A3A3A] [&::-webkit-scrollbar-thumb]:rounded-full"
-                            : "h-full overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#FFE0D0] [&::-webkit-scrollbar-track]:dark:bg-[#2A2A2A] [&::-webkit-scrollbar-thumb]:bg-[#FF6417]/50 [&::-webkit-scrollbar-thumb]:dark:bg-[#3A3A3A] [&::-webkit-scrollbar-thumb]:rounded-full"
+                            : "h-full overflow-y-auto overflow-x-auto overscroll-contain [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#FFE0D0] [&::-webkit-scrollbar-track]:dark:bg-[#2A2A2A] [&::-webkit-scrollbar-thumb]:bg-[#FF6417]/50 [&::-webkit-scrollbar-thumb]:dark:bg-[#3A3A3A] [&::-webkit-scrollbar-thumb]:rounded-full"
                         }
                       >
                         <Table className="w-full">
@@ -1826,7 +1828,7 @@ export function DocumentDashboard({
                               <TableHead className="pl-4 pr-3" style={{ maxWidth: '450px' }}>
                                 {t('docName')}
                               </TableHead>
-                              <TableHead className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
+                              <TableHead className="hidden sm:table-cell pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
                                 {t('uploadDate')}
                               </TableHead>
                               <TableHead className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.status}px` : '80px' }}>
@@ -1849,7 +1851,7 @@ export function DocumentDashboard({
                                     <TableCell className="pl-4 pr-3">
                                       <div className="h-4 bg-[#FFE0D0] dark:bg-[#2A2A2A] rounded w-3/4 opacity-60"></div>
                                     </TableCell>
-                                    <TableCell className="pl-2 pr-2">
+                                    <TableCell className="hidden sm:table-cell pl-2 pr-2">
                                       <div className="h-4 bg-[#FFE0D0] dark:bg-[#2A2A2A] rounded w-16 opacity-60"></div>
                                     </TableCell>
                                     <TableCell className="pl-2 pr-2">
@@ -1941,7 +1943,7 @@ export function DocumentDashboard({
                                       </div>
                                     </div>
                                   </TableCell>
-                                  <TableCell className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
+                                  <TableCell className="hidden sm:table-cell pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
                                     <div className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                       {doc.uploadedAt ? format(new Date(doc.uploadedAt), 'MMM dd') : ''}
                                     </div>
@@ -2000,7 +2002,7 @@ export function DocumentDashboard({
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          className="h-7 w-7 flex-shrink-0"
+                                          className="h-7 w-7 flex-shrink-0 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                                           onClick={() => handleAddUrl(doc)}
                                           title={doc.external_url ? "Edit URL" : "Add URL"}
                                           disabled={updatingUrlDocId === doc.id}
@@ -2028,7 +2030,7 @@ export function DocumentDashboard({
                                             <Button
                                               variant="ghost"
                                               size="icon"
-                                              className="h-7 w-7 flex-shrink-0"
+                                              className="h-7 w-7 flex-shrink-0 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                                               onClick={(event) => openAccessEdit([doc.id], false, event.currentTarget)}
                                               title={doc.access?.connectorManaged ? undefined : accessGroupText('action.editAccessAria', language, { file: doc.name })}
                                               disabled={!doc.access || doc.access.connectorManaged === true || doc.status !== "ready"}
@@ -2045,7 +2047,7 @@ export function DocumentDashboard({
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          className="h-7 w-7 flex-shrink-0"
+                                          className="h-7 w-7 flex-shrink-0 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                                           onClick={() => {
                                             if (window.confirm(t('confirmDeleteDocument'))) {
                                               deleteDocument(doc.id);
