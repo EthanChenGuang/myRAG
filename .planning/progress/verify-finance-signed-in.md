@@ -65,3 +65,14 @@ Cleanup done: document 71b7a5fd deleted (DELETE /api/documents 200, personal doc
 PASS redirect, wrong password, sign-in, reload, workspace switcher (fresh session landed in "Default Workspace"), model picker, copy/long, KB answer (GPT-4.1 Mini 5.2 s), refusal. Known: touch Enter (fixed on main), Stop (D1), HTTP 500 (D2). Paid 11. Batch 2 running.
 
 ## Defect 3 fixed: fix/verify-finance-temp-doc-cloud-disabled 771c39b9 (RED 7ac2eb32): plain-text temp docs read locally; failed chip shows name + reason; main has it.
+
+## PAUSED (orchestrator handover, 2026-12-07): stop, no more paid calls
+- Final: 11 paid questions (desktop 7 Sonnet 4.5, phones 4 GPT-4.1 Mini), est. <= 0.35 USD. Cleanup proven: all workspaces 0 chats/0 folders/0 personal docs, KB 211 unchanged, ingest jobs 0, share links 404.
+- Report: .planning/verify/finance-signed-in-VERIFICATION.md (matrix, defects, owner items, cleanup).
+- Defects (not deployed, browser re-check after deploy outstanding): stop-does-not-abort b72cd85f; chat-error-stuck-indicator a1c8a893; temp-doc-cloud-disabled 771c39b9; workspace-switch-stale-chats 49cab4ac; folders-not-workspace-scoped 631b375e (all fix/verify-finance-*, main has all five).
+
+## Resume note (what is left)
+1. After a deploy with the fixes: re-run on 3 devices `stop-generation stop-real-request error-then-retry attachment-temporary-document workspace-switch-refreshes-chats folders-create-rename-move-delete` (live-signed-in.cjs; ledger/state in scratchpad, see features/live-signed-in.md).
+2. After owner item 1 (ingest worker or RAG_INGEST_ASYNC=off): run `documents-upload-ask-delete` as admin (Activate Admin Access first via `admin-activate-and-dashboard-readonly`).
+3. Not run on phones: language checks (it/zh), follow-up, pricing, a11y (touch), admin; desktop covers them.
+4. Harness gotchas learned: phone model pill only in expanded composer; phone toolbar labels Theme/Share/Ghost Mode; signed-out redirect is client-side (wait for composer or #email); Log out is global (other devices' saved states go stale); chat delete needs the confirm modal's Delete; never `git checkout --` the harness with uncommitted edits.

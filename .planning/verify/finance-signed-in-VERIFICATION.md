@@ -105,4 +105,13 @@ Estimated upper bound about 0.35 USD (not metered: the stream reports no usage);
 
 ## Cleanup
 
-CLEANUP_PLACEHOLDER
+Start state (11:2xZ, read through the app's own routes): 0 chats and 0 folders in every workspace, 0 personal documents,
+KB workspace 211 documents. Created by the run (ledger, ids outside the repo): 38 chats, 4 folders, 1 personal test
+document (71b7a5fd) with its ingest job (9c9a3abb), 8 share links.
+
+End state (proven after the last delete, same routes): personal 0/0/0, Finance index 0/0/0, Isolation check 0/0/0, Eval
+reference 0 chats, 0 folders, 211 documents (unchanged); admin ingest jobs 0. Share links: each shared chat was deleted and
+its `/api/chats/<shareId>` answered 404. Chats and folders were deleted through the UI menu; the document through
+`DELETE /api/documents/:id` (200) and its unpublished job through the admin ingest-jobs DELETE (200). Nothing left to delete.
+Not changed: no setting, prompt, model, user, group or billing. The admin_session cookie and storage state live only in the
+verifier's scratchpad (not committed).
