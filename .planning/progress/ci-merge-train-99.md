@@ -10,7 +10,8 @@
 
 ## Gates so far
 - Local green: npm ci, next typegen + tsc, typecheck:new, check-config, check-rag-boundary, check-zod-isolation, language literals, settings classification, migration numbers, golden_set verify (fixture, ingest, cap), smoke / ingest smoke / legacy smoke tiers.
-- PR CI on cb1fdaba: ts-checks red (fixed in 0d305b2b). CI on the head after this file: pending.
+- PR CI on cb1fdaba: ts-checks red (fixed in 0d305b2b).
+- defaults-equal-phase9 4/17 red locally (09-03 x 09-04 eval as_of body); fixed by quick 261207-p9ref (route keeps the pre-phase 400 body); 17/17 locally. CI on the new head: pending.
 
 ## Next step
 - Watch `gh api repos/EthanChenGuang/myRAG/commits/<head>/check-runs?per_page=100`. If red: root-cause, plain commit fix, push. When all green: `gh api -X PUT repos/EthanChenGuang/myRAG/pulls/229/merge -f merge_method=merge -f sha=<head>`, then send_message the orchestrator the merge sha and the live SQL path.

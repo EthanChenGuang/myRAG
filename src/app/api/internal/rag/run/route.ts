@@ -723,6 +723,17 @@ export async function POST(req: NextRequest) {
     return parsed.response;
   }
   const { query, conversation, options, rag_mode: ragMode, item_id: itemId, include_answer: includeAnswer } = parsed.data;
+  // Phase 9 G9-OFF-3: until plan 09-19 makes asOf known, as_of is refused with the pre-phase contract body, byte for byte.
+  if (options?.retrieval_filters?.as_of != null) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Invalid request data',
+        details: [{ path: 'options.retrieval_filters', message: "Unrecognized key(s) in object: 'as_of'" }],
+      },
+      { status: 400 },
+    );
+  }
   // Plan-check B2: a caller-supplied answer is never accepted on a production server, before any retrieval, check or store.
   if (options?.cache_seed_answer != null && process.env.NODE_ENV === 'production') {
     return NextResponse.json({ error: 'cache_seed_answer_not_allowed' }, { status: 403 });
