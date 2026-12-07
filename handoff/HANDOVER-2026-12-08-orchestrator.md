@@ -15,7 +15,7 @@
   - Phase 11 规划 5akN
   - pg_prewarm owner desk
 - finance 验证 1Mz3 和 medical 验证 5vBf 已收到"提交并推送后停止"的消息（priority now）。它们显示有未推送内容；以前判断这是被 gitignore 的本地证据文件。
-  - 以分支为准：`verify/finance-signed-in`（上次 449ab16f）、`verify/medical-signed-in`（上次 6faabdfd / 26930fbf）。
+  - 已确认（23:23Z）：`verify/finance-signed-in` 449ab16f、`verify/medical-signed-in` 26930fbf，工作区干净，没有未推送内容，两个会话已归档。
   - 如果分支上有更新的提交，ledger 里会补一行。
 - 两个提醒已停用（不要依赖它们）：
   - trig_01Ky8Nc…：12-08 08:00 提醒查看 Supabase 工单；
