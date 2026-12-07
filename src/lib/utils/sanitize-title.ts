@@ -31,7 +31,7 @@ export function sanitizeTitlePure(title: string): string {
     // Truncate at word boundary to avoid cutting mid-word
     const truncated = cleanTitle.substring(0, 67);
     const lastSpace = truncated.lastIndexOf(' ');
-    cleanTitle = (lastSpace > 50 ? truncated.substring(0, lastSpace) : truncated) + '...';
+    cleanTitle = (lastSpace > 50 ? truncated.substring(0, lastSpace) : truncated) + '…';
   }
   
   return cleanTitle;
