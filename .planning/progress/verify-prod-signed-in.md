@@ -12,7 +12,14 @@ Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm.
 - [ ] VERIFICATION.md + report
 
 ## Paid chat questions used (cap ~25, 1 USD)
-0
+2 (ledger in scratchpad; model openai/gpt-4.1-mini)
 
 ## Created objects (to clean up)
 - Auth sign-up for VERIFY_EMAIL on this site (pending email confirmation; may be a new or an existing unconfirmed account, Supabase answers 200 for both)
+
+## 2026-12-07 restart (orchestrator: email confirmed + admin)
+- Sign-in OK. Site is multi-tenant (inlined NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE). Personal workspace = organization_id null + user_id -> private; upload allowed.
+- Strict mode: general questions refused while KB empty -> long-answer/stop/language checks need the test doc.
+- Harness: scripts/prod-lib.cjs + scripts/prod-signed-in.cjs (state + ledger in VERIFY_STATE_DIR outside repo).
+- Desktop so far: wrong-password, sign-in, session-reload, signed-out redirects, composer keys, web-search flag, chat send/stream/model: PASS.
+- Created: 2 chats (desktop) -> to delete.
