@@ -22,6 +22,14 @@
       "side": "query"
     },
     {
+      "name": "RAG_AS_OF_FILTER",
+      "side": "query"
+    },
+    {
+      "name": "RAG_AS_OF_PROPOSE",
+      "side": "query"
+    },
+    {
       "name": "RAG_ATTRIBUTE_FILTER",
       "side": "query"
     },
@@ -380,6 +388,10 @@
       "name": "RAG_IDENTIFIER_INDEX",
       "side": "ingestion",
       "mechanism": "reindex_identifiers"
+    },
+    {
+      "name": "RAG_IMPORT_VALIDITY",
+      "side": "query"
     },
     {
       "name": "RAG_INGEST_ASYNC",
@@ -748,6 +760,10 @@
     },
     {
       "name": "RAG_QWEN_EMBED_PRIMARY",
+      "side": "query"
+    },
+    {
+      "name": "RAG_REFERENCE_EXPANSION",
       "side": "query"
     },
     {

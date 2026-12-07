@@ -229,6 +229,14 @@ export interface RetrievalConfigHashTuning {
   lexical_dictionary_version?: string;
   /** RET-15: the tenant's identifier patterns fingerprint while RAG_IDENTIFIER_INDEX is on (IDENTIFIER_PATTERNS_UNAVAILABLE when not loaded). */
   identifier_patterns?: string;
+  /**
+   * Phase 9 (09-02, D-19): each present only at a non-default effective value. RAG_REFERENCE_KEYS has no key here; it contributes
+   * through the per-request reference block, so an unresolved reference keeps the keys-off hash (rule G9-C-3).
+   */
+  as_of_filter?: true;
+  as_of_propose?: true;
+  reference_expansion?: 'on';
+  import_validity?: true;
 }
 
 export const LEXICAL_DICTIONARY_UNAVAILABLE = 'lexical_dictionary:unavailable';
