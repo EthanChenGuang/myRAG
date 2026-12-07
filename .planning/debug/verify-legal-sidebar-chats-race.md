@@ -1,6 +1,6 @@
 # Debug: team workspace sidebar says "No chats available" on most fresh loads (verify-legal-sidebar-chats-race)
 
-status: investigating
+status: fix committed (branch fix/verify-legal-sidebar-chats-race, not deployed); running-app proof and full gates pending
 found by: live signed-in verification of rag-leg (release 1bd26d6c, multi-tenant), desktop
 
 ## Symptom
@@ -22,4 +22,7 @@ lands after the scoped one (16) the store keeps 0: loads 0, 2, 3, 4 ended on `re
 its id), like the sidebar; only the newest `fetchChats` call may write the list.
 
 ## Test
-RED: `tests/ui/sidebar-chats-scope-race.test.ts` (2 failed: unscoped URL; older empty answer replaced the list).
+RED: `tests/ui/sidebar-chats-scope-race.test.ts` (2 failed: unscoped URL; older empty answer replaced the list);
+GREEN 2/2 with `tests/ui/title-settles.test.ts`; `typecheck:new` clean. Pending (session handed over): full `tsc`,
+full vitest, CI check scripts, running-app proof (a local multi-tenant build of this branch was built; the probe
+that stubs /api/chats per scope was not run).
