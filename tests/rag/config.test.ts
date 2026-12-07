@@ -1819,3 +1819,29 @@ describe('RAG_RETRIEVAL_RUNTIME (08-23, D-03)', () => {
     }
   });
 });
+
+describe('Phase 9 switches (09-02, D-19)', () => {
+  test.each([undefined, '', 'false'])('RAG_REFERENCE_KEYS=%s reads false with no warning', (raw) => {
+    const env = raw === undefined ? { RAG_PIPELINE: 'v2' } : { RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: raw };
+    expect(loadRagConfig(env).v2.referenceKeys).toBe(false);
+    expect(configWarnings().filter((line) => line.includes('RAG_REFERENCE_KEYS'))).toHaveLength(0);
+  });
+
+  test('RAG_REFERENCE_KEYS=true reads true under RAG_PIPELINE=v2', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'true' }).v2.referenceKeys).toBe(true);
+    expect(configWarnings().filter((line) => line.includes('RAG_REFERENCE_KEYS'))).toHaveLength(0);
+  });
+
+  test.each([{ RAG_PIPELINE: 'legacy' }, {}])('RAG_REFERENCE_KEYS=true without v2 (%j) reads false with one warning', (pipeline) => {
+    expect(loadRagConfig({ ...pipeline, RAG_REFERENCE_KEYS: 'true' }).v2.referenceKeys).toBe(false);
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_REFERENCE_KEYS');
+    expect(warnings[0]).toContain('RAG_PIPELINE');
+  });
+
+  test('an unsupported RAG_REFERENCE_KEYS value reads false with one warning', () => {
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'maybe' }).v2.referenceKeys).toBe(false);
+    expect(configWarnings()).toHaveLength(1);
+  });
+});
