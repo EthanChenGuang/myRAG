@@ -7,9 +7,170 @@
   },
   "later_pieces_l1": 1510,
   "later_pieces_l2": 3442,
-  "simulation_run": 0,
-  "primary": null,
-  "l2": null,
+  "simulation_run": 1,
+  "primary": {
+   "n": 233,
+   "control_misses": 32,
+   "gained": 0,
+   "lost": 0,
+   "overall": {
+    "Recall@10": {
+     "diff": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "unit@10": {
+     "diff": 0.008584,
+     "lo": 0.0,
+     "hi": 0.021459
+    },
+    "doc@1": {
+     "diff": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    }
+   },
+   "slices": {
+    "type:decision": {
+     "n": 30,
+     "Recall@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "unit@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "doc@1": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "type:definition": {
+     "n": 30,
+     "Recall@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "unit@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "doc@1": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "type:multi_unit": {
+     "n": 30,
+     "Recall@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "unit@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "doc@1": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "type:norm_reference": {
+     "n": 27,
+     "Recall@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "unit@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "doc@1": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "type:paraphrase": {
+     "n": 30,
+     "Recall@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "unit@10": {
+      "diff": 0.033333,
+      "lo": 0.0,
+      "hi": 0.1
+     },
+     "doc@1": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "type:point_in_time": {
+     "n": 26,
+     "Recall@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "unit@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "doc@1": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    },
+    "type:rule_lookup": {
+     "n": 60,
+     "Recall@10": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     },
+     "unit@10": {
+      "diff": 0.016667,
+      "lo": 0.0,
+      "hi": 0.05
+     },
+     "doc@1": {
+      "diff": 0.0,
+      "lo": 0.0,
+      "hi": 0.0
+     }
+    }
+   }
+  },
+  "l2": {
+   "Recall@10": {
+    "diff": -0.002146,
+    "lo": -0.012876,
+    "hi": 0.006438
+   },
+   "unit@10": {
+    "diff": -0.004292,
+    "lo": -0.012876,
+    "hi": 0.0
+   }
+  },
   "citation_need": {
    "s6_current": 0.318961,
    "dev_gold_multi_unit": 0.4875

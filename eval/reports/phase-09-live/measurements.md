@@ -157,3 +157,37 @@ egress E-02: allowed
 (the lines `decision 32 (i) E-01` and `decision 32 (i) E-02` of `eval/reports/phase-10-live/README.md` read `yes`, and rows E-01 and E-02 of `egress.md` are verified on 2026-12-04; the step sends chunk text of the same corpus to the same vendor route and model for a private evaluation)
 
 preflight S25-1: ok head=ab4c34cfd6a0e4169e48976064974361c419f240 at=2026-12-07T10:00
+
+run head simulate.py: 570f68f8b8c535f0fb4f36168525a3bfa1972798
+paid step S25-1: run (68 calls, one usage line each from the response)
+actual S25-1: $0.11
+(5,263,039 tokens reported by the responses x USD 0.00000002 = USD 0.10526; the estimate total was USD 0.11, so no over-estimate line)
+
+### Simulation of A (G9A-5 to G9A-7)
+
+S25-1 texts embedded: control 3563, L1 1503, L2 3433; reported tokens are in the usage file
+primary pair, RRF with L1 minus RRF without (n 233): control misses 32, gained 0, lost 0, net 0 (needed 4)
+| scope | n | Recall@10 | unit@10 | doc@1 |
+|---|---|---|---|---|
+| overall | 233 | +0.000 [+0.000, +0.000] no difference shown | +0.009 [+0.000, +0.021] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+| type:decision | 30 | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+| type:definition | 30 | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+| type:multi_unit | 30 | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+| type:norm_reference | 27 | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+| type:paraphrase | 30 | +0.000 [+0.000, +0.000] no difference shown | +0.033 [+0.000, +0.100] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+| type:point_in_time | 26 | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+| type:rule_lookup | 60 | +0.000 [+0.000, +0.000] no difference shown | +0.017 [+0.000, +0.050] no difference shown | +0.000 [+0.000, +0.000] no difference shown |
+L2 pair, RRF with L2 minus RRF without (n 233): Recall@10 -0.002 [-0.013, +0.006] no difference shown; unit@10 -0.004 [-0.013, +0.000] no difference shown
+dense-only pair L1 (report only): Recall@10 +0.004 [+0.000, +0.013] no difference shown; unit@10 +0.013 [+0.000, +0.030] no difference shown; doc@1 +0.000 [+0.000, +0.000] no difference shown
+bm25-only pair L1 (report only): Recall@10 -0.002 [-0.013, +0.006] no difference shown; unit@10 +0.000 [+0.000, +0.000] no difference shown; doc@1 +0.009 [+0.000, +0.021] no difference shown
+dense-only pair L2 (report only): Recall@10 +0.000 [+0.000, +0.000] no difference shown; unit@10 +0.000 [+0.000, +0.000] no difference shown; doc@1 +0.000 [-0.013, +0.013] no difference shown
+bm25-only pair L2 (report only): Recall@10 +0.004 [-0.009, +0.019] no difference shown; unit@10 -0.004 [-0.021, +0.009] no difference shown; doc@1 +0.009 [+0.000, +0.021] no difference shown
+pair on items whose gold chunk is a later piece with an L1 lead-in (n 1, report only): Recall@10 +0.000 [+0.000, +0.000] no difference shown; unit@10 +0.000 [+0.000, +0.000] no difference shown
+pair on items whose gold chunk is a later piece with an L2 lead-in (n 17, report only): Recall@10 -0.059 [-0.176, +0.000] no difference shown; unit@10 -0.059 [-0.176, +0.000] no difference shown
+consistency: median cosine of the fresh control vector against the stored vector of the same current chunk 1.0000 over 2894 chunks; share at or above 0.99 1.000
+control RRF Recall@10 0.837; control dense Recall@10 0.861 (arm 0 of plan 10-07: 0.861)
+
+A: not confirmed by the measurement
+lead-in variant L2: no difference shown
+A later planning run writes the build plans of A only on `A: confirmed` (G9A-8); the build of CAP-01, CAP-02 and CAP-03 stays unplanned.
+G9A-9: PASS
