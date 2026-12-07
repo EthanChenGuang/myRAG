@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-05T03:51:06.762Z"
-state_head: 05265d256ba9e0ae7261a3d72ef390501b0789ef
+last_updated: "2026-12-07T11:01:45.940Z"
+state_head: a5e8e645cf379294b051e152843dcf06348e331e
 progress:
   total_phases: 28
   completed_phases: 14
@@ -253,6 +253,7 @@ None yet.
 | 261203-uk9 | Citation chips inline on touch devices (global coarse-pointer button min-height) | 2026-12-03 | cdc3f232 | [261203-uk9-citation-chip-layout](./quick/261203-uk9-citation-chip-layout/) |
 | 261205-24a | train76 HR-01: rag_mark_document_failed status guard (1029) | 2026-12-05 | e9c22953 | [261205-24a-train76-hr-01-mark-failed-status-guard](./quick/261205-24a-train76-hr-01-mark-failed-status-guard/) |
 | 261205-4i0 | Fix HR-01: failed/advanced ingestion jobs and admin retry leave a source-deleted version deleted (migration 1030, train 77) | 2026-12-05 | 05265d256 | [261205-4i0-fix-fail-job-on-deleted-version-hr-01-tr](./quick/261205-4i0-fix-fail-job-on-deleted-version-hr-01-tr/) |
+| 261207-eyf | Italian UI locale (it.ts), picker and Italian sign-in page; NEXT_PUBLIC_DEFAULT_LANGUAGE=it usable | 2026-12-07 | a5e8e645 | [261207-eyf-ui-italian-translation](./quick/261207-eyf-ui-italian-translation/) |
 
 ### Roadmap Evolution
 

@@ -190,6 +190,7 @@ export default function AuthPage() {
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
+                  role="alert"
                   className={`text-red-500 text-sm text-center ${errorBgColor} py-2 px-4 rounded-lg`}
                 >
                   {error}
