@@ -43,6 +43,17 @@ function phaseFile(): string {
   return `supabase/migrations/${names[0]}`;
 }
 
+/**
+ * Files after the phase file that redefine rag_purge_store_inventory() on its body (1038, Phase 9): their re-run rule says to re-run them
+ * after the phase file, so the without-build leaves them out too and they are applied after it, as an operator re-run does.
+ */
+function laterInventoryFiles(mode: DeploymentMode, own: string): string[] {
+  const files = migrationFiles(mode);
+  return files
+    .slice(files.indexOf(own) + 1)
+    .filter((file) => /CREATE OR REPLACE FUNCTION public\.rag_purge_store_inventory\(\)/.test(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8')));
+}
+
 function codeOf(error: unknown): string {
   return typeof (error as { code?: string }).code === 'string' ? (error as { code: string }).code : '';
 }
@@ -178,19 +189,20 @@ for (const mode of MODES) {
       const own = phaseFile();
       const { db: without } = await createEmptyFixtureDatabase({ deploymentMode: mode, migrations: false });
       try {
-        await applyMigrationFiles(without, migrationFiles(mode).filter((file) => file !== own));
+        const later = laterInventoryFiles(mode, own);
+        await applyMigrationFiles(without, migrationFiles(mode).filter((file) => file !== own && !later.includes(file)));
         const missing = await without.query<{ t: string | null }>(`SELECT to_regclass('public.${TABLE}')::text AS t`);
         assert.equal(missing.rows[0]?.t, null);
         assert.deepEqual(await purgeWiring(without), { inventory: false, call: false, line: false });
-        await applyMigrationFiles(without, [own]);
+        await applyMigrationFiles(without, [own, ...later]);
         assert.deepEqual(await purgeWiring(without), { inventory: true, call: true, line: true });
         const full = await inventory(db);
         assert.deepEqual(await inventory(without), full, 'applied last, the file yields the same catalog as the ordered build');
 
         await applyMigrationFiles(without, ['supabase/migrations/0747_purge_gap_closure.sql', `supabase/migrations/0747_purge_gap_closure.${mode}.sql`]);
         assert.deepEqual(await purgeWiring(without), { inventory: false, call: false, line: false }, 're-running 0747 drops the additions');
-        await applyMigrationFiles(without, [own]);
-        assert.deepEqual(await purgeWiring(without), { inventory: true, call: true, line: true }, 'the file restores them');
+        await applyMigrationFiles(without, [own, ...later]);
+        assert.deepEqual(await purgeWiring(without), { inventory: true, call: true, line: true }, 'the file, then the later inventory files, restore them');
       } finally {
         await without.close();
       }
