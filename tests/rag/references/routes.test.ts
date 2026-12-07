@@ -87,7 +87,9 @@ async function load() {
   const ingestDeps = await import('@/lib/rag/ingest/deps');
   ingestDeps.setIngestDepsForTests({ db: () => fakeClient() as never, ingestEnv: () => ({ ...state.env }) as never });
   const rules = await import('@/app/api/rag/admin/reference-rules/route');
-  return { rules };
+  const test = await import('@/app/api/rag/admin/reference-rules/test/route');
+  const aliases = await import('@/app/api/rag/admin/reference-aliases/route');
+  return { rules, test, aliases };
 }
 
 function req(url: string, init: { method?: string; body?: unknown; rawBody?: string } = {}) {
@@ -147,6 +149,12 @@ function resetState() {
     rag_reference_rules_for: { data: [FOR_ROW], error: null },
     rag_reference_rule_set_upsert: { data: [STORED_ROW], error: null },
     rag_reference_rule_set_delete: { data: 3, error: null },
+    rag_reference_aliases_list: { data: [], error: null },
+    rag_reference_alias_upsert: {
+      data: [{ received: 2, inserted: 1, existing: 1, ambiguous: 0, stored_before: 4, stored_after: 5 }],
+      error: null,
+    },
+    rag_reference_alias_delete: { data: 1, error: null },
   };
 }
 
@@ -295,5 +303,176 @@ describe('reference-rules route', () => {
     const missing = await loaded.rules.DELETE(req('/api/rag/admin/reference-rules', { method: 'DELETE' }));
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({ success: false, error: 'not_found' });
+  });
+});
+
+const WRITE_RPCS = ['rag_reference_rule_set_upsert', 'rag_reference_rule_set_delete', 'rag_reference_alias_upsert', 'rag_reference_alias_delete'];
+
+describe('reference-rules test and reference-aliases routes', () => {
+  it('answer 404 with no session lookup and no rpc while the switch is off', async () => {
+    delete state.env.RAG_REFERENCE_KEYS;
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const answers = [
+      await loaded.test.POST(req('/api/rag/admin/reference-rules/test', { method: 'POST', body: { sample: 'x' } })),
+      await loaded.aliases.GET(req('/api/rag/admin/reference-aliases')),
+      await loaded.aliases.POST(req('/api/rag/admin/reference-aliases', { method: 'POST', body: { aliases: [{ alias: 'a', document_key: 'b' }] } })),
+      await loaded.aliases.DELETE(req('/api/rag/admin/reference-aliases', { method: 'DELETE', body: { alias: 'a' } })),
+    ];
+    for (const answer of answers) {
+      expect(answer.status).toBe(404);
+      expect(await answer.json()).toEqual({ success: false, error: 'Not found' });
+    }
+    expect(state.sessionLookups).toBe(0);
+    expect(state.rpcCalls).toEqual([]);
+  });
+
+  it('test route matches a sample against a draft, writes nothing and logs neither sample nor pattern', async () => {
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const draft = { ...RULE_SET, reference_patterns: [{ name: 'cite', pattern: '(?<doc>Zorvex [A-Z]+) part (?<part>[0-9][0-9.]*)', flags: 'u' }] };
+    const sample = `${SAMPLE_MARKER} see Zorvex ALPHA part 4.2 here\nPart 7\nplain line`;
+    const answer = await loaded.test.POST(req('/api/rag/admin/reference-rules/test', { method: 'POST', body: { sample, rule_set: draft } }));
+    expect(answer.status).toBe(200);
+    const body = await answer.json();
+    expect(body.success).toBe(true);
+    expect(body.truncated).toBe(false);
+    expect(body.references).toEqual([
+      { start: sample.indexOf('Zorvex'), end: sample.indexOf(' here'), doc: 'zorvex alpha', unit_path: ['part=4.2'], key: 'zorvex alpha/4.2', pattern_index: 0 },
+    ]);
+    expect(body.units).toEqual([{ line: 1, level: 'part', marker: '7' }]);
+    expect(state.rpcCalls.filter((call) => WRITE_RPCS.includes(call.fn))).toEqual([]);
+    const logs = logged.join('\n');
+    expect(logs).not.toContain(SAMPLE_MARKER);
+    expect(logs).not.toContain('Zorvex');
+  });
+
+  it('test route refuses a bad draft with paths and codes, and answers 404 without a draft or stored rules', async () => {
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const bad = { ...RULE_SET, reference_patterns: [{ name: 'cite', pattern: `(?<doc>${MARKER}) (?<part>[0-9]+)\\2`, flags: 'u' }] };
+    const refused = await loaded.test.POST(req('/api/rag/admin/reference-rules/test', { method: 'POST', body: { sample: 'x', rule_set: bad } }));
+    expect(refused.status).toBe(400);
+    const text = await refused.text();
+    expect(JSON.parse(text).error).toBe('invalid_reference_rules');
+    expect(text).not.toContain(MARKER);
+
+    state.outcomes.rag_reference_rule_sets_list = { data: [], error: null };
+    const missing = await loaded.test.POST(req('/api/rag/admin/reference-rules/test', { method: 'POST', body: { sample: 'x' } }));
+    expect(missing.status).toBe(404);
+
+    const long = await loaded.test.POST(req('/api/rag/admin/reference-rules/test', { method: 'POST', body: { sample: 'x'.repeat(10_001) } }));
+    expect(long.status).toBe(400);
+  });
+
+  it('test route without a draft uses the stored rule set', async () => {
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const answer = await loaded.test.POST(req('/api/rag/admin/reference-rules/test', { method: 'POST', body: { sample: 'Zorvex BETA part 9' } }));
+    expect(answer.status).toBe(200);
+    const body = await answer.json();
+    expect(body.references.map((item: { key: string }) => item.key)).toEqual(['zorvex beta/9']);
+    expect(state.rpcCalls.map((call) => call.fn)).toContain('rag_reference_rule_sets_list');
+  });
+
+  it('GET aliases pages by keyset and answers items and next', async () => {
+    state.outcomes.rag_reference_aliases_list = {
+      data: [
+        { alias: 'alpha', doc_key: 'alpha-ledger', created_at: 'x' },
+        { alias: 'beta', doc_key: 'beta-ledger', created_at: 'x' },
+      ],
+      error: null,
+    };
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const answer = await loaded.aliases.GET(req('/api/rag/admin/reference-aliases?after_alias=a&after_document_key=b&limit=2'));
+    expect(answer.status).toBe(200);
+    const text = await answer.text();
+    expect(JSON.parse(text)).toEqual({
+      success: true,
+      items: [
+        { alias: 'alpha', document_key: 'alpha-ledger' },
+        { alias: 'beta', document_key: 'beta-ledger' },
+      ],
+      next: { after_alias: 'beta', after_document_key: 'beta-ledger' },
+    });
+    expectNoSecrets(text);
+    expect(referenceCalls()).toEqual([
+      {
+        fn: 'rag_reference_aliases_list',
+        args: { p_actor: ADMIN_ID, p_tenant_key: TENANT_KEY, p_after_alias: 'a', p_after_doc_key: 'b', p_limit: 2 },
+      },
+    ]);
+
+    const bad = await loaded.aliases.GET(req('/api/rag/admin/reference-aliases?limit=1001'));
+    expect(bad.status).toBe(400);
+  });
+
+  it('POST aliases normalizes rows, sends p_dry_run and answers the counts', async () => {
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const answer = await loaded.aliases.POST(
+      req('/api/rag/admin/reference-aliases', {
+        method: 'POST',
+        body: { aliases: [{ alias: '  Alpha   Code ', document_key: 'ALPHA-Ledger' }, { alias: 'beta', document_key: 'beta-ledger' }], dry_run: true },
+      }),
+    );
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({
+      success: true,
+      dry_run: true,
+      counts: { received: 2, inserted: 1, existing: 1, ambiguous: 0, stored_before: 4, stored_after: 5 },
+    });
+    expect(referenceCalls()).toEqual([
+      {
+        fn: 'rag_reference_alias_upsert',
+        args: {
+          p_actor: ADMIN_ID,
+          p_tenant_key: TENANT_KEY,
+          p_rows: [
+            { alias: 'alpha code', doc_key: 'alpha-ledger' },
+            { alias: 'beta', doc_key: 'beta-ledger' },
+          ],
+          p_dry_run: true,
+        },
+      },
+    ]);
+  });
+
+  it('POST aliases refuses a row that normalizes to nothing, too many rows and maps limit_reached', async () => {
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const empty = await loaded.aliases.POST(
+      req('/api/rag/admin/reference-aliases', { method: 'POST', body: { aliases: [{ alias: 'a', document_key: 'b' }, { alias: 'c', document_key: 'x\u0007' }] } }),
+    );
+    expect(empty.status).toBe(400);
+    expect((await empty.json()).details).toEqual([{ path: 'aliases.1.document_key', message: 'invalid' }]);
+    expect(referenceCalls()).toEqual([]);
+
+    const many = Array.from({ length: 1001 }, (_, i) => ({ alias: `a${i}`, document_key: 'k' }));
+    const tooMany = await loaded.aliases.POST(req('/api/rag/admin/reference-aliases', { method: 'POST', body: { aliases: many } }));
+    expect(tooMany.status).toBe(400);
+    expect(referenceCalls()).toEqual([]);
+
+    state.outcomes.rag_reference_alias_upsert = { data: null, error: { code: '54000', message: 'limit_reached', details: 'aliases' } };
+    const full = await loaded.aliases.POST(req('/api/rag/admin/reference-aliases', { method: 'POST', body: { aliases: [{ alias: 'a', document_key: 'b' }] } }));
+    expect(full.status).toBe(409);
+    expect(await full.json()).toEqual({ success: false, error: 'limit_reached', limit: 'aliases' });
+  });
+
+  it('DELETE aliases sends normalized values and answers deleted', async () => {
+    const loaded = await load();
+    state.session = { id: ADMIN_ID };
+    const one = await loaded.aliases.DELETE(req('/api/rag/admin/reference-aliases', { method: 'DELETE', body: { alias: ' Alpha ', document_key: 'ALPHA-ledger' } }));
+    expect(one.status).toBe(200);
+    expect(await one.json()).toEqual({ success: true, deleted: 1 });
+    const all = await loaded.aliases.DELETE(req('/api/rag/admin/reference-aliases', { method: 'DELETE', body: { alias: 'Beta' } }));
+    expect(all.status).toBe(200);
+    expect(referenceCalls()).toEqual([
+      { fn: 'rag_reference_alias_delete', args: { p_actor: ADMIN_ID, p_tenant_key: TENANT_KEY, p_alias: 'alpha', p_doc_key: 'alpha-ledger' } },
+      { fn: 'rag_reference_alias_delete', args: { p_actor: ADMIN_ID, p_tenant_key: TENANT_KEY, p_alias: 'beta', p_doc_key: null } },
+    ]);
+    const extra = await loaded.aliases.DELETE(req('/api/rag/admin/reference-aliases', { method: 'DELETE', body: { alias: 'a', tenant_key: TENANT_KEY } }));
+    expect(extra.status).toBe(400);
   });
 });
