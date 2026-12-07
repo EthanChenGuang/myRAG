@@ -35,3 +35,8 @@ Preconditions:
 
 - Not run in the 2026-12-06 verification: the staging project ref and a test user were not available. Report each row
   here as "not verified" until a run covers it.
+- 2026-12-07 (legal signed-in run): a cloud container whose environment injects credentials for the site's Supabase
+  host (`<ref>.supabase.co` in the proxy-injected list) replaces the browser's anon apikey with a secret key, and
+  Supabase answers every browser sign-in with 401 "Forbidden use of secret API key in browser". Run
+  `scripts/supabase-proxy-check.sh <ref>` first; exit 3 means stop and report (never route around it: that would use
+  the secret key). Fix: run from an environment without a network secret for that host.

@@ -4,7 +4,9 @@ Branch: verify/finance-signed-in (base finance-site-release 90de6d37). Push only
 
 ## Status
 - [x] Setup: branch, harness copied from verify/medical-site
-- [x] Sign-in probe: BLOCKED (proxy injects the finance Supabase secret key; see VERIFICATION.md)
+- [x] Run 1 (env "myRAG"): BLOCKED, proxy injected the finance Supabase secret key
+- [x] Run 2 (env "myRAG site verify"): preflight `supabase-proxy-check.sh muqcvcufvtfwhmrhqdjc` = OK
+- [ ] Sign-in probe + site mode (single/multi-tenant)
 - [ ] Live signed-in suite (desktop, iphone15, pixel7)
 - [ ] Cleanup proof
 - [ ] VERIFICATION.md + report to orchestrator
