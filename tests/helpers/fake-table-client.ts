@@ -7,7 +7,7 @@ export type Row = Record<string, unknown>;
 export interface FakeTables {
   tables: Record<string, Row[]>;
   rpcCalls: Array<{ name: string; args: Row }>;
-  rpcResult: (name: string, args: Row) => { data: unknown; error: unknown };
+  rpcResult: (_name: string, _args: Row) => { data: unknown; error: unknown };
   queries: Array<{ table: string; ops: Array<[string, ...unknown[]]> }>;
 }
 
@@ -38,7 +38,7 @@ export function fakeClient(state: FakeTables, user: { id: string } | null) {
 function tableQuery(state: FakeTables, table: string) {
   const ops: Array<[string, ...unknown[]]> = [];
   state.queries.push({ table, ops });
-  const filters: Array<(row: Row) => boolean> = [];
+  const filters: Array<(_row: Row) => boolean> = [];
   let mode: 'select' | 'insert' | 'update' = 'select';
   let payload: Row[] = [];
   let patch: Row = {};
@@ -121,7 +121,7 @@ function tableQuery(state: FakeTables, table: string) {
       const { data } = run();
       return Promise.resolve({ data: data[0] ?? null, error: null });
     },
-    then<T>(resolve: (value: { data: Row[]; error: null; count: number }) => T, reject?: (reason: unknown) => T) {
+    then<T>(resolve: (_value: { data: Row[]; error: null; count: number }) => T, reject?: (_reason: unknown) => T) {
       return Promise.resolve().then(run).then(resolve, reject);
     },
   };

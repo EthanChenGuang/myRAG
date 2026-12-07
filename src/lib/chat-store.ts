@@ -5,10 +5,12 @@ import { StorageError } from '@supabase/storage-js';
 import { generateTitle, generateSmartTitle, generateBasicTitle, hasEnoughContentForTitle, cleanMarkdown } from './title-generator';
 import { generateChatTitleFromToolCall, isToolApprovalRequest, extractToolCallInfo } from './chat-title-utils';
 import { v4 as uuidv4 } from 'uuid';
+import { isMultiTenant } from './deployment-mode';
+import { FOLDER_MOVE_REFUSAL_MESSAGES, folderMoveRefusal } from './folder-workspace';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { isInGhostMode } from './ghost-mode-store';
-import { isMultiTenant } from '@/lib/deployment-mode';
 import { useOrganizationStore } from '@/lib/stores/organization-store';
+import { getListWorkspace, isSameListWorkspace } from './active-organization';
 
 import type { supabase as SupabaseClient } from './supabase';
 import type { ContentPart } from '@/types/chat';
@@ -323,7 +325,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   fetchFolders: async () => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch('/api/folders', {
+      // Multi-tenant: the folders of the workspace selected now
+      const workspace = getListWorkspace();
+      const orgParam = workspace !== undefined ? `?organization_id=${workspace === null ? 'null' : workspace}` : '';
+      const response = await fetch(`/api/folders${orgParam}`, {
         credentials: 'include',
       });
 
@@ -337,6 +342,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       }
 
       const { folders } = await response.json();
+
+      // The user switched workspace while the request ran: never show another workspace's folders
+      if (!isSameListWorkspace(workspace, getListWorkspace())) {
+        return undefined;
+      }
 
       set({
         folders: folders || []
@@ -829,11 +839,15 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      // Multi-tenant: the folder belongs to the workspace selected now (null = personal)
+      const workspace = getListWorkspace();
+
       const { data, error } = await supabase
         .from('folders')
         .insert([{
           ...input,
           user_id: user.id,
+          ...(workspace !== undefined ? { organization_id: workspace } : {}),
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         }])
@@ -842,9 +856,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
       if (error) throw error;
 
-      set((state) => ({
-        folders: [...state.folders, data]
-      }));
+      if (isSameListWorkspace(workspace, getListWorkspace())) {
+        set((state) => ({
+          folders: [...state.folders, data]
+        }));
+      }
 
       return data.id;
     } catch (error: any) {
@@ -954,6 +970,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      // Multi-tenant: a chat goes only into a folder of its own workspace
+      if (folderId && isMultiTenant()) {
+        const refusal = await folderMoveRefusal(supabase, user.id, folderId, [chatId]);
+        if (refusal) throw new Error(FOLDER_MOVE_REFUSAL_MESSAGES[refusal]);
+      }
+
       const { error } = await supabase
         .from('chats')
         .update({
@@ -983,6 +1005,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
+
+      // Multi-tenant: a chat goes only into a folder of its own workspace
+      if (folderId && isMultiTenant()) {
+        const refusal = await folderMoveRefusal(supabase, user.id, folderId, chatIds);
+        if (refusal) throw new Error(FOLDER_MOVE_REFUSAL_MESSAGES[refusal]);
+      }
 
       // Use the database function for batch operations
       const { data, error } = await supabase
