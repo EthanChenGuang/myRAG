@@ -171,3 +171,8 @@ export async function runPatternInWorker(request: RunPatternRequest, options: Ru
     release();
   }
 }
+
+export function setPatternWorkerFactoryForTests(_factory: unknown): void {}
+export function patternWorkerQueueState(): unknown {
+  return undefined;
+}

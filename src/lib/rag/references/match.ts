@@ -161,3 +161,7 @@ export async function matchReferences(
   }
   return { kind: 'ok', references, skipped, dropped };
 }
+
+export async function matchUnitPatterns(_rules: ReferenceRuleSetInput, _elements: readonly string[], _options: ReferenceMatchOptions = {}): Promise<any> {
+  return undefined;
+}
