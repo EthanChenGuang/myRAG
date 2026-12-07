@@ -2226,3 +2226,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:09Z 09-09 DONE exec/09-09 e783dca8 -> train 100. reference service/load/aliases + 3 admin routes (404 off); vitest 459, tsc 0, purge DB 16/0 both modes. Archived 3gZZ. Also archived 2gyq (debug sidecar-pytest-order) and 5a9u (08-25).
 - 10:09Z TRAIN 99 builder fixed ts-checks: head 0d305b2b (capabilities json added to pr-smoke docker-build compare). CI running.
 - 10:09Z SPAWN W3: 09-11 4BPu (exec/09-11 on 09-09), 09-12 2j3c (09-09 + 09-07), 09-13 4oRa (09-09 + 09-10). No migrations. Pending W3: 09-20/09-21 after 09-18; 09-28 after 09-27.
+- 10:15Z OWNER (this session): quota 16%; children must push progress to GitHub; write handoff + prompt. Done: standing-rules quota rule; broadcast to 14 running children; handoff/HANDOVER-2026-12-07.md + handoff/NEW-ACCOUNT-PROMPT-2026-12-07.md.
