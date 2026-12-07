@@ -143,3 +143,11 @@ Options, cheapest first (each is an owner decision; anything that changes retrie
 - Hybrid search on Small: cold cache after the restart 1.8–5.6 s; warm repeats 0.1–0.4 s; new queries 0.9–2.6 s while the cache fills. Medium was a steady 0.3–0.5 s.
 - If medical users report slow answers, go back to Medium (`ci_medium`, about 1 min restart). The 2026-12-14 review stands.
 - Still open: VACUUM (owner, SQL editor), lexstats compact, P1b, deploy of a116a52b.
+
+### Remaining items done (owner: "剩下的几件事儿，你来帮我做，我给你授权")
+
+- P1b applied: `rag_chunking_coverage()` now has `statement_timeout=5s` (proconfig verified). Rollback: `ALTER FUNCTION public.rag_chunking_coverage() RESET statement_timeout;`
+- VACUUM: autovacuum ran at 14:09Z, n_dead_tup 0.
+- lexstats compact for o:83d6…: 169,921 pending rows applied. `rag_lexstats_check`: clean, pending 0, 0 mismatches.
+- Deploy of a116a52b to rag-med: handed to the orchestrator (merge into medical-site-release).
+- Scaling playbook and a reusable review prompt: `.planning/handoffs/medical-performance-scaling-playbook.md`.
