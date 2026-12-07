@@ -27,3 +27,8 @@ $p1$;
 -- Env-only mitigation (Vercel, project rag-med, production; owner action, no SQL): RAG_LEXICAL_SEARCH=false restores the
 -- dense-only search that answered on 2026-12-03 (0.7-1 s warm). It was set to true in production with RAG_RERANKER=voyage
 -- about 2026-12-06 22:00Z, the change that precedes this outage. Needs a redeploy (env read at build/start).
+
+-- P1b (owner-desk Q4: rag_chunking_coverage() 1279 calls, mean 14.1 s): bound the coverage scan on the database too. After the
+-- startup fix on fix/medical-search-timeout only the admin chunking-profiles route calls it on medical; with this bound that route
+-- answers an error instead of a 14 s+ scan. Rollback: ALTER FUNCTION public.rag_chunking_coverage() RESET statement_timeout.
+-- ALTER FUNCTION public.rag_chunking_coverage() SET statement_timeout = '5s';
