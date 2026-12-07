@@ -2259,3 +2259,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:12Z OWNER said (this session) "同意测试规则": live signed-in verification on all four sites with test account VERIFY_EMAIL/VERIFY_PASSWORD; own data only, cleanup, <= $1/site, legal corpus never committed.
 - 11:13Z OWNER said (this session) "请把这个账号建成 admin 账号，如果还不存在的话，就创建它。" Verifiers may sign up via the public page if missing; admin grant via owner-desk session (writes only after owner says 执行 there). Overrides the earlier "no test users on site DBs" rule for this one account.
 - 11:14Z SPAWNED verify signed-in: prod tgr2 (session_01Jf64a4tgr2rrnoVzvaE6hj), medical 223G (session_01Jf64a223GrD6acjLydHFjK), legal SsY5 (session_01Jf64a3SsY5MuPhf4tPzfrJ), finance kVjA (session_01Jf64a4kVjAEAmabSaym9ky). Owner desk admin grant: H3hj (session_01Jf64a3H3hj4UN9PpBFcKTg).
+- 11:15Z 08-26 final head exec/08-26 43bc6387d (progress file). Session 5Rcg archived.
+- 11:15Z verify prod-signed-in (tgr2): sign-in "Invalid login credentials" (missing account or wrong password); told it to try public sign-up once (owner authority), stop on confirmation-needed or already-registered.
