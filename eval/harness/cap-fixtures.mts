@@ -3,7 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { isFixtureItem } from './fixture-provenance.mts';
 import type { FakeEdge } from './fake-edge.mts';
 import type { DeploymentMode } from './pglite-supabase.mts';
-import type { IsolatedFixtureTenant, IsolatedTenantDescriptor } from './q62-fixtures.mts';
+import {
+  closeIsolatedTenant,
+  isolatedCorpusParts,
+  isolatedTenantKey,
+  loadIsolatedIngestTenant,
+  loadIsolatedPrechunkedTenant,
+  type IsolatedFixtureTenant,
+  type IsolatedTenantDescriptor,
+} from './q62-fixtures.mts';
 import type { PGlite } from '@electric-sql/pglite';
 
 /**
@@ -29,29 +37,80 @@ export const CAP_TENANT: IsolatedTenantDescriptor = {
 type RoutedItem = { tags?: readonly string[] | null; provenance?: string | null };
 
 /** An item tagged cap_fixture runs against the cap tenant and no other, whatever its category or other tags. */
-export function isCapItem(_item: RoutedItem): boolean {
-  void isFixtureItem;
-  void CAP_FIXTURE_TAG;
-  return false;
+export function isCapItem(item: RoutedItem): boolean {
+  return isFixtureItem(item) && (item.tags ?? []).includes(CAP_FIXTURE_TAG);
 }
 
 /** Takes the cap items out of a run's items before the shared partition (which would put them with the main tenant). */
 export function routeCapItems<T extends RoutedItem>(items: readonly T[]): { cap: T[]; rest: T[] } {
-  return { cap: [], rest: [...items] };
+  return { cap: items.filter((item) => isCapItem(item)), rest: items.filter((item) => !isCapItem(item)) };
 }
 
+/** What the corpus hash of a run adds when the cap tenant is loaded. */
 export function capCorpusParts(): string[] {
-  throw new Error('[Cap Fixtures] not wired');
+  return isolatedCorpusParts(CAP_TENANT);
 }
 
-export function capTenantKey(_deploymentMode: DeploymentMode): string {
-  throw new Error('[Cap Fixtures] not wired');
+export function capTenantKey(deploymentMode: DeploymentMode): string {
+  return isolatedTenantKey(CAP_TENANT, deploymentMode);
 }
 
-export async function loadCapPrechunkedTenant(_deploymentMode: DeploymentMode): Promise<IsolatedFixtureTenant> {
-  throw new Error('[Cap Fixtures] not wired');
+/** Prechunked mode: the cap documents as pre-cut ready rows in a database of their own, through the shared isolated-tenant loader. */
+export async function loadCapPrechunkedTenant(deploymentMode: DeploymentMode): Promise<IsolatedFixtureTenant> {
+  const fixtures = await import('./pglite-supabase.mts');
+  return loadIsolatedPrechunkedTenant(CAP_TENANT, {
+    deploymentMode,
+    createDatabase: () => fixtures.createEmptyFixtureDatabase({ deploymentMode }),
+    prechunkedWriter: fixtures.prechunkedWriter,
+    latestLineageVersions: fixtures.latestLineageVersions,
+    supersedeFixtureLineages: fixtures.supersedeFixtureLineages,
+    runFixtureRelex: fixtures.runFixtureRelex,
+    seedTerminology: fixtures.seedTerminology,
+  });
 }
 
-export async function loadCapIngestTenant(_options: { edge: FakeEdge; homeDb: PGlite; deploymentMode: DeploymentMode }): Promise<IsolatedFixtureTenant> {
-  throw new Error('[Cap Fixtures] not wired');
+/**
+ * Ingest mode: after the main build, the cap documents go through the unified ingest() of the running build on the session's edge, with
+ * the build's fakes installed again around the load and removed afterwards; the shared loader points the edge back at the home
+ * database. A LlamaParse attempt fails the load, as it fails the compare tenant's.
+ */
+export async function loadCapIngestTenant(options: { edge: FakeEdge; homeDb: PGlite; deploymentMode: DeploymentMode }): Promise<IsolatedFixtureTenant> {
+  const { edge, homeDb, deploymentMode } = options;
+  const fixtures = await import('./pglite-supabase.mts');
+  const { installDeterministicDocumentIds } = await import('./ingest-mode.mts');
+  const { fixtureAdminClient, installIngestFakes, INGEST_MODE_FEATURE_ENV } = await import('./ingest-fakes.mts');
+  const { ingest } = await import('@/lib/rag/ingest');
+  const { buildSourceKey } = await import('@/lib/rag/ingest/identity');
+  const { mintScope, scopeKey } = await import('@/lib/rag/tenant/scope');
+  const fakes = await installIngestFakes({ db: fixtureAdminClient(edge.url), env: INGEST_MODE_FEATURE_ENV });
+  try {
+    const tenant = await loadIsolatedIngestTenant(CAP_TENANT, {
+      edge,
+      homeDb,
+      deploymentMode,
+      createDatabase: async () => {
+        const created = await fixtures.createEmptyFixtureDatabase({ deploymentMode });
+        try {
+          await installDeterministicDocumentIds(created.db);
+        } catch (error) {
+          await created.db.close().catch(() => undefined);
+          throw error;
+        }
+        return created;
+      },
+      ingest,
+      buildSourceKey,
+      mintScope,
+      scopeKey,
+      seedTerminology: fixtures.seedTerminology,
+    });
+    if (fakes.llamaParseAttempts() !== 0) {
+      await closeIsolatedTenant(tenant);
+      throw new Error('[Cap Fixtures] the cap tenant reached LlamaParse');
+    }
+    return tenant;
+  } finally {
+    edge.useDatabase(homeDb);
+    await fakes.uninstall();
+  }
 }
