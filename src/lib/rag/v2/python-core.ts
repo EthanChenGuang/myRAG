@@ -16,7 +16,7 @@ import { requestChunkingOverride } from './overrides';
 import { applyVariantFilters, variantSearchRequest, type VariantFilterRetry } from './port';
 import { getV2StartupVerdict } from './startup';
 import { hasBindingWork } from './stages/binding-legs';
-import type { PythonRankDecision, PythonRankPlan, PythonRankServed } from './stages/rank';
+import { rerankUsageCounts, sortedByScore, type PythonRankDecision, type PythonRankPlan, type PythonRankServed } from './stages/rank';
 import {
   backendAttributes,
   LEXICAL_BM25_FAILED,
@@ -185,6 +185,13 @@ const LEXICAL_DETAILS: ReadonlySet<string> = new Set(
   ]),
 );
 
+const RANK_OVERRIDE_KEYS: ReadonlySet<string> = new Set(['reranker', 'rerankModel', 'rerankTier']);
+
+function rankOverridesOnly(overrides: object | undefined): boolean {
+  if (overrides === undefined) return true;
+  return Object.entries(overrides).every(([key, value]) => value === undefined || RANK_OVERRIDE_KEYS.has(key));
+}
+
 function refuse(code: PythonCoreUnsupportedCode): never {
   throw new PythonCoreUnsupportedError(code);
 }
@@ -213,7 +220,11 @@ export function assertStage1Supported(ctx: SearchStagesInput): void {
   if (ctx.attributes !== undefined) refuse('attributes');
   if (ctx.speculative !== undefined) refuse('speculative');
   if (ctx.rolloutChunkingOverride !== undefined || ctx.rolloutDetail !== undefined) refuse('rollout');
-  if (stageOverrides?.retrievalOverrides !== undefined || input.stageOverrides?.retrievalOverrides !== undefined) refuse('stage_overrides');
+  // Plan 08-22c: the eval seam admits retrieval overrides whose defined keys are only the rank keys (they reach pythonRankPlan, never
+  // the search payload); any other key is refused. Plan 08-25's production hand-off must re-check this allowance.
+  if (!rankOverridesOnly(stageOverrides?.retrievalOverrides) || !rankOverridesOnly(input.stageOverrides?.retrievalOverrides)) {
+    refuse('stage_overrides');
+  }
 
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
   if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') refuse('backend_not_pgvector');
@@ -314,7 +325,7 @@ function checkReply(reply: unknown, request: RetrievalCoreRequest, rankPlan: Pyt
   }
   const result = parsed.data;
   if (result.request_id !== request.request_id) throw new PythonCoreReplyError('reply.request_id:mismatch');
-  const stageNames: readonly string[] = rankPlan ? RANK_STAGE_NAMES : CORE_STAGE_NAMES;
+  const stageNames: readonly string[] = rankPlan && result.rank?.unserved === undefined ? RANK_STAGE_NAMES : CORE_STAGE_NAMES;
   if (result.stages.length !== stageNames.length || result.stages.some((stage, index) => stage.name !== stageNames[index])) {
     throw new PythonCoreReplyError('reply.stages:order');
   }
@@ -341,14 +352,28 @@ function checkRank(result: RetrievalCoreReply, rankPlan: PythonRankPlan | null):
   }
   const rank = result.rank;
   if (rank === undefined) throw new PythonCoreReplyError('reply.rank:missing');
-  const record = rankPlan.wire.rerank;
-  if (rank.rerank.status !== record.status) throw new PythonCoreReplyError('reply.rank.rerank.status:plan');
-  const rerankStage = result.stages[RERANK_STAGE_INDEX]!;
-  if (rerankStage.status !== record.status || rerankStage.reason !== record.reason) {
-    throw new PythonCoreReplyError(`reply.stages.${RERANK_STAGE_INDEX}.status:plan`);
+  const action = rankPlan.wire.rerank;
+  // Plan 08-22c: exactly one of unserved, or both rerank and refusal; unserved only for a call (checkReply held it to three stages).
+  if (rank.unserved !== undefined) {
+    if (action.action !== 'call') throw new PythonCoreReplyError('reply.rank.unserved:record');
+    if (rank.rerank !== undefined || rank.refusal !== undefined) throw new PythonCoreReplyError('reply.rank:unserved');
+    return;
   }
-  if (rerankStage.detail !== (record.detail ?? undefined)) throw new PythonCoreReplyError(`reply.stages.${RERANK_STAGE_INDEX}.detail:unexpected`);
-  if (rerankStage.counts !== undefined) throw new PythonCoreReplyError(`reply.stages.${RERANK_STAGE_INDEX}.counts:unexpected`);
+  if (rank.rerank === undefined || rank.refusal === undefined) throw new PythonCoreReplyError('reply.rank:missing');
+  const rerankStage = result.stages[RERANK_STAGE_INDEX]!;
+  if (action.action === 'call') {
+    checkCall(rank.rerank, rerankStage, action, result.fused_hits.length);
+  } else {
+    if (rank.rerank.status !== action.status) throw new PythonCoreReplyError('reply.rank.rerank.status:plan');
+    if (rank.rerank.scores !== undefined || rank.rerank.order !== undefined || rank.rerank.spans !== undefined || rank.rerank.usage !== undefined) {
+      throw new PythonCoreReplyError('reply.rank.rerank:unexpected');
+    }
+    if (rerankStage.status !== action.status || rerankStage.reason !== action.reason) {
+      throw new PythonCoreReplyError(`reply.stages.${RERANK_STAGE_INDEX}.status:plan`);
+    }
+    if (rerankStage.detail !== (action.detail ?? undefined)) throw new PythonCoreReplyError(`reply.stages.${RERANK_STAGE_INDEX}.detail:unexpected`);
+    if (rerankStage.counts !== undefined) throw new PythonCoreReplyError(`reply.stages.${RERANK_STAGE_INDEX}.counts:unexpected`);
+  }
 
   const { decision, gate } = rank.refusal;
   if (gate.decision !== 'not_applied' && canonicalRecord(decision) !== canonicalRecord(gate)) {
@@ -374,7 +399,51 @@ function checkRank(result: RetrievalCoreReply, rankPlan: PythonRankPlan | null):
   if (refusalStage.detail !== detail) throw new PythonCoreReplyError(`reply.stages.${REFUSAL_STAGE_INDEX}.detail:unexpected`);
 }
 
-function canonicalRecord(record: NonNullable<RetrievalCoreReply['rank']>['refusal']['decision']): string {
+type CallAction = Extract<PythonRankPlan['wire']['rerank'], { action: 'call' }>;
+type RerankReply = NonNullable<NonNullable<RetrievalCoreReply['rank']>['rerank']>;
+
+/**
+ * Plan 08-22c: an ok call carries scores and order of the fused-hit count, the order is the TS sortedByScore order of the scores, spans
+ * only when asked, the success detail and the rerank counts; a skipped call (failed or timed out) carries none of them and no detail.
+ */
+function checkCall(rerank: RerankReply, stage: RetrievalCoreReply['stages'][number], action: CallAction, hitCount: number): void {
+  const at = `reply.stages.${RERANK_STAGE_INDEX}`;
+  if (rerank.status === 'disabled') throw new PythonCoreReplyError('reply.rank.rerank.status:plan');
+  if (stage.status !== rerank.status) throw new PythonCoreReplyError(`${at}.status:plan`);
+  if (rerank.status === 'skipped') {
+    if (rerank.scores !== undefined || rerank.order !== undefined || rerank.spans !== undefined || rerank.usage !== undefined) {
+      throw new PythonCoreReplyError('reply.rank.rerank:skipped');
+    }
+    if (stage.reason !== 'failed' && stage.reason !== 'timeout') throw new PythonCoreReplyError(`${at}.reason:unexpected`);
+    if (stage.detail !== undefined) throw new PythonCoreReplyError(`${at}.detail:unexpected`);
+    if (stage.counts !== undefined) throw new PythonCoreReplyError(`${at}.counts:unexpected`);
+    return;
+  }
+  const { scores, order } = rerank;
+  if (scores === undefined || order === undefined || scores.length !== hitCount || order.length !== hitCount) {
+    throw new PythonCoreReplyError('reply.rank.rerank:length');
+  }
+  if (new Set(order).size !== hitCount || order.some((index) => index >= hitCount)) {
+    throw new PythonCoreReplyError('reply.rank.rerank.order:permutation');
+  }
+  const expected = sortedByScore(
+    scores.map(() => ({}) as FusedHit),
+    scores.map((score, index) => ({ index, score })),
+  ).map((entry) => entry.index);
+  if (expected.some((index, position) => index !== order[position])) throw new PythonCoreReplyError('reply.rank.rerank.order:mismatch');
+  if (rerank.spans !== undefined && (!action.want_spans || rerank.spans.length !== hitCount)) {
+    throw new PythonCoreReplyError('reply.rank.rerank.spans:unexpected');
+  }
+  if (stage.reason !== undefined) throw new PythonCoreReplyError(`${at}.reason:unexpected`);
+  if (stage.detail !== action.detail) throw new PythonCoreReplyError(`${at}.detail:unexpected`);
+  if (stage.candidates_in !== hitCount || stage.candidates_out !== hitCount) throw new PythonCoreReplyError(`${at}.candidates:count`);
+  const counts = stage.counts ?? {};
+  if (Object.keys(counts).join(',') !== 'rerank_input,capped_from' || counts.rerank_input !== hitCount) {
+    throw new PythonCoreReplyError(`${at}.counts:unexpected`);
+  }
+}
+
+function canonicalRecord(record: NonNullable<NonNullable<RetrievalCoreReply['rank']>['refusal']>['decision']): string {
   return JSON.stringify([record.decision, record.basis, record.reason, record.top_score, record.threshold, record.cell_key]);
 }
 
@@ -559,7 +628,8 @@ export async function runPythonRetrievalCore(
   let pythonStagesMs = 0;
   for (const stage of reply.stages) {
     pythonStagesMs += Math.max(0, stage.ended_ms - stage.started_ms);
-    const counts = stage.counts ? sanitizeStageCounts(stage.counts) : undefined;
+    const usage = stage.name === 'rerank' && stage.status === 'ok' ? rerankUsageCounts(reply.rank?.rerank?.usage) : {};
+    const counts = stage.counts ? sanitizeStageCounts({ ...stage.counts, ...usage }) : undefined;
     const detail = searchDetail(stage, versionsIgnored);
     collector.record({
       name: stage.name,
@@ -582,7 +652,7 @@ export async function runPythonRetrievalCore(
     status: 'ok',
     startedAt: t0,
     endedAt: t0 + Math.max(0, t1 - t0 - pythonStagesMs),
-    counts: { rpc_calls: reply.rpc_calls, ...rankCount(rank) },
+    counts: { rpc_calls: reply.rpc_calls, ...rankCount(rank, reply.rank?.unserved) },
   });
 
   const fusedHits: FusedHit[] = reply.fused_hits.map((row) => ({
@@ -609,17 +679,21 @@ export async function runPythonRetrievalCore(
     // P-10: plan variants plus filter retries, as runSearchStages counts them.
     ...(ctx.maxSearches !== undefined ? { searchesCounted: variants.length + filterRetries.filter((entry) => entry.retried).length } : {}),
     ...(filterRetries.length > 0 ? { filterRetries } : {}),
-    ...(rankPlan && reply.rank ? { pythonRank: { plan: rankPlan, result: reply.rank } } : {}),
+    ...(rankPlan && reply.rank?.rerank && reply.rank.refusal
+      ? { pythonRank: { plan: rankPlan, result: { rerank: reply.rank.rerank, refusal: reply.rank.refusal } } }
+      : {}),
   };
 }
 
 /** Plan 08-22: rank_python when Python served the rank stages, rank_ts_<code> when TS keeps them; nothing when no decision was passed. */
-function rankCount(rank: PythonRankDecision | undefined): Record<string, number> {
+function rankCount(rank: PythonRankDecision | undefined, unserved: string | undefined): Record<string, number> {
   if (!rank) return {};
+  // Plan 08-22c: a call the sidecar could not serve is counted rank_ts_<unserved>, and TS ranks.
+  if (unserved !== undefined) return { [`rank_ts_${unserved}`]: 1 };
   return rank.kind === 'python' ? { rank_python: 1 } : { [`rank_ts_${rank.code}`]: 1 };
 }
 
 /** The observed(...) rule of applyRefusal: the floor key is named while the translated floor is effective and the floor decided. */
 function floorKeyObserved(rankPlan: PythonRankPlan | null, reply: RetrievalCoreReply): boolean {
-  return rankPlan !== null && rankPlan.translatedFloor && reply.rank?.refusal.gate.decision === 'not_applied';
+  return rankPlan !== null && rankPlan.translatedFloor && reply.rank?.refusal?.gate.decision === 'not_applied';
 }

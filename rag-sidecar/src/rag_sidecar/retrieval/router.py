@@ -27,7 +27,12 @@ from rag_sidecar.contracts.retrieve import (
 from rag_sidecar.retrieval.args import UnsupportedArgumentError
 from rag_sidecar.retrieval.core import run_core
 from rag_sidecar.retrieval.models import AccessFilter, CoreRequest
-from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient, RetrievalRpcError, RetrievalRpcTransient
+from rag_sidecar.retrieval.rerank_client import RerankClients
+from rag_sidecar.retrieval.rpc_client import (
+    RetrievalRpcClient,
+    RetrievalRpcError,
+    RetrievalRpcTransient,
+)
 from rag_sidecar.retrieval.stages import StageFailed
 from rag_sidecar.retrieval.token import RetrieveTokenError, verify_retrieve_token
 from rag_sidecar.settings import SidecarSettings
@@ -49,6 +54,13 @@ class RetrieveRpcClients:
     def __init__(self, settings: SidecarSettings) -> None:
         self._settings = settings
         self._client: RetrievalRpcClient | None = None
+        self._rerank: RerankClients | None = None
+
+    def rerank(self) -> RerankClients:
+        """Plan 08-22c: the hosted rerank clients, keys and base URLs from settings only; built once, closed by aclose."""
+        if self._rerank is None:
+            self._rerank = RerankClients(self._settings)
+        return self._rerank
 
     def get(self) -> RetrievalRpcClient | None:
         if self._client is not None:
@@ -65,8 +77,11 @@ class RetrieveRpcClients:
 
     async def aclose(self) -> None:
         client, self._client = self._client, None
+        rerank, self._rerank = self._rerank, None
         if client is not None:
             await client.aclose()
+        if rerank is not None:
+            await rerank.aclose()
 
 
 async def _read_body(request: Request) -> bytes | None:
@@ -93,9 +108,14 @@ def _stage_failed(error: StageFailed) -> JSONResponse:
 
 
 def build_retrieve_router(
-    settings: SidecarSettings, client_factory: RpcClientFactory, *, clock: Callable[[], float] = time.time
+    settings: SidecarSettings,
+    client_factory: RpcClientFactory,
+    *,
+    clock: Callable[[], float] = time.time,
+    rerank_factory: Callable[[], RerankClients | None] | None = None,
 ) -> APIRouter:
-    """`clock` gives epoch seconds for the token's expiry check (tests pin it to the shared vectors' time)."""
+    """`clock` gives epoch seconds for the token's expiry check (tests pin it to the shared vectors' time). `rerank_factory` gives
+    the hosted rerank clients (plan 08-22c); without it a call action is answered `unserved: rerank_unconfigured`."""
     router = APIRouter()
 
     @router.post(RETRIEVE_PATH)
@@ -134,7 +154,7 @@ def build_retrieve_router(
         if client is None:
             return _error(503, "rpc_not_configured")
         try:
-            result = await run_core(core_request, client)
+            result = await run_core(core_request, client, rerank_factory() if rerank_factory is not None else None)
         except UnsupportedArgumentError as unsupported:
             return _error(422, "unsupported_argument", code=unsupported.code)
         except StageFailed as failed:

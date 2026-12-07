@@ -99,7 +99,6 @@ describe('pythonRankPlan: the decline codes, in order (plan 08-22)', () => {
       'rerank_unresolved',
       'rerank_local',
       'rerank_budget',
-      'rerank_hosted',
     ]);
   });
 
@@ -135,9 +134,9 @@ describe('pythonRankPlan: the decline codes, in order (plan 08-22)', () => {
     expect(decide()).toEqual({ kind: 'ts', code: 'rerank_local' });
   });
 
-  it('a hosted reranker with a key is rerank_hosted; on voice (a deadline) rerank_budget', () => {
+  it('a hosted reranker with a key is a call (plan 08-22c); on voice (a deadline) rerank_budget', () => {
     useEnv({ RAG_RERANKER: 'cohere', COHERE_API_KEY: COHERE_KEY });
-    expect(decide()).toEqual({ kind: 'ts', code: 'rerank_hosted' });
+    expect(decide().kind).toBe('python');
     expect(decide({}, 'voice')).toEqual({ kind: 'ts', code: 'rerank_budget' });
   });
 });
@@ -270,7 +269,7 @@ describe('runRankStages with pythonRank (plan 08-22)', () => {
     const pyCollector = createTraceCollector({ profile: 'eval', tenantKey: 's:default' });
     const py = await run(pyCollector, {
       plan,
-      result: { rerank: { status: plan.rerankOutput.status }, refusal: { decision: toWire(ts.decision), gate: toWire(ts.gate) } },
+      result: { rerank: { status: plan.rerankOutput.status as 'skipped' | 'disabled' }, refusal: { decision: toWire(ts.decision), gate: toWire(ts.gate) } },
     });
     expect(py.decision).toEqual(ts.decision);
     expect(py.gate).toEqual(ts.gate);
@@ -377,8 +376,8 @@ function baseReply(request: RetrievalCoreRequest): RetrievalCoreReply {
 /** What the core answers for a record plan over the one hit (similarity 0.9), as run_rank writes it. */
 function rankedReply(request: RetrievalCoreRequest): RetrievalCoreReply {
   const reply = baseReply(request);
-  const rank = request.rank;
-  if (!rank) return reply;
+  if (!request.rank) return reply;
+  const rank = request.rank as typeof request.rank & { rerank: Extract<NonNullable<RetrievalCoreRequest['rank']>['rerank'], { action: 'record' }> };
   const floor = rank.refusal.floor_text;
   const answer = 0.9 > floor;
   const decision = {
@@ -518,7 +517,7 @@ describe('the seam with a rank plan (plan 08-22)', () => {
       'a gate decision the final record does not repeat',
       (reply: RetrievalCoreReply) => ({
         ...reply,
-        rank: { ...reply.rank!, refusal: { ...reply.rank!.refusal, gate: { ...reply.rank!.refusal.decision, decision: 'refuse' as const, basis: 'rerank_threshold' as const } } },
+        rank: { ...reply.rank!, refusal: { ...reply.rank!.refusal!, gate: { ...reply.rank!.refusal!.decision, decision: 'refuse' as const, basis: 'rerank_threshold' as const } } },
       }),
       'reply.rank.refusal:gate',
     ],
@@ -542,3 +541,182 @@ describe('the seam with a rank plan (plan 08-22)', () => {
     expect((error as Error).message).toContain('reply.rank:unexpected');
   });
 });
+
+// --- plan 08-22c (Task 5): a hosted rerank call served by the sidecar ---------------------------------------------------------
+
+const COHERE_FIXTURE_ENV = {
+  RAG_RERANKER: 'cohere',
+  COHERE_API_KEY: COHERE_KEY,
+  COHERE_BASE_URL: 'http://127.0.0.1:9',
+  RAG_REFUSAL_THRESHOLD: 'true',
+};
+const FAKE_MODEL = { rerankModel: 'fake-quality-v1' };
+
+/** What the core answers for a call plan over the one hit: the vendor scored it `score`; the gate and floor as run_core decides. */
+function callReply(request: RetrievalCoreRequest, score = 0.9, usage: Record<string, number> | undefined = { search_units: 1 }): RetrievalCoreReply {
+  const reply = baseReply(request);
+  const rank = request.rank!;
+  const action = rank.rerank as { action: 'call'; detail: string };
+  const decision = { decision: 'answer', basis: 'none', reason: 'above_similarity_floor', top_score: 0.9, threshold: rank.refusal.floor_text, cell_key: null } as const;
+  const gate = { ...NOT_APPLIED, reason: 'cell_uncalibrated' };
+  return {
+    ...reply,
+    stages: [
+      ...reply.stages,
+      { name: 'rerank', status: 'ok', started_ms: 2, ended_ms: 2, candidates_in: 1, candidates_out: 1, counts: { rerank_input: 1, capped_from: 1 }, detail: action.detail },
+      { name: 'refusal', status: 'ok', started_ms: 2, ended_ms: 3, candidates_in: 1, candidates_out: null, counts: { answered: 1 }, detail: 'above_similarity_floor' },
+    ],
+    rank: { rerank: { status: 'ok', scores: [score], order: [0], ...(usage ? { usage } : {}) }, refusal: { decision, gate } },
+  } as RetrievalCoreReply;
+}
+
+function callDelegate(adjust: (reply: RetrievalCoreReply, request: RetrievalCoreRequest) => unknown = (reply) => reply): RetrievalCoreDelegate {
+  return async (request) => {
+    requests.push(structuredClone(request));
+    return adjust(callReply(request), request) as RetrievalCoreReply;
+  };
+}
+
+async function retrieveEvalWith(delegate: RetrievalCoreDelegate, stageOverrides?: Record<string, unknown>, fetchCalls?: string[]) {
+  uninstallDeps();
+  resetActiveChunkingProfilesForTests();
+  resetV2StartupForTests();
+  installDeps({
+    embedder: fakeEmbedder().embedder,
+    searchRpc: fakeRpcClient({ rows: HYBRID_ROWS as never }).client,
+    ragEnv: () => env,
+    fetch: (async (url: unknown, init?: RequestInit) => {
+      fetchCalls?.push(String(init?.body ?? ''));
+      void url;
+      return new Response(JSON.stringify({ id: 'fixture-response-id-placeholder', results: [{ index: 0, relevance_score: 0.9 }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }) as typeof fetch,
+  });
+  resetRetrievalBackendForTests();
+  setRagDepsForTests({ retrievalCore: delegate });
+  await verifyV2Startup();
+  return runRetrieval({
+    scope,
+    query: 'neutral sample question',
+    profile: 'eval',
+    options: { ragMode: 'strict' },
+    signal: new AbortController().signal,
+    ...(stageOverrides ? { stageOverrides } : {}),
+  } as never);
+}
+
+describe('pythonRankPlan: a hosted call action (plan 08-22c)', () => {
+  it('rerank_hosted is no longer a decline code', () => {
+    expect(PYTHON_RANK_TS_CODES).not.toContain('rerank_hosted');
+  });
+
+  it('a resolved Cohere reranker is a call with its model, query, timeout, detail and the cells of its model and language', () => {
+    useEnv(COHERE_FIXTURE_ENV);
+    const plan = served(decide({ stageOverrides: { retrievalOverrides: FAKE_MODEL } }, 'eval', { ragMode: 'strict' }));
+    expect(plan.wire.rerank).toMatchObject({
+      action: 'call',
+      provider: 'cohere',
+      model: 'fake-quality-v1',
+      query: 'neutral sample question',
+      want_spans: false,
+      detail: 'cohere:fake-quality-v1',
+    });
+    const cells = plan.wire.refusal.cells ?? [];
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell.key.startsWith('cohere|fake-quality-v1|en|')).toBe(true);
+    expect(new Set(cells.map((cell) => cell.key)).size).toBe(cells.length);
+  });
+
+  it('auto resolving Cohere writes the auto detail; the standalone query under the layer; spans under compression', () => {
+    useEnv({ ...COHERE_FIXTURE_ENV, RAG_RERANKER: 'auto', RAG_CONTEXT_COMPRESSION: 'true' });
+    const plan = served(decide({ stageOverrides: { retrievalOverrides: FAKE_MODEL }, queryPlan: { standalone: 'standalone form' } as never }));
+    expect(plan.wire.rerank).toMatchObject({ action: 'call', detail: 'auto:cohere', query: 'standalone form', want_spans: true });
+  });
+
+  it('no cells when the query language is unknown', () => {
+    useEnv(COHERE_FIXTURE_ENV);
+    const plan = served(decide({ queryLanguage: null, stageOverrides: { retrievalOverrides: FAKE_MODEL } }));
+    expect(plan.wire.refusal.cells).toEqual([]);
+  });
+
+  it('voice keeps rerank_budget', () => {
+    useEnv(COHERE_FIXTURE_ENV);
+    expect(decide({}, 'voice')).toEqual({ kind: 'ts', code: 'rerank_budget' });
+  });
+});
+
+describe('the seam with a call action (plan 08-22c)', () => {
+  beforeEach(() => {
+    requests = [];
+    useEnv(COHERE_FIXTURE_ENV);
+  });
+
+  it('the rank overrides reach the seam; the call is served, usage merges into the rerank counts and rank_python is counted', async () => {
+    const fetched: string[] = [];
+    const result = await retrieveEvalWith(callDelegate(), { retrievalOverrides: FAKE_MODEL }, fetched);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.rank?.rerank).toMatchObject({ action: 'call', provider: 'cohere', model: 'fake-quality-v1' });
+    expect(fetched).toEqual([]);
+    const rerank = result.stages.find((stage) => stage.name === 'rerank');
+    expect(rerank?.status).toBe('ok');
+    expect(rerank?.counts).toEqual({ rerank_input: 1, capped_from: 1, usage_search_units: 1 });
+    expect(rerank?.detail).toBe('cohere:fake-quality-v1');
+    expect(result.stages.find((stage) => stage.name === 'python_runtime')?.counts).toEqual({ rpc_calls: 1, rank_python: 1 });
+  });
+
+  it('any other retrieval override is still refused stage_overrides', async () => {
+    const error = await retrieveEvalWith(callDelegate(), { retrievalOverrides: { ...FAKE_MODEL, rerankInputCap: 30 } }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(String((error as Error | null)?.message ?? error)).toContain('stage_overrides');
+    expect(requests).toHaveLength(0);
+  });
+
+  it.each(['rerank_key_missing', 'rerank_unconfigured'] as const)('an unserved reply (%s) counts rank_ts_<code> and TS reranks', async (code) => {
+    const fetched: string[] = [];
+    const result = await retrieveEvalWith(
+      callDelegate((reply) => ({ ...reply, stages: reply.stages.slice(0, 3), rank: { unserved: code } })),
+      { retrievalOverrides: FAKE_MODEL },
+      fetched,
+    );
+    expect(fetched).toHaveLength(1);
+    expect(result.stages.find((stage) => stage.name === 'python_runtime')?.counts).toEqual({ rpc_calls: 1, [`rank_ts_${code}`]: 1 });
+    expect(result.stages.filter((stage) => stage.name === 'rerank')).toHaveLength(1);
+    expect(result.stages.find((stage) => stage.name === 'rerank')?.status).toBe('ok');
+  });
+
+  it.each([
+    [
+      'an order that is not the score order',
+      (reply: RetrievalCoreReply) => ({ ...reply, fused_hits: [...reply.fused_hits, { ...reply.fused_hits[0]!, hit: { ...reply.fused_hits[0]!.hit, chunk_id: '00000000-0000-4000-8000-000000000002' } }], rank: { ...reply.rank!, rerank: { status: 'ok' as const, scores: [0.1, 0.9], order: [0, 1] } } }),
+      'reply.rank.rerank.order:mismatch',
+    ],
+    ['scores of another length', (reply: RetrievalCoreReply) => ({ ...reply, rank: { ...reply.rank!, rerank: { status: 'ok' as const, scores: [0.9, 0.1], order: [0, 1] } } }), 'reply.rank.rerank'],
+    ['spans the plan did not ask for', (reply: RetrievalCoreReply) => ({ ...reply, rank: { ...reply.rank!, rerank: { ...reply.rank!.rerank!, spans: [null] } } }), 'reply.rank.rerank.spans:unexpected'],
+    ['a skipped status the stage record does not repeat', (reply: RetrievalCoreReply) => ({ ...reply, rank: { ...reply.rank!, rerank: { status: 'skipped' as const } } }), 'reply.stages.3.status:plan'],
+    [
+      'a skipped call carrying scores',
+      (reply: RetrievalCoreReply) => ({
+        ...stageAt(reply, 3, { status: 'skipped', reason: 'failed', candidates_out: null, counts: undefined, detail: undefined }),
+        rank: { ...reply.rank!, rerank: { status: 'skipped' as const, scores: [0.9], order: [0] } },
+      }),
+      'reply.rank.rerank:skipped',
+    ],
+    ['an unserved reply with five stages', (reply: RetrievalCoreReply) => ({ ...reply, rank: { unserved: 'rerank_key_missing' as const } }), 'reply.stages:order'],
+    ['an ok call without a detail', (reply: RetrievalCoreReply) => stageAt(reply, 3, { detail: undefined }), 'reply.stages.3.detail:unexpected'],
+  ])('a call reply with %s is rejected', async (_name, mutate, code) => {
+    const error = await retrieveEvalWith(callDelegate(mutate as never), { retrievalOverrides: FAKE_MODEL }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(PythonCoreReplyError);
+    expect((error as Error).message).toContain(code);
+  });
+});
+
+function stageAt(reply: RetrievalCoreReply, index: number, patch: Record<string, unknown>) {
+  return { ...reply, stages: reply.stages.map((stage, at) => (at === index ? { ...stage, ...patch } : stage)) };
+}

@@ -1393,6 +1393,33 @@ test('python-retrieval-rpc (stage-2 WR-04): another Supabase client module, the 
   assert.deepEqual(onlyRule({ [`${PY_ROOT}/ingest/storage_client.py`]: storage }, 'python-retrieval-rpc'), []);
 });
 
+test('python-retrieval-rpc (plan 08-22b, owner rerank-client-module): exactly two HTTP modules under retrieval/', () => {
+  assert.deepEqual(boundary.PYTHON_RETRIEVAL_HTTP_MODULES, [`${PY_ROOT}/retrieval/rerank_client.py`, `${PY_ROOT}/retrieval/rpc_client.py`]);
+  const rerankClient = `${PY_ROOT}/retrieval/rerank_client.py`;
+  assert.deepEqual(onlyRule({ [rerankClient]: 'import httpx\nURL = f"{base}/v2/rerank"\nURL2 = f"{base}/rerank"\n' }, 'python-retrieval-rpc'), []);
+  for (const rel of ['retrieval/rerank.py', 'retrieval/core.py', 'retrieval/refusal.py']) {
+    assert.deepEqual(onlyRule({ [`${PY_ROOT}/${rel}`]: 'import httpx\n' }, 'python-retrieval-rpc'), [`${PY_ROOT}/${rel}:python-retrieval-rpc`], rel);
+  }
+});
+
+test('python-retrieval-rpc (plan 08-22b): a vendor rerank path outside rerank_client.py, or rerank_client.py reaching the database, is flagged', () => {
+  const core = `${PY_ROOT}/retrieval/core.py`;
+  const rerankClient = `${PY_ROOT}/retrieval/rerank_client.py`;
+  const flagged = [
+    [core, 'URL = f"{base}/v2/rerank"'],
+    [core, 'URL = base + "/rerank"'],
+    [`${PY_ROOT}/retrieval/rerank.py`, 'PATH = "/v2/rerank"'],
+    [rerankClient, 'from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient'],
+    [rerankClient, 'headers = supabase_headers(key)'],
+    [rerankClient, 'base = settings.supabase_url'],
+    [rerankClient, 'URL = base + "/rest/" + "v1"'],
+  ];
+  for (const [rel, line] of flagged) {
+    assert.deepEqual(onlyRule({ [rel]: `${line}\n` }, 'python-retrieval-rpc'), [`${rel}:python-retrieval-rpc`], line);
+  }
+  assert.deepEqual(onlyRule({ [core]: 'reranked = rerank_scores\nstatus = "rerank"\n' }, 'python-retrieval-rpc'), []);
+});
+
 test('per-rule scan trees: only python-retrieval-rpc declares its own roots and extensions, and .py is not a global extension', () => {
   assert.ok(!boundary.SCAN_EXTENSIONS.has('.py'));
   const own = RULES.filter((r) => r.roots !== undefined || r.extensions !== undefined);

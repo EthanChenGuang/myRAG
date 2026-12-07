@@ -40,8 +40,10 @@ from rag_sidecar.contracts.retrieve import (
     RetrieveRefusalOutcome,
     RetrieveRefusalPlan,
     RetrieveRefusalRecord,
+    RetrieveRerankCall,
     RetrieveRerankOutcome,
     RetrieveRerankRecord,
+    RetrieveRerankSpan,
     RetrieveResult,
     RetrieveScanArgs,
     RetrieveScanForced,
@@ -91,8 +93,10 @@ __all__ = [
     "RefusalOutcome",
     "RefusalPlan",
     "RefusalRecordOut",
+    "RerankCall",
     "RerankOutcome",
     "RerankRecord",
+    "RerankSpan",
     "ScanForced",
     "SearchFilters",
     "StageFailureReason",
@@ -127,6 +131,8 @@ StageRecord = RetrieveStageRecord
 CoreResult = RetrieveResult
 RankPlan = RetrieveRankPlan
 RerankRecord = RetrieveRerankRecord
+RerankCall = RetrieveRerankCall
+RerankSpan = RetrieveRerankSpan
 RefusalPlan = RetrieveRefusalPlan
 RefusalCell = RetrieveRefusalCell
 RankResult = RetrieveRankResult

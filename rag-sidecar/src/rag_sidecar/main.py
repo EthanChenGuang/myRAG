@@ -391,7 +391,7 @@ def create_app(
     v1.include_router(build_langid_router(active_langid))
     v1.include_router(build_cache_router(resolved, cache_service))
     v1.include_router(build_providers_test_router(resolved))
-    v1.include_router(build_retrieve_router(resolved, retrieve_clients.get))
+    v1.include_router(build_retrieve_router(resolved, retrieve_clients.get, rerank_factory=retrieve_clients.rerank))
     app.include_router(v1)
     return app
 
