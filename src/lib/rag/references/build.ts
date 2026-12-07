@@ -3,7 +3,7 @@ import { canonicalJson } from '../v2/config-hash';
 import type { LoadedReferenceRules } from './load';
 import { matchReferences, matchUnitPatterns, type MatchedReference, type ReferenceMatchError, type ReferenceMatchOptions } from './match';
 import { referenceKeysParams, type ReferenceKeysParams } from './params';
-import { unitPathElement, type ReferenceRuleSetInput } from './rules';
+import { normalizeDocumentKey, unitPathElement, type ReferenceRuleSetInput } from './rules';
 
 /**
  * Reference keys of one document version (CAP-07, D-12, D-39, D-48): the units each chunk holds, from its stored section path, and the
@@ -16,6 +16,7 @@ export const REFERENCE_BUILDER_VERSION = 1;
 
 /** The worker's input caps per call (plan 09-08): elements for unit patterns, texts for reference patterns. */
 const UNIT_ELEMENTS_PER_CALL = 20_000;
+const REFERENCE_INPUTS_PER_CALL = 1_000;
 
 export interface ReferenceBuildChunk {
   id: string;
@@ -164,6 +165,43 @@ export function assembleReferenceKeys(input: AssembleReferenceKeysInput): { rows
   });
   counts.held = rows.length;
 
+  counts.doc_only = input.referencesDropped ?? 0;
+  const names = input.names ?? createDocumentNameResolver({});
+  const cited = new Map<number, Set<string>>();
+  const ordered = [...(input.references ?? [])].sort((a, b) => a.inputIndex - b.inputIndex || a.start - b.start);
+  for (const reference of ordered) {
+    const chunk = input.chunks[reference.inputIndex];
+    if (!chunk || reference.unitPath.length === 0) continue;
+    let docKey: string;
+    if (reference.docName !== null) {
+      const resolved = names(reference.docName);
+      if (resolved.kind === 'ambiguous') {
+        counts.cited_ambiguous += 1;
+        continue;
+      }
+      docKey = resolved.docKey;
+    } else if (input.documentKey !== null) {
+      docKey = input.documentKey;
+    } else {
+      counts.cited_no_document += 1;
+      continue;
+    }
+    const identity = keyIdentity(docKey, reference.unitPath);
+    const seen = cited.get(reference.inputIndex) ?? new Set<string>();
+    if (seen.has(identity)) continue;
+    if (heldByChunk.get(reference.inputIndex)?.has(identity)) {
+      counts.cited_self += 1;
+      continue;
+    }
+    if (seen.size >= params.maxCitedKeysPerChunk) {
+      counts.cited_capped += 1;
+      continue;
+    }
+    rows.push({ chunkId: chunk.id, role: 'cites', ordinal: seen.size, docKey, unitPath: [...reference.unitPath] });
+    seen.add(identity);
+    cited.set(reference.inputIndex, seen);
+    counts.cited += 1;
+  }
   return { rows, counts, truncated: counts.held_capped + counts.cited_capped };
 }
 
@@ -176,8 +214,21 @@ export function createDocumentNameResolver(input: {
   aliases?: ReadonlyMap<string, readonly string[]> | null;
   terminology?: ReadonlyMap<string, readonly string[]> | null;
 }): DocumentNameResolver {
-  void input;
-  return (name: string): DocumentNameResolution => ({ kind: 'key', docKey: name });
+  const viaAlias = (name: string): DocumentNameResolution | null => {
+    const keys = [...new Set((input.aliases?.get(name) ?? []).map((key) => normalizeDocumentKey(key)).filter((key): key is string => key !== null))];
+    if (keys.length === 0) return null;
+    return keys.length === 1 ? { kind: 'key', docKey: keys[0]! } : { kind: 'ambiguous' };
+  };
+  return (raw: string): DocumentNameResolution => {
+    const name = normalizeDocumentKey(raw);
+    if (name === null) return { kind: 'ambiguous' };
+    const alias = viaAlias(name);
+    if (alias) return alias;
+    const canonicals = [...new Set((input.terminology?.get(name) ?? []).map((value) => normalizeDocumentKey(value)).filter((value): value is string => value !== null))];
+    if (canonicals.length > 1) return { kind: 'ambiguous' };
+    if (canonicals.length === 1) return viaAlias(canonicals[0]!) ?? { kind: 'key', docKey: canonicals[0]! };
+    return { kind: 'key', docKey: name };
+  };
 }
 
 function patternCount(rules: ReferenceRuleSetInput, list: 'unit_patterns' | 'reference_patterns'): number {
@@ -225,12 +276,32 @@ export async function buildReferenceKeys(input: BuildReferenceKeysInput): Promis
     }
   }
 
+  const references: MatchedReference[] = [];
+  let dropped = 0;
+  if (referencePatterns > 0) {
+    for (let start = 0; start < input.chunks.length; start += REFERENCE_INPUTS_PER_CALL) {
+      const batch = input.chunks.slice(start, start + REFERENCE_INPUTS_PER_CALL);
+      const verdict = await match.matchReferences(
+        rules,
+        batch.map((chunk) => chunk.content),
+        options,
+      );
+      if (verdict.kind === 'timeout') return { kind: 'timeout' };
+      if (verdict.kind === 'error') throw new ReferenceBuildError(verdict.error);
+      dropped += verdict.dropped;
+      for (const reference of verdict.references) references.push({ ...reference, inputIndex: reference.inputIndex + start });
+    }
+  }
+
   const units = input.chunks.map((chunk) => chunk.sectionPath.map((element) => unitOf.get(element)).filter((unit): unit is ElementUnit => unit !== undefined));
   const assembled = assembleReferenceKeys({
     documentKey: input.documentKey,
     levels: input.loaded.levels,
     chunks: input.chunks,
     units,
+    references,
+    referencesDropped: dropped,
+    names: input.names ?? createDocumentNameResolver({ aliases: input.loaded.aliases ?? null }),
     params,
   });
   return { kind: 'built', ...assembled };
