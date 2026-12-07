@@ -193,6 +193,8 @@ from hashlib import sha256  # noqa: E402
 
 from rag_sidecar.contracts.eval_run import RagTrace, RunManifest  # noqa: E402
 from rag_sidecar.contracts.golden import GoldenItem  # noqa: E402
+from rag_sidecar.contracts.retrieval import VersionRange  # noqa: E402
+from rag_sidecar.contracts.latency import StageLatency  # noqa: E402
 from rag_sidecar.contracts.report import MetricValue  # noqa: E402
 
 from rag_eval.golden_io import write_golden  # noqa: E402
@@ -360,6 +362,9 @@ def _cap_trace(item: GoldenItem, config: str, bad: frozenset[str]) -> RagTrace:
             if "pair_hash" in bad and item.id == "cap-en-ref-051":
                 config_hash = "h-split"
         candidates = [first] + [(doc, content, None) for doc, content in FILLER]
+        if "plain_drop" in bad and config == "all-on" and feature is None:
+            first = FILLER[0] + (None,)
+            candidates = [(doc, content, None) for doc, content in FILLER]
         if "rank" in bad and config == "all-on" and item.id in ("cap-en-pit-000", "cap-en-pit-001"):
             candidates = [(doc, content, None) for doc, content in FILLER] + [first]
         if "proposal_rank" in bad and config == "proposal" and item.id in ("cap-en-prop-000",):
@@ -417,13 +422,32 @@ def _run_manifest(golden_path: Path, run_id: str) -> RunManifest:
     )
 
 
-def _write_run(reports: Path, name: str, golden_path: Path, golden: list[GoldenItem], traces: list[RagTrace], *, invalid_rate: float | None = 0.0):
+def _main_trace(item: GoldenItem, run: str, main_bad: frozenset[str]) -> RagTrace:
+    from rag_sidecar.contracts.eval_run import TraceReference
+
+    trace = _cap_trace(item, "reference", frozenset())
+    update: dict = {}
+    first = item.id == "main-000"
+    if run.startswith("main-cap-all-on") and first and "matched" in main_bad:
+        update["reference"] = TraceReference.model_validate(_ref_block(1, 1, 0))
+    if run.startswith("main-cap-all-on") and first and "one_day" in main_bad:
+        update["version_scope"] = VersionRange.model_validate({"from": "2024-06-15", "to": "2024-06-15"})
+    if run.startswith("main-cap-proposal") and "proposal_moves" in main_bad:
+        moved = list(reversed(trace.candidates))
+        update["candidates"] = [candidate.model_copy(update={"rank": rank}) for rank, candidate in enumerate(moved, start=1)]
+    return trace.model_copy(update=update) if update else trace
+
+
+def _write_run(reports: Path, name: str, golden_path: Path, golden: list[GoldenItem], traces: list[RagTrace], *, invalid_rate: float | None = 0.0,
+               latency: dict | None = None):
     directory = reports / name
     directory.mkdir(parents=True)
     manifest = _run_manifest(golden_path, name)
     report = build_report(manifest, score_items(traces, golden), golden, traces)
     if invalid_rate is not None:
         report = report.model_copy(update={"invalid_citation_rate": MetricValue(value=invalid_rate, n=10)})
+    if latency is not None:
+        report = report.model_copy(update={"latency": {**(report.latency or {}), **{stage: StageLatency(**value) for stage, value in latency.items()}}})
     (directory / "report.json").write_text(report.model_dump_json(), encoding="utf-8")
     (directory / "traces.jsonl").write_text("".join(trace.model_dump_json() + "\n" for trace in traces), encoding="utf-8")
     (directory / "run.json").write_text(manifest.model_dump_json(), encoding="utf-8")
@@ -436,8 +460,10 @@ def _gates_raw() -> dict:
 
 
 def _cap_world(tmp_path: Path, *, bad: frozenset[str] = frozenset(), golden: list[GoldenItem] | None = None, run_golden: Path | None = None,
-               spec_update: dict | None = None, invalid_rate: float | None = 0.0) -> Path:
+               spec_update: dict | None = None, invalid_rate: float | None = 0.0, main_bad: frozenset[str] = frozenset(),
+               latency: dict | None = None, seeding: int | None = 3) -> Path:
     golden = golden if golden is not None else _cap_golden()
+    tmp_path.mkdir(parents=True, exist_ok=True)
     golden_path = tmp_path / "cap-golden.jsonl"
     write_golden(golden_path, golden)
     manifest_path = tmp_path / "cap-manifest.json"
@@ -448,13 +474,16 @@ def _cap_world(tmp_path: Path, *, bad: frozenset[str] = frozenset(), golden: lis
     for name in fx:
         config = name[len("fx-"):].rsplit("-", 1)[0]
         traces = [_cap_trace(item, config, bad) for item in golden]
-        _write_run(reports, name, run_golden or golden_path, golden, traces, invalid_rate=invalid_rate if config == "expansion" else 0.0)
+        _write_run(reports, name, run_golden or golden_path, golden, traces, invalid_rate=invalid_rate if config == "expansion" else 0.0,
+                   latency=latency if config == "all-on" else None)
+        if config == "reference" and seeding is not None:
+            (reports / name / "cap-seeding.json").write_text(json.dumps({"as_of_stripped": seeding, "aliases": 2}), encoding="utf-8")
     main_golden = [_gi(f"main-{n:03d}", tags=[], gold=[(PLAIN, f"fendel fact {n}")], category="general") for n in range(12)]
     main_path = tmp_path / "main-golden.jsonl"
     write_golden(main_path, main_golden)
     comparison = SwitchComparisonSpec.model_validate_json(COMPARISON_FILE.read_text(encoding="utf-8"))
     for run in comparison.runs:
-        traces = [_cap_trace(item, "reference", frozenset()) for item in main_golden]
+        traces = [_main_trace(item, run.name, main_bad) for item in main_golden]
         _write_run(reports, run.name, main_path, main_golden, traces)
     raw.update({"golden": str(golden_path), "fixture_manifest": str(manifest_path), **(spec_update or {})})
     spec_path = tmp_path / "phase9-gates.json"
@@ -648,3 +677,92 @@ def test_outputs_hold_no_question_quote_spelling_or_context_text(tmp_path):
 def test_g9_c_3_readme_states_why_hashes_can_match(tmp_path):
     _, _, readme = _evaluate(tmp_path)
     assert "RAG_REFERENCE_KEYS" in readme and "09-13" in readme
+
+
+# ---------- Task 3: no other slice, the main-set trace gate, the report-only rows and the latency budgets
+
+from rag_sidecar.contracts.latency import LatencyBudgets  # noqa: E402
+
+REFERENCE_STAGES = {"reference_resolve": 60, "reference_lookup": 60, "reference_expand": 100}
+
+
+def test_gates_file_registers_g9_x_1_the_main_trace_gate_and_the_report_only_block():
+    raw = _gates_raw()
+    gates = {gate["id"]: gate for gate in raw["gates"]}
+    assert {"G9-X-1", "G9-MAIN-1-trace"} <= set(gates)
+    assert gates["G9-X-1"]["kind"] == "no_other_slice"
+    assert gates["G9-X-1"]["pairs"] == [{"run": f"fx-all-on-{m}", "control": f"fx-reference-{m}"} for m in MODES]
+    assert gates["G9-MAIN-1-trace"]["kind"] == "main_no_reference_work"
+    assert gates["G9-MAIN-1-trace"]["runs"] == [f"main-cap-all-on-{m}" for m in MODES]
+    assert set(raw["report_only"]) == {"version_at_1", "R9-LAT", "R9-CTL", "G9-MAIN-2"}
+    assert raw["report_only"]["R9-LAT"]["stages"] == ["reference_resolve", "reference_lookup", "reference_expand", "source_recheck"]
+    assert raw["report_only"]["G9-MAIN-2"]["pairs"] == [{"run": f"main-cap-proposal-{m}", "control": f"main-cap-layer-{m}"} for m in MODES]
+
+
+def test_check_refuses_a_main_run_missing_from_the_comparison_spec(tmp_path):
+    raw = _gates_raw()
+    comparison = json.loads(COMPARISON_FILE.read_text(encoding="utf-8"))
+    comparison["runs"] = [run for run in comparison["runs"] if not run["name"].startswith(("main-cap-all-on", "main-cap-layer", "main-cap-proposal"))]
+    other = tmp_path / "comparison.json"
+    other.write_text(json.dumps(comparison), encoding="utf-8")
+    raw["comparison_spec"] = str(other)
+    path = tmp_path / "gates.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    assert _main("check", "--spec", str(path)) == 2
+
+
+def test_g9_x_1_passes_on_unchanged_untagged_items_and_fails_on_a_recall_drop(tmp_path):
+    code, result, _ = _evaluate(tmp_path / "good")
+    assert _gate(result, "G9-X-1")["passed"] is True and code == 0
+    code, result, _ = _evaluate(tmp_path / "bad", bad=frozenset({"plain_drop"}))
+    outcome = _gate(result, "G9-X-1")
+    assert outcome["passed"] is False and outcome.get("reason") != "missing_data" and code == 1
+
+
+@pytest.mark.parametrize("main_bad", ["matched", "one_day"])
+def test_main_trace_gate_fails_on_reference_work_on_the_main_set(tmp_path, main_bad):
+    code, result, _ = _evaluate(tmp_path, main_bad=frozenset({main_bad}))
+    outcome = _gate(result, "G9-MAIN-1-trace")
+    assert outcome["passed"] is False and code == 1
+
+
+def _row(result: dict, name: str, run: str) -> dict:
+    rows = [row for row in result["report_only"] if row["name"] == name and row["run"] == run]
+    assert rows, f"no report-only row {name} for {run}"
+    return rows[0]
+
+
+def test_report_only_rows_are_written_and_never_change_the_exit_code(tmp_path):
+    extreme = {stage: {"p50_ms": 9e8, "p95_ms": 9e9, "n": 7} for stage in (*REFERENCE_STAGES, "source_recheck")}
+    code, result, readme = _evaluate(tmp_path, latency=extreme, seeding=10**6, main_bad=frozenset({"proposal_moves"}))
+    assert code == 0, result.get("failures")
+    for mode in MODES:
+        lat = _row(result, "R9-LAT", f"fx-all-on-{mode}")
+        assert lat["measures"]["reference_resolve:p95_ms"] == 9e9 and lat["measures"]["reference_resolve:budget_p95_ms"] == 60
+        assert lat["measures"]["source_recheck:n"] == 7
+        ctl = _row(result, "R9-CTL", f"fx-reference-{mode}")
+        assert ctl["measures"]["as_of_stripped"] == 10**6 and ctl["measures"]["feature_tagged_dev_items"] == 93
+        moved = _row(result, "G9-MAIN-2", f"main-cap-proposal-{mode}")
+        assert moved["measures"]["changed_items"] == 12 and "main-000" in moved["detail"]
+        assert _row(result, "version_at_1", f"fx-all-on-{mode}")["measures"]["version_at_1"] == 1.0
+    assert "never gates" in readme
+
+
+def test_r9_ctl_reads_not_measured_without_the_seeding_file(tmp_path):
+    code, result, _ = _evaluate(tmp_path, seeding=None)
+    row = _row(result, "R9-CTL", "fx-reference-prechunked")
+    assert row["measures"]["as_of_stripped"] is None and "not measured" in row["detail"]
+    assert code == 0
+
+
+def test_r9_lat_reads_none_for_an_unmeasured_stage(tmp_path):
+    _, result, _ = _evaluate(tmp_path)
+    row = _row(result, "R9-LAT", "fx-all-on-ingest")
+    assert row["measures"]["reference_expand:p95_ms"] is None
+
+
+def test_latency_budgets_gain_report_only_reference_stages_for_chat_and_embed_only():
+    budgets = LatencyBudgets.model_validate_json((REPO / "eval" / "config" / "latency-budgets.json").read_text(encoding="utf-8"))
+    for profile in ("chat", "embed"):
+        assert {key: budgets.profiles[profile].stages.get(key) for key in REFERENCE_STAGES} == REFERENCE_STAGES
+    assert not any(key.startswith("reference_") for key in budgets.profiles["voice"].stages)
