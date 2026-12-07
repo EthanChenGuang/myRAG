@@ -349,6 +349,7 @@ export const en = {
   docStatus: "Status",
   docSize: "Size",
   errorPrefix: "Error:",
+  chatSendFailed: "Your message could not be sent. Check your connection and try again.",
   uploadButton: "Upload",
 
   // Document Connectors

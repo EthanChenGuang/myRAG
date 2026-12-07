@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { Header } from '@/components/ui/header';
 import { isBlankAssistantMessage, isBlankContent } from '@/lib/chat/blank-message';
 import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler';
+import { isAbortError, messagesAfterFailedSubmit } from '@/lib/chat/submit-failure';
 import { cn } from '@/lib/utils';
 import { Sidebar } from '@/components/ui/sidebar';
 import { useChatStore } from '@/lib/chat-store';
@@ -2534,14 +2535,13 @@ export default function Home() {
         }
       }
     } catch (error: any) {
-      if (error.name === 'AbortError') {
+      // A network drop or an HTTP error left the thinking placeholder on screen for good; clean up on every failure.
+      setMessages(prevMessages => messagesAfterFailedSubmit(prevMessages));
+      if (isAbortError(error)) {
         console.log('Request was aborted');
-        // Clean up the streaming state
-        setMessages(prevMessages =>
-          prevMessages.filter(msg => msg.id !== 'thinking' && msg.id !== 'streaming')
-        );
       } else {
         console.error('Error in form submit:', error);
+        toast({ variant: 'destructive', title: t('error'), description: t('chatSendFailed') });
       }
       setIsGeneratingImage(false);
 

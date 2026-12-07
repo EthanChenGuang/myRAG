@@ -377,6 +377,7 @@ export const zh = {
   docStatus: "状态",
   docSize: "大小",
   errorPrefix: "错误：",
+  chatSendFailed: "消息发送失败。请检查网络连接后重试。",
   uploadButton: "上传",
   
   // Additional Document Dashboard translations
