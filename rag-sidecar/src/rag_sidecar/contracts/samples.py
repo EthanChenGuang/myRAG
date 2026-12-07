@@ -6309,7 +6309,13 @@ def _p8_retrieve_result(*, nulls: bool = False) -> RetrieveResult:
             "rpc_calls": 1,
             "filter_retries": [{"sub_question_index": 2, "retried": True, "retry_skipped_cap": False}],
             "rank": {
-                "rerank": {"status": "skipped"},
+                "rerank": {
+                    "status": "ok",
+                    "scores": [0.25, 0.875],
+                    "order": [1, 0],
+                    "spans": [None, [{"start": 0, "end": 13, "score": 0.5}]],
+                    "usage": {"search_units": 1},
+                },
                 "refusal": {
                     "decision": {
                         "decision": "answer",

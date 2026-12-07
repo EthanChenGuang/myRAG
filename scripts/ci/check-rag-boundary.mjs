@@ -562,7 +562,15 @@ export const PYTHON_RPC_CLIENTS = [`${PYTHON_SIDECAR_ROOT}/ingest/ledger_client.
 // decoded bytes), an HTTP client reached through a module outside these names, or a client object passed in is not detected.
 const POSTGREST_PREFIX_RE = /rest\/v1/g;
 const PYTHON_RETRIEVAL_DIR = `${PYTHON_SIDECAR_ROOT}/retrieval/`;
-const PYTHON_RETRIEVAL_HTTP_MODULE = `${PYTHON_RETRIEVAL_DIR}rpc_client.py`;
+// Plan 08-22b (owner answer rerank-client-module, 2026-12-06): exactly two HTTP modules under retrieval/. rpc_client.py reaches the
+// database; rerank_client.py reaches the rerank vendors only (no Supabase name, no API path segment literal). A vendor rerank path
+// (/rerank, /v2/rerank) appears only in rerank_client.py. Limit: a vendor path built from pieces, or a vendor host handed to
+// rpc_client.py, is not detected.
+const PYTHON_RETRIEVAL_RPC_MODULE = `${PYTHON_RETRIEVAL_DIR}rpc_client.py`;
+const PYTHON_RETRIEVAL_RERANK_MODULE = `${PYTHON_RETRIEVAL_DIR}rerank_client.py`;
+export const PYTHON_RETRIEVAL_HTTP_MODULES = [PYTHON_RETRIEVAL_RERANK_MODULE, PYTHON_RETRIEVAL_RPC_MODULE];
+const PY_VENDOR_RERANK_PATH_RE = /\/(?:v2\/)?rerank\b/g;
+const PY_RERANK_CLIENT_DATABASE_RE = /\b(?:rpc_client|supabase_headers|supabase_url)\b/g;
 const PY_HTTP_CLIENTS = String.raw`(?:httpx|requests|urllib3?|aiohttp|http\.client)`;
 const PY_HTTP_CLIENT_IMPORT_RE = new RegExp(
   [
@@ -581,9 +589,16 @@ function findPythonDatabaseReach(text, rel) {
   const out = PYTHON_RPC_CLIENTS.includes(rel) ? [] : regexMatches(POSTGREST_PREFIX_RE, text);
   if (!rel.startsWith(PYTHON_RETRIEVAL_DIR)) return out;
   const tag = (message) => (m) => ({ index: m.index, message: `${message}: ${m.message}` });
-  if (rel !== PYTHON_RETRIEVAL_HTTP_MODULE) {
-    out.push(...regexMatches(PY_HTTP_CLIENT_IMPORT_RE, text).map(tag('HTTP client import outside rpc_client.py')));
+  if (!PYTHON_RETRIEVAL_HTTP_MODULES.includes(rel)) {
+    out.push(...regexMatches(PY_HTTP_CLIENT_IMPORT_RE, text).map(tag('HTTP client import outside rpc_client.py and rerank_client.py')));
+  }
+  if (rel !== PYTHON_RETRIEVAL_RPC_MODULE) {
     out.push(...regexMatches(PY_PATH_SEGMENT_LITERAL_RE, text).map(tag('API path segment literal')));
+  }
+  if (rel !== PYTHON_RETRIEVAL_RERANK_MODULE) {
+    out.push(...regexMatches(PY_VENDOR_RERANK_PATH_RE, text).map(tag('vendor rerank path outside rerank_client.py')));
+  } else {
+    out.push(...regexMatches(PY_RERANK_CLIENT_DATABASE_RE, text).map(tag('the rerank client reaches the database')));
   }
   out.push(...regexMatches(PY_SUPABASE_CLIENT_MODULE_RE, text).map(tag('another Supabase client module')));
   out.push(...regexMatches(PY_STORAGE_AUTH_PATH_RE, text).map(tag('storage or auth API path')));

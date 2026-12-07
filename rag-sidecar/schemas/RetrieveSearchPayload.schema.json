@@ -191,7 +191,22 @@
           "$ref": "#/$defs/RetrieveRefusalPlan"
         },
         "rerank": {
-          "$ref": "#/$defs/RetrieveRerankRecord"
+          "discriminator": {
+            "mapping": {
+              "call": "#/$defs/RetrieveRerankCall",
+              "record": "#/$defs/RetrieveRerankRecord"
+            },
+            "propertyName": "action"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RetrieveRerankRecord"
+            },
+            {
+              "$ref": "#/$defs/RetrieveRerankCall"
+            }
+          ],
+          "title": "Rerank"
         }
       },
       "required": [
@@ -376,6 +391,63 @@
         "floor_translated"
       ],
       "title": "RetrieveRefusalPlan",
+      "type": "object"
+    },
+    "RetrieveRerankCall": {
+      "additionalProperties": false,
+      "description": "Plan 08-22c: a hosted rerank call TS resolved (provider, model, query, spans, timeout and the success detail). The key and the\nbase URL are never sent: the sidecar reads them from its own settings.",
+      "properties": {
+        "action": {
+          "const": "call",
+          "title": "Action",
+          "type": "string"
+        },
+        "detail": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "provider": {
+          "enum": [
+            "cohere",
+            "voyage"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 65536,
+          "title": "Query",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "maximum": 60000,
+          "minimum": 1,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "want_spans": {
+          "title": "Want Spans",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "action",
+        "provider",
+        "model",
+        "query",
+        "want_spans",
+        "timeout_ms",
+        "detail"
+      ],
+      "title": "RetrieveRerankCall",
       "type": "object"
     },
     "RetrieveRerankRecord": {

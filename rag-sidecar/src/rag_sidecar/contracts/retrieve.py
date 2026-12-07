@@ -73,6 +73,11 @@ MAX_FILTER_RETRY_BUDGET = 16
 # Plan 08-22: the threshold cells TS sends for one request (the cells that can apply to its reranker, model and language).
 MAX_RANK_CELLS = 16
 MAX_GATE_LANGUAGES = 64
+# Plan 08-22c: the longest rerank query (the chat and embed routes bound no query below this; the eval run route bounds it at 4000),
+# and the vendor usage a reply carries (accepted difference: more entries or longer keys are not carried).
+MAX_RERANK_QUERY_CHARS = 65536
+MAX_RERANK_USAGE_ENTRIES = 64
+MAX_RERANK_USAGE_KEY_CHARS = 256
 # JavaScript's largest exact integer: a token time beyond it would not survive the TS side unchanged.
 MAX_SAFE_INTEGER = 2**53 - 1
 
@@ -262,6 +267,19 @@ class RetrieveRerankRecord(_Contract):
     reranker: RetrieveRerankerDescriptor | None = None
 
 
+class RetrieveRerankCall(_Contract):
+    """Plan 08-22c: a hosted rerank call TS resolved (provider, model, query, spans, timeout and the success detail). The key and the
+    base URL are never sent: the sidecar reads them from its own settings."""
+
+    action: Literal["call"]
+    provider: Literal["cohere", "voyage"]
+    model: Annotated[str, Field(min_length=1, max_length=128)]
+    query: Annotated[str, Field(max_length=MAX_RERANK_QUERY_CHARS)]
+    want_spans: StrictBool
+    timeout_ms: TimeoutMs
+    detail: Annotated[str, Field(min_length=1, max_length=256)]
+
+
 class RetrieveRefusalCell(_Contract):
     """One threshold cell (eval/config/refusal-thresholds.json) as TS loaded it; Python never reads the file."""
 
@@ -294,7 +312,7 @@ class RetrieveRefusalPlan(_Contract):
 class RetrieveRankPlan(_Contract):
     """Plan 08-22 (PYR-04, D-23): the rank stages Python runs after dedupe, as TS resolved them (TS resolves, Python executes)."""
 
-    rerank: RetrieveRerankRecord
+    rerank: Annotated[RetrieveRerankRecord | RetrieveRerankCall, Field(discriminator="action")]
     refusal: RetrieveRefusalPlan
 
 
@@ -400,8 +418,32 @@ class RetrieveRefusalRecord(_Contract):
     cell_key: Annotated[str, Field(max_length=512)] | None
 
 
+class RetrieveRerankSpan(_Contract):
+    start: StrictInt
+    end: StrictInt
+    score: FiniteFloat
+
+
+RerankUsageKey = Annotated[str, Field(max_length=MAX_RERANK_USAGE_KEY_CHARS)]
+
+
 class RetrieveRerankOutcome(_Contract):
+    """The rerank status; for a call (plan 08-22c) the scores aligned with fused_hits (unrounded), the rerank order as fused-hit
+    indexes, the spans when the plan asked for them, and the vendor usage."""
+
     status: Literal["ok", "skipped", "disabled"]
+    scores: Annotated[list[FiniteFloat], Field(max_length=MAX_LIMIT)] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
+    order: Annotated[list[Count], Field(max_length=MAX_LIMIT)] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
+    spans: Annotated[list[list[RetrieveRerankSpan] | None], Field(max_length=MAX_LIMIT)] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
+    usage: Annotated[dict[RerankUsageKey, FiniteFloat], Field(max_length=MAX_RERANK_USAGE_ENTRIES)] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
 
 
 class RetrieveRefusalOutcome(_Contract):
@@ -412,10 +454,14 @@ class RetrieveRefusalOutcome(_Contract):
 
 
 class RetrieveRankResult(_Contract):
-    """Plan 08-22: the rank stages' outcome for a request that sent a RetrieveRankPlan (the rerank status and the refusal records)."""
+    """Plan 08-22: the rank stages' outcome for a request that sent a RetrieveRankPlan (the rerank status and the refusal records).
+    Plan 08-22c: a call the sidecar cannot serve (no key, or an unusable base URL) returns only `unserved`, and TS ranks."""
 
-    rerank: RetrieveRerankOutcome
-    refusal: RetrieveRefusalOutcome
+    unserved: Literal["rerank_key_missing", "rerank_unconfigured"] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
+    rerank: RetrieveRerankOutcome | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
+    refusal: RetrieveRefusalOutcome | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
 
 
 class RetrieveResult(_Contract):
