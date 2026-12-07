@@ -739,6 +739,7 @@ const checks = {
     assert(uploaded, 'no file input for documents');
     const t0 = Date.now(); let doc = null;
     while (Date.now() - t0 < 180000) { doc = (await docs(s)).list.find((d) => d.filename === fname); if (doc && doc.status === 'ready') break; await s.page.waitForTimeout(4000); }
+    if (!doc) { for (const t of await orgs(s)) { const hit = (await docs(s, t.name)).list.find((d) => d.filename === fname); if (hit) { noteCreated('document', hit.id, id); throw new Error(`uploaded document landed in a team workspace (${t.name === KB_WORKSPACE ? 'KB' : 'other team'}), id ${hit.id}: delete it`); } } }
     assert(doc, 'uploaded document not listed in the personal workspace'); noteCreated('document', doc.id, id);
     const kbAfter = (await docs(s, KB_WORKSPACE)).list.length;
     assert(kbAfter === kbBefore, `KB workspace document count changed ${kbBefore} -> ${kbAfter}`);
@@ -771,6 +772,39 @@ const checks = {
     assert(!still, 'document still listed after delete');
     assert(!stillAnswers, 'deleted document still answers');
     return `personal docs ${pBefore} -> +1, ready in ${ingestMs} ms, KB workspace unchanged (${kbBefore}); answered from it; deleted; no longer answers`;
+  }),
+
+  'admin-activate-and-dashboard-readonly': (id) => run(id, async (s) => {
+    const before = (await api(s, '/api/admin/check')).j;
+    const acct = await onScreenButton(s.page, new RegExp(EMAIL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')); await act(acct); await s.page.waitForTimeout(500);
+    await act(s.page.getByText('Settings', { exact: true }).locator('visible=true').last()); await s.page.waitForTimeout(1200);
+    const dlg = s.page.locator('[role=dialog]').locator('visible=true').first();
+    await act(dlg.getByText('Admin', { exact: true }).first()); await s.page.waitForTimeout(700);
+    const login = s.page.waitForResponse((r) => r.url().includes('/api/admin/login'), { timeout: 20000 }).catch(() => null);
+    await act(dlg.getByRole('button', { name: /Activate Admin Access/ }));
+    const lr = await login; let lcode = '';
+    if (lr) { try { const j = await lr.json(); lcode = j.error || j.code || (j.success ? 'success' : ''); } catch { /* */ } }
+    await s.page.waitForTimeout(2000);
+    await s.page.screenshot({ path: path.join(OUT, `${id}-admin-tab.png`) });
+    const after = (await api(s, '/api/admin/check')).j;
+    await s.page.keyboard.press('Escape'); await s.page.waitForTimeout(600);
+    assert(lr, 'Activate Admin Access sent no /api/admin/login request');
+    assert(after && after.isAdmin === true, `admin login ${lr.status()} ${String(lcode).slice(0, 80)}; /api/admin/check isAdmin=${after && after.isAdmin}`);
+    // read-only: open the document dashboard in the KB workspace and read counts/status badges only
+    await switchWorkspace(s.page, KB_WORKSPACE); await stubbedSend(s, `admin-${uniq()}`);
+    await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 30000 }); await s.page.waitForTimeout(1500);
+    await toolbar(s.page);
+    const trig = await firstOnScreen(s.page, s.page.locator('button:has(svg.lucide-hard-drive-upload)'));
+    assert(trig, 'admin: no document dashboard button');
+    await act(trig); await s.page.waitForTimeout(3000);
+    const dash = s.page.locator('[role=dialog]').locator('visible=true').first();
+    const text = await dash.innerText().catch(() => '');
+    const ready = (text.match(/\bready\b/gi) || []).length; const failed = (text.match(/\bfailed\b/gi) || []).length;
+    const tabs = (await dash.locator('[role=tab], button').allInnerTexts()).map((x) => String(x || '').trim()).filter((x) => x && x.length < 25 && !/\.(md|txt|pdf|html)$/i.test(x));
+    await s.page.keyboard.press('Escape'); await s.page.waitForTimeout(500);
+    const dashClosed = (await s.page.locator('[role=dialog]').locator('visible=true').count()) === 0;
+    const kb = (await docs(s, KB_WORKSPACE)).list; const st = {}; kb.forEach((d) => { st[d.status] = (st[d.status] || 0) + 1; });
+    return `admin login ${lr.status()}; isAdmin ${before && before.isAdmin} -> true; dashboard opened (status words: ready ${ready}, failed ${failed}; controls [${[...new Set(tabs)].slice(0, 12).join(', ')}]); API KB docs ${JSON.stringify(st)}; Escape closes ${dashClosed}`;
   }),
 
   'a11y-keyboard-focus-escape': (id) => run(id, async (s) => {
