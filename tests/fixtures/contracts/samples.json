@@ -27803,6 +27803,19 @@
         "source": "ci"
       }
     },
+    "RetrievalFilters:as_of": {
+      "model": "RetrievalFilters",
+      "value": {
+        "as_of": "2025-06-30",
+        "current_only": true,
+        "date_range": null,
+        "doc_types": null,
+        "document_ids": null,
+        "invoice": null,
+        "languages": null,
+        "sources": null
+      }
+    },
     "RetrievalFilters:attributes": {
       "model": "RetrievalFilters",
       "value": {

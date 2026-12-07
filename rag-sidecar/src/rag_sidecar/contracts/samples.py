@@ -6364,6 +6364,18 @@ def _phase8_retrieve_variants() -> dict[str, dict[str, Any]]:
     return variants
 
 
+def _phase9_variants() -> dict[str, dict[str, Any]]:
+    """Phase 9 (plan 09-03): neutral variants of the contracts this run changes (D-25)."""
+
+    variants: dict[str, dict[str, Any]] = {
+        "RetrievalFilters:as_of": {
+            "model": "RetrievalFilters",
+            "value": RetrievalFilters.model_validate({"as_of": "2025-06-30"}).model_dump(mode="json"),
+        },
+    }
+    return variants
+
+
 def build_samples() -> dict[str, dict[str, Any]]:
     models = {
         **_models(),
@@ -6531,6 +6543,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
     }
     variants.update(_golden_review_variants())
     variants.update(_phase8_retrieve_variants())
+    variants.update(_phase9_variants())
     variants["RedTeamReport:review_off"] = {
         "model": "RedTeamReport",
         "value": _p7_red_team_report(review_off=True).model_dump(mode="json"),
