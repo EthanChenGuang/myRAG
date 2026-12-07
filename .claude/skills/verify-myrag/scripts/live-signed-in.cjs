@@ -736,9 +736,13 @@ const checks = {
     await act(trig); await s.page.waitForTimeout(2000);
     const up = s.page.getByText('Upload New', { exact: true }).locator('visible=true').first(); if (await up.count()) { await act(up); await s.page.waitForTimeout(800); }
     await s.page.screenshot({ path: path.join(OUT, `${id}-dashboard.png`) });
-    const input = s.page.locator('input[type=file]');
-    let uploaded = false;
-    for (let i = 0; i < await input.count(); i++) { const acc = await input.nth(i).getAttribute('accept'); if (!acc || /txt|text|\.md|\*/.test(acc)) { await input.nth(i).setInputFiles(f); uploaded = true; break; } }
+    const chooser = s.page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
+    const sel = s.page.locator('[role=dialog]').locator('visible=true').getByRole('button', { name: /Select files/ }).first();
+    if (await sel.count()) await act(sel);
+    const fc = await chooser; let uploaded = false;
+    if (fc) { await fc.setFiles(f); uploaded = true; await s.page.waitForTimeout(1500); }
+    const go = await firstOnScreen(s.page, s.page.locator('[role=dialog]').getByRole('button', { name: /^(Upload|Upload \d+ files?|Start upload|Process)/ }));
+    if (go) await act(go);
     assert(uploaded, 'no file input for documents');
     const t0 = Date.now(); let doc = null;
     while (Date.now() - t0 < 180000) { doc = (await docs(s)).list.find((d) => d.filename === fname); if (doc && doc.status === 'ready') break; await s.page.waitForTimeout(4000); }
