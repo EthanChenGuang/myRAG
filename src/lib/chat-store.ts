@@ -7,6 +7,8 @@ import { generateChatTitleFromToolCall, isToolApprovalRequest, extractToolCallIn
 import { v4 as uuidv4 } from 'uuid';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { isInGhostMode } from './ghost-mode-store';
+import { isMultiTenant } from '@/lib/deployment-mode';
+import { useOrganizationStore } from '@/lib/stores/organization-store';
 
 import type { supabase as SupabaseClient } from './supabase';
 import type { ContentPart } from '@/types/chat';
@@ -240,6 +242,8 @@ function updateLocalChatState(set: any, updatedChat: Chat) {
 let isCreatingChat = false;
 let lastCreationTime = 0;
 
+let chatListRequestSeq = 0;
+
 export const useChatStore = create<ChatStore>((set, get) => ({
   chats: [],
   folders: [],
@@ -253,6 +257,14 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
   fetchChats: async (organizationId?: string | null) => {
     set({ isLoading: true, error: null });
+    // Without an explicit workspace, list the current one: the API reads a missing organization_id as the personal
+    // workspace, which in a team workspace is an empty list.
+    if (organizationId === undefined && isMultiTenant()) {
+      const { currentOrganization, isPersonalMode } = useOrganizationStore.getState();
+      organizationId = isPersonalMode ? null : currentOrganization?.id;
+    }
+    // Only the newest call may write the list: an older answer that lands later is stale.
+    const requestSeq = ++chatListRequestSeq;
     try {
       // Build URL with organization context if provided
       const orgParam = organizationId !== undefined
@@ -266,13 +278,14 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       if (!response.ok) {
         const errorData = await response.json();
         if (response.status === 401) {
-          set({ chats: [], filteredChats: [] });
+          if (requestSeq === chatListRequestSeq) set({ chats: [], filteredChats: [] });
           return undefined;
         }
         throw new Error(errorData.error || 'Failed to fetch chats');
       }
 
       const { chats, pagination } = await response.json();
+      if (requestSeq !== chatListRequestSeq) return chats;
 
       // Debug: Logging chat IDs for verification
 
