@@ -87,3 +87,7 @@ eval/reports/chunking-cells/
 
 # tiktoken encoding cache for tests (scripts/ci/fill-tiktoken-cache.py)
 /.cache/
+
+# Verification run output (evidence is copied to .planning/verify/)
+artifacts/verify-myrag/
+artifacts/verify-medical/
