@@ -76,3 +76,11 @@ Parse evidence at f0e18bdb (the planner's replay, every branch of every automate
 - The plan check (gsd-plan-checker) has not been run on plans 11-10 to 11-24; nothing here is checked by it yet.
 - The stubs 11-19 to 11-23 are not executable; each needs a detailed plan, a gates revision and a helper change before it runs.
 - `ROADMAP.md` (milestone v6.0) was not edited: it is not among the files of this integration.
+
+## After plan check (later waves) iteration 1
+
+| Id | Change | Why | Files |
+|---|---|---|---|
+| R3-50 | 11-10 `depends_on: ["11-07", "11-09"]`; wave 5 now computed | check W3: task 1 needs the gate amendment 2 commit and 11-09's helper state | 11-10-PLAN.md, 11-PLAN-INDEX.md |
+| R3-51 | 11-12 `coupling_justified` for 11-21 under decision 19 (b) | check W1: run-time precondition, not a hard edge | 11-12-PLAN.md, 11-PLAN-INDEX.md |
+| R3-52 | 11-18 `coupling_justified` for 11-13 under decision 19 (b) | check W2 | 11-18-PLAN.md, 11-PLAN-INDEX.md |
