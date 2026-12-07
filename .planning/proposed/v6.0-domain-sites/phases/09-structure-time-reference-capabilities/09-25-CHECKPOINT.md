@@ -1,4 +1,4 @@
-# 09-25 checkpoint: step S25-2, the owner's go for the upload
+# 09-25 checkpoint: resolved (owner `go S25-2` at 2026-12-07T10:10Z; upload made; see 09-25-SUMMARY.md)
 
 Status: Tasks 1 and 2 closed, step S25-1 run and recorded. The record ends with `waiting for the owner: go S25-2`.
 
