@@ -12,6 +12,7 @@ import { useModel, AVAILABLE_MODELS } from '@/components/providers/model-provide
 import { useRouter } from 'next/navigation';
 import { Header } from '@/components/ui/header';
 import { isBlankAssistantMessage, isBlankContent } from '@/lib/chat/blank-message';
+import { abortChatRequest } from '@/lib/chat/chat-request-stop';
 import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler';
 import { cn } from '@/lib/utils';
 import { Sidebar } from '@/components/ui/sidebar';
@@ -978,8 +979,10 @@ export default function Home() {
   const handleStop = useCallback(async () => {
     console.log('=== Stop Requested ===');
 
-    // Only handle stop if we're actually streaming
-    if (!isStreaming) {
+    // Abort first: resetStreamingState only clears the ref, which left the request running and its answer rendering after Stop.
+    const hadRequest = abortChatRequest(abortControllerRef);
+
+    if (!hadRequest && !isStreaming) {
       console.log('Not currently streaming, ignoring stop request');
       return;
     }
@@ -1370,7 +1373,8 @@ export default function Home() {
     // Removed email query detection and special handling
 
     // Create a new abort controller for this request
-    abortControllerRef.current = new AbortController();
+    const requestController = new AbortController();
+    abortControllerRef.current = requestController;
 
     // Force scroll to bottom when user sends a new message
     setTimeout(() => {
@@ -1702,7 +1706,7 @@ export default function Home() {
             chatId: chatRequestChatId()
           }
         }),
-        signal: abortControllerRef.current.signal
+        signal: requestController.signal
       });
 
       if (!response.ok) {
@@ -2319,7 +2323,7 @@ export default function Home() {
         };
 
         // Start reading the stream
-        while (!streamClosed) {
+        while (!streamClosed && !requestController.signal.aborted) {
           try {
             const { done, value } = await reader.read();
 
@@ -2365,9 +2369,14 @@ export default function Home() {
               eventBoundary = sseBuffer.indexOf('\n\n');
             }
           } catch (error) {
-            console.error('Error reading from stream:', error);
+            if (!requestController.signal.aborted) console.error('Error reading from stream:', error);
             break;
           }
+        }
+        // Stopped: handleStop already kept the partial text; finalizing here would append the answer (or a second copy).
+        if (requestController.signal.aborted) {
+          textCommits.cancel();
+          throw requestController.signal.reason ?? new DOMException('The chat request was stopped.', 'AbortError');
         }
         textCommits.flush();
 
@@ -2534,7 +2543,7 @@ export default function Home() {
         }
       }
     } catch (error: any) {
-      if (error.name === 'AbortError') {
+      if (error?.name === 'AbortError' || requestController.signal.aborted) {
         console.log('Request was aborted');
         // Clean up the streaming state
         setMessages(prevMessages =>
