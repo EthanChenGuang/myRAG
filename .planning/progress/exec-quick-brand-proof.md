@@ -1,13 +1,3 @@
 # exec/quick-brand-proof — progress
-
-Task: quick — rename customer-facing product name myRAG -> Proof (owner decision 2026-12-07).
-Base: main 789f50a2.
-
-- [x] Failing test tests/brand/app-name.test.ts (30 failing before the change)
-- [ ] Defaults to Proof (env.ts, init-env.js, config-server.js, Config UI placeholders)
-- [ ] Hardcoded user-visible myRAG -> getAppName()
-- [ ] Gates
-- [ ] SUMMARY + push
-- [ ] fix/brand-proof-{prod,medical,legal,finance} cherry-picks
-
-Next step: implement the change, then run gates.
+Base main 789f50a2. Main-branch work done (see .planning/quick/261207-brand-proof/SUMMARY.md).
+Next: cherry-pick the change commits onto fix/brand-proof-{prod,medical,legal,finance} from the *-site-release branches, run tsc + tests/brand, push, message orchestrator session_01Jf64a4whAqBZZohmEdvkMm.
