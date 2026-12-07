@@ -239,7 +239,8 @@ async function newestChatId(s, title) {
   }
   return null;
 }
-async function chatRow(page, title) { await openSidebar(page); const r = page.getByText(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')).locator('visible=true').first(); await r.waitFor({ timeout: 15000 }); return r; }
+const sidebar = (page) => page.locator('div[class*="lg:w-64"]').locator('visible=true').first();
+async function chatRow(page, title) { await openSidebar(page); const r = sidebar(page).getByText(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')).locator('visible=true').first(); await r.waitFor({ timeout: 15000 }); return r; }
 async function openRowMenu(page, title) {
   const row = await chatRow(page, title);
   if (!isPhoneDev) await row.hover();
@@ -551,7 +552,7 @@ const checks = {
     const name = `Folder ${tag}`; await input.fill(name); await input.press('Enter'); await s.page.waitForTimeout(2000);
     let f = (await allFolders(s)).find((x) => x.name === name); assert(f, 'folder not stored'); noteCreated('folder', f.id, id);
     // rename via the folder's menu
-    const frow = s.page.getByText(name, { exact: true }).locator('visible=true').first();
+    const frow = sidebar(s.page).getByText(name, { exact: true }).locator('visible=true').first();
     if (!isPhoneDev) await frow.hover();
     await act(s.page.locator('.group', { has: frow }).last().locator('button').last()); await s.page.waitForTimeout(500);
     const menu1 = (await s.page.locator('[role=menu]').locator('visible=true').allInnerTexts()).join('|');
@@ -578,7 +579,7 @@ const checks = {
       else { moved += ', no move-out entry'; await s.page.keyboard.press('Escape'); }
     } else { await s.page.keyboard.press('Escape'); }
     // delete folder
-    const frow2 = s.page.getByText(fname, { exact: true }).locator('visible=true').first();
+    const frow2 = sidebar(s.page).getByText(fname, { exact: true }).locator('visible=true').first();
     if (!isPhoneDev) await frow2.hover();
     await act(s.page.locator('.group', { has: frow2 }).last().locator('button').last()); await s.page.waitForTimeout(500);
     await act(s.page.getByText(/^Delete/).locator('visible=true').last()); await s.page.waitForTimeout(500);
@@ -627,7 +628,7 @@ const checks = {
     await act(dlg.getByText('General', { exact: true }).first()); await s.page.waitForTimeout(500);
     const langBtn = dlg.getByRole('combobox').or(dlg.locator('button', { hasText: /^English$/ })).first();
     await act(langBtn); await s.page.waitForTimeout(600);
-    const options = (await s.page.locator('[role=option], [role=listbox] *, [role=menu] [role=menuitem]').locator('visible=true').allInnerTexts()).map((x) => x.trim()).filter((x) => x && x.length < 30);
+    const options = (await s.page.locator('[role=option], [role=menuitemradio], [role=menu] [role=menuitem]').locator('visible=true').allInnerTexts()).map((x) => String(x || '').trim()).filter((x) => x && x.length < 30);
     const langs = [...new Set(options)];
     const other = langs.find((x) => x !== 'English');
     let switched = 'no other language';
@@ -663,14 +664,18 @@ const checks = {
     const items = (await s.page.locator('[role=menu] [role=menuitem], [role=menu] button').locator('visible=true').allInnerTexts()).map((x) => x.trim());
     const chooser = s.page.waitForEvent('filechooser', { timeout: 8000 });
     await act(s.page.getByText('Upload temporary document').locator('visible=true').first());
-    const fc = await chooser; await fc.setFiles(f); await s.page.waitForTimeout(5000);
+    const pd = s.page.waitForResponse((r) => r.url().includes('/api/process-document'), { timeout: 20000 }).catch(() => null);
+    const fc = await chooser; await fc.setFiles(f);
+    const pr = await pd; let pdNote = 'no process-document call';
+    if (pr) { let code = ''; try { const j = await pr.json(); code = j.code || j.error || ''; } catch { /* */ } pdNote = `process-document ${pr.status()} ${String(code).slice(0, 60)}`; }
+    await s.page.waitForTimeout(4000);
     const chip = await s.page.getByText('verify-attach.txt').locator('visible=true').count();
     await s.page.screenshot({ path: path.join(OUT, `${id}.png`) });
     const remove = await firstOnScreen(s.page, s.page.getByRole('button', { name: /remove|delete|clear/i }));
     if (remove) { await act(remove); await s.page.waitForTimeout(800); }
     const chipAfter = await s.page.getByText('verify-attach.txt').locator('visible=true').count();
-    assert(chip > 0, 'attached file not shown in the composer');
-    return `+ menu [${items.join(', ')}]; temporary document attached (chip shown); removed ${remove ? (chipAfter === 0 ? 'yes' : 'no') : 'no remove control'}`;
+    assert(chip > 0, `attached file not shown in the composer (${pdNote})`);
+    return `+ menu [${items.join(', ')}]; ${pdNote}; temporary document attached (chip shown); removed ${remove ? (chipAfter === 0 ? 'yes' : 'no') : 'no remove control'}`;
   }),
 
   'documents-upload-ask-delete': (id) => run(id, async (s) => {
