@@ -1,0 +1,8 @@
+[
+ {
+  "id": "cleanup-test-folders",
+  "status": "pass",
+  "ms": 34100,
+  "note": "deleted 9 test folders through the UI (left 0); chats 7 -> 7"
+ }
+]

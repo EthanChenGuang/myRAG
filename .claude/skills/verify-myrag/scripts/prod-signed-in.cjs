@@ -330,6 +330,7 @@ const checks = {
     await rowMenu(s.page, rowWith(s.page, title));
     await act(menuItem(s.page, /^Delete$/));
     const confirm = s.page.getByRole('button', { name: /^Delete$/ }).locator('visible=true');
+    await confirm.first().waitFor({ timeout: 4000 }).catch(() => {});
     if (await confirm.count()) await act(confirm.last());
     await s.page.waitForTimeout(2500);
     const after = await L.chatList(s.page);
@@ -420,6 +421,7 @@ const checks = {
     await rowMenu(s.page, rowWith(s.page, name2));
     await act(menuItem(s.page, /^Delete$/));
     const confirm = s.page.getByRole('button', { name: /^Delete$/ }).locator('visible=true');
+    await confirm.first().waitFor({ timeout: 4000 }).catch(() => {});
     if (await confirm.count()) await act(confirm.last());
     await s.page.waitForTimeout(2500);
     folders = await L.folderList(s.page);
@@ -436,6 +438,7 @@ const checks = {
       await rowMenu(s.page, rowWith(s.page, f.name));
       await act(menuItem(s.page, /^Delete$/));
       const confirm = s.page.getByRole('button', { name: /^Delete$/ }).locator('visible=true');
+      await confirm.first().waitFor({ timeout: 4000 }).catch(() => {});
       if (await confirm.count()) await act(confirm.last());
       await s.page.waitForTimeout(1800);
     }
@@ -580,7 +583,9 @@ const checks = {
       const msgs = await s.page.locator('[data-role="assistant"], [data-role="user"]').count();
       out.push(`chat ${chatId.slice(0, 8)} share ${shareId.slice(0, 6)}…: api ${api.status()}, page messages ${msgs}`);
       s.deadCheck = (s.deadCheck || 0) + (msgs === 0 && api.status() >= 400 ? 1 : 0);
+      s.total = (s.total || 0) + 1;
     }
+    assert(s.deadCheck === s.total, `share links still open after their chat was deleted: ${out.join('; ')}`);
     return out.join('; ');
   }, id),
 
@@ -606,6 +611,26 @@ const checks = {
     assert(apiAfter === 401 && redirect.startsWith('/auth'), `after logout: /api/chats ${apiAfter}, / -> ${redirect}`);
     assert(after === before && rows > 0, `chats ${before} -> ${after} after re-login, rows ${rows}`);
     return `logout -> /auth, /api/chats 401, / -> ${redirect}; re-login: chats ${before} -> ${after}, sidebar rows ${rows}`;
+  }, id),
+
+  'cleanup-all-test-chats': (id) => withS({}, async (s) => {
+    // The test account was created for this run, so every chat in it is ours. Delete each through the sidebar row menu.
+    await blockChat(s); await home(s);
+    const before = { chats: await L.chatTotal(s.page), folders: (await L.folderList(s.page)).length, docs: (((await L.apiJson(s.page, '/api/documents')).json || {}).documents || []).length };
+    for (let i = 0; i < 40 && (await L.chatTotal(s.page)) > 0; i++) {
+      await L.openSidebar(s.page);
+      const row = ROWS(s.page).filter({ hasNot: s.page.locator('svg.lucide-folder') }).locator('visible=true').first();
+      if (!(await row.count())) { await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 40000 }); continue; }
+      await rowMenu(s.page, row);
+      await act(menuItem(s.page, /^Delete$/));
+      const confirm = s.page.getByRole('button', { name: /^Delete$/ }).locator('visible=true');
+      await confirm.first().waitFor({ timeout: 4000 }).catch(() => {});
+      if (await confirm.count()) await act(confirm.last());
+      await s.page.waitForTimeout(1500);
+    }
+    const after = { chats: await L.chatTotal(s.page), folders: (await L.folderList(s.page)).length, docs: (((await L.apiJson(s.page, '/api/documents')).json || {}).documents || []).length };
+    assert(after.chats === 0 && after.folders === 0 && after.docs === 0, `left: ${JSON.stringify(after)}`);
+    return `before ${JSON.stringify(before)} -> after ${JSON.stringify(after)}`;
   }, id),
 
   // ---------- documents (admin access activated in Settings > Admin; personal workspace only) ----------

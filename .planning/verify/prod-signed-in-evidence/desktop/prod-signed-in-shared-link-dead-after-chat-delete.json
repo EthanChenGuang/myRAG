@@ -1,0 +1,8 @@
+[
+ {
+  "id": "shared-link-dead-after-chat-delete",
+  "status": "pass",
+  "ms": 12812,
+  "note": "chat 8c2c2779 share bc0437\u2026: api 404, page messages 0; chat e877f54a share 36432e\u2026: api 404, page messages 0; chat 3b11c6ff share 17e169\u2026: api 404, page messages 0; console errors 6: Failed to load resource: the server responded with a status of 401 (Unauthorized); failed requests: GET /api/chats 401, GET /api/folders 401"
+ }
+]

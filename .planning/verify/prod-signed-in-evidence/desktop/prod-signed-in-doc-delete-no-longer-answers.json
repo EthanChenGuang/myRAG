@@ -1,0 +1,8 @@
+[
+ {
+  "id": "doc-delete-no-longer-answers",
+  "status": "pass",
+  "ms": 22649,
+  "note": "doc a54ee7e4-ba19-40ed-9b6d-18414a9f2ef6 deleted (list count for it 0); paid#20: notAvailable=true, answers from deleted doc=false"
+ }
+]

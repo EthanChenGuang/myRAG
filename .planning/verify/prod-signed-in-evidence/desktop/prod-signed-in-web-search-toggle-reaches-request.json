@@ -1,0 +1,8 @@
+[
+ {
+  "id": "web-search-toggle-reaches-request",
+  "status": "pass",
+  "ms": 5469,
+  "note": "webSearch=true in request (request aborted, not sent); console errors 2: Failed to load resource: net::ERR_FAILED | Error in form submit: TypeError: Failed to fetch\n    at tz (https://myrag.laoxiang.app/_next/static/immutable/chunks/1wy-f0o8o919p.js:658:1162)\n    at rc (https"
+ }
+]

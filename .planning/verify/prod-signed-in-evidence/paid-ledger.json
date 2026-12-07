@@ -1,0 +1,105 @@
+{
+  "paid": 20,
+  "log": [
+    {
+      "at": "2026-12-07T11:51:40.336Z",
+      "device": "desktop",
+      "tag": "chat-send-stream-model"
+    },
+    {
+      "at": "2026-12-07T11:51:59.951Z",
+      "device": "desktop",
+      "tag": "chat-send-stream-model"
+    },
+    {
+      "at": "2026-12-07T11:55:23.113Z",
+      "device": "desktop",
+      "tag": "kb-answer-with-sources"
+    },
+    {
+      "at": "2026-12-07T11:55:37.007Z",
+      "device": "desktop",
+      "tag": "kb-long-answer-table-stop:table"
+    },
+    {
+      "at": "2026-12-07T11:55:48.999Z",
+      "device": "desktop",
+      "tag": "kb-long-answer-table-stop:stop"
+    },
+    {
+      "at": "2026-12-07T11:55:58.712Z",
+      "device": "desktop",
+      "tag": "kb-answer-language:zh"
+    },
+    {
+      "at": "2026-12-07T11:56:09.971Z",
+      "device": "desktop",
+      "tag": "kb-answer-language:it"
+    },
+    {
+      "at": "2026-12-07T11:59:04.549Z",
+      "device": "desktop",
+      "tag": "stop-partial-kept-after-reload"
+    },
+    {
+      "at": "2026-12-07T11:59:42.734Z",
+      "device": "desktop",
+      "tag": "stop-followup-kept-after-reload:first"
+    },
+    {
+      "at": "2026-12-07T11:59:48.971Z",
+      "device": "desktop",
+      "tag": "stop-followup-kept-after-reload:stop"
+    },
+    {
+      "at": "2026-12-07T12:00:29.702Z",
+      "device": "desktop",
+      "tag": "stop-followup-kept-after-reload:first"
+    },
+    {
+      "at": "2026-12-07T12:00:39.046Z",
+      "device": "desktop",
+      "tag": "stop-followup-kept-after-reload:stop"
+    },
+    {
+      "at": "2026-12-07T12:18:45.439Z",
+      "device": "desktop",
+      "tag": "out-of-kb-question"
+    },
+    {
+      "at": "2026-12-07T12:18:57.467Z",
+      "device": "desktop",
+      "tag": "incognito-no-chat-saved"
+    },
+    {
+      "at": "2026-12-07T12:19:20.921Z",
+      "device": "desktop",
+      "tag": "chat-attachment-txt"
+    },
+    {
+      "at": "2026-12-07T12:28:33.921Z",
+      "device": "iphone15",
+      "tag": "chat-send-stream-model"
+    },
+    {
+      "at": "2026-12-07T12:28:48.686Z",
+      "device": "iphone15",
+      "tag": "kb-answer-with-sources"
+    },
+    {
+      "at": "2026-12-07T12:35:00.611Z",
+      "device": "pixel7",
+      "tag": "chat-send-stream-model"
+    },
+    {
+      "at": "2026-12-07T12:35:16.738Z",
+      "device": "pixel7",
+      "tag": "kb-answer-with-sources"
+    },
+    {
+      "at": "2026-12-07T12:41:28.063Z",
+      "device": "desktop",
+      "tag": "doc-delete-no-longer-answers"
+    }
+  ]
+}

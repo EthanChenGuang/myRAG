@@ -90,6 +90,8 @@ async function firstOnScreen(page, loc) {
   return null;
 }
 async function openSidebar(page) {
+  // The phone drawer can be restored open after a reload; it shows New chat and New folder in the viewport.
+  if (await firstOnScreen(page, page.getByRole('button', { name: 'New folder' })) && DEVICE !== 'desktop') return;
   const closes = page.getByRole('button', { name: 'Close sidebar' });
   for (let i = 0; i < await closes.count(); i++) if (await inViewport(page, closes.nth(i))) return;
   const open = page.getByRole('button', { name: 'Open sidebar' });

@@ -1,0 +1,8 @@
+[
+ {
+  "id": "doc-upload-ingest-ready",
+  "status": "pass",
+  "ms": 19656,
+  "note": "doc a54ee7e4-ba19-40ed-9b6d-18414a9f2ef6 ready in 12719 ms (statuses processing>ready); button \"Upload\"; POSTs /api/process-document 200; listed in dashboard"
+ }
+]

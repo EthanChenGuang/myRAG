@@ -1,0 +1,8 @@
+[
+ {
+  "id": "settings-language-theme-escape",
+  "status": "pass",
+  "ms": 10805,
+  "note": "account menu [Settings|Log out]; 18 UI languages; zh switch ok, back to en ok; Escape closes; theme dark false -> true"
+ }
+]

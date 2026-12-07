@@ -1,0 +1,20 @@
+[
+ {
+  "id": "chat-rename-delete",
+  "status": "pass",
+  "ms": 17733,
+  "note": "trigger opacity before hover/tap 1; menu items [Pin|Rename|Delete]; renamed cd850b95 persisted after reload; deleted (total 12->11, row visible 0); console errors 1: Failed to start recording: NotFoundError: Requested device not found"
+ },
+ {
+  "id": "folders-create-rename-move-delete",
+  "status": "pass",
+  "ms": 29166,
+  "note": "folder f11cc143 created, renamed, chat moved in and out, deleted (folders 0->0); chat kept: true"
+ },
+ {
+  "id": "cleanup-test-folders",
+  "status": "pass",
+  "ms": 6515,
+  "note": "deleted 0 test folders through the UI (left 0); chats 11 -> 11"
+ }
+]

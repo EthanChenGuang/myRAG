@@ -1,0 +1,8 @@
+[
+ {
+  "id": "network-failure-recovers",
+  "status": "fail",
+  "ms": 15727,
+  "note": "10 s after a dropped /api/chat: \"Searching the knowledge base\" visible 1, Stop visible false, error text 1, Send enabled true"
+ }
+]

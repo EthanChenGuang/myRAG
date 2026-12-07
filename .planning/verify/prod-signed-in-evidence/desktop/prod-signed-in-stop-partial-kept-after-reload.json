@@ -1,0 +1,8 @@
+[
+ {
+  "id": "stop-partial-kept-after-reload",
+  "status": "pass",
+  "ms": 31238,
+  "note": "paid#8; stopped at 1677 ms; partial shown 1826 chars, after 4 s 1826; copy -> 1775 chars; after reload users 1/1, assistant msgs 1, last 1826 chars"
+ }
+]

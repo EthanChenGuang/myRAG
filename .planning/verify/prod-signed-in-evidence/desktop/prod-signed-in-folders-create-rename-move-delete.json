@@ -1,0 +1,8 @@
+[
+ {
+  "id": "folders-create-rename-move-delete",
+  "status": "pass",
+  "ms": 38720,
+  "note": "folder c4568f95 created, renamed, chat moved in and out, deleted (folders 9->9); chat kept: true"
+ }
+]

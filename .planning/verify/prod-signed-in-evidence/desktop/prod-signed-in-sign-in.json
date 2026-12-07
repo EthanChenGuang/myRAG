@@ -1,0 +1,8 @@
+[
+ {
+  "id": "sign-in",
+  "status": "pass",
+  "ms": 7004,
+  "note": "landed on / in 3874 ms; console errors 2: Failed to load resource: the server responded with a status of 401 (Unauthorized); failed requests: GET /api/chats 401, GET /api/folders 401"
+ }
+]

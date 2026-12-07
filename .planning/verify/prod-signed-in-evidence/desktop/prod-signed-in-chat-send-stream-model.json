@@ -1,0 +1,8 @@
+[
+ {
+  "id": "chat-send-stream-model",
+  "status": "pass",
+  "ms": 13338,
+  "note": "paid#2 model=openai/gpt-4.1-mini first token 91 ms, done 1662 ms, 329 chars, notAvailable=true; chats 1->2"
+ }
+]

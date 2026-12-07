@@ -1,0 +1,8 @@
+[
+ {
+  "id": "stop-followup-kept-after-reload",
+  "status": "pass",
+  "ms": 34912,
+  "note": "stop snapshot {\"pre\":{\"asst\":2,\"users\":2,\"lastChars\":29},\"post\":{\"asst\":1,\"users\":2,\"lastChars\":282}}; paid#11,#12; stopped at 2099 ms; partial shown 282 chars, after 4 s 282; copy -> 101 chars; after reload users 2/2, assistant msgs 2, last 1680 chars"
+ }
+]
