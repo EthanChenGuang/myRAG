@@ -22,6 +22,10 @@ from pydantic import SecretStr
 
 from rag_sidecar.auth import SharedSecretMiddleware
 from rag_sidecar.main import create_app
+from rag_sidecar.retrieval.capabilities import (
+    CAPABILITY_VERSION_HEADER,
+    runtime_capabilities,
+)
 from rag_sidecar.retrieval.models import CoreResult
 from rag_sidecar.retrieval.router import RetrieveRpcClients, build_retrieve_router
 from rag_sidecar.retrieval.rpc_client import RetrievalRpcClient
@@ -39,6 +43,8 @@ PATH = "/v1/retrieve"
 REQUEST_ID = "0123456789abcdef0123456789abcdef"
 MESSAGE_TEXT = "relation fixture_private_table does not exist near secret fixture words"
 AUTH = {"x-sidecar-secret": SIDECAR_SECRET}
+# Plan 08-24: every retrieve request names the declared capability version; the helpers below send it unless a test overrides it.
+CAPABILITY = {CAPABILITY_VERSION_HEADER: str(runtime_capabilities().version)}
 
 
 def _row(chunk_id: str, rank: int, similarity: float) -> dict[str, Any]:
@@ -148,8 +154,10 @@ def post(app: FastAPI, body: Any, headers: dict[str, str] | None = None, *, cont
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://sidecar") as http:
             if content is not None:
-                return await http.post(PATH, content=content, headers={**(headers or {}), "content-type": "application/json"})
-            return await http.post(PATH, json=body, headers=headers or {})
+                return await http.post(
+                    PATH, content=content, headers={**CAPABILITY, **(headers or {}), "content-type": "application/json"}
+                )
+            return await http.post(PATH, json=body, headers={**CAPABILITY, **(headers or {})})
 
     return asyncio.run(run())
 
@@ -548,7 +556,7 @@ def canary(body: dict[str, Any], headers: dict[str, str] | None = None, path: st
     async def run():
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://sidecar") as http:
-            return await http.post(path, json=body, headers={**AUTH, **(headers or {})})
+            return await http.post(path, json=body, headers={**CAPABILITY, **AUTH, **(headers or {})})
 
     return asyncio.run(run()), stub
 

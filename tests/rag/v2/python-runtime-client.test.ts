@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { callPythonRetrieve, type CallPythonRetrieveInput, type PythonRetrievePayload } from '@/lib/rag/v2/python-runtime-client';
 import { verifyRetrieveToken } from '@/lib/rag/tenant/retrieve-token';
+import { PYTHON_RUNTIME_CAPABILITY_VERSION } from '@/lib/rag/v2/python-capabilities';
 import { mintAccessScope } from '@/lib/rag/tenant/access';
 import { mintScope, scopeKey, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
 
@@ -93,7 +94,12 @@ describe('callPythonRetrieve (plan 08-20)', () => {
     expect(wire.sent.map((sent) => sent.url)).toEqual([`${BASE_URL}/v1/retrieve`]);
     const { init } = wire.sent[0]!;
     expect(init.method).toBe('POST');
-    expect(init.headers).toMatchObject({ 'content-type': 'application/json', 'x-sidecar-secret': SIDECAR_SECRET });
+    expect(init.headers).toMatchObject({
+      'content-type': 'application/json',
+      'x-sidecar-secret': SIDECAR_SECRET,
+      // Plan 08-24: the capability version of the committed file, checked by the sidecar before it reads the body.
+      'x-rag-capability-version': String(PYTHON_RUNTIME_CAPABILITY_VERSION),
+    });
     const body = JSON.parse(String(init.body)) as { contract_version: number; token: string; payload: string };
     expect(Object.keys(body).sort()).toEqual(['contract_version', 'payload', 'token']);
     expect(body.contract_version).toBe(1);
