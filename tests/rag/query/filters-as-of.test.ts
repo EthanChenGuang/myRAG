@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { resetRagConfigForTests } from '@/lib/rag/config';
 import { parseRetrievalFilters } from '@/lib/rag/query/filters';
+import { versionScopeArg } from '@/lib/rag/backend/pgvector';
 import { installDeps, uninstallDeps } from '../helpers/pipeline-fakes';
 
 const D = '2024-06-15';
@@ -55,6 +56,11 @@ describe('as-of key while the switch is not effective', () => {
 describe('as-of key while the switch is effective', () => {
   test('the date becomes the one-day version range plus the marker', () => {
     expect(parseRetrievalFilters({ asOf: D }, ON)).toEqual({ ok: true, filters: { versionScope: { from: D, to: D }, asOf: D } });
+  });
+
+  test('the parsed scope reaches the search RPC as the range from D to D through the unchanged versionScopeArg', () => {
+    const parsed = parseRetrievalFilters({ asOf: D }, ON);
+    expect(parsed.ok && versionScopeArg(parsed.filters?.versionScope)).toEqual({ mode: 'range', from: D, to: D });
   });
 
   test('asOf together with attributes parses when both switches are effective', () => {

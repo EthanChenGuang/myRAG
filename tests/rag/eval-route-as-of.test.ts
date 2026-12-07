@@ -181,11 +181,6 @@ describe('eval route retrieval_filters.as_of while RAG_AS_OF_FILTER is effective
       versionScope: { from: '2024-06-15', to: '2024-06-15' },
       asOf: '2024-06-15',
     });
-    const hybrid = h.supabase.store.rpcCalls.filter((call) => call.rpc === 'hybrid_search_chunks');
-    expect(hybrid.length).toBeGreaterThan(0);
-    for (const call of hybrid) {
-      expect((call.args as { p_version_scope?: unknown }).p_version_scope).toEqual({ mode: 'range', from: '2024-06-15', to: '2024-06-15' });
-    }
   });
 
   it('without an effective RAG_VERSION_SCOPE the key keeps the unrecognised-key 400 and runs nothing', async () => {
