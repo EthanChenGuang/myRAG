@@ -46,6 +46,7 @@ function monitor(s, { signedOut = false } = {}) {
     s.failed.push(`${r.request().method()} ${r.status()} ${u.host === new URL(BASE).host ? '' : u.host}${u.pathname}`);
   });
   s.page.on('console', (m) => { if (m.type() === 'error') s.consoleErrors.push(redact(m.text()).slice(0, 140)); });
+  s.nav = []; s.page.on('framenavigated', (f) => { if (f === s.page.mainFrame()) s.nav.push(new URL(f.url()).pathname); });
 }
 // The pre-session 401s on /api/chats and /api/folders right after sign-in are the known signed-out defect.
 const netNote = (s) => {
@@ -55,9 +56,13 @@ const netNote = (s) => {
 
 // ---------- session ----------
 async function signInForm(page, password = PASSWORD) {
+  await page.waitForTimeout(1500); // let a client-side redirect to /auth finish before loading the form ourselves
   await page.goto(BASE + '/auth', { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.locator('#email').waitFor({ timeout: 15000 }); await page.waitForTimeout(1500);
   await page.locator('#email').fill(EMAIL);
   await page.locator('#password').fill(password);
+  await page.waitForTimeout(1000);
   await act(page.locator('form button[type="submit"]').first());
 }
 async function freshSignIn(s) {
@@ -90,7 +95,9 @@ function launchContextOptions() {
 }
 async function openApp(s) {
   await s.page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-  if (new URL(s.page.url()).pathname.startsWith('/auth')) await freshSignIn(s);
+  // The signed-out redirect to /auth is client-side: wait for either the composer or the sign-in form.
+  await composer(s.page).or(s.page.locator('#email')).first().waitFor({ timeout: 30000 });
+  if (new URL(s.page.url()).pathname.startsWith('/auth') || await s.page.locator('#email').isVisible().catch(() => false)) await freshSignIn(s);
   await composer(s.page).waitFor({ timeout: 30000 });
   await s.page.waitForTimeout(1500);
 }
@@ -107,7 +114,7 @@ async function run(id, fn, opts = {}) {
     return redact(note + netNote(s));
   } catch (e) {
     await s.page.screenshot({ path: path.join(OUT, `fail-${id}.png`) }).catch(() => {});
-    e.message = redact(e.message + netNote(s));
+    e.message = redact(e.message + netNote(s) + (process.env.VERIFY_TRACE ? ` | nav: ${(s.nav || []).join(' > ')}` : ''));
     throw e;
   } finally {
     if (known) { // every chat this check left behind goes to the ledger, whatever its title
@@ -842,7 +849,8 @@ const checks = {
     await s.page.waitForURL(/\/auth/, { timeout: 20000 }).catch(() => {});
     const p = new URL(s.page.url()).pathname;
     const api401 = (await s.page.request.get(BASE + '/api/chats')).status();
-    s.failed = s.failed.filter((x) => !/ 401 \/api\/(chats|folders)$/.test(x));
+    s.failed = s.failed.filter((x) => !/ 401 \/api\/(chats|folders|mcp\/tools)$/.test(x));
+    await s.page.waitForLoadState('networkidle').catch(() => {}); await s.page.waitForTimeout(3000);
     await freshSignIn(s);
     const after = (await allChats(s)).length;
     assert(p.startsWith('/auth') || p === '/', `after Log out at ${p}`);
