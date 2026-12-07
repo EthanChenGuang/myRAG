@@ -55,8 +55,11 @@ const PHASE42_V2_FIELDS = [
   'rerankLocalIdf',
 ];
 
+// Plan 09-02: the Phase 9 switch fields; later snapshots leave them out like the Phase 4.2 fields.
+const PHASE9_V2_FIELDS = ['referenceKeys', 'referenceExpansion', 'asOfFilter', 'asOfPropose'];
+
 function withoutPhase42(v2: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(v2).filter(([key]) => !PHASE42_V2_FIELDS.includes(key)));
+  return Object.fromEntries(Object.entries(v2).filter(([key]) => !PHASE42_V2_FIELDS.includes(key) && !PHASE9_V2_FIELDS.includes(key)));
 }
 
 function configWarnings(): string[] {

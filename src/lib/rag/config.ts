@@ -304,6 +304,8 @@ export interface V2Config {
   lexicalQuantity: boolean;
   /** D-42: LEXICAL_VERSION plus 1 for the dictionary, 2 for Italian stemming and 4 for quantity tokens. */
   lexicalVersion: number;
+  /** Phase 9 D-19: effective; true only with RAG_REFERENCE_KEYS=true and RAG_PIPELINE=v2. */
+  referenceKeys: boolean;
 }
 
 export type QueryFramework = 'llamaindex' | 'langchain';
@@ -417,6 +419,7 @@ export interface RagEnvInput {
   RAG_RERANK_LOCAL_STATS?: string;
   RAG_RERANK_LOCAL_IDF?: string;
   RAG_VERSION_SCOPE?: string;
+  RAG_REFERENCE_KEYS?: string;
   RAG_EMBED_VERSION_SCOPE?: string;
   RAG_TABLE_LOOKUP?: string;
   RAG_DUP_CLUSTERS?: string;
@@ -1435,6 +1438,19 @@ function parseAttributeFilter(env: RagEnvInput, pipeline: 'legacy' | 'v2', docAt
 }
 
 
+interface Phase9Switches {
+  referenceKeys: boolean;
+}
+
+/** Phase 9 D-19: each unmet need logs one warning and turns that feature off; consumers read only the effective fields. */
+function parsePhase9Switches(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: string[]): Phase9Switches {
+  const keysRequested = parseBooleanSwitch(env.RAG_REFERENCE_KEYS, false, 'reference-keys', warnings);
+  if (keysRequested && pipeline !== 'v2') {
+    problem(warnings, 'reference-keys-needs-v2', 'RAG_REFERENCE_KEYS needs RAG_PIPELINE=v2; reference keys stay off', { RAG_PIPELINE: pipeline });
+  }
+  return { referenceKeys: keysRequested && pipeline === 'v2' };
+}
+
 function parseTerminologyDense(env: RagEnvInput, terminology: boolean, warnings: string[]): boolean {
   const dense = parseBooleanSwitch(env.RAG_TERMINOLOGY_DENSE, false, 'terminology-dense', warnings);
   if (dense && !terminology) {
@@ -1489,6 +1505,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_RERANK_LOCAL_STATS ?? '',
     env.RAG_RERANK_LOCAL_IDF ?? '',
     env.RAG_VERSION_SCOPE ?? '',
+    env.RAG_REFERENCE_KEYS ?? '',
     env.RAG_EMBED_VERSION_SCOPE ?? '',
     env.RAG_TABLE_LOOKUP ?? '',
     env.RAG_DUP_CLUSTERS ?? '',
@@ -1643,6 +1660,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     domainEmbeddings: parseDomainEmbeddings(env, warnings),
     ...parseTuningSwitches(env, lexicalSearch, warnings),
     attributeFilter: parseAttributeFilter(env, pipeline, docAttributes, warnings),
+    ...parsePhase9Switches(env, pipeline, warnings),
   };
 
   v2.lexicalScoring.dfMode = parseLexicalDfMode(env, v2.lexicalScoring.mode, v2.dupClusters, warnings);

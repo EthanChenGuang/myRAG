@@ -751,6 +751,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_REFERENCE_KEYS",
+      "side": "query"
+    },
+    {
       "name": "RAG_REFUSAL_FEEDBACK",
       "side": "query"
     },

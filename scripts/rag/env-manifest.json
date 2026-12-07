@@ -2081,6 +2081,20 @@
       "default": "false"
     },
     {
+      "name": "RAG_REFERENCE_KEYS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Reference keys",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "false",
+      "help": "Resolves references in questions to stored units through the tenant's reference rules. Off by default; needs RAG_PIPELINE=v2."
+    },
+    {
       "name": "RAG_TABLE_LOOKUP",
       "status": "managed",
       "knownGaps": [],

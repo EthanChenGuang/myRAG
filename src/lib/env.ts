@@ -206,6 +206,7 @@ class EnvironmentConfig {
       RAG_RERANK_LOCAL_IDF: process.env.RAG_RERANK_LOCAL_IDF || 'classic',
       RAG_VERSION_SCOPE: process.env.RAG_VERSION_SCOPE || 'false',
       RAG_EMBED_VERSION_SCOPE: process.env.RAG_EMBED_VERSION_SCOPE || 'false',
+      RAG_REFERENCE_KEYS: process.env.RAG_REFERENCE_KEYS || 'false',
       RAG_TABLE_LOOKUP: process.env.RAG_TABLE_LOOKUP || 'false',
       RAG_DUP_CLUSTERS: process.env.RAG_DUP_CLUSTERS || 'false',
       RAG_RESULT_DIVERSITY: process.env.RAG_RESULT_DIVERSITY || 'off',

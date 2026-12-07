@@ -684,6 +684,7 @@ ${fullValues.RAG_RERANK_LOCAL_STATS !== undefined ? `RAG_RERANK_LOCAL_STATS=${fu
 ${fullValues.RAG_RERANK_LOCAL_IDF !== undefined ? `RAG_RERANK_LOCAL_IDF=${fullValues.RAG_RERANK_LOCAL_IDF}` : 'RAG_RERANK_LOCAL_IDF=classic'}
 ${fullValues.RAG_VERSION_SCOPE !== undefined ? `RAG_VERSION_SCOPE=${fullValues.RAG_VERSION_SCOPE}` : 'RAG_VERSION_SCOPE=false'}
 ${fullValues.RAG_EMBED_VERSION_SCOPE !== undefined ? `RAG_EMBED_VERSION_SCOPE=${fullValues.RAG_EMBED_VERSION_SCOPE}` : 'RAG_EMBED_VERSION_SCOPE=false'}
+${fullValues.RAG_REFERENCE_KEYS !== undefined ? `RAG_REFERENCE_KEYS=${fullValues.RAG_REFERENCE_KEYS}` : 'RAG_REFERENCE_KEYS=false'}
 ${fullValues.RAG_TABLE_LOOKUP !== undefined ? `RAG_TABLE_LOOKUP=${fullValues.RAG_TABLE_LOOKUP}` : 'RAG_TABLE_LOOKUP=false'}
 ${fullValues.RAG_DUP_CLUSTERS !== undefined ? `RAG_DUP_CLUSTERS=${fullValues.RAG_DUP_CLUSTERS}` : 'RAG_DUP_CLUSTERS=false'}
 ${fullValues.RAG_RESULT_DIVERSITY !== undefined ? `RAG_RESULT_DIVERSITY=${fullValues.RAG_RESULT_DIVERSITY}` : 'RAG_RESULT_DIVERSITY=off'}
@@ -1770,6 +1771,7 @@ RAG_RERANK_LOCAL_STATS=${getEnvValue('RAG_RERANK_LOCAL_STATS') || 'pool'}
 RAG_RERANK_LOCAL_IDF=${getEnvValue('RAG_RERANK_LOCAL_IDF') || 'classic'}
 RAG_VERSION_SCOPE=${getEnvValue('RAG_VERSION_SCOPE') || 'false'}
 RAG_EMBED_VERSION_SCOPE=${getEnvValue('RAG_EMBED_VERSION_SCOPE') || 'false'}
+RAG_REFERENCE_KEYS=${getEnvValue('RAG_REFERENCE_KEYS') || 'false'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
 RAG_DUP_CLUSTERS=${getEnvValue('RAG_DUP_CLUSTERS') || 'false'}
 RAG_RESULT_DIVERSITY=${getEnvValue('RAG_RESULT_DIVERSITY') || 'off'}
@@ -2344,6 +2346,7 @@ RAG_RERANK_LOCAL_STATS=${getEnvValue('RAG_RERANK_LOCAL_STATS') || 'pool'}
 RAG_RERANK_LOCAL_IDF=${getEnvValue('RAG_RERANK_LOCAL_IDF') || 'classic'}
 RAG_VERSION_SCOPE=${getEnvValue('RAG_VERSION_SCOPE') || 'false'}
 RAG_EMBED_VERSION_SCOPE=${getEnvValue('RAG_EMBED_VERSION_SCOPE') || 'false'}
+RAG_REFERENCE_KEYS=${getEnvValue('RAG_REFERENCE_KEYS') || 'false'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
 RAG_DUP_CLUSTERS=${getEnvValue('RAG_DUP_CLUSTERS') || 'false'}
 RAG_RESULT_DIVERSITY=${getEnvValue('RAG_RESULT_DIVERSITY') || 'off'}

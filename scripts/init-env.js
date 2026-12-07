@@ -648,6 +648,9 @@ RAG_VERSION_SCOPE=false
 # Embedded chat may request earlier versions only while this and RAG_VERSION_SCOPE are on
 # Version scope in embedded chat
 RAG_EMBED_VERSION_SCOPE=false
+# Resolve references in questions to stored units through tenant reference rules (needs RAG_PIPELINE=v2): true | false
+# Reference keys
+RAG_REFERENCE_KEYS=false
 # Structured table row lookup (needs the table-rows backfill)
 # Table row lookup
 RAG_TABLE_LOOKUP=false
