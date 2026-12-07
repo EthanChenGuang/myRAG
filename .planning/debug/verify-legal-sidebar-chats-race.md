@@ -26,3 +26,9 @@ RED: `tests/ui/sidebar-chats-scope-race.test.ts` (2 failed: unscoped URL; older 
 GREEN 2/2 with `tests/ui/title-settles.test.ts`; `typecheck:new` clean. Pending (session handed over): full `tsc`,
 full vitest, CI check scripts, running-app proof (a local multi-tenant build of this branch was built; the probe
 that stubs /api/chats per scope was not run).
+
+## Gate run 2026-12-07 (sha 29997923)
+- `npx next typegen && npx tsc --noEmit -p tsconfig.json`: pass (0 errors)
+- `npm run typecheck:new`: pass (0 new errors)
+- vitest (sidebar-chats-scope-race, sidebar-reducer, sidebar-stuck-skeleton, chat-row-menu-touch, title-settles, ime-enter, refusal-feedback, chat-utils-tool-parts): 8 files, 56/56 pass
+- `check-rag-boundary`: pass (3211 files); `check-zod-isolation`: pass
