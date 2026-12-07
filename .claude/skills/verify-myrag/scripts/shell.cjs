@@ -22,6 +22,8 @@ async function withPage(fn, { id, answers = ['Shell answer.'] } = {}) {
 
 
 const phone = DEVICE !== 'desktop';
+// Signed out the account button is named "Settings"; signed in (VERIFY_STATE_DIR) it is named by the user's email.
+const ACCOUNT = /^Settings$|@/;
 /** Phones keep theme and incognito in the "Open toolbar" sheet. */
 const openPhoneToolbar = async (page) => { await act(page.getByRole('button', { name: 'Open toolbar' })); await page.waitForTimeout(400); };
 /** Phones keep web search and generation in the composer's "MCP Tools" sheet, shown once the composer is focused. */
@@ -32,7 +34,7 @@ const openPhoneTools = async (page) => {
 };
 
 const openSettings = async (page) => {
-  await act(page.getByRole('button', { name: 'Settings' }).first());
+  await act(page.getByRole('button', { name: ACCOUNT }).first());
   await act(page.getByText('Settings', { exact: true }).last());
   await page.getByText('Select language').first().waitFor({ timeout: 8000 });
 };
@@ -94,7 +96,7 @@ const checks = {
   }, { id }),
 
   'account-menu-keyboard': (id) => withPage(async ({ page }) => {
-    const trigger = page.getByRole('button', { name: 'Settings' }).first();
+    const trigger = page.getByRole('button', { name: ACCOUNT }).first();
     await trigger.focus();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(400);

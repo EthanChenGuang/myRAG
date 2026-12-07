@@ -78,12 +78,20 @@ function contextOptions(name, locale) {
   return { viewport: { width: 1280, height: 800 }, locale, deviceScaleFactor: 1 };
 }
 
+// Live signed-in runs: VERIFY_STATE_DIR holds state-<device>.json written by live-signed-in.cjs `sign-in` (cookies and
+// storage of the throwaway test account). It must sit outside the repository so it can never be committed.
+const STATE_DIR = process.env.VERIFY_STATE_DIR || '';
+const REPO = path.resolve(__dirname, '../../../..');
+if (STATE_DIR && !path.relative(REPO, path.resolve(STATE_DIR)).startsWith('..')) { console.error('VERIFY_STATE_DIR must be outside the repository'); process.exit(2); }
+const statePath = (name) => (STATE_DIR ? path.join(STATE_DIR, `state-${name}.json`) : '');
+function signedInState(name) { const p = statePath(name); return p && fs.existsSync(p) ? { storageState: p } : {}; }
+
 /** `device` overrides VERIFY_DEVICE; legacy `mobile: true` means a phone (pixel7 unless VERIFY_DEVICE is a phone). */
 async function launch({ mobile = false, locale = 'en-US', device } = {}) {
   const name = device || (mobile && DEVICE === 'desktop' ? 'pixel7' : DEVICE);
   const engine = await engineFor(name);
   const browser = await engine.launch();
-  const context = await browser.newContext(contextOptions(name, locale));
+  const context = await browser.newContext({ ...contextOptions(name, locale), ...signedInState(name) });
   if (engine === chromium) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => {});
   const page = await context.newPage();
   const errors = [];
@@ -136,4 +144,4 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
 /** Send what the composer holds the way a user would: Enter on desktop, tap Send on a touch keyboard (Enter = newline there). */
 const submitComposer = (page, box) => (DEVICE === 'desktop' ? box.press('Enter') : sendButton(page).tap());
-module.exports = { submitComposer, act, OUT_ROOT, DEVICE, isPhone, press, composer, BASE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert, SSE_HEADERS, sseBody };
+module.exports = { statePath, STATE_DIR, submitComposer, act, OUT_ROOT, DEVICE, isPhone, press, composer, BASE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert, SSE_HEADERS, sseBody };
