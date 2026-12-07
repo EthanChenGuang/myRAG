@@ -147,6 +147,19 @@ export type {
   UploadAccessResult,
 } from './tenant/access';
 export type { ScopeAccessFilter } from './tenant/access';
+export {
+  deleteReferenceRules,
+  getReferenceRules,
+  referenceFailureAnswer,
+  referenceKeysEnabled,
+  saveReferenceRules,
+} from './references/service';
+export type {
+  ReferenceAdminInput,
+  ReferenceFailure,
+  ReferenceLimitName,
+  StoredReferenceRules,
+} from './references/service';
 export { getTerminologyLexicon, TerminologyUnavailableError } from './terminology/lexicon';
 export type { TerminologyLexicon, TerminologyLexiconOptions } from './terminology/lexicon';
 export {
