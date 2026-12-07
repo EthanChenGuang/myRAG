@@ -1420,7 +1420,7 @@ export function DocumentDashboard({
                 backgroundColor: open && !className ? (isDarkMode ? '#2E2E2E' : '#FFE8DC') : undefined
               }}
             >
-              <HardDriveUpload className="h-5 w-5" />
+              <HardDriveUpload className="h-5 w-5" aria-hidden="true" />
             </button>
           </DialogTrigger>
         </PortalTooltip>
@@ -1445,7 +1445,7 @@ export function DocumentDashboard({
               backgroundColor: open && !className ? (isDarkMode ? '#2E2E2E' : '#FFE8DC') : undefined
             }}
           >
-            <HardDriveUpload className="h-5 w-5" />
+            <HardDriveUpload className="h-5 w-5" aria-hidden="true" />
           </button>
         </DialogTrigger>
       )}
