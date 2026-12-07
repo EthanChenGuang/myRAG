@@ -145,3 +145,12 @@ Note on R9-B rows: the asked version and the gold chunks are resolved as in plan
 proposal agreement: 4 of 26
 false proposals: 32 of 267
 (product date parser `findDateSpans` of `src/lib/rag/ingest/extractors/dates.ts`, read-only through `npx tsx`; a question counts when its full dates are exactly one distinct date)
+
+## Task 3: step S25-1
+
+What step S25-1 sends: G9A-2 reads PASS and 1510 later pieces carry a non-empty L1 lead-in, so the simulation runs; the cached vector files are present, so no fallback vectors are sent. The texts are the control, L1 and L2 texts of the later pieces whose lead-in is non-empty and absent (all versions, so that the candidate sets of plan 10-07 are served), built by one text builder.
+embedding access: held
+(checked 2026-12-07T10:00Z with a free authenticated read of the OpenRouter key endpoint through the proxy: HTTP 200; no key read or printed)
+egress E-01: allowed
+egress E-02: allowed
+(the lines `decision 32 (i) E-01` and `decision 32 (i) E-02` of `eval/reports/phase-10-live/README.md` read `yes`, and rows E-01 and E-02 of `egress.md` are verified on 2026-12-04; the step sends chunk text of the same corpus to the same vendor route and model for a private evaluation)
