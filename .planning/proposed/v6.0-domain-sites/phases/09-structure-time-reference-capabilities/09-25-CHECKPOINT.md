@@ -1,27 +1,27 @@
-# 09-25 checkpoint: stop at G9A-1 (inputs)
+# 09-25 checkpoint: step S25-2, the owner's go for the upload
 
-Task 1 closed: `packages verified: orchestrator (citing plan 10-07 ...)`; the three pins are installed in scratch.
+Status: Tasks 1 and 2 closed, step S25-1 run and recorded. The record ends with `waiting for the owner: go S25-2`.
 
-Task 2 stopped before any count and before the pattern files exist:
+## Results (verbatim from `eval/reports/phase-09-live/measurements.md`)
 
-    plan 09-25 stopped: inputs (G9A-1: the registered `export` command cannot read the 10-07 manifest form ...)
+- `A: not confirmed by the measurement`. Primary pair RRF with L1 against RRF without it, n 233: control misses 32, gained 0, lost 0. Nothing is shown better or worse overall or on any type slice. A later planning run writes the build plans of A only on `A: confirmed` (G9A-8).
+- `lead-in variant L2: no difference shown`
+- `A-citation need: 0.319, 0.487`
+- `G9A-2: PASS (10792 of 10931)`; 1510 later pieces carry a non-empty L1 lead-in, 3442 an L2 lead-in.
+- R9-B: `as_of: effective (24 of 26 ...)`, `asked version in the candidate set: 26 of 26`, `history vectors: shown better`, `R9-B registered values reproduced: yes`
+- R9-C: `references resolved: 15 of 27`, `reference leg ref_exact@1: no difference shown`, `reference leg Recall@10: no difference shown`, `R9-C registered values reproduced: yes`
+- R9-P: `proposal agreement: 4 of 26`, `false proposals: 32 of 267`
+- Spend: `actual S25-1: $0.11` (USD 0.10526; estimate $0.11, cap $2.00). `G9A-9: PASS`.
 
-## Cause
+## What the owner decides (step S25-2)
 
-`checks/phase9_checks.py`, `manifest_entries()`, takes a file name from `name`, `path` or `file`. The 10-07 `MANIFEST.json` in `eval-artifacts/legal-eval/10-07/` is a JSON list of entries `{key, sha256, bytes, source[, parts]}` with `key` = `legal-eval/10-07/<dir>/<file>`. The helper finds no entry. Basenames also repeat across `exp2/`, `exp3/` and `preflight/` (for example `run-head.txt.gz`, `results.json.gz`), so a basename fallback alone is ambiguous.
+Upload 17 private result files (about 52 MB; 3 vector caches make up 52 MB of it) to the private bucket `eval-artifacts` of the legal pre-launch project, under `legal-eval/09-25/`, with a `MANIFEST.json`. The record has the list with sizes and SHA-256. It is a bucket write with no metered spend.
 
-The session checked every downloaded file against the entry with the same full key: all 13 are equal. That is not the registered command (V9-1: the plan never edits `checks/`).
+Exact owner words, one of:
 
-## What answers the stop
+    go S25-2
+    no upload
 
-A helper fix committed before the run (rule V9-1: "a defect in it is fixed by a new commit before the affected run"), by the orchestrator or a planning session, for example: in `manifest_entries`, also read `key`, and strip the leading `legal-eval/10-07/` (the text up to and including the plan directory), so entries are named `exp2/chunks.jsonl.gz` and so on. Add a self-test case and the commit to `GATE_AMENDMENTS` if that applies. Then merge or cherry-pick it onto `exec/09-25`.
+On `go S25-2` the session runs the target check again, uploads (one operations row per call, purpose `09-25 upload`) and records `upload: made (<n> files, owner go <UTC>)`. On `no upload` it records `upload: not made (no owner go)` with the table of container-only files. Either way it records `answered: go S25-2 (owner, <UTC>)` and runs the closing verify.
 
-Exact answer words: `plan 09-25 resumed after: inputs (<who>, <UTC time>)`, with the fix commit sha.
-
-Alternatively, if the orchestrator rules that the session's full-key check is enough: say so explicitly. The Task 2 verify still runs `export --dir` and would fail without the fix.
-
-## State
-
-- Pushed: `measurements.md` (branch start, registration, packages verified, target check, downloads, cached vectors present, tenant hashes, `inputs` ok, export FAIL, stop line), `operations.md` (30 rows, 30 logged calls).
-- Container only: scratch venv, all downloads under `eval/golden/private/legal/phase9/` (about 470 MB), the call log. A fresh container re-downloads them (free reads).
-- Spend: $0.00. No pattern file, count or price file yet.
+The container keeps the files only while this session lives. Without the upload, the vector caches cost about USD 0.11 to regenerate, and the readings are free to regenerate.
