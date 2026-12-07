@@ -2231,3 +2231,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:12Z p521 DONE exec/quick-p521-baseline 0d14bec5 (owner said 「批准」 in 3eqN). phase_compare PASS 14/14 -> train 100. Archived 3eqN.
 - 10:12Z OWNER DESK 2WjS: 1043 applied + verified on legal, finance, medical, prod (owner said 「跑 1043」 there). Archived 2WjS.
 - READY for new account: 09-20, 09-21 (09-18 done), 09-28 (09-27 done).
+- 10:13Z 09-25 DONE exec/09-25 fc273e39d -> train 100. Owner typed 'go S25-2' in 1san 10:10Z; 17 files + MANIFEST uploaded to eval-artifacts/legal-eval/09-25/; closing verify PASS; spend $0.11. 64 ops rows on legal, no DB writes. Archived 1san.
