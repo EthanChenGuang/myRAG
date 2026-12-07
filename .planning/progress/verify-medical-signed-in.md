@@ -46,3 +46,4 @@
 - Questions 16/25, est. ~0.20 USD. Open live rows (NV) can resume when the orchestrator allows.
 - 12:28Z late-delivered orchestrator msgs: admin granted; stop KB retries (11 sent before delivery). Admin rows pending resume.
 - 12:31Z-12:40Z run 2: KB 7/7 answered after DB upgrade; admin rows P x3; voice button hit once by script bug (500, no session); cleanup back to baseline; questions 24/25.
+- 14:26Z timing check (dpl_CgLYfraAXYBwohP97adwxhzEfU7e, lexical on, DB Small): 1 Italian KB question, desktop. embed 496 ms, search 1908 ms (dense 75 + lexical 75), rerank 446 ms, retrieval 3300 ms, generation 8069 ms, server total 11397 ms, client 15.1 s; TTFT not readable (trace line truncated in log view). 20 citation chips, status ok. Chat deleted; counts back to baseline (2/4/0, folders 0). Questions 25/25.
