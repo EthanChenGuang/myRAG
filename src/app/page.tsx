@@ -27,6 +27,7 @@ import type { ExtendedMessage, APIMessage, ContentPart, DocumentContent } from '
 import { toAPIMessage, toDBMessages, updateMessages, appendMessage, toExtendedMessages, fromUIMessage, withStandaloneQueryMetadata } from '@/types/chat';
 import { extractStreamAnswerMetadata, withRefusalFeedback, type RefusalFeedbackValue, type StreamAnswerMetadata } from '@/lib/chat/answer-metadata';
 import { canSaveMessages, isPersistedChatId, useAnswerRecords } from '@/lib/chat/use-answer-records';
+import { composerAfterFailure, settleFailedChatRequest } from '@/lib/chat/request-failure';
 import { motion, useScroll, useSpring, AnimatePresence } from 'framer-motion';
 import { createChat, updateChat } from '@/lib/chat-store';
 import { nanoid } from 'nanoid';
@@ -2542,6 +2543,10 @@ export default function Home() {
         );
       } else {
         console.error('Error in form submit:', error);
+        // A failed request (HTTP error, network failure) used to leave the searching row on screen with no message.
+        setMessages(prevMessages => settleFailedChatRequest(prevMessages, t('emptyReply'), generateMessageId));
+        const failedInput = input;
+        setInput(current => composerAfterFailure(current, failedInput));
       }
       setIsGeneratingImage(false);
 
