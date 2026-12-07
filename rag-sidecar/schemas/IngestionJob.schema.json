@@ -34,6 +34,30 @@
       "title": "DetectCounts",
       "type": "object"
     },
+    "ImportValidity": {
+      "additionalProperties": false,
+      "description": "Phase 9 D-38, CAP-04: validity supplied by an import (manifest row or upload); at least one field is set.",
+      "properties": {
+        "effective_from": {
+          "format": "date",
+          "title": "Effective From",
+          "type": "string"
+        },
+        "effective_to": {
+          "format": "date",
+          "title": "Effective To",
+          "type": "string"
+        },
+        "version_label": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Version Label",
+          "type": "string"
+        }
+      },
+      "title": "ImportValidity",
+      "type": "object"
+    },
     "JobSettingsSnapshot": {
       "additionalProperties": false,
       "description": "Settings frozen on a ledger job at enqueue.\n\nThe Phase 3.2 fields default to today's behaviour and are written only when they differ from it. The model\nkeeps extra=\"forbid\", so an older sidecar rejects a snapshot carrying them: deploy the sidecar first.",
@@ -114,6 +138,9 @@
           "default": false,
           "title": "Hold Publish",
           "type": "boolean"
+        },
+        "import_validity": {
+          "$ref": "#/$defs/ImportValidity"
         },
         "language_aware": {
           "default": false,

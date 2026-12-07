@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "ReferenceAlias": {
+      "additionalProperties": false,
+      "description": "One alias and the document key it names; an alias naming two keys is ambiguous for the resolver, not refused.",
+      "properties": {
+        "alias": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Alias",
+          "type": "string"
+        },
+        "document_key": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Document Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias",
+        "document_key"
+      ],
+      "title": "ReferenceAlias",
+      "type": "object"
+    },
+    "ReferencePattern": {
+      "additionalProperties": false,
+      "properties": {
+        "flags": {
+          "default": "u",
+          "enum": [
+            "u",
+            "iu"
+          ],
+          "title": "Flags",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "pattern": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Pattern",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "pattern"
+      ],
+      "title": "ReferencePattern",
+      "type": "object"
+    },
+    "ReferenceRuleSet": {
+      "additionalProperties": false,
+      "description": "One rule set per tenant (09-RESEARCH-C.md pattern 1): the template fixes the canonical order of the levels.",
+      "properties": {
+        "document_key_attribute": {
+          "pattern": "^[a-z][a-z0-9_]{0,39}$",
+          "title": "Document Key Attribute",
+          "type": "string"
+        },
+        "key_template": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Key Template",
+          "type": "string"
+        },
+        "reference_patterns": {
+          "items": {
+            "$ref": "#/$defs/ReferencePattern"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Reference Patterns",
+          "type": "array"
+        },
+        "unit_patterns": {
+          "items": {
+            "$ref": "#/$defs/ReferencePattern"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Unit Patterns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key_template",
+        "document_key_attribute",
+        "reference_patterns",
+        "unit_patterns"
+      ],
+      "title": "ReferenceRuleSet",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "aliases": {
+      "items": {
+        "$ref": "#/$defs/ReferenceAlias"
+      },
+      "maxItems": 5000,
+      "title": "Aliases",
+      "type": "array"
+    },
+    "rule_set": {
+      "$ref": "#/$defs/ReferenceRuleSet"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "title": "TenantReferenceFile",
+  "type": "object"
+}
