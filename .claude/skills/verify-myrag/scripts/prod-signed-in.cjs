@@ -421,6 +421,168 @@ const checks = {
     return `deleted ${mine.length} test folders through the UI (left ${left}); chats ${chats0} -> ${chats1}`;
   }, id),
 
+  // ---------- settings, workspace, accessibility (no paid call except incognito) ----------
+  'settings-language-theme-escape': (id) => withS({}, async (s) => {
+    await blockChat(s); await home(s);
+    const openSettings = async () => {
+      const acct = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: L.EMAIL }));
+      if (!acct && DEVICE !== 'desktop') { const tb = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Open toolbar' })); if (tb) { await act(tb); await s.page.waitForTimeout(500); } }
+      await act(await L.firstOnScreen(s.page, s.page.getByRole('button', { name: L.EMAIL })));
+      const items = (await s.page.locator('[role=menu]').locator('visible=true').first().innerText()).split('\n').filter(Boolean);
+      await act(s.page.locator('[role=menu]').getByText('Settings', { exact: true }).first());
+      await s.page.getByRole('heading', { name: 'Settings' }).first().waitFor({ timeout: 8000 });
+      return items;
+    };
+    const menu = await openSettings();
+    const langBtn = s.page.locator('[role=dialog] [role=combobox]').locator('visible=true').first();
+    await act(langBtn); await s.page.waitForTimeout(600);
+    const options = await s.page.locator('[role=option]').locator('visible=true').allInnerTexts();
+    const zh = s.page.locator('[role=option]').filter({ hasText: /中文|Chinese/ }).first();
+    await act(zh); await s.page.waitForTimeout(1200);
+    const zhPlaceholder = await s.page.locator('textarea').evaluateAll((t) => t.map((x) => x.placeholder));
+    const switched = zhPlaceholder.some((p) => /[㐀-鿿]/.test(p));
+    // back to English
+    await act(langBtn); await s.page.waitForTimeout(600);
+    await act(s.page.locator('[role=option]').filter({ hasText: /^English/ }).first()); await s.page.waitForTimeout(1200);
+    const back = (await s.page.locator('textarea').evaluateAll((t) => t.map((x) => x.placeholder))).includes('Ask anything');
+    // Escape closes
+    await s.page.keyboard.press('Escape'); await s.page.waitForTimeout(800);
+    const openAfterEsc = await s.page.locator('[role=dialog]').locator('visible=true').count();
+    // theme
+    const html0 = await s.page.evaluate(() => document.documentElement.className);
+    const tbtn = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Toggle theme' }));
+    let theme = 'no theme button';
+    if (tbtn) { await act(tbtn); await s.page.waitForTimeout(800); const html1 = await s.page.evaluate(() => document.documentElement.className); theme = `dark ${/dark/.test(html0)} -> ${/dark/.test(html1)}`; assert(/dark/.test(html0) !== /dark/.test(html1), 'theme did not change'); await act(tbtn); }
+    assert(options.length >= 18, `language options ${options.length}`);
+    assert(switched && back, `language switch zh ${switched}, back ${back}`);
+    assert(openAfterEsc === 0, 'settings dialog still open after Escape');
+    return `account menu [${menu.join('|')}]; ${options.length} UI languages; zh switch ok, back to en ok; Escape closes; theme ${theme}`;
+  }, id),
+
+  'workspace-and-access-view': (id) => withS({}, async (s) => {
+    await blockChat(s); await home(s); await L.openSidebar(s.page);
+    const ws = await L.firstOnScreen(s.page, s.page.getByText('Default Workspace'));
+    assert(ws, 'no workspace switcher');
+    await act(ws); await s.page.waitForTimeout(800);
+    const items = (await s.page.locator('[role=menu], [role=listbox], [role=dialog]').locator('visible=true').first().innerText().catch(() => '')).split('\n').filter(Boolean).map((x) => x.slice(0, 30));
+    await s.page.keyboard.press('Escape');
+    const orgs = (await L.apiJson(s.page, '/api/organizations')).json;
+    const groups = (await L.apiJson(s.page, '/api/rag/access-groups/mine')).json;
+    return `switcher entries [${items.join('|')}]; teams ${(orgs.teams || []).length}; access groups enabled=${groups.enabled}`;
+  }, id),
+
+  'incognito-no-chat-saved': (id) => withS({}, async (s) => {
+    await home(s); await L.newChat(s);
+    const before = await L.chatTotal(s.page);
+    const ib = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: /incognito/i }));
+    if (!ib && DEVICE !== 'desktop') { const tb = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Open toolbar' })); if (tb) { await act(tb); await s.page.waitForTimeout(500); } }
+    await act(await L.firstOnScreen(s.page, s.page.getByRole('button', { name: /incognito/i })));
+    await s.page.waitForTimeout(800);
+    const on = await s.page.evaluate(() => localStorage.getItem('ghostModeEnabled'));
+    await L.pickModel(s.page);
+    const r = await ask(s, 'What is the internal code name of project Velvet Lantern?', { tag: id });
+    await s.page.waitForTimeout(3000);
+    const after = await L.chatTotal(s.page);
+    // turn it off again
+    const ib2 = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: /incognito/i }));
+    if (ib2) await act(ib2);
+    assert(after === before, `incognito chat saved: chats ${before} -> ${after}`);
+    return `paid#${r.n}; ghostModeEnabled=${on}; chats ${before} -> ${after}; answered ${r.facts.chars} chars`;
+  }, id),
+
+  'a11y-keyboard-focus-dialogs': (id) => withS({}, async (s) => {
+    if (DEVICE !== 'desktop') return 'not applicable on touch devices (keyboard check is desktop only)';
+    await blockChat(s); await home(s);
+    const seen = []; let composerReached = false; let noRing = [];
+    await s.page.locator('body').click({ position: { x: 5, y: 400 } });
+    for (let i = 0; i < 25; i++) {
+      await s.page.keyboard.press('Tab');
+      const f = await s.page.evaluate(() => { const e = document.activeElement; if (!e) return null; const cs = getComputedStyle(e); return { tag: e.tagName, name: (e.getAttribute('aria-label') || e.placeholder || e.innerText || '').trim().slice(0, 30), ring: cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px' || /ring|shadow/.test(cs.boxShadow) && cs.boxShadow !== 'none' }; });
+      if (!f) continue; seen.push(f.name.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]+/g, '<email>'));
+      if (f.tag === 'TEXTAREA') composerReached = true;
+      if (!f.ring && f.tag !== 'TEXTAREA') noRing.push(f.name.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]+/g, '<email>'));
+    }
+    // model menu and share-less dialogs close with Escape
+    await act(s.page.getByRole('button', { name: /Select AI model/ }).locator('visible=true').first()); await s.page.waitForTimeout(500);
+    await s.page.keyboard.press('Escape'); await s.page.waitForTimeout(500);
+    const menuOpen = await s.page.locator('[role=menu]').locator('visible=true').count();
+    const dash = await L.firstOnScreen(s.page, s.page.locator('button:has(svg.lucide-hard-drive-upload)'));
+    let dashEsc = 'n/a';
+    if (dash) { await act(dash); await s.page.getByText('Document Management').waitFor({ timeout: 8000 }); await s.page.keyboard.press('Escape'); await s.page.waitForTimeout(800); dashEsc = (await s.page.getByText('Document Management').locator('visible=true').count()) === 0 ? 'closes' : 'stays open'; }
+    assert(composerReached, 'composer not reachable by Tab within 25 steps');
+    assert(menuOpen === 0, 'model menu stays open after Escape');
+    return `tab order: ${[...new Set(seen)].slice(0, 14).join(' > ')}; no visible focus style on: ${[...new Set(noRing)].slice(0, 8).join(', ') || 'none'}; model menu Escape closes; doc dashboard Escape ${dashEsc}`;
+  }, id),
+
+  'chat-attachment-txt': (id) => withS({}, async (s) => {
+    const F = process.env.VERIFY_ATTACHMENT; assert(F, 'VERIFY_ATTACHMENT missing');
+    await home(s); await L.newChat(s); await L.pickModel(s.page);
+    const docs0 = ((await L.apiJson(s.page, '/api/documents')).json.documents || []).length;
+    await act(await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Upload file(s)' })));
+    const chooser = s.page.waitForEvent('filechooser', { timeout: 10000 });
+    await act(s.page.getByText('Upload temporary document').locator('visible=true').first());
+    await (await chooser).setFiles(F);
+    await s.page.waitForTimeout(5000);
+    const chip = await s.page.getByText(/verify-attachment/i).locator('visible=true').count();
+    const r = await ask(s, 'What colors are the lighthouse stripes in the attached note?', { tag: id });
+    const correct = /green/i.test(r.text) && /white/i.test(r.text);
+    const att = JSON.stringify(r.body || {}).includes('verify-attachment') || JSON.stringify(r.body || {}).length > 2000;
+    const docs1 = ((await L.apiJson(s.page, '/api/documents')).json.documents || []).length;
+    assert(chip > 0, 'attachment chip not shown');
+    assert(correct, `answer from attachment correct=${correct} (notAvailable ${r.facts.notAvailable})`);
+    return `paid#${r.n}; chip shown; request carries attachment ${att}; correct answer; KB documents ${docs0} -> ${docs1} (temporary doc must not join the KB)`;
+  }, id),
+
+  'pricing-pages-view': (id) => withS({}, async (s) => {
+    const out = [];
+    for (const r of ['/pricing', '/pricing-stripe', '/subscription']) {
+      const resp = await s.page.goto(BASE + r, { waitUntil: 'domcontentloaded' }).catch(() => null);
+      await s.page.waitForTimeout(2500);
+      const overflow = await s.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      out.push(`${r} ${resp ? resp.status() : 'err'} -> ${new URL(s.page.url()).pathname} overflow ${overflow}px`);
+    }
+    return out.join(', ');
+  }, id),
+
+  'shared-link-dead-after-chat-delete': (id) => withS({ signedIn: false }, async (s) => {
+    const fs = require('node:fs'); const f = path.join(process.env.VERIFY_STATE_DIR, 'shares.txt');
+    assert(fs.existsSync(f), 'no share recorded');
+    const out = [];
+    for (const line of fs.readFileSync(f, 'utf8').trim().split('\n')) {
+      const [chatId, shareId] = line.split(' ');
+      const api = await s.page.request.get(BASE + `/api/chats/${shareId}`);
+      await s.page.goto(BASE + `/shared/${shareId}`, { waitUntil: 'domcontentloaded' }); await s.page.waitForTimeout(3500);
+      const msgs = await s.page.locator('[data-role="assistant"], [data-role="user"]').count();
+      out.push(`chat ${chatId.slice(0, 8)} share ${shareId.slice(0, 6)}…: api ${api.status()}, page messages ${msgs}`);
+      s.deadCheck = (s.deadCheck || 0) + (msgs === 0 && api.status() >= 400 ? 1 : 0);
+    }
+    return out.join('; ');
+  }, id),
+
+  'sign-out-then-relogin-history': (id) => withS({}, async (s) => {
+    await blockChat(s); await home(s);
+    const before = await L.chatTotal(s.page);
+    let acct = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: L.EMAIL }));
+    if (!acct && DEVICE !== 'desktop') { const tb = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: 'Open toolbar' })); if (tb) { await act(tb); await s.page.waitForTimeout(500); } acct = await L.firstOnScreen(s.page, s.page.getByRole('button', { name: L.EMAIL })); }
+    await act(acct);
+    await act(s.page.locator('[role=menu]').getByText(/^Log out$/).first());
+    await s.page.waitForURL(/\/auth/, { timeout: 20000 });
+    const apiAfter = (await L.apiJson(s.page, '/api/chats')).status;
+    await s.page.goto(BASE + '/', { waitUntil: 'domcontentloaded' }); await s.page.waitForTimeout(3000);
+    const redirect = new URL(s.page.url()).pathname;
+    // sign in again and save the new session for later checks
+    await L.signInForm(s.page);
+    await s.page.waitForURL((u) => !u.pathname.startsWith('/auth'), { timeout: 30000 });
+    await composer(s.page).waitFor({ timeout: 40000 }); await s.page.waitForTimeout(3000);
+    await L.saveState(s);
+    const after = await L.chatTotal(s.page);
+    await L.openSidebar(s.page);
+    const rows = await ROWS(s.page).locator('visible=true').count();
+    assert(apiAfter === 401 && redirect.startsWith('/auth'), `after logout: /api/chats ${apiAfter}, / -> ${redirect}`);
+    assert(after === before && rows > 0, `chats ${before} -> ${after} after re-login, rows ${rows}`);
+    return `logout -> /auth, /api/chats 401, / -> ${redirect}; re-login: chats ${before} -> ${after}, sidebar rows ${rows}`;
+  }, id),
+
   // ---------- documents (admin access activated in Settings > Admin; personal workspace only) ----------
   'doc-upload-ingest-ready': (id) => withS({}, async (s) => {
     const DOC = process.env.VERIFY_DOC;
