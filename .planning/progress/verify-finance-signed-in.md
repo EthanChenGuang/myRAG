@@ -63,3 +63,5 @@ Cleanup done: document 71b7a5fd deleted (DELETE /api/documents 200, personal doc
 
 ## iPhone 15 batch 1 (Chromium + iPhone 15 profile; WebKit not installed)
 PASS redirect, wrong password, sign-in, reload, workspace switcher (fresh session landed in "Default Workspace"), model picker, copy/long, KB answer (GPT-4.1 Mini 5.2 s), refusal. Known: touch Enter (fixed on main), Stop (D1), HTTP 500 (D2). Paid 11. Batch 2 running.
+
+## Defect 3 fixed: fix/verify-finance-temp-doc-cloud-disabled 771c39b9 (RED 7ac2eb32): plain-text temp docs read locally; failed chip shows name + reason; main has it.
