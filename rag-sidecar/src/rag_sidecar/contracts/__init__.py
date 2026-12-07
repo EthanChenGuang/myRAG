@@ -87,6 +87,7 @@ from rag_sidecar.contracts.injection import (
     SemanticMeasurement,
     VerdictCacheConfig,
 )
+from rag_sidecar.contracts.floor_evidence import SimilarityFloorEvidence, SimilarityFloorStatus
 from rag_sidecar.contracts.judge import JudgeConfig, JudgeItemScore, JudgeReport, OnlineJudgeConfig
 from rag_sidecar.contracts.languages import LanguagePack, LanguageRegistry
 from rag_sidecar.contracts.latency import LatencyBudgets, ProfileBudget, StageLatency
@@ -383,6 +384,12 @@ from rag_sidecar.contracts.red_team_gate import (
     RunVerdictCoverage,
     ScanLatencyCell,
 )
+from rag_sidecar.contracts.retrieve import (
+    RetrieveRequest,
+    RetrieveResult,
+    RetrieveSearchPayload,
+    RetrieveTenantToken,
+)
 from rag_sidecar.contracts.release_gate import (
     CarriedFrom,
     CarryFingerprintFile,
@@ -621,6 +628,8 @@ __all__ = [
     "ProcessingProfile",
     "ProcessingProfileSet",
     "ActivationEvidence",
+    "SimilarityFloorEvidence",
+    "SimilarityFloorStatus",
     "BindingActivationEvidence",
     "BindingArm",
     "BindingCandidateResult",
@@ -1012,4 +1021,8 @@ __all__ = [
     "ConfigGateCheck",
     "ConfigChangeRecord",
     "WeeklyGatesSection",
+    "RetrieveRequest",
+    "RetrieveSearchPayload",
+    "RetrieveResult",
+    "RetrieveTenantToken",
 ]

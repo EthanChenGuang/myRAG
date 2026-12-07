@@ -65,6 +65,8 @@ from rag_sidecar.contracts import (
     LanguageRegistry,
     LatencyBudgets,
     ActivationEvidence,
+    SimilarityFloorEvidence,
+    SimilarityFloorStatus,
     BindingActivationEvidence,
     BindingArm,
     BindingCandidateResult,
@@ -270,6 +272,7 @@ from rag_sidecar.contracts.release_gate import (
     ReleaseGatePart,
     ReleaseGateResult,
 )
+from rag_sidecar.contracts.retrieve import RetrieveRequest, RetrieveResult, RetrieveSearchPayload, RetrieveTenantToken
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
     ConfigGateCheck,
@@ -347,6 +350,8 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (JudgeReport, "serialization"),
     (EmbeddingProfileComparison, "serialization"),
     (ActivationEvidence, "serialization"),
+    (SimilarityFloorEvidence, "serialization"),
+    (SimilarityFloorStatus, "serialization"),
     (BindingActivationEvidence, "serialization"),
     (BindingDocTypeSlice, "serialization"),
     (BindingCandidateResult, "serialization"),
@@ -601,6 +606,10 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (ReviewLedgerEntry, "serialization"),
     (ReviewReport, "serialization"),
     (PrepareReport, "serialization"),
+    (RetrieveRequest, "validation"),
+    (RetrieveSearchPayload, "validation"),
+    (RetrieveTenantToken, "validation"),
+    (RetrieveResult, "serialization"),
 ]
 
 

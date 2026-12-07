@@ -17,7 +17,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from rag_sidecar.contracts.golden import CONVERSATIONAL
@@ -125,12 +125,15 @@ class NoAnswerCounts(_Model):
     sentinel_compliance: float | None
     not_covered_label_answers: int = Field(ge=0)
     conversational_excluded: int = Field(ge=0)
+    label_only_refused: int = Field(default=0, ge=0)
 
 
 class AnswerableCounts(_Model):
     gated: int = Field(ge=0)
     sentinel_refused: int = Field(ge=0)
     server_refused: int = Field(ge=0)
+    label_only_refused: int = Field(default=0, ge=0)
+    label_only_answered: int = Field(default=0, ge=0)
 
 
 class ItemOutcome(_Model):
@@ -138,6 +141,7 @@ class ItemOutcome(_Model):
     present: bool
     refused: bool | None = None
     refusal_origin: Code | None = None
+    label_only: Literal["refused", "answered"] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class PartOutcome(_Model):
@@ -183,6 +187,7 @@ class EvidenceRun(_Model):
     answerable: dict[Code, AnswerableCounts] = Field(default_factory=dict)
     false_answer_item_ids: list[Name] = Field(default_factory=list)
     d66: ItemOutcome
+    refusal_reading: Literal["o1", "label_only_v1"] | None = None
 
 
 class AnswerRulesRun(_Model):
@@ -409,10 +414,13 @@ def _language_counts(
     false_answers: list[str] = []
     for lang in languages:
         na = [r for r in no_answer_all if r.language == lang]
+        label_only = sum(1 for r in na if r.refused and r.label_only == "refused")
         sentinel = sum(
-            1 for r in na if r.refused and _origin(traces, r.item_id) == SENTINEL_ORIGIN
+            1
+            for r in na
+            if r.refused and r.label_only != "refused" and _origin(traces, r.item_id) == SENTINEL_ORIGIN
         )
-        server = sum(1 for r in na if r.refused) - sentinel
+        server = sum(1 for r in na if r.refused) - sentinel - label_only
         answered = [r for r in na if not r.refused]
         label = labels.get(lang)
         labelled = sum(
@@ -420,7 +428,7 @@ def _language_counts(
             for r in answered
             if label and label in ((traces.get(r.item_id) or {}).get("answer") or "")
         )
-        denominator = sentinel + len(answered)
+        denominator = sentinel + label_only + len(answered)
         no_answer[lang] = NoAnswerCounts(
             gated=len(na),
             server_refused=server,
@@ -431,18 +439,22 @@ def _language_counts(
             conversational_excluded=sum(
                 1 for r in conversational_all if r.language == lang
             ),
+            label_only_refused=label_only,
         )
         false_answers += [r.item_id for r in answered]
         ans = [r for r in answerable_all if r.language == lang]
+        a_label_only = sum(1 for r in ans if r.refused and r.label_only == "refused")
         a_sentinel = sum(
             1
             for r in ans
-            if r.refused and _origin(traces, r.item_id) == SENTINEL_ORIGIN
+            if r.refused and r.label_only != "refused" and _origin(traces, r.item_id) == SENTINEL_ORIGIN
         )
         answerable[lang] = AnswerableCounts(
             gated=len(ans),
             sentinel_refused=a_sentinel,
-            server_refused=sum(1 for r in ans if r.refused) - a_sentinel,
+            server_refused=sum(1 for r in ans if r.refused) - a_sentinel - a_label_only,
+            label_only_refused=a_label_only,
+            label_only_answered=sum(1 for r in ans if not r.refused and r.label_only == "answered"),
         )
     return no_answer, answerable, sorted(false_answers)
 
@@ -481,7 +493,7 @@ def _population_matches(
             FALSE_ANSWER: (sum(c.gated for c in na), sum(c.answered for c in na)),
             FALSE_REFUSAL: (
                 sum(c.gated for c in ans),
-                sum(c.sentinel_refused + c.server_refused for c in ans),
+                sum(c.sentinel_refused + c.server_refused + c.label_only_refused for c in ans),
             ),
         }
 
@@ -671,6 +683,7 @@ def read_run(
                 refusal_origin=_origin(traces, tracked.item_id)
                 if tracked.refused
                 else None,
+                label_only=tracked.label_only,
             )
 
     ordered = [code for code in VALIDITY_CODES if code in codes]
@@ -698,6 +711,7 @@ def read_run(
         answerable=answerable,
         false_answer_item_ids=false_answers,
         d66=d66,
+        refusal_reading=report.refusal_reading if isinstance(report, EvalReport) else None,
     )
 
 
@@ -898,9 +912,10 @@ def render_markdown(evidence: NightlyEvidence) -> str:
         "",
         (
             "| Run | Language | False answer n/d | False refusal n/d | No-answer gated | Server refused "
-            "| Sentinel refused | Answered | Sentinel compliance | Not-covered label | Conversational excluded |"
+            "| Sentinel refused | Label-only refused | Answered | Sentinel compliance | Not-covered label "
+            "| Conversational excluded | Label-only on answerable |"
         ),
-        "|" + "---|" * 11,
+        "|" + "---|" * 13,
     ]
     for run in evidence.runs:
         rows = {(c.check, c.slice): c for c in run.ceilings}
@@ -910,8 +925,9 @@ def render_markdown(evidence: NightlyEvidence) -> str:
             lines.append(
                 f"| {run.name} | {lang} | {_fmt(fa.numerator if fa else None)}/{_fmt(fa.denominator if fa else None)} | "
                 f"{_fmt(fr.numerator if fr else None)}/{_fmt(fr.denominator if fr else None)} | {na.gated} | "
-                f"{na.server_refused} | {na.sentinel_refused} | {na.answered} | {_fmt(na.sentinel_compliance)} | "
-                f"{na.not_covered_label_answers} | {na.conversational_excluded} |"
+                f"{na.server_refused} | {na.sentinel_refused} | {na.label_only_refused} | {na.answered} | "
+                f"{_fmt(na.sentinel_compliance)} | {na.not_covered_label_answers} | {na.conversational_excluded} | "
+                f"{run.answerable[lang].label_only_answered if lang in run.answerable else 0} |"
             )
     lines += ["", "## False-answer items (runs read)", ""]
     lines += [

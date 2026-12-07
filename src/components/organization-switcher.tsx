@@ -9,6 +9,7 @@ import { ChevronDown, Plus, Building2, User, Check, Briefcase, Settings } from '
 import { WorkspaceSettingsModal } from '@/components/ui/workspace-settings-modal';
 import { useTheme } from '@/components/theme-provider';
 import { DROPDOWN_STYLES } from '@/components/ui/sidebar-styles';
+import { isImeComposing } from '@/lib/ime-composition';
 
 /**
  * Smart organization switcher component for 3-tier workspace architecture:
@@ -281,6 +282,7 @@ export function OrganizationSwitcher() {
                 value={newPersonalName}
                 onChange={(e) => setNewPersonalName(e.target.value)}
                 onKeyDown={(e) => {
+                  if (isImeComposing(e)) return;
                   if (e.key === 'Enter') {
                     handleCreatePersonal();
                   } else if (e.key === 'Escape') {

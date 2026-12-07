@@ -282,3 +282,23 @@ def test_cli_refuses_a_live_query_llm_run_on_either_side(tmp_path, monkeypatch, 
 def test_module_exposes_the_default_resamples():
     assert ship_check.DEFAULT_RESAMPLES == 10000
     assert ship_check.DEFAULT_SEED == 0
+
+
+# Quick 261206-f2r: mixed refusal readings
+
+
+def test_f2r_different_refusal_readings_are_refused_before_any_item_comparison():
+    baseline, candidate = _improving_pair()
+    candidate = candidate.model_copy(update={"refusal_reading": "label_only_v1"})
+    result, details = _check(baseline, candidate)
+    assert not result.passed
+    assert result.reasons == ["refusal_reading_mismatch"]
+    assert any("o1" in line and "label_only_v1" in line for line in details)
+
+
+def test_f2r_equal_refusal_readings_behave_as_before():
+    baseline, candidate = _improving_pair()
+    plain, _ = _check(baseline, candidate)
+    both = [r.model_copy(update={"refusal_reading": "label_only_v1"}) for r in (baseline, candidate)]
+    marked, _ = _check(*both)
+    assert marked.reasons == plain.reasons and marked.passed == plain.passed

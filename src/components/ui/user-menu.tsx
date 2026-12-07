@@ -147,10 +147,12 @@ export function UserMenu({ email, onSignOut }: UserMenuProps) {
             backgroundColor: dropdownBgColor,
             borderRadius: '12px'
           }}>
-            <div
+            <DropdownMenuItem
               onMouseEnter={() => setHoveredItem('settings')}
               onMouseLeave={() => setHoveredItem(null)}
-              onClick={handleOpenSettings}
+              onSelect={handleOpenSettings}
+              onFocus={() => setHoveredItem('settings')}
+              onBlur={() => setHoveredItem(null)}
               className="flex items-center gap-2 cursor-pointer text-sm w-full"
               style={{
                 backgroundColor: hoveredItem === 'settings' ? hoverColor : 'transparent',
@@ -163,13 +165,15 @@ export function UserMenu({ email, onSignOut }: UserMenuProps) {
             >
               <Settings className="h-4 w-4" />
               <span>{t('settings')}</span>
-            </div>
+            </DropdownMenuItem>
 
             {email && onSignOut && (
-              <div
+              <DropdownMenuItem
                 onMouseEnter={() => setHoveredItem('logout')}
                 onMouseLeave={() => setHoveredItem(null)}
-                onClick={handleSignOut}
+                onSelect={handleSignOut}
+                onFocus={() => setHoveredItem('logout')}
+                onBlur={() => setHoveredItem(null)}
                 className="flex items-center gap-2 cursor-pointer text-sm w-full"
                 style={{
                   backgroundColor: hoveredItem === 'logout' ? hoverColor : 'transparent',
@@ -182,7 +186,7 @@ export function UserMenu({ email, onSignOut }: UserMenuProps) {
               >
                 <LogOut className="h-4 w-4" />
                 <span>{t('logout')}</span>
-              </div>
+              </DropdownMenuItem>
             )}
           </div>
         </DropdownMenuContent>

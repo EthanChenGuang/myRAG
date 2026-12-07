@@ -1,0 +1,1 @@
+{ "name": "xl-lexical", "env": { "RAG_PIPELINE": "v2", "RAG_LEXICAL_SEARCH": "true" }, "overrides": null }

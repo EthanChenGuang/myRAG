@@ -18,7 +18,8 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState, isComposerTextareaDisabled } from '@/lib/chat-composer-state';
+import { detectTouchKeyboard, getComposerEnterAction, getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isDuplicateSubmit, isRefusedComposerValue } from '@/lib/chat-composer-state';
+import { isImeComposing } from '@/lib/ime-composition';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
 import { v4 as uuidv4 } from 'uuid';
@@ -106,6 +107,7 @@ declare global {
     _pendingImageRequests?: Record<string, number>;
     _pendingThreeDRequests?: Record<string, number>;
     _lastSubmitTime?: number;
+    _lastSubmitText?: string;
     // Added to track initial viewport size for keyboard detection
     initialViewportHeight?: number;
     initialViewportWidth?: number;
@@ -461,14 +463,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       // Safety check: prevent setting extremely long values that might be image data
       if (newValue.length > 10000) {
-        console.error('[ChatInput] Attempted to set extremely long input value:', {
-          length: newValue.length,
-          preview: newValue.substring(0, 100) + '...',
-          isBase64: newValue.includes('data:image'),
-          isLikelyImageData: newValue.includes('base64') || newValue.includes('data:')
-        });
         // Prevent setting the value if it's likely corrupted with image data
-        if (newValue.includes('data:image') || newValue.includes('base64')) {
+        if (isRefusedComposerValue(newValue)) {
           console.error('[ChatInput] Blocked setting input value that appears to contain image data');
           return;
         }
@@ -503,17 +499,15 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     return input.includes('\n') || input.length > 40;
   }, [input]);
 
-  // Diagnostic: Monitor input prop for suspicious content
+  // Diagnostic: note once when the input crosses 10,000 characters (a legitimate long paste is allowed), not on
+  // every keystroke; no text and no stack go to the console.
+  const longInputLoggedRef = useRef(false);
   useEffect(() => {
-    if (input.length > 10000) {
-      console.error('[ChatInput] Detected extremely long input prop:', {
-        length: input.length,
-        preview: input.substring(0, 200) + '...',
-        hasBase64: input.includes('base64'),
-        hasDataUrl: input.includes('data:'),
-        hasImageData: input.includes('data:image'),
-        stack: new Error().stack
-      });
+    if (input.length > 10000 && !longInputLoggedRef.current) {
+      longInputLoggedRef.current = true;
+      console.warn('[ChatInput] Long input:', { length: input.length, hasImageData: input.includes('data:image') });
+    } else if (input.length <= 10000) {
+      longInputLoggedRef.current = false;
     }
   }, [input]);
 
@@ -730,6 +724,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
   // Mobile tools integration
   const { isMobile, isTablet, isSmallMobile } = useMobileDetection();
+  const [isTouchKeyboard, setIsTouchKeyboard] = useState(false);
+  useEffect(() => {
+    setIsTouchKeyboard(detectTouchKeyboard());
+  }, [isMobile, isTablet]);
   const {
     isPrimaryModalOpen,
     isSecondaryModalOpen,
@@ -1133,32 +1131,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       (window._pendingThreeDRequests && Object.keys(window._pendingThreeDRequests).length > 0);
   }, [hasLoadingPlaceholders, parentIsLoading]);
 
-  // Add a more comprehensive check for active chat content
-  const hasActiveChatContent = useMemo(() => {
-    return isMediaLoading || // Include the media loading state from the event
-      currentChat?.messages?.some(msg => {
-        // Check if message is from assistant (AI)
-        if (msg.role === 'assistant') {
-          // Check for array content (might have media)
-          if (Array.isArray(msg.content)) {
-            // Look for ANY loading media or processing states
-            return msg.content.some(part =>
-              part.type === 'loading_image' ||
-              part.type === 'loading_video' ||
-              part.type === 'generated_image' ||
-              part.type === 'generated_video'
-            );
-          }
-          // Check for string content with processing indicator
-          else if (typeof msg.content === 'string') {
-            return msg.content.includes('processing') ||
-              msg.content.includes('loading') ||
-              msg.content.includes('generating');
-          }
-        }
-        return false;
-      }) || false;
-  }, [currentChat?.messages, isMediaLoading]); // Add isMediaLoading to dependencies
+  const hasActiveChatContent = useMemo(
+    () => hasPendingAssistantMedia(currentChat?.messages, isMediaLoading),
+    [currentChat?.messages, isMediaLoading]
+  );
 
   // CRITICAL FIX: Enhanced input clearing mechanism with state reset
   const clearInputField = useCallback(() => {
@@ -1417,17 +1393,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     const handlePaste = (e: ClipboardEvent) => {
       // Check if we have files in the clipboard
       const clipboardItems = e.clipboardData?.items;
-      if (!clipboardItems) {
-        // If pasting text, trigger caret positioning after the input updates
-        setShouldMoveCaret(true);
-        return;
-      }
+      // A text paste stays native: the browser leaves the caret after the pasted text.
+      if (!clipboardItems) return;
 
       // Look for image files
-      let hasImageFile = false;
       for (let i = 0; i < clipboardItems.length; i++) {
         if (clipboardItems[i].type.startsWith('image/')) {
-          hasImageFile = true;
           e.preventDefault(); // Prevent the default paste behavior
 
           // Get the file from clipboard
@@ -1440,11 +1411,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           }
           break;
         }
-      }
-
-      // If pasting text (no image files found), trigger caret positioning
-      if (!hasImageFile) {
-        setShouldMoveCaret(true);
       }
     };
 
@@ -2877,13 +2843,16 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     // Add a debounce flag to prevent duplicate submissions within a short time period
     const now = Date.now();
     const lastSubmitTime = (window as any)._lastSubmitTime || 0;
-    if (now - lastSubmitTime < 2000) { // 2 second debounce
-      console.log('Preventing rapid form resubmission within debounce period');
+    const lastSubmitText = (window as any)._lastSubmitText ?? '';
+    const submitText = input.trim();
+    if (isDuplicateSubmit({ now, last: lastSubmitTime ? { at: lastSubmitTime, text: lastSubmitText } : null, text: submitText })) {
+      console.log('Preventing duplicate form resubmission within debounce period');
       setIsSubmitting(false);
       document.body.classList.remove('form-submitting');
       return;
     }
     (window as any)._lastSubmitTime = now;
+    (window as any)._lastSubmitText = submitText;
 
     try {
       // Log the submission attempt
@@ -4213,6 +4182,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
   // Add custom input handling to detect / symbol and Tab completion
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (isImeComposing(e)) return;
     // Handle Tab key for suggestion completion
     if (e.key === 'Tab' && showSuggestion && suggestionText) {
       e.preventDefault();
@@ -4279,22 +4249,20 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       setIsDocumentSelectorOpen(true);
     }
 
-    // The field stays editable while a response streams, but Enter must not queue a send or add a newline then.
-    if (e.key === "Enter" && !e.shiftKey && parentIsLoading) {
+    // Touch keyboards: Enter is a newline (send button only). Desktop: Enter sends, Shift+Enter is a newline, and
+    // Enter while a response streams neither queues a send nor adds a newline.
+    const enterAction = getComposerEnterAction({
+      key: e.key,
+      shiftKey: e.shiftKey,
+      composing: isImeComposing(e),
+      touchKeyboard: isTouchKeyboard,
+      isResponding: parentIsLoading,
+    });
+    if (enterAction === 'block') {
       e.preventDefault();
       return;
     }
-
-    // Add default enter key behavior
-    if (e.key === "Enter" && !e.shiftKey && !parentIsLoading && !isProcessingDoc) {
-      // Check if 3D generation is active with an image
-      if (isGenerating3D && threeDGenSettings?.imageFile) {
-        e.preventDefault();
-        formRef.current?.requestSubmit();
-        return;
-      }
-
-      // Normal submit for regular messages
+    if (enterAction === 'send' && !isProcessingDoc) {
       e.preventDefault();
       formRef.current?.requestSubmit();
     }
@@ -4672,9 +4640,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       ref={textareaRef}
                       tabIndex={0}
                       rows={1}
-                      value={isGenerating3D ? "" : (input.length > 10000 ? "" : input)}
+                      value={isGenerating3D ? "" : input}
                       onChange={optimizedHandleInputChange}
                       placeholder={isGenerating3D ? t('generate3DModel') : t('messagePlaceholder')}
+                      aria-label={t('messagePlaceholder')}
+                      enterKeyHint={isTouchKeyboard ? 'enter' : 'send'}
                       spellCheck={false}
                       disabled={isComposerTextareaDisabled({ isResponding: parentIsLoading, isProcessingDoc, isRecording, isTranscribing, isMediaLoading })}
                       className="w-full resize-none bg-transparent px-3 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 max-h-[250px] overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent py-2 sm:py-3 leading-6 sm:leading-relaxed min-h-[42px] mobile-textarea relative z-10 text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words"

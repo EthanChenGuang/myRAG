@@ -263,6 +263,8 @@ export interface V2Config {
   refusalFloor: RefusalFloorPolicy;
   /** Phase 6 D-06 revision 1: effective only with RAG_PIPELINE=v2, the query layer on and a translate transform in some profile. */
   refusalFloorTranslated: boolean;
+  /** D-34: effective only with RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity. */
+  refusalFloorCalibrated: boolean;
   edgeOrder: boolean;
   compression: boolean;
   tokenBudget: number;
@@ -396,6 +398,7 @@ export interface RagEnvInput {
   RAG_REFUSAL_THRESHOLD?: string;
   RAG_REFUSAL_FLOOR?: string;
   RAG_REFUSAL_FLOOR_TRANSLATED?: string;
+  RAG_REFUSAL_FLOOR_CALIBRATED?: string;
   RAG_CONTEXT_EDGE_ORDER?: string;
   RAG_CONTEXT_COMPRESSION?: string;
   RAG_CONTEXT_TOKEN_BUDGET?: string;
@@ -474,6 +477,11 @@ export interface RagEnvInput {
   RAG_VECTOR_SYNC_MAX_LAG_SECONDS?: string;
   RAG_ROLLOUTS?: string;
   RAG_LANG_CONFIDENCE?: string;
+  RAG_RETRIEVAL_RUNTIME?: string;
+  /** Read only to decide whether the python runtime is effective; never stored in the config. */
+  RAG_RETRIEVE_TOKEN_SECRET?: string;
+  RAG_SIDECAR_URL?: string;
+  RAG_SIDECAR_SECRET?: string;
 }
 
 /** D-11, D-24: where retrieval runs per profile, and the sync lag bound for index readiness. Keys never live here. */
@@ -481,6 +489,20 @@ export interface BackendConfig {
   default: BackendId;
   voice: BackendId;
   maxLagSeconds: number;
+}
+
+/** 08-23 (D-03): where v2 retrieval runs; ts is the default and the fallback. */
+export const RETRIEVAL_RUNTIMES = ['ts', 'python'] as const;
+export type RetrievalRuntime = (typeof RETRIEVAL_RUNTIMES)[number];
+/** Equal to MIN_RETRIEVE_SECRET_LENGTH of the token module, which this module may not import (boundary rule retrieve-token-mint). */
+export const MIN_RETRIEVE_TOKEN_SECRET_LENGTH = 32;
+export type RetrievalRuntimeReason = 'invalid_value' | 'pipeline_not_v2' | 'sidecar_url_missing' | 'sidecar_secret_missing' | 'token_secret_unusable';
+
+/** Requested and effective runtime; no secret, URL or length is kept here. */
+export interface RetrievalRuntimeConfig {
+  requested: RetrievalRuntime;
+  effective: RetrievalRuntime;
+  reason: RetrievalRuntimeReason | null;
 }
 
 export const DEFAULT_MAX_LAG_SECONDS = 300;
@@ -530,6 +552,7 @@ export interface RagConfig {
   modelRouting: ModelRoutingConfig;
   semanticCache: SemanticCacheConfig;
   backend: BackendConfig;
+  retrievalRuntime: RetrievalRuntimeConfig;
   rollouts: RolloutsConfig;
   lang: LangConfig;
   /** D-09: document access groups; anything but on resolves to off. */
@@ -646,6 +669,46 @@ function parseBackend(env: RagEnvInput, warnings: string[]): BackendConfig {
     voice: parseNamedChoice('RAG_RETRIEVAL_BACKEND_VOICE', env.RAG_RETRIEVAL_BACKEND_VOICE, RETRIEVAL_BACKEND_IDS, 'pgvector', warnings),
     maxLagSeconds: parsePositiveInt('RAG_VECTOR_SYNC_MAX_LAG_SECONDS', env.RAG_VECTOR_SYNC_MAX_LAG_SECONDS, DEFAULT_MAX_LAG_SECONDS, warnings),
   };
+}
+
+const LONE_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+/** Restates hasUsableSecret of the token module: at least 32 UTF-16 units, untrimmed, no lone surrogate. */
+function retrieveTokenSecretUsable(secret: string | undefined): boolean {
+  return typeof secret === 'string' && secret.length >= MIN_RETRIEVE_TOKEN_SECRET_LENGTH && !LONE_SURROGATE_RE.test(secret);
+}
+
+/** The rules the python runtime client uses for not_configured. */
+function sidecarUrlSet(env: RagEnvInput): boolean {
+  return (env.RAG_SIDECAR_URL ?? '').trim().replace(/\/+$/, '') !== '';
+}
+
+function sidecarSecretSet(env: RagEnvInput): boolean {
+  return (env.RAG_SIDECAR_SECRET ?? '').trim() !== '';
+}
+
+const RETRIEVAL_RUNTIME_NEEDS = 'needs RAG_PIPELINE=v2, RAG_SIDECAR_URL, RAG_SIDECAR_SECRET and a retrieve token secret of 32 or more characters';
+
+function parseRetrievalRuntime(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: string[]): RetrievalRuntimeConfig {
+  const value = (env.RAG_RETRIEVAL_RUNTIME ?? '').trim().toLowerCase();
+  if (value === '' || value === 'ts') return { requested: 'ts', effective: 'ts', reason: null };
+  if (value !== 'python') {
+    problem(warnings, 'retrieval-runtime:invalid_value', 'Unsupported RAG_RETRIEVAL_RUNTIME value, expected ts or python, using ts', { length: value.length });
+    return { requested: 'ts', effective: 'ts', reason: 'invalid_value' };
+  }
+  const reason: RetrievalRuntimeReason | null =
+    pipeline !== 'v2'
+      ? 'pipeline_not_v2'
+      : !sidecarUrlSet(env)
+        ? 'sidecar_url_missing'
+        : !sidecarSecretSet(env)
+          ? 'sidecar_secret_missing'
+          : !retrieveTokenSecretUsable(env.RAG_RETRIEVE_TOKEN_SECRET)
+            ? 'token_secret_unusable'
+            : null;
+  if (reason === null) return { requested: 'python', effective: 'python', reason: null };
+  problem(warnings, `retrieval-runtime:${reason}`, `RAG_RETRIEVAL_RUNTIME=python ${RETRIEVAL_RUNTIME_NEEDS}; using ts`, { reason });
+  return { requested: 'python', effective: 'ts', reason };
 }
 
 function parseExactIdSwitch(raw: string | undefined, warnings: string[]): boolean {
@@ -1223,6 +1286,27 @@ function parseRefusalFloorTranslated(env: RagEnvInput, queryLayer: QueryLayerCon
   return false;
 }
 
+/** D-34: an unmet need resolves to false with one warning that names the need only. */
+function parseRefusalFloorCalibrated(
+  env: RagEnvInput,
+  pipeline: string,
+  refusalFloor: RefusalFloorPolicy,
+  warnings: string[],
+): boolean {
+  if (!parseNamedFlag('RAG_REFUSAL_FLOOR_CALIBRATED', env.RAG_REFUSAL_FLOOR_CALIBRATED, warnings)) return false;
+  let need: 'pipeline' | 'similarity_floor' | null = null;
+  if (pipeline !== 'v2') need = 'pipeline';
+  else if (refusalFloor !== 'similarity') need = 'similarity_floor';
+  if (need === null) return true;
+  problem(
+    warnings,
+    `refusal-floor-calibrated:${need}`,
+    'RAG_REFUSAL_FLOOR_CALIBRATED needs RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity, using false',
+    { need },
+  );
+  return false;
+}
+
 function applyQueryLayerDisabledStages(queryLayer: QueryLayerConfig, cache: SemanticCacheConfig, disabled: Set<StageName>): void {
   if (cache.backend === 'off') disabled.add('semantic_cache');
   if (!queryLayer.enabled) {
@@ -1388,6 +1472,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_REFUSAL_THRESHOLD ?? '',
     env.RAG_REFUSAL_FLOOR ?? '',
     env.RAG_REFUSAL_FLOOR_TRANSLATED ?? '',
+    env.RAG_REFUSAL_FLOOR_CALIBRATED ?? '',
     env.RAG_CONTEXT_EDGE_ORDER ?? '',
     env.RAG_CONTEXT_COMPRESSION ?? '',
     env.RAG_CONTEXT_TOKEN_BUDGET ?? '',
@@ -1465,6 +1550,10 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_VECTOR_SYNC_MAX_LAG_SECONDS ?? '',
     env.RAG_ROLLOUTS ?? '',
     env.RAG_LANG_CONFIDENCE ?? '',
+    env.RAG_RETRIEVAL_RUNTIME ?? '',
+    sidecarUrlSet(env),
+    sidecarSecretSet(env),
+    retrieveTokenSecretUsable(env.RAG_RETRIEVE_TOKEN_SECRET),
   ]);
 }
 
@@ -1522,6 +1611,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
   const lexicalSearch = parseBooleanSwitch(env.RAG_LEXICAL_SEARCH, false, 'lexical-search', warnings);
   warnTerminologyWithoutLexical(terminology, lexicalSearch, warnings);
   const docAttributes = parseNamedFlag('RAG_DOC_ATTRIBUTES', env.RAG_DOC_ATTRIBUTES, warnings);
+  const refusalFloor = parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings);
   const v2: V2Config = {
     lexicalSearch,
     reranker: parseReranker(env.RAG_RERANKER, warnings),
@@ -1531,8 +1621,9 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     },
     voyageModelByLang: parseVoyageModelByLang(env.RAG_RERANK_VOYAGE_MODEL_BY_LANG, warnings),
     refusalThreshold: parseBooleanSwitch(env.RAG_REFUSAL_THRESHOLD, false, 'refusal-threshold', warnings),
-    refusalFloor: parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings),
+    refusalFloor,
     refusalFloorTranslated: parseRefusalFloorTranslated(env, queryLayer, warnings),
+    refusalFloorCalibrated: parseRefusalFloorCalibrated(env, pipeline, refusalFloor, warnings),
     edgeOrder: parseBooleanSwitch(env.RAG_CONTEXT_EDGE_ORDER, false, 'edge-order', warnings),
     compression: parseBooleanSwitch(env.RAG_CONTEXT_COMPRESSION, false, 'compression', warnings),
     tokenBudget: parseNonNegativeInt(env.RAG_CONTEXT_TOKEN_BUDGET, 6000, 1_000_000, 'token-budget', warnings),
@@ -1585,6 +1676,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     modelRouting,
     semanticCache,
     backend: parseBackend(env, warnings),
+    retrievalRuntime: parseRetrievalRuntime(env, pipeline, warnings),
     rollouts: { enabled: parseNamedFlag('RAG_ROLLOUTS', env.RAG_ROLLOUTS, warnings) },
     lang: { confidence: parseNamedChoice('RAG_LANG_CONFIDENCE', env.RAG_LANG_CONFIDENCE, LANG_CONFIDENCE_MODES, 'mapped', warnings) },
     accessGroups: parseAccessGroups(env.RAG_DOC_ACCESS_GROUPS, warnings),
@@ -1640,6 +1732,11 @@ export function terminologyDenseFor(config: RagConfig, profile: Profile): boolea
 /** D-26: the scope gate never runs in voice until a voice latency measurement within budget is recorded. */
 export function scopeGateEnabledFor(config: RagConfig, profile: Profile): boolean {
   return !config.disabledStages.has('scope_gate') && profile !== 'voice';
+}
+
+/** 08-23 (D-03): the python runtime serves chat and embedded chat only; voice, media and eval stay on ts. */
+export function retrievalRuntimeFor(config: Pick<RagConfig, 'retrievalRuntime'>, profile: Profile): RetrievalRuntime {
+  return config.retrievalRuntime.effective === 'python' && (profile === 'chat' || profile === 'embed') ? 'python' : 'ts';
 }
 
 export function resetRagConfigForTests(): void {

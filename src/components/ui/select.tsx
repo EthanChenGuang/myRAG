@@ -69,22 +69,29 @@ SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
     React.ElementRef<typeof SelectPrimitive.Content>,
     React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
   >(({ className, children, position = "popper", ...props }, ref) => {
-    // When the content is first rendered, emit an open event and track state
+    // Radix renders Content while closed too (into a detached fragment) and attaches the ref only while open, so the
+    // open node, not mounting, marks the select as open.
+    const [openNode, setOpenNode] = React.useState<HTMLDivElement | null>(null);
+    const contentRef = React.useCallback((node: HTMLDivElement | null) => {
+      setOpenNode(node);
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    }, [ref]);
+
     React.useEffect(() => {
+      if (!openNode) return;
       selectState.increment();
       emitSelectPortalEvent(true);
-      
-      // Clean up when unmounted (select is closed)
       return () => {
         selectState.decrement();
         emitSelectPortalEvent(false);
       };
-    }, []);
+    }, [openNode]);
 
     return (
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content
-          ref={ref}
+          ref={contentRef}
           className={cn(
             "relative z-[9999] min-w-[8rem] overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
             position === "popper" &&

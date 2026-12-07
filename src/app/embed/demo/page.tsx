@@ -54,7 +54,7 @@ export function ChatWidget() {
 
   if (env.NEXT_PUBLIC_EMBED_ENABLED !== 'true') {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center text-gray-900 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900 [&_select]:bg-white [&_select]:text-gray-900 [&_textarea]:bg-white [&_textarea]:text-gray-900">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-700 mb-4">
             Embed Demo Unavailable
@@ -68,7 +68,7 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 text-gray-900 [color-scheme:light] [&_input]:bg-white [&_input]:text-gray-900 [&_select]:bg-white [&_select]:text-gray-900 [&_textarea]:bg-white [&_textarea]:text-gray-900">
       {/* Header */}
       <div className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

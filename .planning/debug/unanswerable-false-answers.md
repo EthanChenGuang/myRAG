@@ -128,3 +128,8 @@ Quick task `.planning/quick/261206-uaf-unanswerable-answer-rule-wording/`: F1 wo
 near-name wording tried and reverted (did not stop the lure, refused identifier format variants). Estimated gated
 false-answer rate with both rules on and F1: 3/72 (label = answer) or 1/72 (label = refusal); zh stays above 0.05 on the
 lure. Details and gates in the quick SUMMARY.
+
+## Follow-up 2 (orchestrator decision 2026-12-06: deterministic entity check)
+Quick task `.planning/quick/261206-emr-entity-mismatch-refusal/`: `RAG_ENTITY_MISMATCH_REFUSAL` (default off). With it and
+both answer rules on, the live recheck refuses `zh-off-topic-context-002` before generation and 27 of the 29 no-answer
+items in all; the check refused none of the 36 answerable controls. Details in the quick SUMMARY.

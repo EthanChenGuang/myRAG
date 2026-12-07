@@ -16,7 +16,7 @@
     {
       "number": "3",
       "name": "Unified Ingestion & Embedding Profiles",
-      "status": "in_progress"
+      "status": "pending"
     },
     {
       "number": "3.1",
@@ -61,7 +61,7 @@
     {
       "number": "4.2",
       "name": "Retrieval Tuning Additions (INSERTED)",
-      "status": "in_progress"
+      "status": "pending"
     },
     {
       "number": "4.3",
@@ -104,6 +104,16 @@
       "status": "in_progress"
     },
     {
+      "number": "5.4",
+      "name": "Prompt Injection Defense Layer 2 (INSERTED)",
+      "status": "in_progress"
+    },
+    {
+      "number": "5.5",
+      "name": "Source links: open the cited file at its page (INSERTED)",
+      "status": "pending"
+    },
+    {
       "number": "6",
       "name": "Query Layer (LlamaIndex & LangChain)",
       "status": "in_progress"
@@ -132,7 +142,7 @@
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 24 of 26 · executing"
+    "reason": "Phase 25 of 28 · executing"
   },
-  "updated_at": "2026-11-28T22:37:54.549Z"
+  "updated_at": "2026-12-02T16:40:44.989Z"
 }

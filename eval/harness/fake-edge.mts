@@ -18,6 +18,10 @@ export interface FakeEdgeCall {
   model?: string;
   /** The query string of a table read, so tests can assert which ids a request named. */
   query?: string;
+  /** The parsed body of a /rest/v1/rpc/ call, with its key order; only with FakeEdgeOptions.recordRpcArgs. */
+  args?: Record<string, unknown>;
+  /** The raw request body of a /v2/rerank or /v1/rerank call; only with FakeEdgeOptions.recordRerankBodies (plan 08-22c). */
+  body?: string;
 }
 
 export interface FakeEdge {
@@ -432,6 +436,7 @@ async function handleFakeCohereRerank(
   req: http.IncomingMessage,
   body: Record<string, unknown>,
   calls: FakeEdgeCall[],
+  rawBody?: string,
 ): Promise<unknown> {
   requireBearer(req);
   if (String(req.headers['x-fake-rerank-fail'] ?? '') === '1') {
@@ -444,7 +449,7 @@ async function handleFakeCohereRerank(
   const query = typeof body.query === 'string' ? body.query : '';
   if (!query) throw new Rejection(400, 'query must be a string');
   const documents = parseRerankDocuments(body.documents);
-  calls.push({ method: 'POST', path: '/v2/rerank', model });
+  calls.push({ method: 'POST', path: '/v2/rerank', model, ...(rawBody !== undefined ? { body: rawBody } : {}) });
 
   const wantSpans =
     body.relevant_spans !== undefined &&
@@ -475,6 +480,7 @@ async function handleFakeVoyageRerank(
   req: http.IncomingMessage,
   body: Record<string, unknown>,
   calls: FakeEdgeCall[],
+  rawBody?: string,
 ): Promise<unknown> {
   requireBearer(req);
   if (String(req.headers['x-fake-rerank-fail'] ?? '') === '1') {
@@ -487,7 +493,7 @@ async function handleFakeVoyageRerank(
   const query = typeof body.query === 'string' ? body.query : '';
   if (!query) throw new Rejection(400, 'query must be a string');
   const documents = parseRerankDocuments(body.documents);
-  calls.push({ method: 'POST', path: '/v1/rerank', model });
+  calls.push({ method: 'POST', path: '/v1/rerank', model, ...(rawBody !== undefined ? { body: rawBody } : {}) });
 
   const scores = fakeRerankScores(query, documents, {});
   const data = scores
@@ -514,7 +520,7 @@ function toVectorText(value: unknown, argName: string): string {
 function createHandlers(
   db: PGlite,
   calls: FakeEdgeCall[],
-  extras: { documentFilenameFilter: boolean; serviceKeys: string[]; anonKey: string },
+  extras: { documentFilenameFilter: boolean; serviceKeys: string[]; anonKey: string; recordRpcArgs: boolean },
 ) {
   const signatures = new Map<string, RpcSignature[]>();
 
@@ -651,7 +657,7 @@ function createHandlers(
     const unknown = names.filter((name) => !spec.allowed.includes(name));
     if (unknown.length > 0) throw new Rejection(400, `unsupported rpc argument(s) for ${fn}: ${unknown.join(', ')}`);
     const values = names.map((name) => (name === spec.vector ? toVectorText(body[name], name) : body[name]));
-    calls.push({ method: 'POST', path: `/rest/v1/rpc/${fn}` });
+    calls.push({ method: 'POST', path: `/rest/v1/rpc/${fn}`, ...(extras.recordRpcArgs ? { args: body } : {}) });
     const sql = `SELECT * FROM ${fn}(${names.map((name, i) => `${name} => $${i + 1}`).join(', ')})`;
     try {
       return await queryRpcRows(fn, sql, values);
@@ -670,7 +676,7 @@ function createHandlers(
     if (unregistered.length > 0) throw new Rejection(400, `unsupported rpc argument(s) for ${fn}: ${unregistered.join(', ')}`);
     const signature = chooseOverload(fn, overloads, names);
     const values = names.map((name) => bindArgument(name, signature.args.get(name) as string, body[name]));
-    calls.push({ method: 'POST', path: `/rest/v1/rpc/${fn}` });
+    calls.push({ method: 'POST', path: `/rest/v1/rpc/${fn}`, ...(extras.recordRpcArgs ? { args: body } : {}) });
     const sql = `SELECT * FROM ${fn}(${names.map((name, i) => `${name} => $${i + 1}`).join(', ')})`;
     try {
       const rows = await queryRpcRows(fn, sql, values, role);
@@ -823,6 +829,10 @@ export interface FakeEdgeOptions {
   serviceKeys?: string[];
   /** Anon key rejected on Storage routes. */
   anonKey?: string;
+  /** Eval tests only; keeps parsed RPC bodies in memory (FakeEdgeCall.args). Off by default; never written to disk or logs. */
+  recordRpcArgs?: boolean;
+  /** Eval tests only (plan 08-22c); keeps the raw rerank request bodies in memory (FakeEdgeCall.body). Off by default; never logged. */
+  recordRerankBodies?: boolean;
 }
 
 export async function startFakeEdge(options: FakeEdgeOptions): Promise<FakeEdge> {
@@ -834,6 +844,7 @@ export async function startFakeEdge(options: FakeEdgeOptions): Promise<FakeEdge>
     documentFilenameFilter: options.documentFilenameFilter === true,
     serviceKeys,
     anonKey,
+    recordRpcArgs: options.recordRpcArgs === true,
   };
   let handlers = createHandlers(options.db, calls, handlerExtras);
   const storageObjects = new Map<string, Buffer>();
@@ -942,10 +953,12 @@ export async function startFakeEdge(options: FakeEdgeOptions): Promise<FakeEdge>
         throw new Rejection(404, `unsupported path: ${pathname}`);
       } else if (pathname === '/v2/rerank') {
         if (method !== 'POST') throw new Rejection(405, `unsupported method ${method} for ${pathname}`);
-        send(res, 200, await handleFakeCohereRerank(req, parseJsonObject(await readBody(req)), calls));
+        const raw = await readBody(req);
+        send(res, 200, await handleFakeCohereRerank(req, parseJsonObject(raw), calls, options.recordRerankBodies ? raw : undefined));
       } else if (pathname === '/v1/rerank') {
         if (method !== 'POST') throw new Rejection(405, `unsupported method ${method} for ${pathname}`);
-        send(res, 200, await handleFakeVoyageRerank(req, parseJsonObject(await readBody(req)), calls));
+        const raw = await readBody(req);
+        send(res, 200, await handleFakeVoyageRerank(req, parseJsonObject(raw), calls, options.recordRerankBodies ? raw : undefined));
       } else if (pathname === '/v1/embeddings') {
         if (method !== 'POST') throw new Rejection(405, `unsupported method ${method} for ${pathname}`);
         const { payload } = handlers.embeddings(parseJsonObject(await readBody(req)));

@@ -227,6 +227,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_ENTITY_MISMATCH_REFUSAL",
+      "side": "query"
+    },
+    {
       "name": "RAG_EVAL_ALLOWED_SCOPES",
       "side": "query"
     },
@@ -755,6 +759,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
+      "side": "query"
+    },
+    {
       "name": "RAG_REFUSAL_FLOOR_TRANSLATED",
       "side": "query"
     },
@@ -824,6 +832,14 @@
     },
     {
       "name": "RAG_RETRIEVAL_PARAMS_OVERRIDE",
+      "side": "query"
+    },
+    {
+      "name": "RAG_RETRIEVAL_RUNTIME",
+      "side": "query"
+    },
+    {
+      "name": "RAG_RETRIEVE_TOKEN_SECRET",
       "side": "query"
     },
     {

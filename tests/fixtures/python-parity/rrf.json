@@ -1,0 +1,1047 @@
+{
+  "cases": [
+    {
+      "name": "one_dense_list",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "dense:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 4,
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "dense:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+          "rank": 2,
+          "content": "",
+          "score": 0.016129032258064516,
+          "ranks": {
+            "dense:0": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+          "rank": 3,
+          "content": "",
+          "score": 0.015873015873015872,
+          "ranks": {
+            "dense:0": 3
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+          "rank": 4,
+          "content": "",
+          "score": 0.015625,
+          "ranks": {
+            "dense:0": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "two_lists_shared_chunk",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "lexical:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null,
+                "content": "lexical copy"
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "dense:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null,
+                "content": "dense copy"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+          "rank": 2,
+          "content": "dense copy",
+          "score": 0.03252247488101534,
+          "ranks": {
+            "dense:0": 2,
+            "lexical:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "dense:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+          "rank": 2,
+          "content": "",
+          "score": 0.016129032258064516,
+          "ranks": {
+            "lexical:0": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "two_lists_tie_rank_4",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "dense:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000a2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000a4",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000a6",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000aa",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 4,
+                "parent_id": null,
+                "content": "dense copy"
+              }
+            ]
+          },
+          {
+            "id": "lexical:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000a1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000a3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000a5",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000aa",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 4,
+                "parent_id": null,
+                "content": "lexical copy"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000aa",
+          "rank": 4,
+          "content": "dense copy",
+          "score": 0.03125,
+          "ranks": {
+            "dense:0": 4,
+            "lexical:0": 4
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000a1",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "lexical:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000a2",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "dense:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000a3",
+          "rank": 2,
+          "content": "",
+          "score": 0.016129032258064516,
+          "ranks": {
+            "lexical:0": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000a4",
+          "rank": 2,
+          "content": "",
+          "score": 0.016129032258064516,
+          "ranks": {
+            "dense:0": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000a5",
+          "rank": 3,
+          "content": "",
+          "score": 0.015873015873015872,
+          "ranks": {
+            "lexical:0": 3
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000a6",
+          "rank": 3,
+          "content": "",
+          "score": 0.015873015873015872,
+          "ranks": {
+            "dense:0": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "three_lists_sum_order_last_bit",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "lexical:0",
+            "weight": 0.3,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000b0",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 11,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "dense:1",
+            "weight": 0.1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000b0",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 7,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "dense:0",
+            "weight": 0.1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000b0",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000b0",
+          "rank": 3,
+          "content": "",
+          "score": 0.007305191013410479,
+          "ranks": {
+            "dense:0": 3,
+            "dense:1": 7,
+            "lexical:0": 11
+          }
+        }
+      ]
+    },
+    {
+      "name": "weight_zero_negative_and_empty_lists_skipped",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "dense:0",
+            "weight": 0,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "lexical:0",
+            "weight": 1,
+            "hits": []
+          },
+          {
+            "id": "lexical:1",
+            "weight": -0.5,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "dense:1",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "dense:1": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+          "rank": 2,
+          "content": "",
+          "score": 0.016129032258064516,
+          "ranks": {
+            "dense:1": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "only_skipped_lists",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "dense:0",
+            "weight": 0,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "lexical:0",
+            "weight": 1,
+            "hits": []
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "no_lists",
+      "input": {
+        "op": "rrf",
+        "lists": []
+      },
+      "expected": []
+    },
+    {
+      "name": "equal_scores_ordered_by_chunk_id",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "dense:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "dense:1",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "lexical:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "dense:1": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e2",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "lexical:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e3",
+          "rank": 1,
+          "content": "",
+          "score": 0.01639344262295082,
+          "ranks": {
+            "dense:0": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "custom_k",
+      "input": {
+        "op": "rrf",
+        "k": 1,
+        "lists": [
+          {
+            "id": "dense:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "lexical:0",
+            "weight": 1,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+          "rank": 3,
+          "content": "",
+          "score": 0.75,
+          "ranks": {
+            "dense:0": 3,
+            "lexical:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+          "rank": 1,
+          "content": "",
+          "score": 0.5,
+          "ranks": {
+            "dense:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+          "rank": 2,
+          "content": "",
+          "score": 0.3333333333333333,
+          "ranks": {
+            "dense:0": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "fractional_weights",
+      "input": {
+        "op": "rrf",
+        "lists": [
+          {
+            "id": "dense:0",
+            "weight": 0.7,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              }
+            ]
+          },
+          {
+            "id": "lexical:0",
+            "weight": 1.3,
+            "hits": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 5,
+                "parent_id": null
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+          "rank": 3,
+          "content": "",
+          "score": 0.03242258652094718,
+          "ranks": {
+            "dense:0": 3,
+            "lexical:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+          "rank": 1,
+          "content": "",
+          "score": 0.031475409836065574,
+          "ranks": {
+            "dense:0": 1,
+            "lexical:0": 5
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+          "rank": 2,
+          "content": "",
+          "score": 0.020967741935483872,
+          "ranks": {
+            "lexical:0": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+          "rank": 2,
+          "content": "",
+          "score": 0.01129032258064516,
+          "ranks": {
+            "dense:0": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "lists_from_legs_both",
+      "input": {
+        "op": "lists_from_legs",
+        "index": 0,
+        "dense": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null
+          },
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 2,
+            "parent_id": null
+          }
+        ],
+        "lexical": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null
+          }
+        ],
+        "params": {
+          "leg_weight_dense": 1,
+          "leg_weight_lexical": 1
+        }
+      },
+      "expected": [
+        {
+          "id": "dense:0",
+          "weight": 1,
+          "chunk_ids": [
+            "00000000-0000-4000-8000-0000000000c1",
+            "00000000-0000-4000-8000-0000000000c2"
+          ]
+        },
+        {
+          "id": "lexical:0",
+          "weight": 1,
+          "chunk_ids": [
+            "00000000-0000-4000-8000-0000000000c2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lists_from_legs_dense_factor",
+      "input": {
+        "op": "lists_from_legs",
+        "index": 2,
+        "dense": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null
+          }
+        ],
+        "lexical": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null
+          }
+        ],
+        "params": {
+          "leg_weight_dense": 0.7,
+          "leg_weight_lexical": 0.9
+        },
+        "dense_factor": 0.3
+      },
+      "expected": [
+        {
+          "id": "dense:2",
+          "weight": 0.21,
+          "chunk_ids": [
+            "00000000-0000-4000-8000-0000000000c1"
+          ]
+        },
+        {
+          "id": "lexical:2",
+          "weight": 0.9,
+          "chunk_ids": [
+            "00000000-0000-4000-8000-0000000000c3"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lists_from_legs_lexical_only",
+      "input": {
+        "op": "lists_from_legs",
+        "index": 3,
+        "dense": [],
+        "lexical": [
+          {
+            "chunk_id": "00000000-0000-4000-8000-0000000000c4",
+            "document_id": "00000000-0000-4000-8000-0000000000d1",
+            "rank": 1,
+            "parent_id": null
+          }
+        ],
+        "params": {
+          "leg_weight_dense": 1,
+          "leg_weight_lexical": 0.5
+        }
+      },
+      "expected": [
+        {
+          "id": "lexical:3",
+          "weight": 0.5,
+          "chunk_ids": [
+            "00000000-0000-4000-8000-0000000000c4"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lists_from_legs_none",
+      "input": {
+        "op": "lists_from_legs",
+        "index": 0,
+        "dense": [],
+        "lexical": [],
+        "params": {
+          "leg_weight_dense": 1,
+          "leg_weight_lexical": 1
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "variants_through_legs_and_rrf",
+      "input": {
+        "op": "fuse_variants",
+        "k": 60,
+        "params": {
+          "leg_weight_dense": 1.2,
+          "leg_weight_lexical": 0.8
+        },
+        "variants": [
+          {
+            "index": 0,
+            "dense": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ],
+            "lexical": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c5",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ],
+            "dense_factor": 1
+          },
+          {
+            "index": 1,
+            "dense": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ],
+            "lexical": [],
+            "dense_factor": 0.5
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c2",
+          "rank": 2,
+          "content": "",
+          "score": 0.04230565838180857,
+          "ranks": {
+            "dense:0": 2,
+            "dense:1": 1,
+            "lexical:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c1",
+          "rank": 1,
+          "content": "",
+          "score": 0.019672131147540982,
+          "ranks": {
+            "dense:0": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c5",
+          "rank": 2,
+          "content": "",
+          "score": 0.012903225806451613,
+          "ranks": {
+            "lexical:0": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000c3",
+          "rank": 2,
+          "content": "",
+          "score": 0.00967741935483871,
+          "ranks": {
+            "dense:1": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "variants_2_and_10_one_chunk_in_three_lists",
+      "input": {
+        "op": "fuse_variants",
+        "k": 60,
+        "params": {
+          "leg_weight_dense": 1.1,
+          "leg_weight_lexical": 0.3
+        },
+        "variants": [
+          {
+            "index": 2,
+            "dense": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e2",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ],
+            "lexical": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e3",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 2,
+                "parent_id": null
+              }
+            ],
+            "dense_factor": 1
+          },
+          {
+            "index": 10,
+            "dense": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 3,
+                "parent_id": null
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-0000000000e4",
+                "document_id": "00000000-0000-4000-8000-0000000000d1",
+                "rank": 1,
+                "parent_id": null
+              }
+            ],
+            "lexical": [],
+            "dense_factor": 1
+          }
+        ]
+      },
+      "expected": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e1",
+          "rank": 3,
+          "content": "",
+          "score": 0.04033181402298272,
+          "ranks": {
+            "dense:10": 3,
+            "dense:2": 1,
+            "lexical:2": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e4",
+          "rank": 1,
+          "content": "",
+          "score": 0.018032786885245903,
+          "ranks": {
+            "dense:10": 1
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e2",
+          "rank": 2,
+          "content": "",
+          "score": 0.017741935483870968,
+          "ranks": {
+            "dense:2": 2
+          }
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-0000000000e3",
+          "rank": 1,
+          "content": "",
+          "score": 0.0049180327868852455,
+          "ranks": {
+            "lexical:2": 1
+          }
+        }
+      ]
+    }
+  ]
+}

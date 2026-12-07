@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { initialThemePreference, resolveTheme } from '@/lib/theme-default';
 
 type ThemeName = 'dark' | 'light';
 
@@ -12,12 +13,11 @@ const readPreferredTheme = (): ThemeName => {
     return 'dark';
   }
 
-  const stored = window.localStorage?.getItem('ui-theme');
-  if (stored === 'light' || stored === 'dark') {
-    return stored;
-  }
-
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const stored = window.localStorage?.getItem('ui-theme') ?? null;
+  return resolveTheme(
+    initialThemePreference(stored, process.env.NEXT_PUBLIC_DEFAULT_THEME),
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
 };
 
 export default function VerifyEmail() {

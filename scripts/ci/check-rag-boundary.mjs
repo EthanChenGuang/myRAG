@@ -523,6 +523,127 @@ function findRetrievalReach(text, rel) {
   return out;
 }
 
+// Phase 8 (PYR-02, D-18): the Python retrieval path. One module calls the retrieve endpoint, the token module defines the retrieve token
+// minter and that client is its only importer, the secret name stays in its homes, and the Python package reaches the database through its two RPC clients only.
+export const PYTHON_RUNTIME_CLIENT = 'src/lib/rag/v2/python-runtime-client.ts';
+export const RETRIEVE_TOKEN_MODULE = 'src/lib/rag/tenant/retrieve-token.ts';
+const RETRIEVE_ENDPOINT_RE = /\/v1\/retrieve(?![\w-])/g;
+const RETRIEVE_ENDPOINT_EXEMPT_ALLOWLISTED = ['tests/', 'eval/harness/', SELF_TEST_DIR];
+const RETRIEVE_TOKEN_REQUIRE_RE = /\{[^}]*\bmintRetrieveToken\b[^}]*\}\s*=\s*(?:await\s+)?(?:require|import)\s*\(/g;
+const RETRIEVE_TOKEN_SPEC_RE = /(?:^|\/)tenant\/retrieve-token$/;
+// Stage-2 WR-03 (D-18, one minter): the token module defines mintRetrieveToken and the client module is its only importer. In those
+// two files the minter keeps its own name: a rename, or the bare name used as a value (assigned, exported, returned, bound, put in an
+// object or array) rather than called, would hand out a second minter.
+const MINT_HOMES = [RETRIEVE_TOKEN_MODULE, PYTHON_RUNTIME_CLIENT];
+const MINT_RENAME_RE = /\bmintRetrieveToken\s+as\b/g;
+const MINT_VALUE_ALIAS_RE = /(?:[=:,([{?>|&]|\bexport\s+default\b|\breturn\b)\s*mintRetrieveToken\b(?!\s*(?:\(|\.\s*(?:call|apply)\s*\())/g;
+const RETRIEVE_TOKEN_SECRET_RE = /\bRAG_RETRIEVE_TOKEN_SECRET\b/g;
+export const RETRIEVE_TOKEN_SECRET_HOMES = [
+  { path: RETRIEVE_TOKEN_MODULE, reason: 'the token module signs with the secret' },
+  { path: PYTHON_RUNTIME_CLIENT, reason: 'the client module reports a missing secret before calling' },
+  { path: 'src/lib/env.ts', reason: 'typed env reader' },
+  { path: 'src/lib/rag/config.ts', reason: 'RAG config resolution' },
+  { path: 'src/lib/rag/deps.ts', reason: 'RagDeps env input' },
+  { path: 'scripts/init-env.js', reason: 'config script: env template' },
+  { path: 'scripts/config-server.js', reason: 'config script: Config UI server' },
+  { path: 'scripts/check-config.mjs', reason: 'config script: env sync check' },
+  { path: 'scripts/config-ui/', reason: 'config script: Config UI panels' },
+];
+// eval/harness/eval-env.mts is not a home (stage-2 WR-03): plan 08-23 adds only the prefix RAG_RETRIEVE_TOKEN_ to its EXCLUDED_PREFIXES,
+// which RETRIEVE_TOKEN_SECRET_RE does not match, and no plan has the harness read the secret or mint (plan 08-20 mints in the client).
+const RETRIEVE_TOKEN_SECRET_EXEMPT_ALLOWLISTED = ['tests/', SELF_TEST_DIR];
+const RETRIEVE_TOKEN_MINT_EXEMPT_ALLOWLISTED = ['tests/', SELF_TEST_DIR];
+export const PYTHON_SIDECAR_ROOT = 'rag-sidecar/src/rag_sidecar';
+export const PYTHON_RPC_CLIENTS = [`${PYTHON_SIDECAR_ROOT}/ingest/ledger_client.py`, `${PYTHON_SIDECAR_ROOT}/retrieval/rpc_client.py`];
+// Stage-2 WR-04: rest/v1 with no surrounding slash (urljoin(base, "rest/v1/..."), base + "/rest/v1" + ...). Under retrieval/ also: only
+// rpc_client.py imports an HTTP client, no module imports another Supabase client module or names the storage or auth API, and outside
+// rpc_client.py no string literal is a bare rest, storage or auth path segment ("/rest/" "v1/..."). The pytest twin is
+// rag-sidecar/tests/test_retrieval_boundary.py. Limit: a textual scan; a path built from finer pieces ("/re" "st/v1", a join, chr() or
+// decoded bytes), an HTTP client reached through a module outside these names, or a client object passed in is not detected.
+const POSTGREST_PREFIX_RE = /rest\/v1/g;
+const PYTHON_RETRIEVAL_DIR = `${PYTHON_SIDECAR_ROOT}/retrieval/`;
+// Plan 08-22b (owner answer rerank-client-module, 2026-12-06): exactly two HTTP modules under retrieval/. rpc_client.py reaches the
+// database; rerank_client.py reaches the rerank vendors only (no Supabase name, no API path segment literal). A vendor rerank path
+// (/rerank, /v2/rerank) appears only in rerank_client.py. Limit: a vendor path built from pieces, or a vendor host handed to
+// rpc_client.py, is not detected.
+const PYTHON_RETRIEVAL_RPC_MODULE = `${PYTHON_RETRIEVAL_DIR}rpc_client.py`;
+const PYTHON_RETRIEVAL_RERANK_MODULE = `${PYTHON_RETRIEVAL_DIR}rerank_client.py`;
+export const PYTHON_RETRIEVAL_HTTP_MODULES = [PYTHON_RETRIEVAL_RERANK_MODULE, PYTHON_RETRIEVAL_RPC_MODULE];
+const PY_VENDOR_RERANK_PATH_RE = /\/(?:v2\/)?rerank\b/g;
+const PY_RERANK_CLIENT_DATABASE_RE = /\b(?:rpc_client|supabase_headers|supabase_url)\b/g;
+const PY_HTTP_CLIENTS = String.raw`(?:httpx|requests|urllib3?|aiohttp|http\.client)`;
+const PY_HTTP_CLIENT_IMPORT_RE = new RegExp(
+  [
+    String.raw`^[ \t]*import[ \t]+[^\n#]*\b${PY_HTTP_CLIENTS}\b`,
+    String.raw`^[ \t]*from[ \t]+${PY_HTTP_CLIENTS}\b[\w.]*[ \t]+import\b`,
+    String.raw`^[ \t]*from[ \t]+http[ \t]+import[ \t]+[^\n#]*\bclient\b`,
+    String.raw`\b(?:__import__|import_module)\s*\(\s*['"]${PY_HTTP_CLIENTS}\b`,
+  ].join('|'),
+  'gm',
+);
+const PY_SUPABASE_CLIENT_MODULE_RE = /\b(?:ledger_client|storage_client)\b/g;
+const PY_STORAGE_AUTH_PATH_RE = /(?:storage|auth)\/v1/g;
+const PY_PATH_SEGMENT_LITERAL_RE = /["'](?:\/(?:rest|storage|auth)\/?|(?:rest|storage|auth)\/)["']/g;
+
+function findPythonDatabaseReach(text, rel) {
+  const out = PYTHON_RPC_CLIENTS.includes(rel) ? [] : regexMatches(POSTGREST_PREFIX_RE, text);
+  if (!rel.startsWith(PYTHON_RETRIEVAL_DIR)) return out;
+  const tag = (message) => (m) => ({ index: m.index, message: `${message}: ${m.message}` });
+  if (!PYTHON_RETRIEVAL_HTTP_MODULES.includes(rel)) {
+    out.push(...regexMatches(PY_HTTP_CLIENT_IMPORT_RE, text).map(tag('HTTP client import outside rpc_client.py and rerank_client.py')));
+  }
+  if (rel !== PYTHON_RETRIEVAL_RPC_MODULE) {
+    out.push(...regexMatches(PY_PATH_SEGMENT_LITERAL_RE, text).map(tag('API path segment literal')));
+  }
+  if (rel !== PYTHON_RETRIEVAL_RERANK_MODULE) {
+    out.push(...regexMatches(PY_VENDOR_RERANK_PATH_RE, text).map(tag('vendor rerank path outside rerank_client.py')));
+  } else {
+    out.push(...regexMatches(PY_RERANK_CLIENT_DATABASE_RE, text).map(tag('the rerank client reaches the database')));
+  }
+  out.push(...regexMatches(PY_SUPABASE_CLIENT_MODULE_RE, text).map(tag('another Supabase client module')));
+  out.push(...regexMatches(PY_STORAGE_AUTH_PATH_RE, text).map(tag('storage or auth API path')));
+  return out;
+}
+const notUnder = (prefixes) => (rel) => !prefixes.some((p) => pathMatches(rel, p));
+
+const isRetrieveTokenSpec = (rel, spec) => RETRIEVE_TOKEN_SPEC_RE.test(specBase(resolveSpec(rel, spec) ?? spec));
+const blankOut = (text, re, keep) =>
+  text.replace(re, (...args) => (keep(args[0]) ? args[0] : args[0].replace(/[^\n]/g, ' ')));
+
+// Stage-2 WR-03: every value import, re-export, namespace, require or dynamic import of the token module outside the client module (in
+// src/lib/rag/tenant/ too, so no wrapper there can re-export the minter under another name), the binding mintRetrieveToken imported
+// from any other module, and in the two homes a rename or value alias. Type-only imports pass. The client may import it only as
+// `import { mintRetrieveToken } from <token module>`. A textual rule: a computed import specifier is not followed.
+function findRetrieveTokenMint(text, rel) {
+  const out = [];
+  const isClient = rel === PYTHON_RUNTIME_CLIENT;
+  for (const m of text.matchAll(IMPORT_FROM_RE)) {
+    const [statement, clause, , spec] = m;
+    const index = m.index + statement.lastIndexOf(spec);
+    if (isRetrieveTokenSpec(rel, spec)) {
+      if (isTypeOnly(statement, clause)) continue;
+      const namedImport = /^import\s/.test(statement) && /^\s*\{[^}]*\}\s*$/.test(clause);
+      if (isClient && namedImport) continue;
+      out.push({ index, message: `${/^export/.test(statement) ? 're-export' : 'import'} of the token module ${spec}` });
+    } else if (!isTypeOnly(statement, clause) && clauseNames(clause).includes('mintRetrieveToken')) {
+      out.push({ index, message: `mintRetrieveToken from ${spec}` });
+    }
+  }
+  for (const re of [IMPORT_SIDE_EFFECT_RE, IMPORT_CALL_RE]) {
+    for (const m of text.matchAll(re)) {
+      const spec = m[2];
+      if (isRetrieveTokenSpec(rel, spec)) out.push({ index: m.index + m[0].lastIndexOf(spec), message: `dynamic or side-effect import of ${spec}` });
+    }
+  }
+  out.push(...regexMatches(RETRIEVE_TOKEN_REQUIRE_RE, text).map((m) => ({ index: m.index, message: 'mintRetrieveToken via require' })));
+  if (MINT_HOMES.includes(rel)) {
+    out.push(...regexMatches(MINT_RENAME_RE, text).map((m) => ({ index: m.index, message: 'mintRetrieveToken renamed' })));
+    const body = blankOut(text, IMPORT_FROM_RE, (statement) => !/^import\s/.test(statement));
+    out.push(...regexMatches(MINT_VALUE_ALIAS_RE, body).map((m) => ({ index: m.index, message: 'mintRetrieveToken used as a value' })));
+  }
+  return out;
+}
+
 export const RULES = [
   {
     id: 'embeddings-call',
@@ -819,45 +940,77 @@ export const RULES = [
     appliesTo: everywhere,
     find: (text) => importMatches(text, ({ spec }) => (ZOD_V4_RE.test(spec) ? spec : null)),
   },
+  {
+    id: 'retrieve-endpoint',
+    description: `the Python retrieve endpoint path called outside ${PYTHON_RUNTIME_CLIENT} (D-18)`,
+    appliesTo: (rel) => rel !== PYTHON_RUNTIME_CLIENT,
+    enforcedOnAllowlisted: notUnder(RETRIEVE_ENDPOINT_EXEMPT_ALLOWLISTED),
+    find: (text) => regexMatches(RETRIEVE_ENDPOINT_RE, text),
+  },
+  {
+    id: 'retrieve-token-mint',
+    description: `the retrieve token module imported, re-exported or its minter aliased outside ${PYTHON_RUNTIME_CLIENT} (D-18)`,
+    appliesTo: everywhere,
+    enforcedOnAllowlisted: notUnder(RETRIEVE_TOKEN_MINT_EXEMPT_ALLOWLISTED),
+    find: findRetrieveTokenMint,
+  },
+  {
+    id: 'retrieve-token-secret',
+    description: 'the retrieve token secret name outside the token module, the client module, env, config, deps and the config scripts (D-18)',
+    appliesTo: (rel) => rel !== BOUNDARY_SCRIPT && !RETRIEVE_TOKEN_SECRET_HOMES.some((h) => pathMatches(rel, h.path)),
+    enforcedOnAllowlisted: notUnder(RETRIEVE_TOKEN_SECRET_EXEMPT_ALLOWLISTED),
+    find: (text) => regexMatches(RETRIEVE_TOKEN_SECRET_RE, text),
+  },
+  {
+    id: 'python-retrieval-rpc',
+    description: `PostgREST path under ${PYTHON_SIDECAR_ROOT} outside its two RPC clients, or another database channel under retrieval/ (D-18)`,
+    roots: [PYTHON_SIDECAR_ROOT],
+    extensions: new Set(['.py']),
+    appliesTo: everywhere,
+    find: findPythonDatabaseReach,
+  },
 ];
 
 export function isAllowlisted(rel) {
   return ALLOWLIST.some((a) => (a.path.endsWith('/') ? rel.startsWith(a.path) : rel === a.path));
 }
 
-function walk(dir, files = []) {
+// A rule that declares its own roots and extensions scans only that tree, and no other rule scans it (Phase 8: Python files).
+const hasOwnTree = (rule) => rule.roots !== undefined || rule.extensions !== undefined;
+
+function walk(dir, extensions = SCAN_EXTENSIONS, files = []) {
   if (!fs.existsSync(dir)) return files;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIP_DIRS.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, files);
-    else if (SCAN_EXTENSIONS.has(path.extname(entry.name))) files.push(full);
+    if (entry.isDirectory()) walk(full, extensions, files);
+    else if (extensions.has(path.extname(entry.name))) files.push(full);
   }
   return files;
 }
 
-export function collectFiles(root) {
+export function collectFiles(root, roots = SCAN_ROOTS, extensions = SCAN_EXTENSIONS) {
   const seen = new Set();
-  for (const scanRoot of SCAN_ROOTS) {
-    for (const file of walk(path.join(root, scanRoot))) seen.add(file);
+  for (const scanRoot of roots) {
+    for (const file of walk(path.join(root, scanRoot), extensions)) seen.add(file);
   }
   return [...seen].sort();
 }
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
-export function checkBoundary(root = DEFAULT_ROOT) {
-  const violations = [];
-  for (const file of collectFiles(root)) {
+function scanTree(root, files, rules, { stripJsComments }, violations) {
+  for (const file of files) {
     const rel = path.relative(root, file).split(path.sep).join('/');
     const allowlisted = isAllowlisted(rel);
-    const rules = RULES.filter(
+    const active = rules.filter(
       (rule) => rule.appliesTo(rel) && (!allowlisted || (rule.enforcedOnAllowlisted?.(rel) ?? false)),
     );
-    if (rules.length === 0) continue;
-    const text = stripComments(fs.readFileSync(file, 'utf8'));
+    if (active.length === 0) continue;
+    const raw = fs.readFileSync(file, 'utf8');
+    const text = stripJsComments ? stripComments(raw) : raw;
     const seen = new Set();
-    for (const rule of rules) {
+    for (const rule of active) {
       for (const hit of rule.find(text, rel)) {
         const line = lineOf(text, hit.index);
         const key = `${line}:${rule.id}`;
@@ -866,6 +1019,19 @@ export function checkBoundary(root = DEFAULT_ROOT) {
         violations.push({ file: rel, line, rule: rule.id, message: hit.message });
       }
     }
+  }
+}
+
+export function scannedFileCount(root = DEFAULT_ROOT) {
+  return RULES.filter(hasOwnTree).reduce((n, rule) => n + collectFiles(root, rule.roots, rule.extensions).length, collectFiles(root).length);
+}
+
+export function checkBoundary(root = DEFAULT_ROOT) {
+  const violations = [];
+  scanTree(root, collectFiles(root), RULES.filter((rule) => !hasOwnTree(rule)), { stripJsComments: true }, violations);
+  // stripComments knows JS syntax only, so a rule with its own tree reads the file as written.
+  for (const rule of RULES.filter(hasOwnTree)) {
+    scanTree(root, collectFiles(root, rule.roots, rule.extensions), [rule], { stripJsComments: false }, violations);
   }
   return violations;
 }
@@ -882,7 +1048,7 @@ function main() {
   const { root } = parseArgs(process.argv.slice(2));
   const violations = checkBoundary(root);
   if (violations.length === 0) {
-    console.log(`[check-rag-boundary] ok: ${collectFiles(root).length} file(s) scanned, no boundary violations`);
+    console.log(`[check-rag-boundary] ok: ${scannedFileCount(root)} file(s) scanned, no boundary violations`);
     return 0;
   }
   for (const v of violations) console.error(`${v.file}:${v.line} [${v.rule}] ${v.message}`);

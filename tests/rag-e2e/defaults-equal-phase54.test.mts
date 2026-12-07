@@ -53,9 +53,12 @@ const PHASE54_SWITCHES = {
 const SWITCH_NAMES = Object.keys(PHASE54_SWITCHES) as Array<keyof typeof PHASE54_SWITCHES>;
 // Eval-pin variables added after this phase's reference commit by other work, each pinned to its default; not Phase 5.4 switches.
 const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
+  RAG_ENTITY_MISMATCH_REFUSAL: 'false', // quick 261206-emr (entity mismatch refusal)
   RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK: 'false', // quick 261204-sgb (05.3 W-2)
   RAG_KEEP_WARM: 'false', // quick 261204-kwm (keep-warm ping)
   RAG_KEEP_WARM_SECRET: '', // quick 261204-kwm (keep-warm ping)
+  RAG_REFUSAL_FLOOR_CALIBRATED: 'false', // plan 04-49 (calibrated similarity floor switch)
+  RAG_RETRIEVAL_RUNTIME: 'ts', // plan 08-23 (Python retrieval runtime switch)
   RAG_SECTION_OUTLINES: '', // quick 261127-074 (section outlines)
   RAG_SECTION_PATH_FIT: 'false', // quick section-outlines (section path fit switch)
 };

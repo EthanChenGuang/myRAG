@@ -1,0 +1,17 @@
+{
+  "calibration_id": null,
+  "deployment_settings_changed": false,
+  "gate": "not_run",
+  "kind": "similarity_floor_decision",
+  "measured": null,
+  "owner_signature": "",
+  "plan": "04-50",
+  "reasons": [],
+  "record": "not_run",
+  "registered_for": "04-52",
+  "schema_version": 1,
+  "ship_check": "not_run",
+  "shipped_defaults_changed": false,
+  "spec_sha256": "ccede233c3a253355fdb63ab1482f266d0a7655eb870cf4de98585fc02ad6181",
+  "status": "pending_owner"
+}

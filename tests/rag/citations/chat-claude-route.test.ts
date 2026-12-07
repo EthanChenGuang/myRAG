@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { z } from 'zod/v3';
 import { CitationRecordSchema } from '@/lib/rag-eval/contracts.generated';
 import { attachedDocumentsSentence } from '@/lib/rag/generation/citations/instructions';
+import { fixedText } from '@/lib/rag/lang/texts';
 import { chatRequest } from '../../helpers/chat-route-fakes';
 import { FAKE_ANTHROPIC_KEY, readAnthropicFixture } from '../../helpers/fake-anthropic';
 import { startRouteFixture, type RouteFixture } from '../../helpers/route-fixture';
@@ -13,6 +14,7 @@ const CLAUDE_MODEL = 'anthropic/claude-sonnet-5.5';
 const UNMAPPED_CLAUDE = 'anthropic/claude-sonnet-4.5';
 const CITED_TEXT = 'The blue lantern festival moved to May this year.';
 const QUESTION = 'What is the refund window for annual plans?';
+const CODE_QUESTION = 'What is the refund window for plan QZ-4471?';
 
 const h = await vi.hoisted(async () => {
   const fakes = await import('../../helpers/chat-route-fakes');
@@ -216,7 +218,16 @@ describe('chat route on the direct Claude Citations path (D-09, D-10)', () => {
   });
 
   afterEach(() => {
-    for (const name of ['RAG_CITATIONS', 'RAG_CLAUDE_CITATIONS', 'ANTHROPIC_API_KEY', 'ANTHROPIC_BASE_URL']) delete process.env[name];
+    for (const name of [
+      'RAG_CITATIONS',
+      'RAG_CLAUDE_CITATIONS',
+      'ANTHROPIC_API_KEY',
+      'ANTHROPIC_BASE_URL',
+      'RAG_ENTITY_MISMATCH_REFUSAL',
+      'RAG_SUPPORTED_LANGUAGES',
+      'RAG_PRIMARY_LANGUAGE',
+    ])
+      delete process.env[name];
     for (const socket of fake.sockets) socket.destroy();
   });
 
@@ -407,5 +418,58 @@ describe('chat route on the direct Claude Citations path (D-09, D-10)', () => {
     expect(system).toContain('Image caption: thermal probes sit in aisle 7.');
     const documents = lastUserContent(fake.requests[0]).filter((part) => part.type === 'document');
     expect(documents.some((document) => String(document.source.data).includes('aisle 7'))).toBe(false);
+  });
+
+  describe('RAG_ENTITY_MISMATCH_REFUSAL on the direct path (quick 261206-emp)', () => {
+    const entityOn = () => {
+      process.env.RAG_ENTITY_MISMATCH_REFUSAL = 'true';
+      process.env.RAG_SUPPORTED_LANGUAGES = 'zh,en,it';
+      process.env.RAG_PRIMARY_LANGUAGE = 'en';
+    };
+
+    it('a code missing from every block refuses before generation: no Anthropic or OpenRouter call, the registry text', async () => {
+      entityOn();
+      const { chunks } = await post(claudeTurn(), [{ role: 'user', content: CODE_QUESTION }]);
+
+      expect(fake.requests).toHaveLength(0);
+      expect(h.calls).toHaveLength(0);
+      expect(streamedText(chunks)).toBe(fixedText('notices.no_information', 'en'));
+      expect(chunks.some((chunk) => chunk.type === 'error')).toBe(false);
+      const finish = metadataOf(chunks, 'finish');
+      expect(finish?.citationStrategy).toBe('claude-citations');
+      expect(finish?.citations ?? []).toEqual([]);
+      expect(finish?.refusal).toBe(true);
+      expect(finish?.refusalOrigin).toBe('model_relevance');
+      expect(generationRules()).toEqual(expect.arrayContaining(['refusal_origin:model_relevance', 'entity_mismatch:identifier']));
+      expect(generationRules().some((rule) => rule.startsWith('citation_strategy_fallback'))).toBe(false);
+    });
+
+    it('the refusal has the stream shape of a direct answer', async () => {
+      entityOn();
+      const answered = await post(claudeTurn());
+      const refused = await post(claudeTurn(), [{ role: 'user', content: CODE_QUESTION }]);
+      const shape = (chunks: SseChunk[]) =>
+        chunks.map((chunk) => chunk.type).filter((type, index, all) => !(type === 'text-delta' && all[index - 1] === 'text-delta'));
+      const blocks = (chunks: SseChunk[]) => shape(chunks).filter((type) => !type?.startsWith('text-'));
+      expect(blocks(refused.chunks)).toEqual(blocks(answered.chunks));
+      expect(shape(refused.chunks)).toEqual(['start', 'start-step', 'text-start', 'text-delta', 'text-end', 'finish-step', 'finish']);
+    });
+
+    it('a question whose code is in the blocks, or no code at all, still goes to the direct server', async () => {
+      entityOn();
+      const { chunks } = await post(claudeTurn());
+      expect(fake.requests).toHaveLength(1);
+      expect(streamedText(chunks)).toContain('[S2]');
+      expect(generationRules().some((rule) => rule.startsWith('entity_mismatch'))).toBe(false);
+    });
+
+    it('with the switch off the code question goes to the direct server as today', async () => {
+      process.env.RAG_SUPPORTED_LANGUAGES = 'zh,en,it';
+      process.env.RAG_PRIMARY_LANGUAGE = 'en';
+      const { chunks } = await post(claudeTurn(), [{ role: 'user', content: CODE_QUESTION }]);
+      expect(fake.requests).toHaveLength(1);
+      expect(streamedText(chunks)).toContain('[S2]');
+      expect(metadataOf(chunks, 'finish')).not.toHaveProperty('refusalOrigin');
+    });
   });
 });

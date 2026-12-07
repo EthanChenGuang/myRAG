@@ -77,6 +77,9 @@ export function ModelSelector({ onSelect }: { onSelect?: () => void } = {}) {
         {availableModels.map((option) => (
           <button
             key={option.id}
+            type="button"
+            role="menuitemradio"
+            aria-checked={selectedModel?.id === option.id}
             onClick={() => {
               setSelectedModel(option);
               onSelect?.();

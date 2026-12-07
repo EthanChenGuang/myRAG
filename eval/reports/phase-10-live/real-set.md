@@ -37,3 +37,4 @@ review station: not started
 
 legal scorecard: not built (no real set, G14)
 after outcome: asked 2026-12-06T09:13 (orchestrator session_01Jf64a4whAqBZZohmEdvkMm: which plans may still run; plans 10-20, 10-21 and 10-23 are not started; 10-15 and 10-18 stay the owner's call through `after outcome: run <plan ids> <UTC time>`)
+after outcome: run 10-12 2026-12-06T12:00 (the owner's answer, typed in the 10-12 executor session)

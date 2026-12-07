@@ -1,0 +1,64 @@
+{
+  "bound_note": "G5A and G5B are a planning-session choice, not an owner decision; the owner sees this bound before the start phrase of plan 04-52; the strict 0.05 false-answer cap is reported only.",
+  "expressions": {
+    "G1": ".text.status == \"calibrated\" and .text.threshold > 0 and .text.threshold < 1",
+    "G2": ".text.dev.false_refusal_rate <= .text.target_false_refusal",
+    "G3": ".text.holdout.answerable_count >= 6 and .text.holdout.no_answer_count >= 3 and .text.holdout.false_refusal_rate <= .text.holdout_pass_limit",
+    "G4": ".served.dev.false_refusal_rate <= .served.incumbent_dev.false_refusal_rate and .served.holdout.false_refusal_rate <= .served.incumbent_holdout.false_refusal_rate",
+    "G5A": "(.served.dev.false_refusal_rate + .served.dev.false_answer_rate) <= (.served.incumbent_dev.false_refusal_rate + .served.incumbent_dev.false_answer_rate) and (.served.holdout.false_refusal_rate + .served.holdout.false_answer_rate) <= (.served.incumbent_holdout.false_refusal_rate + .served.incumbent_holdout.false_answer_rate + 0.02)",
+    "G5B": ".served.dev.correct_refusal_rate >= 0.5",
+    "G6": "[.cells[] | select(.gated) | .false_refusal_rate <= .incumbent_false_refusal_rate] | all"
+  },
+  "pins": {
+    "cell_minimum_answerable": 20,
+    "completeness_max_missing_share": 0.05,
+    "dev_minimums": {
+      "answerable": 20,
+      "no_answer": 10
+    },
+    "g5b_min_correct_refusal": 0.5,
+    "holdout_minimums": {
+      "answerable": 6,
+      "no_answer": 3
+    },
+    "incumbent_default": 0.65,
+    "min_items": 100,
+    "noise_floor": 0.02,
+    "provenances": [
+      "historical",
+      "human",
+      "production"
+    ],
+    "review_status": "approved",
+    "strict_false_answer_cap": 0.05,
+    "target_false_refusal": 0.05,
+    "xlg03_gap_max": 0.02
+  },
+  "registered_for": "04-52",
+  "restart_rule": "A run that ended before its ledger line was written measured nothing and may be started once more, in a new out directory; once a ledger line exists that run is the run, valid or void, and nothing is repeated.",
+  "schema_version": 1,
+  "spec_version": 1,
+  "translated_expressions": {
+    "GT1": ".translated.status == \"calibrated\" and .translated.threshold > 0 and .translated.threshold < 1",
+    "GT2": ".translated.dev.false_refusal_rate <= .translated.target_false_refusal",
+    "GT3": ".translated.holdout.answerable_count >= 6 and .translated.holdout.no_answer_count >= 3 and .translated.holdout.false_refusal_rate <= .translated.holdout_pass_limit",
+    "GT4": ".translated.dev.false_refusal_rate <= .translated.incumbent_dev.false_refusal_rate and .translated.holdout.false_refusal_rate <= .translated.incumbent_holdout.false_refusal_rate"
+  },
+  "validity": [
+    "live_run",
+    "real_population",
+    "min_items",
+    "dev_minimums",
+    "holdout_minimums",
+    "pipeline_v2",
+    "similarity_floor",
+    "rerank_gate_off",
+    "one_effective_config",
+    "profile_verified",
+    "basis_verified",
+    "completeness",
+    "single_use",
+    "multi_tenant_judgment",
+    "spec_inputs_match"
+  ]
+}
