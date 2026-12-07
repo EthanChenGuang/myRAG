@@ -2261,3 +2261,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 11:14Z SPAWNED verify signed-in: prod tgr2 (session_01Jf64a4tgr2rrnoVzvaE6hj), medical 223G (session_01Jf64a223GrD6acjLydHFjK), legal SsY5 (session_01Jf64a3SsY5MuPhf4tPzfrJ), finance kVjA (session_01Jf64a4kVjAEAmabSaym9ky). Owner desk admin grant: H3hj (session_01Jf64a3H3hj4UN9PpBFcKTg).
 - 11:15Z 08-26 final head exec/08-26 43bc6387d (progress file). Session 5Rcg archived.
 - 11:15Z verify prod-signed-in (tgr2): sign-in "Invalid login credentials" (missing account or wrong password); told it to try public sign-up once (owner authority), stop on confirmation-needed or already-registered.
+- 11:16Z TRAIN 99 PR #229 a6f5ba1d: ts-db (10/12) red: phase32-migrations-apply re-apply diff on rag_access_readiness() (both modes). Sent to builder 4JAC (priority now). 8 jobs still running.
+- 11:16Z verify prod-signed-in (tgr2) holds sign-up until owner confirms in that session (correct: relayed approval not enough). Told owner.
