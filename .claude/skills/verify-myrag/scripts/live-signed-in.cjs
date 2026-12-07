@@ -148,6 +148,7 @@ async function firstOnScreen(page, loc) { for (let i = 0; i < await loc.count();
 async function openSidebar(page) {
   const closes = page.getByRole('button', { name: 'Close sidebar' });
   for (let i = 0; i < await closes.count(); i++) if (await inViewport(page, closes.nth(i))) return;
+  if (await firstOnScreen(page, page.getByRole('button', { name: 'New folder' }))) return; // drawer already open (its Close button may be scrolled away)
   const open = await firstOnScreen(page, page.getByRole('button', { name: 'Open sidebar' }));
   if (open) { await act(open); await page.waitForTimeout(700); }
 }
@@ -546,6 +547,10 @@ const checks = {
       const hits = await s.page.getByText(new RegExp(tag, 'i')).locator('visible=true').count();
       search = `search found ${hits}`; assert(hits > 0, 'search did not find the renamed chat');
       await s.page.keyboard.press('Escape'); await s.page.waitForTimeout(500);
+      if (isPhoneDev && await s.page.getByRole('button', { name: 'New folder' }).locator('visible=true').count()) { // the phone search panel ignores Escape
+        search += ' (phone search panel stays open after Escape)';
+        await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 30000 }); await s.page.waitForTimeout(1500);
+      }
     }
     const gone = await deleteChatViaUi(s, newTitle, c.id); assert(gone, 'deleted chat still listed by /api/chats');
     return `stored, persisted after reload, reopened, renamed (stored), ${search}, deleted (gone from /api/chats)`;
