@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { PasswordInput } from '@/components/ui/password-input';
 import { initialThemePreference, resolveTheme } from '@/lib/theme-default';
+import { getAppName } from '@/lib/env';
 import { useLanguage } from '@/components/providers/language-provider';
 
 export default function AuthPage() {
@@ -120,7 +121,7 @@ export default function AuthPage() {
               {isLogin ? t('authWelcomeBack') : t('authCreateAccount')}
             </h2>
             <p className={`text-center ${subTextColor} text-sm`}>
-              {isLogin ? t('authSignInSubtitle') : t('authSignUpSubtitle')}
+              {isLogin ? t('authSignInSubtitle') : t('authSignUpSubtitle')}{' '}<span translate="no" className="whitespace-nowrap">{getAppName()}</span>
             </p>
           </div>
           <div className="px-8 pb-8">

@@ -19,7 +19,7 @@ Owner decision 2026-12-07 (orchestrator session): "add an Italian UI and default
 - `answer-quality.ts`, `source-links.ts`, `scope-tag-labels.ts`, `replaces-labels.ts` already carried `it` blocks at the base; untouched.
 
 ## Product name (reconcile with exec/quick-brand-proof)
-At the base, en.ts uses `${getAppName()}` for the disclaimers but a literal "myRAG" in `whatsAppStatusDescription` and `whatsAppWorkingMessage`, and `/auth` had literal "myRAG". it.ts writes no "myRAG": it uses `${getAppName()}` in those two WhatsApp strings and in the new `authSignInSubtitle`/`authSignUpSubtitle` (en too). The train builder should expect a textual conflict in `src/app/auth/page.tsx` subtitle line and possibly `en.ts` WhatsApp lines; keep this branch's `t('authSignInSubtitle')` / `t('authSignUpSubtitle')` and whatever app-name helper brand-proof settles on inside the en/it strings.
+At the base, en.ts uses `${getAppName()}` for the disclaimers but a literal "myRAG" in `whatsAppStatusDescription` and `whatsAppWorkingMessage` (left as they are on this branch: brand-proof owns them), and `/auth` had literal "myRAG". it.ts writes no "myRAG": it uses `${getAppName()}` in the two WhatsApp strings. The sign-in subtitle keys (`authSignInSubtitle`, `authSignUpSubtitle`) hold only the lead text ("Sign in to continue to" / "Acceda per continuare su"); `/auth` renders `{t(...)}{' '}<span translate="no" className="whitespace-nowrap">{getAppName()}</span>`, the same markup the brand commit already on medical-site-release and finance-site-release uses, so the train builder should see at most a trivial conflict in that line and the import block of `src/app/auth/page.tsx`: keep the `t(...)` lead plus brand-proof's span and both imports.
 
 ## Tests and gates (exec/quick-ui-italian)
 - RED first: `tests/translations/it-locale.test.ts` committed failing (80bc0704), GREEN after the change. 8/8 in `tests/translations/`.
@@ -27,6 +27,11 @@ At the base, en.ts uses `${getAppName()}` for the disclaimers but a literal "myR
 - `check-config` ok (304), `check-settings-classification` ok, `check-language-literals` ok (1767 files), `check-rag-boundary` ok, `check-zod-isolation` ok.
 - Tests of touched files and importers (97 files, 1866 passed): only failure is `tests/rag/v2/python-core-seam.test.ts` (uv cannot download pygments/pydantic-core wheels in this container; network, unrelated).
 - UI: web-design-guidelines on `src/app/auth/page.tsx` and `GeneralTab.tsx` (changed lines): fixed ellipses/quotes in it.ts and added `role="alert"`; pre-existing, left alone: email placeholder without `…`, `focus:` rings instead of `focus-visible:`, `<html lang>` fixed to the server value. Playwright 390×844, deviceScaleFactor 1, `NEXT_PUBLIC_DEFAULT_LANGUAGE=it`, fresh browser (no stored language): `screens/auth-390.png`, `screens/auth-signup-390.png`, `screens/home-390.png` (composer). Italian renders on first visit, no horizontal overflow, buttons fit. Strings outside en.ts stay English (e.g. the "Open toolbar" aria label, model names).
+
+## Site branches
+- `fix/ui-italian-medical`: based on the current `origin/medical-site-release` tip 1b1333d8 (a6d49ca5c is an ancestor; the release branch had moved 4 commits, incl. the brand commit). Commits 187419d7 (test), 9df0f8d9 (change). /auth conflict with the brand commit resolved as above. Gates: tsc 0; 53 test files / 977 tests (translations, brand, UI, routes, WhatsApp importers) pass; check-language-literals ok.
+- `fix/ui-italian-finance`: based on `origin/finance-site-release` tip 90de6d37 (022b1a6f7 is an ancestor; moved 1 commit, the brand commit). Commits 3a0fe516 (test), 690363dd (change), applied cleanly. Gates: tsc 0; 7 files / 109 tests pass; check-language-literals ok.
+- The *-site-release branches were not pushed.
 
 ## Owner items
 1. Set `NEXT_PUBLIC_DEFAULT_LANGUAGE=it` on the Vercel project **rag-med** (medical site), all environments that should default to Italian, then redeploy (NEXT_PUBLIC_ is inlined at build time). Same for the finance project if it should default to Italian. Not done here (no Vercel/env writes).

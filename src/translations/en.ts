@@ -594,8 +594,8 @@ export const en = {
   // Sign-in page
   authWelcomeBack: "Welcome back",
   authCreateAccount: "Create an account",
-  authSignInSubtitle: `Sign in to continue to ${getAppName()}`,
-  authSignUpSubtitle: `Sign up to get started with ${getAppName()}`,
+  authSignInSubtitle: "Sign in to continue to",
+  authSignUpSubtitle: "Sign up to get started with",
   authEmailLabel: "Email address",
   authPasswordLabel: "Password",
   authRememberMe: "Remember me for 14 days",
