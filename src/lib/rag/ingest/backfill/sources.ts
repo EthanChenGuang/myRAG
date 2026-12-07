@@ -423,12 +423,18 @@ async function* listBucket(
   }
 }
 
+/** Phase 9 D-19, G9-OFF-3: refused as manifest_schema whatever their values; plan 09-20 makes this conditional on RAG_IMPORT_VALIDITY. */
+const IMPORT_VALIDITY_KEYS = ['effective_from', 'effective_to', 'version_label'] as const;
+
 function parseManifestLine(line: string): { ok: true; entry: BackfillManifestEntry } | { ok: false; reason: string } {
   let raw: unknown;
   try {
     raw = JSON.parse(line);
   } catch {
     return { ok: false, reason: 'manifest_json' };
+  }
+  if (typeof raw === 'object' && raw !== null && !Array.isArray(raw) && IMPORT_VALIDITY_KEYS.some((key) => Object.hasOwn(raw as object, key))) {
+    return { ok: false, reason: 'manifest_schema' };
   }
   const parsed = BackfillManifestEntrySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, reason: 'manifest_schema' };
