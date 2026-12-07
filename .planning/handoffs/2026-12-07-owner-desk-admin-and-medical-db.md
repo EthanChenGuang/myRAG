@@ -127,3 +127,10 @@ Options, cheapest first (each is an owner decision; anything that changes retrie
   4. `select public.rag_lexstats_check('o:83d6f698-2623-49e5-9188-ad3326198cfa');`
   5. Re-read index sizes and the Q4 statement statistics, then report to the owner and the orchestrator.
 - There is nothing to resume on the purge itself. If any variant row ever reappears, re-run `.planning/handoffs/scripts/medical-profile-purge.sh`; it restarts each profile from cursor NULL, and the profiles are retired.
+
+### Rebuild result (2026-12-07 14:09Z, owner approved "执行 REINDEX 和 VACUUM", then option 1 "non-concurrent")
+
+- idx_document_chunks_lexical_tsv: REINDEX CONCURRENTLY, 71 MB → 22 MB.
+- idx_document_chunks_embedding (HNSW): REINDEX CONCURRENTLY was cut by the Management API's 2 min statement cap (57014); the invalid `_ccnew` left behind (207 MB) was dropped. Then a non-concurrent `REINDEX INDEX` in one request with `SET statement_timeout='40min'; SET maintenance_work_mem='1GB'` completed: 1225 MB → 293 MB. 0 invalid indexes.
+- `VACUUM` cannot run through the API: in one request with a SET it fails with 25001 (transaction block), and alone it is cut at 2 min. `ANALYZE public.document_chunks` done. n_live 49,921, n_dead 235,391: autovacuum will clean them, or the owner can run `VACUUM (ANALYZE) public.document_chunks;` in the SQL editor.
+- `rag_lexstats_check(83d6)`: clean, ready, pending 169,921, 0 mismatches with pending counted. A compact is due (`npm run rag:lexstats -- compact --tenant o:83d6…`, or `rag_lexstats_compact_tenant`).
