@@ -40,3 +40,107 @@ The two new files are written by a private generator (it holds patterns, so it i
 
 operations lines: 30 of 30
 resume point R25-2: pattern hashes pushed 2026-12-07T09:48Z
+
+## Free readings (in memory, after the pattern hashes were pushed)
+
+run head readings.py: c625f7e95d19e0e9d46ffd14e626db78e4c8052f
+run head date_count.mts: c625f7e95d19e0e9d46ffd14e626db78e4c8052f
+
+G9A-2: PASS (10792 of 10931)
+G9A-3: reported
+G9A-4: reported
+
+### G9A-3 structure (S1 to S8)
+
+| scope | tier | unit sections | other runs | S1 split share | S2 later/unit chunks | S2 later/all chunks | S3 L1 non-empty (split) | S3 L2 non-empty (later) | S4 L1 absent | S4 L2 absent | S6 multi-unit chunks | S7 mid-unit start | S8 sections with a marker | S8 other runs share |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| current | all | 21187 | 6677 | 0.108 | 0.257 | 0.175 | 0.186 | 0.383 | 0.995 | 0.997 | 0.319 | 0.460 | 0.507 | 0.240 |
+| current | A | 9937 | 2514 | 0.111 | 0.176 | 0.143 | 0.189 | 0.379 | 0.997 | 0.999 | 0.364 | 0.073 | 0.435 | 0.202 |
+| current | A-hist | 0 | 0 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
+| current | B | 6352 | 1471 | 0.134 | 0.411 | 0.323 | 0.186 | 0.338 | 0.992 | 0.998 | 0.343 | 0.645 | 0.853 | 0.188 |
+| current | C | 4898 | 1391 | 0.071 | 0.136 | 0.105 | 0.176 | 0.652 | 0.997 | 0.990 | 0.178 | 0.455 | 0.204 | 0.221 |
+| current | D | 0 | 1301 | n/a | n/a | 0.000 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 1.000 |
+| all | all | 36786 | 9942 | 0.089 | 0.199 | 0.145 | 0.179 | 0.377 | 0.995 | 0.997 | 0.298 | 0.386 | 0.430 | 0.213 |
+| all | A | 9937 | 2514 | 0.111 | 0.176 | 0.143 | 0.189 | 0.379 | 0.997 | 0.999 | 0.364 | 0.073 | 0.435 | 0.202 |
+| all | A-hist | 15599 | 3265 | 0.062 | 0.102 | 0.085 | 0.161 | 0.355 | 1.000 | 1.000 | 0.263 | 0.084 | 0.327 | 0.173 |
+| all | B | 6352 | 1471 | 0.134 | 0.411 | 0.323 | 0.186 | 0.338 | 0.992 | 0.998 | 0.343 | 0.645 | 0.853 | 0.188 |
+| all | C | 4898 | 1391 | 0.071 | 0.136 | 0.105 | 0.176 | 0.652 | 0.997 | 0.990 | 0.178 | 0.455 | 0.204 | 0.221 |
+| all | D | 0 | 1301 | n/a | n/a | 0.000 | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 1.000 |
+
+S5 token distributions (cl100k_base, p50/p90/p99/max):
+| scope | chunk | unit section | pieces per split section | L1 before cut | L2 before cut | L1 share cut at 128 | L2 share cut at 128 |
+|---|---|---|---|---|---|---|---|
+| current | 180/662/736/754 | 141/741/2823/42717 | 2/5/17/2196 | 25/596/703/715 | 168/2378/8907/10165 | 0.301 | 0.530 |
+| all | 156/649/732/754 | 139/635/2510/42717 | 2/5/15/2196 | 26/651/710/715 | 101/1911/8907/10165 | 0.325 | 0.475 |
+
+later pieces (all versions): 9121; with a non-empty L1 lead-in: 1510; with a non-empty L2 lead-in: 3442
+later pieces whose lead-in is absent and would be inserted (the texts step S25-1 sends): L1 1503, L2 3433, control 3563; of them current: L1 1282, L2 2800
+
+### G9A-4 DEV association (R1 to R5, arm 0 saved rankings; association, not cause)
+
+R1/R2 by gold position class (L1):
+| class | n | Recall@10 [95% interval] | unit@10 [95% interval] | doc@10 | MRR | miss rate | report only |
+|---|---|---|---|---|---|---|---|
+| whole | 153 | 0.859 [0.804, 0.912] | 0.889 [0.837, 0.935] | 0.941 | 0.703 | 0.124 | no |
+| first piece | 56 | 0.839 [0.750, 0.920] | 0.946 [0.875, 1.000] | 0.946 | 0.672 | 0.089 | no |
+| later piece without lead-in | 23 | 0.913 [0.783, 1.000] | 0.913 [0.783, 1.000] | 0.957 | 0.629 | 0.087 | yes |
+| later piece with lead-in | 1 | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 | 0.500 | 0.000 | yes |
+
+R1/R2 by gold position class (L2):
+| class | n | Recall@10 [95% interval] | unit@10 [95% interval] | doc@10 | MRR | miss rate | report only |
+|---|---|---|---|---|---|---|---|
+| whole | 153 | 0.859 [0.804, 0.912] | 0.889 [0.837, 0.935] | 0.941 | 0.703 | 0.124 | no |
+| first piece | 56 | 0.839 [0.750, 0.920] | 0.946 [0.875, 1.000] | 0.946 | 0.672 | 0.089 | no |
+| later piece without lead-in | 7 | 1.000 [1.000, 1.000] | 1.000 [1.000, 1.000] | 1.000 | 0.679 | 0.000 | yes |
+| later piece with lead-in | 17 | 0.882 [0.706, 1.000] | 0.882 [0.706, 1.000] | 0.941 | 0.601 | 0.118 | yes |
+
+R3 items with doc@10 = 1 and unit@10 = 0, by class (L1): whole 8, first piece 0, later piece without lead-in 1, later piece with lead-in 0 (total 9)
+R4 multi_unit items (30): different sections 30 (Recall@10 0.900)
+R5 arm-0 misses: 26; with the gold chunk in a later piece with an L1 lead-in: 0; under L2: 2
+
+A-citation need: 0.319, 0.487
+(S6 for current versions; share of the 240 distinct DEV gold chunks that hold two or more top-level units; report only, D-44)
+
+### BM25 simulation of the lead-in (free, report only)
+
+control reproduces arm 1 (same top 10): 292 of 293 items
+BM25 with L1 minus BM25 without (n 233): Recall@10 -0.002 [-0.013, +0.006] no difference shown; unit@10 +0.000 [+0.000, +0.000] no difference shown; doc@1 +0.009 [+0.000, +0.021] no difference shown
+BM25 with L2 minus BM25 without (n 233): Recall@10 +0.004 [-0.009, +0.019] no difference shown; unit@10 -0.004 [-0.021, +0.009] no difference shown; doc@1 +0.009 [+0.000, +0.021] no difference shown
+
+token counts of step S25-1 (cl100k_base, exact): control 2042430 (3563 texts), L1 968159 (1503 texts), L2 2252450 (3433 texts); superseded chunk texts and questions: 0 (cached vectors present)
+arm-0 matrix rebuilt from the stored and cached vectors reproduces the saved arm-0 top 10: 293 of 293 items
+
+### R9-B
+
+as_of: effective (24 of 26 items with version@1 in row R1)
+asked version in the candidate set: 26 of 26
+history vectors: shown better
+R9-B registered values reproduced: yes
+R9-B counts: n 26; asked version in the candidate set 26; candidate sets with more than one version of the gold lineage 0; asked version superseded 26; versions without effective_from 36 of 699 (their period starts at the creation date, UTC)
+| row | version@1 hits | Recall@10 | unit@10 | MRR |
+|---|---|---|---|---|
+| R1 | 24 of 26 | 0.442 | 0.885 | 0.646 |
+| R2 | 24 of 26 | 0.404 | 0.808 | 0.649 |
+| R3 | 24 of 26 | 0.192 | 0.462 | 0.089 |
+| R4 | 24 of 26 | 0.442 | 0.885 | 0.710 |
+R4 minus R3 (n 26): Recall@10 +0.250 [+0.154, +0.346] shown better; unit@10 +0.423 [+0.231, +0.615] shown better; MRR +0.621 [+0.480, +0.755] shown better
+unrestricted single-arm values on the same items: arm0_version@1 0.115, bm25_version@1 0.462, arm0_Recall@10 0.673, bm25_Recall@10 0.712
+Weight: 26 items, below the floor of 30, machine-read, a type with a high machine error rate; every number is recorded with its interval and this sentence.
+
+### R9-C
+
+references resolved: 15 of 27
+reference leg ref_exact@1: no difference shown
+reference leg Recall@10: no difference shown
+R9-C registered values reproduced: yes
+R9-C values (n 27): arm 0 ref_exact@1 0.741, Recall@10 0.889; arm 0 with the leg (RRF k 60, leg weight 2.0, arm 0 weight 1.0) ref_exact@1 0.852, Recall@10 0.963; paired ref_exact@1 +0.111 [-0.037, +0.259]; Recall@10 +0.074 [+0.000, +0.185]
+Weight: 27 items, below the floor of 30, machine-read; every number is recorded with its interval and this sentence.
+R9-C: report only; no gain is promised (D-11)
+
+Note on R9-B rows: the asked version and the gold chunks are resolved as in plan 10-07, where only the first evidence of a point_in_time item is resolved at its date; later evidences resolve to the current version, which the period rule leaves out of the candidate set, so Recall@10 of the restricted rows is bounded below 1 on such items. version@1 is read on the first evidence.
+
+### R9-P
+
+proposal agreement: 4 of 26
+false proposals: 32 of 267
+(product date parser `findDateSpans` of `src/lib/rag/ingest/extractors/dates.ts`, read-only through `npx tsx`; a question counts when its full dates are exactly one distinct date)
