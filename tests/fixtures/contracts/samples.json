@@ -6371,6 +6371,9 @@
       "name": "reference-code",
       "pattern": "[A-Z]{2}-[0-9]{4}"
     },
+    "ImportValidity": {
+      "effective_from": "2024-01-01"
+    },
     "IngestFingerprintParts": {
       "assumed_defaults": [
         "switches"
@@ -20452,6 +20455,18 @@
         "url": null
       }
     },
+    "BackfillManifestEntry:validity": {
+      "model": "BackfillManifestEntry",
+      "value": {
+        "doc_type": null,
+        "effective_from": "2024-01-01",
+        "effective_to": "2024-12-31",
+        "path": "/data/doc-1.pdf",
+        "source_key": "kb/doc-1",
+        "url": null,
+        "version_label": "edition two"
+      }
+    },
     "BoilerplateReport:full": {
       "model": "BoilerplateReport",
       "value": {
@@ -23495,6 +23510,14 @@
         "truncated": false
       }
     },
+    "ImportValidity:full": {
+      "model": "ImportValidity",
+      "value": {
+        "effective_from": "2024-01-01",
+        "effective_to": "2024-12-31",
+        "version_label": "edition two"
+      }
+    },
     "IngestFingerprintParts:chunk_prep": {
       "model": "IngestFingerprintParts",
       "value": {
@@ -23757,6 +23780,46 @@
           "tax_id_scheme": "unknown"
         },
         "tax_total": null
+      }
+    },
+    "JobSettingsSnapshot:import_validity": {
+      "model": "JobSettingsSnapshot",
+      "value": {
+        "access_keys": null,
+        "approval": null,
+        "carry_table_header": false,
+        "cloud_allowed": true,
+        "doc_type": "general",
+        "embed_mode": "sync",
+        "escalation": true,
+        "hidden_text_check": "off",
+        "hold_publish": false,
+        "import_validity": {
+          "effective_from": "2024-01-01",
+          "effective_to": "2024-12-31",
+          "version_label": "edition two"
+        },
+        "language_aware": false,
+        "languages": [],
+        "max_tier": "premium",
+        "min_tier": "fast",
+        "ocr_languages": [
+          "en"
+        ],
+        "ocr_primary_language": null,
+        "premium_max_pages_per_doc": 20,
+        "premium_page_budget": 0,
+        "primary_language": null,
+        "profile_id": "general@1",
+        "profile_version": 1,
+        "progressive": false,
+        "repeat_table_header_effective": null,
+        "routing": "tiered",
+        "routing_config_version": "1",
+        "row_serialization": false,
+        "target_language": null,
+        "vlm_detect": false,
+        "vlm_model": null
       }
     },
     "JudgeRecord:error": {

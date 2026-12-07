@@ -6367,13 +6367,37 @@ def _phase8_retrieve_variants() -> dict[str, dict[str, Any]]:
 def _phase9_variants() -> dict[str, dict[str, Any]]:
     """Phase 9 (plan 09-03): neutral variants of the contracts this run changes (D-25)."""
 
+    from rag_sidecar.contracts.parse_eval import BackfillManifestEntry, ImportValidity
+
+    validity = {"effective_from": "2024-01-01", "effective_to": "2024-12-31", "version_label": "edition two"}
+    snapshot = _models()["JobSettingsSnapshot"].model_dump(mode="json")
+    snapshot["import_validity"] = validity
+    checked = {
+        "ImportValidity:full": ImportValidity.model_validate(validity),
+        "JobSettingsSnapshot:import_validity": JobSettingsSnapshot.model_validate(snapshot),
+        "BackfillManifestEntry:validity": BackfillManifestEntry.model_validate(
+            {"source_key": "kb/doc-1", "path": "/data/doc-1.pdf", **validity}
+        ),
+    }
     variants: dict[str, dict[str, Any]] = {
         "RetrievalFilters:as_of": {
             "model": "RetrievalFilters",
             "value": RetrievalFilters.model_validate({"as_of": "2025-06-30"}).model_dump(mode="json"),
         },
     }
+    for key, model in checked.items():
+        variants[key] = {"model": key.split(":", 1)[0], "value": model.model_dump(mode="json")}
     return variants
+
+
+def _phase9_models() -> dict[str, Any]:
+    """Phase 9 (plan 09-03): the minimal sample of every model this run exports (D-25, neutral values)."""
+
+    from rag_sidecar.contracts.parse_eval import ImportValidity
+
+    return {
+        "ImportValidity": ImportValidity.model_validate({"effective_from": "2024-01-01"}),
+    }
 
 
 def build_samples() -> dict[str, dict[str, Any]]:
@@ -6394,6 +6418,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
         **_phase54_records_models(),
         **_golden_review_models(),
         **_phase8_retrieve_models(),
+        **_phase9_models(),
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {

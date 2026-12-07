@@ -456,6 +456,7 @@ from rag_sidecar.contracts.scopes import (
 from rag_sidecar.contracts.parse_eval import (
     BackfillDryRunReport,
     BackfillManifestEntry,
+    ImportValidity,
     ParseGateReport,
     ParserEvalReport,
     ParserExpected,
@@ -832,6 +833,7 @@ __all__ = [
     "TranslateCallbackResponse",
     "TranslateOutcome",
     "BackfillManifestEntry",
+    "ImportValidity",
     "BackfillDryRunReport",
     "ParserExpected",
     "ParserEvalReport",

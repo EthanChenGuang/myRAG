@@ -66,3 +66,89 @@ def test_as_of_variant_sample_is_present() -> None:
     variant = build_samples()["variants"]["RetrievalFilters:as_of"]
     assert variant["model"] == "RetrievalFilters"
     assert variant["value"]["as_of"] == "2025-06-30"
+
+
+# --- Task 2: the manifest validity fields, ImportValidity and the snapshot field (D-38, CAP-04)
+
+from rag_sidecar.contracts.parse_eval import BackfillManifestEntry, ImportValidity  # noqa: E402
+from rag_sidecar.contracts.queue import JobSettingsSnapshot  # noqa: E402
+
+PLAIN_ROW = {"source_key": "kb/doc-1", "path": "/data/doc-1.pdf"}
+VALIDITY = {"effective_from": "2024-01-01", "effective_to": "2024-12-31", "version_label": "edition two"}
+
+
+def test_manifest_entry_without_validity_dumps_as_today() -> None:
+    assert BackfillManifestEntry.model_validate(PLAIN_ROW).model_dump(mode="json") == {
+        "source_key": "kb/doc-1",
+        "path": "/data/doc-1.pdf",
+        "url": None,
+        "doc_type": None,
+    }
+
+
+def test_manifest_entry_with_validity_validates() -> None:
+    dumped = BackfillManifestEntry.model_validate({**PLAIN_ROW, **VALIDITY}).model_dump(mode="json")
+    assert {key: dumped[key] for key in VALIDITY} == VALIDITY
+
+
+@pytest.mark.parametrize(
+    "update",
+    [
+        {"effective_from": "2024-12-31", "effective_to": "2024-01-01"},
+        {"version_label": "x" * 41},
+        {"version_label": "   "},
+        {"version_label": ""},
+        {"version_label": "edition\ttwo"},
+        {"version_label": "edition\u0007two"},
+        {"effective_from": "2024-02-30"},
+        {"effective_to": "31/12/2024"},
+    ],
+)
+def test_manifest_entry_validity_limits(update: dict) -> None:
+    with pytest.raises(ValidationError):
+        BackfillManifestEntry.model_validate({**PLAIN_ROW, **update})
+
+
+def test_manifest_entry_label_of_forty_characters_and_same_day_window_are_accepted() -> None:
+    BackfillManifestEntry.model_validate({**PLAIN_ROW, "version_label": "x" * 40})
+    BackfillManifestEntry.model_validate({**PLAIN_ROW, "effective_from": "2024-06-01", "effective_to": "2024-06-01"})
+
+
+def test_import_validity_needs_one_field_and_follows_the_same_rules() -> None:
+    with pytest.raises(ValidationError):
+        ImportValidity()
+    with pytest.raises(ValidationError):
+        ImportValidity.model_validate({"effective_from": "2024-12-31", "effective_to": "2024-01-01"})
+    with pytest.raises(ValidationError):
+        ImportValidity.model_validate({"version_label": "x" * 41})
+    with pytest.raises(ValidationError):
+        ImportValidity.model_validate({"version_label": " "})
+    with pytest.raises(ValidationError):
+        ImportValidity.model_validate({"version_label": "edition\ntwo"})
+    assert ImportValidity.model_validate({"version_label": "edition two"}).model_dump(mode="json") == {
+        "version_label": "edition two"
+    }
+    assert ImportValidity.model_validate(VALIDITY).model_dump(mode="json") == VALIDITY
+
+
+def test_snapshot_without_import_validity_dumps_without_the_key() -> None:
+    snapshot = JobSettingsSnapshot.model_validate(_sample("JobSettingsSnapshot"))
+    assert "import_validity" not in snapshot.model_dump(mode="json")
+    assert "import_validity" not in _sample("JobSettingsSnapshot")
+
+
+def test_snapshot_with_import_validity_round_trips() -> None:
+    payload = {**_sample("JobSettingsSnapshot"), "import_validity": VALIDITY}
+    snapshot = JobSettingsSnapshot.model_validate(payload)
+    dumped = snapshot.model_dump(mode="json")
+    assert dumped["import_validity"] == VALIDITY
+    assert JobSettingsSnapshot.model_validate(dumped) == snapshot
+
+
+def test_snapshot_import_validity_schema_is_optional_without_default() -> None:
+    schema = JobSettingsSnapshot.model_json_schema(mode="validation")
+    assert "import_validity" not in schema.get("required", [])
+    field = schema["properties"]["import_validity"]
+    assert "default" not in field
+    assert "anyOf" not in field
+    assert field.get("$ref", "").endswith("/ImportValidity")
