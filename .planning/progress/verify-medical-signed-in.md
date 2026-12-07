@@ -15,3 +15,15 @@
   timeout 15000 ms; tenant o:83d6f698-...; function region iad1 although vercel.json pins dub1 (Supabase eu-west-1).
 - Questions sent: 4 (no generation happened; spend ~0: embeddings only).
 - Created: chats from these turns? URL stayed / and chatId null -> check sidebar counts before cleanup.
+
+## ~12:20Z desktop results so far (P = pass)
+- Sign-in P, wrong password P, reload persists P. Sidebar/workspace switcher P. Settings General/Admin/Workspace view P.
+- History: new chats listed P, reopen P, rename (Esc cancels, Enter commits, persists) P, pin/unpin P, delete: pending cleanup.
+- Share: link created, copy P, signed-out /shared view P (read-only, no composer). No revoke control (only delete chat).
+  DEFECT: Share dialog cannot be closed with Escape and has no close button (dialog.tsx onEscapeKeyDown always
+  preventDefault). Fix delegated -> fix/verify-medical-dialog-escape (agent running).
+- Folders: create, rename, move in, remove from folder, delete (confirm closes on Esc) P. Folder org_id null -> shows in every workspace (observation). Copy nit "1 chats". Delete-folder confirm has no role=dialog (a11y nit).
+- Composer (live, /api/chat stubbed in browser): 21/21 P desktop. Phones running.
+- Theme P (persists), incognito P (no chat saved, aria-pressed), language es switch + revert P.
+- KB answers: BLOCKED (search_timeout). Questions sent 5 (+ stubbed turns cost 0).
+- Pre-existing chat ids saved in scratchpad preexisting.json (default 2, team 4, personal 0). Cleanup = everything else.
