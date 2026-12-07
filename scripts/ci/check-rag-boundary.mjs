@@ -178,6 +178,9 @@ export const TABLE_LOOKUP_RPCS = [
   'rag_identifier_candidates',
   'rag_document_versions',
   'rag_dup_cluster_sources',
+  'rag_reference_lookup',
+  'rag_reference_cited',
+  'rag_as_of_valid_chunks',
 ];
 // D-05: a caller's access is resolved only in the tenant module; label, visibility and admin RPCs stay inside src/lib/rag/.
 export const ACCESS_SCOPE_BINDINGS = ['mintAccessScope', 'withAccess'];
