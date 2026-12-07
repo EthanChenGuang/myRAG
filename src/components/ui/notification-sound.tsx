@@ -24,7 +24,7 @@ export function NotificationSoundListener() {
   const isMounted = useRef(false);
 
   // DEBUG info for the UI
-  const [debug, setDebug] = useState<{
+  const [, setDebug] = useState<{
     lastEventTime: string | null;
     listenersRegistered: boolean;
     audioContextState: string;
@@ -249,25 +249,9 @@ export function NotificationSoundListener() {
           {activationLoading ? 'Activating...' : 'Enable Audio Notifications'}
         </Button>
 
-        {/* Add debug info */}
-        <details className="text-xs text-muted-foreground mt-2">
-          <summary>Debug Info</summary>
-          <div className="mt-1 space-y-1">
-            <p>Listeners registered: {debug.listenersRegistered ? 'Yes' : 'No'}</p>
-            <p>AudioContext state: {debug.audioContextState}</p>
-            <p>Last event: {debug.lastEventTime || 'None'}</p>
-          </div>
-        </details>
       </div>
     );
   }
 
-  // Otherwise render a minimal debug element
-  return (
-    <div className="fixed bottom-0 right-0 z-10 opacity-0 hover:opacity-100 transition-opacity">
-      <div className="text-[8px] p-1 bg-muted/30 text-muted-foreground">
-        NotificationSound: Ready
-      </div>
-    </div>
-  );
+  return null;
 } 
