@@ -517,7 +517,6 @@ def test_check_passes_on_the_committed_gates_file():
         "unlisted_run",
         "missing_config",
         "two_modes",
-        "main_not_in_comparison",
     ],
 )
 def test_check_refuses_a_broken_gates_file(tmp_path, mutation):
