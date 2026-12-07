@@ -554,7 +554,7 @@ const checks = {
   'share-link-signed-out': (id) => run(id, async (s) => {
     const tag = uniq(); await newChat(s.page); await stubbedSend(s, tag);
     const c = await newestChatId(s, tag); assert(c, 'chat not stored'); noteCreated('chat', c.id, id);
-    const share = await onScreenButton(s.page, 'Share chat'); assert(share, 'no Share chat button');
+    const share = await onScreenButton(s.page, /^(Share chat|Share|Share Chat)$/); assert(share, 'no Share chat button');
     const shareResp = s.page.waitForResponse((r) => r.url().endsWith('/api/chats/share'), { timeout: 15000 }).catch(() => null);
     await act(share); await s.page.waitForTimeout(1200);
     let resp = await shareResp;
@@ -639,11 +639,11 @@ const checks = {
 
   'incognito-saves-nothing': (id) => run(id, async (s) => {
     const before = (await allChats(s)).length;
-    const g = await onScreenButton(s.page, 'Use incognito chat'); assert(g, 'no incognito button');
+    const g = await onScreenButton(s.page, /^(Use incognito chat|Ghost Mode)$/); assert(g, 'no incognito button');
     await act(g); await s.page.waitForTimeout(800);
     const tag = uniq(); await stubbedSend(s, tag); await s.page.waitForTimeout(2000);
     const after = (await allChats(s)).length;
-    const off = await onScreenButton(s.page, /incognito/i); if (off) { await act(off); await s.page.waitForTimeout(500); }
+    const off = await onScreenButton(s.page, /incognito|Ghost Mode/i); if (off) { await act(off); await s.page.waitForTimeout(500); }
     if (after > before) { const c = await newestChatId(s, tag); if (c) noteCreated('chat', c.id, id); }
     assert(after === before, `incognito chat was stored (${before} -> ${after})`);
     return `chat count ${before} -> ${after} with incognito on`;
@@ -651,11 +651,11 @@ const checks = {
 
   'theme-toggle': (id) => run(id, async (s) => {
     const dark0 = await s.page.evaluate(() => document.documentElement.classList.contains('dark'));
-    const t = await onScreenButton(s.page, 'Toggle theme'); assert(t, 'no theme toggle');
+    const t = await onScreenButton(s.page, /^(Toggle theme|Theme)$/); assert(t, 'no theme toggle');
     await act(t); await s.page.waitForTimeout(800);
     const dark1 = await s.page.evaluate(() => document.documentElement.classList.contains('dark'));
     await s.page.screenshot({ path: path.join(OUT, `${id}.png`) });
-    const t2 = await onScreenButton(s.page, 'Toggle theme'); await act(t2); await s.page.waitForTimeout(800);
+    const t2 = await onScreenButton(s.page, /^(Toggle theme|Theme)$/); await act(t2); await s.page.waitForTimeout(800);
     const dark2 = await s.page.evaluate(() => document.documentElement.classList.contains('dark'));
     assert(dark1 !== dark0 && dark2 === dark0, `dark ${dark0} -> ${dark1} -> ${dark2}`);
     return `dark ${dark0} -> ${dark1} -> ${dark2} (restored)`;
