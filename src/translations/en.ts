@@ -591,4 +591,23 @@ export const en = {
   whatsAppDisconnected: "Disconnected",
   whatsAppReconnectMessage: "Connection lost. Please disconnect and reconnect WhatsApp to resume messaging.",
 
+  // Sign-in page
+  authWelcomeBack: "Welcome back",
+  authCreateAccount: "Create an account",
+  authSignInSubtitle: "Sign in to continue to",
+  authSignUpSubtitle: "Sign up to get started with",
+  authEmailLabel: "Email address",
+  authPasswordLabel: "Password",
+  authRememberMe: "Remember me for 14 days",
+  authSigningIn: "Signing in…",
+  authSigningUp: "Signing up…",
+  authSignIn: "Sign in",
+  authSignUp: "Sign up",
+  authOrContinueWith: "OR CONTINUE WITH",
+  authNoAccount: "Don't have an account? Sign up",
+  authHaveAccount: "Already have an account? Sign in",
+  authGenericError: "An error occurred",
+  authGoogleFailed: "Failed to sign in with Google",
+  authGithubFailed: "Failed to sign in with GitHub",
+
 };
