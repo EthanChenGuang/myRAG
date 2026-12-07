@@ -38,7 +38,7 @@ No migration, table, switch, route, command or CLI flag. The barrel export stays
 | 2 queued, backfill, progressive, resumed | 07fb87192 | 85e71c556 |
 | 3 origin import, switch off, upload checker | 45e763c1a | f6afeca45 |
 
-The e2e file's nested-run fix and this SUMMARY are in the final docs commit.
+The e2e file's nested-run fix (child env without `NODE_TEST_CONTEXT`) is 1090d1187; the final gate lines of this SUMMARY are the docs commit after it.
 
 ## Decisions under standing authority (owner may overturn)
 
@@ -52,12 +52,12 @@ The e2e file's nested-run fix and this SUMMARY are in the final docs commit.
 ## Gates
 
 - `npx vitest run tests/rag/ingest/import-validity.test.ts` (28 tests) plus every vitest file importing a touched module and the plan's list: 21 files, 417 passed, 1 skipped (pre-existing skip).
-- `node --import tsx --test tests/rag-e2e/import-validity.test.mts`: both modes, 4 cases each (inline, queued, backfill begin, progressive), all pass. GATE_E2E_PARENT
+- `node --import tsx --test tests/rag-e2e/import-validity.test.mts`: both modes, 4 cases each (inline, queued, backfill begin, progressive), all pass. The parent run (`node --import tsx --test tests/rag-e2e/import-validity.test.mts`, one child per mode): pass 2, fail 0.
 - `node --import tsx --test tests/rag-e2e/queued-fixed-tracer.test.mts`: pass 8, fail 0.
-- GATE_PHASE32
+- `node --import tsx --test tests/rag-e2e/phase32-all-off.test.mts`: pass 14, fail 0.
 - `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors; `npm run typecheck:new`: no errors.
 - `check-rag-boundary`, `check-language-literals`, `check-config`, `check-settings-classification`: ok.
-- GATE_SMOKE
+- Smoke tiers (rule G9-OFF-1): `npm run test-rag -- --out eval/out/09-18` and `--fixture-mode ingest --out eval/out/09-18-ingest`: both exit 0, `paired.all_zero == true` in both `gate.json` files.
 - Acceptance greps: all at or above their expected counts (`decideEffectiveDateProposal` in import-validity.ts: 0).
 - Local setup: `uv sync --directory rag-sidecar --locked --extra chunking --extra preflight` (as pr-smoke does) for the tiered worker; tiktoken cache filled first.
 
