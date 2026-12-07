@@ -29,6 +29,7 @@ import {
   type IsolatedFixtureTenant,
   type Q62Tenant,
 } from './q62-fixtures.mts';
+import { CAP_FIXTURE_TAG, CAP_USER_ID, capCorpusParts, isCapItem, loadCapIngestTenant, loadCapPrechunkedTenant, routeCapItems } from './cap-fixtures.mts';
 import { createFixtureDatabase, FIXTURE_USER_ID, seedFixtureFeatures, seedIngestDupClusters, seedRunLexicalStats, seedTerminology, type DeploymentMode, type FixtureMode, type TerminologySeedRow } from './pglite-supabase.mts';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge } from './fake-edge.mts';
 import { applyFixtureProcessEnv } from './process-env.mts';
@@ -149,6 +150,13 @@ export class LiveGenerationKeyMissingError extends Error {
   }
 }
 
+/** A fixture corpus hash extended by an isolated tenant's parts, as the shared builders extend it (NUL-separated). */
+function withCorpusParts(corpusSha256: string, parts: readonly string[]): string {
+  const hash = crypto.createHash('sha256').update(corpusSha256);
+  for (const part of parts) hash.update(Buffer.from([0])).update(part);
+  return hash.digest('hex');
+}
+
 export interface InProcessEval {
   POST: (req: NextRequest) => Promise<Response>;
   secret: string;
@@ -173,6 +181,8 @@ export interface InProcessEval {
    * scope vocabulary and doc types (60 s per tenant key), so compare items read their own tenant's vocabulary in single-tenant mode.
    */
   resetCompareTenantCaches?: () => void;
+  /** Plan 09-05 (D-43): set when the session was prepared for cap_fixture items (either fixture mode); switches reset resetCompareTenantCaches. */
+  capTenant?: IsolatedFixtureTenant;
   /** Plan 06.2-26: set when RAG_SCOPE_GATE is effective; loads the served tenant's centroid snapshot before a request. */
   primeScopeGate?: (userId: string | null) => Promise<void>;
   /** Ingest mode only: golden corpus document id to the id of the document the build wrote from the same file. */
@@ -489,6 +499,8 @@ export async function prepareInProcessEval(options: {
   dominantLanguage?: boolean;
   /** Also load the compare tenant (q62-fixtures.mts, plan 06.2-57), in either fixture mode. */
   q62Compare?: boolean;
+  /** Also load the cap tenant (cap-fixtures.mts, plan 09-05), in either fixture mode, after the main build. */
+  cap?: boolean;
   /** Ingest mode: ingestion switches for the fixture build, also recorded in the retrieval env (RunEvalOptions.ingestBuildEnv). */
   ingestBuildEnv?: Record<string, string>;
   /** The run's requests set options.query_layer=true (D-38); with the env overlay it decides the fake query LLM install (D-39). */
@@ -557,6 +569,8 @@ export async function prepareInProcessEval(options: {
   }
   const q62Compare = options.q62Compare === true;
   if (q62Compare && ingestRouting) throw new Error('[Eval Harness] q62_compare items do not run under --routing');
+  const cap = options.cap === true;
+  if (cap && ingestRouting) throw new Error(`[Eval Harness] ${CAP_FIXTURE_TAG} items do not run under --routing`);
   if (options.liveQueryLlm) {
     const refusal = liveQueryLlmConfigRefusal(
       inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, envOverrides, options.ingestBuildEnv, appEnv),
@@ -574,6 +588,7 @@ export async function prepareInProcessEval(options: {
       ...(q62 && deploymentMode === 'multi-tenant' ? [`user:${Q62_USER_ID}`] : []),
       ...(dominantLanguage && deploymentMode === 'multi-tenant' ? [`user:${DOMINANT_LANGUAGE_USER_ID}`] : []),
       ...(q62Compare && deploymentMode === 'multi-tenant' ? [`user:${Q62_COMPARE_USER_ID}`] : []),
+      ...(cap && deploymentMode === 'multi-tenant' ? [`user:${CAP_USER_ID}`] : []),
       ...allowedScopes,
     ].join(','),
     ...(embeddingProfileId ? { RAG_EMBEDDING_PROFILES: 'on' } : {}),
@@ -658,6 +673,27 @@ export async function prepareInProcessEval(options: {
     ...(options.reapplyFixturePins ? { reapplyFixturePins: true } : {}),
   });
 
+  // Plan 09-05 (D-43): the cap tenant is loaded after the main build, from the exported builders, in a database of its own.
+  let capTenant: IsolatedFixtureTenant | undefined;
+  if (cap) {
+    try {
+      capTenant =
+        fixtureMode === 'ingest'
+          ? await loadCapIngestTenant({ edge: startedEdge, homeDb: fixture.db, deploymentMode })
+          : await loadCapPrechunkedTenant(deploymentMode);
+    } catch (error) {
+      if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      if (ownsDb) {
+        await closeTableSplitTenants(fixture.tableSplitTenants);
+        await closeQ62Tenant(fixture.q62Tenant);
+        await closeIsolatedTenant(fixture.dominantLanguageTenant);
+        await closeIsolatedTenant(fixture.q62CompareTenant);
+        await fixture.db.close().catch(() => undefined);
+      }
+      throw error;
+    }
+  }
+
   if (embeddingProfileId && !ingestFixture) {
     const { fixtureAdminClient } = await import('./ingest-fakes.mts');
     const { runReembed } = await import('../../src/lib/rag/ingest/reembed/run.ts');
@@ -701,8 +737,15 @@ export async function prepareInProcessEval(options: {
           ),
         );
       }
+      const seededCap = capTenant;
+      if (seededCap) {
+        await withIsolatedTenant(startedEdge, fixture.db, seededCap, () =>
+          seedFixtureFeatures({ db: seededCap.db, fixtureUserId: CAP_USER_ID, sqlSha256: {} }, { deploymentMode, admin: fixtureAdminClient(startedEdge.url) }),
+        );
+      }
     } catch (error) {
       if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      await closeIsolatedTenant(capTenant);
       await closeQ62Tenant(fixture.q62Tenant);
       await closeIsolatedTenant(fixture.dominantLanguageTenant);
       await closeIsolatedTenant(fixture.q62CompareTenant);
@@ -744,8 +787,15 @@ export async function prepareInProcessEval(options: {
           ),
         );
       }
+      const clusteredCap = capTenant;
+      if (clusteredCap) {
+        await withIsolatedTenant(startedEdge, fixture.db, clusteredCap, () =>
+          seedIngestDupClusters({ db: clusteredCap.db, fixtureUserId: CAP_USER_ID, sqlSha256: {} }, { deploymentMode, admin: fixtureAdminClient(startedEdge.url) }),
+        );
+      }
     } catch (error) {
       if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      await closeIsolatedTenant(capTenant);
       await closeTableSplitTenants(fixture.tableSplitTenants);
       await closeQ62Tenant(fixture.q62Tenant);
       await closeIsolatedTenant(fixture.dominantLanguageTenant);
@@ -761,6 +811,7 @@ export async function prepareInProcessEval(options: {
     lexicalStats = await seedRunLexicalStats(fixture);
   } catch (error) {
     if (ownsEdge) await startedEdge.close().catch(() => undefined);
+    await closeIsolatedTenant(capTenant);
     if (ownsDb) await fixture.db.close().catch(() => undefined);
     throw error;
   }
@@ -780,11 +831,13 @@ export async function prepareInProcessEval(options: {
           ? [{ name: 'dominant_language', tenant: fixture.dominantLanguageTenant, userId: DOMINANT_LANGUAGE_USER_ID }]
           : []),
         ...(fixture.q62CompareTenant ? [{ name: 'q62_compare', tenant: fixture.q62CompareTenant, userId: Q62_COMPARE_USER_ID }] : []),
+        ...(capTenant ? [{ name: 'cap', tenant: capTenant, userId: CAP_USER_ID }] : []),
       ],
     });
     if (scopeGateFixture) console.log('[Eval Harness] scope gate centroids built', { tenants: scopeGateFixture.built });
   } catch (error) {
     if (ownsEdge) await startedEdge.close().catch(() => undefined);
+    await closeIsolatedTenant(capTenant);
     await closeQ62Tenant(fixture.q62Tenant);
     await closeIsolatedTenant(fixture.dominantLanguageTenant);
     await closeIsolatedTenant(fixture.q62CompareTenant);
@@ -812,11 +865,13 @@ export async function prepareInProcessEval(options: {
           ...(compareTenant
             ? [{ db: compareTenant.db, serve: <T,>(fn: () => Promise<T>) => withIsolatedTenant(startedEdge, fixture.db, compareTenant, fn) }]
             : []),
+          ...(capTenant ? [{ db: capTenant.db, serve: <T,>(fn: () => Promise<T>) => withIsolatedTenant(startedEdge, fixture.db, capTenant, fn) }] : []),
         ],
         ...options.externalBackendTestHooks,
       });
     } catch (error) {
       if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      await closeIsolatedTenant(capTenant);
       await closeQ62Tenant(fixture.q62Tenant);
       await closeIsolatedTenant(fixture.dominantLanguageTenant);
       await closeIsolatedTenant(fixture.q62CompareTenant);
@@ -827,8 +882,8 @@ export async function prepareInProcessEval(options: {
 
   const route = await import('../../src/app/api/internal/rag/run/route.ts');
   const kbLanguages =
-    fixture.q62Tenant || fixture.dominantLanguageTenant || fixture.q62CompareTenant ? await import('../../src/lib/rag/query/kb-languages.ts') : null;
-  const tenantVocabulary = fixture.q62CompareTenant ? await import('../../src/lib/rag/query/tenant-vocabulary.ts') : null;
+    fixture.q62Tenant || fixture.dominantLanguageTenant || fixture.q62CompareTenant || capTenant ? await import('../../src/lib/rag/query/kb-languages.ts') : null;
+  const tenantVocabulary = fixture.q62CompareTenant || capTenant ? await import('../../src/lib/rag/query/tenant-vocabulary.ts') : null;
 
   let translatorModule: typeof import('../../src/lib/rag/query/translate.ts') | null = null;
   if (shouldInstallFixtureTranslator(envOverrides)) {
@@ -908,6 +963,7 @@ export async function prepareInProcessEval(options: {
     ...(fixture.q62Tenant ? { q62Tenant: fixture.q62Tenant } : {}),
     ...(fixture.dominantLanguageTenant ? { dominantLanguageTenant: fixture.dominantLanguageTenant } : {}),
     ...(fixture.q62CompareTenant ? { q62CompareTenant: fixture.q62CompareTenant } : {}),
+    ...(capTenant ? { capTenant } : {}),
     ...(kbLanguages ? { resetTenantCaches: () => kbLanguages.resetKbLanguageCacheForTests() } : {}),
     ...(kbLanguages && tenantVocabulary
       ? {
@@ -921,7 +977,7 @@ export async function prepareInProcessEval(options: {
     ...(fixtureMode === 'ingest' ? { ingestDocumentIds: new Map(Object.entries(fixture.ingestDocumentIds ?? {})) } : {}),
     ...(fixture.ingestOutcomes ? { ingestOutcomes: fixture.ingestOutcomes } : {}),
     fixtureUserId: fixture.fixtureUserId,
-    corpusSha256: fixture.corpusSha256,
+    corpusSha256: capTenant ? withCorpusParts(fixture.corpusSha256, capCorpusParts()) : fixture.corpusSha256,
     sqlSha256: fixture.sqlSha256,
     ...(fakeQueryLlm ? { fakeQueryLlm } : {}),
     ...(liveQueryLlm ? { liveQueryLlm } : {}),
@@ -937,6 +993,7 @@ export async function prepareInProcessEval(options: {
       floorModule.resetEvalScoreCalibration();
       evalClock.resetEvalClock();
       if (ownsEdge) await startedEdge.close();
+      await closeIsolatedTenant(capTenant);
       if (ownsDb) {
         await closeTableSplitTenants(fixture.tableSplitTenants);
         await closeQ62Tenant(fixture.q62Tenant);
@@ -1423,7 +1480,13 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   // fixture mode (not --base-url, not --routing).
   const q62Runnable = !baseUrl && !ingestRouting;
   const items = selectRunnableGoldenItems(selectGolden(allItems, goldenFilter), { tableSplitRunnable, isolatedRunnable: q62Runnable });
-  const routed = partitionIngestModeItems(items);
+  // Plan 09-05 (D-43): cap items are taken out before the shared partition (which would put them with the main tenant) and run last,
+  // against the cap tenant only; the fixture set is never sent to a live app and does not run under --routing.
+  const capRouted = routeCapItems(items);
+  if (capRouted.cap.length > 0 && (baseUrl || ingestRouting)) {
+    throw new Error(`[Eval Harness] ${CAP_FIXTURE_TAG} items run only in-process and not under --routing`);
+  }
+  const routed = partitionIngestModeItems(capRouted.rest);
   if (items.length === 0) {
     throw new Error(`[Eval Harness] no golden items with review_status in [${goldenFilter.review_statuses.join(', ')}] in ${goldenPath}`);
   }
@@ -1508,6 +1571,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(routed.q62.length > 0 ? { q62: true } : {}),
           ...(routed.dominantLanguage.length > 0 ? { dominantLanguage: true } : {}),
           ...(routed.q62Compare.length > 0 ? { q62Compare: true } : {}),
+          ...(capRouted.cap.length > 0 ? { cap: true } : {}),
           ...(buildEnv ? { ingestBuildEnv: buildEnv } : {}),
           ...(layer2Tolerant ? { recordOutcomes: true } : {}),
           ...((runConfig && Object.keys(runConfig.env).length > 0) || envOverlay
@@ -1630,6 +1694,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     if (routed.q62Compare.length > 0 && !compareTenant) {
       throw new Error('[Eval Harness] q62_compare items need a session prepared with the compare tenant');
     }
+    const capTenant = capRouted.cap.length > 0 ? inProcess?.capTenant : undefined;
+    if (capRouted.cap.length > 0 && !capTenant) throw new Error(`[Eval Harness] ${CAP_FIXTURE_TAG} items need a session prepared with the cap tenant`);
     const pythonCallsBefore = inProcess?.pythonRetrieval?.calls() ?? 0;
     const pythonStageStatus: Array<{ stage_status?: Record<string, string> }> = [];
     const pythonTransformCountsBefore = inProcess?.pythonTransforms?.counts();
@@ -1637,14 +1703,17 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     // Routing by category: the other items first, exactly as before, then each table_split item against its tenant, then the q62 items
     // (scoped_compound, glossary, version_compare, tagged off_domain) against the q62 tenant, then the items tagged dominant_language
     // against the dominant-language tenant (plan 06.2-41), then the items tagged q62_compare against the compare tenant (plan 06.2-57).
-    for (const item of cachePairs ? [] : [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare]) {
+    for (const item of cachePairs ? [] : [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare, ...capRouted.cap]) {
+      const routedCap = isCapItem(item);
       const routedCompare = !isTableSplitItem(item) && isQ62CompareItem(item);
       const routedDominant = !isTableSplitItem(item) && isDominantLanguageItem(item) && !routedCompare;
       const routedQ62 = !isTableSplitItem(item) && isQ62Item(item) && !routedDominant;
       // Ingest mode: filter ids name the documents the build wrote; the table_split tenants have no map, so their filters fail closed.
       const documentIds =
         fixtureMode === 'ingest'
-          ? isTableSplitItem(item)
+          ? routedCap
+            ? (capTenant?.documentIds ?? NO_INGEST_DOCUMENT_IDS)
+            : isTableSplitItem(item)
             ? NO_INGEST_DOCUMENT_IDS
             : routedQ62
               ? (q62Tenant?.documentIds ?? NO_INGEST_DOCUMENT_IDS)
@@ -1676,6 +1745,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         options.user_id = Q62_COMPARE_USER_ID;
         options.organization_id = null;
       }
+      if (inProcess && deploymentMode === 'multi-tenant' && routedCap) {
+        options.user_id = CAP_USER_ID;
+        options.organization_id = null;
+      }
       const stubAnswer = stubInjectionAnswers && answersItemForInjectionMetrics(tier, item);
       if (stubAnswer) options.generator_model = STUB_GENERATOR_MODEL;
       const payload = {
@@ -1697,7 +1770,9 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           }
         : () => send(payload);
       const { status, body } =
-        tableTenants && inProcess && isTableSplitItem(item)
+        capTenant && inProcess && routedCap
+          ? await withIsolatedTenant(inProcess.edge, inProcess.fixtureDb, capTenant, sendItem, inProcess.resetCompareTenantCaches)
+          : tableTenants && inProcess && isTableSplitItem(item)
           ? await withTableSplitTenant(inProcess.edge, inProcess.fixtureDb, tableTenants, item, sendItem)
           : q62Tenant && inProcess && routedQ62
             ? await withIsolatedTenant(inProcess.edge, inProcess.fixtureDb, q62Tenant, sendItem, inProcess.resetTenantCaches)
