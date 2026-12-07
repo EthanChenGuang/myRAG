@@ -106,10 +106,24 @@ Options, cheapest first (each is an owner decision; anything that changes retrie
 7. `pg_prewarm` the HNSW index after restarts (now that 4 GB RAM can hold it). Small, low risk.
 8. Code side: ship `a116a52b` (coverage scan) and add a per-request statement timeout on the search RPCs, so an abandoned request does not keep reading.
 
-## IN PROGRESS: medical profile purge (owner approved "执行" in the owner desk session, 2026-12-07 ~13:20Z)
+## DONE: medical profile purge (owner approved "执行" in the owner desk session, 2026-12-07 ~13:20Z)
 
 - Done: `rag_retire_chunking_profile(<id>, NULL, 'general')` for med-b2-fixed2048, med-c2-struct2048 and med-d2-qrd2048, all three `changed=true`. med-c2's stale build run was cancelled.
 - Running: `rag_chunking_purge_batch(<tenant>, 'profile', <id>, 'general', NULL, <after>, 50, true)`, looped per tenant (o:83d6…, then o:71bd…) and per profile. About 3k chunks a batch, about 1 min each. Expected total about 235.9k chunk rows. Script: `.planning/handoffs/scripts/medical-profile-purge.sh`; it needs a `rw.sh` beside it that POSTs `{"query": ...}` to `/v1/projects/fsgaeysipkukqoocgzbx/database/query`.
 - If it stopped mid-way: each batch is its own transaction, so a cut batch rolled back and the earlier ones stay. Re-run the same loop from cursor NULL; it finds the chunks that are left. The profiles are retired and no search reads them.
 - Check what is left: `select chunking_profile_id, count(*) from public.document_chunks where chunking_profile_id in ('med-b2-fixed2048','med-c2-struct2048','med-d2-qrd2048') group by 1;` (read_only). Expect 0 when the purge is done.
 - Then, all approved: `REINDEX INDEX CONCURRENTLY public.idx_document_chunks_embedding;`, `REINDEX INDEX CONCURRENTLY public.idx_document_chunks_lexical_tsv;`, `VACUUM (ANALYZE) public.document_chunks;`, `select public.rag_lexstats_check('o:83d6f698-2623-49e5-9188-ad3326198cfa');`. Skip scope-centroids, dup-clusters and vector-sync (none in use on medical). Report counts to the owner and the orchestrator.
+
+### Purge result (2026-12-07 13:33Z) and paused state
+
+- The purge finished. Each batch was 20 documents; Management API 502s were retried. Read-only count afterwards: no chunk row of med-b2-fixed2048, med-c2-struct2048 or med-d2-qrd2048 is left in any tenant.
+- Rows left in `document_chunks`, all in profile `legacy`: o:83d6… 34,977, o:71bd… 14,877, o:c93a… 750, total 50,604 (was 286,455).
+- Rows deleted: about 235.9k. Per tenant and profile, from the batch logs: 83d6 c2 52,777 and d2 64,189; 71bd b2 22,865, c2 18,532 and d2 16,680. 83d6 b2 (60,808) was deleted by the first two runs, whose batch log was overwritten.
+- Index sizes are unchanged until the rebuild: idx_document_chunks_embedding 1225 MB, idx_document_chunks_lexical_tsv 71 MB.
+- PAUSED for the account handover before the rebuild. Remaining steps, all covered by the owner's "执行"; run them at low traffic, one statement per API call:
+  1. `REINDEX INDEX CONCURRENTLY public.idx_document_chunks_embedding;` (expect about 0.2 GB after)
+  2. `REINDEX INDEX CONCURRENTLY public.idx_document_chunks_lexical_tsv;`
+  3. `VACUUM (ANALYZE) public.document_chunks;`
+  4. `select public.rag_lexstats_check('o:83d6f698-2623-49e5-9188-ad3326198cfa');`
+  5. Re-read index sizes and the Q4 statement statistics, then report to the owner and the orchestrator.
+- There is nothing to resume on the purge itself. If any variant row ever reappears, re-run `.planning/handoffs/scripts/medical-profile-purge.sh`; it restarts each profile from cursor NULL, and the profiles are retired.
