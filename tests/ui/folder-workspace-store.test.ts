@@ -83,7 +83,7 @@ describe('createFolder', () => {
 describe('fetchFolders', () => {
   it('asks for the selected team workspace\'s folders', async () => {
     selectTeam();
-    const fetchMock = vi.fn(async () => folderAnswer([teamFolder]));
+    const fetchMock = vi.fn(async (_url: string) => folderAnswer([teamFolder]));
     vi.stubGlobal('fetch', fetchMock);
     await useChatStore.getState().fetchFolders();
     const url = new URL(String(fetchMock.mock.calls[0][0]), 'http://localhost');
@@ -105,7 +105,7 @@ describe('fetchFolders', () => {
 
   it('single-tenant asks /api/folders without a workspace, as before', async () => {
     h.multiTenant = false;
-    const fetchMock = vi.fn(async () => folderAnswer([personalFolder]));
+    const fetchMock = vi.fn(async (_url: string) => folderAnswer([personalFolder]));
     vi.stubGlobal('fetch', fetchMock);
     await useChatStore.getState().fetchFolders();
     expect(String(fetchMock.mock.calls[0][0])).toBe('/api/folders');

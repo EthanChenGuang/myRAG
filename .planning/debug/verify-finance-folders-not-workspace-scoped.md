@@ -1,5 +1,5 @@
 ---
-status: investigating
+status: awaiting_human_verify
 trigger: "verify-finance: folders are not scoped to the workspace; every folder shows in every workspace and a team chat can be moved into a folder listed in the personal workspace"
 created: 2026-12-07T00:00:00Z
 updated: 2026-12-07T00:00:00Z
@@ -8,10 +8,21 @@ updated: 2026-12-07T00:00:00Z
 ## Current Focus
 
 bug_class: Bohrbug (deterministic: no workspace in folder create, list or move)
-hypothesis: chat-store createFolder inserts no organization_id (so every folder is personal, NULL), GET /api/folders filters only by user_id (so every folder of the user is listed in every workspace), and neither moveChatToFolder (direct chats update) nor the move_chats_to_folder RPC / move-chats route compares the folder's workspace with the chat's
-test: RED tests on the routes (tests/api/folders-workspace-routes.test.ts) and the store (tests/ui/folder-workspace-store.test.ts)
-expecting: GET applies no organization filter, POST/createFolder write no organization_id, a cross-workspace move is accepted
-next_action: write RED tests, commit, then fix routes and store
+hypothesis: CONFIRMED - createFolder inserts no organization_id, GET /api/folders filters only by user_id, and no move path compares the folder's workspace with the chat's
+next_action: after deploy, on rag-fin: create a folder in a team workspace, switch to Default Workspace (folder not listed), try to file a team chat into a personal folder (refused), check team chats filed before the fix are listed unfiled in the team
+
+reasoning_checkpoint:
+  hypothesis: "folders get no workspace on create and are listed without a workspace filter, and moves never compare workspaces, so every folder shows everywhere and cross-workspace filing succeeds"
+  confirming_evidence:
+    - "RED: GET lists both folders for personal and team; createFolder in team writes no organization_id; move-chats returns 200 for a team chat into a personal folder"
+    - "schema has folders.organization_id, idx_folders_personal and membership-checked RLS on insert: the per-workspace model exists in the DB, only the app ignores it"
+  falsification_test: "if folders were scoped by RLS, the GET for a team would not return personal rows; RLS SELECT allows both personal and member-org rows of the user, so the app filter is required"
+  fix_rationale: "mirror chats: write organization_id on create, filter by the requested workspace on list, and refuse a move across workspaces in every move path"
+  blind_spots: "PostgREST behaviour checked only through an in-memory fake; RLS/live DB not exercised here"
+  candidate_causes:
+    - "code: app never sets or filters organization_id (confirmed)"
+    - "config/data: RLS or schema missing the column (ruled out: column, index and policies exist)"
+  and_gate: "no - each gap (create, list, move) is independent; all three fixed" 
 
 ## Symptoms
 
@@ -57,7 +68,10 @@ started: present on finance-site-release 90de6d37
 
 ## Resolution
 
-root_cause:
-fix:
-verification:
-files_changed: []
+root_cause: "Folders were never given a workspace in the app: chat-store createFolder (and POST /api/folders) inserted no organization_id, so every folder became a personal row; GET /api/folders filtered by user_id only, so every folder was listed in every workspace; moveChatToFolder (direct chats update), moveChatsToFolder and POST /api/folders/move-chats (move_chats_to_folder RPC, folder-owner check only) never compared the folder's workspace with the chat's."
+fix: "src/lib/folder-workspace.ts (parseWorkspaceParam, folderMoveRefusal, unfileChatsInOtherWorkspaceFolders) and getListWorkspace()/isSameListWorkspace() in src/lib/active-organization.ts (same text as the workspace-switch-stale-chats branch). Multi-tenant only, single-tenant requests unchanged: GET /api/folders filters by organization_id (absent/'null' = personal, non-uuid = 400); POST /api/folders writes organization_id; chat-store createFolder writes the selected workspace, fetchFolders asks for it and drops an answer that arrives after a switch; moveChatToFolder, moveChatsToFolder and the move-chats route refuse a folder of another workspace (route: 409 other_workspace, 404 folder_not_found) before writing; GET /api/chats lists a chat filed in another workspace's folder as unfiled (stored folder_id untouched), so team chats filed in the old personal folders stay visible in their team. No migration: RLS already checks membership on folder insert."
+verification: "RED 11 failed / 13 passed on 90de6d37; GREEN 24/24; 8 mutants (each guard/filter switched off) all killed; 13 test files touching chat-store, sidebar, chats/folders routes, org store 119/119; next typegen + tsc --noEmit 0 errors; typecheck:new ok; check-rag-boundary ok; check-zod-isolation ok; eslint on changed files: no new findings. Live check on rag-fin pending deploy (no prod access here)."
+oracle_type: specified (folder ids listed per workspace, organization_id written, move refused with no write)
+residual_risk: "delete_folder(personal folder, delete_chats=true) still deletes team chats filed there before this fix (RPC, pre-existing); they are no longer shown inside that folder anywhere. A guard needs either an app-side unfile step before the RPC or an RPC change."
+origin_main: "has the defect: origin/main cc89e562 src/app/api/folders/route.ts has no organization_id handling and chat-store.ts is identical to finance-site-release"
+files_changed: [src/lib/folder-workspace.ts, src/lib/active-organization.ts, src/lib/chat-store.ts, src/app/api/folders/route.ts, src/app/api/folders/move-chats/route.ts, src/app/api/chats/route.ts, src/types/folder.ts, tests/helpers/fake-table-client.ts, tests/api/folders-workspace-routes.test.ts, tests/ui/folder-workspace-store.test.ts]
