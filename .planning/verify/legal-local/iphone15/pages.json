@@ -1,0 +1,88 @@
+[
+  {
+    "id": "home",
+    "status": "pass",
+    "ms": 2766,
+    "note": "HTTP 200, final /auth"
+  },
+  {
+    "id": "auth",
+    "status": "pass",
+    "ms": 2364,
+    "note": "HTTP 200, final /auth"
+  },
+  {
+    "id": "signup",
+    "status": "pass",
+    "ms": 2302,
+    "note": "HTTP 200, final /auth/signup"
+  },
+  {
+    "id": "verify-email",
+    "status": "pass",
+    "ms": 2387,
+    "note": "HTTP 200, final /auth/verify-email"
+  },
+  {
+    "id": "pricing",
+    "status": "pass",
+    "ms": 2337,
+    "note": "HTTP 200, final /pricing"
+  },
+  {
+    "id": "pricing-stripe",
+    "status": "pass",
+    "ms": 2402,
+    "note": "HTTP 200, final /pricing-stripe"
+  },
+  {
+    "id": "embed-window",
+    "status": "pass",
+    "ms": 2368,
+    "note": "HTTP 200, final /embed/window"
+  },
+  {
+    "id": "embed-demo",
+    "status": "pass",
+    "ms": 2295,
+    "note": "HTTP 200, final /embed/demo"
+  },
+  {
+    "id": "source-unavailable",
+    "status": "pass",
+    "ms": 2623,
+    "note": "HTTP 200, final /source-unavailable"
+  },
+  {
+    "id": "shared-unknown",
+    "status": "pass",
+    "ms": 2407,
+    "note": "HTTP 200, final /shared/00000000-0000-4000-8000-000000000000"
+  },
+  {
+    "id": "not-found",
+    "status": "fail",
+    "ms": 2292,
+    "note": "unknown URL shows no not-found message",
+    "detail": "unknown URL shows no not-found message"
+  },
+  {
+    "id": "auth-wrong-password-shows-error",
+    "status": "pass",
+    "ms": 4160,
+    "note": ""
+  },
+  {
+    "id": "auth-empty-submit-blocked",
+    "status": "pass",
+    "ms": 790,
+    "note": ""
+  },
+  {
+    "id": "auth-remember-checkbox-normal-size",
+    "status": "fail",
+    "ms": 793,
+    "note": "\"Remember me\" checkbox drawn 44x44px",
+    "detail": "\"Remember me\" checkbox drawn 44x44px"
+  }
+]

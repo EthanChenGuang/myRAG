@@ -1,0 +1,63 @@
+[
+  {
+    "id": "sign-in-lands-on-chat",
+    "status": "pass",
+    "ms": 2266,
+    "note": "on /"
+  },
+  {
+    "id": "history-persists-after-reload",
+    "status": "pass",
+    "ms": 7110,
+    "note": "chat row stored with question and answer"
+  },
+  {
+    "id": "reopen-persisted-chat-and-send",
+    "status": "pass",
+    "ms": 8178,
+    "note": ""
+  },
+  {
+    "id": "rename-chat-persists",
+    "status": "pass",
+    "ms": 9858,
+    "note": ""
+  },
+  {
+    "id": "delete-chat-persists",
+    "status": "pass",
+    "ms": 8717,
+    "note": ""
+  },
+  {
+    "id": "share-link-opens-signed-out",
+    "status": "pass",
+    "ms": 10900,
+    "note": ""
+  },
+  {
+    "id": "folder-create-persists",
+    "status": "pass",
+    "ms": 4921,
+    "note": ""
+  },
+  {
+    "id": "title-failure-ends-spinner",
+    "status": "pass",
+    "ms": 12066,
+    "note": ""
+  },
+  {
+    "id": "documents-list-and-delete",
+    "status": "fail",
+    "ms": 27468,
+    "note": "the new document is not listed (rows before search: 1 [\"No documents found\"]; db rows for the admin: 1)",
+    "detail": "the new document is not listed (rows before search: 1 [\"No documents found\"]; db rows for the admin: 1)"
+  },
+  {
+    "id": "sign-out",
+    "status": "pass",
+    "ms": 2973,
+    "note": ""
+  }
+]

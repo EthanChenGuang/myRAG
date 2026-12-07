@@ -1,0 +1,8 @@
+[
+  {
+    "id": "auth-remember-checkbox-normal-size",
+    "status": "pass",
+    "ms": 7590,
+    "note": "16x16px; console errors: 2 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "auth",
+    "status": "pass",
+    "ms": 2604,
+    "note": "HTTP 200, final /auth"
+  },
+  {
+    "id": "auth-wrong-password-shows-error",
+    "status": "pass",
+    "ms": 4260,
+    "note": ""
+  },
+  {
+    "id": "auth-remember-checkbox-normal-size",
+    "status": "pass",
+    "ms": 751,
+    "note": "16x16px"
+  }
+]

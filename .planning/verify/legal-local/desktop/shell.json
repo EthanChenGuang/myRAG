@@ -1,0 +1,111 @@
+[
+  {
+    "id": "sidebar-open-close",
+    "status": "pass",
+    "ms": 3833,
+    "note": ""
+  },
+  {
+    "id": "new-chat-resets",
+    "status": "pass",
+    "ms": 3614,
+    "note": ""
+  },
+  {
+    "id": "theme-toggle",
+    "status": "pass",
+    "ms": 3851,
+    "note": "light -> dark"
+  },
+  {
+    "id": "incognito-toggle",
+    "status": "pass",
+    "ms": 3208,
+    "note": "banner shown; aria-pressed=true (a11y: state not exposed when null)"
+  },
+  {
+    "id": "settings-open-close",
+    "status": "pass",
+    "ms": 4448,
+    "note": ""
+  },
+  {
+    "id": "settings-escape-after-select",
+    "status": "pass",
+    "ms": 5199,
+    "note": ""
+  },
+  {
+    "id": "account-menu-keyboard",
+    "status": "pass",
+    "ms": 4103,
+    "note": ""
+  },
+  {
+    "id": "language-switch-zh",
+    "status": "pass",
+    "ms": 5935,
+    "note": "placeholder=询问任何问题"
+  },
+  {
+    "id": "site-language-offered",
+    "status": "fail",
+    "ms": 4310,
+    "note": "UI language it not offered (html lang=en; 18 options: English, Español, Português, Lietuvių, 中文（简体） (Chinese), हिंदी (Hindi), العربية (Arabic), 日本語 (Japanese), Deutsch, Русский (Russian), Français, 한국어 (Korean), Ki)",
+    "detail": "UI language it not offered (html lang=en; 18 options: English, Español, Português, Lietuvių, 中文（简体） (Chinese), हिंदी (Hindi), العربية (Arabic), 日本語 (Japanese), Deutsch, Русский (Russian), Français, 한국어 (Korean), Ki)"
+  },
+  {
+    "id": "web-search-toggle-in-request",
+    "status": "pass",
+    "ms": 4467,
+    "note": "not applicable: off on this site (entry absent as expected)"
+  },
+  {
+    "id": "upload-menu",
+    "status": "pass",
+    "ms": 3915,
+    "note": "file inputs=4; menu=Upload image Upload temporary document"
+  },
+  {
+    "id": "image-mode-toggle",
+    "status": "pass",
+    "ms": 4424,
+    "note": "not applicable: off on this site (entry absent as expected)"
+  },
+  {
+    "id": "voice-entry-no-crash",
+    "status": "pass",
+    "ms": 5742,
+    "note": "shows an unavailable/error message"
+  },
+  {
+    "id": "settings-modal-fits-phone",
+    "status": "pass",
+    "ms": 2972,
+    "note": "skipped (desktop)"
+  },
+  {
+    "id": "sidebar-drawer-dismiss",
+    "status": "pass",
+    "ms": 3137,
+    "note": "skipped (desktop)"
+  },
+  {
+    "id": "theme-first-visit-light-os",
+    "status": "pass",
+    "ms": 3618,
+    "note": "{\"first\":\"light\",\"settled\":\"light\",\"stored\":null}"
+  },
+  {
+    "id": "theme-first-visit-dark-os",
+    "status": "pass",
+    "ms": 3473,
+    "note": "{\"first\":\"dark\",\"settled\":\"dark\",\"stored\":null}"
+  },
+  {
+    "id": "theme-stored-choice-wins",
+    "status": "pass",
+    "ms": 3575,
+    "note": "{\"first\":\"light\",\"settled\":\"light\",\"stored\":\"light\"}"
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "auth-remember-checkbox-normal-size",
+    "status": "fail",
+    "ms": 4284,
+    "note": "\"Remember me\" checkbox drawn 44x44px",
+    "detail": "\"Remember me\" checkbox drawn 44x44px"
+  }
+]
