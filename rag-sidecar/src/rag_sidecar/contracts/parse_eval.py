@@ -1,9 +1,11 @@
 from __future__ import annotations
 
-from typing import Literal
+import unicodedata
+from datetime import date
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import AfterValidator, Field, field_validator, model_validator
 
 from rag_sidecar.contracts.ingest import DocType
 from rag_sidecar.contracts.routing import PageSignal, ParseTier, Preset
@@ -12,12 +14,63 @@ from rag_sidecar.contracts.sidecar import _Contract
 from rag_sidecar.contracts.templated import AttributeValues
 
 
+# documents.version_label (0941, src/lib/rag/ingest/versions/effective-dates.ts): at most 40 characters, not blank, no control character.
+MAX_VERSION_LABEL_LENGTH = 40
+
+
+def _check_version_label(value: str) -> str:
+    if not value.strip():
+        raise ValueError("version_label must not be blank")
+    if any(unicodedata.category(character) == "Cc" for character in value):
+        raise ValueError("version_label must not contain a control character")
+    return value
+
+
+VersionLabel = Annotated[str, Field(min_length=1, max_length=MAX_VERSION_LABEL_LENGTH), AfterValidator(_check_version_label)]
+
+
+def _check_validity_order(effective_from: date | None, effective_to: date | None) -> None:
+    if effective_from is not None and effective_to is not None and effective_from > effective_to:
+        raise ValueError("effective_from must be on or before effective_to")
+
+
+class ImportValidity(_Contract):
+    """Phase 9 D-38, CAP-04: validity supplied by an import (manifest row or upload); at least one field is set."""
+
+    effective_from: date | None = Field(
+        default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+    effective_to: date | None = Field(
+        default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+    version_label: VersionLabel | None = Field(
+        default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+
+    @model_validator(mode="after")
+    def _one_field_in_order(self) -> ImportValidity:
+        if self.effective_from is None and self.effective_to is None and self.version_label is None:
+            raise ValueError("import validity needs at least one of effective_from, effective_to or version_label")
+        _check_validity_order(self.effective_from, self.effective_to)
+        return self
+
+
 class BackfillManifestEntry(_Contract):
     source_key: str = Field(min_length=1)
     path: str | None = None
     url: str | None = None
     doc_type: DocType | None = None
     attributes: AttributeValues | None = Field(
+        default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+    # Phase 9 D-38: import-supplied validity, each left out when unset; the application refuses these keys until plan 09-20.
+    effective_from: date | None = Field(
+        default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+    effective_to: date | None = Field(
+        default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
+    version_label: VersionLabel | None = Field(
         default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
     )
 
@@ -31,6 +84,11 @@ class BackfillManifestEntry(_Contract):
             parsed = urlparse(self.url)
             if parsed.scheme != "https":
                 raise ValueError("url must use https")
+        return self
+
+    @model_validator(mode="after")
+    def _validity_in_order(self) -> BackfillManifestEntry:
+        _check_validity_order(self.effective_from, self.effective_to)
         return self
 
 

@@ -166,6 +166,9 @@ function toFilterBody(input: NonNullable<RetrievalFiltersInput>): Record<string,
   if (input.scopes != null) body.scopes = input.scopes;
   if (input.include_untagged === true) body.includeUntagged = true;
   if (input.versions != null) body.versions = input.versions;
+  // Phase 9 D-19, G9-OFF-3: the body key asOf is unknown to parseRetrievalFilters until plan 09-19, so such a request keeps
+  // the unrecognised-key 400 and is never run without the filter.
+  if (input.as_of != null) body.asOf = input.as_of;
   if (input.attributes != null) body.attributes = input.attributes;
   return body;
 }
