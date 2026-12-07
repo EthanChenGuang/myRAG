@@ -151,3 +151,13 @@ Options, cheapest first (each is an owner decision; anything that changes retrie
 - lexstats compact for o:83d6…: 169,921 pending rows applied. `rag_lexstats_check`: clean, pending 0, 0 mismatches.
 - Deploy of a116a52b to rag-med: handed to the orchestrator (merge into medical-site-release).
 - Scaling playbook and a reusable review prompt: `.planning/handoffs/medical-performance-scaling-playbook.md`.
+
+### PENDING: medical `rag.lexical_gather_limit` (migration 1043), waiting on Supabase support (2026-12-07 ~21:30Z)
+
+- Owner approved ("执行") setting `rag.lexical_gather_limit = '50000'` on medical only. Both lexical functions read it (1043 applied). It was unset.
+- Refused twice with 42501 "permission denied to set parameter": `ALTER ROLE authenticator SET ...` and `ALTER FUNCTION public.hybrid_search_chunks(...) SET ...`. The Management API and SQL editor run as `postgres`, which lacks SET on this placeholder. Nothing changed.
+- The owner opened a Supabase support ticket for project fsgaeysipkukqoocgzbx: run `ALTER ROLE authenticator SET rag.lexical_gather_limit = '50000';` as superuser, or `GRANT SET ON PARAMETER rag.lexical_gather_limit TO postgres;`.
+- Measured with `SET LOCAL` in BEGIN/ROLLBACK (Small, dense 75 + lexical 75): 13-token query cold 2730 → 1037 ms, warm 421 → 535 ms; 5-token query 1712 → 324 ms.
+- Caveat for the owner: results stay identical only while the sum, over the query's lexemes, of the matching rows is ≤ 50,000. The 13-token test question is about 59k by `rag_lexical_df`, so long common-word questions may change slightly (AGENTS.md: owner decision after an eval gate).
+- Once support grants it: run the ALTER ROLE (if not done by support), then `NOTIFY pgrst, 'reload config';`, check `select rolconfig from pg_roles where rolname='authenticator'`, and time 2–3 hybrid searches. Rollback: `ALTER ROLE authenticator RESET rag.lexical_gather_limit;`. Do not touch `rag.bm25_first_pass_limit`.
+- Fallback without support: a migration giving 1043 a built-in default when the setting is unset (dev + review + eval gate).
