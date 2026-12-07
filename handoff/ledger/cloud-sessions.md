@@ -2317,3 +2317,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 17:22Z TRAIN99 LIVE (owner typed 执行 in H3hj): legal, finance, medical PASS 1037-1039; general precheck OK, applying via connector (if quota runs out: owner runs .planning/handoff/train99-live.sql in the general SQL editor).
 - 17:23Z TRAIN99 general NOT applied (connector would need the SQL retyped inline; H3hj stopped to save quota). Owner to paste 1037/1038/1039 from origin/main into the general SQL editor, or the next account does it.
 - 17:36Z TRAIN99 LIVE COMPLETE: general PASS 1037-1039 (owner pasted into the SQL editor; H3hj verified read-only). All 4 DBs done.
+- 17:43Z GATES fix/verify-legal-sidebar-chats-race 29997923 PASS (tsc 0, typecheck:new, vitest 56/56, boundary, zod); record 5577eccf. -> train 100. Session 4CA3 done.
