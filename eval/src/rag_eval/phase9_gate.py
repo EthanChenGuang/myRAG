@@ -849,7 +849,7 @@ def _expansion(gate: ExpansionGate, ctx: Context) -> GateOutcome:
             off_kept, on_kept = [c.chunk_id for c in off.kept], [c.chunk_id for c in on.kept]
             if on_kept[: len(off_kept)] != off_kept:
                 tally.offend(mode, item.id, "kept_not_prefix")
-            if on.refused != off.refused and not (gate.tag in item.tags and not item.answerable):
+            if on.refused != off.refused:
                 tally.offend(mode, item.id, "refusal_changed")
             if on.context_tokens is None or off.context_tokens is None:
                 tally.lack(mode, f"{item.id}:context_tokens")
