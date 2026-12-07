@@ -27,3 +27,15 @@
 - Theme P (persists), incognito P (no chat saved, aria-pressed), language es switch + revert P.
 - KB answers: BLOCKED (search_timeout). Questions sent 5 (+ stubbed turns cost 0).
 - Pre-existing chat ids saved in scratchpad preexisting.json (default 2, team 4, personal 0). Cleanup = everything else.
+
+## ~12:35Z
+- KB intermittent: search stage 10.8-12.7 s when ok, 15 s timeout otherwise (5/7 traces). Orchestrator informed twice.
+- Answer quality (desktop, Sonnet 4.5): Italian answer with 9 citation chips [S1..S6], sources panel (file, page, snippet) P;
+  source links not shown (feature off) NV; out-of-KB -> strict Italian refusal P; follow-up "E nei bambini sotto i 12 anni?"
+  -> refusal (no condense; owner item); English question -> Italian refusal (no translate; owner item).
+- Phones: real turns answered (Pixel 7 31 s, iPhone 28 s), Sources pill, no overflow P. Desktop real Stop P.
+- Composer 21/21 on desktop, Pixel 7, iPhone 15 (chat stubbed in browser).
+- Phone flows P on both: drawer, row menu 44x44 visible, rename (Enter), share via toolbar menu + signed-out view, settings fit, theme.
+- Defect fixes: fix/verify-medical-dialog-escape d6c88155 (done); fix/verify-medical-temp-txt-attachment (agent running).
+- Harness gotcha: Playwright response.body() of the SSE stream shows double-encoded UTF-8; the page renders correctly.
+- Questions 16/25.
