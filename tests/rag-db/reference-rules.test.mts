@@ -245,7 +245,7 @@ for (const mode of ['multi-tenant', 'single-tenant'] as const satisfies readonly
         [rules({ key_template: '{doc}/{Part}' }), 'invalid_argument', '22023', 'key_template'],
         [rules({ key_template: '{doc}/}' }), 'invalid_argument', '22023', 'key_template'],
         [rules({ key_template: '{doc}/{part' }), 'invalid_argument', '22023', 'key_template'],
-        [rules({ key_template: '{doc}' + '/{a}/{b}/{c}/{d}/{e}/{f}/{g}/{h}' }), 'invalid_argument', '22023', 'key_template'],
+        [rules({ key_template: '{doc}' + '/{a}/{b}/{c}/{d}/{e}/{f}/{g}/{h}/{i}' }), 'invalid_argument', '22023', 'key_template'],
         [rules({ key_template: '{doc}' + 'x'.repeat(196) }), 'invalid_argument', '22023', 'key_template'],
         [rules({ document_key_attribute: 'Zv' }), 'invalid_argument', '22023', 'document_key_attribute'],
         [rules({ document_key_attribute: 'zv_missing' }), 'unknown_attribute', '22023', 'document_key_attribute'],
@@ -286,7 +286,7 @@ for (const mode of ['multi-tenant', 'single-tenant'] as const satisfies readonly
 
     test('limits at the boundary: 20 patterns per list and 200-character patterns are accepted', async () => {
       const twenty = Array.from({ length: 20 }, (_, i) => ({ name: `p${i}`, pattern: `${'q'.repeat(190)}zv${i}` }));
-      const saved = await save(s.db, s.admin, s.key, rules({ reference_patterns: twenty, unit_patterns: twenty, key_template: '{doc}/{a}/{b}/{c}/{d}/{e}/{f}/{g}' }));
+      const saved = await save(s.db, s.admin, s.key, rules({ reference_patterns: twenty, unit_patterns: twenty, key_template: '{doc}/{a}/{b}/{c}/{d}/{e}/{f}/{g}/{h}' }));
       assert.equal(saved.changed, true);
       await save(s.db, s.admin, s.key, rules());
     });
