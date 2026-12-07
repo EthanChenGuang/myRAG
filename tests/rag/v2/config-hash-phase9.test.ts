@@ -64,4 +64,40 @@ describe('retrieval config hash with the Phase 9 switches (09-02)', () => {
     expect(await hashFor({ ...V2_DEFAULT_ENV, RAG_REFERENCE_KEYS: 'true' })).toBe(PINNED_V2_DEFAULT_HASH);
     expect(await hashFor({ RAG_REFERENCE_KEYS: 'true' })).toBe(PINNED_DEFAULT_HASH);
   });
+
+  it('every new switch set to its default string keeps both literals', async () => {
+    const defaults = {
+      RAG_REFERENCE_KEYS: 'false',
+      RAG_REFERENCE_EXPANSION: 'off',
+      RAG_AS_OF_FILTER: 'false',
+      RAG_AS_OF_PROPOSE: 'false',
+      RAG_IMPORT_VALIDITY: 'false',
+    };
+    expect(await hashFor(defaults)).toBe(PINNED_DEFAULT_HASH);
+    expect(await hashFor({ ...V2_DEFAULT_ENV, ...defaults })).toBe(PINNED_V2_DEFAULT_HASH);
+  });
+
+  const VERSION = { ...V2_DEFAULT_ENV, RAG_VERSION_SCOPE: 'true' };
+  const LAYER = { ...VERSION, RAG_AS_OF_FILTER: 'true', RAG_QUERY_LAYER: 'true' };
+  it.each([
+    ['RAG_REFERENCE_EXPANSION', { ...V2_DEFAULT_ENV, RAG_REFERENCE_KEYS: 'true' }, 'on', 'reference_expansion', 'on'],
+    ['RAG_AS_OF_FILTER', VERSION, 'true', 'as_of_filter', true],
+    ['RAG_AS_OF_PROPOSE', LAYER, 'true', 'as_of_propose', true],
+    ['RAG_IMPORT_VALIDITY', V2_DEFAULT_ENV, 'true', 'import_validity', true],
+  ] as const)('%s adds exactly one tuning key at a non-default value', (name, prerequisites, value, key, expected) => {
+    const before = tuning(loadRagConfig(prerequisites));
+    const after = tuning(loadRagConfig({ ...prerequisites, [name]: value }));
+    expect(Object.keys(after).filter((k) => !(k in before))).toEqual([key]);
+    expect(after[key]).toEqual(expected);
+    expect({ ...after, [key]: undefined }).toEqual({ ...before, [key]: undefined });
+  });
+
+  it.each([
+    ['RAG_REFERENCE_EXPANSION', 'on'],
+    ['RAG_AS_OF_FILTER', 'true'],
+    ['RAG_AS_OF_PROPOSE', 'true'],
+  ] as const)('%s with its prerequisites unmet adds no key', async (name, value) => {
+    expect(tuning(loadRagConfig({ ...V2_DEFAULT_ENV, [name]: value }))).toEqual(tuning(loadRagConfig(V2_DEFAULT_ENV)));
+    expect(await hashFor({ ...V2_DEFAULT_ENV, [name]: value })).toBe(PINNED_V2_DEFAULT_HASH);
+  });
 });

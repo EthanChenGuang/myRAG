@@ -24,6 +24,15 @@ const BODY = indexHtml.slice(indexHtml.indexOf('<body'), indexHtml.lastIndexOf('
 
 const EXPECTED: Record<string, Partial<ManifestVar>> = {
   RAG_REFERENCE_KEYS: { group: 'retrieval', type: 'bool', default: 'false', requires: ['RAG_PIPELINE=v2'] },
+  RAG_REFERENCE_EXPANSION: { group: 'retrieval', type: 'enum', options: ['off', 'on'], default: 'off', requires: ['RAG_REFERENCE_KEYS=true'] },
+  RAG_AS_OF_FILTER: { group: 'retrieval', type: 'bool', default: 'false', requires: ['RAG_VERSION_SCOPE=true'] },
+  RAG_AS_OF_PROPOSE: {
+    group: 'retrieval',
+    type: 'bool',
+    default: 'false',
+    requires: ['RAG_AS_OF_FILTER=true', 'RAG_QUERY_LAYER=true', 'RAG_QUERY_DATE_NORMALIZE=true'],
+  },
+  RAG_IMPORT_VALIDITY: { group: 'data', type: 'bool', default: 'false', requires: ['RAG_INGEST_PIPELINE=unified'] },
 };
 const NAMES = Object.keys(EXPECTED);
 
