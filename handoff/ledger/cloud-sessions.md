@@ -2227,3 +2227,7 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:09Z TRAIN 99 builder fixed ts-checks: head 0d305b2b (capabilities json added to pr-smoke docker-build compare). CI running.
 - 10:09Z SPAWN W3: 09-11 4BPu (exec/09-11 on 09-09), 09-12 2j3c (09-09 + 09-07), 09-13 4oRa (09-09 + 09-10). No migrations. Pending W3: 09-20/09-21 after 09-18; 09-28 after 09-27.
 - 10:15Z OWNER (this session): quota 16%; children must push progress to GitHub; write handoff + prompt. Done: standing-rules quota rule; broadcast to 14 running children; handoff/HANDOVER-2026-12-07.md + handoff/NEW-ACCOUNT-PROMPT-2026-12-07.md.
+- 10:12Z 09-18 DONE exec/09-18 f04467b78 -> train 100 (import validity; e2e both modes, smoke all_zero). 09-26 DONE exec/09-26 e0da99bc -> train 100 (phase9 gates spec, sha256 bd58851e). 09-27 DONE exec/09-27 3c0950ae -> train 100 (15 cap docs + manifest; note prechunked metadata.section first heading only, for 09-12/09-29). Archived 1VcC, 2zo9, 1YmC.
+- 10:12Z p521 DONE exec/quick-p521-baseline 0d14bec5 (owner said 「批准」 in 3eqN). phase_compare PASS 14/14 -> train 100. Archived 3eqN.
+- 10:12Z OWNER DESK 2WjS: 1043 applied + verified on legal, finance, medical, prod (owner said 「跑 1043」 there). Archived 2WjS.
+- READY for new account: 09-20, 09-21 (09-18 done), 09-28 (09-27 done).
