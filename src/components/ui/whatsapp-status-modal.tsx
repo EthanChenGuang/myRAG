@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { MessageCircle, CheckCircle2, Smartphone, Wifi, X, RefreshCw, AlertCircle } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useLanguage } from '@/components/providers/language-provider';
+import { getAppName } from '@/lib/env';
 
 interface WhatsAppStatusModalProps {
   isOpen: boolean;
@@ -246,7 +247,7 @@ export function WhatsAppStatusModal({
           <div className="text-center">
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {displayStatus.isConnected
-                ? t('whatsAppWorkingMessage') || 'Everything is working correctly. Messages sent to your WhatsApp will be processed by myRAG automatically.'
+                ? t('whatsAppWorkingMessage') || `Everything is working correctly. Messages sent to your WhatsApp will be processed by ${getAppName()} automatically.`
                 : t('whatsAppReconnectMessage') || 'Connection lost. Please disconnect and reconnect WhatsApp to resume messaging.'}
             </p>
           </div>
