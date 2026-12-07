@@ -2187,3 +2187,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 00:08Z OWNER DESK train97: 1042 applied on all 4 DBs (owner 执行全部), verify OK. Legal lexstats recovery = owner shell, pending.
 - 00:11Z 12-07 OWNER-DESK train97 step 2 DONE (session_01Jf64a2zW…): legal lexstats rebuilt via Mgmt API postgres role, 120s timeout; 41,878 chunks, 74,892 lexemes, check clean, status ready. A5 (PostgREST hoists function timeout) still unverified on RPC path. Train 97 owner items cleared.
 - 00:25Z 12-07 old desk 1tLB (reopened) re-applied 1042 on legal/finance/medical (idempotent, verified 120s). Prod not touched there (owner denied connector); orchestrator read-only check: prod proconfig already has statement_timeout=120s on both functions. All 4 DBs on 1042 confirmed.
+- 00:26Z 12-07 CLEANUP (owner asked): archived 04-53 exec (3H4g, gate PASS, fc2d0d8c pushed) and owner desk 1tLB. Kept: 08-22c exec 3jjZ (running), verify 1yH6 (unpushed_work true).
