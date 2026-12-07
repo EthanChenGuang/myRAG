@@ -1215,7 +1215,8 @@ export function generateTitle(
   const settle = (title: string | null | undefined) => {
     if (settled || !onSmartTitleGenerated) return;
     settled = true;
-    const finalTitle = title && title.trim() ? title : generateBasicTitle(messages);
+    // The title route answers the 'New Chat' placeholder when the AI title fails; it is never a final title.
+    const finalTitle = title && title.trim() && title.trim() !== 'New Chat' ? title : generateBasicTitle(messages);
     Promise.resolve(onSmartTitleGenerated(finalTitle)).catch(error => {
       console.error('[Title Gen] Error in callback:', error);
     });
@@ -2027,6 +2028,15 @@ function capitalizeWords(text: string): string {
  * The system ensures quality through validation and never falls back to
  * deterministic logic - it's 100% AI-driven.
  */
+export function titleLanguageSource(messages: DBMessage[]): string {
+  return (messages || [])
+    .filter(m => m.role === 'user')
+    .slice(0, 3)
+    .map(m => extractTextContent(m.content).trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
 export async function generateSmartTitle(messages: DBMessage[]): Promise<string> {
   try {
     // Extract conversation context (first few exchanges to understand topic)
@@ -2037,7 +2047,8 @@ export async function generateSmartTitle(messages: DBMessage[]): Promise<string>
     }
 
     // Detect the language of the conversation
-    const detectedLanguage = detectLanguage(conversationContext);
+    // Detect from the user's turns only: a knowledge-base answer can quote sources in another language.
+    const detectedLanguage = detectLanguage(titleLanguageSource(messages) || conversationContext);
     const languageName = getLanguageName(detectedLanguage);
     const languageExamples = getLanguageExamples(detectedLanguage);
 

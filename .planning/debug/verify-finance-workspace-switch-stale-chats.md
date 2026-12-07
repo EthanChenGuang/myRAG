@@ -1,5 +1,5 @@
 ---
-status: investigating
+status: awaiting_human_verify
 trigger: "verify-finance: after switching team -> Default Workspace and sending a message in a new chat, the sidebar lists the team workspace's chats again"
 created: 2026-12-07T00:00:00Z
 updated: 2026-12-07T00:00:00Z
@@ -9,7 +9,7 @@ updated: 2026-12-07T00:00:00Z
 
 bug_class: Bohrbug (deterministic: stale closure, reproduces on every switch made after the sidebar mounted)
 hypothesis: CONFIRMED - the sidebar's `debouncedFetch` captures `orgId` from the render it was created in (deps `[fetchChats, updateCache]`); after a switch the CHAT_CREATED / CHAT_UPDATED refresh calls `fetchChats(<team id>)` and the store writes the team list
-next_action: apply fix (active-organization helper, fetchChats default + stale-answer guard, debouncedFetch without captured orgId), run GREEN
+next_action: after deploy, repeat the live sequence on rag-fin (team -> Default Workspace, new chat, send, wait 4 s) and confirm only personal chats are listed
 
 reasoning_checkpoint:
   hypothesis: "debouncedFetch passes the orgId of an earlier render because orgId is missing from its useCallback deps and React Compiler skips Sidebar; chat-store.fetchChats writes any list it receives, so the team list replaces the personal one after the CHAT_CREATED/CHAT_UPDATED refresh"
@@ -65,7 +65,9 @@ started: present on finance-site-release 90de6d37
 
 ## Resolution
 
-root_cause:
-fix:
-verification:
-files_changed: []
+root_cause: "src/components/ui/sidebar.tsx debouncedFetch called fetchChats(orgId) with deps [fetchChats, updateCache]: orgId stayed the value of the render that created the callback (React Compiler skips Sidebar, so the stale useCallback runs as written). After a team -> personal switch, the CHAT_CREATED / CHAT_UPDATED refresh that follows a send asked for the team's chats; src/lib/chat-store.ts fetchChats wrote any list it received, so the team list replaced the personal one until a reload. Contributing: fetchChats() without argument always loaded the personal list (page mount, voice refresh), whatever workspace was selected."
+fix: "src/lib/active-organization.ts getListWorkspace() (multi-tenant: selected org id or null; single-tenant: undefined) and isSameListWorkspace(); chat-store fetchChats() without argument loads getListWorkspace() at call time and drops (returns undefined, state untouched) any answer whose workspace is no longer the selected one; sidebar debouncedFetch calls fetchChats() instead of the captured orgId."
+verification: "tests/ui/chat-list-workspace.test.ts RED 4/6 on 90de6d37, GREEN 6/6; mutants (guard disabled -> 2 fail, default reverted -> 1 fail) killed; 11 test files touching chat-store/sidebar/org store 87/87; next typegen + tsc --noEmit 0 errors; typecheck:new ok; check-rag-boundary ok; check-zod-isolation ok; eslint on changed files: no new findings (sidebar 91 -> 90, the removed one is the debouncedFetch dependency); React Compiler log no longer reports debouncedFetch. Live browser check on rag-fin pending deploy (no prod access here)."
+oracle_type: specified (expected chat ids per selected workspace and the requested organization_id param)
+origin_main: "has the defect: origin/main cc89e562 sidebar.tsx line 1721 `await fetchChats(orgId)` with deps [fetchChats, updateCache]; chat-store.ts identical to finance-site-release"
+files_changed: [src/lib/active-organization.ts, src/lib/chat-store.ts, src/components/ui/sidebar.tsx, tests/ui/chat-list-workspace.test.ts]
