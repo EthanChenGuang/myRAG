@@ -198,3 +198,78 @@ describe('the ingest pipeline writes import validity before any chunk', () => {
     expect(text).not.toContain('2019-04-08');
   });
 });
+
+describe('queued, backfill and resumed runs keep the values', () => {
+  it('queuedInputRecordOf writes importValidity only when the input has it', async () => {
+    const validity = { effectiveFrom: '2024-01-01', versionLabel: 'release b' };
+    const { record, calls } = await runIngest(ON, { importValidity: validity }, { enqueue: 'stages' });
+    expect(record?.importValidity).toEqual(validity);
+    expect(datesCalls(calls)).toHaveLength(1);
+    expect(order(calls)).not.toContain('rag_write_chunks');
+    const plain = await runIngest(ON, {}, { enqueue: 'stages' });
+    expect(plain.record).not.toHaveProperty('importValidity');
+  });
+
+  it('the queued-input record round-trips the values, an old record still decodes, malformed values do not decode', async () => {
+    const { decodeQueuedInput, encodeQueuedInput } = await import('@/lib/rag/ingest/queued-context');
+    const base = { v: 1 as const, source: 'config_upload' as const, sourceKey: 'k', filename: 'f.md', mimeType: 'text/markdown', kind: 'text' as const, state: {} };
+    expect(decodeQueuedInput(encodeQueuedInput(base))).not.toHaveProperty('importValidity');
+    const full = { effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31', versionLabel: 'release b' };
+    expect(decodeQueuedInput(encodeQueuedInput({ ...base, importValidity: full }))?.importValidity).toEqual(full);
+    expect(decodeQueuedInput(encodeQueuedInput({ ...base, importValidity: { effectiveFrom: '2024/01/01' } }))).toBeNull();
+    expect(decodeQueuedInput(encodeQueuedInput({ ...base, importValidity: { versionLabel: 'x'.repeat(41) } }))).toBeNull();
+    expect(decodeQueuedInput(encodeQueuedInput({ ...base, importValidity: { other: '2024-01-01' } } as never))).toBeNull();
+    const source = await import('node:fs').then((fs) => fs.readFileSync('src/lib/rag/ingest/queued-context.ts', 'utf8'));
+    expect(source).toMatch(/record\.importValidity !== undefined \? \{ importValidity: record\.importValidity \}/);
+  });
+
+  it('importValidityFromSnapshot and importValidityToSnapshot map the job snapshot field both ways', async () => {
+    const { importValidityFromSnapshot, importValidityToSnapshot } = await import('@/lib/rag/ingest/versions/import-validity');
+    expect(importValidityFromSnapshot({ effective_from: '2024-01-01', effective_to: '2024-12-31', version_label: 'release b' })).toEqual({
+      effectiveFrom: '2024-01-01',
+      effectiveTo: '2024-12-31',
+      versionLabel: 'release b',
+    });
+    expect(importValidityFromSnapshot({ version_label: 'release b' })).toEqual({ versionLabel: 'release b' });
+    expect(importValidityFromSnapshot(null)).toBeUndefined();
+    expect(importValidityFromSnapshot(undefined)).toBeUndefined();
+    expect(importValidityFromSnapshot({})).toBeUndefined();
+    expect(importValidityToSnapshot(undefined)).toBeNull();
+    expect(importValidityToSnapshot({ effectiveTo: '2024-12-31' })).toEqual({ effective_to: '2024-12-31' });
+    const round = { effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31', versionLabel: 'release b' };
+    expect(importValidityFromSnapshot(importValidityToSnapshot(round))).toEqual(round);
+  });
+
+  it('a tampered carried value is refused at begin with its refusal word and nothing is written', async () => {
+    const { calls, result } = await runIngest(ON, { importValidity: { effectiveFrom: '2024-02-30' } });
+    expect(result.status).toBe('failed');
+    expect((result as { reason?: string }).reason).toBe('validity_date_invalid');
+    expect(datesCalls(calls)).toHaveLength(0);
+    expect(order(calls)).not.toContain('rag_write_chunks');
+    const window = await runIngest(ON, { importValidity: { effectiveFrom: '2024-06-01', effectiveTo: '2024-05-31' } });
+    expect((window.result as { reason?: string }).reason).toBe('validity_window_invalid');
+  });
+
+  it('a resumed version writes the same values again with no error', async () => {
+    const resumed = {
+      rag_begin_document_version: () => [{ outcome: 'resumed', document_id: DOCUMENT, version: 1, lineage_id: '22222222-2222-4222-8222-222222222222', duplicate_of: null }],
+    };
+    const validity = { effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31' };
+    const first = await runIngest(ON, { importValidity: validity });
+    const second = await runIngest(ON, { importValidity: validity }, { answers: resumed });
+    expect(second.result.status).not.toBe('failed');
+    expect(datesCalls(second.calls).map((call) => call.args)).toEqual(datesCalls(first.calls).map((call) => call.args));
+  });
+
+  it('the backfill begin reads the snapshot field and the progressive final begin writes the values after the attributes', async () => {
+    const source = await import('node:fs').then((fs) => fs.readFileSync('src/lib/rag/ingest/callbacks/advance.ts', 'utf8'));
+    expect(source).toMatch(/importValidityFromSnapshot\(job\.settings\.import_validity\)/);
+    const attributes = source.indexOf("throw new IngestStageError('file_hash_dedup', 'attributes_not_enabled')");
+    const write = source.indexOf('await writeImportValidity(db, tenantKey, begun.documentId, record.importValidity, signal)');
+    const save = source.indexOf('await saveArtifact(to, QUEUED_INPUT_ARTIFACT');
+    expect(attributes).toBeGreaterThan(0);
+    expect(write).toBeGreaterThan(attributes);
+    expect(save).toBeGreaterThan(write);
+    expect(source.slice(attributes, write)).toContain("'validity_not_enabled'");
+  });
+});

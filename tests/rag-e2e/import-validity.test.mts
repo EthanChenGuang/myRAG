@@ -195,6 +195,66 @@ function runMode(mode: 'single-tenant' | 'multi-tenant'): void {
       await assertImported(String(job?.document_id));
     });
 
+    test('backfill begin: the snapshot field puts the values on the version the first claim begins', async () => {
+      const { scopeKey } = await import('@/lib/rag/tenant/scope');
+      const scope = await tenant();
+      const tenantKey = scopeKey(scope).toLowerCase();
+      const [batch] = await harness.rows("SELECT id FROM rag_create_ingestion_batch($1, 'folder', 'fixture', NULL, 1, 'worker', NULL)", [tenantKey]);
+      const batchId = String(batch?.id);
+      const bytes = new Uint8Array(Buffer.from('# Neutral backfill\n\nA neutral backfill paragraph about a placeholder shelf.\n', 'utf8'));
+      const sha = (await import('node:crypto')).createHash('sha256').update(bytes).digest('hex');
+      const key = `${tenantKey}/backfill/${batchId}/${sha}/original.txt`;
+      await (await import('@/lib/rag/ingest/object-store')).getObjectStore().put(key, bytes, { contentType: 'text/plain' });
+      const settings = {
+        cloud_allowed: false,
+        doc_type: 'general',
+        embed_mode: 'sync',
+        escalation: true,
+        max_tier: null,
+        min_tier: null,
+        ocr_languages: ['en'],
+        premium_max_pages_per_doc: 0,
+        premium_page_budget: 0,
+        profile_id: 'general',
+        profile_version: 1,
+        progressive: false,
+        routing: 'fixed',
+        routing_config_version: '1',
+        vlm_detect: false,
+        vlm_model: null,
+        import_validity: { effective_from: VALIDITY.effectiveFrom, effective_to: VALIDITY.effectiveTo, version_label: VALIDITY.versionLabel },
+      };
+      const jobs = [
+        {
+          kind: 'ingest',
+          source: 'config_upload',
+          source_key: 'fixture/neutral-backfill.txt',
+          file_sha256: sha,
+          filename: 'neutral-backfill.txt',
+          mime_type: 'text/plain',
+          original_ref: { bucket: 'rag-originals', path: key },
+          settings,
+        },
+      ];
+      await harness.rows('SELECT rag_enqueue_backfill_jobs($1, $2::jsonb)', [batchId, JSON.stringify(jobs)]);
+      const [job] = await harness.rows('SELECT id FROM ingestion_jobs WHERE batch_id = $1', [batchId]);
+      const jobId = String(job?.id);
+      await harness.claim(jobId, 'validity-worker');
+      const reply = await harness.callback(jobId, 'advance', { worker_id: 'validity-worker', attempt_no: 1, phase: 'begin', deadline_ms: 40_000 });
+      assert.equal(reply.status, 200, JSON.stringify(reply.body));
+      const [claimed] = await harness.rows('SELECT document_id FROM ingestion_jobs WHERE id = $1', [jobId]);
+      const [document] = await harness.rows(
+        'SELECT effective_from::text AS effective_from, effective_to::text AS effective_to, effective_dates_origin, version_label FROM documents WHERE id = $1',
+        [claimed?.document_id],
+      );
+      assert.deepEqual(document, {
+        effective_from: VALIDITY.effectiveFrom,
+        effective_to: VALIDITY.effectiveTo,
+        effective_dates_origin: 'import',
+        version_label: VALIDITY.versionLabel,
+      });
+    });
+
     test('progressive: the routed final version carries the dates and origin import as the first did', async () => {
       await forgetMixed();
       const queued = await uploadMixed(await tenant(), true);
