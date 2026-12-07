@@ -147,9 +147,14 @@ export type {
   UploadAccessResult,
 } from './tenant/access';
 export type { ScopeAccessFilter } from './tenant/access';
+export { invalidateReferenceRules, loadReferenceRules } from './references/load';
+export type { LoadedReferenceRules, LoadReferenceRulesOptions } from './references/load';
+export { getTerminologyAliasMap } from './terminology/aliases';
+export type { TerminologyAliasMap } from './terminology/aliases';
 export {
   deleteReferenceAlias,
   deleteReferenceRules,
+  deleteTenantReferenceData,
   getReferenceRules,
   importReferenceAliases,
   listReferenceAliases,
@@ -167,6 +172,7 @@ export type {
   ReferenceLimitName,
   ReferenceTestResult,
   StoredReferenceRules,
+  TenantReferenceDataDeleteResult,
 } from './references/service';
 export { getTerminologyLexicon, TerminologyUnavailableError } from './terminology/lexicon';
 export type { TerminologyLexicon, TerminologyLexiconOptions } from './terminology/lexicon';

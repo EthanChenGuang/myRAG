@@ -2,6 +2,7 @@ import type { ReferenceAlias, ReferenceRuleSet } from '@/lib/rag-eval/contracts.
 import { rpcRows, type RpcClient } from '../backend/supabase-rpc';
 import { loadRagConfig } from '../config';
 import { getRagDeps } from '../deps';
+import { invalidateReferenceRules } from './load';
 import { matchReferences, matchUnitPatterns } from './match';
 import { normalizeDocumentKey, renderReferenceKey, type ReferencePatternEntry, type ReferenceRuleSetInput } from './rules';
 import { checkReferenceRuleSet, type ReferenceRuleFinding } from './validate';
@@ -97,7 +98,9 @@ async function call(rpc: string, args: Record<string, unknown>, signal: AbortSig
   }
 }
 
-function afterWrite(_tenantKey: string): void {}
+function afterWrite(tenantKey: string): void {
+  invalidateReferenceRules(tenantKey);
+}
 
 function adminArgs(input: ReferenceAdminInput): Record<string, unknown> {
   return { p_actor: input.actorUserId, p_tenant_key: input.tenantKey };
@@ -184,6 +187,7 @@ export async function saveReferenceRules(input: ReferenceAdminInput, ruleSet: Re
   const written = await call('rag_reference_rule_set_upsert', { ...adminArgs(input), p_rules: rules }, input.signal, 'rule_set.');
   if (!written.ok) return written;
   const row = written.rows[0];
+  afterWrite(input.tenantKey);
   if (!row) return { ok: false, reason: 'unavailable' };
   return { ok: true, item: storedOf(row), changed: row.changed === true };
 }
@@ -192,6 +196,7 @@ export async function saveReferenceRules(input: ReferenceAdminInput, ruleSet: Re
 export async function deleteReferenceRules(input: ReferenceAdminInput): Promise<DeleteReferenceRulesResult> {
   const deleted = await call('rag_reference_rule_set_delete', adminArgs(input), input.signal);
   if (!deleted.ok) return deleted;
+  afterWrite(input.tenantKey);
   const value = deleted.rows[0];
   const version = typeof value === 'object' && value !== null ? count(Object.values(value)[0]) : count(value);
   return { ok: true, version };
@@ -299,6 +304,52 @@ export async function deleteReferenceAlias(input: ReferenceAdminInput, alias: st
   afterWrite(input.tenantKey);
   const value = deleted.rows[0];
   return { ok: true, deleted: typeof value === 'object' && value !== null ? count(Object.values(value)[0]) : count(value) };
+}
+
+// --- Tenant-data delete -------------------------------------------------------------------------------------------------------------
+
+const TENANT_KEY = /^(s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
+const TENANT_DELETE_RPC = 'rag_reference_tenant_data_delete';
+
+export type TenantReferenceDataDeleteResult =
+  | { ok: true; deleted: Record<string, number> }
+  | { ok: false; reason: 'invalid_tenant_key' | 'unavailable' };
+
+/**
+ * D-26, decision 5: removes a deleted organization's reference rule set and aliases (1037, service role only). Reads no switch; a
+ * project without 1037 (42883, PGRST202) has nothing to delete. The tenant's cached rule set is dropped in every case.
+ */
+export async function deleteTenantReferenceData(
+  tenantKey: string,
+  options: { signal?: AbortSignal; client?: RpcClient | null } = {},
+): Promise<TenantReferenceDataDeleteResult> {
+  if (typeof tenantKey !== 'string' || !TENANT_KEY.test(tenantKey)) return { ok: false, reason: 'invalid_tenant_key' };
+  const { signal } = options;
+  try {
+    const db = options.client ?? serviceClient();
+    if (!db) return { ok: false, reason: 'unavailable' };
+    signal?.throwIfAborted();
+    let request = db.rpc(TENANT_DELETE_RPC, { p_tenant_key: tenantKey });
+    if (signal) request = request.abortSignal(signal);
+    const response = await request;
+    if (response.error) {
+      const code = (response.error as { code?: string }).code ?? null;
+      if (code === '42883' || code === 'PGRST202') return { ok: true, deleted: {} };
+      console.error('[RAG Tenant] reference data delete failed', { rpc: TENANT_DELETE_RPC, code });
+      return { ok: false, reason: 'unavailable' };
+    }
+    const deleted: Record<string, number> = {};
+    for (const row of rpcRows(response.data) as Row[]) {
+      if (typeof row.relation === 'string') deleted[row.relation] = count(row.deleted);
+    }
+    return { ok: true, deleted };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    console.error('[RAG Tenant] reference data delete failed', { rpc: TENANT_DELETE_RPC, error: error instanceof Error ? error.name : 'unknown' });
+    return { ok: false, reason: 'unavailable' };
+  } finally {
+    invalidateReferenceRules(tenantKey);
+  }
 }
 
 // --- Test -------------------------------------------------------------------------------------------------------------------------
