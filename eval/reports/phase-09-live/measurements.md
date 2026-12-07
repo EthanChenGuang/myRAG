@@ -37,3 +37,6 @@ section heading patterns sha256: 76d82f1ada3cffafe9000a4baa8e78c3ee824b1c9baf9ae
 inline marker patterns sha256: 8f300e10d50cbaa551a41015b5b2d5448939fe91e46f7742ba3d1c71c1574324
 reference patterns sha256: 271b3118853a32519ef1fcb9515ed063f1590c18a661d062562567716098219b
 The two new files are written by a private generator (it holds patterns, so it is not copied to the ops branch) from the tenant rule file (its suffix order) and the alias seed of plan 10-10; a second write is byte-identical. Three inline marker levels, one capture group each; the reference file holds the unit forms and names the alias seed as the document form beside one number-and-year form.
+
+operations lines: 30 of 30
+resume point R25-2: pattern hashes pushed 2026-12-07T09:48Z
