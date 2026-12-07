@@ -209,6 +209,8 @@ export const ko = {
   documentReady: "문서 준비됨",
   processingDocument: "문서 처리 중...",
   errorProcessingDocument: "문서 처리 오류",
+  tempDocNotAttached: "문서가 메시지에 추가되지 않았습니다. 다시 시도하거나 다른 파일을 선택하세요.",
+  tempDocPlainTextOnly: "여기서는 일반 텍스트(.txt) 파일만 임시 문서로 첨부할 수 있습니다. 문서가 메시지에 추가되지 않았습니다.",
   imageReady: "이미지 준비됨",
   
   // 3D generation
@@ -470,6 +472,7 @@ export const ko = {
   
   // Relative time
   justNow: "방금 전",
+  oneMinuteAgo: "1분 전",
   minutesAgo: "분 전",
   oneHourAgo: "1시간 전",
   hoursAgo: "시간 전",

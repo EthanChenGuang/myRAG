@@ -208,6 +208,8 @@ export const sr = {
   documentReady: "Документ спреман",
   processingDocument: "Обрада документа...",
   errorProcessingDocument: "Грешка при обради документа",
+  tempDocNotAttached: "Документ није додат у вашу поруку. Покушајте поново или изаберите другу датотеку.",
+  tempDocPlainTextOnly: "Овде се као привремени документи могу приложити само датотеке са обичним текстом (.txt). Документ није додат у вашу поруку.",
   imageReady: "Слика спремна",
 
   // 3D generation
@@ -471,6 +473,7 @@ export const sr = {
 
   // Relative time
   justNow: "Управо сада",
+  oneMinuteAgo: "пре 1 минут",
   minutesAgo: "минута пре",
   oneHourAgo: "пре 1 сат",
   hoursAgo: "сати пре",

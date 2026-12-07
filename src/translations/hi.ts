@@ -213,6 +213,8 @@ export const hi = {
   documentReady: "दस्तावेज़ तैयार",
   processingDocument: "दस्तावेज़ प्रोसेसिंग...",
   errorProcessingDocument: "दस्तावेज़ प्रोसेसिंग में त्रुटि",
+  tempDocNotAttached: "दस्तावेज़ आपके संदेश में नहीं जोड़ा गया। फिर से कोशिश करें या कोई दूसरी फ़ाइल चुनें।",
+  tempDocPlainTextOnly: "यहाँ अस्थायी दस्तावेज़ के रूप में केवल सादा टेक्स्ट (.txt) फ़ाइलें जोड़ी जा सकती हैं। दस्तावेज़ आपके संदेश में नहीं जोड़ा गया।",
   imageReady: "छवि तैयार",
   
   // 3D generation
@@ -474,6 +476,7 @@ export const hi = {
   
   // Relative time
   justNow: "अभी",
+  oneMinuteAgo: "1 मिनट पहले",
   minutesAgo: "मिनट पहले",
   oneHourAgo: "1 घंटे पहले",
   hoursAgo: "घंटे पहले",

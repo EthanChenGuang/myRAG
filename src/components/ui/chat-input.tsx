@@ -602,7 +602,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   const [processingDoc, setProcessingDoc] = useState<ProcessingDocument | null>(null);
   const [tempDoc, setTempDoc] = useState<ProcessedDocument | null>(null); // Restore this line
   const [isProcessingDoc, setIsProcessingDoc] = useState<boolean>(false);
-  const [docProcessingError, setDocProcessingError] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -1478,14 +1477,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     // Make sure to clear the processing states when document is ready
     setProcessingDoc(null);
     setIsProcessingDoc(false);
-    setDocProcessingError(null);
   };
 
   const clearTempDoc = () => {
     setTempDoc(null);
     setProcessingDoc(null);
     setIsProcessingDoc(false);
-    setDocProcessingError(null);
     if (tempDocInputRef.current) {
       tempDocInputRef.current.value = '';
     }
@@ -4498,15 +4495,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                   <div className="relative inline-block w-[64px] h-[64px]">
                     <div className={cn(
                       "w-full h-full rounded-lg border border-gray-200/30 dark:border-gray-600/30 bg-gray-100 dark:bg-gray-700 flex items-center justify-center",
-                      processingDoc && "animate-pulse relative",
-                      docProcessingError && "border-red-500 dark:border-red-500"
+                      processingDoc && "animate-pulse relative"
                     )}>
                       <FileText className={cn(
                         "h-6 w-6 text-gray-500 dark:text-gray-400",
-                        processingDoc && "opacity-40",
-                        docProcessingError && "text-red-500 dark:text-red-500"
+                        processingDoc && "opacity-40"
                       )} />
-                      {processingDoc && !docProcessingError && (
+                      {processingDoc && (
                         <div className="absolute inset-0 flex items-center justify-center">
                           <Loader2 className="h-5 w-5 animate-spin text-[#FF6417] dark:text-[#FF6417]" />
                         </div>
@@ -4697,13 +4692,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                             isProcessing: true
                           });
                           setIsProcessingDoc(true);
-                          setDocProcessingError(null);
                         } else {
+                          // A failed document is not sent, so its thumbnail goes; the upload button shows why in a toast
                           if (state.error) {
-                            setDocProcessingError(state.error);
+                            setProcessingDoc(null);
                           }
                           setIsProcessingDoc(false);
-                          // Don't clear processingDoc here - let it stay until tempDoc is set
+                          // Otherwise processingDoc stays until tempDoc is set
                         }
                       }}
                     />

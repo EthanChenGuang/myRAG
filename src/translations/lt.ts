@@ -211,6 +211,8 @@ export const lt = {
   documentReady: "Dokumentas paruoštas",
   processingDocument: "Apdorojamas dokumentas...",
   errorProcessingDocument: "Klaida apdorojant dokumentą",
+  tempDocNotAttached: "Dokumentas nebuvo pridėtas prie jūsų žinutės. Bandykite dar kartą arba pasirinkite kitą failą.",
+  tempDocPlainTextOnly: "Čia kaip laikinus dokumentus galima pridėti tik paprasto teksto (.txt) failus. Dokumentas nebuvo pridėtas prie jūsų žinutės.",
   imageReady: "Vaizdas paruoštas",
   
   // 3D generation
@@ -472,6 +474,7 @@ export const lt = {
   
   // Relative time
   justNow: "Ką tik",
+  oneMinuteAgo: "prieš 1 minutę",
   minutesAgo: "minutės atgal",
   oneHourAgo: "prieš 1 valandą",
   hoursAgo: "valandos atgal",

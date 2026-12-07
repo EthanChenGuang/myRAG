@@ -208,6 +208,8 @@ export const sl = {
   documentReady: "Dokument pripravljen",
   processingDocument: "Obdelava dokumenta...",
   errorProcessingDocument: "Napaka pri obdelavi dokumenta",
+  tempDocNotAttached: "Dokument ni bil dodan vašemu sporočilu. Poskusite znova ali izberite drugo datoteko.",
+  tempDocPlainTextOnly: "Tukaj lahko kot začasne dokumente priložite samo datoteke z navadnim besedilom (.txt). Dokument ni bil dodan vašemu sporočilu.",
   imageReady: "Slika pripravljena",
 
   // 3D generation
@@ -471,6 +473,7 @@ export const sl = {
 
   // Relative time
   justNow: "Pravkar",
+  oneMinuteAgo: "pred 1 minuto",
   minutesAgo: "minut nazaj",
   oneHourAgo: "pred 1 uro",
   hoursAgo: "ur nazaj",

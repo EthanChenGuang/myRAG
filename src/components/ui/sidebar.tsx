@@ -30,6 +30,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { usePerformanceMonitor, performanceMonitor, measurePerformance } from '@/lib/performance-monitor';
 import { sanitizeTitleCached } from '@/lib/utils/sanitize-title';
 import { useAuth } from '@/components/providers/auth-provider';
+import { touchSafeMenuTrigger } from '@/lib/touch-safe-menu';
 import { getRelativeTimeCached, groupChatsByTimeCached } from '@/lib/utils/date-grouping';
 import {
   DROPDOWN_STYLES,
@@ -124,6 +125,8 @@ const ChatItem = React.memo(({
 }: ChatItemProps) => {
   usePerformanceMonitor('ChatItem');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuTouchRef = useRef({ touch: false });
+  const menuTouch = touchSafeMenuTrigger(menuTouchRef.current, () => isMenuOpen, setIsMenuOpen);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const theme = isDarkMode ? 'dark' : 'light';
   const dropdownBgColor = DROPDOWN_STYLES[theme].backgroundColor;
@@ -255,6 +258,8 @@ const ChatItem = React.memo(({
             <button
               type="button"
               aria-label="More options"
+              onPointerDown={menuTouch.onPointerDown}
+              onTouchEnd={menuTouch.onTouchEnd}
               className={cn(
                 "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
                 isMenuOpen && "opacity-100"
@@ -490,6 +495,8 @@ const FolderItem = React.memo(({
   usePerformanceMonitor('FolderItem');
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuTouchRef = useRef({ touch: false });
+  const menuTouch = touchSafeMenuTrigger(menuTouchRef.current, () => isMenuOpen, setIsMenuOpen);
   const theme = isDarkMode ? 'dark' : 'light';
   const dropdownBgColor = DROPDOWN_STYLES[theme].backgroundColor;
   const hoverColor = DROPDOWN_STYLES[theme].hoverColor;
@@ -604,6 +611,8 @@ const FolderItem = React.memo(({
           <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DropdownMenuTrigger asChild>
               <button
+                onPointerDown={menuTouch.onPointerDown}
+                onTouchEnd={(e) => { e.stopPropagation(); menuTouch.onTouchEnd(e); }}
                 onClick={(e) => e.stopPropagation()}
                 className={cn(
                   "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
