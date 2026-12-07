@@ -1,0 +1,16 @@
+[
+  {
+    "id": "signed-out-auth-no-private-api",
+    "status": "fail",
+    "ms": 3217,
+    "note": "signed-out /auth called /api/chats, /api/folders",
+    "detail": "signed-out /auth called /api/chats, /api/folders"
+  },
+  {
+    "id": "signed-out-pricing-no-private-api",
+    "status": "fail",
+    "ms": 3190,
+    "note": "signed-out /pricing called /api/chats, /api/folders",
+    "detail": "signed-out /pricing called /api/chats, /api/folders"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "signed-out-auth-no-private-api",
+    "status": "pass",
+    "ms": 3730,
+    "note": "final /auth"
+  },
+  {
+    "id": "signed-out-pricing-no-private-api",
+    "status": "pass",
+    "ms": 3189,
+    "note": "final /pricing"
+  }
+]
