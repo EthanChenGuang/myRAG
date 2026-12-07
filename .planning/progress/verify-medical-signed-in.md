@@ -7,3 +7,11 @@
 - Chat questions sent: 0 / ~25. Spend: 0 USD / 1 USD cap.
 - Created objects (to clean up): none yet
 - Notes: no Italian UI language (18 offered); 403 GET /api/organizations/<team>/invites on Settings > Workspace for a member.
+
+## 2026-12-07 ~11:50Z BLOCKER found
+- Every KB question (4/4, desktop, team workspace "Medical Team 1", models Sonnet 4.5 and GPT-4.1 Mini, Italian) streams
+  only the in-band error "knowledge base temporarily unavailable" after 13-18 s. Vercel runtime log (read-only, rag-med,
+  dpl_2FN8EacxSow76MDCcdCLPhE52d6r): [RAG Trace] status error reason search_timeout; stages embed ok 487 ms, search
+  timeout 15000 ms; tenant o:83d6f698-...; function region iad1 although vercel.json pins dub1 (Supabase eu-west-1).
+- Questions sent: 4 (no generation happened; spend ~0: embeddings only).
+- Created: chats from these turns? URL stayed / and chatId null -> check sidebar counts before cleanup.
