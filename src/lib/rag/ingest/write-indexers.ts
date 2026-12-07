@@ -2,16 +2,30 @@ import { extractChunkIdentifiers, unionIdentifiers, type ChunkIdentifiers } from
 import { loadAttributeIdentifiers, mergeAttributeIdentifiers, type AttributeIdentifierEntry } from './attributes/identifier-feed';
 import { loadTenantIdentifierPatterns, type TenantIdentifierPatterns } from '../identifiers/patterns';
 import { parseTableRows, type TableTruncation } from '../tables/parse';
-import type { TenantScope } from '../tenant/scope';
-import { IngestWriterError, type IndexChunkRow, type IngestWriter } from './writer';
+import type { RpcClient } from '../backend/supabase-rpc';
+import type { ReferenceBuildCounts } from '../references/build';
+import type { LoadedReferenceRules } from '../references/load';
+import type { TerminologyAliasMap } from '../terminology/aliases';
+import { assertTenantScope, scopeKey, type TenantScope } from '../tenant/scope';
+import { IngestWriterError, type IndexChunkRow, type IngestWriter, type ReferenceKeyWrite } from './writer';
 
-export const INDEX_WARNING_CODES = ['index_tables_failed', 'index_identifiers_failed', 'identifier_patterns_unavailable'] as const;
+export const INDEX_WARNING_CODES = [
+  'index_tables_failed',
+  'index_identifiers_failed',
+  'identifier_patterns_unavailable',
+  'index_references_failed',
+  'reference_patterns_timeout',
+] as const;
 export type IndexWarningCode = (typeof INDEX_WARNING_CODES)[number];
 
 /** Chunks read per rag_index_document_chunks page and identifier rows per rag_write_chunk_identifiers call. */
 export const INDEX_PAGE_SIZE = 500;
 
-export type LookupIndexWriter = Pick<IngestWriter, 'listDocumentChunksForIndex' | 'writeChunkIdentifiers' | 'writeTableRows'>;
+/** Reference key rows per rag_write_reference_keys call, and document ids per attribute read page (the SQL caps are 1,000 and 500). */
+export const REFERENCE_KEYS_PAGE_SIZE = 1_000;
+const DOCUMENT_ATTRIBUTES_PAGE_SIZE = 500;
+
+export type LookupIndexWriter = Pick<IngestWriter, 'listDocumentChunksForIndex' | 'writeChunkIdentifiers' | 'writeTableRows' | 'writeReferenceKeys'>;
 
 export interface IndexDocumentInput {
   writer: LookupIndexWriter;
@@ -29,13 +43,27 @@ export interface IndexDocumentInput {
   loadPatterns?: (scope: TenantScope, options: { signal: AbortSignal }) => Promise<TenantIdentifierPatterns>;
   /** Test seam; defaults to loadAttributeIdentifiers (TPL-04): the flagged attribute entries, null while the feed does not apply. */
   loadAttributeIdentifiers?: (scope: TenantScope, documentId: string, options: { signal: AbortSignal }) => Promise<AttributeIdentifierEntry[] | null>;
+  /** Test seam; defaults to loadReferenceRules with aliases, on the ingest client. */
+  loadReferenceRules?: (scope: TenantScope, options: { signal: AbortSignal }) => Promise<LoadedReferenceRules>;
+  /** Test seam; defaults to getTerminologyAliasMap on the ingest client. */
+  loadTerminologyAliases?: (scope: TenantScope, options: { signal: AbortSignal }) => Promise<TerminologyAliasMap>;
+  /** Test seam; defaults to readReferenceDocumentKeys for this one document: its normalized key, or null. */
+  loadDocumentKey?: (scope: TenantScope, documentId: string, attributeName: string, options: { signal: AbortSignal }) => Promise<string | null>;
+}
+
+export interface ReferenceIndexReport {
+  outcome: 'built' | 'no_rules' | 'timeout';
+  counts: ReferenceBuildCounts | null;
+  keysWritten: number;
+  keysRemoved: number;
+  stateWritten: boolean;
 }
 
 export interface IndexDocumentReport {
   chunksRead: number;
   tables: { profiles: number; rowsWritten: number; rowsDeleted: number; truncated: TableTruncation } | null;
   identifiers: { chunksIndexed: number; chunksWritten: number; documentIdentifiers: number; documentChanged: boolean; truncated: number; tenantPatterns: number; attributeEntries?: number } | null;
-  references: null;
+  references: ReferenceIndexReport | null;
   warnings: IndexWarningCode[];
 }
 
@@ -95,6 +123,124 @@ async function indexTables(input: IndexDocumentInput, chunks: readonly IndexChun
   return { profiles: parsed.profiles.size, rowsWritten, rowsDeleted, truncated: parsed.truncated };
 }
 
+class ReferenceIndexError extends Error {
+  constructor(name: 'ReferenceRulesUnavailable' | 'ReferenceKeyReadError' | 'ReferencePatternsTimeout') {
+    super(`[Ingest] reference indexing: ${name}`);
+    this.name = name;
+  }
+}
+
+async function ingestDb(): Promise<RpcClient> {
+  const { getIngestDeps } = await import('./deps');
+  const db = getIngestDeps().db() as RpcClient | null;
+  if (!db) throw new IndexerUnavailable();
+  return db;
+}
+
+/**
+ * The document keys of up to 1,000 documents of one tenant (CAP-07): the value of `attributeName` normalized with normalizeDocumentKey,
+ * null for a document without it (or without a usable string value). Throws when the attributes cannot be read. Used by the indexer and
+ * by the rebuild of plan 09-14 per listing page.
+ */
+export async function readReferenceDocumentKeys(
+  db: RpcClient,
+  tenantKey: string,
+  documentIds: readonly string[],
+  attributeName: string,
+  signal: AbortSignal,
+): Promise<Map<string, string | null>> {
+  if (documentIds.length > REFERENCE_KEYS_PAGE_SIZE) throw new RangeError('[Ingest] at most 1,000 documents per document-key read');
+  const [{ readDocumentAttributes }, { normalizeDocumentKey }] = await Promise.all([import('./attributes/apply'), import('../references/rules')]);
+  const keys = new Map<string, string | null>(documentIds.map((id) => [id, null]));
+  for (let start = 0; start < documentIds.length; start += DOCUMENT_ATTRIBUTES_PAGE_SIZE) {
+    signal.throwIfAborted();
+    const read = await readDocumentAttributes(db, tenantKey, documentIds.slice(start, start + DOCUMENT_ATTRIBUTES_PAGE_SIZE), signal);
+    if (!read.ok) throw new ReferenceIndexError('ReferenceKeyReadError');
+    for (const row of read.rows) {
+      const value = row.attributes?.[attributeName];
+      if (keys.has(row.documentId)) keys.set(row.documentId, typeof value === 'string' ? normalizeDocumentKey(value) : null);
+    }
+  }
+  return keys;
+}
+
+async function defaultLoadReferenceRules(scope: TenantScope, options: { signal: AbortSignal }): Promise<LoadedReferenceRules> {
+  const { loadReferenceRules } = await import('../references/load');
+  return loadReferenceRules(scope, { withAliases: true, signal: options.signal, client: await ingestDb() });
+}
+
+async function defaultLoadTerminologyAliases(scope: TenantScope, options: { signal: AbortSignal }): Promise<TerminologyAliasMap> {
+  const { getTerminologyAliasMap } = await import('../terminology/aliases');
+  return getTerminologyAliasMap(scope, { signal: options.signal, client: await ingestDb() });
+}
+
+async function defaultLoadDocumentKey(scope: TenantScope, documentId: string, attributeName: string, options: { signal: AbortSignal }): Promise<string | null> {
+  assertTenantScope(scope);
+  const keys = await readReferenceDocumentKeys(await ingestDb(), scopeKey(scope), [documentId], attributeName, options.signal);
+  return keys.get(documentId) ?? null;
+}
+
+/**
+ * CAP-07 (D-12, D-26, D-39): the document's reference keys from the chunks already read, built in the pattern worker, written to the key
+ * store in pages of 1,000 (whole-document replace on the first page, state row with the stamp on the last). A tenant without a rule set
+ * writes nothing; a worker timeout writes nothing and warns reference_patterns_timeout, so the document stays stale for the rebuild.
+ */
+async function indexReferences(input: IndexDocumentInput, chunks: readonly IndexChunkRow[], report: IndexDocumentReport): Promise<ReferenceIndexReport> {
+  const write = input.writer.writeReferenceKeys;
+  if (!write) throw new IndexerUnavailable();
+  const loaded = await (input.loadReferenceRules ?? defaultLoadReferenceRules)(input.scope, { signal: input.signal });
+  const empty = (outcome: ReferenceIndexReport['outcome']): ReferenceIndexReport => ({ outcome, counts: null, keysWritten: 0, keysRemoved: 0, stateWritten: false });
+  if (loaded.kind === 'none') return empty('no_rules');
+  if (loaded.kind === 'failed') throw new ReferenceIndexError('ReferenceRulesUnavailable');
+
+  const [build, { referenceKeysParamsVersion }] = await Promise.all([import('../references/build'), import('../references/params')]);
+  const terminology = await (input.loadTerminologyAliases ?? defaultLoadTerminologyAliases)(input.scope, { signal: input.signal });
+  const documentKey = await (input.loadDocumentKey ?? defaultLoadDocumentKey)(input.scope, input.documentId, loaded.rules.document_key_attribute, {
+    signal: input.signal,
+  });
+  const outcome = await build.buildReferenceKeys({
+    documentKey,
+    chunks: chunks.map((chunk) => ({ id: chunk.id, sectionPath: chunk.sectionPath, content: chunk.content })),
+    loaded,
+    names: build.createDocumentNameResolver({ aliases: loaded.aliases ?? null, terminology: terminology.map }),
+    signal: input.signal,
+  });
+  if (outcome.kind === 'no_rules') return empty('no_rules');
+  if (outcome.kind === 'timeout') {
+    warn('reference_patterns_timeout', input.documentId, new ReferenceIndexError('ReferencePatternsTimeout'));
+    report.warnings.push('reference_patterns_timeout');
+    return empty('timeout');
+  }
+
+  const stamp = build.documentReferenceStamp(
+    build.tenantReferenceStamp({
+      version: loaded.version,
+      rulesDigest: loaded.rulesDigest,
+      aliasesDigest: loaded.aliasesDigest,
+      terminologyVersion: terminology.version,
+      paramsVersion: referenceKeysParamsVersion(),
+    }),
+    documentKey,
+  );
+  const rows: ReferenceKeyWrite[] = outcome.rows.map((row) => ({ chunk_id: row.chunkId, role: row.role, ordinal: row.ordinal, doc_key: row.docKey, unit_path: row.unitPath }));
+  const result: ReferenceIndexReport = { outcome: 'built', counts: outcome.counts, keysWritten: 0, keysRemoved: 0, stateWritten: false };
+  const pages = Math.max(1, Math.ceil(rows.length / REFERENCE_KEYS_PAGE_SIZE));
+  for (let page = 0; page < pages; page += 1) {
+    input.signal.throwIfAborted();
+    const written = await write.call(input.writer, input.documentId, {
+      stamp,
+      rows: rows.slice(page * REFERENCE_KEYS_PAGE_SIZE, (page + 1) * REFERENCE_KEYS_PAGE_SIZE),
+      first: page === 0,
+      last: page === pages - 1,
+      truncated: outcome.truncated,
+    });
+    result.keysWritten += written.keysWritten;
+    result.keysRemoved += written.keysRemoved;
+    result.stateWritten ||= written.stateWritten;
+  }
+  return result;
+}
+
 async function indexIdentifiers(
   input: IndexDocumentInput,
   chunks: readonly IndexChunkRow[],
@@ -138,13 +284,13 @@ async function indexIdentifiers(
 
 /**
  * RET-12 and RET-15 storage (D-15, D-28, D-45): reads one document version's chunks of every chunking profile back by document id, then
- * writes its table rows and identifiers through the writer's tenant-bound RPCs. Used by the write stage and by the rag:table-rows and
+ * writes its table rows and identifiers, and with `references` its reference keys (CAP-07), through the writer's tenant-bound RPCs. Used by the write stage and by the rag:table-rows and
  * rag:identifiers backfills. Never throws for an indexing failure (only when aborted): each failed part is logged once under [Ingest]
  * with its warning code and the error class, and returned in `warnings`. Logs carry counts, ids and error names only.
  */
 export async function indexDocumentForLookup(input: IndexDocumentInput): Promise<IndexDocumentReport> {
   const report: IndexDocumentReport = { chunksRead: 0, tables: null, identifiers: null, references: null, warnings: [] };
-  if (!input.tables && !input.identifiers) return report;
+  if (!input.tables && !input.identifiers && !input.references) return report;
 
   let chunks: IndexChunkRow[];
   try {
@@ -158,6 +304,10 @@ export async function indexDocumentForLookup(input: IndexDocumentInput): Promise
     if (input.identifiers) {
       warn('index_identifiers_failed', input.documentId, error);
       report.warnings.push('index_identifiers_failed');
+    }
+    if (input.references) {
+      warn('index_references_failed', input.documentId, error);
+      report.warnings.push('index_references_failed');
     }
     return report;
   }
@@ -184,6 +334,16 @@ export async function indexDocumentForLookup(input: IndexDocumentInput): Promise
       if (input.signal.aborted) throw error;
       warn('index_identifiers_failed', input.documentId, error);
       report.warnings.push('index_identifiers_failed');
+    }
+  }
+
+  if (input.references) {
+    try {
+      report.references = await indexReferences(input, chunks, report);
+    } catch (error) {
+      if (input.signal.aborted) throw error;
+      warn('index_references_failed', input.documentId, error);
+      report.warnings.push('index_references_failed');
     }
   }
   return report;

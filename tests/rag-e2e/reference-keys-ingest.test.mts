@@ -70,8 +70,10 @@ function expectedUnitPath(sectionPath: readonly string[]): string[] {
 if (MULTI) {
   test('the single-tenant run passes in its own process', async () => {
     const { spawnSync } = await import('node:child_process');
+    // Without NODE_TEST_CONTEXT the child is a test run of its own, not a file of this run.
+    const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
     const child = spawnSync(process.execPath, ['--import', 'tsx', '--test', path.resolve('tests/rag-e2e/reference-keys-ingest.test.mts')], {
-      env: { ...process.env, REFERENCE_KEYS_INGEST_MODE: 'single-tenant' },
+      env: { ...env, REFERENCE_KEYS_INGEST_MODE: 'single-tenant' },
       encoding: 'utf8',
       timeout: 600_000,
     });

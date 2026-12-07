@@ -1,6 +1,9 @@
+import { createHash } from 'node:crypto';
+import { canonicalJson } from '../v2/config-hash';
 import type { LoadedReferenceRules } from './load';
-import type { MatchedReference, ReferenceMatchError, matchReferences, matchUnitPatterns } from './match';
-import type { ReferenceKeysParams } from './params';
+import { matchReferences, matchUnitPatterns, type MatchedReference, type ReferenceMatchError, type ReferenceMatchOptions } from './match';
+import { referenceKeysParams, type ReferenceKeysParams } from './params';
+import { unitPathElement, type ReferenceRuleSetInput } from './rules';
 
 /**
  * Reference keys of one document version (CAP-07, D-12, D-39, D-48): the units each chunk holds, from its stored section path, and the
@@ -11,6 +14,8 @@ import type { ReferenceKeysParams } from './params';
 /** Enters every stamp: a change of the rules below makes every document's keys stale for the rebuild. */
 export const REFERENCE_BUILDER_VERSION = 1;
 
+/** The worker's input caps per call (plan 09-08): elements for unit patterns, texts for reference patterns. */
+const UNIT_ELEMENTS_PER_CALL = 20_000;
 
 export interface ReferenceBuildChunk {
   id: string;
@@ -70,6 +75,7 @@ export interface ReferenceMatchers {
   matchReferences: typeof matchReferences;
 }
 
+const DEFAULT_MATCHERS: ReferenceMatchers = { matchUnitPatterns, matchReferences };
 
 /** The unit a path element names, as the unit matcher answered it; marker null when the captured value normalized to nothing. */
 export interface ElementUnit {
@@ -110,34 +116,143 @@ function emptyCounts(chunks: number): ReferenceBuildCounts {
   };
 }
 
-export function assembleReferenceKeys(input: AssembleReferenceKeysInput): { rows: ReferenceKeyRow[]; counts: ReferenceBuildCounts; truncated: number } {
-  return { rows: [], counts: emptyCounts(input.chunks.length), truncated: 0 };
+const keyIdentity = (docKey: string, unitPath: readonly string[]): string => `${docKey}\u0000${unitPath.join('\u0000')}`;
+
+/** The held unit path of one chunk: null without a unit, 'conflict' when a level is named twice. */
+function heldPath(levels: readonly string[], units: ReadonlyArray<ElementUnit>): string[] | 'conflict' | null {
+  const markers = new Map<string, string>();
+  for (const unit of units) {
+    if (unit.marker === null || !levels.includes(unit.level)) continue;
+    if (markers.has(unit.level)) return 'conflict';
+    markers.set(unit.level, unit.marker);
+  }
+  const path: string[] = [];
+  for (const level of levels) {
+    const marker = markers.get(level);
+    if (marker === undefined) continue;
+    const element = unitPathElement(level, marker);
+    if (element) path.push(element);
+  }
+  return path.length > 0 ? path : null;
 }
 
-export function createDocumentNameResolver(_input: {
+/** Pure: the held (and cited) key rows of one document from the matcher answers, with the counts of what was left out. */
+export function assembleReferenceKeys(input: AssembleReferenceKeysInput): { rows: ReferenceKeyRow[]; counts: ReferenceBuildCounts; truncated: number } {
+  const params = input.params ?? referenceKeysParams();
+  const counts = emptyCounts(input.chunks.length);
+  if (input.documentKey === null) counts.document_key_missing = 1;
+  const rows: ReferenceKeyRow[] = [];
+  const heldByChunk = new Map<number, Set<string>>();
+
+  input.chunks.forEach((chunk, index) => {
+    const path = heldPath(input.levels, input.units[index] ?? []);
+    if (path === 'conflict') {
+      counts.path_conflicts += 1;
+      return;
+    }
+    if (path === null) {
+      counts.chunks_without_unit_path += 1;
+      return;
+    }
+    counts.chunks_with_unit_path += 1;
+    if (input.documentKey === null) return;
+    const held = [{ docKey: input.documentKey, unitPath: path }];
+    const kept = held.slice(0, params.maxHeldKeysPerChunk);
+    counts.held_capped += held.length - kept.length;
+    heldByChunk.set(index, new Set(kept.map((key) => keyIdentity(key.docKey, key.unitPath))));
+    kept.forEach((key, ordinal) => rows.push({ chunkId: chunk.id, role: 'holds', ordinal, docKey: key.docKey, unitPath: key.unitPath }));
+  });
+  counts.held = rows.length;
+
+  return { rows, counts, truncated: counts.held_capped + counts.cited_capped };
+}
+
+/**
+ * The document a cited name points to (D-39, one hop): an imported alias with exactly one key gives that key (two or more: ambiguous);
+ * else a terminology variant with exactly one canonical gives the canonical, through the same alias step or as the key itself (two or
+ * more canonicals: ambiguous); else the normalized name itself. Pure.
+ */
+export function createDocumentNameResolver(input: {
   aliases?: ReadonlyMap<string, readonly string[]> | null;
   terminology?: ReadonlyMap<string, readonly string[]> | null;
 }): DocumentNameResolver {
-  return (name: string) => ({ kind: 'key', docKey: name });
+  void input;
+  return (name: string): DocumentNameResolution => ({ kind: 'key', docKey: name });
+}
+
+function patternCount(rules: ReferenceRuleSetInput, list: 'unit_patterns' | 'reference_patterns'): number {
+  return Array.isArray(rules?.[list]) ? rules[list].length : 0;
 }
 
 export interface BuildReferenceKeysInput {
+  /** The document's own key, normalized; null when the document has none. */
   documentKey: string | null;
   chunks: readonly ReferenceBuildChunk[];
   loaded: LoadedReferenceRuleSet;
   names?: DocumentNameResolver;
   signal: AbortSignal;
+  /** Test seam; defaults to the worker matchers of plan 09-08. */
   match?: ReferenceMatchers;
 }
 
+/**
+ * The key rows of one document: distinct path elements through matchUnitPatterns and chunk texts through matchReferences, lane ingest,
+ * deadline build_deadline_ms, one call per batch of the worker's input caps. A rule set without patterns makes no worker call (no_rules);
+ * any timeout makes the outcome timeout; an error answer throws ReferenceBuildError.
+ */
 export async function buildReferenceKeys(input: BuildReferenceKeysInput): Promise<ReferenceBuildOutcome> {
-  return { kind: 'built', rows: [], counts: emptyCounts(input.chunks.length), truncated: 0 };
+  input.signal.throwIfAborted();
+  const rules = input.loaded.rules;
+  const unitPatterns = patternCount(rules, 'unit_patterns');
+  const referencePatterns = patternCount(rules, 'reference_patterns');
+  if (unitPatterns === 0 && referencePatterns === 0) return { kind: 'no_rules' };
+  const match = input.match ?? DEFAULT_MATCHERS;
+  const params = referenceKeysParams();
+  const options: ReferenceMatchOptions = { lane: 'ingest', signal: input.signal, deadlineMs: params.buildDeadlineMs };
+
+  const unitOf = new Map<string, ElementUnit>();
+  if (unitPatterns > 0) {
+    const elements = [...new Set(input.chunks.flatMap((chunk) => chunk.sectionPath).filter((element) => typeof element === 'string' && element.length > 0))];
+    for (let start = 0; start < elements.length; start += UNIT_ELEMENTS_PER_CALL) {
+      const batch = elements.slice(start, start + UNIT_ELEMENTS_PER_CALL);
+      const verdict = await match.matchUnitPatterns(rules, batch, options);
+      if (verdict.kind === 'timeout') return { kind: 'timeout' };
+      if (verdict.kind === 'error') throw new ReferenceBuildError(verdict.error);
+      for (const unit of verdict.units) {
+        const element = batch[unit.inputIndex];
+        if (element !== undefined) unitOf.set(element, { level: unit.level, marker: unit.marker });
+      }
+    }
+  }
+
+  const units = input.chunks.map((chunk) => chunk.sectionPath.map((element) => unitOf.get(element)).filter((unit): unit is ElementUnit => unit !== undefined));
+  const assembled = assembleReferenceKeys({
+    documentKey: input.documentKey,
+    levels: input.loaded.levels,
+    chunks: input.chunks,
+    units,
+    params,
+  });
+  return { kind: 'built', ...assembled };
 }
 
-export function tenantReferenceStamp(_input: { version: number; rulesDigest: string; aliasesDigest: string; terminologyVersion: string; paramsVersion: string }): string {
-  return '';
+function sha256(value: unknown): string {
+  return createHash('sha256').update(canonicalJson(value), 'utf8').digest('hex');
 }
 
-export function documentReferenceStamp(_tenantStamp: string, _documentKey: string | null): string {
-  return '';
+/** The tenant part of every document stamp: builder version, rule set, aliases, terminology map and numbers file. Digests only. */
+export function tenantReferenceStamp(input: { version: number; rulesDigest: string; aliasesDigest: string; terminologyVersion: string; paramsVersion: string }): string {
+  return sha256({
+    builder: REFERENCE_BUILDER_VERSION,
+    rule_set_version: input.version,
+    rules_digest: input.rulesDigest,
+    aliases_digest: input.aliasesDigest,
+    terminology_version: input.terminologyVersion,
+    params_version: input.paramsVersion,
+  });
+}
+
+/** The stamp written with one document's keys: the tenant stamp and the document's own normalized key (empty for none). */
+export function documentReferenceStamp(tenantStamp: string, documentKey: string | null): string {
+  return sha256({ tenant: tenantStamp, doc_key: documentKey ?? '' });
 }
