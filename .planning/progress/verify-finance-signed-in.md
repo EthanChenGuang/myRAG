@@ -60,3 +60,6 @@ Admin: orchestrator says use Settings > Admin > "Activate Admin Access" (POST /a
 Upload via dashboard landed in personal workspace (KB count unchanged 211). Ingest job stayed "queued" >6 min (never picked up: async queue on, no worker draining) -> owner item; ask/delete-then-no-answer rows NV.
 Cleanup done: document 71b7a5fd deleted (DELETE /api/documents 200, personal docs 1->0); its job 9c9a3abb deleted (admin ingest-jobs DELETE 200, jobs 1->0).
 ## Defects 4, 5 fixed: fix/verify-finance-workspace-switch-stale-chats 49cab4ac (RED e1968f5d); fix/verify-finance-folders-not-workspace-scoped 631b375e (RED c79d37e0). main has both.
+
+## iPhone 15 batch 1 (Chromium + iPhone 15 profile; WebKit not installed)
+PASS redirect, wrong password, sign-in, reload, workspace switcher (fresh session landed in "Default Workspace"), model picker, copy/long, KB answer (GPT-4.1 Mini 5.2 s), refusal. Known: touch Enter (fixed on main), Stop (D1), HTTP 500 (D2). Paid 11. Batch 2 running.
