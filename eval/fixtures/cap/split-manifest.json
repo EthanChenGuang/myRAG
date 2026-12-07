@@ -1,0 +1,7 @@
+{
+  "assignments": {
+    "en-cap-stub-002": "dev"
+  },
+  "rule": "sha256-first8hex-mod100-lt70-dev",
+  "schema_version": 1
+}
