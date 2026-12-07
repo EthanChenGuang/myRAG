@@ -10,7 +10,7 @@ const { runPatternInWorker, setPatternWorkerFactoryForTests, patternWorkerQueueS
 const { matchReferences, matchUnitPatterns } = await import('@/lib/rag/references/match');
 const { referenceKeysParams } = await import('@/lib/rag/references/params');
 
-type Listener = (value: unknown) => void;
+type Listener = (...args: never[]) => void;
 
 class HeldWorker {
   readonly listeners = new Map<string, Listener>();
@@ -23,7 +23,7 @@ class HeldWorker {
     return Promise.resolve(0);
   }
   finish(): void {
-    this.listeners.get('message')?.({ kind: 'ok', elapsedMs: 0, spans: [], counts: {}, alphanumeric: {} });
+    (this.listeners.get('message') as ((value: unknown) => void) | undefined)?.({ kind: 'ok', elapsedMs: 0, spans: [], counts: {}, alphanumeric: {} });
   }
 }
 

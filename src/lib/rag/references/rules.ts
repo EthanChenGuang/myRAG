@@ -128,9 +128,7 @@ const DIGIT = /^\p{Nd}$/u;
 const CONTROL = /\p{Cc}/u;
 
 function codePointLength(value: string): number {
-  let count = 0;
-  for (const _ of value) count += 1;
-  return count;
+  return Array.from(value).length;
 }
 
 /**

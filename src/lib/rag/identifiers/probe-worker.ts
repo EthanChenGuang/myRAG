@@ -1,4 +1,4 @@
-import { Worker } from 'node:worker_threads';
+import { Worker, type WorkerOptions } from 'node:worker_threads';
 
 /**
  * Time-boxed execution of admin identifier patterns (D-52, F-14). JavaScript has no regex timeout, so every match of an admin pattern
@@ -52,10 +52,23 @@ export interface RunPatternOptions {
   /** Outer kill switch in milliseconds; covers worker start-up (default 1000). */
   deadlineMs?: number;
   signal?: AbortSignal;
+  /** `query` (question-time calls) has two workers of its own, so an ingestion backlog cannot starve a question. */
+  lane?: PatternWorkerLane;
 }
+
+export type PatternWorkerLane = 'default' | 'query';
+
+/** What a started worker must offer; the real one is `node:worker_threads`' Worker. */
+export interface PatternWorkerHandle {
+  once(event: string, listener: (...args: never[]) => void): unknown;
+  terminate(): Promise<unknown>;
+}
+
+export type PatternWorkerFactory = (source: string, options: WorkerOptions) => PatternWorkerHandle;
 
 const DEFAULT_DEADLINE_MS = 1000;
 const MAX_CONCURRENT_WORKERS = 4;
+const MAX_QUERY_LANE_WORKERS = 2;
 
 const WORKER_SOURCE = `
 const { parentPort, workerData } = require('node:worker_threads');
@@ -113,27 +126,70 @@ if (compiled) {
 }
 `;
 
-let active = 0;
-const waiting: Array<() => void> = [];
+const realFactory: PatternWorkerFactory = (source, options) => new Worker(source, options);
+let workerFactory: PatternWorkerFactory = realFactory;
 
-async function acquire(): Promise<void> {
-  if (active < MAX_CONCURRENT_WORKERS) {
-    active += 1;
-    return;
-  }
-  await new Promise<void>((resolve) => waiting.push(resolve));
-  active += 1;
+interface Lane {
+  max: number;
+  active: number;
+  waiting: Array<(granted: boolean) => void>;
 }
 
-function release(): void {
-  active -= 1;
-  waiting.shift()?.();
+const lanes: Record<PatternWorkerLane, Lane> = {
+  default: { max: MAX_CONCURRENT_WORKERS, active: 0, waiting: [] },
+  query: { max: MAX_QUERY_LANE_WORKERS, active: 0, waiting: [] },
+};
+
+/** Takes a slot of the lane; resolves false, without a slot, when the signal aborts while the caller waits. */
+function acquire(lane: Lane, signal: AbortSignal | undefined): Promise<boolean> {
+  if (lane.active < lane.max) {
+    lane.active += 1;
+    return Promise.resolve(true);
+  }
+  return new Promise<boolean>((resolve) => {
+    const onAbort = () => {
+      const at = lane.waiting.indexOf(grant);
+      if (at !== -1) lane.waiting.splice(at, 1);
+      resolve(false);
+    };
+    const grant = (granted: boolean) => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve(granted);
+    };
+    lane.waiting.push(grant);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+/** Hands the slot to the next waiter of the same lane, or frees it. */
+function release(lane: Lane): void {
+  const next = lane.waiting.shift();
+  if (next) next(true);
+  else lane.active -= 1;
+}
+
+/** Test hook: the factory used to start a worker; null restores `node:worker_threads`' Worker. */
+export function setPatternWorkerFactoryForTests(factory: PatternWorkerFactory | null): void {
+  workerFactory = factory ?? realFactory;
+}
+
+/** Test hook: active and waiting calls per lane. */
+export function patternWorkerQueueState(): Record<PatternWorkerLane, { active: number; waiting: number }> {
+  return {
+    default: { active: lanes.default.active, waiting: lanes.default.waiting.length },
+    query: { active: lanes.query.active, waiting: lanes.query.waiting.length },
+  };
 }
 
 /** Runs the patterns over the inputs in a fresh worker; the worker is terminated on completion, at the deadline or on abort. */
 export async function runPatternInWorker(request: RunPatternRequest, options: RunPatternOptions = {}): Promise<RunPatternResult> {
   if (options.signal?.aborted) return { kind: 'error', error: 'aborted' };
-  await acquire();
+  const lane = lanes[options.lane === 'query' ? 'query' : 'default'];
+  if (!(await acquire(lane, options.signal))) return { kind: 'error', error: 'aborted' };
+  if (options.signal?.aborted) {
+    release(lane);
+    return { kind: 'error', error: 'aborted' };
+  }
   try {
     return await new Promise<RunPatternResult>((resolve) => {
       let settled = false;
@@ -143,7 +199,7 @@ export async function runPatternInWorker(request: RunPatternRequest, options: Ru
         maxSpans: request.maxSpans ?? 5000,
       };
       if (request.captureGroups === true) workerData.captureGroups = true;
-      const worker = new Worker(WORKER_SOURCE, {
+      const worker = workerFactory(WORKER_SOURCE, {
         eval: true,
         workerData,
         resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
@@ -168,11 +224,7 @@ export async function runPatternInWorker(request: RunPatternRequest, options: Ru
       worker.once('exit', () => finish({ kind: 'error', error: 'worker_failed' }));
     });
   } finally {
-    release();
+    release(lane);
   }
 }
 
-export function setPatternWorkerFactoryForTests(_factory: unknown): void {}
-export function patternWorkerQueueState(): unknown {
-  return undefined;
-}

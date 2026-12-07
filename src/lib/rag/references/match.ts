@@ -1,7 +1,7 @@
 import { runPatternInWorker, type WorkerPattern, type WorkerSpan } from '../identifiers/probe-worker';
-import { validateTenantLinePattern } from '../patterns/tenant-line-pattern';
+import { TENANT_LINE_MATCH_WINDOW, validateTenantLinePattern } from '../patterns/tenant-line-pattern';
 import { referenceKeysParams } from './params';
-import { REFERENCE_DOC_GROUP, normalizeDocumentKey, normalizeMarker, parseKeyTemplate, unitPathElement, type ReferenceRuleSetInput } from './rules';
+import { REFERENCE_DOC_GROUP, groupNamesOf, normalizeDocumentKey, normalizeMarker, parseKeyTemplate, unitPathElement, type ReferenceRuleSetInput } from './rules';
 import { groupFindingsOf, patternKindOf, type ReferencePatternListName } from './validate';
 
 /**
@@ -27,7 +27,7 @@ export interface MatchedReference {
   unitPath: string[];
 }
 
-export type ReferenceMatchError = 'too_many_inputs' | 'invalid_regex' | 'worker_failed';
+export type ReferenceMatchError = 'too_many_inputs' | 'too_many_elements' | 'invalid_regex' | 'worker_failed';
 
 export type ReferenceMatchVerdict =
   | { kind: 'ok'; references: MatchedReference[]; skipped: string[]; dropped: number }
@@ -35,12 +35,17 @@ export type ReferenceMatchVerdict =
   | { kind: 'error'; error: ReferenceMatchError };
 
 const MAX_INPUTS_PER_CALL = 1_000;
+const MAX_ELEMENTS_PER_CALL = 20_000;
 const MAX_SPANS_PER_INPUT = 64;
 const MIN_DEADLINE_MS = 100;
 const MAX_DEADLINE_MS = 30_000;
 
 function clampDeadline(value: number): number {
   return Math.min(MAX_DEADLINE_MS, Math.max(MIN_DEADLINE_MS, Math.floor(value)));
+}
+
+function workerLane(lane: ReferenceMatchLane): 'default' | 'query' {
+  return lane === 'query' ? 'query' : 'default';
 }
 
 function deadlineFor(lane: ReferenceMatchLane, requested: number | undefined): number {
@@ -127,7 +132,7 @@ export async function matchReferences(
   const cut = list.map((text) => cutText(text, lane === 'query' ? params.maxQuestionChars : params.maxChunkTextChars));
   const result = await runPatternInWorker(
     { patterns: sent, inputs: cut, maxSpans: MAX_SPANS_PER_INPUT, captureGroups: true },
-    { deadlineMs: deadlineFor(lane, options.deadlineMs), signal: options.signal },
+    { deadlineMs: deadlineFor(lane, options.deadlineMs), signal: options.signal, lane: workerLane(lane) },
   );
   if (result.kind === 'timeout') return { kind: 'timeout' };
   if (result.kind === 'error') return { kind: 'error', error: workerError(result, options.signal) };
@@ -162,6 +167,62 @@ export async function matchReferences(
   return { kind: 'ok', references, skipped, dropped };
 }
 
-export async function matchUnitPatterns(_rules: ReferenceRuleSetInput, _elements: readonly string[], _options: ReferenceMatchOptions = {}): Promise<any> {
-  return undefined;
+
+export interface MatchedUnit {
+  inputIndex: number;
+  level: string;
+  /** Null when the captured value normalizes to nothing; the builder counts it as an invalid marker. */
+  marker: string | null;
+}
+
+export type UnitMatchVerdict =
+  | { kind: 'ok'; units: MatchedUnit[]; skipped: string[] }
+  | { kind: 'timeout' }
+  | { kind: 'error'; error: ReferenceMatchError };
+
+/**
+ * Units in heading-path elements: elements cut to the 200-code-unit window of the line patterns, one span per pattern and element,
+ * and the first unit pattern in list order that matches an element decides its level and marker.
+ */
+export async function matchUnitPatterns(
+  rules: ReferenceRuleSetInput,
+  elements: readonly string[],
+  options: ReferenceMatchOptions = {},
+): Promise<UnitMatchVerdict> {
+  options.signal?.throwIfAborted();
+  const lane = options.lane ?? 'ingest';
+  const list = Array.isArray(elements) ? elements : [];
+  if (list.length > MAX_ELEMENTS_PER_CALL) return { kind: 'error', error: 'too_many_elements' };
+  const { sent, skipped, levels } = prepare('unit_patterns', rules, 'unit');
+  if (sent.length === 0 || list.length === 0 || !levels) return { kind: 'ok', units: [], skipped };
+
+  const cut = list.map((element) => cutText(element, TENANT_LINE_MATCH_WINDOW));
+  const result = await runPatternInWorker(
+    { patterns: sent, inputs: cut, maxSpans: 1, captureGroups: true },
+    { deadlineMs: deadlineFor(lane, options.deadlineMs), signal: options.signal, lane: workerLane(lane) },
+  );
+  if (result.kind === 'timeout') return { kind: 'timeout' };
+  if (result.kind === 'error') return { kind: 'error', error: workerError(result, options.signal) };
+
+  const order = new Map(sent.map((pattern, index) => [pattern.id, index]));
+  const best = new Map<number, { rank: number; span: WorkerSpan }>();
+  for (const span of result.spans) {
+    const rank = order.get(span.patternId);
+    if (rank === undefined || !saneSpan(span, cut)) continue;
+    const previous = best.get(span.inputIndex);
+    if (!previous || rank < previous.rank) best.set(span.inputIndex, { rank, span });
+  }
+  const units: MatchedUnit[] = [];
+  for (const [inputIndex, { span }] of [...best.entries()].sort((a, b) => a[0] - b[0])) {
+    const groups = span.groups ?? {};
+    const level = levels.find((name) => typeof groups[name] === 'string') ?? groupLevelOf(sent[order.get(span.patternId) ?? 0].source, levels);
+    if (!level) continue;
+    const value = groups[level];
+    units.push({ inputIndex, level, marker: typeof value === 'string' ? normalizeMarker(value) : null });
+  }
+  return { kind: 'ok', units, skipped };
+}
+
+function groupLevelOf(source: string, levels: readonly string[]): string | undefined {
+  return groupNamesOf(source).find((name) => levels.includes(name));
 }
