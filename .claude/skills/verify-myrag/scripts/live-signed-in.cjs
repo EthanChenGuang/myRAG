@@ -734,6 +734,7 @@ const checks = {
     const trig = await firstOnScreen(s.page, s.page.locator('button:has(svg.lucide-hard-drive-upload)'));
     assert(trig, 'no document dashboard button');
     await act(trig); await s.page.waitForTimeout(2000);
+    const up = s.page.getByText('Upload New', { exact: true }).locator('visible=true').first(); if (await up.count()) { await act(up); await s.page.waitForTimeout(800); }
     await s.page.screenshot({ path: path.join(OUT, `${id}-dashboard.png`) });
     const input = s.page.locator('input[type=file]');
     let uploaded = false;
@@ -755,6 +756,7 @@ const checks = {
     // delete through the dashboard
     await toolbar(s.page);
     await act(await firstOnScreen(s.page, s.page.locator('button:has(svg.lucide-hard-drive-upload)'))); await s.page.waitForTimeout(2000);
+    const stored = s.page.getByText('Stored Documents', { exact: true }).locator('visible=true').first(); if (await stored.count()) { await act(stored); await s.page.waitForTimeout(2000); }
     const row = s.page.getByText(fname).locator('visible=true').first(); await row.waitFor({ timeout: 15000 });
     s.page.once('dialog', (d) => d.accept());
     const del = s.page.locator('button', { has: s.page.locator('svg.lucide-trash2, svg.lucide-trash-2') }).locator('visible=true');

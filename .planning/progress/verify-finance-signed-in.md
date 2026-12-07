@@ -52,3 +52,6 @@ PASS signed-out redirect, wrong password, sign-in, reload, workspace switcher (f
 Known/defect repeats: Stop (defect 1), HTTP 500 (defect 2). Touch Enter sends: already fixed on main 9e204b31, not in this release.
 Harness: phone model pill shows only in the expanded composer (by design, chat-shell.css) -> chooseModel taps the composer first; batch 2 running.
 Admin: orchestrator says use Settings > Admin > "Activate Admin Access" (POST /api/admin/login); check written, runs after Pixel.
+
+## Pixel 7 batch 2/3: PASS model picker, KB answer (GPT-4.1 Mini, 7.3 s), out-of-KB refusal, history (no search control on phone), share, folders, incognito, theme, settings. Attachment = defect 3. Paid 9.
+## Admin (desktop): Activate Admin Access -> POST /api/admin/login 200, isAdmin false -> true; dashboard opens (Upload New / Stored Documents), Escape closes; API KB 211 ready. Upload test as admin running (paid -> 11).
