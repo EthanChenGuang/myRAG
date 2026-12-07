@@ -273,3 +273,216 @@ describe('queued, backfill and resumed runs keep the values', () => {
     expect(source.slice(attributes, write)).toContain("'validity_not_enabled'");
   });
 });
+
+describe('origin import in the application', () => {
+  const TENANT = 's:default';
+  const ACTOR = '00000000-0000-4000-8000-0000000000e1';
+
+  async function withDb<T>(answers: Record<string, (args: Row) => Row[]>, work: () => Promise<T>): Promise<{ value: T; calls: Call[] }> {
+    vi.resetModules();
+    const fakes = await import('../../helpers/ingest-fakes');
+    const { db, calls } = fakes.fakeIngestDb({ answers });
+    fakes.installIngestDeps({ db, env: ON });
+    const { setRagDepsForTests, resetRagDepsForTests } = await import('@/lib/rag/deps');
+    const chain: Record<string, unknown> = {};
+    for (const name of ['from', 'select', 'in', 'eq']) chain[name] = () => chain;
+    chain.abortSignal = () => Promise.resolve({ data: [], error: null });
+    setRagDepsForTests({ adminClient: () => chain as never });
+    try {
+      return { value: await work(), calls };
+    } finally {
+      resetRagDepsForTests();
+      fakes.uninstallIngestDeps();
+    }
+  }
+
+  it('decideEffectiveDateProposal keeps imported dates for every proposal; admin still wins first', async () => {
+    const { decideEffectiveDateProposal } = await import('@/lib/rag/ingest/versions/effective-dates');
+    const today = '2026-06-15';
+    for (const proposal of [
+      { from: '2026-01-01', to: null, confidence: 0.95 },
+      { from: null, to: '2020-01-01', confidence: 0.95 },
+      { from: '2026-01-01', to: null, confidence: 0.2 },
+      { from: 'bad', to: null, confidence: 0.9 },
+    ]) {
+      expect(decideEffectiveDateProposal(proposal, { origin: 'import' }, today)).toBe('keep_import');
+    }
+    expect(decideEffectiveDateProposal({ from: '2026-01-01', to: null, confidence: 0.95 }, { origin: 'admin' }, today)).toBe('keep_admin');
+  });
+
+  it('recordExtractedEffectiveDates maps kept_import of the setter and of the propose call to a kept result', async () => {
+    const { value: applied } = await withDb({ rag_set_document_effective_dates: () => [{ outcome: 'kept_import' }] }, async () => {
+      const { recordExtractedEffectiveDates } = await import('@/lib/rag/ingest/versions/effective-dates');
+      return recordExtractedEffectiveDates({ documentId: DOCUMENT, tenantKey: TENANT, proposal: { from: '2026-01-01', to: null, confidence: 0.95 }, current: { origin: null }, now: new Date('2026-06-15T00:00:00Z') });
+    });
+    expect(applied).toEqual({ ok: true, decision: 'keep_import', outcome: 'kept_import' });
+    const { value: proposed } = await withDb({ rag_propose_document_effective_dates: () => [{ outcome: 'kept_import' }] }, async () => {
+      const { recordExtractedEffectiveDates } = await import('@/lib/rag/ingest/versions/effective-dates');
+      return recordExtractedEffectiveDates({ documentId: DOCUMENT, tenantKey: TENANT, proposal: { from: '2026-01-01', to: null, confidence: 0.4 }, current: { origin: null }, now: new Date('2026-06-15T00:00:00Z') });
+    });
+    expect(proposed).toEqual({ ok: true, decision: 'keep_import', outcome: 'kept_import' });
+    const { value: known, calls } = await withDb({}, async () => {
+      const { recordExtractedEffectiveDates } = await import('@/lib/rag/ingest/versions/effective-dates');
+      return recordExtractedEffectiveDates({ documentId: DOCUMENT, tenantKey: TENANT, proposal: { from: '2026-01-01', to: null, confidence: 0.95 }, current: { origin: 'import' } });
+    });
+    expect(known).toEqual({ ok: true, decision: 'keep_import', outcome: 'kept_import' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('the admin list reports origin import', async () => {
+    const row = { document_id: DOCUMENT, lineage_id: null, filename: 'f.md', version: 1, status: 'ready', effective_from: '2024-01-01', effective_to: null, effective_dates_origin: 'import', effective_dates_confidence: null, proposal: null, total_count: 1 };
+    const { value } = await withDb({ rag_list_effective_date_proposals: () => [row] }, async () => {
+      const { listEffectiveDateProposals } = await import('@/lib/rag/ingest/versions/effective-dates');
+      return listEffectiveDateProposals({ actorUserId: ACTOR, tenantKey: TENANT, signal: new AbortController().signal });
+    });
+    expect(value.ok && value.items[0]?.origin).toBe('import');
+  });
+
+  it('switch off, input with values: the run fails with validity_not_enabled; no setter, no chunk, no extraction in their place', async () => {
+    const { calls, result } = await runIngest(UNIFIED, { importValidity: { effectiveFrom: '2024-01-01', versionLabel: MARKER } });
+    expect(result.status).toBe('failed');
+    expect((result as { reason?: string }).reason).toBe('validity_not_enabled');
+    expect(datesCalls(calls)).toHaveLength(0);
+    expect(labelCalls(calls)).toHaveLength(0);
+    expect(order(calls)).not.toContain('rag_write_chunks');
+    expect(extraction.calls).toBe(0);
+    const legacy = await runIngest({ RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'false' }, { importValidity: { versionLabel: 'release b' } });
+    expect((legacy.result as { reason?: string }).reason).toBe('validity_not_enabled');
+  });
+});
+
+describe('the upload checker for plan 09-21', () => {
+  const USER = '00000000-0000-4000-8000-0000000000d1';
+  const ORG = '00000000-0000-4000-8000-0000000000c1';
+
+  function form(fields: Record<string, string | Blob>) {
+    const reads: string[] = [];
+    const read = (name: string): FormDataEntryValue | null => {
+      reads.push(name);
+      return (fields[name] as FormDataEntryValue | undefined) ?? null;
+    };
+    return { read, reads };
+  }
+
+  async function check(env: Record<string, string>, fields: Record<string, string | Blob>, admin: (args: Row) => Row[] | 'error', mode: 'single' | 'org' | 'personal' = 'single') {
+    vi.resetModules();
+    const fakes = await import('../../helpers/ingest-fakes');
+    const { mintScope } = await import('@/lib/rag/tenant/scope');
+    const answer = (args: Row) => {
+      const value = admin(args);
+      return value === 'error' ? [] : value;
+    };
+    const failing = admin({}) === 'error';
+    const { db, calls } = fakes.fakeIngestDb({ answers: { rag_is_tenant_admin: answer }, ...(failing ? { failures: { rag_is_tenant_admin: { code: 'XX000', message: 'down' } } } : {}) });
+    fakes.installIngestDeps({ db, env });
+    const scope = mode === 'org' ? mintScope('org', USER, ORG) : mode === 'personal' ? mintScope('personal', USER, null) : mintScope('single', null, null);
+    const { read, reads } = form(fields);
+    try {
+      const { checkUploadValidity } = await import('@/lib/rag/ingest/versions/import-validity');
+      const result = await checkUploadValidity({ scope, read, uploaderId: USER, signal: new AbortController().signal });
+      return { result, reads, calls };
+    } finally {
+      fakes.uninstallIngestDeps();
+    }
+  }
+
+  const yes = () => [true as unknown as Row];
+  const no = () => [false as unknown as Row];
+
+  it('switch off: ok and the form is never read', async () => {
+    const { result, reads, calls } = await check(UNIFIED, { effective_from: '2024-01-01' }, yes);
+    expect(result).toEqual({ ok: true });
+    expect(reads).toHaveLength(0);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('switch on, no field present: ok and no admin lookup', async () => {
+    const { result, calls } = await check(ON, {}, yes);
+    expect(result).toEqual({ ok: true });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('switch on, valid fields from an admin of the scope tenant: ok with the values', async () => {
+    const { result, calls } = await check(ON, { effective_from: '2024-01-01', effective_to: '2024-12-31', version_label: ' release b ' }, yes);
+    expect(result).toEqual({ ok: true, validity: { effectiveFrom: '2024-01-01', effectiveTo: '2024-12-31', versionLabel: 'release b' } });
+    expect(calls.map((call) => call.args)).toEqual([{ p_user: USER, p_tenant_key: 's:default' }]);
+  });
+
+  it('not an admin is 403, a failed lookup 503, an invalid value 400 before any lookup', async () => {
+    expect((await check(ON, { effective_from: '2024-01-01' }, no)).result).toEqual({ ok: false, status: 403, error: 'validity_not_admin' });
+    expect((await check(ON, { effective_from: '2024-01-01' }, () => 'error')).result).toEqual({ ok: false, status: 503, error: 'validity_unavailable' });
+    const bad = await check(ON, { effective_from: '2024-02-30' }, yes);
+    expect(bad.result).toEqual({ ok: false, status: 400, error: 'validity_date_invalid' });
+    expect(bad.calls).toHaveLength(0);
+    expect((await check(ON, { effective_from: '2024-06-01', effective_to: '2024-05-31' }, yes)).result).toEqual({ ok: false, status: 400, error: 'validity_window_invalid' });
+    expect((await check(ON, { version_label: 'x'.repeat(41) }, yes)).result).toEqual({ ok: false, status: 400, error: 'validity_label_invalid' });
+    expect((await check(ON, { effective_from: new Blob(['2024-01-01']) }, yes)).result).toEqual({ ok: false, status: 400, error: 'validity_date_invalid' });
+    expect((await check(ON, { version_label: new Blob(['b']) }, yes)).result).toEqual({ ok: false, status: 400, error: 'validity_label_invalid' });
+  });
+
+  it('the tenant key comes from the scope: organization, personal and single', async () => {
+    const tenantKey = async (mode: 'single' | 'org' | 'personal') => (await check(ON, { effective_from: '2024-01-01' }, yes, mode)).calls[0]?.args.p_tenant_key;
+    expect(await tenantKey('org')).toBe(`o:${ORG}`);
+    expect(await tenantKey('personal')).toBe(`u:${USER}`);
+    expect(await tenantKey('single')).toBe('s:default');
+  });
+
+  it('no log line carries a submitted value', async () => {
+    await check(ON, { effective_from: '2024-02-30', version_label: MARKER }, yes);
+    await check(ON, { version_label: MARKER }, no);
+    expect(lines.join('\n')).not.toContain(MARKER);
+  });
+});
+
+describe('requests the unified ingest does not take (W-B1)', () => {
+  async function outside(env: Record<string, string>, fields: Record<string, string>) {
+    vi.resetModules();
+    const fakes = await import('../../helpers/ingest-fakes');
+    const { db, calls } = fakes.fakeIngestDb();
+    fakes.installIngestDeps({ db, env });
+    const reads: string[] = [];
+    try {
+      const { uploadValidityOutsideIngest } = await import('@/lib/rag/ingest/versions/import-validity');
+      const result = uploadValidityOutsideIngest((name) => {
+        reads.push(name);
+        return fields[name] ?? null;
+      });
+      return { result, reads, calls };
+    } finally {
+      fakes.uninstallIngestDeps();
+    }
+  }
+
+  it('importValidityRequested reads the requested flag whatever the pipeline', async () => {
+    const { importValidityRequested } = await import('@/lib/rag/ingest/versions/import-validity');
+    expect(importValidityRequested({ RAG_IMPORT_VALIDITY: 'true', RAG_INGEST_PIPELINE: 'legacy' })).toBe(true);
+    expect(importValidityRequested({ RAG_IMPORT_VALIDITY: ' TRUE ', RAG_INGEST_PIPELINE: 'unified' })).toBe(true);
+    expect(importValidityRequested({ RAG_INGEST_PIPELINE: 'unified' })).toBe(false);
+    expect(importValidityRequested({ RAG_IMPORT_VALIDITY: 'false', RAG_INGEST_PIPELINE: 'unified' })).toBe(false);
+  });
+
+  it('not requested: null and nothing is read, on any pipeline', async () => {
+    for (const env of [{ RAG_INGEST_PIPELINE: 'legacy' }, { RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'false' }]) {
+      const { result, reads } = await outside(env, { effective_from: '2024-01-01' });
+      expect(result).toBeNull();
+      expect(reads).toHaveLength(0);
+    }
+  });
+
+  it('requested under the legacy pipeline with one field: refused with 400 validity_not_enabled, no validation, no lookup', async () => {
+    for (const field of ['effective_from', 'effective_to', 'version_label']) {
+      const { result, calls } = await outside({ RAG_INGEST_PIPELINE: 'legacy', RAG_IMPORT_VALIDITY: 'true' }, { [field]: 'not-a-date' });
+      expect(result).toEqual({ ok: false, status: 400, error: 'validity_not_enabled' });
+      expect(calls).toHaveLength(0);
+    }
+    expect((await outside({ RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'true' }, { version_label: 'b' })).result).toEqual({
+      ok: false,
+      status: 400,
+      error: 'validity_not_enabled',
+    });
+  });
+
+  it('requested and none of the fields present: null', async () => {
+    expect((await outside({ RAG_INGEST_PIPELINE: 'legacy', RAG_IMPORT_VALIDITY: 'true' }, {})).result).toBeNull();
+  });
+});
