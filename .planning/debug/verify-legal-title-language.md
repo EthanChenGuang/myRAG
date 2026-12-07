@@ -1,6 +1,6 @@
 # Debug: Italian chats get titles in Lithuanian (verify-legal-title-language)
 
-status: investigating
+status: resolved (branch fix/verify-legal-title-language, not deployed)
 found by: live signed-in verification of rag-leg (release 1bd26d6c), desktop
 
 ## Symptom
@@ -13,8 +13,11 @@ Italian question scores on overlapping words of other lists (Lithuanian "per", S
 is forced into that language. Same on main.
 
 ## Fix
-Add Italian to the detector and the language names; titles for Italian conversations are asked in Italian.
+`TitleLanguage = Language | 'it'` inside the title generator; Italian word list in the detector, `Italian` in the
+language names, Italian formatted like the other Romance languages. The UI language list is unchanged.
 
 ## Test
 RED: `tests/ui/title-language-italian.test.ts` (3 failed: fr, es, ... instead of it). `detectLanguage` is exported for
-the test.
+the test. GREEN 4/4 (Italian x3, English/Spanish/Lithuanian unchanged); title-generator tests 130/130.
+Gates: full `tsc --noEmit` 0 errors, `typecheck:new` clean, CI check scripts exit 0 (language literals ok).
+main: same defect.
