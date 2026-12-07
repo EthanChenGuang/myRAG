@@ -1,7 +1,8 @@
 import type { JobSettingsSnapshot } from '@/lib/rag-eval/contracts.generated';
 import type { RpcClient } from '../../backend/supabase-rpc';
-import type { TenantScope } from '../../tenant/scope';
-import type { IngestConfig, IngestEnvInput } from '../config';
+import { scopeKey, type TenantScope } from '../../tenant/scope';
+import { loadIngestConfig, type IngestConfig, type IngestEnvInput } from '../config';
+import { getIngestDeps } from '../deps';
 import { IngestStageError, type StageContext } from '../types';
 import { isIsoDate, isValidWindow, normalizeVersionLabel } from './effective-dates';
 
@@ -73,8 +74,12 @@ function booleanAnswer(data: unknown, fn: string): boolean | null {
 
 const hasDate = (validity: ImportValidity | undefined): boolean => validity?.effectiveFrom !== undefined || validity?.effectiveTo !== undefined;
 
-export function importValidityRequested(_env?: IngestEnvInput): boolean {
-  return false;
+/**
+ * The requested flag (W-B1): RAG_IMPORT_VALIDITY read as true the way loadIngestConfig's parseFlag reads it (trimmed, lower-cased),
+ * whatever RAG_INGEST_PIPELINE says. Logs nothing; the [RAG Config] warning stays loadIngestConfig's.
+ */
+export function importValidityRequested(env: IngestEnvInput = getIngestDeps().ingestEnv()): boolean {
+  return (env.RAG_IMPORT_VALIDITY ?? '').trim().toLowerCase() === 'true';
 }
 
 /** The extract stage skips the date extraction: the switch is effective and the run carries a date (a label alone does not count). */
@@ -171,15 +176,65 @@ export function importValidityToSnapshot(value: ImportValidity | undefined): Sna
   return Object.keys(snapshot).length > 0 ? snapshot : null;
 }
 
-export function uploadValidityOutsideIngest(_read: (name: string) => FormDataEntryValue | null): { ok: false; status: 400; error: 'validity_not_enabled' } | null {
-  return null;
+export type UploadValidityRefusal = { ok: false; status: 400 | 403 | 503; error: string };
+
+/**
+ * For a request the unified pipeline does not ingest (legacy pipeline, temporary or non-RAG upload). Keyed on the requested flag, never the
+ * effective one (W-B1): under the legacy pipeline the effective flag is false while the operator asked for the switch, so the fields are
+ * refused, not dropped (the attribute precedent attributes_not_enabled). Not requested: null and nothing is read, as today.
+ */
+export function uploadValidityOutsideIngest(read: (name: string) => FormDataEntryValue | null): { ok: false; status: 400; error: 'validity_not_enabled' } | null {
+  if (!importValidityRequested()) return null;
+  const present = IMPORT_VALIDITY_FORM_FIELDS.some((name) => read(name) !== null);
+  if (!present) return null;
+  console.warn(`${LOG} upload validity refused`, { reason: 'validity_not_enabled' });
+  return { ok: false, status: 400, error: 'validity_not_enabled' };
 }
 
-export async function checkUploadValidity(_input: {
+/** A form entry as a string, or a sentinel for a non-string entry (a file) that the field's own check then refuses. */
+function formText(value: FormDataEntryValue | null): unknown {
+  if (value === null) return undefined;
+  return typeof value === 'string' ? value : { file: true };
+}
+
+function refuse(status: 400 | 403 | 503, error: string): UploadValidityRefusal {
+  console.warn(`${LOG} upload validity refused`, { reason: error });
+  return { ok: false, status, error };
+}
+
+/**
+ * The upload routes' check (D-38, plan 09-21). Switch not effective: ok before reading any field. Otherwise the three fields are read and
+ * validated (400 with the refusal word); with values present the uploader must be an admin of the upload's own tenant
+ * (rag_is_tenant_admin with the scope's tenant key; 403 otherwise, 503 when the lookup fails, never an allow). The tenant and the uploader
+ * come from the route's verified session and scope, never from the form.
+ */
+export async function checkUploadValidity(input: {
   scope: TenantScope;
   read: (name: string) => FormDataEntryValue | null;
   uploaderId: string;
   signal: AbortSignal;
-}): Promise<{ ok: true; validity?: ImportValidity } | { ok: false; status: 400 | 403 | 503; error: string }> {
-  return { ok: true };
+}): Promise<{ ok: true; validity?: ImportValidity } | UploadValidityRefusal> {
+  const deps = getIngestDeps();
+  if (!importValidityEffective(loadIngestConfig(deps.ingestEnv()))) return { ok: true };
+  const checked = validateImportValidity({
+    effectiveFrom: formText(input.read('effective_from')),
+    effectiveTo: formText(input.read('effective_to')),
+    versionLabel: formText(input.read('version_label')),
+  });
+  if (!checked.ok) return refuse(400, checked.reason);
+  if (checked.validity === null) return { ok: true };
+  const db = deps.db();
+  if (!db) return refuse(503, 'validity_unavailable');
+  let admin: boolean | null = null;
+  try {
+    input.signal.throwIfAborted();
+    const response = await db.rpc('rag_is_tenant_admin', { p_user: input.uploaderId, p_tenant_key: scopeKey(input.scope) }).abortSignal(input.signal);
+    input.signal.throwIfAborted();
+    admin = response.error ? null : booleanAnswer(response.data, 'rag_is_tenant_admin');
+  } catch {
+    admin = null;
+  }
+  if (admin === null) return refuse(503, 'validity_unavailable');
+  if (!admin) return refuse(403, 'validity_not_admin');
+  return { ok: true, validity: checked.validity };
 }

@@ -462,7 +462,7 @@ describe('requests the unified ingest does not take (W-B1)', () => {
   });
 
   it('not requested: null and nothing is read, on any pipeline', async () => {
-    for (const env of [{ RAG_INGEST_PIPELINE: 'legacy' }, { RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'false' }]) {
+    for (const env of [{ RAG_INGEST_PIPELINE: 'legacy' }, { RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'false' }] as Array<Record<string, string>>) {
       const { result, reads } = await outside(env, { effective_from: '2024-01-01' });
       expect(result).toBeNull();
       expect(reads).toHaveLength(0);
