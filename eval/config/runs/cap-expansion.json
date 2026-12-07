@@ -1,0 +1,16 @@
+{
+  "name": "cap-expansion",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_VERSION_SCOPE": "true",
+    "RAG_RERANKER": "none",
+    "RAG_QUERY_LAYER": "false",
+    "RAG_REFERENCE_KEYS": "true",
+    "RAG_REFERENCE_EXPANSION": "on",
+    "RAG_AS_OF_FILTER": "false",
+    "RAG_AS_OF_PROPOSE": "false",
+    "RAG_IMPORT_VALIDITY": "false"
+  },
+  "overrides": null
+}
