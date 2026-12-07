@@ -476,6 +476,7 @@ export const ja = {
   
   // Relative time
   justNow: "たった今",
+  oneMinuteAgo: "1分前",
   minutesAgo: "分前",
   oneHourAgo: "1時間前",
   hoursAgo: "時間前",

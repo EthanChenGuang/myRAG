@@ -471,6 +471,7 @@ export const sl = {
 
   // Relative time
   justNow: "Pravkar",
+  oneMinuteAgo: "pred 1 minuto",
   minutesAgo: "minut nazaj",
   oneHourAgo: "pred 1 uro",
   hoursAgo: "ur nazaj",

@@ -477,6 +477,7 @@ export const de = {
   
   // Relative time
   justNow: "Gerade eben",
+  oneMinuteAgo: "vor 1 Minute",
   minutesAgo: "Minuten her",
   oneHourAgo: "vor 1 Stunde",
   hoursAgo: "Stunden her",

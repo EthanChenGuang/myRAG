@@ -479,6 +479,7 @@ export const zh = {
   
   // Relative time
   justNow: "刚刚",
+  oneMinuteAgo: "1分钟前",
   minutesAgo: "分钟前",
   oneHourAgo: "1小时前",
   hoursAgo: "小时前",

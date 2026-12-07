@@ -471,6 +471,7 @@ export const sr = {
 
   // Relative time
   justNow: "Управо сада",
+  oneMinuteAgo: "пре 1 минут",
   minutesAgo: "минута пре",
   oneHourAgo: "пре 1 сат",
   hoursAgo: "сати пре",

@@ -9,7 +9,8 @@ describe('relative time, one minute ago', () => {
   const at = (minutes: number) => new Date(Date.now() - minutes * 60000 - 5000).toISOString();
 
   for (const [lang, table] of Object.entries(translations)) {
-    const t = (key: string) => ((table as Record<string, unknown>)[key] as string | undefined) ?? key;
+    // Same fallback as the language provider: the language's text, then English, then the key itself.
+    const t = (key: string) => ((table as Record<string, unknown>)[key] as string | undefined) ?? ((translations.en as Record<string, unknown>)[key] as string | undefined) ?? key;
     it(`${lang} has a text for one minute ago`, () => {
       const text = getRelativeTimeCached(at(1), t);
       expect(text).not.toBe('oneMinuteAgo');

@@ -521,6 +521,7 @@ export const en = {
 
   // Relative time
   justNow: "Just now",
+  oneMinuteAgo: "1 minute ago",
   minutesAgo: "minutes ago",
   oneHourAgo: "1 hour ago",
   hoursAgo: "hours ago",
