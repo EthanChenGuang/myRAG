@@ -31,9 +31,10 @@ afterEach(() => {
 const PHASE42_STAGES = ['table_lookup', 'diversify', 'identifier_resolve', 'identifier_guard'];
 const PHASE33_STAGES = ['attribute_resolve'];
 const PHASE62_STAGES = ['scope_gate'];
+const PHASE9_STAGES = ['reference_resolve', 'reference_lookup', 'reference_expand'];
 
 function phase4Disabled(config: { disabledStages: ReadonlySet<string> }): string[] {
-  const skip = new Set<string>([...QUERY_LAYER_STAGES, ...PHASE42_STAGES, ...PHASE33_STAGES, ...PHASE62_STAGES]);
+  const skip = new Set<string>([...QUERY_LAYER_STAGES, ...PHASE42_STAGES, ...PHASE33_STAGES, ...PHASE62_STAGES, ...PHASE9_STAGES]);
   return [...config.disabledStages].filter((name) => !skip.has(name)).sort();
 }
 
@@ -100,6 +101,9 @@ const CHAT_DEFAULTS = {
   attribute_resolve: 1000,
   scope_gate: 20,
   source_recheck: 1000,
+  reference_resolve: 1000,
+  reference_lookup: 1000,
+  reference_expand: 1000,
 };
 
 describe('stage tables', () => {
@@ -136,6 +140,9 @@ describe('stage tables', () => {
       'attribute_resolve',
       'scope_gate',
       'source_recheck',
+      'reference_resolve',
+      'reference_lookup',
+      'reference_expand',
     ]);
   });
 
@@ -163,6 +170,10 @@ describe('stage tables', () => {
     expect(PROFILE_STAGE_DEFAULTS.voice).not.toHaveProperty('scope_gate');
     expect(PROFILE_STAGE_DEFAULTS.voice.source_recheck).toBe(300);
     expect(PROFILE_STAGE_DEFAULTS.eval.source_recheck).toBe(1000);
+    for (const stage of PHASE9_STAGES) {
+      expect(PROFILE_STAGE_DEFAULTS.eval, stage).toHaveProperty(stage, 60000);
+      expect(PROFILE_STAGE_DEFAULTS.voice, stage).not.toHaveProperty(stage);
+    }
   });
 });
 
@@ -1935,5 +1946,24 @@ describe('Phase 9 prerequisite switches (09-02, D-19, D-37)', () => {
     const warnings = configWarnings();
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('RAG_IMPORT_VALIDITY needs RAG_INGEST_PIPELINE=unified; the switch stays off');
+  });
+});
+
+describe('Phase 9 stages (09-02, D-40, D-41)', () => {
+  test('the three reference stages are disabled while their switches are not effective', () => {
+    for (const env of [{}, { RAG_PIPELINE: 'v2' }, { RAG_PIPELINE: 'legacy', RAG_REFERENCE_KEYS: 'true' }]) {
+      resetRagConfigForTests();
+      const disabled = loadRagConfig(env).disabledStages;
+      for (const stage of PHASE9_STAGES) expect(disabled.has(stage as never), `${JSON.stringify(env)} ${stage}`).toBe(true);
+    }
+  });
+
+  test('effective reference keys enable resolve and lookup; expand needs effective expansion', () => {
+    const keys = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'true' }).disabledStages;
+    expect(keys.has('reference_resolve')).toBe(false);
+    expect(keys.has('reference_lookup')).toBe(false);
+    expect(keys.has('reference_expand')).toBe(true);
+    const expand = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'true', RAG_REFERENCE_EXPANSION: 'on' }).disabledStages;
+    for (const stage of PHASE9_STAGES) expect(expand.has(stage as never), stage).toBe(false);
   });
 });

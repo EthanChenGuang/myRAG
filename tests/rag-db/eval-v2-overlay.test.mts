@@ -112,10 +112,12 @@ describe('Phase 4.1 defaults-gate run configs', () => {
 });
 
 describe('run-config validation', () => {
-  test('the allow-list is RAG_PIPELINE, the Phase 4 RAG_ switches, the refusal floor, the eight Phase 4.2 tuning switches, the value-constrained vendor settings, the five Phase 5.1 SEC switches, the 16 Phase 6 names, the three terminology switches, the six Phase 3.3 switches, the fourteen Phase 5.2 answer-rule switches, the four Phase 5.2.1 switches, the twelve Phase 6.2 query-addition switches, RAG_SCOPE_TAGS (06.2-49), the fixture link allowlist, the Phase 5 citations switch, the four Phase 4.4 lexical scoring variables, the Phase 4.4 local reranker statistics switch, the Phase 4.3 access switch, the three Phase 7 D-17 names, the five Phase 5.4 red-team arm switches and the entity-mismatch refusal switch (D-66)', () => {
+  test('the allow-list is RAG_PIPELINE, the Phase 4 RAG_ switches, the refusal floor, the eight Phase 4.2 tuning switches, the value-constrained vendor settings, the five Phase 5.1 SEC switches, the 16 Phase 6 names, the three terminology switches, the six Phase 3.3 switches, the fourteen Phase 5.2 answer-rule switches, the four Phase 5.2.1 switches, the twelve Phase 6.2 query-addition switches, RAG_SCOPE_TAGS (06.2-49), the fixture link allowlist, the Phase 5 citations switch, the four Phase 4.4 lexical scoring variables, the Phase 4.4 local reranker statistics switch, the Phase 4.3 access switch, the three Phase 7 D-17 names, the five Phase 5.4 red-team arm switches, the entity-mismatch refusal switch (D-66) and the five Phase 9 switches', () => {
     assert.deepEqual([...RUN_CONFIG_ENV_ALLOWLIST].sort(), [
       'COHERE_API_KEY',
       'COHERE_BASE_URL',
+      'RAG_AS_OF_FILTER',
+      'RAG_AS_OF_PROPOSE',
       'RAG_ATTRIBUTE_FILTER',
       'RAG_ATTRIBUTE_HEADER',
       'RAG_CALC_CHECK',
@@ -143,6 +145,7 @@ describe('run-config validation', () => {
       'RAG_HNSW_ITERATIVE_SCAN',
       'RAG_IDENTIFIER_FILTER',
       'RAG_IDENTIFIER_INDEX',
+      'RAG_IMPORT_VALIDITY',
       'RAG_INGEST_LINK_CHECK',
       'RAG_INGEST_PIPELINE',
       'RAG_INJECTION_CHECK',
@@ -184,6 +187,8 @@ describe('run-config validation', () => {
       'RAG_QUERY_TRANSLATE',
       'RAG_QUERY_TRANSLATE_DISABLED_PROFILES',
       'RAG_QUERY_VOICE_TRANSFORMS',
+      'RAG_REFERENCE_EXPANSION',
+      'RAG_REFERENCE_KEYS',
       'RAG_REFUSAL_FLOOR',
       'RAG_REFUSAL_FLOOR_CALIBRATED',
       'RAG_REFUSAL_FLOOR_TRANSLATED',
