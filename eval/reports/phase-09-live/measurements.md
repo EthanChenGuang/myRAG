@@ -191,3 +191,37 @@ A: not confirmed by the measurement
 lead-in variant L2: no difference shown
 A later planning run writes the build plans of A only on `A: confirmed` (G9A-8); the build of CAP-01, CAP-02 and CAP-03 stays unplanned.
 G9A-9: PASS
+
+## Step S25-2: upload of the result files (owner go)
+
+Private result files (17; sizes in bytes; paths under `eval/golden/private/legal/`):
+
+| file | bytes | SHA-256 |
+|---|---|---|
+| `tenant/phase9/inline-markers.json` | 1202 | `8f300e10d50cbaa551a41015b5b2d5448939fe91e46f7742ba3d1c71c1574324` |
+| `tenant/phase9/reference-patterns.json` | 1264 | `271b3118853a32519ef1fcb9515ed063f1590c18a661d062562567716098219b` |
+| `phase9/private-scripts/make_patterns.py` | 2324 | `aec4e64d74d050294a58e6f3a1f12b067e4474647bceb0ea99d6c5feeb2765e6` |
+| `phase9/preflight/preflight-S25-1.txt` | 95 | `ef5aa2829f5ba5bbe23635d02bfea205b12a79846b3fbd9d4ed8bab6db4bc9d8` |
+| `phase9/calls.jsonl` | 5667 | `0927c5481050f04b84f272b0c5e195d6d98793b06ba9733559ebcae2e66bfef4` |
+| `phase9/work/doc-created.json` | 63543 | `d2bf81a4d8b0977a83aae29b8cb730a35439040719cc22e76edd43620785dcb5` |
+| `phase9/work/date-count-run-head.txt` | 41 | `33daac76d4484f412711cfedcae1953be1e01790bc0cd62ecc919ea7abf30e5e` |
+| `phase9/work/readings/m0-built.npy` | 144 | `cc14cb3fe6cab8249589170c59677cb135d28097b80e09876ed4f27471782e0f` |
+| `phase9/work/readings/record-lines.md` | 6728 | `2fbce508a19ae057f339f821b1ed04aee9e1744312009a76e3b90abbb2b3e328` |
+| `phase9/work/readings/run-head.txt` | 41 | `33daac76d4484f412711cfedcae1953be1e01790bc0cd62ecc919ea7abf30e5e` |
+| `phase9/work/readings/s25-1-plan.json` | 58048 | `5dd36880b445328491385d46f7222084159eb6e845c3991384106b3b3c1addaf` |
+| `phase9/work/readings/s25-1-tokens.json` | 135 | `5e2b0f7203c5817b5a34474b685fd3bf01b9e1769e056b3a9b4f8f91be6fa456` |
+| `phase9/work/sim/record-lines.md` | 3127 | `513729f5806d4f0eb303a89d8dff588181d73bae421b6bc8e6e6ca6f5cd36829` |
+| `phase9/work/sim/run-head.txt` | 41 | `de565fa0a66f57a7696485c14f7bc9fa940c343107583f2870cc039431f1356b` |
+| `phase9/work/sim/vec-L1.npz` | 9246950 | `79ba592601b324408c5a9f67a49e6cc816994f44b7e2b8edbc2afe953232e600` |
+| `phase9/work/sim/vec-L2.npz` | 21120310 | `f5613057eca26ad34b03d8eadd8f06e0355cd80244cbb9b0c654a72d230dec34` |
+| `phase9/work/sim/vec-control.npz` | 21920070 | `e90bc39176593938731d65c924fef3318c558ff5698a3cc8b2087b51a58b8c1d` |
+
+The downloads of plan 10-07 (already in the bucket under `legal-eval/10-07/`) and the DEV half are not listed; they are re-downloaded for free.
+waiting for the owner: go S25-2
+
+## What the result cannot show
+
+Whether naming the unit in a citation matters to a reader (no answer is generated and no reader is asked); the effect behind a reranker; the effect of re-cutting (a real lead-in takes room in the chunk); the ordering of inserted numbers (CAP-01); anything on another corpus; anything the machine-read golden set gets wrong. Gold quotes are under 60 words and never span pieces, so an answer that needs two pieces is not in the set. The DEV association of G9A-4 is an association, not a cause: long sections are split and long sections are also harder.
+
+R9-B: 26 items, below the floor of 30, machine-read, a type with a high machine error rate; every number is recorded with its interval and this sentence.
+R9-C: 27 items, below the floor of 30, machine-read; no gain is promised (capability C is confirmed by the baseline on 3 misses only, D-11).
