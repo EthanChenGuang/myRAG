@@ -12,7 +12,15 @@ Branch: verify/finance-signed-in (base finance-site-release 90de6d37). Push only
 - [ ] Cleanup proof
 - [ ] VERIFICATION.md + report to orchestrator
 
-## Paid chat questions used: 2 / ~25 (cap 1 USD) (explore AAPL FY2015 correct; stop-real-request). KB batch of 5 running.
+## Paid chat questions used: 7 / ~25 (cap 1 USD), all Claude Sonnet 4.5 on desktop
+
+## Desktop KB results
+- kb-answer-with-source PASS (first byte 1.8 s, done 9.0 s, figure correct, inline Source line; no source links)
+- kb-out-of-scope-refusal PASS (strict refusal, never "temporarily unavailable")
+- kb-answer-language-it PASS (Italian answer, figure present); chat title came out French (minor finding)
+- kb-followup-uses-history FAIL by configuration: legacy pipeline retrieves on the last message only; follow-up refused (owner item: RAG_PIPELINE=v2 + RAG_QUERY_LAYER condense)
+- kb-answer-language-zh FAIL by configuration: localized Chinese refusal; no cross-lingual retrieval in legacy (owner item: query-layer translate)
+- Orchestrator 11:50Z: account is admin on finance per owner desk; /api/admin/check said isAdmin:false at 11:2xZ, re-check before admin rows.
 
 ## Defects found (fixer agent running in a worktree)
 - stop-does-not-abort: Stop never calls AI SDK stop(); real request not aborted, 2,859-char answer rendered after Stop at 1.6 s.

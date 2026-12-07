@@ -463,7 +463,9 @@ const checks = {
     const it = (ans.match(/\b(il|la|le|di|delle|nel|sono|state|vendite|nette|dell'|per|che)\b/gi) || []).length;
     const en = (ans.match(/\b(the|were|sales|of|and|in|was|for)\b/gi) || []).length;
     assert(it > en, `answer not in Italian (it ${it} vs en ${en} markers)`);
-    return `answered in Italian (markers it ${it} / en ${en}); figure ${/233/.test(ans) ? 'present' : 'absent'}; ${r.ms} ms`;
+    const title = ((await newestChatId(s)) || {}).title || '';
+    const titleIt = !/\b(chiffre|affaires|ventes|ventas|net sales)\b/i.test(title);
+    return `answered in Italian (markers it ${it} / en ${en}); figure ${/233/.test(ans) ? 'present' : 'absent'}; ${r.ms} ms; chat title language ${titleIt ? 'ok' : 'NOT Italian'}`;
   }),
 
   'kb-answer-language-zh': (id) => run(id, async (s) => {
@@ -473,7 +475,9 @@ const checks = {
     const c = await newestChatId(s); if (c) noteCreated('chat', c.id, id);
     const cjk = (ans.match(/[一-鿿]/g) || []).length; const latin = (ans.match(/[A-Za-z]+/g) || []).length;
     assert(cjk > latin, `answer not in Chinese (cjk ${cjk} vs latin words ${latin})`);
-    return `answered in Chinese (${cjk} CJK chars); figure ${/233/.test(ans) ? 'present' : 'absent'}; ${r.ms} ms`;
+    const refused = /暂无相关信息|没有找到|未找到/.test(ans);
+    assert(!refused, `answered in Chinese (${cjk} CJK chars) but it is the localized refusal: the Chinese question did not retrieve the English filing`);
+    return `answered in Chinese (${cjk} CJK chars) with the figure ${/233/.test(ans) ? 'present' : 'absent'}; ${r.ms} ms`;
   }),
 
   // ---- history ----
