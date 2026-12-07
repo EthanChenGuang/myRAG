@@ -209,6 +209,6 @@ Plans:
 |-------|----------------|--------|-----------|
 | 8. Environment Topology | 0/0 | Proposed, not planned | - |
 | 8.1 Medical Site Tuning | 0/23 (16 waves) | Proposed, plans written by `/gsd-plan-phase 8.1`; check record in the phase directory | - |
-| 9. Structure, Time & Reference Capabilities | 0/0 | Proposed, not planned | - |
+| 9. Structure, Time & Reference Capabilities | 1/33 | Planned (32 plans in 9 waves; 09-01 done) | - |
 | 10. Legal Domain Site | 0/7 (first four waves) | Proposed, plans written and checked; Brief 2 resources to be planned by `/gsd-plan-phase 10` | - |
 | 11. Finance Domain Site | 0/0 | Slot | - |
