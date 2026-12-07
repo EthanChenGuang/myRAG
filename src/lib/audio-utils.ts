@@ -1,3 +1,5 @@
+import { getAppName } from '@/lib/env';
+
 // Keep track of the current audio element and state
 let currentAudio: HTMLAudioElement | null = null;
 let currentMediaSource: MediaSource | null = null;
@@ -253,7 +255,7 @@ export function generateAudioFilename(text: string): string {
   // Add timestamp for uniqueness
   const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 
-  return `myRAG-${textSnippet}-${timestamp}.mp3`;
+  return `${getAppName().replace(/\s+/g, '-')}-${textSnippet}-${timestamp}.mp3`;
 }
 
 /**
