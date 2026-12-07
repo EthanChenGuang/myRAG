@@ -15,6 +15,7 @@ import {
   legacyLlamaparseLanguages,
   currentLegacyUploadRoute,
   embedText,
+  strictPlainText,
   countNul,
   stripNul,
   ingest,
@@ -1036,6 +1037,25 @@ export async function POST(req: Request) {
         { error: `File size exceeds limit. Maximum allowed size is ${MAX_FILE_SIZE / 1024 / 1024}MB` },
         { status: 400 }
       );
+    }
+
+    // A temporary txt, md or csv attachment needs no parser, so it is read here and never reaches the cloud switch or LlamaCloud.
+    if (isTemporary) {
+      const localText = strictPlainText(file.name, file.type, buffer);
+      if (localText !== null) {
+        if (localText.trim() === '') {
+          return NextResponse.json({ error: 'empty_document' }, { status: 422 });
+        }
+        console.log('[ProcessDocument] temporary plain text read locally', { bytes: fileSize, chars: localText.length });
+        const documentContent: DocumentContent = {
+          id: uuidv4(),
+          type: documentTypeOf(file.name),
+          name: file.name,
+          text: localText,
+          pages: 1,
+        };
+        return NextResponse.json(documentContent);
+      }
     }
 
     // The cloud switch holds in every pipeline; the session and organization checks above stay first.

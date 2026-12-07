@@ -214,6 +214,8 @@ export const ar = {
   documentReady: "المستند جاهز",
   processingDocument: "جاري معالجة المستند...",
   errorProcessingDocument: "خطأ في معالجة المستند",
+  tempDocNotAttached: "لم تتم إضافة المستند إلى رسالتك. حاول مرة أخرى أو اختر ملفًا آخر.",
+  tempDocPlainTextOnly: "يمكن هنا إرفاق ملفات النص العادي (.txt) فقط كمستندات مؤقتة. لم تتم إضافة المستند إلى رسالتك.",
   imageReady: "الصورة جاهزة",
   
   // 3D generation

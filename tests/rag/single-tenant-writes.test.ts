@@ -88,6 +88,7 @@ async function loadProcessDocument() {
     },
   }));
   vi.doMock('@supabase/supabase-js', () => ({ createClient: () => adminClient() }));
+  const { strictPlainText } = await vi.importActual<typeof import('@/lib/rag/ingest/parsers/plain-text')>('@/lib/rag/ingest/parsers/plain-text');
   vi.doMock('@/lib/rag', () => ({
     // Upload approval off (D-56): the legacy writers are not refused.
     assertLegacyWriteAllowed: () => undefined,
@@ -100,6 +101,7 @@ async function loadProcessDocument() {
     assertLegacySplitterAllowed: () => undefined,
     assertCloudAllowed: () => ({ ok: true }),
     CloudRefused: class CloudRefused extends Error {},
+    strictPlainText,
     countNul: (text: string) => text.split(String.fromCharCode(0)).length - 1,
     stripNul: (text: string) => text.split(String.fromCharCode(0)).join(''),
     embedText: async () => {

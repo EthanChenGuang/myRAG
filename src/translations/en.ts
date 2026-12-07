@@ -229,6 +229,8 @@ export const en = {
   documentReady: "Document ready",
   processingDocument: "Processing document...",
   errorProcessingDocument: "Error processing document",
+  tempDocNotAttached: "The document was not added to your message. Try again or choose another file.",
+  tempDocPlainTextOnly: "Only plain-text files (.txt) can be attached as temporary documents here. The document was not added to your message.",
   imageReady: "Image ready",
 
   // 3D generation

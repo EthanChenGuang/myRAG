@@ -209,6 +209,8 @@ export const am = {
   documentReady: "ሰነድ ዝግጁ ነው",
   processingDocument: "ሰነድ በማስኬድ ላይ...",
   errorProcessingDocument: "ሰነድ ሲሰራ ስህተት ተፈጥሯል",
+  tempDocNotAttached: "ሰነዱ ወደ መልዕክትዎ አልታከለም። እንደገና ይሞክሩ ወይም ሌላ ፋይል ይምረጡ።",
+  tempDocPlainTextOnly: "እዚህ እንደ ጊዜያዊ ሰነድ ማያያዝ የሚቻለው ግልጽ ጽሑፍ (.txt) ፋይሎችን ብቻ ነው። ሰነዱ ወደ መልዕክትዎ አልታከለም።",
   imageReady: "ምስል ዝግጁ ነው",
   
   // 3D generation

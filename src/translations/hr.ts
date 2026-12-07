@@ -208,6 +208,8 @@ export const hr = {
   documentReady: "Dokument spreman",
   processingDocument: "Obrada dokumenta...",
   errorProcessingDocument: "Greška pri obradi dokumenta",
+  tempDocNotAttached: "Dokument nije dodan u vašu poruku. Pokušajte ponovno ili odaberite drugu datoteku.",
+  tempDocPlainTextOnly: "Ovdje se kao privremeni dokumenti mogu priložiti samo datoteke s običnim tekstom (.txt). Dokument nije dodan u vašu poruku.",
   imageReady: "Slika spremna",
 
   // 3D generation
