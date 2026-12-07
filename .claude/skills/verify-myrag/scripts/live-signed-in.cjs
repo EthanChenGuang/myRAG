@@ -241,12 +241,23 @@ async function newestChatId(s, title) {
 }
 const sidebar = (page) => page.locator('div[class*="lg:w-64"]').locator('visible=true').first();
 async function chatRow(page, title) { await openSidebar(page); const r = sidebar(page).getByText(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')).locator('visible=true').first(); await r.waitFor({ timeout: 15000 }); return r; }
-async function openRowMenu(page, title) {
-  const row = await chatRow(page, title);
+/** Open the "More options" menu of a sidebar row (chat or folder) whose visible text is `row`. */
+async function openMenuOfRow(page, row) {
   if (!isPhoneDev) await row.hover();
-  const trigger = page.locator('.group', { has: row }).last().locator('button').last();
-  if (isPhoneDev) { const op = await trigger.evaluate((b) => getComputedStyle(b).opacity); assert(op !== '0', 'chat row menu trigger invisible on touch'); }
+  const container = page.locator('div', { has: row }).filter({ has: page.getByRole('button', { name: 'More options' }) }).last();
+  const trigger = container.getByRole('button', { name: 'More options' }).last();
+  if (isPhoneDev) { const op = await trigger.evaluate((b) => getComputedStyle(b).opacity); assert(op !== '0', 'row menu trigger invisible on touch'); }
   await act(trigger); await page.waitForTimeout(500);
+}
+async function openRowMenu(page, title) { await openMenuOfRow(page, await chatRow(page, title)); }
+async function expandFolders(page, name) {
+  await openSidebar(page);
+  if (await sidebar(page).getByText(name, { exact: true }).locator('visible=true').count()) return;
+  await act(sidebar(page).getByText('Folders', { exact: true }).locator('visible=true').first()); await page.waitForTimeout(600);
+}
+async function reloadToChat(s, chatId) {
+  await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 30000 }); await s.page.waitForTimeout(1500);
+  const c = (await allChats(s)).find((x) => x.id === chatId); return c ? c.title : null;
 }
 async function deleteChatViaUi(s, title, chatId) {
   await openRowMenu(s.page, title);
@@ -538,7 +549,8 @@ const checks = {
     } finally { await b.close(); }
     assert(anonPath === `/shared/${shareId}`, `signed-out viewer sent to ${anonPath}`); assert(visible, 'shared content not visible signed out');
     const revoke = await firstOnScreen(s.page, s.page.getByRole('button', { name: /stop sharing|revoke|unshare|delete link/i }));
-    const gone = await deleteChatViaUi(s, `Verify ${tag}`, c.id);
+    const stored = await reloadToChat(s, c.id);
+    const gone = await deleteChatViaUi(s, stored, c.id);
     const after = await s.page.request.get(`${BASE}/api/chats/${shareId}`);
     return `link created, opens signed out; revoke control ${revoke ? 'present' : 'absent'}; chat deleted ${gone}; shared API after delete ${after.status()}`;
   }),
@@ -546,51 +558,53 @@ const checks = {
   'folders-create-rename-move-delete': (id) => run(id, async (s) => {
     const tag = uniq(); await newChat(s.page); await stubbedSend(s, tag);
     const c = await newestChatId(s, tag); assert(c, 'chat not stored'); noteCreated('chat', c.id, id);
+    const ctitle = await reloadToChat(s, c.id);
     await openSidebar(s.page);
     await act(s.page.getByRole('button', { name: 'New folder' }).locator('visible=true').first());
-    const input = s.page.locator('input:focus').first(); await input.waitFor({ timeout: 5000 });
+    const input = s.page.locator('input[placeholder^="Enter folder name"], input:focus').locator('visible=true').first(); await input.waitFor({ timeout: 5000 });
     const name = `Folder ${tag}`; await input.fill(name); await input.press('Enter'); await s.page.waitForTimeout(2000);
     let f = (await allFolders(s)).find((x) => x.name === name); assert(f, 'folder not stored'); noteCreated('folder', f.id, id);
-    // rename via the folder's menu
-    const frow = sidebar(s.page).getByText(name, { exact: true }).locator('visible=true').first();
-    if (!isPhoneDev) await frow.hover();
-    await act(s.page.locator('.group', { has: frow }).last().locator('button').last()); await s.page.waitForTimeout(500);
-    const menu1 = (await s.page.locator('[role=menu]').locator('visible=true').allInnerTexts()).join('|');
-    let renamed = 'no rename entry';
-    const ren = s.page.getByText(/^Rename/).locator('visible=true').last();
-    if (await ren.count()) {
-      await act(ren); const fi = s.page.locator('input:focus').first(); await fi.waitFor({ timeout: 5000 });
-      await fi.fill(`${name} r`); await fi.press('Enter'); await s.page.waitForTimeout(2000);
-      f = (await allFolders(s)).find((x) => x.id === f.id); renamed = f && f.name === `${name} r` ? 'renamed (stored)' : 'rename NOT stored';
-    } else { await s.page.keyboard.press('Escape'); }
-    const fname = f.name;
-    // move chat in via the chat row menu
-    await openRowMenu(s.page, `Verify ${tag}`);
+    await expandFolders(s.page, name);
+    const frow = () => sidebar(s.page).getByText(f.name, { exact: true }).locator('visible=true').first();
+    await openMenuOfRow(s.page, frow());
+    const menu1 = (await s.page.locator('[role=menu]').locator('visible=true').allInnerTexts()).join('|').replace(/\n/g, '|');
+    await act(s.page.getByRole('menuitem', { name: /Rename/ }).locator('visible=true').last());
+    const fi = s.page.locator('input:focus').first(); await fi.waitFor({ timeout: 5000 });
+    await fi.fill(`${name} r`); await fi.press('Enter'); await s.page.waitForTimeout(2000);
+    f = (await allFolders(s)).find((x) => x.id === f.id); const renamed = f && f.name === `${name} r`;
+    // move the chat in through its row menu (Move to folder submenu), then out
+    await openRowMenu(s.page, ctitle);
     const chatMenu = (await s.page.locator('[role=menu]').locator('visible=true').allInnerTexts()).join('|').replace(/\n/g, '|');
-    const mv = s.page.getByText(/Move to folder|Add to folder|Move/).locator('visible=true').last();
-    let moved = 'no move entry';
-    if (await mv.count()) {
-      await act(mv); await s.page.waitForTimeout(600);
-      await act(s.page.getByText(fname, { exact: true }).locator('visible=true').last()); await s.page.waitForTimeout(2000);
-      const inF = (await allChats(s)).find((x) => x.id === c.id); moved = inF && inF.folder_id === f.id ? 'moved in (stored)' : 'move in NOT stored';
-      await openRowMenu(s.page, `Verify ${tag}`);
-      const out = s.page.getByText(/Remove from folder|Move out/).locator('visible=true').last();
-      if (await out.count()) { await act(out); await s.page.waitForTimeout(2000); const o2 = (await allChats(s)).find((x) => x.id === c.id); moved += o2 && !o2.folder_id ? ', moved out (stored)' : ', move out NOT stored'; }
-      else { moved += ', no move-out entry'; await s.page.keyboard.press('Escape'); }
-    } else { await s.page.keyboard.press('Escape'); }
-    // delete folder
-    const frow2 = sidebar(s.page).getByText(fname, { exact: true }).locator('visible=true').first();
-    if (!isPhoneDev) await frow2.hover();
-    await act(s.page.locator('.group', { has: frow2 }).last().locator('button').last()); await s.page.waitForTimeout(500);
-    await act(s.page.getByText(/^Delete/).locator('visible=true').last()); await s.page.waitForTimeout(500);
+    const sub = s.page.getByRole('menuitem', { name: /Move to folder/ }).locator('visible=true').last();
+    await (isPhoneDev ? sub.tap() : sub.hover()); await s.page.waitForTimeout(600);
+    if (!(await s.page.getByRole('menuitem', { name: f.name }).locator('visible=true').count())) { await act(sub); await s.page.waitForTimeout(600); }
+    await act(s.page.getByRole('menuitem', { name: f.name }).locator('visible=true').last()); await s.page.waitForTimeout(2500);
+    const inF = (await allChats(s)).find((x) => x.id === c.id); const movedIn = !!inF && inF.folder_id === f.id;
+    let movedOut = false;
+    if (movedIn) {
+      await expandFolders(s.page, f.name);
+      const fr = frow(); if (!(await sidebar(s.page).getByText(new RegExp(ctitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')).locator('visible=true').count())) { await act(fr); await s.page.waitForTimeout(800); }
+      await openRowMenu(s.page, ctitle);
+      const sub2 = s.page.getByRole('menuitem', { name: /Move to folder/ }).locator('visible=true').last();
+      await (isPhoneDev ? sub2.tap() : sub2.hover()); await s.page.waitForTimeout(600);
+      const out = s.page.getByRole('menuitem', { name: /Remove from folder/ }).locator('visible=true').last();
+      if (!(await out.count())) { await act(sub2); await s.page.waitForTimeout(600); }
+      await act(out); await s.page.waitForTimeout(2500);
+      const o2 = (await allChats(s)).find((x) => x.id === c.id); movedOut = !!o2 && !o2.folder_id;
+    }
+    await s.page.keyboard.press('Escape').catch(() => {});
+    await expandFolders(s.page, f.name);
+    await openMenuOfRow(s.page, frow());
+    await act(s.page.getByRole('menuitem', { name: /Delete/ }).locator('visible=true').last()); await s.page.waitForTimeout(600);
     const conf = s.page.getByRole('button', { name: /^Delete/ }).locator('visible=true').last(); if (await conf.count()) await act(conf);
-    await s.page.waitForTimeout(2000);
+    await s.page.waitForTimeout(2500);
     const fGone = !(await allFolders(s)).some((x) => x.id === f.id); if (fGone) noteDeleted('folder', f.id);
-    const cGone = await deleteChatViaUi(s, `Verify ${tag}`, c.id);
+    const cGone = await deleteChatViaUi(s, ctitle, c.id);
+    assert(renamed, `folder rename not stored (menu: ${menu1})`);
+    assert(movedIn, `chat not moved into the folder (chat menu: ${chatMenu})`);
+    assert(movedOut, 'chat not moved out of the folder');
     assert(fGone, 'folder still stored after delete');
-    assert(/stored/.test(renamed) && !/NOT/.test(renamed), `rename: ${renamed} (folder menu: ${menu1})`);
-    assert(/moved in \(stored\)/.test(moved) && !/NOT/.test(moved), `move: ${moved} (chat menu: ${chatMenu})`);
-    return `created (stored), ${renamed}, ${moved}, deleted (gone); chat deleted ${cGone}`;
+    return `created, renamed, chat moved in and out (all stored), folder deleted; chat deleted ${cGone}`;
   }),
 
   'incognito-saves-nothing': (id) => run(id, async (s) => {
