@@ -168,6 +168,21 @@ describe('python runtime hand-off (plan 08-25)', () => {
     expect(result.status).toBe('ok');
   });
 
+  it('a production request carrying a non-rank retrieval override is refused as stage_overrides and served by TS', async () => {
+    install(PYTHON_RUNTIME_ENV);
+    await verifyV2Startup();
+    const result = await runRetrieval({
+      scope,
+      query: 'neutral sample question',
+      profile: 'chat',
+      options: {},
+      signal: new AbortController().signal,
+      stageOverrides: { retrievalOverrides: { backend: 'pgvector' } } as never,
+    });
+    expect(sidecar.calls).toHaveLength(0);
+    expect(runtimeRecords(result)).toEqual([expect.objectContaining({ status: 'disabled', detail: 'runtime_unsupported:stage_overrides' })]);
+  });
+
   it.each(['voice', 'eval'] as const)('profile %s never calls the sidecar and writes no python_runtime record', async (profile) => {
     install(PYTHON_RUNTIME_ENV);
     const mint = vi.spyOn(tokens, 'mintRetrieveToken');
