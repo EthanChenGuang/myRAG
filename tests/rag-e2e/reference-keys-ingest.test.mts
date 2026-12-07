@@ -243,4 +243,91 @@ describe(`reference keys at ingestion (${MODE})`, () => {
     assert.deepEqual(await chunksOf(document.id), before, 'no chunk row changed');
     assert.deepEqual(await keysOf(document.id), keysBefore);
   });
+
+  test('a cited reference is stored as a cites row next to the held keys', async () => {
+    referenceKeys = 'true';
+    const result = await upload(scopeA(), 'refs/cite', documentText('cite', ' Compare item 4 of block 1 of the Quillet Guide.'), { [ATTRIBUTE]: DOC_KEY_RAW });
+    assert.equal(result.status, 'ready');
+    const cited = (await keysOf(result.documentId)).filter((key) => key.role === 'cites');
+    assert.deepEqual(
+      cited.map((key) => ({ doc_key: key.doc_key, unit_path: key.unit_path, ordinal: key.ordinal })),
+      [{ doc_key: 'quillet guide', unit_path: ['block=1', 'item=4'], ordinal: 0 }],
+    );
+    const [state] = await rows('SELECT cited_keys FROM rag_reference_key_state WHERE document_id = $1', [result.documentId]);
+    assert.equal(state?.cited_keys, 1);
+  });
+
+  test('switch not effective: nothing is written, the rule set is never loaded and no worker starts', async () => {
+    referenceKeys = 'false';
+    const loads = rpcCalls('rag_reference_rules_for');
+    const writes = rpcCalls('rag_write_reference_keys');
+    const starts = workerStarts;
+    const result = await upload(scopeA(), 'refs/off', documentText('off'), { [ATTRIBUTE]: DOC_KEY_RAW });
+    assert.equal(result.status, 'ready');
+    assert.deepEqual(await keysOf(result.documentId), []);
+    assert.deepEqual(await rows('SELECT document_id FROM rag_reference_key_state WHERE document_id = $1', [result.documentId]), []);
+    assert.equal(rpcCalls('rag_reference_rules_for'), loads, 'the rule-set loader was never called');
+    assert.equal(rpcCalls('rag_write_reference_keys'), writes, 'the key writer was never called');
+    assert.equal(workerStarts, starts, 'no pattern worker started');
+  });
+
+  test('a writer failure never fails ingestion: published, one [Ingest] warning, index_references_failed', async () => {
+    referenceKeys = 'true';
+    const warn = mock.method(console, 'warn', () => undefined);
+    await db.query('ALTER FUNCTION public.rag_write_reference_keys(text, uuid, text, jsonb, boolean, boolean, integer) RENAME TO rag_write_reference_keys_disabled');
+    try {
+      const result = await upload(scopeA(), 'refs/fails', documentText('fails'), { [ATTRIBUTE]: DOC_KEY_RAW });
+      assert.equal(result.status, 'ready');
+      assert.ok(result.warnings.includes('index_references_failed'), JSON.stringify(result.warnings));
+      const lines = warn.mock.calls.filter((call) => String(call.arguments[0]).startsWith('[Ingest] lookup indexing failed'));
+      assert.equal(lines.length, 1);
+      const detail = lines[0]?.arguments[1] as Record<string, unknown>;
+      assert.equal(detail.code, 'index_references_failed');
+      assert.equal(detail.error, 'IngestWriterError');
+      for (const value of ['ferrow', 'block=', 'Block', 'item=', '(?<']) assert.equal(JSON.stringify(detail).includes(value), false, `nothing of the keys or rules is logged: ${value}`);
+      assert.deepEqual(await keysOf(result.documentId), []);
+    } finally {
+      await db.query('ALTER FUNCTION public.rag_write_reference_keys_disabled(text, uuid, text, jsonb, boolean, boolean, integer) RENAME TO rag_write_reference_keys');
+    }
+  });
+
+  if (MULTI) {
+    test('multi-tenant only: tenant B without a rule set writes nothing and starts no worker; tenant A keeps its rows', async () => {
+      referenceKeys = 'true';
+      const tenantB = `u:${TWO_TENANT_IDS.userB}`;
+      assert.equal((await rows('SELECT count(*)::int AS n FROM auth.users WHERE id = $1', [TWO_TENANT_IDS.userB]))[0]?.n, 1, 'tenant B exists');
+      assert.equal((await rows('SELECT count(*)::int AS n FROM rag_reference_rule_sets WHERE tenant_key = $1', [tenantB]))[0]?.n, 0);
+      const aBefore = await rows('SELECT chunk_id, role, ordinal, doc_key, unit_path FROM rag_reference_keys WHERE tenant_key = $1 ORDER BY chunk_id, role, ordinal', [tenantA]);
+      const starts = workerStarts;
+      const result = await upload(scopeModule.mintScope('personal', TWO_TENANT_IDS.userB, null), 'refs/b', documentText('b'));
+      assert.equal(result.status, 'ready');
+      assert.deepEqual(result.warnings.filter((warning) => warning.startsWith('index_') || warning.startsWith('reference_')), []);
+      assert.equal(workerStarts, starts, 'no pattern worker started');
+      assert.deepEqual(await rows('SELECT count(*)::int AS n FROM rag_reference_keys WHERE tenant_key = $1', [tenantB]), [{ n: 0 }]);
+      assert.deepEqual(await rows('SELECT count(*)::int AS n FROM rag_reference_key_state WHERE tenant_key = $1', [tenantB]), [{ n: 0 }]);
+      assert.deepEqual(
+        await rows('SELECT chunk_id, role, ordinal, doc_key, unit_path FROM rag_reference_keys WHERE tenant_key = $1 ORDER BY chunk_id, role, ordinal', [tenantA]),
+        aBefore,
+      );
+    });
+  } else {
+    test('single-tenant counterpart: the one tenant without a rule set writes nothing and starts no worker', async () => {
+      referenceKeys = 'true';
+      const [saved] = await rows('SELECT rules FROM rag_reference_rule_sets WHERE tenant_key = $1', [tenantA]);
+      assert.ok(saved?.rules, 'the rule set exists before the case');
+      await db.query('SELECT rag_reference_rule_set_delete(p_actor => $1, p_tenant_key => $2)', [actorA, tenantA]);
+      loadModule.resetReferenceRulesCacheForTests();
+      try {
+        const starts = workerStarts;
+        const result = await upload(scopeA(), 'refs/no-rules', documentText('none'), { [ATTRIBUTE]: DOC_KEY_RAW });
+        assert.equal(result.status, 'ready');
+        assert.deepEqual(result.warnings.filter((warning) => warning.startsWith('index_') || warning.startsWith('reference_')), []);
+        assert.equal(workerStarts, starts, 'no pattern worker started');
+        assert.deepEqual(await keysOf(result.documentId), []);
+        assert.deepEqual(await rows('SELECT document_id FROM rag_reference_key_state WHERE document_id = $1', [result.documentId]), []);
+      } finally {
+        await db.query('SELECT * FROM rag_reference_rule_set_upsert(p_actor => $1, p_tenant_key => $2, p_rules => $3::jsonb)', [actorA, tenantA, JSON.stringify(saved?.rules)]);
+      }
+    });
+  }
 });

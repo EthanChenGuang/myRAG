@@ -3,6 +3,7 @@ import {
   REFERENCE_BUILDER_VERSION,
   assembleReferenceKeys,
   buildReferenceKeys,
+  createDocumentNameResolver,
   documentReferenceStamp,
   tenantReferenceStamp,
   type LoadedReferenceRuleSet,
@@ -21,6 +22,11 @@ const DOC_KEY = 'ferrow-key';
 const UNIT_PATTERNS = [
   { name: 'Block heading', pattern: '^Block (?<block>[0-9][0-9.]*)', flags: 'u' as const },
   { name: 'Item heading', pattern: '^Item (?<item>[0-9][0-9.]*)', flags: 'u' as const },
+];
+
+const REFERENCE_PATTERNS = [
+  { name: 'Item of block', pattern: 'item (?<item>[0-9][0-9.]*) of block (?<block>[0-9][0-9.]*)(?: of the (?<doc>[A-Z][a-z]+ Guide))?', flags: 'iu' as const },
+  { name: 'Guide mention', pattern: 'see the (?<doc>[A-Z][a-z]+ Guide)(?: block (?<block>[0-9][0-9.]*))?', flags: 'u' as const },
 ];
 
 function loaded(overrides: Partial<LoadedReferenceRuleSet['rules']> = {}, aliases: Array<[string, string[]]> = []): LoadedReferenceRuleSet {
@@ -147,6 +153,112 @@ describe('held keys from the section path (D-12)', () => {
     expect(assembled.rows).toEqual([]);
     expect(assembled.counts.held_capped).toBe(1);
     expect(assembled.truncated).toBe(1);
+  });
+});
+
+describe('cited keys (D-48) and the name resolver (D-39)', () => {
+  const withRefs = (aliases: Array<[string, string[]]> = []) => loaded({ reference_patterns: REFERENCE_PATTERNS }, aliases);
+  const cites = (rows: Array<{ role: string; chunkId: string; ordinal: number; docKey: string; unitPath: string[] }>) => rows.filter((row) => row.role === 'cites');
+  const buildCited = (content: string, options: { aliases?: Array<[string, string[]]>; terminology?: Array<[string, string[]]>; documentKey?: string | null; path?: string[] } = {}) => {
+    const rules = withRefs(options.aliases ?? []);
+    return buildReferenceKeys({
+      documentKey: options.documentKey === undefined ? DOC_KEY : options.documentKey,
+      chunks: [chunk('c1', options.path ?? [], content)],
+      loaded: rules,
+      names: createDocumentNameResolver({ aliases: rules.aliases ?? null, terminology: new Map(options.terminology ?? []) }),
+      signal: new AbortController().signal,
+    });
+  };
+
+  test('a named reference resolves through an imported alias', async () => {
+    const outcome = await buildCited('Read item 4 of block 1 of the Quillet Guide first.', { aliases: [['quillet guide', ['quillet-key']]] });
+    expect(outcome.kind === 'built' && cites(outcome.rows)).toEqual([{ chunkId: 'c1', role: 'cites', ordinal: 0, docKey: 'quillet-key', unitPath: ['block=1', 'item=4'] }]);
+    expect(outcome.kind === 'built' && outcome.counts.cited).toBe(1);
+  });
+
+  test('a terminology variant whose canonical is an imported alias resolves to the same key', async () => {
+    const outcome = await buildCited('Read item 4 of block 1 of the Quiller Guide first.', {
+      aliases: [['quillet guide', ['quillet-key']]],
+      terminology: [['quiller guide', ['quillet guide']]],
+    });
+    expect(outcome.kind === 'built' && cites(outcome.rows).map((row) => row.docKey)).toEqual(['quillet-key']);
+  });
+
+  test('a name no alias knows is stored as its normalized spelling', async () => {
+    const outcome = await buildCited('Read item 4 of block 1 of the Morrow Guide first.');
+    expect(outcome.kind === 'built' && cites(outcome.rows).map((row) => row.docKey)).toEqual(['morrow guide']);
+  });
+
+  test('an alias with two keys, or a variant with two canonicals, stores nothing and counts cited_ambiguous', async () => {
+    const alias = await buildCited('Read item 4 of block 1 of the Quillet Guide.', { aliases: [['quillet guide', ['quillet-key', 'quillet-other']]] });
+    expect(alias.kind === 'built' && cites(alias.rows)).toEqual([]);
+    expect(alias.kind === 'built' && alias.counts.cited_ambiguous).toBe(1);
+    const variant = await buildCited('Read item 4 of block 1 of the Quiller Guide.', { terminology: [['quiller guide', ['quillet guide', 'quillet manual']]] });
+    expect(variant.kind === 'built' && cites(variant.rows)).toEqual([]);
+    expect(variant.kind === 'built' && variant.counts.cited_ambiguous).toBe(1);
+  });
+
+  test("a reference without a document name takes the citing document's key; without one it is dropped and counted", async () => {
+    const own = await buildCited('Compare item 2 of block 3 here.');
+    expect(own.kind === 'built' && cites(own.rows).map((row) => [row.docKey, row.unitPath])).toEqual([[DOC_KEY, ['block=3', 'item=2']]]);
+    const none = await buildCited('Compare item 2 of block 3 here.', { documentKey: null });
+    expect(none.kind === 'built' && cites(none.rows)).toEqual([]);
+    expect(none.kind === 'built' && none.counts.cited_no_document).toBe(1);
+  });
+
+  test('a document name with no unit is the matcher\'s dropped span and counts doc_only', async () => {
+    const outcome = await buildCited('Also see the Quillet Guide for background.');
+    expect(outcome.kind === 'built' && cites(outcome.rows)).toEqual([]);
+    expect(outcome.kind === 'built' && outcome.counts.doc_only).toBe(1);
+  });
+
+  test("the chunk's own heading in its text is dropped as cited_self", async () => {
+    const outcome = await buildCited('As item 2 of block 3 says, the steps follow.', { path: ['Block 3', 'Item 2'] });
+    expect(outcome.kind === 'built' && outcome.rows).toEqual([{ chunkId: 'c1', role: 'holds', ordinal: 0, docKey: DOC_KEY, unitPath: ['block=3', 'item=2'] }]);
+    expect(outcome.kind === 'built' && outcome.counts.cited_self).toBe(1);
+  });
+
+  test('two matches of one key give one row; rows keep first-occurrence order with ordinals 0, 1, ...', async () => {
+    const outcome = await buildCited('First item 9 of block 1, then item 2 of block 5, again item 9 of block 1 of the Ferrow Guide and item 9 of block 1.', {
+      aliases: [['ferrow guide', [DOC_KEY]]],
+    });
+    expect(outcome.kind === 'built' && cites(outcome.rows).map((row) => [row.ordinal, row.unitPath])).toEqual([
+      [0, ['block=1', 'item=9']],
+      [1, ['block=5', 'item=2']],
+    ]);
+  });
+
+  test('cited rows stop at the per-chunk cap and the excess counts cited_capped', () => {
+    const references = [1, 2, 3].map((n) => ({ inputIndex: 0, start: n, end: n + 1, patternId: 'ref:0', docName: null, unitPath: [`block=${n}`] }));
+    const assembled = assembleReferenceKeys({
+      documentKey: DOC_KEY,
+      levels: ['block', 'item'],
+      chunks: [chunk('c1', [])],
+      units: [[]],
+      references,
+      params: { maxHeldKeysPerChunk: 64, maxCitedKeysPerChunk: 2 },
+    });
+    expect(assembled.rows.map((row) => row.unitPath)).toEqual([['block=1'], ['block=2']]);
+    expect(assembled.counts.cited_capped).toBe(1);
+    expect(assembled.truncated).toBe(1);
+  });
+
+  test('the resolver alone: alias, terminology, name, ambiguity', () => {
+    const resolve = createDocumentNameResolver({
+      aliases: new Map([
+        ['quillet guide', ['quillet-key']],
+        ['split name', ['k1', 'k2']],
+      ]),
+      terminology: new Map([
+        ['quiller guide', ['quillet guide']],
+        ['loose name', ['loose canon']],
+      ]),
+    });
+    expect(resolve('quillet guide')).toEqual({ kind: 'key', docKey: 'quillet-key' });
+    expect(resolve('quiller guide')).toEqual({ kind: 'key', docKey: 'quillet-key' });
+    expect(resolve('loose name')).toEqual({ kind: 'key', docKey: 'loose canon' });
+    expect(resolve('split name')).toEqual({ kind: 'ambiguous' });
+    expect(resolve('unknown guide')).toEqual({ kind: 'key', docKey: 'unknown guide' });
   });
 });
 
