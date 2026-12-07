@@ -385,6 +385,8 @@ export const hi = {
   // Unified Upload Button
   uploadTemporaryDocument: "अस्थायी दस्तावेज़ अपलोड करें",
   uploadImage: "इमेज अपलोड करें",
+  tempDocCloudParsingDisabled: "इस साइट पर क्लाउड पार्सिंग बंद है, इसलिए केवल सादे टेक्स्ट वाली फ़ाइलें (.txt, .md) संलग्न की जा सकती हैं।",
+  tempDocProcessingFailed: "यह दस्तावेज़ पढ़ा नहीं जा सका।",
   
   // MCP Tools
   mcpToolsButton: "MCP टूल्स",

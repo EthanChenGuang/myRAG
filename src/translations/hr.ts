@@ -380,6 +380,8 @@ export const hr = {
   // Unified Upload Button
   uploadTemporaryDocument: "Učitaj privremeni dokument",
   uploadImage: "Učitaj sliku",
+  tempDocCloudParsingDisabled: "Obrada u oblaku isključena je na ovoj stranici, pa se mogu priložiti samo obične tekstne datoteke (.txt, .md).",
+  tempDocProcessingFailed: "Ovaj dokument nije moguće pročitati.",
 
   // MCP Tools
   mcpToolsButton: "MCP alati",

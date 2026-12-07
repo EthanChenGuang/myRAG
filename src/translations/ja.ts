@@ -387,6 +387,8 @@ export const ja = {
   // Unified Upload Button
   uploadTemporaryDocument: "一時ドキュメントをアップロード",
   uploadImage: "画像をアップロード",
+  tempDocCloudParsingDisabled: "このサイトではクラウド解析が無効のため、添付できるのはプレーンテキストファイル（.txt、.md）のみです。",
+  tempDocProcessingFailed: "このドキュメントを読み取れませんでした。",
   
   // MCP Tools
   mcpToolsButton: "MCPツール",

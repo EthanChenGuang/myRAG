@@ -420,6 +420,8 @@ export const pt = {
   editImageInstructions: "Instruções para editar",
   uploadSourceImage: "Carregar imagem de origem",
   uploadImage: "Carregar Imagem",
+  tempDocCloudParsingDisabled: "A análise na nuvem está desativada neste site; só é possível anexar arquivos de texto simples (.txt, .md).",
+  tempDocProcessingFailed: "Não foi possível ler este documento.",
   addChangeImage: "Adicionar/Alterar Imagem",
   clearAll: "Limpar Tudo",
   upToImagesLimit: "(até 10 imagens < 50MB cada)",

@@ -128,9 +128,9 @@ async function loadPost(env: Env): Promise<(req: Request) => Promise<Response>> 
   return POST;
 }
 
-function upload(options: { temporary?: boolean } = {}): Request {
+function upload(options: { temporary?: boolean; name?: string; type?: string } = {}): Request {
   const form = new FormData();
-  form.append('file', new File([BODY], 'notes.txt', { type: 'text/plain' }));
+  form.append('file', new File([BODY], options.name ?? 'notes.txt', { type: options.type ?? 'text/plain' }));
   form.append('isTemporary', String(options.temporary ?? false));
   return new Request('http://localhost/api/process-document', { method: 'POST', body: form });
 }
@@ -242,7 +242,8 @@ describe('process-document under RAG_INGEST_PIPELINE=legacy: RAG_LANGUAGE_AWARE_
     ['on', null],
   ] as const)('switch %s, languages %j: a temporary attachment is parsed as today and nothing is written', async (languageAware, languages) => {
     const POST = await loadPost({ languageAware, languages: languages ? [...languages] as [string, string] : null });
-    const response = await POST(upload({ temporary: true }));
+    // A PDF: plain-text attachments are read in the route without LlamaParse (verify-finance-temp-doc-cloud-disabled).
+    const response = await POST(upload({ temporary: true, name: 'notes.pdf', type: 'application/pdf' }));
     expect(response.status).toBe(200);
     expect(state.llamaUrls).toEqual(RECORDED_LEGACY_CALLS.llamaUrls);
     expect(state.inserts).toEqual([]);

@@ -386,6 +386,8 @@ export const ar = {
   // Unified Upload Button
   uploadTemporaryDocument: "رفع مستند مؤقت",
   uploadImage: "رفع صورة",
+  tempDocCloudParsingDisabled: "التحليل السحابي متوقف على هذا الموقع، لذا يمكن إرفاق ملفات النص العادي فقط (.txt و.md).",
+  tempDocProcessingFailed: "تعذّرت قراءة هذا المستند.",
   
   // MCP Tools
   mcpToolsButton: "أدوات MCP",

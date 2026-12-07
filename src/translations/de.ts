@@ -388,6 +388,8 @@ export const de = {
   // Unified Upload Button
   uploadTemporaryDocument: "Temporäres Dokument hochladen",
   uploadImage: "Bild hochladen",
+  tempDocCloudParsingDisabled: "Die Cloud-Verarbeitung ist auf dieser Website deaktiviert, daher können nur reine Textdateien (.txt, .md) angehängt werden.",
+  tempDocProcessingFailed: "Dieses Dokument konnte nicht gelesen werden.",
   
   // MCP Tools
   mcpToolsButton: "MCP-Tools",

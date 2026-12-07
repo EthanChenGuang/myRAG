@@ -4492,11 +4492,11 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
               {/* Document preview - Minimal design */}
               {(tempDoc || processingDoc || (fileType === 'document' && file)) &&
-                <div className="mx-2 sm:mx-3 mt-1.5 mb-0.5">
-                  <div className="relative inline-block w-[64px] h-[64px]">
+                <div className={cn("mx-2 sm:mx-3 mt-1.5 mb-0.5", docProcessingError && "flex items-center gap-3")}>
+                  <div className="relative inline-block w-[64px] h-[64px] shrink-0">
                     <div className={cn(
                       "w-full h-full rounded-lg border border-gray-200/30 dark:border-gray-600/30 bg-gray-100 dark:bg-gray-700 flex items-center justify-center",
-                      processingDoc && "animate-pulse relative",
+                      processingDoc && !docProcessingError && "animate-pulse relative",
                       docProcessingError && "border-red-500 dark:border-red-500"
                     )}>
                       <FileText className={cn(
@@ -4513,7 +4513,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                     <button
                       type="button"
                       onClick={() => {
-                        if (tempDoc) {
+                        if (tempDoc || docProcessingError) {
                           clearTempDoc();
                         } else {
                           handleClearFile();
@@ -4530,6 +4530,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       <X className="w-3 h-3 text-[#FF6417] dark:text-[#FF6417]" />
                     </button>
                   </div>
+                  {docProcessingError && processingDoc && (
+                    <div role="alert" className="min-w-0 max-w-[18rem] text-xs leading-snug">
+                      <p className="truncate font-medium text-gray-900 dark:text-gray-100" title={processingDoc.name}>{processingDoc.name}</p>
+                      <p className="text-red-700 dark:text-red-400">{docProcessingError}</p>
+                    </div>
+                  )}
                 </div>
               }
 

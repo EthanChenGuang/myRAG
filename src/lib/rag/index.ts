@@ -10,6 +10,7 @@ export { LEXICAL_VERSION } from './lexical/chunk-text';
 export { RERANK_TEXT_VERSION } from './rerank/types';
 export { countTokens } from './ingest/text/tokens';
 export { countNul, stripNul, stripNulDeep } from './ingest/nul-text';
+export { isTextLike, parsePlainText } from './ingest/parsers/plain-text';
 export { isQueryLayerEnabled, isSemanticCacheActive, isV2Pipeline, voiceServerCondenses } from './v2/switch';
 export { isSmallTalkResult } from './v2/result';
 export { buildHistoryWindow } from './query/history';

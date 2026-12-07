@@ -430,6 +430,8 @@ export const en = {
   // Unified Upload Button
   uploadTemporaryDocument: "Upload temporary document",
   uploadImage: "Upload image",
+  tempDocCloudParsingDisabled: "Cloud parsing is off on this site, so only plain-text files (.txt, .md) can be attached.",
+  tempDocProcessingFailed: "This document could not be read.",
 
   // MCP Tools
   mcpToolsButton: "MCP Tools",

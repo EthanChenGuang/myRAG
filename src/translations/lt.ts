@@ -383,6 +383,8 @@ export const lt = {
   // Unified Upload Button
   uploadTemporaryDocument: "Įkelti laikiną dokumentą",
   uploadImage: "Įkelti paveikslėlį",
+  tempDocCloudParsingDisabled: "Šioje svetainėje debesijos analizė išjungta, todėl galima pridėti tik paprasto teksto failus (.txt, .md).",
+  tempDocProcessingFailed: "Nepavyko perskaityti šio dokumento.",
   
   // MCP Tools
   mcpToolsButton: "MCP Įrankiai",

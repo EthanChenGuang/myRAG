@@ -381,6 +381,8 @@ export const fr = {
   // Unified Upload Button
   uploadTemporaryDocument: "Télécharger un document temporaire",
   uploadImage: "Télécharger une image",
+  tempDocCloudParsingDisabled: "L'analyse dans le cloud est désactivée sur ce site : seuls les fichiers texte brut (.txt, .md) peuvent être joints.",
+  tempDocProcessingFailed: "Impossible de lire ce document.",
   
   // MCP Tools
   mcpToolsButton: "Outils MCP",

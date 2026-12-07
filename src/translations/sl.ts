@@ -380,6 +380,8 @@ export const sl = {
   // Unified Upload Button
   uploadTemporaryDocument: "Naloži začasen dokument",
   uploadImage: "Naloži sliko",
+  tempDocCloudParsingDisabled: "Obdelava v oblaku je na tem spletnem mestu izklopljena, zato lahko priložite samo navadne besedilne datoteke (.txt, .md).",
+  tempDocProcessingFailed: "Tega dokumenta ni bilo mogoče prebrati.",
 
   // MCP Tools
   mcpToolsButton: "MCP orodja",

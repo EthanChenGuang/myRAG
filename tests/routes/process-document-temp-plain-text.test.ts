@@ -69,7 +69,7 @@ async function loadPost(pipeline = 'legacy'): Promise<(req: Request) => Promise<
   return POST;
 }
 
-function upload(name: string, body: string | Uint8Array, options: { temporary?: boolean; type?: string } = {}): Request {
+function upload(name: string, body: string, options: { temporary?: boolean; type?: string } = {}): Request {
   const form = new FormData();
   form.append('file', new File([body], name, { type: options.type ?? 'text/plain' }));
   form.append('isTemporary', String(options.temporary ?? true));

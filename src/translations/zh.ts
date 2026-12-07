@@ -390,6 +390,8 @@ export const zh = {
   // Unified Upload Button
   uploadTemporaryDocument: "上传临时文档",
   uploadImage: "上传图片",
+  tempDocCloudParsingDisabled: "此站点已关闭云端解析，只能附加纯文本文件（.txt、.md）。",
+  tempDocProcessingFailed: "无法读取此文档。",
   
   // MCP Tools
   mcpToolsButton: "MCP工具",

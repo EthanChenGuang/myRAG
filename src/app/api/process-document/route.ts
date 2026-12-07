@@ -17,6 +17,8 @@ import {
   embedText,
   countNul,
   stripNul,
+  isTextLike,
+  parsePlainText,
   ingest,
   submitIngest,
   scheduleIngestWake,
@@ -1036,6 +1038,15 @@ export async function POST(req: Request) {
         { error: `File size exceeds limit. Maximum allowed size is ${MAX_FILE_SIZE / 1024 / 1024}MB` },
         { status: 400 }
       );
+    }
+
+    // A plain-text attachment (txt, md, csv) is read here and needs no cloud parser, whatever RAG_PARSER_ALLOW_CLOUD says.
+    if (isTemporary && isTextLike(file.name, file.type)) {
+      const text = stripNul(parsePlainText({ filename: file.name, mimeType: file.type, bytes: buffer }).markdown);
+      if (text.trim() === '') return NextResponse.json({ error: 'empty_document' }, { status: 422 });
+      console.log('[ProcessDocument] temporary plain-text document read locally', { textLength: text.length });
+      const documentContent: DocumentContent = { id: uuidv4(), type: documentTypeOf(file.name), name: file.name, text, pages: 1 };
+      return NextResponse.json(documentContent);
     }
 
     // The cloud switch holds in every pipeline; the session and organization checks above stay first.

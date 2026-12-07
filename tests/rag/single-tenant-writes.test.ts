@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { isTextLike, parsePlainText } from '@/lib/rag/ingest/parsers/plain-text';
 
 const USER = '00000000-0000-4000-8000-0000000000a1';
 
@@ -102,6 +103,8 @@ async function loadProcessDocument() {
     CloudRefused: class CloudRefused extends Error {},
     countNul: (text: string) => text.split(String.fromCharCode(0)).length - 1,
     stripNul: (text: string) => text.split(String.fromCharCode(0)).join(''),
+    isTextLike,
+    parsePlainText,
     embedText: async () => {
       state.embedCalls += 1;
       return [0.1, 0.2];

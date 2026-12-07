@@ -381,6 +381,8 @@ export const ko = {
   // Unified Upload Button
   uploadTemporaryDocument: "임시 문서 업로드",
   uploadImage: "이미지 업로드",
+  tempDocCloudParsingDisabled: "이 사이트에서는 클라우드 파싱이 꺼져 있어 일반 텍스트 파일(.txt, .md)만 첨부할 수 있습니다.",
+  tempDocProcessingFailed: "이 문서를 읽을 수 없습니다.",
   
   // MCP Tools
   mcpToolsButton: "MCP 도구",

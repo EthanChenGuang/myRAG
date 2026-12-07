@@ -17,6 +17,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { IngestJobState } from '@/lib/hooks/use-ingest-job-status';
 import { TrackedIngestStatusBadge } from '@/components/ui/ingest-status-badge';
 import { classifyUploadResponse } from '@/components/ui/ingest-document-rows';
+import { TempDocFailure, tempDocFailureKey } from '@/lib/temp-doc-upload';
 
 export interface UnifiedUploadButtonProps {
   disabled?: boolean;
@@ -25,7 +26,7 @@ export interface UnifiedUploadButtonProps {
 }
 
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-const SUPPORTED_DOC_TYPES = ['.pdf', '.doc', '.docx', '.txt'];
+const SUPPORTED_DOC_TYPES = ['.pdf', '.doc', '.docx', '.txt', '.md'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingStateChange }: UnifiedUploadButtonProps) {
@@ -100,7 +101,8 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
         });
 
         if (!response.ok) {
-          throw new Error('Failed to process document');
+          const failure = await response.json().catch(() => null);
+          throw new TempDocFailure(tempDocFailureKey(response.status, failure));
         }
 
         console.log('Response received, parsing JSON...');
@@ -127,9 +129,9 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
         }
       } catch (error) {
         console.error('Error processing temporary document:', error);
-        // Also set processing state to false on error
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error processing document';
-        onProcessingStateChange?.({ isProcessing: false, error: errorMessage });
+        // Also set processing state to false on error; the composer shows the file name and this reason
+        const reason = error instanceof TempDocFailure ? error.key : 'tempDocProcessingFailed';
+        onProcessingStateChange?.({ isProcessing: false, name: file.name, error: t(reason) });
       } finally {
         // Clear the safety timeout
         clearTimeout(safetyTimeout);

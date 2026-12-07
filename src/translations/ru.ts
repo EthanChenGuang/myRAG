@@ -381,6 +381,8 @@ export const ru = {
   // Unified Upload Button
   uploadTemporaryDocument: "Загрузить временный документ",
   uploadImage: "Загрузить изображение",
+  tempDocCloudParsingDisabled: "Облачный разбор на этом сайте отключён, поэтому можно прикреплять только текстовые файлы (.txt, .md).",
+  tempDocProcessingFailed: "Не удалось прочитать этот документ.",
   
   // MCP Tools
   mcpToolsButton: "Инструменты MCP",

@@ -389,6 +389,8 @@ export const sw = {
   editImageInstructions: "Maelekezo ya uhariri",
   uploadSourceImage: "Pakia picha chanzo",
   uploadImage: "Pakia Picha",
+  tempDocCloudParsingDisabled: "Uchanganuzi wa wingu umezimwa kwenye tovuti hii, kwa hivyo ni faili za maandishi matupu (.txt, .md) pekee zinazoweza kuambatishwa.",
+  tempDocProcessingFailed: "Hati hii haikuweza kusomwa.",
   addChangeImage: "Ongeza/Badilisha Picha",
   addImage: "Ongeza Picha",
   clearAll: "Futa Zote",

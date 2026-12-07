@@ -380,6 +380,8 @@ export const es = {
   // Unified Upload Button
   uploadTemporaryDocument: "Subir documento temporal",
   uploadImage: "Subir imagen",
+  tempDocCloudParsingDisabled: "El análisis en la nube está desactivado en este sitio; solo se pueden adjuntar archivos de texto sin formato (.txt, .md).",
+  tempDocProcessingFailed: "No se pudo leer este documento.",
   
   // MCP Tools
   mcpToolsButton: "Herramientas MCP",

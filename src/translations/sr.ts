@@ -380,6 +380,8 @@ export const sr = {
   // Unified Upload Button
   uploadTemporaryDocument: "Отпреми привремени документ",
   uploadImage: "Отпреми слику",
+  tempDocCloudParsingDisabled: "Обрада у облаку је искључена на овом сајту, па се могу приложити само обичне текстуалне датотеке (.txt, .md).",
+  tempDocProcessingFailed: "Овај документ није могуће прочитати.",
 
   // MCP Tools
   mcpToolsButton: "MCP алати",
