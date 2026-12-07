@@ -736,11 +736,8 @@ const checks = {
     await act(trig); await s.page.waitForTimeout(2000);
     const up = s.page.getByText('Upload New', { exact: true }).locator('visible=true').first(); if (await up.count()) { await act(up); await s.page.waitForTimeout(800); }
     await s.page.screenshot({ path: path.join(OUT, `${id}-dashboard.png`) });
-    const chooser = s.page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
-    const sel = s.page.locator('[role=dialog]').locator('visible=true').getByRole('button', { name: /Select files/ }).first();
-    if (await sel.count()) await act(sel);
-    const fc = await chooser; let uploaded = false;
-    if (fc) { await fc.setFiles(f); uploaded = true; await s.page.waitForTimeout(1500); }
+    const dashInput = s.page.locator('#file-upload'); let uploaded = false;
+    if (await dashInput.count()) { await dashInput.setInputFiles(f); uploaded = true; await s.page.waitForTimeout(1500); }
     const go = await firstOnScreen(s.page, s.page.locator('[role=dialog]').getByRole('button', { name: /^(Upload|Upload \d+ files?|Start upload|Process)/ }));
     if (go) await act(go);
     assert(uploaded, 'no file input for documents');
