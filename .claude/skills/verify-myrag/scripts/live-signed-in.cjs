@@ -7,12 +7,15 @@
 // Usage: VERIFY_BASE_URL=https://<host> VERIFY_STATE_DIR=<dir outside repo> VERIFY_DEVICE=desktop|pixel7|iphone15 \
 //        node live-signed-in.cjs [checkId ...]
 const path = require('node:path');
-const { BASE, OUT, DEVICE, STATE_DIR, statePath, act, launch, stubChat, stubSideCalls, sendButton, runSuite, assert, submitComposer } = require('./lib.cjs');
+const { BASE, OUT, DEVICE, STATE_DIR, statePath, act: rawAct, launch, stubChat, stubSideCalls, sendButton, runSuite, assert, submitComposer } = require('./lib.cjs');
 
 if (!/^https:\/\//.test(BASE)) { console.error('live-signed-in.cjs is for a deployed https site'); process.exit(2); }
 if (!STATE_DIR) { console.error('set VERIFY_STATE_DIR (outside the repository)'); process.exit(2); }
 if (!process.env.VERIFY_EMAIL || !process.env.VERIFY_PASSWORD) { console.error('VERIFY_EMAIL / VERIFY_PASSWORD not set'); process.exit(2); }
 const phone = DEVICE !== 'desktop';
+// The last harness action, named in the note when the page asks for a voice token (voice must never start here).
+let lastAct = 'none';
+const act = (loc) => { lastAct = String(loc).slice(0, 120); return rawAct(loc); };
 const uniq = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 const composer = (page) => page.locator('textarea[placeholder]:visible').first();
 const ACCOUNT = /@/;
@@ -21,6 +24,7 @@ const ACCOUNT = /@/;
 function watch(page) {
   const w = { cons: [], failed: [] };
   page.on('console', (m) => { if (m.type() === 'error') w.cons.push(m.text().slice(0, 140)); });
+  page.on('request', (r) => { if (r.url().includes('/api/livekit/')) w.failed.push(`VOICE TOKEN REQUESTED after ${lastAct}`); });
   page.on('response', (r) => { if (r.status() >= 400) { const u = new URL(r.url()); w.failed.push(`${r.status()} ${r.request().method()} ${u.host === new URL(BASE).host ? '' : u.host}${u.pathname}`); } });
   return w;
 }
@@ -95,13 +99,23 @@ async function sendStub(s, text, answer = 'Signed-in stub answer.') {
   await s.page.getByText(answer).first().waitFor({ timeout: 20000 });
   await s.page.waitForTimeout(3000); // the client saves the turn after the stream ends
 }
-const rowByTitle = (page, title) => page.getByText(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i')).locator('visible=true').first();
+/** The menu trigger of a sidebar row: the last button of the row's NEAREST .group ancestor (an outer .group on phones
+ *  ends with the composer's "Use voice mode" button). */
+const rowMenuButton = (row) => row.locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " group ")][1]').locator('button').last();
+// Sidebar rows only: a chat row carries the MessageSquare icon, a folder row the Folder icon. A bare text match also hits
+// the user's own message bubble (titles are the question, title-cased), whose group ends with "Use voice mode".
+const rowByTitle = (page, title) => {
+  const re = new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+  const rows = page.locator('.group').filter({ has: page.locator('svg.lucide-message-square, svg.lucide-folder') }).filter({ has: page.getByText(re) });
+  return rows.last().getByText(re).first(); // the innermost matching .group is the row itself
+};
 async function openRowMenu(page, title) {
   const row = rowByTitle(page, title);
   await row.waitFor({ timeout: 15000 });
   if (!phone) await row.hover();
-  const trigger = page.locator('.group', { has: row }).last().locator('button').last();
+  const trigger = rowMenuButton(row);
   if (phone) assert((await trigger.evaluate((b) => getComputedStyle(b).opacity)) !== '0', 'row menu trigger invisible on touch');
+  if (process.env.VERIFY_DEBUG) { await page.screenshot({ path: path.join(OUT, 'debug-rowmenu.png') }); console.log('trigger', await trigger.evaluate((b) => b.outerHTML.slice(0, 200)), JSON.stringify(await trigger.boundingBox())); }
   await act(trigger);
   await page.waitForTimeout(400);
 }
@@ -299,7 +313,7 @@ const checks = {
     const inFolder = (await chatList(s.page)).chats.find((c) => c.title === title);
     assert(inFolder && inFolder.folder_id === fid, 'chat not moved into the folder');
     // move it out: the folder is collapsed, so expand it first
-    const fRow = s.page.locator('.group', { has: s.page.getByText(name, { exact: true }) }).first();
+    const fRow = s.page.getByText(name, { exact: true }).locator('visible=true').first().locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " group ")][1]');
     if (await fRow.locator('svg.lucide-chevron-right').count()) await act(fRow.locator('svg.lucide-chevron-right').first());
     await s.page.waitForTimeout(800);
     await s.page.screenshot({ path: path.join(OUT, `${id}-expanded.png`) });
@@ -314,7 +328,7 @@ const checks = {
     const folderRow = s.page.getByText(name).locator('visible=true').first();
     await folderRow.waitFor({ timeout: 10000 });
     if (!phone) await folderRow.hover();
-    await act(s.page.locator('.group', { has: folderRow }).last().locator('button').last());
+    await act(rowMenuButton(folderRow));
     await s.page.waitForTimeout(400);
     let renamed = 'n/a';
     if (await s.page.getByText('Rename', { exact: true }).locator('visible=true').count()) {
@@ -324,7 +338,7 @@ const checks = {
       renamed = (await folderNames(s.page)).includes(name2) ? 'ok' : 'NOT STORED';
       assert(renamed === 'ok', 'folder rename not stored');
       if (!phone) await rowByTitle(s.page, name2).hover();
-      await act(s.page.locator('.group', { has: rowByTitle(s.page, name2) }).last().locator('button').last());
+      await act(rowMenuButton(rowByTitle(s.page, name2)));
       await s.page.waitForTimeout(400);
     }
     await act(s.page.getByText('Delete', { exact: true }).locator('visible=true').last());
@@ -419,7 +433,7 @@ const checks = {
       const row = rowByTitle(s.page, name);
       await row.waitFor({ timeout: 10000 });
       if (!phone) await row.hover();
-      await act(s.page.locator('.group', { has: row }).last().locator('button').last());
+      await act(rowMenuButton(row));
       await act(s.page.getByText('Delete', { exact: true }).locator('visible=true').last());
       const c = s.page.getByRole('button', { name: /^Delete/ }).locator('visible=true'); if (await c.count()) await act(c.last());
       await s.page.waitForTimeout(1500);

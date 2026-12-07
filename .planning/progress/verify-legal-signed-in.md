@@ -19,3 +19,11 @@
 - More candidate defects: (C) sign-in fires /api/chats + /api/folders before the session cookie -> two 401s on every sign-in;
   (D) relative time shows raw key `oneMinuteAgo` (missing in all 21 translation files; main too) -> fix branch;
   (E) Settings shows an "Admin" tab to a non-admin (to check).
+- iPhone 15: harness row lookup fixed (sidebar rows only). DEFECT F (confirmed, real): phone drawer, tapping a chat row's
+  "More options" that lies over the composer's voice button opens the menu on pointerdown (Radix sets body
+  pointer-events:none) and the synthesized click lands on "Use voice mode" (pointer-events:auto) -> voice token request.
+  On this site the server answered 500 "voice not set up" (no session). Probe evidence: events pointerdown/pointerup/
+  touchend on More options, click on Use voice mode. Not fixed on main.
+- Pixel 7 composer: enter-sends + type-while-streaming fail = touch Enter sends; fixed on main 9e204b31, not deployed.
+- Sign-in 401s (C): fixed on main (sidebar canLoadChats), not deployed.
+- Workspace selected after a fresh sign-in varies (Legal index / Isolation check / Eval reference seen).
