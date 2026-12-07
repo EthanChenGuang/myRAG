@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { Header } from '@/components/ui/header';
 import { isBlankAssistantMessage, isBlankContent } from '@/lib/chat/blank-message';
 import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler';
+import { messagesAfterStop } from '@/lib/chat/stop-stream';
 import { cn } from '@/lib/utils';
 import { Sidebar } from '@/components/ui/sidebar';
 import { useChatStore } from '@/lib/chat-store';
@@ -837,6 +838,7 @@ export default function Home() {
   const isChatLoadingRef = useLatestRef(isChatLoading);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const userStoppedRef = useRef(false); // set by Stop for the request in flight
   const streamTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const streamingContentRef = useRef<string>(''); // Store accumulated streaming content
 
@@ -985,38 +987,21 @@ export default function Home() {
     }
 
     try {
-      // CHANGED: Use the resetStreamingState helper for consistent cleanup
+      // Stop the request itself; the reader loop sees the abort and skips its end-of-stream finish.
+      userStoppedRef.current = true;
+      abortControllerRef.current?.abort();
       resetStreamingState();
 
-      // Get the current streaming message content
+      const streamedText = streamingContentRef.current;
       setMessages(prevMessages => {
-        const streamingMessage = prevMessages.find(msg => msg.id === 'streaming');
-
-        if (streamingMessage && streamingMessage.content) {
-          // Create a final message from the current streaming content
-          const finalMessage: ExtendedMessage = {
-            ...streamingMessage,
-            id: generateMessageId(),
-          };
-
-          console.log('Created final message from stopped stream:', finalMessage);
-
-          // Create updated messages array
-          const updatedMessages = prevMessages
-            .filter(msg => msg.id !== 'thinking' && msg.id !== 'streaming')
-            .concat(finalMessage);
-
-          // Save to database using debounced save
+        const updatedMessages = messagesAfterStop(prevMessages, streamedText, generateMessageId());
+        if (updatedMessages.length > prevMessages.filter(msg => msg.id !== 'thinking' && msg.id !== 'streaming').length) {
           const userMessages = updatedMessages.filter(msg => msg.role === 'user');
           if (userMessages.length > 0) {
             debouncedSave((isGhostMode || (currentChatId && currentChatId.startsWith('ghost-'))) ? null : currentChatId, updatedMessages);
           }
-
-          return updatedMessages;
-        } else {
-          // Just filter out thinking/streaming messages
-          return prevMessages.filter(msg => msg.id !== 'thinking' && msg.id !== 'streaming');
         }
+        return updatedMessages;
       });
     } catch (error) {
       console.error('Error stopping stream:', error);
@@ -1371,6 +1356,7 @@ export default function Home() {
 
     // Create a new abort controller for this request
     abortControllerRef.current = new AbortController();
+    userStoppedRef.current = false;
 
     // Force scroll to bottom when user sends a new message
     setTimeout(() => {
@@ -2365,10 +2351,11 @@ export default function Home() {
               eventBoundary = sseBuffer.indexOf('\n\n');
             }
           } catch (error) {
-            console.error('Error reading from stream:', error);
+            if (!userStoppedRef.current) console.error('Error reading from stream:', error);
             break;
           }
         }
+        if (userStoppedRef.current) return;
         textCommits.flush();
 
         // After stream completes, manually trigger the onFinish logic
