@@ -55,3 +55,8 @@ Admin: orchestrator says use Settings > Admin > "Activate Admin Access" (POST /a
 
 ## Pixel 7 batch 2/3: PASS model picker, KB answer (GPT-4.1 Mini, 7.3 s), out-of-KB refusal, history (no search control on phone), share, folders, incognito, theme, settings. Attachment = defect 3. Paid 9.
 ## Admin (desktop): Activate Admin Access -> POST /api/admin/login 200, isAdmin false -> true; dashboard opens (Upload New / Stored Documents), Escape closes; API KB 211 ready. Upload test as admin running (paid -> 11).
+
+## Documents (admin, desktop)
+Upload via dashboard landed in personal workspace (KB count unchanged 211). Ingest job stayed "queued" >6 min (never picked up: async queue on, no worker draining) -> owner item; ask/delete-then-no-answer rows NV.
+Cleanup done: document 71b7a5fd deleted (DELETE /api/documents 200, personal docs 1->0); its job 9c9a3abb deleted (admin ingest-jobs DELETE 200, jobs 1->0).
+## Defects 4, 5 fixed: fix/verify-finance-workspace-switch-stale-chats 49cab4ac (RED e1968f5d); fix/verify-finance-folders-not-workspace-scoped 631b375e (RED c79d37e0). main has both.
