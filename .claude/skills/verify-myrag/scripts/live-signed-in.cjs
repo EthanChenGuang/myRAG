@@ -244,11 +244,14 @@ async function chatRow(page, title) { await openSidebar(page); const r = sidebar
 /** Open the "More options" menu of a sidebar row (chat or folder) whose visible text is `row`. */
 async function openMenuOfRow(page, row) {
   if (!isPhoneDev) await row.hover();
-  const container = page.locator('div', { has: row }).filter({ has: page.getByRole('button', { name: 'More options' }) }).last();
-  const trigger = container.getByRole('button', { name: 'More options' }).last();
-  if (isPhoneDev) { const op = await trigger.evaluate((b) => getComputedStyle(b).opacity); assert(op !== '0', 'row menu trigger invisible on touch'); }
-  await act(trigger); await page.waitForTimeout(500);
+  // Walk up from the row text to the nearest ancestor that holds a "More options" button: that button is this row's.
+  const handle = await row.evaluateHandle((el) => { let n = el; while (n && !n.querySelector('button[aria-label="More options"]')) n = n.parentElement; return n && n.querySelector('button[aria-label="More options"]'); });
+  const btn = handle.asElement(); assert(btn, 'row has no More options button');
+  if (isPhoneDev) { const op = await btn.evaluate((b) => getComputedStyle(b).opacity); assert(op !== '0', 'row menu trigger invisible on touch'); await btn.tap(); }
+  else { await row.hover(); await btn.click(); }
+  await page.waitForTimeout(500);
 }
+const menuItem = (page, re) => page.locator('[role=menu]').locator('visible=true').getByText(re).last();
 async function openRowMenu(page, title) { await openMenuOfRow(page, await chatRow(page, title)); }
 async function expandFolders(page, name) {
   await openSidebar(page);
@@ -261,7 +264,7 @@ async function reloadToChat(s, chatId) {
 }
 async function deleteChatViaUi(s, title, chatId) {
   await openRowMenu(s.page, title);
-  await act(s.page.getByText('Delete', { exact: true }).locator('visible=true').last());
+  await act(menuItem(s.page, /^Delete$/));
   await s.page.waitForTimeout(400);
   const confirm = s.page.getByRole('button', { name: 'Delete' }).locator('visible=true').last();
   if (await confirm.count()) await act(confirm);
@@ -501,7 +504,7 @@ const checks = {
     assert(await s.page.getByText(stubAnswer(tag)).first().isVisible().catch(() => false), 'reopened chat does not show its answer');
     // rename
     await openRowMenu(s.page, `Verify ${tag}`);
-    await act(s.page.getByText('Rename', { exact: true }).locator('visible=true').last());
+    await act(menuItem(s.page, /^Rename$/));
     const input = s.page.locator('input[type="text"]:focus'); await input.waitFor({ timeout: 5000 });
     const newTitle = `Renamed ${tag}`; await input.fill(newTitle); await input.press('Enter'); await s.page.waitForTimeout(2000);
     const renamed = (await allChats(s)).find((x) => x.id === c.id);
@@ -568,26 +571,26 @@ const checks = {
     const frow = () => sidebar(s.page).getByText(f.name, { exact: true }).locator('visible=true').first();
     await openMenuOfRow(s.page, frow());
     const menu1 = (await s.page.locator('[role=menu]').locator('visible=true').allInnerTexts()).join('|').replace(/\n/g, '|');
-    await act(s.page.getByRole('menuitem', { name: /Rename/ }).locator('visible=true').last());
+    await act(menuItem(s.page, /^Rename$/));
     const fi = s.page.locator('input:focus').first(); await fi.waitFor({ timeout: 5000 });
     await fi.fill(`${name} r`); await fi.press('Enter'); await s.page.waitForTimeout(2000);
     f = (await allFolders(s)).find((x) => x.id === f.id); const renamed = f && f.name === `${name} r`;
     // move the chat in through its row menu (Move to folder submenu), then out
     await openRowMenu(s.page, ctitle);
     const chatMenu = (await s.page.locator('[role=menu]').locator('visible=true').allInnerTexts()).join('|').replace(/\n/g, '|');
-    const sub = s.page.getByRole('menuitem', { name: /Move to folder/ }).locator('visible=true').last();
+    const sub = menuItem(s.page, /^Move to folder$/);
     await (isPhoneDev ? sub.tap() : sub.hover()); await s.page.waitForTimeout(600);
-    if (!(await s.page.getByRole('menuitem', { name: f.name }).locator('visible=true').count())) { await act(sub); await s.page.waitForTimeout(600); }
-    await act(s.page.getByRole('menuitem', { name: f.name }).locator('visible=true').last()); await s.page.waitForTimeout(2500);
+    if (!(await menuItem(s.page, f.name).count())) { await act(sub); await s.page.waitForTimeout(600); }
+    await act(menuItem(s.page, f.name)); await s.page.waitForTimeout(2500);
     const inF = (await allChats(s)).find((x) => x.id === c.id); const movedIn = !!inF && inF.folder_id === f.id;
     let movedOut = false;
     if (movedIn) {
       await expandFolders(s.page, f.name);
       const fr = frow(); if (!(await sidebar(s.page).getByText(new RegExp(ctitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')).locator('visible=true').count())) { await act(fr); await s.page.waitForTimeout(800); }
       await openRowMenu(s.page, ctitle);
-      const sub2 = s.page.getByRole('menuitem', { name: /Move to folder/ }).locator('visible=true').last();
+      const sub2 = menuItem(s.page, /^Move to folder$/);
       await (isPhoneDev ? sub2.tap() : sub2.hover()); await s.page.waitForTimeout(600);
-      const out = s.page.getByRole('menuitem', { name: /Remove from folder/ }).locator('visible=true').last();
+      const out = menuItem(s.page, /Remove from folder/);
       if (!(await out.count())) { await act(sub2); await s.page.waitForTimeout(600); }
       await act(out); await s.page.waitForTimeout(2500);
       const o2 = (await allChats(s)).find((x) => x.id === c.id); movedOut = !!o2 && !o2.folder_id;
@@ -595,7 +598,7 @@ const checks = {
     await s.page.keyboard.press('Escape').catch(() => {});
     await expandFolders(s.page, f.name);
     await openMenuOfRow(s.page, frow());
-    await act(s.page.getByRole('menuitem', { name: /Delete/ }).locator('visible=true').last()); await s.page.waitForTimeout(600);
+    await act(menuItem(s.page, /^Delete$/)); await s.page.waitForTimeout(600);
     const conf = s.page.getByRole('button', { name: /^Delete/ }).locator('visible=true').last(); if (await conf.count()) await act(conf);
     await s.page.waitForTimeout(2500);
     const fGone = !(await allFolders(s)).some((x) => x.id === f.id); if (fGone) noteDeleted('folder', f.id);
