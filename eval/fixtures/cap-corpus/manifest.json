@@ -1,6 +1,588 @@
 {
-  "description": "Stub corpus of the Phase 9 isolated capability tenant (plan 09-05): one invented document that proves a run with the cap golden file loads this tenant. Plans 09-27 and 09-28 replace it; validity and reference data go under keys of their own, never under effective_dates.",
+  "description": "Isolated Phase 9 capability fixture tenant (plans 09-05, 09-27): per language one three-version lineage (cap-orrin-handbook) and two single-version documents (cap-orrin-sheet, cap-pell-guide) of nested numbered units that cite one another; the handbook and the guide share their unit numbering. Invented, neutral text. The key validity is seeded only in runs with RAG_IMPORT_VALIDITY on (plan 09-29); this manifest has no effective_dates key. The cap-stub document of plan 09-05 stays as it is.",
   "vocabulary": [],
   "document_scopes": {},
-  "glossary": []
+  "glossary": [],
+  "validity": {
+    "en/cap-orrin-handbook.v1.en.md": {
+      "effective_from": "2023-01-01",
+      "effective_to": "2023-12-31",
+      "version_label": "first issue"
+    },
+    "en/cap-orrin-handbook.v2.en.md": {
+      "effective_from": "2024-01-01",
+      "effective_to": "2024-12-31",
+      "version_label": "second issue"
+    },
+    "en/cap-orrin-handbook.v3.en.md": {
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "version_label": "third issue"
+    },
+    "en/cap-pell-guide.en.md": {
+      "effective_from": "2023-01-01",
+      "effective_to": null,
+      "version_label": "first issue"
+    },
+    "en/cap-orrin-sheet.en.md": {
+      "effective_from": "2023-01-01",
+      "effective_to": null,
+      "version_label": "first issue"
+    }
+  },
+  "reference_file": {
+    "schema_version": 1,
+    "rule_set": {
+      "key_template": "{doc} {part}.{item}",
+      "document_key_attribute": "reference_document_key",
+      "reference_patterns": [
+        {
+          "name": "en_marker_form",
+          "pattern": "(?<doc>[\\p{L}][\\p{L}\\p{N}-]{0,39})\\sTessel\\s(?<part>\\d{1,3})\\.(?<item>\\d{1,3})",
+          "flags": "iu"
+        },
+        {
+          "name": "it_marker_form",
+          "pattern": "(?<doc>[\\p{L}][\\p{L}\\p{N}-]{0,39})\\sVessa\\s(?<part>\\d{1,3})\\.(?<item>\\d{1,3})",
+          "flags": "iu"
+        },
+        {
+          "name": "latin_colon_form",
+          "pattern": "(?<doc>[\\p{L}][\\p{L}\\p{N}-]{0,39}):(?<part>\\d{1,3})\\.(?<item>\\d{1,3})",
+          "flags": "iu"
+        },
+        {
+          "name": "zh_marker_form",
+          "pattern": "《(?<doc>[^《》]{1,40})》第(?<part>\\d{1,3})簇第(?<item>\\d{1,3})格",
+          "flags": "u"
+        },
+        {
+          "name": "zh_number_form",
+          "pattern": "《(?<doc>[^《》]{1,40})》(?<part>\\d{1,3})\\.(?<item>\\d{1,3})",
+          "flags": "u"
+        }
+      ],
+      "unit_patterns": [
+        {
+          "name": "en_top_unit",
+          "pattern": "^Tessel\\s(?<part>\\d{1,3})\\b",
+          "flags": "iu"
+        },
+        {
+          "name": "it_top_unit",
+          "pattern": "^Vessa\\s(?<part>\\d{1,3})\\b",
+          "flags": "iu"
+        },
+        {
+          "name": "zh_top_unit",
+          "pattern": "^第(?<part>\\d{1,3})簇",
+          "flags": "u"
+        },
+        {
+          "name": "inner_unit",
+          "pattern": "^\\d{1,3}\\.(?<item>\\d{1,3})\\b",
+          "flags": "u"
+        }
+      ]
+    },
+    "aliases": [
+      {
+        "alias": "OHB7",
+        "document_key": "orrin-handbook"
+      },
+      {
+        "alias": "Brassbook",
+        "document_key": "orrin-handbook"
+      },
+      {
+        "alias": "PG4",
+        "document_key": "pell-guide"
+      },
+      {
+        "alias": "Wickfolio",
+        "document_key": "pell-guide"
+      },
+      {
+        "alias": "OSH2",
+        "document_key": "orrin-sheet"
+      },
+      {
+        "alias": "Tallycard",
+        "document_key": "orrin-sheet"
+      }
+    ]
+  },
+  "document_keys": {
+    "en/cap-orrin-handbook.v1.en.md": "orrin-handbook",
+    "en/cap-orrin-handbook.v2.en.md": "orrin-handbook",
+    "en/cap-orrin-handbook.v3.en.md": "orrin-handbook",
+    "en/cap-pell-guide.en.md": "pell-guide",
+    "en/cap-orrin-sheet.en.md": "orrin-sheet"
+  },
+  "terminology": [
+    {
+      "layer": "__CAP_TENANT_KEY__",
+      "canonical": "Orrin-Sheet",
+      "variants": [
+        "Tallyleaf"
+      ],
+      "language": "en",
+      "kind": "alias",
+      "mode": "one_way"
+    }
+  ],
+  "units": [
+    {
+      "id": "en-handbook-2.1",
+      "language": "en",
+      "document": "cap-orrin-handbook.en.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.en.md",
+        "2": "cap-orrin-handbook.v2.en.md",
+        "3": "cap-orrin-handbook.v3.en.md"
+      },
+      "doc_key": "orrin-handbook",
+      "unit_path": [
+        "part=2",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "A gate lamp burns for 40 minutes before the first round opens.",
+        "2": "A gate lamp burns for 45 minutes before the first round opens.",
+        "3": "A gate lamp burns for 50 minutes before the first round opens."
+      }
+    },
+    {
+      "id": "en-handbook-2.2",
+      "language": "en",
+      "document": "cap-orrin-handbook.en.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.en.md",
+        "2": "cap-orrin-handbook.v2.en.md",
+        "3": "cap-orrin-handbook.v3.en.md"
+      },
+      "doc_key": "orrin-handbook",
+      "unit_path": [
+        "part=2",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "During a bell check each bell is struck 3 times.",
+        "2": "During a bell check each bell is struck 4 times.",
+        "3": "During a bell check each bell is struck 5 times."
+      }
+    },
+    {
+      "id": "en-handbook-3.1",
+      "language": "en",
+      "document": "cap-orrin-handbook.en.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.en.md",
+        "2": "cap-orrin-handbook.v2.en.md",
+        "3": "cap-orrin-handbook.v3.en.md"
+      },
+      "doc_key": "orrin-handbook",
+      "unit_path": [
+        "part=3",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "A wick is trimmed to 6 millimetres above the brass collar.",
+        "2": "A wick is trimmed to 7 millimetres above the brass collar.",
+        "3": "A wick is trimmed to 8 millimetres above the brass collar."
+      }
+    },
+    {
+      "id": "en-handbook-3.2",
+      "language": "en",
+      "document": "cap-orrin-handbook.en.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.en.md",
+        "2": "cap-orrin-handbook.v2.en.md",
+        "3": "cap-orrin-handbook.v3.en.md"
+      },
+      "doc_key": "orrin-handbook",
+      "unit_path": [
+        "part=3",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "After every round a lamp keeper rests for 14 minutes.",
+        "2": "After every round a lamp keeper rests for 17 minutes.",
+        "3": "After every round a lamp keeper rests for 21 minutes."
+      }
+    },
+    {
+      "id": "en-handbook-4.1",
+      "language": "en",
+      "document": "cap-orrin-handbook.en.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.en.md",
+        "2": "cap-orrin-handbook.v2.en.md",
+        "3": "cap-orrin-handbook.v3.en.md"
+      },
+      "doc_key": "orrin-handbook",
+      "unit_path": [
+        "part=4",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "At closing the keeper lowers 8 shutters on the yard side.",
+        "2": "At closing the keeper lowers 10 shutters on the yard side.",
+        "3": "At closing the keeper lowers 12 shutters on the yard side."
+      }
+    },
+    {
+      "id": "en-handbook-4.2",
+      "language": "en",
+      "document": "cap-orrin-handbook.en.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.en.md",
+        "2": "cap-orrin-handbook.v2.en.md",
+        "3": "cap-orrin-handbook.v3.en.md"
+      },
+      "doc_key": "orrin-handbook",
+      "unit_path": [
+        "part=4",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "An ember tray cools for 25 minutes before it is carried out.",
+        "2": "An ember tray cools for 30 minutes before it is carried out.",
+        "3": "An ember tray cools for 35 minutes before it is carried out."
+      }
+    },
+    {
+      "id": "en-handbook-4.3",
+      "language": "en",
+      "document": "cap-orrin-handbook.en.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.en.md",
+        "2": "cap-orrin-handbook.v2.en.md",
+        "3": "cap-orrin-handbook.v3.en.md"
+      },
+      "doc_key": "orrin-handbook",
+      "unit_path": [
+        "part=4",
+        "item=3"
+      ],
+      "quotes": {
+        "1": "The closing tally lists 3 counts of lit lamps.",
+        "2": "The closing tally lists 4 counts of lit lamps.",
+        "3": "The closing tally lists 6 counts of lit lamps."
+      }
+    },
+    {
+      "id": "en-guide-3.1",
+      "language": "en",
+      "document": "cap-pell-guide.en.md",
+      "files": {
+        "1": "cap-pell-guide.en.md"
+      },
+      "doc_key": "pell-guide",
+      "unit_path": [
+        "part=3",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "An oil jar holds 2 litres."
+      }
+    },
+    {
+      "id": "en-guide-3.2",
+      "language": "en",
+      "document": "cap-pell-guide.en.md",
+      "files": {
+        "1": "cap-pell-guide.en.md"
+      },
+      "doc_key": "pell-guide",
+      "unit_path": [
+        "part=3",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Each store keeps 11 spare chimneys."
+      }
+    },
+    {
+      "id": "en-guide-4.1",
+      "language": "en",
+      "document": "cap-pell-guide.en.md",
+      "files": {
+        "1": "cap-pell-guide.en.md"
+      },
+      "doc_key": "pell-guide",
+      "unit_path": [
+        "part=4",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "A cord is loaded with 9 kilograms for twenty counts."
+      }
+    },
+    {
+      "id": "en-guide-4.2",
+      "language": "en",
+      "document": "cap-pell-guide.en.md",
+      "files": {
+        "1": "cap-pell-guide.en.md"
+      },
+      "doc_key": "pell-guide",
+      "unit_path": [
+        "part=4",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "A pulley is greased every 15 days."
+      }
+    },
+    {
+      "id": "en-guide-5.1",
+      "language": "en",
+      "document": "cap-pell-guide.en.md",
+      "files": {
+        "1": "cap-pell-guide.en.md"
+      },
+      "doc_key": "pell-guide",
+      "unit_path": [
+        "part=5",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "An ash sieve has a mesh of 4 millimetres."
+      }
+    },
+    {
+      "id": "en-guide-5.2",
+      "language": "en",
+      "document": "cap-pell-guide.en.md",
+      "files": {
+        "1": "cap-pell-guide.en.md"
+      },
+      "doc_key": "pell-guide",
+      "unit_path": [
+        "part=5",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "A tray rotates out of service every 6 weeks."
+      }
+    },
+    {
+      "id": "en-sheet-7.1",
+      "language": "en",
+      "document": "cap-orrin-sheet.en.md",
+      "files": {
+        "1": "cap-orrin-sheet.en.md"
+      },
+      "doc_key": "orrin-sheet",
+      "unit_path": [
+        "part=7",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "The night porter walks the yard 5 times per shift."
+      }
+    },
+    {
+      "id": "en-sheet-7.2",
+      "language": "en",
+      "document": "cap-orrin-sheet.en.md",
+      "files": {
+        "1": "cap-orrin-sheet.en.md"
+      },
+      "doc_key": "orrin-sheet",
+      "unit_path": [
+        "part=7",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Quiet benches stand inside the east shed, 4 to a row."
+      }
+    },
+    {
+      "id": "en-sheet-8.1",
+      "language": "en",
+      "document": "cap-orrin-sheet.en.md",
+      "files": {
+        "1": "cap-orrin-sheet.en.md"
+      },
+      "doc_key": "orrin-sheet",
+      "unit_path": [
+        "part=8",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "A slate is wiped clean after 12 entries."
+      }
+    },
+    {
+      "id": "en-sheet-8.2",
+      "language": "en",
+      "document": "cap-orrin-sheet.en.md",
+      "files": {
+        "1": "cap-orrin-sheet.en.md"
+      },
+      "doc_key": "orrin-sheet",
+      "unit_path": [
+        "part=8",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "The chalk box is refilled when 20 sticks remain."
+      }
+    },
+    {
+      "id": "en-sheet-9.1",
+      "language": "en",
+      "document": "cap-orrin-sheet.en.md",
+      "files": {
+        "1": "cap-orrin-sheet.en.md"
+      },
+      "doc_key": "orrin-sheet",
+      "unit_path": [
+        "part=9",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "A taper bundle holds 30 tapers."
+      }
+    }
+  ],
+  "citations": [
+    {
+      "from": "en-handbook-2.2",
+      "to": "en-guide-4.1"
+    },
+    {
+      "from": "en-handbook-3.2",
+      "to": "en-sheet-7.2"
+    },
+    {
+      "from": "en-handbook-3.3",
+      "to": "en-guide-3.3"
+    },
+    {
+      "from": "en-handbook-4.2",
+      "to": "en-guide-5.1"
+    },
+    {
+      "from": "en-handbook-4.3",
+      "to": "en-sheet-8.1"
+    },
+    {
+      "from": "en-guide-3.1",
+      "to": "en-handbook-2.1"
+    },
+    {
+      "from": "en-guide-5.2",
+      "to": "en-handbook-4.1"
+    }
+  ],
+  "reference_cases": [
+    {
+      "id": "en-ref-01",
+      "language": "en",
+      "kind": "lookup",
+      "spellings": [
+        "Orrin-Handbook Tessel 3.1",
+        "Orrin-Handbook:3.1"
+      ],
+      "unit": "en-handbook-3.1",
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "en-ref-02",
+      "language": "en",
+      "kind": "lookup",
+      "spellings": [
+        "OHB7 Tessel 4.1",
+        "Brassbook:4.1"
+      ],
+      "unit": "en-handbook-4.1",
+      "alias": "imported",
+      "as_of": null
+    },
+    {
+      "id": "en-ref-03",
+      "language": "en",
+      "kind": "lookup",
+      "spellings": [
+        "Tallyleaf Tessel 7.1",
+        "Tallycard:7.1"
+      ],
+      "unit": "en-sheet-7.1",
+      "alias": "terminology_and_imported",
+      "as_of": null
+    },
+    {
+      "id": "en-ref-04",
+      "language": "en",
+      "kind": "lookup",
+      "spellings": [
+        "Brassbook Tessel 3.2",
+        "OHB7:3.2"
+      ],
+      "unit": "en-handbook-3.2",
+      "alias": "imported",
+      "as_of": "2024-06-15"
+    },
+    {
+      "id": "en-ref-05",
+      "language": "en",
+      "kind": "lookup",
+      "spellings": [
+        "PG4 Tessel 3.1",
+        "Wickfolio:3.1"
+      ],
+      "unit": "en-guide-3.1",
+      "alias": "imported",
+      "as_of": null
+    },
+    {
+      "id": "en-ref-06",
+      "language": "en",
+      "kind": "unresolved",
+      "spellings": [
+        "Orrin-Handbook Tessel 6.4"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "en-ref-07",
+      "language": "en",
+      "kind": "unresolved",
+      "spellings": [
+        "Pell-Guide:2.7"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "en-ref-08",
+      "language": "en",
+      "kind": "unresolved",
+      "spellings": [
+        "Zorbloc Tessel 3.1"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "en-ref-09",
+      "language": "en",
+      "kind": "unresolved",
+      "spellings": [
+        "Quenfile:4.1"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    }
+  ]
 }
