@@ -68,7 +68,7 @@ describe('sidebar chat list stays in the selected workspace', () => {
 
   it('a list that arrives after the user switched workspace is dropped', async () => {
     selectTeam();
-    let release: (value: unknown) => void = () => {};
+    let release: (_value: unknown) => void = () => {};
     const fetchMock = vi.fn(() => new Promise((resolve) => { release = resolve; }));
     vi.stubGlobal('fetch', fetchMock);
 
