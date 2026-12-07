@@ -19,7 +19,7 @@ describe('document dashboard on phones', () => {
     expect(cell).toMatch(/break-all/);
     expect(cell).toMatch(/title=\{doc\.name\}/);
     // wrapped inside the computed column width, so date, status and delete stay on screen
-    expect(cell).toMatch(/break-all line-clamp-3"\s*style=\{\{ maxWidth: `\$\{columnWidths\.name\}px` \}\}/);
+    expect(cell).toMatch(/whitespace-normal break-all line-clamp-3"\s*style=\{\{ maxWidth: `\$\{columnWidths\.name\}px` \}\}/);
   });
 
   it('gives both dashboard trigger buttons an accessible name', () => {
