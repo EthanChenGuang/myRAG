@@ -86,6 +86,11 @@ export interface RagDeps {
   /** Phase 8 D-31: eval harness only; absent in production. Serves the search, fuse and dedupe stages of eval requests. */
   retrievalCore?: RetrievalCoreDelegate;
   /**
+   * Plan 08-26: eval harness only (--python-retrieval-fail); absent in production. A failed retrievalCore call falls back to the TS
+   * search stages as the production hand-off does (python_runtime skipped) instead of failing the request.
+   */
+  retrievalCoreFallback?: boolean;
+  /**
    * Phase 8 stage 3 (PYR-03): eval harness only; absent in production. Builds the query transformer of each eval request
    * (getQueryTransformer); chat, embed, voice and media requests never read it.
    */

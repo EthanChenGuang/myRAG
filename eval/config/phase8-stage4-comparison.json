@@ -1,0 +1,645 @@
+{
+  "schema_version": 2,
+  "phase": "08",
+  "noise": "eval/config/noise.json",
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "fixture_note": "Fixture corpus, fake edge and fake rerank endpoints only (0 USD, no key, no live service). The stage-4 gate is equal_runs and equal_retrieval on every pair and the latency against rule; absolute latency budgets are reported, not gated (D-32).",
+  "notes": [
+    "Phase 8 stage 4 (PYR-04, D-05): the standing parity spec. Each python-* run uses the same base run config (and env overlay) as the run before it with the harness flag --python-retrieval, so the Python core serves search, fuse and dedupe (and the rank stages it supports) through the production /v1/retrieve contract. Each item's result and whole trace must equal the TS reference exactly, scores included; every searched python-* trace carries python_runtime ok and no reference trace carries it.",
+    "Pairs: dense all-off (dense_search), lexical ts_rank_cd (lexical_search), BM25 (lexical_bm25), BM25 with cluster document frequencies (lexical_df_cluster), hosted rerank on the fake Cohere endpoint (rerank_hosted), the refusal threshold, the query layer with several variants (query_variants), sub-question filters (variant_filters), the translated refusal floor (refusal_floor_translated), access groups on; tests/rag/v2/python-capabilities-coverage.test.ts ties every supported code of config/rag/python-runtime-capabilities.json to a pair here.",
+    "python-fallback is the degraded path: with --python-retrieval-fail every retrieve call answers 500, TS serves every item, every trace carries python_runtime skipped (require_stage_status) and the result equals v2-all-off; the harness accounting requires zero served calls and one forced failure per searched trace.",
+    "The cluster-DF pair relabels dup_cluster_id (relabel_fields): each fixture session assigns random cluster uuids, so two TS sessions differ only in those ids (08-21); the comparison keeps which chunks share a cluster.",
+    "Query-layer pairs require python_runtime only where search ran (require_when search): items the gate does not send to retrieval make no call and carry no marker.",
+    "CI: the python-parity job of .github/workflows/pr-smoke.yml runs the prechunked runs on pull requests (--fixture-mode prechunked) and the ingest pairs on manual dispatch (--fixture-mode ingest).",
+    "min_items 50 is a floor against an accidentally filtered run, far below the fixture golden set's size; the exact counts are in the equal_retrieval measures."
+  ],
+  "runs": [
+    {
+      "name": "v2-all-off",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-dense",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-all-off",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-all-off",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-fallback",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "harness_flags": [
+        "--python-retrieval",
+        "--python-retrieval-fail"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-all-off",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "require_stage_status": "skipped",
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-all-off",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-lexical",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_LEXICAL_SEARCH": "true"
+      },
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-lexical",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_LEXICAL_SEARCH": "true"
+      },
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-lexical"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-lexical",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-lexical",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-lexical-bm25-on",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-lexical-bm25",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-on.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-lexical-bm25-on"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-lexical-bm25-on",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-lexical-bm25-on",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-lexical-bm25-cluster-df-on",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-cluster-df-on.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-lexical-bm25-cluster-df",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-lexical-bm25-cluster-df-on.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-lexical-bm25-cluster-df-on"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-lexical-bm25-cluster-df-on",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "relabel_fields": [
+            "dup_cluster_id"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-lexical-bm25-cluster-df-on",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-default-hosted-fake",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-default-hosted-fake.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-rerank-hosted",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-default-hosted-fake.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-default-hosted-fake"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-default-hosted-fake",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-default-hosted-fake",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-refusal-threshold",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_REFUSAL_THRESHOLD": "true"
+      },
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-refusal-threshold",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_REFUSAL_THRESHOLD": "true"
+      },
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-refusal-threshold"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-refusal-threshold",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-refusal-threshold",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "query-layer-llamaindex",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/query-layer-llamaindex.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-query-variants",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/query-layer-llamaindex.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "query-layer-llamaindex"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "query-layer-llamaindex",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "require_when": [
+            "search"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "query-layer-llamaindex",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "q62-subq-filters",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/q62-subq-filters.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-variant-filters",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/q62-subq-filters.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "q62-subq-filters"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "q62-subq-filters",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "require_when": [
+            "search"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "q62-subq-filters",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "q62-floor-translated",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/q62-floor-translated.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-floor-translated",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/q62-floor-translated.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "q62-floor-translated"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "q62-floor-translated",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "require_when": [
+            "search"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "q62-floor-translated",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-access-groups-on",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/access-groups-on.json",
+      "env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-access-groups",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/access-groups-on.json",
+      "env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-access-groups-on"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-access-groups-on",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-access-groups-on",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-all-off-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-dense-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off-ingest"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-all-off-ingest",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-all-off-ingest",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "v2-lexical-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_LEXICAL_SEARCH": "true"
+      },
+      "checks": [
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "budgets_report_only": true
+        }
+      ]
+    },
+    {
+      "name": "python-lexical-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_LEXICAL_SEARCH": "true"
+      },
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-lexical-ingest"
+        },
+        {
+          "kind": "equal_retrieval",
+          "reference": "v2-lexical-ingest",
+          "ignore_stages": [
+            "python_runtime"
+          ],
+          "require_stages": [
+            "python_runtime"
+          ],
+          "min_items": 50
+        },
+        {
+          "kind": "latency_budget",
+          "profile": "chat",
+          "against": "v2-lexical-ingest",
+          "allow_extra_stages": [
+            "python_runtime"
+          ],
+          "budgets_report_only": true
+        }
+      ]
+    }
+  ]
+}

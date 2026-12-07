@@ -33,7 +33,7 @@ import {
   type SearchIdentifiers,
   type SearchStagesInput,
 } from './stages/search';
-import { runPythonRetrievalCore, runPythonRuntime, type PythonRetrievalCoreOutput } from './python-core';
+import { runPythonCoreOrFallback, runPythonRetrievalCore, runPythonRuntime, type PythonRetrievalCoreOutput } from './python-core';
 import { speculativeVariant, type SpeculativeHandle, type SpeculativeSeam } from '../query/speculative';
 import { lexicalOptionsOn, resolveLexicalOptions } from '../lexical/resolve-options';
 import {
@@ -519,7 +519,9 @@ async function runV2PipelineBody(
         })
       : undefined;
     const search: PythonRetrievalCoreOutput = pythonCore
-      ? await runPythonRetrievalCore(searchInput, pythonCore, pythonRankDecision)
+      ? deps.retrievalCoreFallback
+        ? ((await runPythonCoreOrFallback(searchInput, pythonCore, pythonRankDecision)) ?? (await runSearchStages(searchInput)))
+        : await runPythonRetrievalCore(searchInput, pythonCore, pythonRankDecision)
       : ((pythonRuntime
           ? await runPythonRuntime({ search: searchInput, rank: pythonRankDecision!, env: deps.ragEnv(), fetch: deps.fetch })
           : null) ?? (await runSearchStages(searchInput)));
