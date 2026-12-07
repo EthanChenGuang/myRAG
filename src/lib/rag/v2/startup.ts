@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getChunkingCoverage, type ChunkingCoverageRow } from '../chunking/profile-ops';
+import { getChunkingCoverage, listChunkingProfiles, type ChunkingCoverageRow } from '../chunking/profile-ops';
 import { loadRagConfig, type RagConfig, type RagEnvInput } from '../config';
 import { getRagDeps } from '../deps';
 import { icuSegmentsChinese } from '../lexical/icu-check';
@@ -42,6 +42,8 @@ export interface V2StartupDeps {
   pgvectorVersion?: (client: SupabaseClient) => Promise<string | null>;
   chunkingCoverage?: (signal: AbortSignal) => Promise<ChunkingCoverageRow[]>;
   chunkingCoverageTimeoutMs?: number;
+  /** Whether any chunking profile other than legacy is active; read from the small profile registry before the coverage read. */
+  activeNonLegacyChunkingProfile?: (signal: AbortSignal) => Promise<boolean>;
   /** RAG_INGEST_PIPELINE as set; unset means legacy (src/lib/env.ts). */
   ingestPipeline?: () => string | undefined;
   /** Chunks of bound doc types that lack their binding's vector, summed over backfilling and active bindings (the admin completeness count). */
@@ -84,7 +86,38 @@ async function readPgvectorVersion(client: SupabaseClient): Promise<string | nul
   return (data as { extversion: string }).extversion;
 }
 
+async function defaultActiveNonLegacyChunkingProfile(signal: AbortSignal): Promise<boolean> {
+  const profiles = await listChunkingProfiles({ signal });
+  return profiles.some((profile) => profile.isActive && profile.id !== 'legacy');
+}
+
+/**
+ * Only an active non-legacy profile can be reported missing, and rag_chunking_coverage scans document_chunks (14 s mean on the
+ * medical table, run once per cold start, past the app's bound until the role timeout). True when the registry says none is active;
+ * false when one is, or the registry read fails or outlasts the bound, so the coverage read runs as before.
+ */
+async function onlyLegacyProfilesActive(deps: V2StartupDeps): Promise<boolean> {
+  const read = deps.activeNonLegacyChunkingProfile ?? defaultActiveNonLegacyChunkingProfile;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve('timeout');
+    }, deps.chunkingCoverageTimeoutMs ?? COVERAGE_TIMEOUT_MS);
+  });
+  try {
+    const active = await Promise.race([read(controller.signal), timeout]);
+    return active === false;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function readChunkingCoverage(deps: V2StartupDeps): Promise<V2ChunkingCoverage> {
+  if (await onlyLegacyProfilesActive(deps)) return { state: 'checked', missing: {} };
   const read = deps.chunkingCoverage ?? ((signal: AbortSignal) => getChunkingCoverage({ signal }));
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -308,6 +341,7 @@ export function verifyV2Startup(deps?: Partial<V2StartupDeps>): Promise<V2Startu
     ...(deps?.icuSegmentsChinese ? { icuSegmentsChinese: deps.icuSegmentsChinese } : {}),
     ...(deps?.pgvectorVersion ? { pgvectorVersion: deps.pgvectorVersion } : {}),
     ...(deps?.chunkingCoverage ? { chunkingCoverage: deps.chunkingCoverage } : {}),
+    ...(deps?.activeNonLegacyChunkingProfile ? { activeNonLegacyChunkingProfile: deps.activeNonLegacyChunkingProfile } : {}),
     ...(deps?.chunkingCoverageTimeoutMs !== undefined ? { chunkingCoverageTimeoutMs: deps.chunkingCoverageTimeoutMs } : {}),
     ...(deps?.ingestPipeline ? { ingestPipeline: deps.ingestPipeline } : {}),
     ...(deps?.bindingVectorsMissing ? { bindingVectorsMissing: deps.bindingVectorsMissing } : {}),
