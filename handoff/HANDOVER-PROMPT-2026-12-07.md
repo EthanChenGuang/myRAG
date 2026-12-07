@@ -105,7 +105,7 @@
 - 任务 C：medical 的 pg_prewarm 和缓存命中率告警（我已同意，告警渠道选 Telegram）。
   - 用 /gsd-quick 完成。
   - 写一个可选 SQL 脚本，放在 supabase/optional/，附测试：
-    a. CREATE EXTENSION pg_prewarm，并预热 HNSW 索引 idx_document_chunks_embedding 和词法 GIN 索引；
+    a. pg_prewarm：已于 12-07 22:21Z 在 medical 上完成（扩展已安装，HNSW 37,515 块，GIN 2,783 块，shared_buffers 512MB），脚本里只需要保留"重启后重新预热"这一步；
     b. pg_cron 每 15 分钟读取 pg_statio_user_indexes / pg_statio_user_tables 的快照，按和上一次快照的差值计算命中率；
     c. 索引命中率连续两次低于 99% 时，用 pg_net 发 Telegram 消息（Bot API sendMessage），并设冷却期，几小时内只发一次。
   - Telegram 的 bot token 和 chat id 只放在 Supabase Vault，不进仓库，也不在聊天里问我要；我自己填进 Vault。
