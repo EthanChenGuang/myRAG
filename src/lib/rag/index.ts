@@ -148,16 +148,24 @@ export type {
 } from './tenant/access';
 export type { ScopeAccessFilter } from './tenant/access';
 export {
+  deleteReferenceAlias,
   deleteReferenceRules,
   getReferenceRules,
+  importReferenceAliases,
+  listReferenceAliases,
   referenceFailureAnswer,
   referenceKeysEnabled,
   saveReferenceRules,
+  testReferenceRules,
 } from './references/service';
 export type {
   ReferenceAdminInput,
+  ReferenceAliasCursor,
+  ReferenceAliasImportCounts,
+  ReferenceAliasItem,
   ReferenceFailure,
   ReferenceLimitName,
+  ReferenceTestResult,
   StoredReferenceRules,
 } from './references/service';
 export { getTerminologyLexicon, TerminologyUnavailableError } from './terminology/lexicon';

@@ -1,8 +1,9 @@
-import type { ReferenceRuleSet } from '@/lib/rag-eval/contracts.generated';
+import type { ReferenceAlias, ReferenceRuleSet } from '@/lib/rag-eval/contracts.generated';
 import { rpcRows, type RpcClient } from '../backend/supabase-rpc';
 import { loadRagConfig } from '../config';
 import { getRagDeps } from '../deps';
-import type { ReferencePatternEntry, ReferenceRuleSetInput } from './rules';
+import { matchReferences, matchUnitPatterns } from './match';
+import { normalizeDocumentKey, renderReferenceKey, type ReferencePatternEntry, type ReferenceRuleSetInput } from './rules';
 import { checkReferenceRuleSet, type ReferenceRuleFinding } from './validate';
 
 /**
@@ -95,6 +96,8 @@ async function call(rpc: string, args: Record<string, unknown>, signal: AbortSig
     return { ok: false, reason: 'unavailable' };
   }
 }
+
+function afterWrite(_tenantKey: string): void {}
 
 function adminArgs(input: ReferenceAdminInput): Record<string, unknown> {
   return { p_actor: input.actorUserId, p_tenant_key: input.tenantKey };
@@ -192,6 +195,196 @@ export async function deleteReferenceRules(input: ReferenceAdminInput): Promise<
   const value = deleted.rows[0];
   const version = typeof value === 'object' && value !== null ? count(Object.values(value)[0]) : count(value);
   return { ok: true, version };
+}
+
+// --- Aliases ------------------------------------------------------------------------------------------------------------------------
+
+export const REFERENCE_ALIAS_BATCH = 1_000;
+
+export interface ReferenceAliasItem {
+  alias: string;
+  documentKey: string;
+}
+
+export interface ReferenceAliasCursor {
+  afterAlias: string;
+  afterDocumentKey: string;
+}
+
+export interface ReferenceAliasImportCounts {
+  received: number;
+  inserted: number;
+  existing: number;
+  ambiguous: number;
+  storedBefore: number;
+  storedAfter: number;
+}
+
+export type ListReferenceAliasesResult = { ok: true; items: ReferenceAliasItem[]; next: ReferenceAliasCursor | null } | ReferenceFailure;
+export type ImportReferenceAliasesResult = { ok: true; counts: ReferenceAliasImportCounts } | ReferenceFailure;
+export type DeleteReferenceAliasResult = { ok: true; deleted: number } | ReferenceFailure;
+
+/** One keyset page of the tenant's aliases, ordered by alias then document key. */
+export async function listReferenceAliases(
+  input: ReferenceAdminInput,
+  page: { after?: ReferenceAliasCursor | null; limit: number },
+): Promise<ListReferenceAliasesResult> {
+  const listed = await call(
+    'rag_reference_aliases_list',
+    { ...adminArgs(input), p_after_alias: page.after?.afterAlias ?? null, p_after_doc_key: page.after?.afterDocumentKey ?? null, p_limit: page.limit },
+    input.signal,
+  );
+  if (!listed.ok) return listed;
+  const items = listed.rows.map((row) => ({ alias: text(row.alias), documentKey: text(row.doc_key) }));
+  const last = items[items.length - 1];
+  const next = items.length >= page.limit && last ? { afterAlias: last.alias, afterDocumentKey: last.documentKey } : null;
+  return { ok: true, items, next };
+}
+
+/**
+ * Normalizes every row with normalizeDocumentKey, then writes in batches of at most 1,000 rows and sums the counts. A row that
+ * normalizes to nothing refuses the whole import with its path; a refused batch stops the import (later batches are not sent).
+ */
+export async function importReferenceAliases(
+  input: ReferenceAdminInput,
+  rows: readonly ReferenceAlias[],
+  options: { dryRun?: boolean } = {},
+): Promise<ImportReferenceAliasesResult> {
+  const details: ReferenceFailureDetails = [];
+  const seen = new Set<string>();
+  const normalized: Array<{ alias: string; doc_key: string }> = [];
+  rows.forEach((row, index) => {
+    const alias = normalizeDocumentKey(row.alias);
+    const docKey = normalizeDocumentKey(row.document_key);
+    if (alias === null) details.push({ path: `aliases.${index}.alias`, message: 'invalid' });
+    if (docKey === null) details.push({ path: `aliases.${index}.document_key`, message: 'invalid' });
+    if (alias === null || docKey === null) return;
+    const identity = `${alias}\u0000${docKey}`;
+    if (seen.has(identity)) return;
+    seen.add(identity);
+    normalized.push({ alias, doc_key: docKey });
+  });
+  if (details.length > 0) return { ok: false, reason: 'invalid_argument', details };
+  const dryRun = options.dryRun === true;
+  const counts: ReferenceAliasImportCounts = { received: 0, inserted: 0, existing: 0, ambiguous: 0, storedBefore: 0, storedAfter: 0 };
+  try {
+    for (let start = 0, first = true; start < normalized.length; start += REFERENCE_ALIAS_BATCH, first = false) {
+      const batch = normalized.slice(start, start + REFERENCE_ALIAS_BATCH);
+      const written = await call('rag_reference_alias_upsert', { ...adminArgs(input), p_rows: batch, p_dry_run: dryRun }, input.signal, 'aliases.');
+      if (!written.ok) return written;
+      const row = written.rows[0] ?? {};
+      counts.received += count(row.received);
+      counts.inserted += count(row.inserted);
+      counts.existing += count(row.existing);
+      counts.ambiguous += count(row.ambiguous);
+      if (first) counts.storedBefore = count(row.stored_before);
+    }
+  } finally {
+    if (!dryRun) afterWrite(input.tenantKey);
+  }
+  counts.storedAfter = counts.storedBefore + counts.inserted;
+  return { ok: true, counts };
+}
+
+/** Deletes one alias pair, or every pair of an alias when no document key is given. */
+export async function deleteReferenceAlias(input: ReferenceAdminInput, alias: string, documentKey?: string | null): Promise<DeleteReferenceAliasResult> {
+  const aliasNorm = normalizeDocumentKey(alias);
+  const docKey = documentKey === undefined || documentKey === null ? null : normalizeDocumentKey(documentKey);
+  const details: ReferenceFailureDetails = [];
+  if (aliasNorm === null) details.push({ path: 'alias', message: 'invalid' });
+  if (documentKey !== undefined && documentKey !== null && docKey === null) details.push({ path: 'document_key', message: 'invalid' });
+  if (details.length > 0 || aliasNorm === null) return { ok: false, reason: 'invalid_argument', details };
+  const deleted = await call('rag_reference_alias_delete', { ...adminArgs(input), p_alias: aliasNorm, p_doc_key: docKey }, input.signal);
+  if (!deleted.ok) return deleted;
+  afterWrite(input.tenantKey);
+  const value = deleted.rows[0];
+  return { ok: true, deleted: typeof value === 'object' && value !== null ? count(Object.values(value)[0]) : count(value) };
+}
+
+// --- Test -------------------------------------------------------------------------------------------------------------------------
+
+export const REFERENCE_TEST_MAX_ENTRIES = 500;
+
+export interface ReferenceTestReference {
+  start: number;
+  end: number;
+  doc: string | null;
+  unitPath: string[];
+  key: string | null;
+  patternIndex: number;
+}
+
+export interface ReferenceTestUnit {
+  line: number;
+  level: string;
+  marker: string | null;
+}
+
+export interface ReferenceTestResult {
+  references: ReferenceTestReference[];
+  units: ReferenceTestUnit[];
+  truncated: boolean;
+  draft: boolean;
+}
+
+export type TestReferenceRulesResult = { ok: true; result: ReferenceTestResult } | ReferenceFailure;
+
+function patternIndexOf(id: string): number {
+  const index = Number(id.slice(id.indexOf(':') + 1));
+  return Number.isInteger(index) ? index : -1;
+}
+
+/**
+ * Matches a sample with a draft rule set (probed like a saved one) or the stored one, in the worker on the ingest lane. Nothing is
+ * stored or logged; the answer carries offsets, normalized names, levels and markers, at most 500 entries per list.
+ */
+export async function testReferenceRules(
+  input: ReferenceAdminInput,
+  sample: string,
+  draft?: ReferenceRuleSet | null,
+): Promise<TestReferenceRulesResult> {
+  let rules: ReferenceRuleSetInput;
+  if (draft) {
+    rules = ruleSetInputOf(draft);
+    const checked = await checkReferenceRuleSet(rules, { signal: input.signal });
+    if (!checked.ok) {
+      return {
+        ok: false,
+        reason: 'invalid_reference_rules',
+        findings: checked.findings.map((finding) => ({ path: finding.path ? `rule_set.${finding.path}` : 'rule_set', code: finding.code })),
+      };
+    }
+  } else {
+    const stored = await call('rag_reference_rule_sets_list', adminArgs(input), input.signal);
+    if (!stored.ok) return stored;
+    if (!stored.rows[0]) return { ok: false, reason: 'not_found' };
+    rules = storedRulesOf(stored.rows[0].rules);
+  }
+
+  const references = await matchReferences(rules, [sample], { lane: 'ingest', signal: input.signal });
+  const lines = sample.split(/\r?\n/);
+  const units = await matchUnitPatterns(rules, lines, { lane: 'ingest', signal: input.signal });
+  if (references.kind !== 'ok' || units.kind !== 'ok') {
+    console.warn(`${LOG} reference test did not finish`, { references: references.kind, units: units.kind });
+    return { ok: false, reason: 'unavailable' };
+  }
+  const truncated = references.references.length > REFERENCE_TEST_MAX_ENTRIES || units.units.length > REFERENCE_TEST_MAX_ENTRIES;
+  return {
+    ok: true,
+    result: {
+      references: references.references.slice(0, REFERENCE_TEST_MAX_ENTRIES).map((reference) => ({
+        start: reference.start,
+        end: reference.end,
+        doc: reference.docName,
+        unitPath: reference.unitPath,
+        key: reference.docName === null ? null : renderReferenceKey(rules.key_template, reference.docName, reference.unitPath),
+        patternIndex: patternIndexOf(reference.patternId),
+      })),
+      units: units.units.slice(0, REFERENCE_TEST_MAX_ENTRIES).map((unit) => ({ line: unit.inputIndex, level: unit.level, marker: unit.marker })),
+      truncated,
+      draft: Boolean(draft),
+    },
+  };
 }
 
 /** Fixed answers for the failure words (the statuses of tenantDataFailure); a pattern or a database message is never echoed. */
