@@ -1,4 +1,4 @@
-# Finance domain site: owner steps and owner decisions (plans 11-01 to 11-24; the stubs 11-19 to 11-23 proposed)
+# Finance domain site: owner steps and owner decisions (plans 11-01 to 11-25; the stubs 11-19 to 11-23 proposed)
 
 **Status:** PROPOSED (planning branch `plan/phase-11-finance`, 2026-12-04). Nothing below has been executed. No Supabase or Vercel project was created or touched by the planning session. **Revision 2 (2026-12-04):** you answered decisions 1 to 15 in the orchestrator session (11-CONTEXT A-17; Part 2 shows each answer), and you set the rule "Anthropic API first" (11-CONTEXT A-18, rule V-16 of `11-GATES.md`; Parts 3, 4 and 6 show what it moves). **Amendment 2 (2026-12-05):** you could not review the golden pack and found no reviewer, so a machine read of every drafted item by `claude-fable-5-2` replaces the human review. You start it with the word `start golden machine review` (step OS-06-2, its own cap of $35.00, which you chose). Golden set v1 then has no human review, and every table that reads it says so (11-CONTEXT A-20; `11-GATES.md`, Amendment 2; Parts 2, 3, 4 and 6 below show what it moves). **Revision 3 (2026-12-07):** the later waves, plans 11-11 to 11-18, are planned and registered (`11-GATES.md`, Revision 3; nothing of them has run). They add decisions 17 to 29 (Part 2), the owner steps O-17 to O-39 with their paid steps (Part 3; the ids continue the flat series O-1 to O-16), three session values and one optional site key (Part 4) and twelve caps, eleven of them asked (Part 6). Four small caps whose steps are all automatic may be recorded by the orchestrator's rule of 2026-12-06 (11-CONTEXT A-21); you may overturn each.
 
@@ -188,7 +188,7 @@ The steps in order:
 | O-38 | 11-18 | Only when the session says the `zh` condition is met: reply `go W-18-2`, then type `start finance translation zh` at the estimate | yes | about $10, at most $15 | |
 | O-39 | 11-18 | Reply `go W-18-3` (the setting of L goes back off). Delete the key `rag-fin-translation` in the OpenRouter dashboard; reply `key removed` | yes | none | do both |
 
-**Stub plans 11-19 to 11-23 (proposed, Revision 3; nothing is asked yet).** These steps are registered with each stub's detailed plan, together with its decision and caps; the rows below say what to expect. Plans 11-10 and 11-24 (the check helper) need nothing from you.
+**Stub plans 11-19 to 11-23 (proposed, Revision 3; nothing is asked yet).** These steps are registered with each stub's detailed plan, together with its decision and caps; the rows below say what to expect. Plans 11-10, 11-24 and 11-25 (the check helper) need nothing from you.
 
 | # | Plan | What to do | Fits an iPhone | Cost | Recommendation |
 |---|------|------------|----------------|------|----------------|
