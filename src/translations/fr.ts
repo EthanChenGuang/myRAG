@@ -470,6 +470,7 @@ export const fr = {
   
   // Relative time
   justNow: "À l'instant",
+  oneMinuteAgo: "il y a 1 minute",
   minutesAgo: "minutes plus tôt",
   oneHourAgo: "il y a 1 heure",
   hoursAgo: "heures plus tôt",

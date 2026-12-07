@@ -472,6 +472,7 @@ useDocumentContext: "የሰነድ አካባቢ ተጠቀም",
   
   // Relative time
   justNow: "አሁን አሁን",
+  oneMinuteAgo: "1 ደቂቃ በፊት",
   minutesAgo: "ደቂቃዎች በፊት",
   oneHourAgo: "1 ሰዓት በፊት",
   hoursAgo: "ሰዓታት በፊት",

@@ -474,6 +474,7 @@ export const hi = {
   
   // Relative time
   justNow: "अभी",
+  oneMinuteAgo: "1 मिनट पहले",
   minutesAgo: "मिनट पहले",
   oneHourAgo: "1 घंटे पहले",
   hoursAgo: "घंटे पहले",

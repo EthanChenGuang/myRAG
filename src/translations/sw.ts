@@ -294,6 +294,15 @@ export const sw = {
   creating: "Inaunda...",
   create: "Unda",
   moveToFolder: "Hamisha kwenye folda",
+
+  // Relative time
+  justNow: "Sasa hivi",
+  oneMinuteAgo: "dakika 1 iliyopita",
+  minutesAgo: "dakika zilizopita",
+  oneHourAgo: "saa 1 iliyopita",
+  hoursAgo: "saa zilizopita",
+  oneDayAgo: "siku 1 iliyopita",
+  daysAgo: "siku zilizopita",
   removeFromFolder: "Ondoa kwenye folda",
   moveToRoot: "Hamisha hadi mizizi",
   noFolders: "Hakuna folda",
