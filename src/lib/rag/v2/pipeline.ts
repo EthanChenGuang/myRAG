@@ -45,7 +45,7 @@ import {
   type BindingLegsPlan,
 } from './stages/binding-legs';
 import { buildCacheHitResult, buildOutOfScopeResult, buildSmallTalkResult, buildV2Result, fusedHitsToVoiceChunks, requestRetrievalConfigHash } from './result';
-import { buildRetrievalFilters, effectiveOnFor } from '../query/filters';
+import { buildRetrievalFilters, effectiveAsOf, effectiveOnFor } from '../query/filters';
 import { queryLanguage as detectQueryLanguage } from '../query/language';
 import { effectiveQueryLayerConfig, queryLayerOverrides } from '../query/layer-config';
 import { effectiveQueryParams } from '../query/query-params';
@@ -272,7 +272,7 @@ async function runV2PipelineBody(
         bindingHash: bindingHashFields(await planBindingsEarly()),
         translationHash: translationHashFields(await planTranslations(embedded.profile?.id ?? LEGACY_PROFILE.id), params),
         queryLayerHash: await layerHash(),
-        ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, deps.now)) } : {}),
+        ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, deps.now), effectiveAsOf(config, profile, input.retrievalFilters, input.channel).asOf) } : {}),
         terminology: terminologyStage,
         ...(await lexicalStampFor()),
         attributeFilter: attributeStage,

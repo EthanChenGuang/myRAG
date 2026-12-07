@@ -1,7 +1,7 @@
 import type { RetrievalFilters } from '../../backend/types';
 import { terminologyDenseFor, type RagConfig, type StageName } from '../../config';
 import { legacyAnalyze } from '../../legacy/enhanced-retrieval';
-import { buildRetrievalFilters, effectiveOnFor } from '../../query/filters';
+import { buildRetrievalFilters, effectiveAsOf, effectiveOnFor } from '../../query/filters';
 import { getRagDeps } from '../../deps';
 import { mergeLayerDateRange } from '../../query/layer-filters';
 import { queryLanguage } from '../../query/language';
@@ -384,7 +384,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
                 const built = buildRetrievalFilters({
                   explicit: input.retrievalFilters,
                   referencedDocumentIds: referencedDocumentIds(referenced),
-                  ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
+                  ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now), effectiveAsOf(config, profile, input.retrievalFilters, input.channel).asOf) } : {}),
                 });
                 return range ? mergeLayerDateRange(built, range) : built;
               },
@@ -424,7 +424,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
     const built = buildRetrievalFilters({
       explicit: input.retrievalFilters,
       referencedDocumentIds: referencedDocumentIds(referenced),
-      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
+      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now), effectiveAsOf(config, profile, input.retrievalFilters, input.channel).asOf) } : {}),
       ...(attributeDocumentIds !== undefined ? { attributeDocumentIds } : {}),
     });
     return queryLayer?.dateRange ? mergeLayerDateRange(built, queryLayer.dateRange) : built;

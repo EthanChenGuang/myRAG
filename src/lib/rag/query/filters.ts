@@ -1,6 +1,6 @@
 import { z } from 'zod/v3';
 import type { RetrievalFilterInput, RetrievalFilters, VersionScope } from '@/lib/rag/backend/types';
-import type { Profile, RunRetrievalInput } from '@/lib/rag/types';
+import type { AsOfTraceCode, Profile, RunRetrievalInput } from '@/lib/rag/types';
 import { RetrievalFiltersSchema } from '@/lib/rag-eval/contracts.generated';
 import { getLanguageRegistry } from '@/lib/rag/lang/registry';
 import { loadRagConfig, type AttributeFilterMode } from '@/lib/rag/config';
@@ -402,10 +402,33 @@ export function buildRetrievalFilters(input: {
   if (input.effectiveOn) result.effectiveOn = input.effectiveOn;
   return result;
 }
-/** D-44: today's UTC date while RAG_EFFECTIVE_DATES is on; the zone is always UTC, never the server's. */
-export function effectiveOnFor(config: { effectiveDates: boolean }, nowMs: number): string | undefined {
+/**
+ * D-44: today's UTC date while RAG_EFFECTIVE_DATES is on; the zone is always UTC, never the server's. D-35: under an honoured
+ * as-of date (effectiveAsOf) it is that date, so a dated past version is not removed by today's date.
+ */
+export function effectiveOnFor(config: { effectiveDates: boolean }, nowMs: number, asOf?: string): string | undefined {
   if (!config.effectiveDates) return undefined;
-  return new Date(nowMs).toISOString().slice(0, 10);
+  return asOf ?? new Date(nowMs).toISOString().slice(0, 10);
+}
+
+export const AS_OF_APPLIED: AsOfTraceCode = 'as_of';
+export const AS_OF_IGNORED: AsOfTraceCode = 'as_of_ignored';
+
+/**
+ * D-35: the one place that decides whether an as-of date is honoured: RAG_AS_OF_FILTER is effective, the filters carry asOf and
+ * effectiveVersionScope honours the derived scope for this profile and channel. `as_of_ignored` when asked and not honoured.
+ */
+export function effectiveAsOf(
+  config: { v2: { versionScope: boolean; embedVersionScope: boolean; asOfFilter: boolean } },
+  profile: Profile,
+  filters: RetrievalFilterInput | undefined,
+  channel?: RunRetrievalInput['channel'],
+): { asOf?: string; code: AsOfTraceCode | null } {
+  const asOf = filters?.asOf;
+  if (asOf === undefined) return { code: null };
+  if (!config.v2.asOfFilter) return { code: AS_OF_IGNORED };
+  const { ignored } = effectiveVersionScope(config, profile, filters?.versionScope ?? { from: asOf, to: asOf }, channel);
+  return ignored ? { code: AS_OF_IGNORED } : { asOf, code: AS_OF_APPLIED };
 }
 
 /**
