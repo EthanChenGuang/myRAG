@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/components/providers/auth-provider';
 import { Sidebar } from '@/components/ui/sidebar';
+import { sidebarHasAccount } from '@/components/ui/sidebar-load-plan';
 
 interface SidebarWrapperProps {
   isSidebarOpen: boolean;
@@ -9,7 +10,9 @@ interface SidebarWrapperProps {
 }
 
 export function SidebarWrapper({ isSidebarOpen, setIsSidebarOpen }: SidebarWrapperProps) {
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAuthEnabled } = useAuth();
+
+  if (!sidebarHasAccount({ authEnabled: isAuthEnabled, signedIn: Boolean(user) })) return null;
 
   return (
     <Sidebar 

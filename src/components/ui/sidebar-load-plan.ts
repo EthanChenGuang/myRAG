@@ -18,3 +18,8 @@ export function sidebarLoadPlan({ msSinceLastFetch, chatCount }: SidebarLoadInpu
   if (msSinceLastFetch > SIDEBAR_REFETCH_AFTER_MS || chatCount === 0) return { fetch: true, endInitialLoad: false };
   return { fetch: false, endInitialLoad: true };
 }
+
+/** The chat sidebar lists the account's chats and folders: with auth on and nobody signed in there is nothing to load. */
+export function sidebarHasAccount({ authEnabled, signedIn }: { authEnabled: boolean; signedIn: boolean }): boolean {
+  return !authEnabled || signedIn;
+}
