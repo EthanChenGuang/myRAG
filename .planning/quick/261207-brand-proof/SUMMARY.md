@@ -31,3 +31,12 @@ Owner decision 2026-12-07 (orchestrator session): brand family "Proof" — gener
 - web-design-guidelines on touched UI files: brand name inline in text now `translate="no"` + `whitespace-nowrap` (auth, verify-email, MCP dialog, embed demo heading); header already had `translate="no"`. Other changed lines pass.
 
 Decision under standing authority (owner may overturn): embed title and SMTP from name derive from the app name; audio filename uses the app name with spaces as hyphens.
+
+## Site branches (cherry-pick of 78543cf0 + f6feb53a, no .planning files; tsc 0 errors and tests/brand 39/39 on each; release branches not pushed)
+| branch | base | head |
+|---|---|---|
+| fix/brand-proof-prod | prod-site-release 022b1a6f | 05ab1f7c |
+| fix/brand-proof-medical | medical-site-release 1d0a0a04 (moved past the briefed a6d49ca5c) | 1b1333d8 |
+| fix/brand-proof-legal | legal-site-release 022b1a6f | 1bd26d6c |
+| fix/brand-proof-finance | finance-site-release 022b1a6f | 90de6d37 |
+No conflicts.
