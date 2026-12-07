@@ -189,7 +189,7 @@ class SecSmokeStepTest(unittest.TestCase):
 
 
 class PythonParityJobTest(unittest.TestCase):
-    """Plan 08-26 (PYR-04, D-05): the stage-4 parity spec on every pull request, the ingest pairs on dispatch, fixtures only."""
+    """Plan 08-26 (PYR-04, D-05): the stage-4 parity spec on every pull request, fixtures only."""
 
     def job(self) -> dict:
         return check_workflows.load(check_workflows.PR)[0]["jobs"][check_workflows.PYTHON_PARITY_JOB]
@@ -215,11 +215,6 @@ class PythonParityJobTest(unittest.TestCase):
         job = copy.deepcopy(self.job())
         job["steps"] = [step for step in job["steps"] if "--fixture-mode prechunked" not in str(step.get("run", ""))]
         self.assertTrue(any("--fixture-mode prechunked" in e for e in self.errors_for(job)))
-
-    def test_the_ingest_step_runs_only_on_dispatch(self):
-        job = copy.deepcopy(self.job())
-        self.step_with(job, "--fixture-mode ingest").pop("if")
-        self.assertTrue(any("only on workflow_dispatch" in e for e in self.errors_for(job)))
 
     def test_no_secret_soft_fail_live_call_or_long_timeout(self):
         job = copy.deepcopy(self.job())

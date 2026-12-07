@@ -3,8 +3,7 @@
   "phase": "08",
   "noise": "eval/config/noise.json",
   "baselines": {
-    "prechunked": "eval/baselines/fixture-baseline.json",
-    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+    "prechunked": "eval/baselines/fixture-baseline.json"
   },
   "fixture_note": "Fixture corpus, fake edge and fake rerank endpoints only (0 USD, no key, no live service). The stage-4 gate is equal_runs and equal_retrieval on every pair and the latency against rule; absolute latency budgets are reported, not gated (D-32).",
   "notes": [
@@ -13,7 +12,7 @@
     "python-fallback is the degraded path: with --python-retrieval-fail every retrieve call answers 500, TS serves every item, every trace carries python_runtime skipped (require_stage_status) and the result equals v2-all-off; the harness accounting requires zero served calls and one forced failure per searched trace.",
     "The cluster-DF pair relabels dup_cluster_id (relabel_fields): each fixture session assigns random cluster uuids, so two TS sessions differ only in those ids (08-21); the comparison keeps which chunks share a cluster.",
     "Query-layer pairs require python_runtime only where search ran (require_when search): items the gate does not send to retrieval make no call and carry no marker.",
-    "CI: the python-parity job of .github/workflows/pr-smoke.yml runs the prechunked runs on pull requests (--fixture-mode prechunked) and the ingest pairs on manual dispatch (--fixture-mode ingest).",
+    "Prechunked only: ingest mode turns RAG_EXACT_ID_LOOKUP on for retrieval (eval/harness/ingest-mode.mts), which the capability file declares unsupported (exact_id_lookup), so no ingest-mode item can be served by Python; an ingest pair is added when exact_id_lookup is supported. CI: the python-parity job of .github/workflows/pr-smoke.yml runs this spec on every pull request.",
     "min_items 50 is a floor against an accidentally filtered run, far below the fixture golden set's size; the exact counts are in the equal_retrieval measures."
   ],
   "runs": [
@@ -536,104 +535,6 @@
           "kind": "latency_budget",
           "profile": "chat",
           "against": "v2-access-groups-on",
-          "allow_extra_stages": [
-            "python_runtime"
-          ],
-          "budgets_report_only": true
-        }
-      ]
-    },
-    {
-      "name": "v2-all-off-ingest",
-      "fixture_mode": "ingest",
-      "base": "eval/config/runs/v2-all-off.json",
-      "checks": [
-        {
-          "kind": "latency_budget",
-          "profile": "chat",
-          "budgets_report_only": true
-        }
-      ]
-    },
-    {
-      "name": "python-dense-ingest",
-      "fixture_mode": "ingest",
-      "base": "eval/config/runs/v2-all-off.json",
-      "harness_flags": [
-        "--python-retrieval"
-      ],
-      "checks": [
-        {
-          "kind": "equal_runs",
-          "reference": "v2-all-off-ingest"
-        },
-        {
-          "kind": "equal_retrieval",
-          "reference": "v2-all-off-ingest",
-          "ignore_stages": [
-            "python_runtime"
-          ],
-          "require_stages": [
-            "python_runtime"
-          ],
-          "min_items": 50
-        },
-        {
-          "kind": "latency_budget",
-          "profile": "chat",
-          "against": "v2-all-off-ingest",
-          "allow_extra_stages": [
-            "python_runtime"
-          ],
-          "budgets_report_only": true
-        }
-      ]
-    },
-    {
-      "name": "v2-lexical-ingest",
-      "fixture_mode": "ingest",
-      "base": "eval/config/runs/v2-all-off.json",
-      "env": {
-        "RAG_LEXICAL_SEARCH": "true"
-      },
-      "checks": [
-        {
-          "kind": "latency_budget",
-          "profile": "chat",
-          "budgets_report_only": true
-        }
-      ]
-    },
-    {
-      "name": "python-lexical-ingest",
-      "fixture_mode": "ingest",
-      "base": "eval/config/runs/v2-all-off.json",
-      "env": {
-        "RAG_LEXICAL_SEARCH": "true"
-      },
-      "harness_flags": [
-        "--python-retrieval"
-      ],
-      "checks": [
-        {
-          "kind": "equal_runs",
-          "reference": "v2-lexical-ingest"
-        },
-        {
-          "kind": "equal_retrieval",
-          "reference": "v2-lexical-ingest",
-          "ignore_stages": [
-            "python_runtime"
-          ],
-          "require_stages": [
-            "python_runtime"
-          ],
-          "min_items": 50
-        },
-        {
-          "kind": "latency_budget",
-          "profile": "chat",
-          "against": "v2-lexical-ingest",
           "allow_extra_stages": [
             "python_runtime"
           ],

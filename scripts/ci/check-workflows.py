@@ -800,8 +800,8 @@ def check_eval_smoke_p521(job: dict | None, errors: list[str]) -> None:
 
 
 def check_python_parity(job: dict | None, errors: list[str]) -> None:
-    """Plan 08-26 (PYR-04, D-05): the stage-4 parity spec on every pull request (prechunked pairs), the ingest pairs only on a manual
-    dispatch, the capability coverage test, fixtures only: no secret, no soft fail, the comparison uploaded."""
+    """Plan 08-26 (PYR-04, D-05): the stage-4 parity spec (prechunked pairs) on every pull request, the capability coverage test,
+    fixtures only: no secret, no soft fail, the comparison uploaded."""
     name = f"pr-smoke: job {PYTHON_PARITY_JOB}"
     if job is None:
         return
@@ -816,11 +816,6 @@ def check_python_parity(job: dict | None, errors: list[str]) -> None:
         errors.append(f"{name} must run the parity spec once with --fixture-mode prechunked")
     elif steps[pre[0]].get("if"):
         errors.append(f"{name}: the prechunked parity step must run on every event (no if)")
-    ingest = [index for index, run in enumerate(runs) if PYTHON_PARITY_SPEC in run and "--fixture-mode ingest" in run]
-    if len(ingest) != 1:
-        errors.append(f"{name} must run the parity spec's ingest pairs in one step")
-    elif "workflow_dispatch" not in str(steps[ingest[0]].get("if", "")):
-        errors.append(f"{name}: the ingest parity step must run only on workflow_dispatch")
     for index, step in enumerate(steps):
         if step.get("continue-on-error"):
             errors.append(f"{name}: no step may continue after an error")

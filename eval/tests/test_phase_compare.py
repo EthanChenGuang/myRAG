@@ -2537,20 +2537,32 @@ def test_committed_phase8_stage4_spec_pairs_every_python_run_with_its_ts_referen
         fallback = "--python-retrieval-fail" in run.harness_flags
         assert retrieval.require_stage_status == ("skipped" if fallback else "ok")
     assert any("--python-retrieval-fail" in run.harness_flags for run in python_runs)
-    assert {run.fixture_mode for run in spec.runs} == {"prechunked", "ingest"}
+    # Ingest mode turns RAG_EXACT_ID_LOOKUP on for retrieval, which the Python runtime declares unsupported (exact_id_lookup).
+    assert {run.fixture_mode for run in spec.runs} == {"prechunked"}
+
+
+def _with_ingest_pair(spec: SwitchComparisonSpec) -> SwitchComparisonSpec:
+    payload = spec.model_dump(mode="json")
+    payload["baselines"]["ingest"] = "eval/baselines/fixture-ingest-baseline.json"
+    for name, flags in (("v2-all-off-ingest", []), ("python-dense-ingest", ["--python-retrieval"])):
+        checks = ["report_only"] if not flags else [{"kind": "equal_runs", "reference": "v2-all-off-ingest"}]
+        payload["runs"].append(
+            {"name": name, "fixture_mode": "ingest", "base": "eval/config/runs/v2-all-off.json", "harness_flags": flags, "checks": checks}
+        )
+    return SwitchComparisonSpec.model_validate(payload)
 
 
 def test_select_fixture_mode_keeps_the_pairs_of_one_mode():
-    spec = SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8"))
+    spec = _with_ingest_pair(SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8")))
     ingest = select_fixture_mode(spec, "ingest")
     assert ingest.runs and {run.fixture_mode for run in ingest.runs} == {"ingest"}
     assert set(ingest.baselines) == {"ingest"}
     prechunked = select_fixture_mode(spec, "prechunked")
     assert len(prechunked.runs) + len(ingest.runs) == len(spec.runs)
     assert [run.name for run in prechunked.runs] == [run.name for run in spec.runs if run.fixture_mode == "prechunked"]
-    only_pre = spec.model_copy(update={"runs": prechunked.runs, "baselines": {"prechunked": spec.baselines["prechunked"]}})
+    committed = SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8"))
     with pytest.raises(ComparisonError, match="no run of fixture mode ingest"):
-        select_fixture_mode(only_pre, "ingest")
+        select_fixture_mode(committed, "ingest")
 
 
 def test_main_refuses_the_fixture_mode_filter_on_another_schema(tmp_path: Path, capsys):

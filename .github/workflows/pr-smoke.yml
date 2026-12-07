@@ -4,12 +4,6 @@ on:
   pull_request:
   push:
     branches: [main, claude/ecstatic-hamilton-86gtwv]
-  workflow_dispatch:
-    inputs:
-      python_parity_ingest:
-        description: 'python-parity: also run the ingest-mode pairs of the Phase 8 stage-4 spec'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -752,7 +746,7 @@ jobs:
   python-parity:
     runs-on: ubuntu-latest
     # Phase 8 stage 4 (PYR-04, D-05): the Python retrieval runtime stays equal to TS v2 on every supported configuration. The
-    # prechunked pairs ran about 26 min locally (21 runs); 45 leaves headroom. Fixtures, the fake edge and fake rerank only.
+    # spec's 21 prechunked runs took 25.5 min locally; 45 leaves headroom. Fixtures, the fake edge and fake rerank only.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -773,11 +767,8 @@ jobs:
         run: python3 scripts/ci/fill-tiktoken-cache.py
       - name: Capability coverage (every supported capability has a parity pair)
         run: npx vitest run tests/rag/v2/python-capabilities-coverage.test.ts
-      - name: Python and TS retrieval parity, prechunked pairs
+      - name: Python and TS retrieval parity (prechunked; ingest mode forces exact-id lookup, which Python does not serve)
         run: uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json --out eval/out/phase-08-parity --fixture-mode prechunked
-      - name: Python and TS retrieval parity, ingest pairs (manual dispatch)
-        if: github.event_name == 'workflow_dispatch' && inputs.python_parity_ingest
-        run: uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json --out eval/out/phase-08-parity-ingest --fixture-mode ingest
       - name: Upload the parity comparison
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -786,8 +777,6 @@ jobs:
           path: |
             eval/out/phase-08-parity/comparison.md
             eval/out/phase-08-parity/comparison.json
-            eval/out/phase-08-parity-ingest/comparison.md
-            eval/out/phase-08-parity-ingest/comparison.json
           if-no-files-found: warn
 
   pr-smoke:
