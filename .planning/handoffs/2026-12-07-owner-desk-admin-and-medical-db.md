@@ -85,3 +85,23 @@ Script: `.planning/debug/medical-search-timeout-owner-desk.sql` on branch `fix/m
 - Orchestrator session: `session_01Jf64a4whAqBZZohmEdvkMm`. Report results there with `send_message`.
 - The medical debugger session `session_01Jf64a5iSjHYm1R32sgMYCS` is inactive; route medical findings through the orchestrator.
 - These session ids belong to the original account. A session on another account cannot message them; use the owner and this file instead.
+
+## Further optimisation options for medical (read-only analysis, 2026-12-07 ~12:50, after the Medium upgrade)
+
+Facts behind them:
+- `document_chunks`: heap 1.08 GB, TOAST 5.9 GB, indexes 1.5 GB. Average per row: `embedding` 6.1 KB (`vector(1536)`, storage external, so it sits in TOAST uncompressed), `lexical_tsv` 1.2 KB, `content` 0.6 KB, `metadata` 0.9 KB.
+- The keyword (GIN) index `idx_document_chunks_lexical_tsv` (71 MB) is used: 2,099 scans, but 280 M index tuples read, about 133k rows per search. It is not selective.
+- Why: in the served `legacy` profile of tenant `o:83d6…` (34k rows), common leaflet words match a large share of the rows: `medicinale` 11.9k, `dose` 11.6k, `effetti` 10.8k, `piu` 9.5k. The GIN index also covers every profile and every tenant (288k rows), so each search gathers matches from the variant copies too. Only `sono` of the 13 test tokens is in the Italian stopword list (50 words).
+- `idx_document_chunks_tenant_key`: 486 scans, 127 M tuples read (about 262k rows per scan; likely the coverage scan).
+- 10 indexes have 0 scans (about 100 MB: attributes/scopes/identifiers/access_groups GIN, trigram, organization_id, tenant_current_id, live_profile, tenant_content_hash). Most belong to switches that are off; keep them.
+- Extensions available, not installed: `btree_gin`, `rum`, `pg_prewarm`. pgvector 0.8.2 (iterative HNSW scan supported; `RAG_HNSW_ITERATIVE_SCAN=off`).
+
+Options, cheapest first (each is an owner decision; anything that changes retrieval results goes through the eval gate in AGENTS.md):
+1. Purge the variant / failed rows (see Purge above). It cuts the lexical gather and the HNSW graph about 6x for this tenant. Highest effect, no new code.
+2. Turn on the bounds that are already installed: `rag.lexical_gather_limit` (1043) and, for BM25, `rag.bm25_first_pass_limit` (1036). This is a role setting with RESET rollback. AGENTS.md: results may change above the bound, so an eval gate is needed first.
+3. Stopwords / common-term cutoff: grow the Italian lexical stopword list (`config/rag/language-packs.json` + sidecar copy), or drop query terms whose tenant df share is above a threshold (df is already in `rag_lexical_df`). Code + eval change; it shrinks the OR query.
+4. A narrower keyword index: a partial GIN `WHERE chunking_profile_id = 'legacy'`, or a `btree_gin` composite `(tenant_key, chunking_profile_id, lexical_tsv)`, so the index itself filters tenant and profile. It must not name `is_current` or `status` (migration 1033 rule, `tests/rag-db/publish-hot-flip.test.mts`). Needs a migration and a plan check that `hybrid_search_chunks` / `rag_bm25_search_chunks` use it. Mostly moot after option 1.
+5. `rum` index on `lexical_tsv`: ranks inside the index without reading `lexical_tsv` from TOAST. Bigger index and a function rewrite; consider only if 1–3 are not enough.
+6. `halfvec(1536)` for the embedding and the HNSW index: halves HNSW (1.2 GB → ~0.6 GB) and the TOAST vectors. It is an embedding-storage change: profile migration, re-index and eval.
+7. `pg_prewarm` the HNSW index after restarts (now that 4 GB RAM can hold it). Small, low risk.
+8. Code side: ship `a116a52b` (coverage scan) and add a per-request statement timeout on the search RPCs, so an abandoned request does not keep reading.
