@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/components/providers/auth-provider';
 import { Sidebar } from '@/components/ui/sidebar';
+import { sidebarDataEnabled } from '@/components/ui/sidebar-load-plan';
 
 interface SidebarWrapperProps {
   isSidebarOpen: boolean;
@@ -9,7 +10,7 @@ interface SidebarWrapperProps {
 }
 
 export function SidebarWrapper({ isSidebarOpen, setIsSidebarOpen }: SidebarWrapperProps) {
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAuthEnabled } = useAuth();
 
   return (
     <Sidebar 
@@ -17,6 +18,7 @@ export function SidebarWrapper({ isSidebarOpen, setIsSidebarOpen }: SidebarWrapp
       onClose={() => setIsSidebarOpen(false)}
       userEmail={user?.email}
       onSignOut={signOut}
+      dataEnabled={sidebarDataEnabled({ signedIn: !!user, authEnabled: isAuthEnabled })}
     />
   );
 } 

@@ -69,6 +69,7 @@ interface SidebarProps {
   onNewChat?: () => void;
   onSelectChat?: (chat: Chat) => void;
   userEmail?: string;
+  dataEnabled?: boolean;
   onSignOut?: () => Promise<void>;
 }
 
@@ -944,7 +945,7 @@ const CACHE_EXPIRY_TIME = 5 * 60 * 1000; // 5 minutes
 const MAX_CHATS_TO_CACHE = 10; // Limit to storing only 10 most recent chats
 
 
-export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, onSignOut }: SidebarProps) {
+export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, onSignOut, dataEnabled = true }: SidebarProps) {
   // Add performance monitoring
   usePerformanceMonitor('Sidebar');
 
@@ -1178,6 +1179,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
 
   // IMPORTANT: Refetch chats immediately when workspace/organization changes
   useEffect(() => {
+    if (!dataEnabled) return;
     if (isMultiTenant()) {
       console.log('[Sidebar] Organization context changed, refetching chats for workspace:', orgId || 'personal');
       // Clear cache when switching workspaces
@@ -1190,7 +1192,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       });
       fetchFolders();
     }
-  }, [orgId]); // Only depend on orgId - refetch whenever it changes
+  }, [orgId, dataEnabled]); // Refetch whenever the workspace changes or the user signs in
 
   // Simplified initial load - single source of truth
   useEffect(() => {
@@ -1206,7 +1208,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
 
       // Only fetch if enough time has passed or no data
       const plan = sidebarLoadPlan({ msSinceLastFetch: timeSinceLastFetch, chatCount: chats.length });
-      if (plan.fetch) {
+      if (plan.fetch && dataEnabled) {
         dispatch({ type: 'SET_INITIAL_LOAD', value: true });
 
         // Use the unified load function with workspace context
@@ -1239,7 +1241,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isOpen, fetchChats, fetchFolders, updateCache]); // Removed orgId from here since it has its own effect
+  }, [isOpen, fetchChats, fetchFolders, updateCache, dataEnabled]); // Removed orgId from here since it has its own effect
 
   // Initialize all folders as collapsed when they are first loaded
   useEffect(() => {

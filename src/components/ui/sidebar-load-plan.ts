@@ -18,3 +18,8 @@ export function sidebarLoadPlan({ msSinceLastFetch, chatCount }: SidebarLoadInpu
   if (msSinceLastFetch > SIDEBAR_REFETCH_AFTER_MS || chatCount === 0) return { fetch: true, endInitialLoad: false };
   return { fetch: false, endInitialLoad: true };
 }
+
+/** With auth on, a signed-out visitor has no chats or folders: the sidebar must not call those APIs (each answers 401). */
+export function sidebarDataEnabled({ signedIn, authEnabled }: { signedIn: boolean; authEnabled: boolean }): boolean {
+  return signedIn || !authEnabled;
+}
