@@ -52,7 +52,7 @@ interface ConversationAnalysis {
  * @param text The text to analyze
  * @returns The detected language code
  */
-function detectLanguage(text: string): Language {
+export function detectLanguage(text: string): Language {
   // Common language indicators for all 12 supported languages
   const indicators = {
     es: {
