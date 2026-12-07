@@ -112,7 +112,26 @@ function toRow(raw: unknown): ReferenceLookupRow {
 }
 
 /** One call for every reference of the request; no reference, no call. */
-export async function lookupReferences(_args: ReferenceLookupArgs): Promise<ReferenceLookupRow[]> {
-  void toRow;
-  return [];
+export async function lookupReferences(args: ReferenceLookupArgs): Promise<ReferenceLookupRow[]> {
+  assertTenantScope(args.scope);
+  if (args.refs.length === 0) return [];
+  const { client, signal } = args;
+  signal.throwIfAborted();
+  const version = versionScopeArg(args.versionScope);
+  const response = await client
+    .rpc(REFERENCE_LOOKUP_RPC, {
+      p_tenant_key: scopeKey(args.scope).toLowerCase(),
+      p_refs: args.refs.map((ref) => ({ names: [...ref.names], unit_path: [...ref.unit_path] })),
+      p_limit: args.limit,
+      ...(version ? { p_version_scope: version } : {}),
+      ...(args.effectiveOn ? { p_effective_on: args.effectiveOn } : {}),
+      ...(args.documentIds && args.documentIds.length > 0 ? { p_document_ids: [...args.documentIds] } : {}),
+      ...(args.chunkingOverride && Object.keys(args.chunkingOverride).length > 0 ? { p_chunking_override: { ...args.chunkingOverride } } : {}),
+      ...(args.identifiersNorm !== undefined ? { p_identifiers_norm: [...args.identifiersNorm] } : {}),
+      ...accessRpcArgs(args.access),
+    })
+    .abortSignal(signal);
+  signal.throwIfAborted();
+  if (response.error) throw new RetrievalBackendError(REFERENCE_LOOKUP_RPC, response.error.code ?? null);
+  return rpcRows(response.data).map(toRow);
 }

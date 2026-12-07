@@ -91,8 +91,15 @@ function zeroCounts(): ReferenceResolveCounts {
 }
 
 /** Pitfall 12, G9-C-1: one digest for one set of returned keys, whatever spelling or alias named them; null for no row. */
-export function referenceStateDigest(_rows: readonly Pick<ReferenceLookupRow, 'doc_key' | 'unit_path'>[]): string | null {
-  return null;
+export function referenceStateDigest(rows: readonly Pick<ReferenceLookupRow, 'doc_key' | 'unit_path'>[]): string | null {
+  if (rows.length === 0) return null;
+  const pairs = new Map<string, [string, string[]]>();
+  for (const row of rows) {
+    const pair: [string, string[]] = [row.doc_key, [...row.unit_path]];
+    pairs.set(JSON.stringify(pair), pair);
+  }
+  const sorted = [...pairs.keys()].sort().map((key) => pairs.get(key)!);
+  return `${REFERENCE_STATE_DIGEST_PREFIX}${createHash('sha256').update(JSON.stringify(sorted), 'utf8').digest('hex')}`;
 }
 
 function hasReferencePatterns(rules: ReferenceRuleSetInput): boolean {
@@ -192,10 +199,13 @@ async function resolveBody(args: ReferenceResolveArgs, deps: ReferenceResolveDep
  * D-40: a worker timeout ends degraded with detail reference_resolve_timeout; the stage deadline or a thrown error (failed rule-set load,
  * matcher error, failed lookup) ends skipped. Returns null when the stage was skipped; the caller then reports reference:skipped.
  */
-export async function runReferenceResolveStage(_args: ReferenceResolveArgs): Promise<ReferenceResolveOutcome | null> {
-  void resolveBody;
-  void DEFAULT_DEPS;
-  void stageCounts;
-  void stageDetail;
-  return null;
+export async function runReferenceResolveStage(args: ReferenceResolveArgs): Promise<ReferenceResolveOutcome | null> {
+  const deps: ReferenceResolveDeps = { ...DEFAULT_DEPS, ...(args.deps ?? {}) };
+  const outcome = await runStage(args.spec, args.signal, (stageSignal) => resolveBody(args, deps, stageSignal), args.collector, {
+    counts: stageCounts,
+    detail: stageDetail,
+    status: (value) => (value.kind === 'timeout' ? 'degraded' : 'ok'),
+    candidatesOut: (value) => value.rows.length,
+  });
+  return outcome.skipped ? null : outcome.value;
 }

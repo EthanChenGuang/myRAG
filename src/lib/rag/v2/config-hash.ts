@@ -438,9 +438,8 @@ export function attributeFilterHashBlock(
  * state (no reference matched or resolved, or no rule set), so such a request keeps the hash of the switch-off run.
  */
 export function referenceHashBlock(stage: ReferenceHashStage, paramsVersion: string): RetrievalConfigHashReference | undefined {
-  void stage;
-  void paramsVersion;
-  return undefined;
+  if (!stage.enabled || stage.state === REFERENCE_STATE_NONE) return undefined;
+  return { state: stage.state, params_version: paramsVersion };
 }
 
 function chunkingForHash(profiles: Record<string, string> | null): unknown {
