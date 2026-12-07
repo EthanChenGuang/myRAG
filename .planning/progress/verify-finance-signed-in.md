@@ -32,3 +32,9 @@ composer-keys-and-paste, model-picker-reaches-request, copy-and-long-answer-rend
 
 ## Created objects (to clean up)
 Ledger in scratchpad; ids copied here at cleanup. 1 chat (explore) in Eval reference.
+
+## Desktop UI results (after harness fixes)
+PASS history (store, reload, reopen, rename, search, delete), share (create, signed-out view, link 404 after chat delete; no revoke control),
+folders (create, rename, move in/out, delete), incognito (nothing stored), theme, settings (18 UI languages, es switch + restore, Escape),
+pricing view, a11y (Tab reach, focus ring 23/23, Escape). FAIL attachment: process-document 503 cloud_parsing_disabled, silent red chip (defect 3, fixer running).
+Admin: /api/admin/check still isAdmin:false; told orchestrator. Document upload check running (paid 8-9).
