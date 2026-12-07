@@ -10,6 +10,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import { getAppName } from '@/lib/env';
 
 // Create a custom dialog content without the default close button
 const CustomDialogContent = React.forwardRef<
@@ -347,7 +348,7 @@ export function MCPToolsButton({
             </DialogPrimitive.Close>
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 pr-10">{t('availableMcpTools')}</h2>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-              myRAG can use tools provided by specialized servers using Model Context Protocol. 
+              <span translate="no" className="whitespace-nowrap">{getAppName()}</span> can use tools provided by specialized servers using Model Context Protocol.{' '}
               <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline ml-1">{t('learnMore')}</a>
             </p>
           </div>

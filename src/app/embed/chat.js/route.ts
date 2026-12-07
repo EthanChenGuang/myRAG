@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { env } from '@/lib/env';
+import { env, getAppName, getEmbedTitle } from '@/lib/env';
 import fs from 'fs';
 import path from 'path';
 import { EMBED_RATING_REASONS, EMBED_RATING_STRINGS } from '@/app/embed/embed-rating-strings';
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
   const logoUrl = faviconPath.startsWith('http') ? faviconPath : `${origin}${faviconPath}`;
 
   const config = {
-    title: env.NEXT_PUBLIC_EMBED_TITLE || 'myRAG Assistant',
+    title: getEmbedTitle(),
     primaryColor: getEmbedColor(),
     position: env.NEXT_PUBLIC_EMBED_POSITION || 'bottom-right',
     autoOpen: env.NEXT_PUBLIC_EMBED_AUTO_OPEN === 'true',
@@ -96,21 +96,21 @@ export async function GET(request: NextRequest) {
       try {
         const suggestionsStr = env.NEXT_PUBLIC_EMBED_SUGGESTIONS;
         return suggestionsStr ? JSON.parse(suggestionsStr) : [
-          'Who is the creator of myRAG?',
-          'How much does myRAG cost and is it a one-time payment?',
+          `Who is the creator of ${getAppName()}?`,
+          `How much does ${getAppName()} cost and is it a one-time payment?`,
           'Do I really own the chatbots I create or is there vendor lock-in?',
           'Can I build unlimited chatbots for my clients without extra fees?',
-          'What vector database and AI models does myRAG use?',
-          'How does myRAG compare to Chatbase in pricing and features?'
+          `What vector database and AI models does ${getAppName()} use?`,
+          `How does ${getAppName()} compare to Chatbase in pricing and features?`
         ];
       } catch (e) {
         return [
-          'Who is the creator of myRAG?',
-          'How much does myRAG cost and is it a one-time payment?',
+          `Who is the creator of ${getAppName()}?`,
+          `How much does ${getAppName()} cost and is it a one-time payment?`,
           'Do I really own the chatbots I create or is there vendor lock-in?',
           'Can I build unlimited chatbots for my clients without extra fees?',
-          'What vector database and AI models does myRAG use?',
-          'How does myRAG compare to Chatbase in pricing and features?'
+          `What vector database and AI models does ${getAppName()} use?`,
+          `How does ${getAppName()} compare to Chatbase in pricing and features?`
         ];
       }
     })()
@@ -378,7 +378,7 @@ export async function GET(request: NextRequest) {
   
   // Prevent multiple instances
   if (window.myRAGWidget) {
-    console.warn('myRAG Widget already loaded');
+    console.warn('Chat widget already loaded');
     return;
   }
   
@@ -601,7 +601,7 @@ export async function GET(request: NextRequest) {
   function createWidget() {
     // Check if widget already exists
     if (document.getElementById('myrag-widget-container')) {
-      console.warn('myRAG Widget already exists');
+      console.warn('Chat widget already exists');
       return;
     }
     
@@ -1379,7 +1379,7 @@ export async function GET(request: NextRequest) {
   };
   
   // Log version for debugging
-  console.log('myRAG Widget loaded:', window.myRAGWidget.version);
+  console.log('Chat widget loaded:', window.myRAGWidget.version);
 })();
 `;
 
