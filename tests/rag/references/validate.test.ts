@@ -12,8 +12,8 @@ const { matchReferences } = await import('@/lib/rag/references/match');
 const TRACER = {
   key_template: '{doc}/{part}',
   document_key_attribute: 'doc_code',
-  reference_patterns: [{ name: 'cite', pattern: '(?<doc>Zorvex [A-Z]+) part (?<part>[0-9]+(?:\\.[0-9]+)*)' }],
-  unit_patterns: [{ name: 'head', pattern: '^Part (?<part>[0-9]+(?:\\.[0-9]+)*)' }],
+  reference_patterns: [{ name: 'cite', pattern: '(?<doc>Zorvex [A-Z]+) part (?<part>[0-9][0-9.]*)' }],
+  unit_patterns: [{ name: 'head', pattern: '^Part (?<part>[0-9][0-9.]*)' }],
 };
 
 afterEach(() => {
@@ -29,7 +29,7 @@ describe('reference rule sets: tracer', () => {
   test('matchReferences gives one normalized reference on the default lane', async () => {
     const input = 'see Zorvex QL part 3.2 for details';
     const result = await matchReferences(TRACER, [input]);
-    expect(result.kind).toBe('ok');
+    if (result.kind !== 'ok') throw new Error(`unexpected ${result.kind}`);
     expect(result.references).toHaveLength(1);
     const [ref] = result.references;
     expect(ref).toMatchObject({ inputIndex: 0, patternId: 'ref:0', docName: 'zorvex ql', unitPath: ['part=3.2'] });
@@ -38,7 +38,7 @@ describe('reference rule sets: tracer', () => {
     expect(input.slice(ref.start, ref.end)).toBe('Zorvex QL part 3.2');
     const call = vi.mocked(worker.runPatternInWorker).mock.calls[0];
     expect(call[0].captureGroups).toBe(true);
-    expect(call[1]?.lane ?? 'default').toBe('default');
+    expect((call[1] as { lane?: string } | undefined)?.lane ?? 'default').toBe('default');
   });
 
   test('a backreference is refused at its path and makes no worker call for matching', async () => {

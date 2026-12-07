@@ -4,6 +4,7 @@ import { Worker } from 'node:worker_threads';
  * Time-boxed execution of admin identifier patterns (D-52, F-14). JavaScript has no regex timeout, so every match of an admin pattern
  * runs here, in a worker thread that is terminated at the outer deadline. The worker source is inline (`eval: true`), so the bundler
  * never has to resolve a worker file; the measured match time inside the worker is what the 50 ms probe rule compares.
+ * With `captureGroups` (D-39) each kept span also carries the named groups that matched, values cut to 200 code units, 16 names.
  */
 
 export interface WorkerPattern {
@@ -20,6 +21,8 @@ export interface WorkerSpan {
   /** UTF-16 offsets into the input. */
   start: number;
   end: number;
+  /** Named groups that matched; only with `captureGroups`. */
+  groups?: Record<string, string>;
 }
 
 export interface RunPatternRequest {
@@ -27,6 +30,8 @@ export interface RunPatternRequest {
   inputs: readonly string[];
   /** Spans kept per pattern and input (default 5000); counting continues past it. */
   maxSpans?: number;
+  /** Return the named groups of each kept span. */
+  captureGroups?: boolean;
 }
 
 export type RunPatternResult =
@@ -79,7 +84,25 @@ if (compiled) {
         counts[p.id] += 1;
         if (!alphanumeric[p.id] && alnum.test(m[0])) alphanumeric[p.id] = true;
         if (kept < workerData.maxSpans) {
-          spans.push({ patternId: p.id, inputIndex: i, start: m.index, end: m.index + m[0].length });
+          const span = { patternId: p.id, inputIndex: i, start: m.index, end: m.index + m[0].length };
+          if (workerData.captureGroups === true && m.groups) {
+            const groups = {};
+            let named = 0;
+            for (const name of Object.keys(m.groups)) {
+              const value = m.groups[name];
+              if (typeof value !== 'string') continue;
+              if (named >= 16) break;
+              let end = value.length;
+              if (end > 200) {
+                const last = value.charCodeAt(199);
+                end = last >= 0xd800 && last <= 0xdbff ? 199 : 200;
+              }
+              groups[name] = value.slice(0, end);
+              named += 1;
+            }
+            span.groups = groups;
+          }
+          spans.push(span);
           kept += 1;
         }
       }
@@ -114,13 +137,15 @@ export async function runPatternInWorker(request: RunPatternRequest, options: Ru
   try {
     return await new Promise<RunPatternResult>((resolve) => {
       let settled = false;
+      const workerData: Record<string, unknown> = {
+        patterns: request.patterns.map((p) => ({ id: p.id, source: p.source, flags: p.flags })),
+        inputs: [...request.inputs],
+        maxSpans: request.maxSpans ?? 5000,
+      };
+      if (request.captureGroups === true) workerData.captureGroups = true;
       const worker = new Worker(WORKER_SOURCE, {
         eval: true,
-        workerData: {
-          patterns: request.patterns.map((p) => ({ id: p.id, source: p.source, flags: p.flags })),
-          inputs: [...request.inputs],
-          maxSpans: request.maxSpans ?? 5000,
-        },
+        workerData,
         resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
         stdout: true,
         stderr: true,
