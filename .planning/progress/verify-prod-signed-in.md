@@ -34,3 +34,11 @@ Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm.
 ## Done 2026-12-07
 - Paid questions 20/25. Defects D1-D4 fixed on fix/verify-prod-{stop-followup,temp-doc-language,send-failure-spinner,one-minute-ago}.
 - Report: .planning/verify/prod-signed-in-VERIFICATION.md
+
+## Paused 2026-12-07 (orchestrator handover)
+State: run complete; D1 local check had already finished (no local servers running). All branches pushed.
+Left for a resume:
+- Merge/review of fix branches (owner): D2 temp-doc-language, D3 send-failure-spinner, D1 stop-followup, D4 one-minute-ago (D1/D3 one-line import conflict in src/app/page.tsx).
+- Not verified live: D1 persistence of the stopped turn against a real database (needs a deploy or staging).
+- Owner items 1-10 in .planning/verify/prod-signed-in-VERIFICATION.md (revoke test account admin; rag-originals check; title-generation debug).
+- Paid ledger: 20 of 25 used (scratchpad only, copy in prod-signed-in-evidence/paid-ledger.json).
