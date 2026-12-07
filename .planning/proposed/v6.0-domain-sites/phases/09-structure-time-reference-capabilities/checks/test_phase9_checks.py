@@ -248,6 +248,28 @@ class ExportTest(Repo):
         self.manifest({'legal-eval/10-07/chunks.jsonl.gz': digest('one\n'), 'exp2/ranks.jsonl': {'sha256': digest('two\n')}})
         self.assertPasses(run_cli('export', '--dir', self.export))
 
+    def key_manifest(self):
+        for part in ('exp2', 'exp3', 'preflight'):
+            self.write(os.path.join(self.export, part, 'run-head.txt.gz'), part + ' head\n')
+        entries = [{'key': 'legal-eval/10-07/chunks.jsonl.gz', 'sha256': digest('one\n'), 'bytes': 4, 'source': 's'},
+                   {'key': 'legal-eval/10-07/exp2/ranks.jsonl', 'sha256': digest('two\n'), 'bytes': 4, 'source': 's', 'parts': 1}]
+        entries += [{'key': f'legal-eval/10-07/{part}/run-head.txt.gz', 'sha256': digest(part + ' head\n'), 'bytes': 1, 'source': 's'}
+                    for part in ('exp2', 'exp3', 'preflight')]
+        self.manifest(entries)
+
+    def test_a_key_manifest_with_repeated_basenames_passes(self):
+        self.key_manifest()
+        self.assertPasses(run_cli('export', '--dir', self.export, '--require', 'exp3/run-head.txt.gz'))
+
+    def test_a_key_manifest_matches_on_the_relative_path_not_the_basename(self):
+        self.key_manifest()
+        self.write(os.path.join(self.export, 'exp3', 'run-head.txt.gz'), 'exp2 head\n')
+        self.assertFails(run_cli('export', '--dir', self.export), 'exp3/run-head.txt.gz: SHA-256 differs from the manifest')
+
+    def test_the_legacy_name_path_and_file_forms_still_pass(self):
+        self.manifest([{'path': 'chunks.jsonl.gz', 'sha256': digest('one\n')}, {'file': 'exp2/ranks.jsonl', 'sha256': digest('two\n')}])
+        self.assertPasses(run_cli('export', '--dir', self.export))
+
     def test_a_changed_file_fails(self):
         self.write(os.path.join(self.export, 'chunks.jsonl.gz'), 'changed\n')
         self.assertFails(run_cli('export', '--dir', self.export), 'SHA-256 differs from the manifest')
