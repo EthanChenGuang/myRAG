@@ -15,7 +15,6 @@ answered: packages verified (orchestrator, 2026-12-07T09:21Z)
 
 target check: passed 2026-12-07T09:22Z (sha256 prefix aa0159ea)
 Reference source: the assignment named no environment variable for the plain reference; the session put it in its own process environment as `LEGAL_REF` after matching the SHA-256 prefix of the proxy's storage host to `aa0159ea` locally. It is in no file.
-operations lines: 30 of 30
 
 Downloads (free reads, private bucket `eval-artifacts`): `legal-eval/10-07/MANIFEST.json` and 12 files of `exp2/` (chunks, document map, misses, rankings, ranks, results, run head, token counts, cl100k token array, baseline vector mask, `cache-arm0-hist.npz`, `cache-arm0-q.npz`), `vectors-baseline.npy` in its 9 stored parts joined in order; the DEV half `legal-golden/v1/dev/golden-v1.dev.jsonl`; the tenant archive and `SHA256SUMS.tenant`.
 cached vector files: present (`cache-arm0-hist.npz`, `cache-arm0-q.npz`); no fallback vectors are needed
@@ -31,3 +30,10 @@ G9A-1: PASS
 
 golden v1 human review: none (Amendment 1, owner decision 47)
 G3-5 machine errors: high (point_in_time)
+
+## Pattern hashes (before any count)
+
+section heading patterns sha256: 76d82f1ada3cffafe9000a4baa8e78c3ee824b1c9baf9ae2018366fb964c2d6b
+inline marker patterns sha256: 8f300e10d50cbaa551a41015b5b2d5448939fe91e46f7742ba3d1c71c1574324
+reference patterns sha256: 271b3118853a32519ef1fcb9515ed063f1590c18a661d062562567716098219b
+The two new files are written by a private generator (it holds patterns, so it is not copied to the ops branch) from the tenant rule file (its suffix order) and the alias seed of plan 10-10; a second write is byte-identical. Three inline marker levels, one capture group each; the reference file holds the unit forms and names the alias seed as the document form beside one number-and-year form.
