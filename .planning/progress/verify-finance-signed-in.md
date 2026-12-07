@@ -4,7 +4,7 @@ Branch: verify/finance-signed-in (base finance-site-release 90de6d37). Push only
 
 ## Status
 - [x] Setup: branch, harness copied from verify/medical-site
-- [ ] Sign-in probe
+- [x] Sign-in probe: BLOCKED (proxy injects the finance Supabase secret key; see VERIFICATION.md)
 - [ ] Live signed-in suite (desktop, iphone15, pixel7)
 - [ ] Cleanup proof
 - [ ] VERIFICATION.md + report to orchestrator
