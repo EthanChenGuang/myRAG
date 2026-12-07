@@ -326,14 +326,14 @@ No step is split or made smaller to get under $3.00. An automatic step whose bin
 | OS-14-3 | 11-14, 3 (checkpoint:human-action) | owner-started, the owner's own act, reply `smoke done` | under $0.01; not on Anthropic | none |
 | OS-14-4 | 11-14, 3 (checkpoint:human-action) | owner-started, `restore finance` and `go W-14-2` | no metered spend | none |
 | OS-15-1 | 11-15, 2 (checkpoint:human-action) | owner-started, `start terminology read` | at most $18.40 (reader `claude-opus-5-5`) or $30.80 (`claude-fable-5-2`) | `terminology-build` $20.00 or `terminology-build-fable` $35.00 |
-| OS-16-1 | 11-16, 1 (checkpoint:human-action) | automatic | at most $1.58 | `terminology-arms` $7.00 |
+| OS-16-1 | 11-16, 1 (checkpoint:human-action) | automatic once the owner's own line `decision 4 (terminology-arms): approved` stands (not A-21: cap above $3.00) | at most $1.58 | `terminology-arms` $7.00 |
 | OS-16-2 | 11-16, 2 (checkpoint:human-action) | owner-started, `start terminology arms` | at most $3.06 | `terminology-arms` |
-| OS-16-3 | 11-16, 3 (checkpoint:human-action) | automatic | at most $2.31 | `terminology-arms` |
+| OS-16-3 | 11-16, 3 (checkpoint:human-action) | automatic once the owner's own line `decision 4 (terminology-arms): approved` stands (not A-21) | at most $2.31 | `terminology-arms` |
 | OS-17-1 | 11-17, 2 (auto) | automatic | at most $1.98 | `xling-estimate` $3.00 |
 | OS-18-1 | 11-18, 2 (checkpoint:human-action) | owner-started, `start finance translation` | $10.09 on the product's meter; not on Anthropic | `doc-translation` $15.00 |
-| OS-18-2 | 11-18, 3 (auto) | automatic | $0.01, or at most $3.05 with a hosted reranker (then it waits) | `doctr-arms` $5.00 |
+| OS-18-2 | 11-18, 3 (auto) | automatic once the owner's own line `decision 4 (doctr-arms): approved` stands (not A-21: cap above $3.00) | $0.01, or at most $3.05 with a hosted reranker (then it waits) | `doctr-arms` $5.00 |
 | OS-18-3 | 11-18, 4 (checkpoint:human-action) | owner-started, `start finance translation zh` | $9.65 on the meter; not on Anthropic | `doc-translation-zh` $15.00 |
-| OS-18-4 | 11-18, 4 (checkpoint:human-action) | automatic | $0.01, or at most $1.53 | `doctr-arms` |
+| OS-18-4 | 11-18, 4 (checkpoint:human-action) | automatic once the owner's own line `decision 4 (doctr-arms): approved` stands (not A-21) | $0.01, or at most $1.53 | `doctr-arms` |
 
 ## Owner decisions (rule V-12)
 

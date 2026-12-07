@@ -11,13 +11,13 @@ Base: 9ff8d4b6f; merged origin/main 789f50a2 at c342f392.
 - split: 11-10 (Part A, w5) + 11-24 (Part B, w6); stubs folded into index and owner steps (O-40..O-45, proposed G10-G14)
 
 ## In progress
-- Plan check (gsd-plan-checker, Opus) iteration 4 on all later-wave plans.
+- none: planning complete; report sent to orchestrator.
 
 ## Next exact step
 1. Commit the split. 2. Run gsd-plan-checker (Opus) over 11-10..11-24 + foundation; fix; re-check until 0 blockers; record in 11-PLAN-CHECK.md. 3. Push; report to orchestrator (tip sha, plan list with depends_on, checker verdict, owner-gated items).
 
 ## Gates so far
-Plan check not yet run. No plan here may be executed.
+Plan check iterations 1-3 (later waves): 0 blockers; all warnings fixed (R3-50..R3-61).
 
 ## Blockers / owner items
 None blocking planning. Owner decisions 17-29 (and proposed 30-33) are recorded as questions in 11-OWNER-STEPS.md.
