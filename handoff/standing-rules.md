@@ -132,3 +132,9 @@ Every future fine-tune plan (medical re-runs, legal, finance) must build these i
 - 2026-12-07 09:05Z OWNER RULE (supersedes the two quota-save lines above): quota is plentiful; full speed; run dispatched work normally. The quota-save lines no longer apply.
 - 2026-12-07 09:41Z OWNER STANDING AUTHORITY (verbatim, orchestrator session): 「现在有一些别的事情，你自主进行。你和你的子任务都根据你们的判断，按照你们的建议来做。」 Executors and orchestrator decide design/implementation choices by their own judgment and record them as 'decision under standing authority, owner may overturn'. Still excluded (need the owner's own words where the step runs): signatures and owner lines written into records, prod SQL or deploys, paid steps above the plan's automatic cap, credentials, and gate/threshold changes after a result.
 - Before running the rag-sidecar pytest suite, run `python3 scripts/ci/fill-tiktoken-cache.py` (an empty cache makes every tiktoken test fail by design).
+
+## Quota handoff rule (owner, 2026-12-07 ~10:10Z) — supersedes nothing, adds to all
+This account's quota is near its end; another Claude account will take over and can see only GitHub.
+- Keep `.planning/progress/<your-branch-with-slashes-as-dashes>.md` on your branch: plan/task id, base sha, what is done (with commit shas), what is in progress, the exact next command or step, gate results so far, blockers, owner items, any paid spend.
+- Update it, commit and push your branch after every task or major step (at least every ~20 minutes of work). Push work in progress as plain commits; never leave unpushed work.
+- If you are stopped by a usage limit, the last push must already describe where to resume.
