@@ -40,3 +40,4 @@ Append-only. One row per call a session makes to a hosted project for Phase 9.
 | 2026-12-07T09:24:07Z | GET | Supabase Storage: object download, legal-golden/v1/dev/golden-v1.dev.jsonl | 09-25 download | 200 |
 | 2026-12-07T09:24:07Z | GET | Supabase Storage: object download, legal-tenant/2026-12-04/legal-tenant-2026-12-04.tar.gz | 09-25 download | 200 |
 | 2026-12-07T09:24:08Z | GET | Supabase Storage: object download, legal-tenant/2026-12-04/SHA256SUMS.tenant | 09-25 download | 200 |
+| 2026-12-07T09:49:24Z | POST | Supabase Management API: database query (read_only true) | 09-25 read | 201 |

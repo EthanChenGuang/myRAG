@@ -16,6 +16,7 @@ answered: packages verified (orchestrator, 2026-12-07T09:21Z)
 target check: passed 2026-12-07T09:22Z (sha256 prefix aa0159ea)
 Reference source: the assignment named no environment variable for the plain reference; the session put it in its own process environment as `LEGAL_REF` after matching the SHA-256 prefix of the proxy's storage host to `aa0159ea` locally. It is in no file.
 
+One read-only query (`/database/query`, `read_only: true`): `id` and `created_at` of the 699 document rows, for the 36 versions without `effective_from` (purpose `09-25 read`).
 Downloads (free reads, private bucket `eval-artifacts`): `legal-eval/10-07/MANIFEST.json` and 12 files of `exp2/` (chunks, document map, misses, rankings, ranks, results, run head, token counts, cl100k token array, baseline vector mask, `cache-arm0-hist.npz`, `cache-arm0-q.npz`), `vectors-baseline.npy` in its 9 stored parts joined in order; the DEV half `legal-golden/v1/dev/golden-v1.dev.jsonl`; the tenant archive and `SHA256SUMS.tenant`.
 cached vector files: present (`cache-arm0-hist.npz`, `cache-arm0-q.npz`); no fallback vectors are needed
 tenant archive sha256: 8786610b2d344d42dff12528daaf2c87aa2dabf1475c0e82966a4493b20c20ae (equals `tenant-files.md`); after extraction `rules.json`, `alias-seed.csv` and `unit-addresses.jsonl` equal their recorded hashes
@@ -38,7 +39,7 @@ inline marker patterns sha256: 8f300e10d50cbaa551a41015b5b2d5448939fe91e46f7742b
 reference patterns sha256: 271b3118853a32519ef1fcb9515ed063f1590c18a661d062562567716098219b
 The two new files are written by a private generator (it holds patterns, so it is not copied to the ops branch) from the tenant rule file (its suffix order) and the alias seed of plan 10-10; a second write is byte-identical. Three inline marker levels, one capture group each; the reference file holds the unit forms and names the alias seed as the document form beside one number-and-year form.
 
-operations lines: 30 of 30
+operations lines: 31 of 31
 resume point R25-2: pattern hashes pushed 2026-12-07T09:48Z
 
 ## Free readings (in memory, after the pattern hashes were pushed)
