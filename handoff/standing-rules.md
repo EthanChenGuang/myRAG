@@ -129,3 +129,4 @@ Every future fine-tune plan (medical re-runs, legal, finance) must build these i
 
 - 2026-12-06 19:00Z OWNER RULE (quota save until Tuesday 08:00, when another account becomes available): run only important tasks that use little Claude quota. Spawn no new planning, execution or verification sessions. Stop running children at their next commit. The orchestrator only merges train 95 and asks the owner about it. Self-checks are thin and at most every 60–90 min.
 - 2026-12-07: 24% quota to Tue 08:00 — no new forward work; finish in-flight only; trains allowed.
+- 2026-12-07 09:05Z OWNER RULE (supersedes the two quota-save lines above): quota is plentiful; full speed; run dispatched work normally. The quota-save lines no longer apply.
