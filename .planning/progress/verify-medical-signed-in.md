@@ -45,3 +45,4 @@
 - Fix branches: fix/verify-medical-dialog-escape d6c88155, fix/verify-medical-temp-txt-attachment 81e810bf.
 - Questions 16/25, est. ~0.20 USD. Open live rows (NV) can resume when the orchestrator allows.
 - 12:28Z late-delivered orchestrator msgs: admin granted; stop KB retries (11 sent before delivery). Admin rows pending resume.
+- 12:31Z-12:40Z run 2: KB 7/7 answered after DB upgrade; admin rows P x3; voice button hit once by script bug (500, no session); cleanup back to baseline; questions 24/25.
