@@ -327,6 +327,35 @@ class TraceAttributeFilter(_Contract):
     too_broad: bool
 
 
+class TraceReferenceResolve(_Contract):
+    matched: int
+    resolved: int
+    unresolved: int
+    ambiguous: int
+    doc_only: int
+    capped: int
+    timed_out: bool = False
+
+
+class TraceReferenceLeg(_Contract):
+    chunk_ids: list[str]
+    leg_only: int
+    reserved: int
+    stood_down: str | None = None
+
+
+class TraceReferenceExpansion(_Contract):
+    appended_chunk_ids: list[str]
+    appended_tokens: int
+    budget_tokens: int
+
+
+class TraceReference(_Contract):
+    resolve: TraceReferenceResolve
+    leg: TraceReferenceLeg | None = None
+    expansion: TraceReferenceExpansion | None = None
+
+
 RefusalOrigin = Literal["server", "model_relevance"]
 AnswerRulePartId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")]
 ResidualRuleId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9._-]{1,63}$")]

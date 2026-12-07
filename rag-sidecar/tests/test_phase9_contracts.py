@@ -152,3 +152,239 @@ def test_snapshot_import_validity_schema_is_optional_without_default() -> None:
     assert "default" not in field
     assert "anyOf" not in field
     assert field.get("$ref", "").endswith("/ImportValidity")
+
+
+# --- Task 3: the tenant reference file (CAP-06, D-39, D-26) and the trace reference block (CAP-08, D-40)
+
+from rag_sidecar.contracts.eval_run import RagTrace, TraceReference  # noqa: E402
+from rag_sidecar.contracts.references import (  # noqa: E402
+    ReferenceAlias,
+    ReferencePattern,
+    ReferenceRuleSet,
+    TenantReferenceFile,
+)
+
+REFERENCE_PATTERN = r"(?<doc>[a-z]+-[a-z]+)\s+part\s+(?<part>\d+)(?:\s+item\s+(?<item>\d+))?"
+RULE_SET = {
+    "key_template": "{doc}/{part}/{item}",
+    "document_key_attribute": "alpha_code",
+    "reference_patterns": [{"name": "part item", "pattern": REFERENCE_PATTERN, "flags": "iu"}],
+    "unit_patterns": [
+        {"name": "part heading", "pattern": r"^part\s+(?<part>\d+)"},
+        {"name": "item heading", "pattern": r"^item\s+(?<item>\d+)"},
+    ],
+}
+ALIASES = [
+    {"alias": "the ledger", "document_key": "alpha-ledger"},
+    {"alias": "ledger one", "document_key": "alpha-ledger"},
+]
+
+
+def _rule_set(**update: object) -> dict:
+    return {**RULE_SET, **update}
+
+
+def _rejects_rule_set(**update: object) -> None:
+    with pytest.raises(ValidationError):
+        ReferenceRuleSet.model_validate(_rule_set(**update))
+
+
+def test_empty_tenant_reference_file_validates() -> None:
+    empty = TenantReferenceFile()
+    assert empty.schema_version == 1
+    assert empty.rule_set is None
+    assert empty.aliases == []
+    assert empty.model_dump(mode="json") == {"schema_version": 1, "aliases": []}
+
+
+def test_full_tenant_reference_file_round_trips() -> None:
+    full = TenantReferenceFile.model_validate({"schema_version": 1, "rule_set": RULE_SET, "aliases": ALIASES})
+    dumped = full.model_dump(mode="json")
+    assert TenantReferenceFile.model_validate(dumped) == full
+    assert dumped["rule_set"]["unit_patterns"][0]["flags"] == "u"
+    assert len(dumped["aliases"]) == 2
+
+
+def test_no_reference_file_field_names_a_tenant() -> None:
+    for model in (TenantReferenceFile, ReferenceRuleSet, ReferenceAlias, ReferencePattern):
+        assert not [name for name in model.model_fields if "tenant" in name.lower()], model.__name__
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{part}/{doc}/{item}",
+        "part/{doc}/{part}",
+        "{doc}",
+        "{doc}/{l1}/{l2}/{l3}/{l4}/{l5}/{l6}/{l7}/{l8}/{l9}",
+        "{doc}/{part}/{part}",
+        "{doc}/{Part}",
+        "{doc}/{1st}",
+        "{doc}/{doc}",
+        "{doc}/{part}/{" + "a" * 30 + "}",
+        "{doc}/{part}}",
+        "{doc}/{part}/{}",
+        "",
+    ],
+)
+def test_rule_set_refuses_a_malformed_template(template: str) -> None:
+    _rejects_rule_set(key_template=template)
+
+
+def test_rule_set_accepts_eight_levels_and_separators() -> None:
+    template = "{doc}/{l1}-{l2}.{l3} {l4}:{l5}({l6}){l7}#{l8}"
+    patterns = [{"name": "levels", "pattern": r"(?<l1>\d+)"}]
+    ReferenceRuleSet.model_validate(_rule_set(key_template=template, reference_patterns=patterns,
+                                              unit_patterns=[{"name": "one", "pattern": r"^(?<l1>\d+)"}]))
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"(?<doc>\w+)\s+(?<other>\d+)",
+        r"(?<doc>\w+)\s+\d+",
+        r"part\s+\d+",
+        r"(?<part>\d+)\s+\1",
+        r"(?<part>\d+)\s+\k<part>",
+        r"(?<part>\d+)" + "x" * 200,
+    ],
+)
+def test_rule_set_refuses_a_bad_reference_pattern(pattern: str) -> None:
+    _rejects_rule_set(reference_patterns=[{"name": "bad", "pattern": pattern}])
+
+
+def test_reference_pattern_lookbehind_is_not_a_named_group() -> None:
+    pattern = r"(?<=see\s)(?<part>\d+)(?<!x)"
+    ReferenceRuleSet.model_validate(_rule_set(reference_patterns=[{"name": "look", "pattern": pattern}]))
+
+
+def test_escaped_and_class_parens_are_not_named_groups() -> None:
+    pattern = r"\(?<other>(?<part>\d+)[(?<x>]"
+    ReferenceRuleSet.model_validate(_rule_set(reference_patterns=[{"name": "escaped", "pattern": pattern}]))
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"part\s+(?<part>\d+)",
+        r"^(?<part>\d+)\.(?<item>\d+)",
+        r"^(?<doc>\w+)",
+        r"^part\s+\d+",
+        r"^(?<other>\d+)",
+        r"^(?<part>\d+)\1",
+    ],
+)
+def test_rule_set_refuses_a_bad_unit_pattern(pattern: str) -> None:
+    _rejects_rule_set(unit_patterns=[{"name": "bad", "pattern": pattern}])
+
+
+def test_rule_set_pattern_count_name_and_flag_limits() -> None:
+    many = [{"name": f"p{index}", "pattern": r"(?<part>\d+)"} for index in range(21)]
+    _rejects_rule_set(reference_patterns=many)
+    _rejects_rule_set(unit_patterns=[{"name": f"u{index}", "pattern": r"^(?<part>\d+)"} for index in range(21)])
+    _rejects_rule_set(reference_patterns=[])
+    _rejects_rule_set(unit_patterns=[])
+    twins = [{"name": "same", "pattern": r"(?<part>\d+)"}, {"name": "same", "pattern": r"(?<item>\d+)"}]
+    _rejects_rule_set(reference_patterns=twins)
+    _rejects_rule_set(unit_patterns=[{"name": "same", "pattern": r"^(?<part>\d+)"}, {"name": "same", "pattern": r"^(?<item>\d+)"}])
+    _rejects_rule_set(reference_patterns=[{"name": "", "pattern": r"(?<part>\d+)"}])
+    _rejects_rule_set(reference_patterns=[{"name": "n" * 81, "pattern": r"(?<part>\d+)"}])
+    _rejects_rule_set(reference_patterns=[{"name": "flags", "pattern": r"(?<part>\d+)", "flags": "g"}])
+    _rejects_rule_set(reference_patterns=[{"name": "empty", "pattern": ""}])
+    twenty = [{"name": f"p{index}", "pattern": r"(?<part>\d+)"} for index in range(20)]
+    ReferenceRuleSet.model_validate(_rule_set(reference_patterns=twenty))
+
+
+@pytest.mark.parametrize("attribute", ["Alpha Code", "1code", "", "a" * 41])
+def test_rule_set_refuses_a_bad_document_key_attribute(attribute: str) -> None:
+    _rejects_rule_set(document_key_attribute=attribute)
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"alias": "", "document_key": "alpha-ledger"},
+        {"alias": "   ", "document_key": "alpha-ledger"},
+        {"alias": "the ledger", "document_key": " "},
+        {"alias": "a" * 201, "document_key": "alpha-ledger"},
+        {"alias": "the ledger", "document_key": "k" * 201},
+    ],
+)
+def test_reference_alias_limits(row: dict) -> None:
+    with pytest.raises(ValidationError):
+        ReferenceAlias.model_validate(row)
+
+
+def test_tenant_reference_file_alias_rules() -> None:
+    with pytest.raises(ValidationError):
+        TenantReferenceFile.model_validate({"aliases": [ALIASES[0], dict(ALIASES[0])]})
+    two_keys = [{"alias": "the ledger", "document_key": "alpha-ledger"}, {"alias": "the ledger", "document_key": "beta-ledger"}]
+    TenantReferenceFile.model_validate({"aliases": two_keys})
+    rows = [{"alias": f"alias {index}", "document_key": "alpha-ledger"} for index in range(5000)]
+    TenantReferenceFile.model_validate({"aliases": rows})
+    with pytest.raises(ValidationError):
+        TenantReferenceFile.model_validate({"aliases": [*rows, {"alias": "alias extra", "document_key": "alpha-ledger"}]})
+
+
+RESOLVE = {"matched": 2, "resolved": 1, "unresolved": 1, "ambiguous": 0, "doc_only": 0, "capped": 0}
+
+
+def _trace(**update: object) -> dict:
+    return {**_sample("RagTrace"), **update}
+
+
+def test_trace_without_reference_dumps_without_the_key() -> None:
+    assert "reference" not in RagTrace.model_validate(_trace()).model_dump(mode="json")
+
+
+def test_trace_with_a_resolve_block_only_validates_and_leaves_timed_out_out() -> None:
+    dumped = RagTrace.model_validate(_trace(reference={"resolve": RESOLVE})).model_dump(mode="json")
+    assert dumped["reference"] == {"resolve": RESOLVE}
+    timed = RagTrace.model_validate(_trace(reference={"resolve": {**RESOLVE, "timed_out": True}})).model_dump(mode="json")
+    assert timed["reference"]["resolve"]["timed_out"] is True
+
+
+def test_trace_reference_full_block_round_trips() -> None:
+    block = {
+        "resolve": RESOLVE,
+        "leg": {"chunk_ids": ["chunk-1", "chunk-2"], "leg_only": 1, "reserved": 1, "stood_down": "narrowing_filter"},
+        "expansion": {"appended_chunk_ids": ["chunk-3"], "appended_tokens": 120, "budget_tokens": 600},
+    }
+    reference = TraceReference.model_validate(block)
+    assert reference.model_dump(mode="json") == block
+    leg_without_code = {**block, "leg": {"chunk_ids": [], "leg_only": 0, "reserved": 0}}
+    assert "stood_down" not in TraceReference.model_validate(leg_without_code).model_dump(mode="json")["leg"]
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        {"resolve": RESOLVE, "text": "a spelling"},
+        {"resolve": {**RESOLVE, "spelling": "part two"}},
+        {"resolve": {**RESOLVE, "matched": -1}},
+        {"resolve": RESOLVE, "leg": {"chunk_ids": [], "leg_only": 0, "reserved": 0, "stood_down": "Not A Code"}},
+        {"resolve": RESOLVE, "leg": {"chunk_ids": [], "leg_only": 0, "reserved": 0, "stood_down": "x" * 65}},
+        {"resolve": RESOLVE, "leg": {"chunk_ids": [f"chunk-{index}" for index in range(51)], "leg_only": 0, "reserved": 0}},
+        {"resolve": RESOLVE, "leg": {"chunk_ids": [""], "leg_only": 0, "reserved": 0}},
+        {
+            "resolve": RESOLVE,
+            "expansion": {"appended_chunk_ids": [f"chunk-{index}" for index in range(11)], "appended_tokens": 0, "budget_tokens": 0},
+        },
+        {"resolve": RESOLVE, "expansion": {"appended_chunk_ids": [], "appended_tokens": -1, "budget_tokens": 0}},
+    ],
+)
+def test_trace_reference_refuses_text_and_out_of_limit_values(block: dict) -> None:
+    with pytest.raises(ValidationError):
+        TraceReference.model_validate(block)
+    with pytest.raises(ValidationError):
+        RagTrace.model_validate(_trace(reference=block))
+
+
+def test_trace_reference_limits_accept_the_bounds() -> None:
+    TraceReference.model_validate(
+        {
+            "resolve": RESOLVE,
+            "leg": {"chunk_ids": [f"chunk-{index}" for index in range(50)], "leg_only": 0, "reserved": 0},
+            "expansion": {"appended_chunk_ids": [f"chunk-{index}" for index in range(10)], "appended_tokens": 0, "budget_tokens": 0},
+        }
+    )
