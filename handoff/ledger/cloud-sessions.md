@@ -2316,3 +2316,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 14:34Z OWNER-authorized in H3hj: medical P1b (rag_chunking_coverage statement_timeout 5s) applied; autovacuum done (dead 0); lexstats 83d6 compacted (pending 0, clean). a116a52b already deployed via 5ad314b87 (no action needed).
 - 17:22Z TRAIN99 LIVE (owner typed 执行 in H3hj): legal, finance, medical PASS 1037-1039; general precheck OK, applying via connector (if quota runs out: owner runs .planning/handoff/train99-live.sql in the general SQL editor).
 - 17:23Z TRAIN99 general NOT applied (connector would need the SQL retyped inline; H3hj stopped to save quota). Owner to paste 1037/1038/1039 from origin/main into the general SQL editor, or the next account does it.
+- 17:36Z TRAIN99 LIVE COMPLETE: general PASS 1037-1039 (owner pasted into the SQL editor; H3hj verified read-only). All 4 DBs done.
