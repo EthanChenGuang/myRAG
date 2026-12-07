@@ -677,8 +677,11 @@ export function DocumentDashboard({
     };
   }, [isProcessing]);
 
-  // Fetch stored documents on mount and when workspace changes
+  // Fetch stored documents on mount, when the workspace changes and each time the dashboard opens
+  const hasFetchedDocumentsRef = React.useRef(false)
   React.useEffect(() => {
+    if (!open && hasFetchedDocumentsRef.current) return;
+    hasFetchedDocumentsRef.current = true;
     let isMounted = true; // Add mounted check
 
     async function fetchDocuments() {
@@ -722,7 +725,7 @@ export function DocumentDashboard({
     return () => {
       isMounted = false;
     };
-  }, [currentOrganization?.id, isPersonalMode]) // Re-fetch when workspace changes
+  }, [open, currentOrganization?.id, isPersonalMode]) // Re-fetch on open and when the workspace changes
 
   // Function to refresh documents manually
   const refreshDocuments = React.useCallback(async () => {
