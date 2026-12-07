@@ -1,5 +1,7 @@
 # Item 4 fragment: cross-lingual estimate and query-translation readings (plan 11-17); document translation (plan 11-18)
 
+**Integrated (Revision 3, 2026-12-07).** This draft is integrated into `11-GATES.md` (section LW and its group), `11-OWNER-STEPS.md`, `11-PLAN-INDEX.md` and `11-CONTEXT.md` (A-21, A-22). Where this draft differs from them, they count; every difference is a line of `11-REVISION-3-LEDGER.md`. Owner-step ids here are the flat ids of `11-OWNER-STEPS.md`.
+
 Planner draft of 2026-12-06 for the integrator. Gate group G9, decisions 27 to 29, threat ids T-11-160 to T-11-169 (plan 11-17) and T-11-170 to T-11-177 (plan 11-18). Nothing was run. Basis: `11-RESEARCH-LATER-B.md` (Q4 to Q7, Q9, "Which cells each arm can move", its rules G18, renumbered here into G9).
 
 ## What the planner settled
@@ -99,16 +101,16 @@ Decision 30 is not used.
 
 ## Owner steps
 
-Ids are keyed by plan; the integrator may renumber them into the file's own series. Plan 11-17 has no owner step unless a wait.
+Ids renumbered by the integrator into the flat series of `11-OWNER-STEPS.md` (Revision 3, R3-02): O-34 to O-39 are O-34 to O-39. Plan 11-17 has no owner step unless a wait.
 
 | Step | Plan | What the owner does | Phone | Cost |
 |------|------|---------------------|-------|------|
-| O-18-1 | 11-18 | Answer decisions 27, 28, 29 and the three cap lines in one reply to the orchestrator, after reading the half page of plan 11-17 | yes | none |
-| O-18-2 | 11-18 | Under decision 29 (a): in the OpenRouter dashboard create a key named `rag-fin-translation`, with a credit limit of $15 if the page offers one; give it to the session as the environment variable `MYRAG_FIN_TRANSLATION_KEY` by the route the orchestrator names | a browser; a phone works | none |
-| O-18-3 | 11-18 | Reply `go W-18-1` when the session shows the setting it will write for organisation L (translation enabled, targets `en`, `it`). Approve the sign-in permission if asked | yes | none |
-| O-18-4 | 11-18 | Step OS-18-1. The session shows the estimate, the cap, the vendor rows, the exception line and the hours. Type `start finance translation`. The run takes many hours; a continuation session resumes it without a new word. Under decision 29 (b): save the usage export for the key and window when asked | yes ((b): a browser) | about $10, at most $15 |
-| O-18-5 | 11-18 | Only when the session says the `zh` condition is met: reply `go W-18-2`, then type `start finance translation zh` at the estimate | yes | about $10, at most $15 |
-| O-18-6 | 11-18 | Reply `go W-18-3` (the setting of L goes back off). Delete the key `rag-fin-translation`; reply `key removed` | yes | none |
+| O-34 | 11-18 | Answer decisions 27, 28, 29 and the three cap lines in one reply to the orchestrator, after reading the half page of plan 11-17 | yes | none |
+| O-35 | 11-18 | Under decision 29 (a): in the OpenRouter dashboard create a key named `rag-fin-translation`, with a credit limit of $15 if the page offers one; give it to the session as the environment variable `MYRAG_FIN_TRANSLATION_KEY` by the route the orchestrator names | a browser; a phone works | none |
+| O-36 | 11-18 | Reply `go W-18-1` when the session shows the setting it will write for organisation L (translation enabled, targets `en`, `it`). Approve the sign-in permission if asked | yes | none |
+| O-37 | 11-18 | Step OS-18-1. The session shows the estimate, the cap, the vendor rows, the exception line and the hours. Type `start finance translation`. The run takes many hours; a continuation session resumes it without a new word. Under decision 29 (b): save the usage export for the key and window when asked | yes ((b): a browser) | about $10, at most $15 |
+| O-38 | 11-18 | Only when the session says the `zh` condition is met: reply `go W-18-2`, then type `start finance translation zh` at the estimate | yes | about $10, at most $15 |
+| O-39 | 11-18 | Reply `go W-18-3` (the setting of L goes back off). Delete the key `rag-fin-translation`; reply `key removed` | yes | none |
 
 For Part 3: List 1 gets OS-17-1, OS-18-2, OS-18-4; List 2 gets OS-18-1, OS-18-3. For Part 4 (keys): `MYRAG_EVAL_ANTHROPIC_KEY` (plan 11-17, session value); `MYRAG_FIN_TRANSLATION_KEY` (plan 11-18, session value, never a Vercel variable). For the Anthropic table: OS-17-1 on the direct API; OS-18-1 and OS-18-3 exceptions. For Part 6: the four caps, $38.00.
 
@@ -202,7 +204,7 @@ Tests first, in the classes plan 11-10 names; every `<automated>` line of plans 
 - **Record lines:** `gate commit`, `registered before run`, `11-21 summary sha256`, `11-12 summary sha256`, `decision 27`, `decision 28`, `decision 29`, `decision 4 (<cap id>)` for three caps, `share <code> (L)`, `translate fires for (L)`, `query translation (L)`, `eligible <code>`, `translated <code> before`, `target <code> moves`, `<pair>: cannot act (no translation into <code>)`, `same-language cells`, `translation storage projection <code>`, `database size MB before`, `egress wording for generation (E-02)`, `egress E-01`, `egress E-02`, `not on Anthropic (OS-18-1)`, `not on Anthropic (OS-18-3)`, `translation base arm`, `translation setting of L (first state)`, `owner go W-18-<n>`, the dry-run lines, `translation registered`, `cost source OS-18-1`, `owner started OS-18-1`, `owner word OS-18-1`, `translation in progress (...)` (only while it runs), `translated <code>`, `gaps <code>`, `remaining <code>`, `vectors <code>`, `target <code>: complete` or `incomplete (...)`, `meter OS-18-1`, `actual OS-18-1`, `translation spend`, `local processes after the step`, `translation recorded`, `step OS-18-2 started by the session`, `no generation call (OS-18-2)`, `items with a translation leg <code>`, `items with a translation hit in the top 10`, the `G9-9` lines, `G9-10 zh condition`, `G9-9 refusal`, `translation on (D-07)`, `actual OS-18-2`, `arms spend`, `arms recorded`, the same for OS-18-3 and OS-18-4 or `target zh: not run (...)`, `translation spend zh`, `translation setting of L at the end`, `translations kept in L`, `local processes after the end`, `dedicated key: removed by the owner`, `document translation recorded`, or `document translation: not run (...)`; in the operations file `11-18 calls logged` and the report, go and write lines.
 - **Rules:** V-1, V-4 to V-16, G6 (the run route), G9-1, G9-2, G9-7 to G9-11.
 - **Commands:** `stop-answers` (`--unless-label`, `--closed-label` in the last verify), `target`, `pushed`, `decisions` with `@<record>`, `sha`, `sql`, `sql-expect` (`org-counts`, `translation-settings`), `translate-shares`, `translation-counts` (three stages), `egress`, `anthropic-route OS-18-1 OS-18-3`, `first-state`, `owner-go --all W-18`, `logged`, `env-present MYRAG_FIN_TRANSLATION_KEY`, `preflight`, `owner-started`, `auto-step`, `spend` (`doc-translation`, `doc-translation-zh` with `--need <step>:provider_report`; `doctr-arms`), `items`, `run` (`--base @`, `--plus`), `translation-legs`, `readings --rules g9t --cells`, `review-note`, `line`, `on-branch`, `ops-rows`.
-- **Owner steps:** O-18-1 to O-18-6.
+- **Owner steps:** O-34 to O-39.
 - **Reads from plan 11-11:** `REC/site-ladder.md`, lines `base for translation arms` and `rank source`; its wrapper `arm.sh` (with the organisation of L) and its scoring script; the line form `no generation call (<step id>): the harness sends no include_answer in a --base-url run`.
 - **Open to the integrator:** the final flags of `run` (this plan adds `--base` and `--plus`); whether plan 11-21 publishes an `arm.sh` for L.
 

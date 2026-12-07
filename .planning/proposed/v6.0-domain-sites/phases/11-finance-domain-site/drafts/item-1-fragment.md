@@ -1,5 +1,7 @@
 # Item 1 fragment: plan 11-11, site route tracer and the query-side ladder on R
 
+**Integrated (Revision 3, 2026-12-07).** This draft is integrated into `11-GATES.md` (section LW and its group), `11-OWNER-STEPS.md`, `11-PLAN-INDEX.md` and `11-CONTEXT.md` (A-21, A-22). Where this draft differs from them, they count; every difference is a line of `11-REVISION-3-LEDGER.md`. Owner-step ids here are the flat ids of `11-OWNER-STEPS.md`.
+
 **Written:** 2026-12-06, branch `plan/11-later-waves`. Planning only: nothing was run, called or spent. No corpus, question, answer or prompt text is here (D-03).
 **Namespace used:** plan 11-11; gate group G6 (rules G6-1 to G6-18); decisions 17 and 18; threat ids T-11-100 to T-11-106 and T-11-SC-11 (T-11-107 to T-11-109 are unused); steps OS-11-1 to OS-11-4; write run W-11-1; caps `site-ladder` and `site-rerank`. One plan; no plan number of the range is left unused.
 **Basis:** `11-RESEARCH-LATER-A.md` Q1, Q2, Q3, Q7, Q9, the proposed rules, steps, decisions and open questions; Legal's `10-12-PLAN.md`, group G8 of `10-GATES.md`, `P10/configs/`, and its stopped record on `origin/exec/10-12`.
@@ -285,7 +287,7 @@ For plan 11-10 (tests first). Legal's helper has `run`, `run-usage`, `bm25`, `in
 
 Two more, small. `arm-files` (no argument beyond `--configs DIR`): every arm and twin file listed in `configs/README.md` has the listed SHA-256 and the canonical serialisation, and every `<arm>-twin.json` is its arm file plus exactly the three changes of rule G6-1; `pushed` may call it. `logged` (Legal's, `--file F [--need S] [--absent S] --exit N...`): this plan does not call it in a verify, but items 2 to 4 name it as item 1's; it reads a saved command output whose last line is `exit: <code>` (the form the wrapper writes for `rag:lexstats`). Not needed by this plan: Legal's `profile-served` and `first-state`.
 
-Interfaces to align on merge: item 2 calls `index-state` with `--before PREFIX --after PREFIX` and wants the columns `documents`, `chunks_current_ready` and one `lexical_version`; this plan and item 3 use Legal's four flags and `lexical_min`, `lexical_max`. One command should take both forms, and the registered query should carry the union of the columns.
+(Revision 3, 2026-12-07: the earlier note "Interfaces to align on merge" is dropped. Items 2 and 3 call `index-state` with Legal's four flags and this item's columns; nothing is left to align. See `11-REVISION-3-LEDGER.md`, R3-05.)
 
 ## Index contract
 
