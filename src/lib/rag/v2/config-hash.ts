@@ -290,6 +290,20 @@ export type AttributeFilterHashStage = { enabled: false } | { enabled: true; sta
 export const ATTRIBUTE_STATE_NONE = 'attribute:none';
 export const ATTRIBUTE_STATE_SKIPPED = 'attribute:skipped';
 
+/** CAP-08 (D-40, Pitfall 12): the reference state a request was retrieved with; present only for a resolved or unfinished resolve. */
+export interface RetrievalConfigHashReference {
+  /** reference:sha256:<64 hex> (resolved) or REFERENCE_STATE_SKIPPED (enabled, not finished). */
+  state: string;
+  /** The numbers-file version (referenceKeysParamsVersion). */
+  params_version: string;
+}
+
+/** The reference_resolve stage as the hash sees it: disabled for the request, or enabled with the state it ended with. */
+export type ReferenceHashStage = { enabled: false } | { enabled: true; state: string };
+
+export const REFERENCE_STATE_NONE = 'reference:none';
+export const REFERENCE_STATE_SKIPPED = 'reference:skipped';
+
 export interface RetrievalConfigHashInput {
   backendId: string;
   /** D-24: an external backend's index parameters (backendIndexParams); absent for pgvector, so its hash keeps its value. */
@@ -334,6 +348,8 @@ export interface RetrievalConfigHashInput {
   glossary?: RetrievalConfigHashGlossary | null;
   /** D-34: present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective (calibratedFloorHashBlock). */
   calibratedFloor?: RetrievalConfigHashCalibratedFloor | null;
+  /** CAP-08: present only for a resolved or unfinished reference_resolve (referenceHashBlock). */
+  reference?: RetrievalConfigHashReference | null;
 }
 
 export interface RetrievalConfigHashLexicalScoring {
@@ -417,6 +433,16 @@ export function attributeFilterHashBlock(
   return { mode, rules_version: config.rules_version, soft_weight: config.soft_weight, id_cap: config.id_cap, state: stage.state };
 }
 
+/**
+ * D-40, rule G9-C-3: the only builder of the reference block. Undefined while the stage is disabled for the request and for the none
+ * state (no reference matched or resolved, or no rule set), so such a request keeps the hash of the switch-off run.
+ */
+export function referenceHashBlock(stage: ReferenceHashStage, paramsVersion: string): RetrievalConfigHashReference | undefined {
+  void stage;
+  void paramsVersion;
+  return undefined;
+}
+
 function chunkingForHash(profiles: Record<string, string> | null): unknown {
   if (profiles === null) return 'chunking:unavailable';
   return profiles;
@@ -450,6 +476,7 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
     ...(input.glossary ? { glossary: input.glossary } : {}),
     ...(input.calibratedFloor ? { calibrated_floor: input.calibratedFloor } : {}),
+    ...(input.reference ? { reference_state: input.reference } : {}),
   };
 }
 

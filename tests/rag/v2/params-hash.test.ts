@@ -20,6 +20,8 @@ import {
 } from '@/lib/rag/v2/config-hash';
 import { readSecurityConfig } from '@/lib/rag/security/config';
 import { requestRetrievalConfigHash } from '@/lib/rag/v2/result';
+import { REFERENCE_STATE_NONE, REFERENCE_STATE_SKIPPED } from '@/lib/rag/v2/config-hash';
+import { setReferenceKeysParamsForTests } from '@/lib/rag/references/params';
 import { effectiveTuningParams, tuningHashComponent } from '@/lib/rag/v2/tuning-params';
 import { resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
 import type { RetrievalBackend } from '@/lib/rag/backend/types';
@@ -578,6 +580,40 @@ describe('requestRetrievalConfigHash with every Phase 4.2 switch off (04.2-06, D
     const hashes = [PINNED_REQUEST_OFF_HASH];
     for (const env of envs) hashes.push(await requestRetrievalConfigHash(requestInput(env)));
     expect(new Set(hashes).size).toBe(envs.length + 1);
+  });
+
+  it('reference block (09-13, D-40, G9-C-3): disabled and none keep the pinned hash', async () => {
+    const keysOn = requestInput({ RAG_REFERENCE_KEYS: 'true' });
+    expect(keysOn.config.v2.referenceKeys).toBe(true);
+    expect(await requestRetrievalConfigHash(keysOn)).toBe(PINNED_REQUEST_OFF_HASH);
+    expect(await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: false } })).toBe(PINNED_REQUEST_OFF_HASH);
+    expect(await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: REFERENCE_STATE_NONE } })).toBe(PINNED_REQUEST_OFF_HASH);
+  });
+
+  it('reference block (09-13, Pitfall 12): each digest and the skipped state give their own hash', async () => {
+    const keysOn = requestInput({ RAG_REFERENCE_KEYS: 'true' });
+    const digestA = `reference:sha256:${'a'.repeat(64)}`;
+    const digestB = `reference:sha256:${'b'.repeat(64)}`;
+    const a = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: digestA } });
+    const b = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: digestB } });
+    const skipped = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: REFERENCE_STATE_SKIPPED } });
+    expect(new Set([PINNED_REQUEST_OFF_HASH, a, b, skipped]).size).toBe(4);
+    expect(await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: digestA } })).toBe(a);
+  });
+
+  it('reference block (09-13): a change of the numbers-file version changes a digest hash', async () => {
+    const keysOn = requestInput({ RAG_REFERENCE_KEYS: 'true' });
+    const state = `reference:sha256:${'c'.repeat(64)}`;
+    const before = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state } });
+    const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/rag/reference-keys.json'), 'utf8')) as Record<string, unknown>;
+    try {
+      setReferenceKeysParamsForTests({ ...raw, lookup_rows_per_reference: 11 });
+      const after = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state } });
+      expect(after).not.toBe(before);
+      expect(await requestRetrievalConfigHash(keysOn)).toBe(PINNED_REQUEST_OFF_HASH);
+    } finally {
+      setReferenceKeysParamsForTests(null);
+    }
   });
 });
 

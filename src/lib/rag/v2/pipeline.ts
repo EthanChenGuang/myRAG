@@ -50,7 +50,15 @@ import { queryLanguage as detectQueryLanguage } from '../query/language';
 import { effectiveQueryLayerConfig, queryLayerOverrides } from '../query/layer-config';
 import { effectiveQueryParams } from '../query/query-params';
 import { queryLayerHashComponent } from '../query/hash-part';
-import { ATTRIBUTE_STATE_SKIPPED, type AttributeFilterHashStage, type GlossaryHashStage, type RetrievalConfigHashQueryLayer, type TerminologyHashStage } from './config-hash';
+import {
+  ATTRIBUTE_STATE_SKIPPED,
+  REFERENCE_STATE_SKIPPED,
+  type AttributeFilterHashStage,
+  type GlossaryHashStage,
+  type ReferenceHashStage,
+  type RetrievalConfigHashQueryLayer,
+  type TerminologyHashStage,
+} from './config-hash';
 import { hasTranslationWork, planTranslationLegs, translationHashFields, type TranslationLegsPlan } from './translation-legs';
 import type { SemanticCacheSeam } from '../query/run-layer';
 import { variantDenseTexts } from '../query/variants';
@@ -181,6 +189,11 @@ async function runV2PipelineBody(
     config.v2.attributeFilter !== 'off' && spec('attribute_resolve', 'skip').enabled ? { enabled: true, state: ATTRIBUTE_STATE_SKIPPED } : { enabled: false };
   // D-14: set by the query layer before semantic_cache builds its key, only while RAG_TRANSLATION_GLOSSARY is effective.
   let glossaryStage: GlossaryHashStage = { enabled: false };
+  // CAP-08 (D-40): set by reference_resolve before semantic_cache builds its key; enabled but not reached reads as skipped.
+  let referenceStage: ReferenceHashStage =
+    config.v2.referenceKeys && (profile === 'chat' || profile === 'embed' || profile === 'eval') && spec('reference_resolve', 'skip').enabled
+      ? { enabled: true, state: REFERENCE_STATE_SKIPPED }
+      : { enabled: false };
   let sourceRecheck: RetrievalResult['sourceRecheck'];
   const security = deps.securityConfig();
   if (security.injectionCheck !== 'off') warnInjectionCheckDisabled(config, security.injectionCheck);
@@ -279,6 +292,7 @@ async function runV2PipelineBody(
         glossary: glossaryStage,
         ...(config.v2.refusalFloorCalibrated ? { calibratedFloor: (await resolveFloorFor(embedded)) ?? undefined } : {}),
         ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
+        reference: referenceStage,
       }),
   };
 
@@ -338,8 +352,13 @@ async function runV2PipelineBody(
       onGlossary: (stage) => {
         glossaryStage = stage;
       },
+      onReference: (stage) => {
+        referenceStage = stage;
+      },
+      ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
       ...(speculativeSeam ? { speculative: speculativeSeam } : {}),
     });
+
     queryContext = query.queryContext;
     queryLanguage = query.queryLanguage;
     queryPlan = query.queryLayer?.plan ?? null;
@@ -742,6 +761,7 @@ async function runV2PipelineBody(
     ...(calibratedFloor ? { calibratedFloor } : {}),
     ...(sourceRecheck ? { sourceRecheck } : {}),
     ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
+    reference: referenceStage,
   });
   const withVoiceRank = voiceRankCandidates
     ? { ...result, voiceRankCandidates: refusal?.decision === 'refuse' ? [] : voiceRankCandidates }
