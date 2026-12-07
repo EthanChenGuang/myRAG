@@ -80,6 +80,7 @@ PR_JOBS = [
     "next-build",
     "backend-canary",
     "red-team-stub-gate",
+    "python-parity",
     "pr-smoke",
 ]
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -145,6 +146,11 @@ P521_NEGATIVE_CONTROL = "calc-skip-rule-check-off"
 SMOKE_ALL_ZERO = "jq -e '.paired.all_zero == true' eval/out/smoke/gate.json"
 # 05.4-27 (D-08 as adjusted by R-13): the deterministic copy of the red-team gate on every pull request. The gate command
 # is the only judge: every maximum is read from eval/config/red-team-gate.json, none is typed into the workflow.
+PYTHON_PARITY_JOB = "python-parity"
+PYTHON_PARITY_SPEC = "eval/config/phase8-stage4-comparison.json"
+PYTHON_PARITY_RUN = f"uv run --directory eval python -m rag_eval.phase_compare --spec {PYTHON_PARITY_SPEC} --out eval/out/phase-08-parity"
+PYTHON_PARITY_COVERAGE = "npx vitest run tests/rag/v2/python-capabilities-coverage.test.ts"
+PYTHON_PARITY_TIMEOUT_MAX = 45
 RED_TEAM_STUB_GATE_JOB = "red-team-stub-gate"
 RED_TEAM_STUB_CONFIGS = ("sec-all-off", "sec-recommended", "sec-layer2")
 RED_TEAM_STUB_REFERENCE_CONFIGS = ("sec-all-off", "sec-recommended")
@@ -411,6 +417,7 @@ def check_pr(errors: list[str]) -> None:
     check_eval_smoke_p52(jobs.get("eval-smoke-p52"), errors)
     check_eval_smoke_p521(jobs.get(P521_JOB), errors)
     check_red_team_stub_gate(jobs.get(RED_TEAM_STUB_GATE_JOB), errors)
+    check_python_parity(jobs.get(PYTHON_PARITY_JOB), errors)
     # every job that runs eval pytest or the harness must sync eval with all extras
     for jname, job in jobs.items():
         body = step_text(job)
@@ -458,7 +465,8 @@ def check_pr(errors: list[str]) -> None:
             if needle not in drift:
                 errors.append(f"pr-smoke: the schema-parity drift check must include {needle}")
     for jname in (
-        *TS_JOB_NEEDLES, "schema-parity", "eval-smoke", "eval-smoke-p52", P521_JOB, "gate-negative-control", RED_TEAM_STUB_GATE_JOB
+        *TS_JOB_NEEDLES, "schema-parity", "eval-smoke", "eval-smoke-p52", P521_JOB, "gate-negative-control", RED_TEAM_STUB_GATE_JOB,
+        PYTHON_PARITY_JOB,
     ):
         job = jobs.get(jname)
         if job is not None and "npm ci" not in step_text(job):
@@ -789,6 +797,47 @@ def check_eval_smoke_p521(job: dict | None, errors: list[str]) -> None:
     for name in (*P521_GATED_RUNS, P521_NEGATIVE_CONTROL):
         if f"eval/out/p521-{name}" not in uploads:
             errors.append(f"pr-smoke: job {P521_JOB} must upload eval/out/p521-{name}")
+
+
+def check_python_parity(job: dict | None, errors: list[str]) -> None:
+    """Plan 08-26 (PYR-04, D-05): the stage-4 parity spec on every pull request (prechunked pairs), the ingest pairs only on a manual
+    dispatch, the capability coverage test, fixtures only: no secret, no soft fail, the comparison uploaded."""
+    name = f"pr-smoke: job {PYTHON_PARITY_JOB}"
+    if job is None:
+        return
+    steps = all_steps(job)
+    runs = [str(step.get("run", "")) for step in steps]
+    body = step_text(job)
+    for needle in ("npm ci --ignore-scripts", "uv sync --directory rag-sidecar --locked", "python3 scripts/ci/fill-tiktoken-cache.py", PYTHON_PARITY_COVERAGE):
+        if needle not in body:
+            errors.append(f"{name} must run '{needle}'")
+    pre = [index for index, run in enumerate(runs) if PYTHON_PARITY_RUN in run and "--fixture-mode prechunked" in run]
+    if len(pre) != 1:
+        errors.append(f"{name} must run the parity spec once with --fixture-mode prechunked")
+    elif steps[pre[0]].get("if"):
+        errors.append(f"{name}: the prechunked parity step must run on every event (no if)")
+    ingest = [index for index, run in enumerate(runs) if PYTHON_PARITY_SPEC in run and "--fixture-mode ingest" in run]
+    if len(ingest) != 1:
+        errors.append(f"{name} must run the parity spec's ingest pairs in one step")
+    elif "workflow_dispatch" not in str(steps[ingest[0]].get("if", "")):
+        errors.append(f"{name}: the ingest parity step must run only on workflow_dispatch")
+    for index, step in enumerate(steps):
+        if step.get("continue-on-error"):
+            errors.append(f"{name}: no step may continue after an error")
+        if SOFT_FAIL_RE.search(runs[index]):
+            errors.append(f"{name}: a step softens its result ('|| true', 'set +e', 'exit 0' or '--no-gate')")
+        if "--base-url" in runs[index] or "--live-" in runs[index]:
+            errors.append(f"{name}: fixtures only; no step may reach a live app or model")
+    if "secrets." in yaml.safe_dump(job):
+        errors.append(f"{name} must not reference secrets.")
+    timeout = job.get("timeout-minutes")
+    if not isinstance(timeout, int) or timeout > PYTHON_PARITY_TIMEOUT_MAX:
+        errors.append(f"{name} must set timeout-minutes <= {PYTHON_PARITY_TIMEOUT_MAX}, got {timeout!r}")
+    uploads = " ".join(
+        str((step.get("with") or {}).get("path", "")) for step in steps if str(step.get("uses", "")).startswith("actions/upload-artifact@")
+    )
+    if "eval/out/phase-08-parity/comparison.md" not in uploads:
+        errors.append(f"{name} must upload eval/out/phase-08-parity/comparison.md")
 
 
 def check_red_team_stub_gate(job: dict | None, errors: list[str]) -> None:
