@@ -1311,6 +1311,9 @@ export function DocumentDashboard({
 
     // Reset width calculation state when dialog opens
     if (newOpen) {
+      // The dashboard can be mounted long before it is opened (the phone toolbar mounts it hidden at page load):
+      // list the documents as they are now, not as they were at mount.
+      void refreshDocuments();
       // Small delay to let the dialog render before calculating widths
       setTimeout(() => {
         hasInitializedWidth.current = false;
