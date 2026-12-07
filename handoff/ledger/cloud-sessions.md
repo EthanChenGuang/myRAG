@@ -2232,3 +2232,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:12Z OWNER DESK 2WjS: 1043 applied + verified on legal, finance, medical, prod (owner said 「跑 1043」 there). Archived 2WjS.
 - READY for new account: 09-20, 09-21 (09-18 done), 09-28 (09-27 done).
 - 10:13Z 09-25 DONE exec/09-25 fc273e39d -> train 100. Owner typed 'go S25-2' in 1san 10:10Z; 17 files + MANIFEST uploaded to eval-artifacts/legal-eval/09-25/; closing verify PASS; spend $0.11. 64 ops rows on legal, no DB writes. Archived 1san.
+- 10:17Z 09-11 DONE exec/09-11 bb47f33d -> train 100. rag:references transfer CLI; vitest 165 pass, tsc/typecheck:new/checks 0; no migration, $0. Session finishing background gate; archive when idle.
