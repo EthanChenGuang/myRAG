@@ -28,6 +28,31 @@
       "effective_from": "2023-01-01",
       "effective_to": null,
       "version_label": "first issue"
+    },
+    "it/cap-orrin-handbook.v1.it.md": {
+      "effective_from": "2023-01-01",
+      "effective_to": "2023-12-31",
+      "version_label": "prima tiratura"
+    },
+    "it/cap-orrin-handbook.v2.it.md": {
+      "effective_from": "2024-01-01",
+      "effective_to": "2024-12-31",
+      "version_label": "seconda tiratura"
+    },
+    "it/cap-orrin-handbook.v3.it.md": {
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "version_label": "terza tiratura"
+    },
+    "it/cap-pell-guide.it.md": {
+      "effective_from": "2023-01-01",
+      "effective_to": null,
+      "version_label": "prima tiratura"
+    },
+    "it/cap-orrin-sheet.it.md": {
+      "effective_from": "2023-01-01",
+      "effective_to": null,
+      "version_label": "prima tiratura"
     }
   },
   "reference_file": {
@@ -109,6 +134,30 @@
       {
         "alias": "Tallycard",
         "document_key": "orrin-sheet"
+      },
+      {
+        "alias": "MOR5",
+        "document_key": "manuale-orrin"
+      },
+      {
+        "alias": "Ottonario",
+        "document_key": "manuale-orrin"
+      },
+      {
+        "alias": "GPL8",
+        "document_key": "guida-pell"
+      },
+      {
+        "alias": "Stoppinario",
+        "document_key": "guida-pell"
+      },
+      {
+        "alias": "SCO3",
+        "document_key": "scheda-orrin"
+      },
+      {
+        "alias": "Tacchetta",
+        "document_key": "scheda-orrin"
       }
     ]
   },
@@ -117,7 +166,12 @@
     "en/cap-orrin-handbook.v2.en.md": "orrin-handbook",
     "en/cap-orrin-handbook.v3.en.md": "orrin-handbook",
     "en/cap-pell-guide.en.md": "pell-guide",
-    "en/cap-orrin-sheet.en.md": "orrin-sheet"
+    "en/cap-orrin-sheet.en.md": "orrin-sheet",
+    "it/cap-orrin-handbook.v1.it.md": "manuale-orrin",
+    "it/cap-orrin-handbook.v2.it.md": "manuale-orrin",
+    "it/cap-orrin-handbook.v3.it.md": "manuale-orrin",
+    "it/cap-pell-guide.it.md": "guida-pell",
+    "it/cap-orrin-sheet.it.md": "scheda-orrin"
   },
   "terminology": [
     {
@@ -127,6 +181,16 @@
         "Tallyleaf"
       ],
       "language": "en",
+      "kind": "alias",
+      "mode": "one_way"
+    },
+    {
+      "layer": "__CAP_TENANT_KEY__",
+      "canonical": "Scheda-Orrin",
+      "variants": [
+        "Brunivela"
+      ],
+      "language": "it",
       "kind": "alias",
       "mode": "one_way"
     }
@@ -447,6 +511,322 @@
       "quotes": {
         "1": "A taper bundle holds 30 tapers."
       }
+    },
+    {
+      "id": "it-handbook-2.1",
+      "language": "it",
+      "document": "cap-orrin-handbook.it.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.it.md",
+        "2": "cap-orrin-handbook.v2.it.md",
+        "3": "cap-orrin-handbook.v3.it.md"
+      },
+      "doc_key": "manuale-orrin",
+      "unit_path": [
+        "part=2",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Una lanterna del cancello arde per 42 minuti prima del primo giro.",
+        "2": "Una lanterna del cancello arde per 48 minuti prima del primo giro.",
+        "3": "Una lanterna del cancello arde per 54 minuti prima del primo giro."
+      }
+    },
+    {
+      "id": "it-handbook-2.2",
+      "language": "it",
+      "document": "cap-orrin-handbook.it.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.it.md",
+        "2": "cap-orrin-handbook.v2.it.md",
+        "3": "cap-orrin-handbook.v3.it.md"
+      },
+      "doc_key": "manuale-orrin",
+      "unit_path": [
+        "part=2",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Durante la prova ogni campana viene battuta 6 volte.",
+        "2": "Durante la prova ogni campana viene battuta 7 volte.",
+        "3": "Durante la prova ogni campana viene battuta 9 volte."
+      }
+    },
+    {
+      "id": "it-handbook-3.1",
+      "language": "it",
+      "document": "cap-orrin-handbook.it.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.it.md",
+        "2": "cap-orrin-handbook.v2.it.md",
+        "3": "cap-orrin-handbook.v3.it.md"
+      },
+      "doc_key": "manuale-orrin",
+      "unit_path": [
+        "part=3",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Lo stoppino si taglia a 5 millimetri sopra il collare di ottone.",
+        "2": "Lo stoppino si taglia a 9 millimetri sopra il collare di ottone.",
+        "3": "Lo stoppino si taglia a 11 millimetri sopra il collare di ottone."
+      }
+    },
+    {
+      "id": "it-handbook-3.2",
+      "language": "it",
+      "document": "cap-orrin-handbook.it.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.it.md",
+        "2": "cap-orrin-handbook.v2.it.md",
+        "3": "cap-orrin-handbook.v3.it.md"
+      },
+      "doc_key": "manuale-orrin",
+      "unit_path": [
+        "part=3",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Dopo ogni giro il custode riposa per 16 minuti.",
+        "2": "Dopo ogni giro il custode riposa per 19 minuti.",
+        "3": "Dopo ogni giro il custode riposa per 23 minuti."
+      }
+    },
+    {
+      "id": "it-handbook-4.1",
+      "language": "it",
+      "document": "cap-orrin-handbook.it.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.it.md",
+        "2": "cap-orrin-handbook.v2.it.md",
+        "3": "cap-orrin-handbook.v3.it.md"
+      },
+      "doc_key": "manuale-orrin",
+      "unit_path": [
+        "part=4",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Alla chiusura il custode abbassa 7 imposte sul lato del cortile.",
+        "2": "Alla chiusura il custode abbassa 9 imposte sul lato del cortile.",
+        "3": "Alla chiusura il custode abbassa 13 imposte sul lato del cortile."
+      }
+    },
+    {
+      "id": "it-handbook-4.2",
+      "language": "it",
+      "document": "cap-orrin-handbook.it.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.it.md",
+        "2": "cap-orrin-handbook.v2.it.md",
+        "3": "cap-orrin-handbook.v3.it.md"
+      },
+      "doc_key": "manuale-orrin",
+      "unit_path": [
+        "part=4",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Una vaschetta delle braci si raffredda per 26 minuti prima di essere portata fuori.",
+        "2": "Una vaschetta delle braci si raffredda per 31 minuti prima di essere portata fuori.",
+        "3": "Una vaschetta delle braci si raffredda per 37 minuti prima di essere portata fuori."
+      }
+    },
+    {
+      "id": "it-handbook-4.3",
+      "language": "it",
+      "document": "cap-orrin-handbook.it.md",
+      "files": {
+        "1": "cap-orrin-handbook.v1.it.md",
+        "2": "cap-orrin-handbook.v2.it.md",
+        "3": "cap-orrin-handbook.v3.it.md"
+      },
+      "doc_key": "manuale-orrin",
+      "unit_path": [
+        "part=4",
+        "item=3"
+      ],
+      "quotes": {
+        "1": "Il registro di chiusura elenca 2 conteggi delle lanterne accese.",
+        "2": "Il registro di chiusura elenca 5 conteggi delle lanterne accese.",
+        "3": "Il registro di chiusura elenca 8 conteggi delle lanterne accese."
+      }
+    },
+    {
+      "id": "it-guide-3.1",
+      "language": "it",
+      "document": "cap-pell-guide.it.md",
+      "files": {
+        "1": "cap-pell-guide.it.md"
+      },
+      "doc_key": "guida-pell",
+      "unit_path": [
+        "part=3",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Una giara contiene 3 litri."
+      }
+    },
+    {
+      "id": "it-guide-3.2",
+      "language": "it",
+      "document": "cap-pell-guide.it.md",
+      "files": {
+        "1": "cap-pell-guide.it.md"
+      },
+      "doc_key": "guida-pell",
+      "unit_path": [
+        "part=3",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Ogni deposito tiene 13 tubi di vetro di scorta."
+      }
+    },
+    {
+      "id": "it-guide-4.1",
+      "language": "it",
+      "document": "cap-pell-guide.it.md",
+      "files": {
+        "1": "cap-pell-guide.it.md"
+      },
+      "doc_key": "guida-pell",
+      "unit_path": [
+        "part=4",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Una corda regge 11 chilogrammi per trenta conteggi."
+      }
+    },
+    {
+      "id": "it-guide-4.2",
+      "language": "it",
+      "document": "cap-pell-guide.it.md",
+      "files": {
+        "1": "cap-pell-guide.it.md"
+      },
+      "doc_key": "guida-pell",
+      "unit_path": [
+        "part=4",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Una puleggia si ingrassa ogni 17 giorni."
+      }
+    },
+    {
+      "id": "it-guide-5.1",
+      "language": "it",
+      "document": "cap-pell-guide.it.md",
+      "files": {
+        "1": "cap-pell-guide.it.md"
+      },
+      "doc_key": "guida-pell",
+      "unit_path": [
+        "part=5",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Un setaccio per la cenere ha una maglia di 3 millimetri."
+      }
+    },
+    {
+      "id": "it-guide-5.2",
+      "language": "it",
+      "document": "cap-pell-guide.it.md",
+      "files": {
+        "1": "cap-pell-guide.it.md"
+      },
+      "doc_key": "guida-pell",
+      "unit_path": [
+        "part=5",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Una vaschetta esce dal servizio ogni 8 settimane."
+      }
+    },
+    {
+      "id": "it-sheet-7.1",
+      "language": "it",
+      "document": "cap-orrin-sheet.it.md",
+      "files": {
+        "1": "cap-orrin-sheet.it.md"
+      },
+      "doc_key": "scheda-orrin",
+      "unit_path": [
+        "part=7",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Il portiere di notte percorre il cortile 4 volte per turno."
+      }
+    },
+    {
+      "id": "it-sheet-7.2",
+      "language": "it",
+      "document": "cap-orrin-sheet.it.md",
+      "files": {
+        "1": "cap-orrin-sheet.it.md"
+      },
+      "doc_key": "scheda-orrin",
+      "unit_path": [
+        "part=7",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "Le panche silenziose stanno nel capanno est, 3 per fila."
+      }
+    },
+    {
+      "id": "it-sheet-8.1",
+      "language": "it",
+      "document": "cap-orrin-sheet.it.md",
+      "files": {
+        "1": "cap-orrin-sheet.it.md"
+      },
+      "doc_key": "scheda-orrin",
+      "unit_path": [
+        "part=8",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Una lavagnetta si pulisce dopo 14 annotazioni."
+      }
+    },
+    {
+      "id": "it-sheet-8.2",
+      "language": "it",
+      "document": "cap-orrin-sheet.it.md",
+      "files": {
+        "1": "cap-orrin-sheet.it.md"
+      },
+      "doc_key": "scheda-orrin",
+      "unit_path": [
+        "part=8",
+        "item=2"
+      ],
+      "quotes": {
+        "1": "La scatola del gesso si riempie quando restano 25 bastoncini."
+      }
+    },
+    {
+      "id": "it-sheet-9.1",
+      "language": "it",
+      "document": "cap-orrin-sheet.it.md",
+      "files": {
+        "1": "cap-orrin-sheet.it.md"
+      },
+      "doc_key": "scheda-orrin",
+      "unit_path": [
+        "part=9",
+        "item=1"
+      ],
+      "quotes": {
+        "1": "Un fascio contiene 40 stoppini."
+      }
     }
   ],
   "citations": [
@@ -477,6 +857,34 @@
     {
       "from": "en-guide-5.2",
       "to": "en-handbook-4.1"
+    },
+    {
+      "from": "it-handbook-2.2",
+      "to": "it-guide-4.1"
+    },
+    {
+      "from": "it-handbook-3.2",
+      "to": "it-sheet-7.2"
+    },
+    {
+      "from": "it-handbook-3.3",
+      "to": "it-guide-3.3"
+    },
+    {
+      "from": "it-handbook-4.2",
+      "to": "it-guide-5.1"
+    },
+    {
+      "from": "it-handbook-4.3",
+      "to": "it-sheet-8.1"
+    },
+    {
+      "from": "it-guide-3.1",
+      "to": "it-handbook-2.1"
+    },
+    {
+      "from": "it-guide-5.2",
+      "to": "it-handbook-4.1"
     }
   ],
   "reference_cases": [
@@ -579,6 +987,110 @@
       "kind": "unresolved",
       "spellings": [
         "Quenfile:4.1"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-01",
+      "language": "it",
+      "kind": "lookup",
+      "spellings": [
+        "Manuale-Orrin Vessa 3.1",
+        "Manuale-Orrin:3.1"
+      ],
+      "unit": "it-handbook-3.1",
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-02",
+      "language": "it",
+      "kind": "lookup",
+      "spellings": [
+        "MOR5 Vessa 4.1",
+        "Ottonario:4.1"
+      ],
+      "unit": "it-handbook-4.1",
+      "alias": "imported",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-03",
+      "language": "it",
+      "kind": "lookup",
+      "spellings": [
+        "Brunivela Vessa 7.1",
+        "Tacchetta:7.1"
+      ],
+      "unit": "it-sheet-7.1",
+      "alias": "terminology_and_imported",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-04",
+      "language": "it",
+      "kind": "lookup",
+      "spellings": [
+        "Ottonario Vessa 3.2",
+        "MOR5:3.2"
+      ],
+      "unit": "it-handbook-3.2",
+      "alias": "imported",
+      "as_of": "2024-06-15"
+    },
+    {
+      "id": "it-ref-05",
+      "language": "it",
+      "kind": "lookup",
+      "spellings": [
+        "GPL8 Vessa 3.1",
+        "Stoppinario:3.1"
+      ],
+      "unit": "it-guide-3.1",
+      "alias": "imported",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-06",
+      "language": "it",
+      "kind": "unresolved",
+      "spellings": [
+        "Manuale-Orrin Vessa 6.4"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-07",
+      "language": "it",
+      "kind": "unresolved",
+      "spellings": [
+        "Guida-Pell:2.7"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-08",
+      "language": "it",
+      "kind": "unresolved",
+      "spellings": [
+        "Velmoro Vessa 3.1"
+      ],
+      "unit": null,
+      "alias": "none",
+      "as_of": null
+    },
+    {
+      "id": "it-ref-09",
+      "language": "it",
+      "kind": "unresolved",
+      "spellings": [
+        "Quarzetto:4.1"
       ],
       "unit": null,
       "alias": "none",
