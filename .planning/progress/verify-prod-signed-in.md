@@ -12,7 +12,7 @@ Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm.
 - [ ] VERIFICATION.md + report
 
 ## Paid chat questions used (cap ~25, 1 USD)
-2 (ledger in scratchpad; model openai/gpt-4.1-mini)
+12 after desktop KB + stop repro (ledger in scratchpad; model openai/gpt-4.1-mini)
 
 ## Created objects (to clean up)
 - Auth sign-up for VERIFY_EMAIL on this site (pending email confirmation; may be a new or an existing unconfirmed account, Supabase answers 200 for both)
@@ -23,3 +23,10 @@ Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm.
 - Harness: scripts/prod-lib.cjs + scripts/prod-signed-in.cjs (state + ledger in VERIFY_STATE_DIR outside repo).
 - Desktop so far: wrong-password, sign-in, session-reload, signed-out redirects, composer keys, web-search flag, chat send/stream/model: PASS.
 - Created: 2 chats (desktop) -> to delete.
+
+## 2026-12-07 desktop progress
+- Admin access activated (Settings > Admin > Activate Admin Access). Test doc uploaded: a54ee7e4 (verify-probe-catalog.txt, personal workspace) -> ready 12.7 s.
+- PASS: KB answer + sources panel, table rendering, zh/it answers, history reopen/search, rename/delete, share signed-out, folders full cycle, cleanup of 9 leftover test folders.
+- DEFECT candidate D1: Stop on a follow-up answer removes the partial answer at once (assistant msgs 2->1 within 400 ms); after reload the turn is missing (run 1) or holds more text than shown (run 2). First-turn stop is fine.
+- Observations: /api/rag/retrieval/<id>/signal 404 when opening sources; /api/chats + /api/folders 401 fired on /auth and /shared pages; chats answered from KB keep title "New Chat" (2 of 3), an English chat got a Chinese title.
+- Open objects: test doc a54ee7e4; chats (7); share bc0437.. on deleted chat 8c2c2779 (check link dead).

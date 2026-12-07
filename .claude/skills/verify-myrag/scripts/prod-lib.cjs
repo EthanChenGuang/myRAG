@@ -32,14 +32,9 @@ async function session({ signedIn = true, locale = 'en-US' } = {}) {
   const s = await launch({ locale });
   if (signedIn) {
     assert(fs.existsSync(STATE), 'no saved session: run the sign-in check first');
-    const { cookies, origins } = JSON.parse(fs.readFileSync(STATE, 'utf8'));
+    // Cookies only: restoring localStorage would also restore the current chat and mix checks together.
+    const { cookies } = JSON.parse(fs.readFileSync(STATE, 'utf8'));
     await s.context.addCookies(cookies);
-    for (const o of origins || []) {
-      await s.context.addInitScript(({ origin, items }) => {
-        if (location.origin !== origin) return;
-        for (const { name, value } of items) { try { if (localStorage.getItem(name) === null) localStorage.setItem(name, value); } catch {} }
-      }, { origin: o.origin, items: o.localStorage || [] });
-    }
   }
   s.consoleErrors = []; s.failed = []; s.chatBodies = [];
   s.page.on('console', (m) => { if (m.type() === 'error') s.consoleErrors.push(mask(m.text()).slice(0, 160)); });
@@ -67,6 +62,15 @@ async function home(s) {
   await s.page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await composer(s.page).waitFor({ timeout: 40000 });
   await s.page.waitForTimeout(1500);
+}
+/** Start a fresh conversation the way a user does (desktop header button; phones through the drawer). */
+async function newChat(s) {
+  let btn = await firstOnScreen(s.page, s.page.getByRole('button', { name: 'New chat' }));
+  if (!btn) { await openSidebar(s.page); btn = await firstOnScreen(s.page, s.page.getByRole('button', { name: 'New chat' })); }
+  assert(btn, 'no New chat button on screen');
+  await act(btn); await s.page.waitForTimeout(1200);
+  await closeSidebarOnPhone(s.page);
+  assert(await assistantMsgs(s.page).count() === 0, 'New chat still shows old messages');
 }
 
 const apiJson = (page, url, init) => page.evaluate(async ([u, i]) => {
@@ -138,7 +142,10 @@ async function ask(s, text, { tag, stopAfterMs = 0, timeout = 90000 } = {}) {
       const txt = (await assistantMsgs(s.page).last().innerText().catch(() => '')).trim();
       if (firstToken === null && txt.length > 0) firstToken = Date.now() - t0;
       if (stopAfterMs && firstToken !== null && !stopped && Date.now() - t0 > firstToken + stopAfterMs) {
+        const pre = { asst: await assistantMsgs(s.page).count(), users: await s.page.locator('[data-role="user"]').count(), lastChars: (await assistantMsgs(s.page).last().innerText().catch(() => '')).trim().length };
         await act(stopButton(s.page)); stopped = true;
+        await s.page.waitForTimeout(400);
+        s.stopSnap = { pre, post: { asst: await assistantMsgs(s.page).count(), users: await s.page.locator('[data-role="user"]').count(), lastChars: (await assistantMsgs(s.page).last().innerText().catch(() => '')).trim().length } };
       }
       if (firstToken !== null && !(await stopButton(s.page).isVisible().catch(() => false))) break;
     }
@@ -172,4 +179,4 @@ function pageNotes(s) {
 
 module.exports = { EMAIL, PASSWORD, STATE, LEDGER, CAP, mask, readLedger, writeLedger, spend, session, signInForm, saveState, home, apiJson,
   chatList, chatTotal, folderList, inViewport, firstOnScreen, openSidebar, closeSidebarOnPhone, pickModel, assistantMsgs, answerFacts,
-  ask, blockChat, pageNotes, OUT, DEVICE, BASE, act, composer, sendButton, stopButton, assert };
+  ask, blockChat, pageNotes, newChat, OUT, DEVICE, BASE, act, composer, sendButton, stopButton, assert };
