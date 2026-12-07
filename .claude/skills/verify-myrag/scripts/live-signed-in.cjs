@@ -32,7 +32,7 @@ const uniq = () => `${Date.now().toString(36)}${Math.random().toString(36).slice
 function ledger() { try { return JSON.parse(fs.readFileSync(LEDGER, 'utf8')); } catch { return { paid: [], created: [], deleted: [] }; } }
 function saveLedger(l) { fs.writeFileSync(LEDGER, JSON.stringify(l, null, 2)); }
 function notePaid(id, model, ms) { const l = ledger(); l.paid.push({ device: DEVICE, id, model, ms, at: new Date().toISOString() }); saveLedger(l); }
-function noteCreated(kind, objId, by) { const l = ledger(); l.created.push({ kind, id: objId, device: DEVICE, by }); saveLedger(l); }
+function noteCreated(kind, objId, by) { const l = ledger(); if (l.created.some((x) => x.kind === kind && x.id === objId)) return; l.created.push({ kind, id: objId, device: DEVICE, by }); saveLedger(l); }
 function noteDeleted(kind, objId) { const l = ledger(); l.deleted.push({ kind, id: objId, device: DEVICE }); saveLedger(l); }
 function paidLeft() { return PAID_MAX - ledger().paid.length; }
 
@@ -96,8 +96,13 @@ async function openApp(s) {
 }
 async function run(id, fn, opts = {}) {
   const s = await session(opts);
+  let known = null;
   try {
-    if (!opts.signedOut && !opts.noOpen) await openApp(s);
+    if (!opts.signedOut && !opts.noOpen) {
+      await openApp(s);
+      known = new Set((await allChats(s)).map((c) => c.id));
+      if (!opts.keepChat) await newChat(s.page);
+    }
     const note = (await fn(s)) || '';
     return redact(note + netNote(s));
   } catch (e) {
@@ -105,6 +110,12 @@ async function run(id, fn, opts = {}) {
     e.message = redact(e.message + netNote(s));
     throw e;
   } finally {
+    if (known) { // every chat this check left behind goes to the ledger, whatever its title
+      const now = await allChats(s).catch(() => []);
+      const l = ledger();
+      for (const c of now) if (!known.has(c.id) && !l.created.some((x) => x.kind === 'chat' && x.id === c.id)) l.created.push({ kind: 'chat', id: c.id, device: DEVICE, by: id });
+      saveLedger(l);
+    }
     await s.context.storageState({ path: STATE }).catch(() => {});
     await s.browser.close();
   }
@@ -284,7 +295,7 @@ const checks = {
     const p = new URL(s.page.url()).pathname; assert(!p.startsWith('/auth'), 'reload signed the user out');
     const { status } = await api(s, '/api/chats'); assert(status === 200, `/api/chats after reload = ${status}`);
     return `still signed in after reload; /api/chats ${status}`;
-  }),
+  }, { keepChat: true }),
 
   'workspace-switcher-lists': (id) => run(id, async (s) => {
     const curName = await currentWorkspace(s.page);
@@ -350,15 +361,34 @@ const checks = {
     return 'Stop shown while waiting; no answer rendered after Stop; composer usable';
   }),
 
+  'stop-real-request': (id) => run(id, async (s) => {
+    assert(paidLeft() > 0, 'paid cap reached');
+    await switchWorkspace(s.page, KB_WORKSPACE);
+    let aborted = false; s.page.on('requestfailed', (r) => { if (r.url().endsWith('/api/chat')) aborted = true; });
+    const box = composer(s.page); await act(box); await box.fill("Summarize Apple's fiscal 2015 results by product category in detail.");
+    await submitComposer(s.page, box); const t0 = Date.now();
+    const stop = stopButton(s.page).locator('visible=true').first(); await stop.waitFor({ timeout: 10000 });
+    await s.page.waitForTimeout(1500); await act(stop); const stopAt = Date.now() - t0;
+    notePaid(id, DEFAULT_MODEL, 0);
+    await s.page.waitForTimeout(45000);
+    const copies = await s.page.getByRole('button', { name: 'Copy' }).locator('visible=true').count();
+    const ans = copies ? await lastAnswer(s.page) : '';
+    await s.page.screenshot({ path: path.join(OUT, `${id}.png`) });
+    assert(aborted && ans.length < 200, `Stop pressed at ${stopAt} ms; /api/chat aborted: ${aborted}; an answer of ${ans.length} chars rendered afterwards`);
+    return `Stop at ${stopAt} ms aborted the request; nothing rendered`;
+  }),
+
   'error-then-retry': (id) => run(id, async (s) => {
     const reqs = await stubChat(s.page, [{ status: 500, error: 'stub failure' }, stubAnswer('retry')]);
     await s.page.route('**/api/title', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"title":"Verify retry"}' }));
     const box = composer(s.page); await act(box); await box.fill('Verify retry'); await submitComposer(s.page, box);
-    await s.page.waitForTimeout(4000);
+    await s.page.waitForTimeout(25000);
     s.failed = s.failed.filter((x) => !/ 500 \/api\/chat$/.test(x));
+    const stuck = await s.page.getByText(/Searching the knowledge base|Thinking/i).locator('visible=true').count();
+    await s.page.screenshot({ path: path.join(OUT, `${id}-after-500.png`) });
     const retry = await firstOnScreen(s.page, s.page.getByRole('button', { name: /retry|try again|regenerate/i }));
     const errShown = await s.page.getByText(/error|went wrong|failed/i).locator('visible=true').count();
-    assert(errShown > 0, 'no error shown for a failed answer');
+    assert(errShown > 0, `no error shown 25 s after a failed answer (HTTP 500); progress indicator still visible: ${stuck > 0}`);
     if (retry) { await act(retry); } else { const b = composer(s.page); await act(b); await b.fill('Verify retry'); await submitComposer(s.page, b); }
     await s.page.getByText(stubAnswer('retry')).first().waitFor({ timeout: 15000 }); await s.page.waitForTimeout(3000);
     const c = await newestChatId(s, 'Verify retry'); if (c) noteCreated('chat', c.id, id);
@@ -411,7 +441,7 @@ const checks = {
     const ans = await lastAnswer(s.page);
     assert(/182[.,]7|182,795|\$182/.test(ans), 'follow-up answer lacks the FY2014 figure (history not used)');
     return `reopened chat, follow-up answered from history; done ${r.ms} ms`;
-  }),
+  }, { keepChat: true }),
 
   'kb-out-of-scope-refusal': (id) => run(id, async (s) => {
     await switchWorkspace(s.page, KB_WORKSPACE); await newChat(s.page);

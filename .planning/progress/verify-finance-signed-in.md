@@ -12,7 +12,15 @@ Branch: verify/finance-signed-in (base finance-site-release 90de6d37). Push only
 - [ ] Cleanup proof
 - [ ] VERIFICATION.md + report to orchestrator
 
-## Paid chat questions used: 1 / ~25 (cap 1 USD) (explore: AAPL FY2015, Sonnet 4.5, correct)
+## Paid chat questions used: 2 / ~25 (cap 1 USD) (explore AAPL FY2015 correct; stop-real-request). KB batch of 5 running.
+
+## Defects found (fixer agent running in a worktree)
+- stop-does-not-abort: Stop never calls AI SDK stop(); real request not aborted, 2,859-char answer rendered after Stop at 1.6 s.
+- chat-error-stuck-indicator: /api/chat HTTP 500 -> no error, "Searching the knowledge base..." still shown 25 s later.
+
+## Desktop free checks so far
+PASS auth-protected-redirect-signed-out, auth-wrong-password, auth-sign-in, auth-session-persists-reload,
+composer-keys-and-paste, model-picker-reaches-request, copy-and-long-answer-render. Harness fixed: workspace switcher, chat-id diff ledger.
 
 ## Created objects (to clean up)
 Ledger in scratchpad; ids copied here at cleanup. 1 chat (explore) in Eval reference.
