@@ -23,7 +23,8 @@ Vercel team team_tHRDIP8AtALXIH4nKvMjUBwg. create_deployment body: {name, projec
 
 ## PAUSE STATE (13:35Z, owner ordered an immediate pause)
 - **rag-med deploy** dpl_CXjZqeMcx1DGYiYw3hBLcYRhw3Wn at 5ad314b87 is **READY** (dub1, aliased to rag-med.laoxiang.app). To do: check runtime logs for no startup coverage timeout and for search latency.
-- **Medical purge was STOPPED mid-run** at the owner's order. The three profiles are already RETIRED (search no longer reads them). Part of the rows are deleted. Each batch is atomic, so no half-deleted state remains.
+- **UPDATE 13:33Z: the medical purge FINISHED.** med-b2/c2/d2 have 0 rows. Remaining document_chunks rows are all legacy: 83d6 34,977, 71bd 14,877, c93a 750 = 50,604 (was 286,455). Still TO DO, already covered by the owner's 执行 (exact SQL in ops/admin-grant-verify @1d5cc444, .planning/handoffs/2026-12-07-owner-desk-admin-and-medical-db.md): REINDEX INDEX CONCURRENTLY HNSW (1225 MB now) and lexical GIN (71 MB), VACUUM (ANALYZE) public.document_chunks, rag_lexstats_check(83d6). Run them in a NEW owner-desk session; tell the owner and get 执行 confirmed there.
+- (superseded) Medical purge was stopped mid-run at the owner's order. The three profiles are already RETIRED (search no longer reads them). Part of the rows are deleted. Each batch is atomic, so no half-deleted state remains.
   - Resume doc: `.planning/handoffs/2026-12-07-owner-desk-admin-and-medical-db.md` on branch `ops/admin-grant-verify` ("进行中：medical 清理" section; script commit cbcd5cf6 or later).
   - Before resuming, recount the remaining rows read-only.
   - Resume runs in an owner-desk session only, with the owner saying 执行 there.
