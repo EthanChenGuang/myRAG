@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Chat composer checks against a running build with /api/chat stubbed (no model call, no data written).
 // Usage: node chat-composer.cjs [checkId ...]
-const { isPhone, press, composer, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert } = require('./lib.cjs');
+const { isPhone, press, composer, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, submit, stopButton, runSuite, assert } = require('./lib.cjs');
 const path = require('node:path');
 
 async function withChat(answers, fn, opts = {}) {
@@ -53,6 +53,12 @@ const checks = {
   'enter-sends': (id) => withChat(['Answer one.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Enter question');
     await box.press('Enter');
+    if (phone) {
+      await page.waitForTimeout(800);
+      assert(reqs.length === 0, `touch-keyboard Enter sent ${reqs.length} requests (expected a newline)`);
+      assert((await box.inputValue()) === 'Enter question\n', `touch-keyboard Enter left ${JSON.stringify(await box.inputValue())}`);
+      return 'phone: Enter inserts a newline, Send button sends';
+    }
     await waitReqs(page, reqs, 1);
     assert(reqs.length === 1, `Enter sent ${reqs.length} requests`);
     await page.getByText('Answer one.').first().waitFor({ timeout: 10000 });
@@ -83,7 +89,7 @@ const checks = {
   'chinese-text-roundtrip': (id) => withChat(['好的，收到。'], async ({ page, box, reqs, act, phone }) => {
     await act(box);
     await page.keyboard.insertText('你好，请总结一下这份文件');
-    await box.press('Enter');
+    await submit(page, box);
     await waitReqs(page, reqs, 1);
     assert(lastUserText(reqs[0]) === '你好，请总结一下这份文件', `request carried ${JSON.stringify(lastUserText(reqs[0]))}`);
     await page.getByText('好的，收到。').first().waitFor({ timeout: 10000 });
@@ -101,7 +107,7 @@ const checks = {
 
   'second-message-after-answer': (id) => withChat(['Answer one.', 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
-    await box.press('Enter');
+    await submit(page, box);
     await page.getByText('Answer one.').first().waitFor({ timeout: 10000 });
     const b2 = composer(page);
     await page.waitForTimeout(500);
@@ -116,7 +122,7 @@ const checks = {
 
   'send-after-answer-with-status-words': (id) => withChat(['The processing step is still loading while generating the report.', 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
-    await box.press('Enter');
+    await submit(page, box);
     await page.getByText('The processing step').first().waitFor({ timeout: 10000 });
     await page.waitForTimeout(800);
     const b2 = composer(page);
@@ -127,7 +133,7 @@ const checks = {
 
   'stop-while-streaming': (id) => withChat(['Slow answer.', 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
-    await box.press('Enter');
+    await submit(page, box);
     await stopButton(page).waitFor({ timeout: 5000 });
     await act(stopButton(page));
     await page.waitForTimeout(1500);
@@ -140,11 +146,12 @@ const checks = {
 
   'type-while-streaming': (id) => withChat(['Slow answer.'], async ({ page, box, act, phone }) => {
     await box.fill('Q1');
-    await box.press('Enter');
+    await submit(page, box);
     await stopButton(page).waitFor({ timeout: 5000 });
     const b2 = composer(page);
     assert(await b2.isEnabled(), 'textarea disabled while a response streams');
     await b2.fill('next question draft');
+    if (phone) return 'phone: Enter is a newline on touch keyboards, nothing to check';
     await b2.press('Enter');
     assert((await b2.inputValue()) === 'next question draft', 'draft lost or newline added on Enter while streaming');
   }, { id, slowMs: 3000 }),
@@ -166,14 +173,14 @@ const checks = {
     await page.waitForTimeout(600);
     const v = await box.inputValue();
     assert(v.length === long.length, `textarea shows ${v.length} of ${long.length} pasted characters`);
-    await box.press('Enter');
+    await submit(page, box);
     await waitReqs(page, reqs, 1);
     assert(reqs.length === 1 && (lastUserText(reqs[0]) || '') === long.trim(), `long paste sent ${reqs.length} req, ${(lastUserText(reqs[0]) || '').length} chars`);
   }, { id }),
 
   'server-error-recovers': (id) => withChat([{ status: 500, error: 'stub failure' }, 'Answer two.'], async ({ page, box, reqs, act, phone }) => {
     await box.fill('Q1');
-    await box.press('Enter');
+    await submit(page, box);
     await waitReqs(page, reqs, 1);
     await page.waitForTimeout(2000);
     const b2 = composer(page);
@@ -187,7 +194,7 @@ const checks = {
 
   'copy-answer': (id) => withChat(['Copy me exactly.'], async ({ page, box, act, phone }) => {
     await box.fill('Q1');
-    await box.press('Enter');
+    await submit(page, box);
     await page.getByText('Copy me exactly.').first().waitFor({ timeout: 10000 });
     await page.waitForTimeout(800);
     const copy = page.getByRole('button', { name: 'Copy', exact: true }).last();
@@ -230,7 +237,7 @@ const checks = {
     const after = (await pill.getAttribute('aria-label')) || '';
     assert(after !== before, `model pill unchanged after picking ${picked}: ${after}`);
     await box.fill('Q');
-    await box.press('Enter');
+    await submit(page, box);
     await waitReqs(page, reqs, 1);
     const b = reqs[0] || {}; const sent = JSON.stringify(b).match(/"(?:model|selectedModel|modelId)":"([^"]+)"/); assert(sent, 'request carries no model field: keys=' + Object.keys(b).join(',') + ' data=' + Object.keys(b.data || {}).join(',')); return `picked ${picked}; request model=${sent[1]}`;
   }, { id }),
@@ -259,7 +266,7 @@ const checks = {
 
   'long-unbroken-answer-no-overflow': (id) => withChat(['See https://example.invalid/' + 'averyveryverylongpathsegment'.repeat(12) + ' and `' + 'x'.repeat(300) + '`'], async ({ page, box, act }) => {
     await box.fill('Q');
-    await box.press('Enter');
+    await submit(page, box);
     await page.getByText(/See https/).first().waitFor({ timeout: 10000 });
     await page.waitForTimeout(500);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -269,7 +276,7 @@ const checks = {
 
   'scroll-long-conversation': (id) => withChat([Array.from({ length: 80 }, (_, i) => `Line ${i + 1} of a long answer.`).join('\n\n'), 'Second.'], async ({ page, box, reqs, act }) => {
     await box.fill('Q1');
-    await box.press('Enter');
+    await submit(page, box);
     await page.getByText('Line 80 of a long answer.').waitFor({ timeout: 10000 });
     await page.waitForTimeout(600);
     // Scroll to the top of the conversation the way a swipe would: on the scroll container, not the window.

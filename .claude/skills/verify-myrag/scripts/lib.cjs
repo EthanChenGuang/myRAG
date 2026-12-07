@@ -107,6 +107,12 @@ async function openChat(page) {
 /** The visible chat textarea (layouts keep a hidden twin in the DOM). */
 const composer = (page) => page.locator('textarea[placeholder="Ask anything"]:visible').first();
 const sendButton = (page) => page.getByRole('button', { name: 'Send prompt' });
+/** Send what is in the composer as a user would: Enter on desktop, the Send button on phones (touch Enter = newline). */
+async function submit(page, box) {
+  if (DEVICE === 'desktop') return box.press('Enter');
+  await sendButton(page).waitFor({ timeout: 5000 });
+  return act(sendButton(page));
+}
 const stopButton = (page) => page.getByRole('button', { name: 'Stop generating' });
 
 /** Tiny runner: each check returns or throws; results go to <OUT>/<suite>.json. */
@@ -134,4 +140,4 @@ async function runSuite(suite, checks, only) {
 
 function assert(cond, msg) { if (!cond) throw new Error(msg); }
 
-module.exports = { act, OUT_ROOT, DEVICE, isPhone, press, composer, BASE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, stopButton, runSuite, assert, SSE_HEADERS, sseBody };
+module.exports = { act, OUT_ROOT, DEVICE, isPhone, press, composer, BASE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, submit, stopButton, runSuite, assert, SSE_HEADERS, sseBody };

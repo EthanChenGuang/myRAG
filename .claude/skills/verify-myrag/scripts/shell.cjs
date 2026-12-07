@@ -2,7 +2,7 @@
 // App shell checks (chat page chrome): sidebar, new chat, theme, incognito, account menu and settings, language,
 // web search toggle, upload menu, image mode, voice entry. /api/chat is stubbed; no data is written.
 const path = require('node:path');
-const { BASE, act, DEVICE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, composer, runSuite, assert } = require('./lib.cjs');
+const { BASE, act, DEVICE, OUT, launch, openChat, stubChat, stubSideCalls, sendButton, submit, composer, runSuite, assert } = require('./lib.cjs');
 
 async function withPage(fn, { id, answers = ['Shell answer.'] } = {}) {
   const s = await launch();
@@ -46,7 +46,7 @@ const checks = {
   }, { id }),
 
   'new-chat-resets': (id) => withPage(async ({ page, box }) => {
-    await box.fill('Q1'); await box.press('Enter');
+    await box.fill('Q1'); await submit(page, box);
     await page.getByText('Shell answer.').first().waitFor({ timeout: 10000 });
     if (phone) { await act(page.getByRole('button', { name: 'Open sidebar' })); await page.waitForTimeout(400); }
     await act(page.getByRole('button', { name: 'New chat' }).locator('visible=true').first());
@@ -122,7 +122,7 @@ const checks = {
     if (phone) { await openPhoneTools(page); await act(page.getByRole('button', { name: /Search the web/ }).first()); await page.keyboard.press('Escape').catch(() => {}); }
     else await act(page.getByRole('button', { name: /^Search$|web search/i }).last());
     await page.waitForTimeout(400);
-    await box.fill('Search question'); await box.press('Enter');
+    await box.fill('Search question'); await submit(page, box);
     const t = Date.now(); while (!reqs.length && Date.now() - t < 8000) await page.waitForTimeout(100);
     const body = JSON.stringify(reqs[0] || {});
     assert(/"webSearch":true|"useWebSearch":true|"web_search":true|"isWebSearch":true/.test(body), `request does not carry web search on: ${body.slice(0, 300)}`);

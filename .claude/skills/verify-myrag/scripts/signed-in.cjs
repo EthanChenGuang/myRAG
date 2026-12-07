@@ -6,7 +6,7 @@
 //      VERIFY_USER_EMAIL / VERIFY_USER_PASSWORD (plain user), VERIFY_ADMIN_EMAIL / VERIFY_ADMIN_PASSWORD (admin).
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { BASE, OUT, DEVICE, act, launch, stubChat, stubSideCalls, sendButton, composer, runSuite, assert } = require('./lib.cjs');
+const { BASE, OUT, DEVICE, act, launch, stubChat, stubSideCalls, sendButton, submit, composer, runSuite, assert } = require('./lib.cjs');
 
 const DB = process.env.VERIFY_DB_URL || '';
 if (!/^postgres(ql)?:\/\/[^@]+@(127\.0\.0\.1|localhost):/.test(DB)) { console.error('signed-in.cjs needs VERIFY_DB_URL on 127.0.0.1/localhost (local stack only)'); process.exit(2); }
@@ -41,7 +41,7 @@ async function withUser(who, fn, { id, answers = ['Signed-in answer.'] } = {}) {
 const userId = (email) => sql(`select id from auth.users where email = '${email.replace(/'/g, "''")}'`);
 async function sendAndWait(s, text, answer) {
   const box = composer(s.page);
-  await act(box); await box.fill(text); await box.press('Enter');
+  await act(box); await box.fill(text); await submit(s.page, box);
   await s.page.getByText(answer).first().waitFor({ timeout: 15000 });
   await s.page.waitForTimeout(2500); // the client saves the turn after the stream ends
 }
@@ -66,8 +66,10 @@ const inViewport = async (page, loc) => {
 };
 async function openSidebar(page) {
   // A phone may restore the drawer already open after a reload; then its Close button covers the header.
+  // It restores a moment after the composer shows, so poll briefly before deciding to open it.
   const closes = page.getByRole('button', { name: 'Close sidebar' });
-  for (let i = 0; i < await closes.count(); i++) if (await inViewport(page, closes.nth(i))) return;
+  const drawerOpen = async () => { for (let i = 0; i < await closes.count(); i++) if (await inViewport(page, closes.nth(i))) return true; return false; };
+  for (let t = 0; t < 10; t++) { if (await drawerOpen()) return; await page.waitForTimeout(200); }
   const open = page.getByRole('button', { name: 'Open sidebar' });
   if (await open.isVisible().catch(() => false)) { await act(open); await page.waitForTimeout(500); }
 }
@@ -193,6 +195,14 @@ const checks = {
     const name = `verify-synthetic-${uniq()}.txt`;
     const docId = sql(`insert into public.documents (id, filename, content, lineage_id, source_key, user_id)
       values (gen_random_uuid(), '${name}', 'Synthetic verification text.', gen_random_uuid(), 'verify:'||gen_random_uuid(), '${userId(ADMIN.email)}') returning id`).split('\n')[0];
+    // The dashboard button needs the admin_session cookie: an admin activates it in Settings -> Admin, as a customer would.
+    await act(s.page.getByRole('button', { name: ADMIN.email }).first());
+    await act(s.page.getByRole('menuitem', { name: 'Settings' }).first());
+    await act(s.page.getByRole('button', { name: /^Admin$/ }).or(s.page.getByText('Admin', { exact: true })).locator('visible=true').first());
+    await act(s.page.getByRole('button', { name: 'Activate Admin Access' }));
+    await s.page.getByText('Admin Authenticated').first().waitFor({ timeout: 15000 });
+    await s.page.keyboard.press('Escape');
+    await s.page.waitForTimeout(500);
     await sendAndWait(s, `Docs check ${uniq()}`, 'Signed-in answer.'); // the dashboard button shows once a chat is active
     if (DEVICE !== 'desktop') { await act(s.page.getByRole('button', { name: 'Open toolbar' })); await s.page.waitForTimeout(500); }
     const triggers = s.page.locator('button:has(svg.lucide-hard-drive-upload)');
@@ -200,6 +210,7 @@ const checks = {
     for (let i = 0; i < await triggers.count(); i++) { if (await inViewport(s.page, triggers.nth(i))) { trigger = triggers.nth(i); break; } }
     assert(trigger, 'no document dashboard button on screen');
     await act(trigger);
+    await act(s.page.getByText('Stored Documents', { exact: true }).locator('visible=true').first());
     const row = s.page.getByText(name).locator('visible=true').first();
     await row.waitFor({ timeout: 15000 });
     s.page.once('dialog', (d) => d.accept());

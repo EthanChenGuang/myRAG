@@ -33,5 +33,8 @@ Preconditions:
 
 ## Gotchas
 
-- Not run in the 2026-12-06 verification: the staging project ref and a test user were not available. Report each row
-  here as "not verified" until a run covers it.
+- Runs on a local Supabase stack only (`scripts/signed-in.cjs`; see SKILL.md): the 2026-12-07 run covered sign-in,
+  history, reopen, rename, delete, share, folders, title failure, documents list/delete and sign-out on all devices.
+  Upload/ingest, sources panel and checkout stay "not verified" (paid calls or test-mode keys).
+- The document dashboard button appears only after an admin activates Settings -> Admin (`admin_session` cookie).
+- Phones: touch-keyboard Enter is a newline; send with the Send button (`submit()` in lib.cjs).
