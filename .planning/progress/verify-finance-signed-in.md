@@ -38,3 +38,11 @@ PASS history (store, reload, reopen, rename, search, delete), share (create, sig
 folders (create, rename, move in/out, delete), incognito (nothing stored), theme, settings (18 UI languages, es switch + restore, Escape),
 pricing view, a11y (Tab reach, focus ring 23/23, Escape). FAIL attachment: process-document 503 cloud_parsing_disabled, silent red chip (defect 3, fixer running).
 Admin: /api/admin/check still isAdmin:false; told orchestrator. Document upload check running (paid 8-9).
+
+## Defects (branches)
+1. stop-does-not-abort: fix/verify-finance-stop-does-not-abort b72cd85f (RED fa79dc54), gates green, main same. Not browser-verified.
+2. chat-error-stuck-indicator: fix/verify-finance-chat-error-stuck-indicator a1c8a893 (RED 6f4ba803), gates green, main same.
+3. temp-doc-cloud-disabled: fixer running.
+4. workspace-switch-stale-chats: after switch to personal + one send, sidebar lists 10 Eval reference chats (new chat stored correctly). Fixer running.
+5. folders-not-workspace-scoped: folders created with organization_id NULL and listed in every workspace. Fixer running.
+Documents row: NV for non-admin (dashboard button hidden unless isAdmin or NEXT_PUBLIC_READ_ONLY_DOCUMENTS_ENABLED).

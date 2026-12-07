@@ -323,6 +323,29 @@ const checks = {
     return `fresh-session current workspace "${curName}"; menu lists personal + ${t.length} workspaces + create; access groups enabled=${access.j && access.j.enabled}`;
   }),
 
+  'workspace-switch-refreshes-chats': (id) => run(id, async (s) => {
+    await switchWorkspace(s.page, KB_WORKSPACE);
+    await s.page.reload({ waitUntil: 'domcontentloaded' }); await composer(s.page).waitFor({ timeout: 30000 }); await s.page.waitForTimeout(2000);
+    const titles = async () => { await openSidebar(s.page); return (await sidebar(s.page).locator('button, a, div').filter({ has: s.page.getByRole('button', { name: 'More options' }) }).count()); };
+    const kbId = await orgId(s, KB_WORKSPACE);
+    const kbChats = (await api(s, `/api/chats?limit=100&organization_id=${kbId}`)).j.chats.map((c) => c.title.toLowerCase());
+    const personalChats = (await api(s, '/api/chats?limit=100')).j.chats.map((c) => c.title.toLowerCase());
+    await switchWorkspace(s.page, PERSONAL_WORKSPACE); await openSidebar(s.page); await s.page.waitForTimeout(5000);
+    const side = (await sidebar(s.page).innerText()).toLowerCase();
+    const leaked = kbChats.filter((t) => t && !personalChats.includes(t) && side.includes(t.slice(0, 18))).length;
+    await closeSidebarOnPhone(s.page); await newChat(s.page); const tag = uniq(); await stubbedSend(s, tag);
+    await openSidebar(s.page); await s.page.waitForTimeout(4000);
+    const side2 = (await sidebar(s.page).innerText()).toLowerCase();
+    const leaked2 = kbChats.filter((t) => t && !personalChats.includes(t) && side2.includes(t.slice(0, 18))).length;
+    await s.page.screenshot({ path: path.join(OUT, `${id}.png`) });
+    const c = await newestChatId(s, tag); const scope = c ? (c.scope ? 'a team workspace' : 'personal') : 'not found';
+    await switchWorkspace(s.page, KB_WORKSPACE);
+    assert(leaked2 === 0, `after switching to ${PERSONAL_WORKSPACE} and sending a message, the sidebar lists ${leaked2} chats of ${KB_WORKSPACE}; new chat stored in ${scope}`);
+    assert(scope === 'personal', `chat sent in ${PERSONAL_WORKSPACE} stored in ${scope}`);
+    assert(leaked === 0, `5 s after switching to ${PERSONAL_WORKSPACE}, the sidebar still lists ${leaked} of ${kbChats.length} chats of ${KB_WORKSPACE} (API lists ${personalChats.length} personal chats)`);
+    return `after switch and after a new message the sidebar shows only personal chats; new chat stored in ${scope}`;
+  }, { keepChat: true }),
+
   'composer-keys-and-paste': (id) => run(id, async (s) => {
     const reqs = await stubChat(s.page, [stubAnswer('keys')]);
     await s.page.route('**/api/title', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"title":"Verify keys"}' }));
