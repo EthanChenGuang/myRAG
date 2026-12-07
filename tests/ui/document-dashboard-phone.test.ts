@@ -27,7 +27,10 @@ describe('document dashboard on phones', () => {
   it('gives both dashboard trigger buttons an accessible name', () => {
     const triggers = dashboard.split('<DialogTrigger asChild>').slice(1).map((t) => t.slice(0, t.indexOf('</DialogTrigger>')));
     expect(triggers.length).toBe(2);
-    for (const t of triggers) expect(t).toMatch(/aria-label=\{dashboardLabel\}/);
+    for (const t of triggers) {
+      expect(t).toMatch(/aria-label=\{dashboardLabel\}/);
+      expect(t).toMatch(/<HardDriveUpload className="h-5 w-5" aria-hidden="true" \/>/);
+    }
     expect(dashboard).toMatch(/const dashboardLabel = tooltip \?\? \(readOnly \? t\('viewDocuments'\) : t\('uploadDocument'\)\)/);
   });
 });
