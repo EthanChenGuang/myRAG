@@ -1,6 +1,6 @@
 # Debug: tapping a chat row's menu in the phone drawer also presses "Use voice mode" (verify-legal-row-menu-tap-through)
 
-status: investigating
+status: resolved (branch fix/verify-legal-row-menu-tap-through, not deployed)
 found by: live signed-in verification of rag-leg (release 1bd26d6c), iPhone 15 profile (393x659)
 
 ## Symptom
@@ -20,10 +20,20 @@ Radix DropdownMenu opens on pointerdown. On touch, the compatibility click comes
 drawer inert, so it falls through to the element below that still accepts pointer events.
 
 ## Fix
-Touch-safe trigger (`src/lib/touch-safe-menu.ts`): on a touch pointerdown, prevent Radix from opening; open/close on
-the click instead, which then lands on the trigger itself. Mouse and keyboard keep the Radix behaviour. Used by the
-chat row and folder row menus.
+Touch-safe trigger (`src/lib/touch-safe-menu.ts`), used by the chat row and folder row menus: a touch pointerdown is
+prevented (Radix does not open on it), the menu toggles on the touchend, which is preventDefault-ed (no compatibility
+click is synthesized) and stopped at the trigger (the row's own tap handler would select the chat and close the
+drawer). A touch that moved more than 10 px (scroll) toggles nothing. Mouse and keyboard keep the Radix behaviour.
+First attempt (open on click) was dropped: in Chromium a prevented touch pointerdown suppresses the click, so the
+menu never opened (seen on the local build).
 
 ## Test
-RED: `tests/ui/row-menu-tap-through.test.ts`. Running app: verify-myrag `live-signed-in.cjs` row-menu checks on the
-iPhone 15 profile with the token request recorded.
+- RED: `tests/ui/row-menu-tap-through.test.ts` (RED commit: module missing); GREEN 4/4 with
+  `tests/ui/chat-row-menu-touch.test.ts` 3/3.
+- Running app (local build of this branch, stub Supabase, 14 stubbed sidebar rows, voice token route counted):
+  iPhone 15: events pointerdown/touchstart/touchend on "More options", no click, menu open, 0 token requests
+  (trigger 16 px from the voice button); Pixel 7: same, 0 token requests; desktop: mouse click and keyboard Enter
+  open the menu. Before the fix (live release): click landed on "Use voice mode", 1 token request.
+- Gates: full `tsc --noEmit` 0 errors; full vitest run not finished (stopped at handover); `npm run typecheck:new` clean; check-language-literals, check-zod-isolation,
+  check-rag-boundary, check-settings-classification exit 0.
+- main: same defect (no touch handling on the row triggers).
