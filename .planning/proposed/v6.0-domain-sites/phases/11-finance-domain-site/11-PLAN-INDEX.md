@@ -400,7 +400,7 @@ No two plans of one wave write the same file. A file written by two plans has a 
 | `REC/prices-11-06.md`, `REC/golden.md`, `REC/operations-11-06.md` | 11-06 | none |
 | `REC/prices-11-07.md`, `REC/baseline-eval.md` | 11-07 | none |
 | `P11/handoffs/11-07-capability-gaps.md` | 11-07 | none |
-| `P11/11-GATES.md`, `P11/11-OWNER-STEPS.md`, `P11/checks/`, `P11/configs/` | the planner | no plan (rule V-4), with one exception: plan 11-09 edits `P11/checks/` for gate amendment 2, in commits that come before the step that runs under it |
+| `P11/11-GATES.md`, `P11/11-OWNER-STEPS.md`, `P11/checks/`, `P11/configs/` | the planner | no plan (rule V-4), with these exceptions, each in commits that come before the steps that run under them: plan 11-09 edits `P11/checks/` for gate amendment 2; plan 11-10 edits `P11/checks/` and `P11/configs/` and plan 11-24 (after it) `P11/checks/` for Revision 3; a stub's detailed plan may write `P11/configs/finance-candidate.json` (11-22) as a registration commit |
 | `REC/site-ladder.md`, `REC/prices-11-11.md`, `REC/operations-11-11.md`, `P11/handoffs/11-11-capability-gaps.md` | 11-11 | none; later plans read `site-ladder.md` by `K line` |
 | `REC/site-embedding.md`, `REC/prices-11-12.md`, `REC/operations-11-12.md` | 11-12 | none (11-13, 11-16 and 11-18 read `site-embedding.md`) |
 | `REC/site-embedding-arms.md`, `REC/prices-11-13.md`, `REC/operations-11-13.md`, `P11/handoffs/11-13-embedding-gaps.md` | 11-13 | none |
@@ -409,10 +409,17 @@ No two plans of one wave write the same file. A file written by two plans has a 
 | `REC/terminology-arms.md`, `REC/prices-11-16.md`, `REC/operations-11-16.md`, `P11/handoffs/11-16-terminology-gaps.md` | 11-16 | none |
 | `REC/xling.md`, `REC/prices-11-17.md`, `REC/operations-11-17.md`, `P11/handoffs/11-17-capability-gaps-addendum.md` | 11-17 | none; `handoffs/11-07-capability-gaps.md` stays 11-07's |
 | `REC/doc-translation.md`, `REC/prices-11-18.md`, `REC/operations-11-18.md` | 11-18 | none |
-| `REC/site-l-index.md` | 11-21 (stub) | none; 11-16 reads it |
-| `P11/configs/` (the 23 arm files, 23 twin files, five delta files, `site-variables.json` stage `11-14`, `README.md`), `P11/checks/` | 11-10 (contract from 11-10) | no plan of the later waves |
+| `REC/site-l-index.md`, `REC/prices-11-21.md`, `REC/operations-11-21.md` | 11-21 (detailed plan) | none; 11-16, 11-19, 11-20 read the closing line, 11-12 and 11-18 the summary |
+| `REC/table-arms.md`, `REC/prices-11-19.md`, `REC/operations-11-19.md` | 11-19 (detailed plan) | none |
+| `REC/structure-arms.md`, `REC/prices-11-20.md`, `REC/operations-11-20.md`, `P11/handoffs/11-20-structure-gaps.md` | 11-20 (detailed plan) | none |
+| `REC/finance-candidate.md`, `REC/prices-11-22.md`, `REC/operations-11-22.md`, `P11/configs/finance-candidate.json` | 11-22 (detailed plan) | none |
+| `REC/real-set.md` | 11-23 | none |
+| `P11/configs/` (the 23 arm files, 23 twin files, five delta files, `site-variables.json` stage `11-14`, `README.md`) | 11-10 | no plan of the later waves |
+| `P11/checks/` (`phase11_checks.py`, `test_phase11_checks.py`, `README.md`) | 11-10 (wave 5), then 11-24 (wave 6) | no plan of the later waves |
 
 Private paths, one owner each: `PRIV/site/` (11-01 writes `project-ref.txt` and its saved answers with the suffix `.created`; 11-04 writes every other file there), `PRIV/preflight/` (one file per step), `PRIV/registers/` (11-08), `PRIV/corpus/` (11-02; `PRIV/corpus/backfill/` 11-05), `PRIV/exp1/` (11-03), `PRIV/baseline/` (11-05), `PRIV/golden/` (11-06), `PRIV/exp2/` and `PRIV/exp3/` (11-07). On `ops/orchestrator-briefs` under `eval-finance/`: 11-08 `public_ids.py`, `public-ids.json`; 11-02 `sources.json`, `select.py`, `fetch.py`, `convert.py`, `keys.py`, `finalize.py`, `measure.py`, `manifest-public.csv`; 11-03 `exp1.py`; 11-04 `apply_schema.py`, `anon_probes.py`; 11-05 `backfill_manifests.py`, `stack.sh`, `probe_g25.py`; 11-06 `golden_draft.py`, `golden_freeze.py`; 11-07 `export_r.py`, `exp2.py`, `exp3.py`, `failure_report.py`.
+
+Private paths of the stubs (proposed): `PRIV/site-l/` (11-21: `state/`, `runs/tracer/`, `runs/equivalence/`, `runs/bm25-l/`, usage file, `calls.jsonl`, `stack-stop.jsonl`, `backup-11-21.tar.gz`, bucket `site-l/11-21/`); `PRIV/table-arms/` (11-19); `PRIV/structure-arms/` and the fine-tune bundles (11-20); `PRIV/candidate/` (11-22).
 
 Private paths of the later waves, one owner each: `PRIV/site-ladder/` (11-11), `PRIV/site-embedding/` (11-12), `PRIV/site-embedding-arms/` (11-13), `PRIV/site-settings/` (11-14), `PRIV/terminology/` (11-15; 11-16 restores `build/` and `read/` read-only), `PRIV/terms-arms/` (11-16), `PRIV/xling/` (11-17), `PRIV/doctr/` (11-18), `PRIV/preflight/preflight-OS-1<1-8>-<n>.txt`. On `ops/orchestrator-briefs` under `eval-finance/`: 11-11 `arm.sh` (with `P11_LOG`, `P11_ORG`, `P11_PLUS`) and `site_score.py` (arm lists); 11-12 `arm_driver.mts`, `arm_opt.sh`, `reembed.sh`; 11-13 at most `site_score_g7.py`; 11-15 `terms_build.py`, `terms_llm.py`, `terms_route.py`; 11-16 at most `terms_apply.py`; 11-17 `gate_count.mts`, `xling.py`; 11-18 `doctr.sh`, `key_usage.py`.
 
@@ -426,19 +433,19 @@ Private paths of the later waves, one owner each: `PRIV/site-ladder/` (11-11), `
 | SITE-06 | 11-03 | |
 | SITE-07 | 11-05 | |
 | SITE-08 | 11-06, with the helper change of 11-09 | golden v1 has no human review since gate amendment 2; the real set of a later wave is read by people |
-| SITE-09 | 11-07 (in memory), 11-11, 11-12, 11-13, 11-16, 11-17, 11-18; stubs 11-19, 11-20, 11-21 | the query-side ladder, the embedding and binding arms, the terminology arms, the translation readings through the application on DEV; nothing is activated |
+| SITE-09 | 11-07 (in memory), 11-10 and 11-24 (every site arm checked by a registered command), 11-11, 11-12, 11-13, 11-16, 11-17, 11-18; stubs 11-19, 11-20, 11-21 | the query-side ladder, the embedding and binding arms, the terminology arms, the translation readings through the application on DEV; nothing is activated |
 | SITE-10 | 11-07 | finance causes of rule G4-7 |
 | SITE-11 | 11-14 (partial: evidence and the candidate record, decisions 21 and 22); stubs 11-22, 11-23 | the settings decision needs the scorecard |
 | SITE-12 | stub 11-23 | go-live needs the scorecard |
-| DOM-01, DOM-03, DOM-04, DOM-05, DOM-06, DOM-09 | stubs 11-22, 11-23 | the finance scorecard; `configs/f0-default.json` (Reference A) is written and hashed |
+| DOM-01, DOM-03, DOM-04, DOM-05, DOM-06, DOM-09 | stubs 11-22 (DOM-05: no arm kept, the reference stays), 11-23 | the finance scorecard: not met from the start, no real set (A-20); `configs/f0-default.json` (Reference A) is written and hashed |
 | DOM-02 | 11-11 (Reference A probed on R); stub 11-23 | |
-| DOM-07 | 11-07, 11-11, 11-13, 11-14, 11-16, 11-17 (hand-off notes and the addendum); rule V-3 of every plan | |
+| DOM-07 | 11-07, 11-11, 11-13, 11-14, 11-16, 11-17 (hand-off notes and the addendum); stubs 11-19, 11-20, 11-21 (tenant data and rebuilds only in L); rule V-3 of every plan | |
 | DOM-08 | 11-08, 11-14 (the serve decision 22), 11-15 (`serve` cover of every dictionary source), 11-18 (decision 28) | closed by the configuration record of stub 11-22 |
 | DOM-10 | 11-08, 11-15 | |
 | DOM-11 | 11-03, 11-07 (in memory); 11-13, 11-15, 11-16 (site arms with gates first); stubs 11-19, 11-20 | |
 | DOM-12 | 11-08 (partial); stub 11-23 | suitability lines, and the recorded reason no Italian and no Chinese finance set fits |
-| DOM-13 | 11-02, 11-15 (selection fitted on TRAIN only) | never-TRAIN marks; the subset of 11-03 is TRAIN only (rule G5-14) |
-| DOM-14 | 11-01; 11-11, 11-12, 11-14, 11-17, 11-18 | caps approved first, one line each; a 20-item tracer before every full run of the site arms |
+| DOM-13 | 11-02, 11-15 (selection fitted on TRAIN only); stub 11-20 (training on TRAIN groups only) | never-TRAIN marks; the subset of 11-03 is TRAIN only (rule G5-14) |
+| DOM-14 | 11-01; 11-10 and 11-24 (twelve caps and their steps known to the preflight before any run); 11-11, 11-12, 11-14, 11-17, 11-18; stub 11-21 (cap `index-l`, a 20-item tracer on L first) | caps approved first, one line each; a 20-item tracer before every full run of the site arms |
 
 ## Can start before Legal's first deployment is finished (11-CONTEXT A-02)
 
@@ -455,6 +462,6 @@ Private paths of the later waves, one owner each: `PRIV/site-ladder/` (11-11), `
 
 ## Later waves and stubs (Revision 3)
 
-Planned now: the site route tracer and the query-side ladder on R (11-11); embedding on the site, the `voyage-finance-2` binding, a reranker and `RAG_REGISTRY_TEXTS` as site settings (11-12 to 11-14); terminology, its import, the lexical dictionary arm and the expansion arms (11-15, 11-16); query translation and the translated floor (cannot act, with proof) and document translation (11-17, 11-18). Stubs written in parallel (contract from 11-10 / stub plans): tables, quantity tokens and calculation (11-19); section rules, attributes, fine-tuning and the finance system prompt (11-20); organisation L (11-21); the finance candidate (11-22); the reviewer's real set, `configs/gate-population.finance.json`, Reference B, the scorecard, the owner's settings decision and go-live (11-23).
+Planned now: the site route tracer and the query-side ladder on R (11-11); embedding on the site, the `voyage-finance-2` binding, a reranker and `RAG_REGISTRY_TEXTS` as site settings (11-12 to 11-14); terminology, its import, the lexical dictionary arm and the expansion arms (11-15, 11-16); query translation and the translated floor (cannot act, with proof) and document translation (11-17, 11-18). The helper is plans 11-10 and 11-24. Stubs (`stub: true`, no task; their readings registered in `11-GATES.md` as a short note, their rules with each detailed plan): tables, quantity tokens and calculation (11-19); section rules, attributes, fine-tuning and the finance system prompt (11-20); organisation L (11-21); the finance candidate (11-22); the reviewer's real set, `configs/gate-population.finance.json`, Reference B, the scorecard, the owner's settings decision and go-live (11-23).
 
 **Deferred, in no plan of these waves:** Chinese issuers' reports, until a route is admitted by rule G5-8 or by a permission (then added as new groups, never by a new split of the existing ones); a Docling sidecar host; `myrag-staging`.
