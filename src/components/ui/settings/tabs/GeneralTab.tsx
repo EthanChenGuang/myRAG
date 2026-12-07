@@ -181,6 +181,9 @@ export const GeneralTab = memo(function GeneralTab() {
               <MemoizedSelectItem value="hr">
                 <span className="pl-1">Hrvatski (Croatian)</span>
               </MemoizedSelectItem>
+              <MemoizedSelectItem value="it">
+                <span className="pl-1">Italiano (Italian)</span>
+              </MemoizedSelectItem>
             </DebouncedSelect>
           </div>
         </div>
