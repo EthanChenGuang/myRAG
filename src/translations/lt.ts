@@ -474,6 +474,7 @@ export const lt = {
   
   // Relative time
   justNow: "Ką tik",
+  oneMinuteAgo: "prieš 1 minutę",
   minutesAgo: "minutės atgal",
   oneHourAgo: "prieš 1 valandą",
   hoursAgo: "valandos atgal",

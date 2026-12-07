@@ -474,6 +474,7 @@ export const yo = {
   
   // Relative time
   justNow: "Ẹ̀ṣẹ̀ṣẹ̀",
+  oneMinuteAgo: "ìṣẹ́jú kan sẹ́yìn",
   minutesAgo: "àwọn ìṣẹ́jú sẹ́yìn",
   oneHourAgo: "wákàtí kan sẹ́yìn",
   hoursAgo: "àwọn wákàtí sẹ́yìn",

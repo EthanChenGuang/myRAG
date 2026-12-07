@@ -473,6 +473,7 @@ export const hr = {
 
   // Relative time
   justNow: "Upravo sad",
+  oneMinuteAgo: "prije 1 minutu",
   minutesAgo: "minuta prije",
   oneHourAgo: "prije 1 sat",
   hoursAgo: "sati prije",

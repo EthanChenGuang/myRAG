@@ -472,6 +472,7 @@ export const ru = {
   
   // Relative time
   justNow: "Только что",
+  oneMinuteAgo: "1 минуту назад",
   minutesAgo: "минут назад",
   oneHourAgo: "1 час назад",
   hoursAgo: "часов назад",

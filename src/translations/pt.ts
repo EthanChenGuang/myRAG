@@ -472,6 +472,7 @@ export const pt = {
   
   // Relative time
   justNow: "Agora mesmo",
+  oneMinuteAgo: "há 1 minuto",
   minutesAgo: "minutos atrás",
   oneHourAgo: "há 1 hora",
   hoursAgo: "horas atrás",

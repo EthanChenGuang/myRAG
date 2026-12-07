@@ -472,6 +472,7 @@ export const ko = {
   
   // Relative time
   justNow: "방금 전",
+  oneMinuteAgo: "1분 전",
   minutesAgo: "분 전",
   oneHourAgo: "1시간 전",
   hoursAgo: "시간 전",

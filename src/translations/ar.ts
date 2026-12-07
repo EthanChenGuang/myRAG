@@ -477,6 +477,7 @@ export const ar = {
   
   // Relative time
   justNow: "الآن",
+  oneMinuteAgo: "منذ دقيقة واحدة",
   minutesAgo: "دقائق مضت",
   oneHourAgo: "منذ ساعة واحدة",
   hoursAgo: "ساعات مضت",
