@@ -2,7 +2,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import { NextRequest } from 'next/server';
 import { env as appEnv } from '@/lib/env';
 import { runRetrieval } from '@/lib/rag';
-import { resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
+import { backendForRequest, resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
+import { checkBypassReason, storeBypassReason, type StoreTurnFacts, type TurnFacts } from '@/lib/rag/cache/bypass';
+import { needsRewrite } from '@/lib/rag/query/rewrite-gate';
+import { readSecurityConfig } from '@/lib/rag/security/config';
+import { requestRetrievalConfigHash } from '@/lib/rag/v2/result';
+import { effectiveTuningParams, tuningHashComponent } from '@/lib/rag/v2/tuning-params';
+import { resetActiveChunkingProfilesForTests as resetChunking, setActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
 import { versionScopeArg } from '@/lib/rag/backend/pgvector';
 import type { BackendSearchRequest, RetrievalBackend, RetrievalFilterInput } from '@/lib/rag/backend/types';
 import { resetActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
@@ -387,6 +393,17 @@ describe('chat and embed bodies with asOf', () => {
     });
   });
 
+  test('embed, switch off: the unrecognised-key 400 with path asOf, as before this plan (G9-OFF-3)', async () => {
+    const { POST } = await loadRoute('embed/chat');
+    const response = await POST(embedBody({ retrievalFilters: { asOf: D } }));
+
+    expect(response.status).toBe(400);
+    const json = (await response.json()) as { success: boolean; error: string; details: Array<{ path: string; message: string }> };
+    expect(json).toMatchObject({ success: false, error: 'Invalid request data' });
+    expect(json.details).toEqual([{ path: 'asOf', message: "Unrecognized key(s) in object: 'asOf'" }]);
+    expect(h.runSpy).not.toHaveBeenCalled();
+  });
+
   test('embed with RAG_EMBED_VERSION_SCOPE: the date is honoured', async () => {
     Object.assign(env, EFFECTIVE, { RAG_EMBED_VERSION_SCOPE: 'true' });
     const { POST } = await loadRoute('embed/chat');
@@ -399,6 +416,123 @@ describe('chat and embed bodies with asOf', () => {
     expect(filtersModule.effectiveAsOf(currentConfig(), embed[0]!.profile, embed[0]!.retrievalFilters, embed[0]!.channel)).toEqual({
       asOf: D,
       code: 'as_of',
+    });
+  });
+});
+
+describe('consumers of the version scope serve the as-of request unchanged (G9-B-4 (1), (3), D-29)', () => {
+  const QUESTION_TEXT = 'What does the neutral ledger record for the second edition?';
+  const CLOCK = new Date('2026-11-25T10:00:00Z');
+
+  function turnFacts(over: Partial<TurnFacts>): TurnFacts {
+    return {
+      profile: 'chat',
+      evalCacheOverride: false,
+      ragMode: 'strict',
+      gate: needsRewrite(QUESTION_TEXT, { hasHistory: false, now: CLOCK }),
+      rawQuery: QUESTION_TEXT,
+      standalone: QUESTION_TEXT,
+      historyLength: 0,
+      condenseOk: true,
+      webSearch: false,
+      mcpTools: false,
+      documentRefCount: 0,
+      retrievalOptions: { maxResults: 25 },
+      defaultMaxResults: 25,
+      ...over,
+    };
+  }
+
+  function storeTurnFacts(over: Partial<TurnFacts>): StoreTurnFacts {
+    return {
+      ...turnFacts(over),
+      chatId: '00000000-0000-4000-8000-000000000001',
+      sourceImages: false,
+      retrievalStatus: 'ok',
+      groundednessLabel: 'verified',
+      embedStore: true,
+      answerText: 'An answer.',
+    };
+  }
+
+  test('cache: an honoured as-of request bypasses as version_scope, an ignored one as retrieval_filters', () => {
+    const honoured = filtersModule.effectiveVersionScope(cfg(EFFECTIVE), 'chat', AS_OF_SCOPE.versionScope);
+    const honouredFacts = { versionScope: honoured.scope, retrievalFilters: AS_OF_SCOPE };
+    expect(checkBypassReason(turnFacts(honouredFacts))).toBe('version_scope');
+    expect(storeBypassReason(storeTurnFacts(honouredFacts))).toBe('version_scope');
+
+    const ignored = filtersModule.effectiveVersionScope(cfg(EFFECTIVE), 'embed', AS_OF_SCOPE.versionScope, 'embed');
+    expect(ignored).toEqual({ scope: 'current', ignored: true });
+    const ignoredFacts = { profile: 'embed' as const, versionScope: ignored.scope, retrievalFilters: AS_OF_SCOPE };
+    expect(checkBypassReason(turnFacts(ignoredFacts))).toBe('retrieval_filters');
+    expect(storeBypassReason(storeTurnFacts(ignoredFacts))).toBe('retrieval_filters');
+  });
+
+  describe('backends', () => {
+    const bare = (id: RetrievalBackend['id']): RetrievalBackend => ({
+      id,
+      search: async () => ({ dense: [], lexical: [] }),
+      health: async () => ({ ok: true }),
+      isReady: async () => true,
+    });
+
+    afterEach(() => {
+      resetRetrievalBackendForTests();
+    });
+
+    test.each([['weaviate' as const], ['qdrant' as const]])('%s with the as-of scope goes to pgvector with backend_field_unsupported', (id) => {
+      const external = bare(id);
+      setRetrievalBackendForTests(external);
+      const routed = backendForRequest({ versionScope: AS_OF_SCOPE.versionScope });
+      expect(routed.backend.id).toBe('pgvector');
+      expect(routed.reason).toBe('backend_field_unsupported');
+      expect(backendForRequest({ versionScope: 'current' })).toEqual({ backend: external });
+    });
+  });
+
+  describe('retrieval configuration hash', () => {
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      setRetrievalBackendForTests({ id: 'pgvector' } as unknown as RetrievalBackend);
+      setActiveChunkingProfilesForTests({ general: 'legacy' });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      resetRetrievalBackendForTests();
+      resetChunking();
+      resetRagConfigForTests();
+    });
+
+    async function hashFor(env: Record<string, string>, retrievalFilters: RetrievalFilterInput | undefined, effectiveOn?: string) {
+      resetRagConfigForTests();
+      return requestRetrievalConfigHash({
+        input: { scope: null, query: 'q', profile: 'chat', signal: new AbortController().signal, ...(retrievalFilters ? { retrievalFilters } : {}) } as RunRetrievalInput,
+        config: loadRagConfig(env),
+        profile: 'chat',
+        embeddingProfileId: 'openai-3-small-1536',
+        queryLanguage: 'en',
+        security: readSecurityConfig({}),
+        ...(effectiveOn ? { effectiveOn } : {}),
+      });
+    }
+
+    test('an as-of request hashes as the same one-day range request; only the scope and the effective-on date change it', async () => {
+      const on = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true', ...EFFECTIVE, RAG_EFFECTIVE_DATES: 'true' };
+      const range: RetrievalFilterInput = { versionScope: { from: D, to: D } };
+      expect(await hashFor(on, AS_OF_SCOPE, D)).toBe(await hashFor(on, range, D));
+      expect(await hashFor(on, AS_OF_SCOPE)).toBe(await hashFor(on, range));
+    });
+
+    test('the switch key appears only at an effective non-default value', () => {
+      const tuning = (env: Record<string, string>) => {
+        resetRagConfigForTests();
+        const config = loadRagConfig(env);
+        return (tuningHashComponent(config, effectiveTuningParams('chat', config, null)) ?? {}) as Record<string, unknown>;
+      };
+      expect(tuning({})).not.toHaveProperty('as_of_filter');
+      expect(tuning({ RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true', RAG_AS_OF_FILTER: 'true' })).not.toHaveProperty('as_of_filter');
+      expect(tuning({ RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true', ...EFFECTIVE })).toHaveProperty('as_of_filter', true);
     });
   });
 });
