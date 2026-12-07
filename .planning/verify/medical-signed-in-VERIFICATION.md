@@ -61,7 +61,7 @@ date: 2026-12-07
 | Workspace switcher (Default / personal / Medical Team 1) | P (switched and restored) | NV | NV |
 | Access groups visible to user | NV: no access-group UI for a member | NV | NV |
 | Web search toggle | NV: not offered on this site | NV | NV |
-| Admin-only UI | NV: account not admin; no orchestrator confirmation received | NV | NV |
+| Admin-only UI | NV: admin granted by owner desk (orchestrator msg 11:50Z, delivered to this session only at 12:28Z, after the 12:50Z traffic pause); pending resume. Flow: POST /api/admin/login then read-only panels | NV | NV |
 | Keyboard reachability / focus visible | P (main actions reachable; 23/25 stops show focus) | - | - |
 | Horizontal overflow | P | P | P |
 
@@ -113,4 +113,7 @@ No billing view was available to confirm. The composer suite (63 checks) used st
 3. Follow-up questions and English questions are refused (no condense / translation). Recommendation: evaluate `RAG_QUERY_LAYER=true`
    with condense (and translate if English users are expected) through the eval gate before enabling.
 4. No Italian UI language although the medical KB and answers are Italian. Recommendation: add `it` UI translations.
-5. Admin UI rows untested: confirm whether the account should be admin; then re-run the admin rows read-only.
+5. Admin UI rows untested: the account is admin (owner desk); run them read-only when live traffic resumes. If /api/admin/login answers 503 'Admin verification is unavailable', the signing key is missing (owner item).
+
+## Process note
+Orchestrator messages queued 11:49Z-12:14Z (stop retrying KB questions; admin granted; lexical off redeploy) reached this session only at 12:28Z. Before that, 11 further KB questions were sent (12:12Z-12:45Z) under the 25-question budget; they are in the spend above.
