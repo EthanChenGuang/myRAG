@@ -1,4 +1,4 @@
-# Orchestrator handover, 2026-12-07 ~13:25Z
+# Orchestrator handover, 2026-12-07 ~13:35Z (PAUSED for account switch)
 
 Previous orchestrator: session_01Jf64a4whAqBZZohmEdvkMm (account at 7% quota). Ledger: handoff/ledger/cloud-sessions.md on this branch (ops/orchestrator-briefs). Skill: .claude/skills/gsd-orchestrator (read reference/prompt-templates.md). Reply to the owner in brief Chinese.
 
@@ -21,8 +21,20 @@ Previous orchestrator: session_01Jf64a4whAqBZZohmEdvkMm (account at 7% quota). L
 | rag-fin | prj_RGcXefUT6cybdAjoeWvzSAsJZys2 | muqcvcufvtfwhmrhqdjc | finance-site-release | auto on push |
 Vercel team team_tHRDIP8AtALXIH4nKvMjUBwg. create_deployment body: {name, project, target:"production", gitSource:{type:"github", org:"EthanChenGuang", repo:"myRAG", ref, sha}}.
 
-## In flight right now
-1. **rag-med deploy** dpl_CXjZqeMcx1DGYiYw3hBLcYRhw3Wn at 5ad314b87 (startup coverage skip fix a116a52b), dub1, was BUILDING at 13:20Z. Check READY and runtime logs: there should be no startup coverage timeout and search should be fast.
+## PAUSE STATE (13:35Z, owner ordered an immediate pause)
+- **rag-med deploy** dpl_CXjZqeMcx1DGYiYw3hBLcYRhw3Wn at 5ad314b87 is **READY** (dub1, aliased to rag-med.laoxiang.app). To do: check runtime logs for no startup coverage timeout and for search latency.
+- **Medical purge was STOPPED mid-run** at the owner's order. The three profiles are already RETIRED (search no longer reads them). Part of the rows are deleted. Each batch is atomic, so no half-deleted state remains.
+  - Resume doc: `.planning/handoffs/2026-12-07-owner-desk-admin-and-medical-db.md` on branch `ops/admin-grant-verify` ("进行中：medical 清理" section; script commit cbcd5cf6 or later).
+  - Before resuming, recount the remaining rows read-only.
+  - Resume runs in an owner-desk session only, with the owner saying 执行 there.
+  - After the deletes: REINDEX INDEX CONCURRENTLY (embedding, lexical, btree), VACUUM (ANALYZE) public.document_chunks, rag_lexstats_check for 83d6.
+  - Purge parameters: rag_chunking_purge_batch(<tenant>, 'profile', <id>, 'general', NULL, <after>, 20, true). Loop until has_more=false. On a Management API 502, wait 30 s and retry.
+- **All children told to /gsd-pause-work, push, and reply with shas** (13:33Z): legal 55Bs → verify/legal-signed-in, finance 1Mz3 → verify/finance-signed-in, prod tgr2 → verify/prod-signed-in + fix/verify-prod-*, H3hj → ops/admin-grant-verify. Their replies may not have arrived. Read each branch's progress file / pause note (`.planning/progress/*`, `.continue-here` / HANDOFF from gsd-pause-work) instead of trusting the sessions.
+- Old-account sessions are likely invisible from the new account. Work from branches.
+- All of the old orchestrator's scheduled self-checks are deleted.
+
+## In flight before the pause (historical)
+1. rag-med deploy 5ad314b87: READY (see above).
 2. **Medical purge**: the owner desk session_01Jf64a3H3hj4UN9PpBFcKTg has a report-first plan, dry-run done, waiting for the owner's "执行" IN THAT SESSION.
    - Retire med-b2-fixed2048, med-c2-struct2048, med-d2-qrd2048 (no blockers).
    - Purge ≈235,851 chunk rows (82%), per tenant 83d6/71bd per profile, batches of 50.

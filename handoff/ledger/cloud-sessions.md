@@ -2303,3 +2303,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 13:09Z VERIFY prod signed-in DONE gaps_found (tgr2, verify/prod-signed-in 5bb92243): D1 fix/verify-prod-stop-followup cc8cd107, D2 fix/verify-prod-temp-doc-language 0926a578, D3 fix/verify-prod-send-failure-spinner 136c770c, D4 fix/verify-prod-one-minute-ago e1633c8d -> train 100 (dedupe with finance/legal equivalents). 20/25 q <$0.10, cleanup proven.
 - 13:10Z DECISION on owner's behalf: legal verifier may select own team c9c1d6fe in switcher (client-side). Random team on sign-in -> owner item.
 - 13:10Z OWNER accepted recs: deploy 5ad314b87 to rag-med (approval prompt interrupted twice by worker restarts; pending owner click); purge failed rows + med-b2/c2/d2 via 1027 report-first -> sent to owner desk H3hj, owner says 执行 there.
+- 13:29Z rag-med dpl_CXjZqeMcx1DGYiYw3hBLcYRhw3Wn (5ad314b87, startup coverage skip) READY, aliased rag-med.laoxiang.app. Owner-consented deploy.
+- 13:2xZ OWNER said 执行 in owner desk H3hj: medical purge started (3 profiles retired; batches of 20 with 502 retry).
+- 13:33Z OWNER ordered an immediate pause for an account switch: purge stopped at a batch boundary (via H3hj); all children told /gsd-pause-work + push; orchestrator self-checks deleted. Handover: handoff/HANDOVER-2026-12-07-orchestrator.md.
