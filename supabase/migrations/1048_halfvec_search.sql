@@ -22,7 +22,8 @@
 -- Operator rules: after re-running 1026 (or a file whose rule re-runs it: 0932, 0936, 0938), re-run 1035, 1036, 1043, 1044 and then this
 -- file; after re-running 1035, 1036, 1043 or 1044, re-run this file; after re-running 1046, re-run this file (1046 alters the functions
 -- this file defines in place, which is harmless, but this file is the source of their definitions); a later file that redefines either
--- function builds on this body and keeps SET statement_timeout = '15s'. Rollback: set RAG_DENSE_STORAGE=float4 on every deployment
+-- function builds on this body and keeps SET statement_timeout = '15s'. p_dense_storage lies outside the 0938 signature, so 0938 (like 0936)
+-- run on top of this file stops with 55000 and changes nothing: start that re-run order from 0932. Rollback: set RAG_DENSE_STORAGE=float4 on every deployment
 -- first, then re-run 1043, 1044 and 1046 (1043 drops every overload, so the old signatures return).
 -- Idempotent; one common file for both deployment modes; not folded into the setup files.
 
