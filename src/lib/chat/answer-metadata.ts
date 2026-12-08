@@ -44,6 +44,8 @@ export type AnswerMessageMetadata = AnswerTurnMetadata & {
   /** From the polled record (D-23). */
   checks?: AnswerChecks;
   textsSource?: AnswerTextsSource;
+  /** N5: the user stopped this answer; it has no answer record to poll. */
+  stopped?: true;
 };
 
 export type RefusalVote = RefusalFeedbackRequest['vote'];
@@ -137,6 +139,7 @@ export function pickAnswerMetadata(metadata: unknown): AnswerMessageMetadata {
   if (checks.success) picked.checks = checks.data;
   const textsSource = TextsSourceSchema.safeParse(source.textsSource);
   if (textsSource.success) picked.textsSource = textsSource.data;
+  if (source.stopped === true) picked.stopped = true;
   const groundedness = GroundednessSchema.safeParse(source.groundedness);
   if (groundedness.success) picked.groundedness = groundedness.data;
   const feedback = FeedbackSchema.safeParse(source.feedback);
