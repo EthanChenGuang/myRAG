@@ -1,0 +1,14 @@
+[
+  {
+    "id": "out-of-kb-question",
+    "status": "pass",
+    "ms": 12402,
+    "note": "paid#15; notAvailable=true, 329 chars, 2179 ms"
+  },
+  {
+    "id": "kb-answer-with-sources",
+    "status": "pass",
+    "ms": 15329,
+    "note": "paid#16; correct=true; sources control opened; test doc named 2x; source mention in answer 1; 3204 ms; console errors 1: Failed to load resource: the server responded with a status of 404 (Not Found); failed requests: POST /api/rag/retrieval/685f659c78ed44d09c3ce4d4f0dc89e3/signal 404"
+  }
+]

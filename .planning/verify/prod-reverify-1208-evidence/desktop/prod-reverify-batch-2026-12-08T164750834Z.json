@@ -1,0 +1,15 @@
+[
+  {
+    "id": "answer-actions-source-links",
+    "status": "fail",
+    "ms": 7056,
+    "note": "no saved answer with a Source line",
+    "detail": "no saved answer with a Source line"
+  },
+  {
+    "id": "auth-browser-language-it",
+    "status": "pass",
+    "ms": 1083,
+    "note": "it-IT browser on /auth: Italian markers 0, English markers 7; html lang en"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "admin-activate",
+    "status": "pass",
+    "ms": 9293,
+    "note": "activated; admin-off control 0; dashboard button \"Upload document\""
+  },
+  {
+    "id": "doc-dashboard-phone-rows",
+    "status": "pass",
+    "ms": 6744,
+    "note": "dashboard button name \"Upload document\"; checkbox sizes none; name test doc not listed"
+  }
+]

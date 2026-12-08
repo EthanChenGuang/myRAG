@@ -1,0 +1,8 @@
+[
+  {
+    "id": "answer-actions-source-links",
+    "status": "pass",
+    "ms": 10760,
+    "note": "chat row 0; answer actions [Show source 1|Copy|Play text to speech|Download as PDF|Send to knowledge base]; retry controls 0; /original links 0; doc link in Source line 0; panel 0 document links; source-links route 404; images in answer 1; console errors 2: Failed to load resource: the server responded with a status of 404 (Not Found); failed requests: POST /api/rag/retrieval/70c59fe94fd347559db63c509ea3a10d/signal 404, POST /api/documents/source-links 404"
+  }
+]

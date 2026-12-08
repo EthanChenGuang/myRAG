@@ -1,0 +1,14 @@
+[
+  {
+    "id": "sign-in",
+    "status": "pass",
+    "ms": 5243,
+    "note": "landed on / in 2113 ms"
+  },
+  {
+    "id": "cleanup-all-test-chats",
+    "status": "pass",
+    "ms": 47244,
+    "note": "before {\"chats\":13,\"folders\":0,\"docs\":0} -> after {\"chats\":0,\"folders\":0,\"docs\":0}"
+  }
+]

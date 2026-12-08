@@ -1,0 +1,110 @@
+[
+  {
+    "id": "signed-out-root-redirects-to-auth",
+    "status": "pass",
+    "ms": 3393,
+    "note": "-> /auth; console errors: 1 (first: Failed to load resource: the server responded with a status of 401 (Unauthorized))"
+  },
+  {
+    "id": "auth-page-renders-and-accepts-typing",
+    "status": "pass",
+    "ms": 3043,
+    "note": "submit 295x48 (not pressed)"
+  },
+  {
+    "id": "auth-paste-into-email",
+    "status": "pass",
+    "ms": 2997,
+    "note": ""
+  },
+  {
+    "id": "auth-ime-enter-does-not-submit",
+    "status": "pass",
+    "ms": 3559,
+    "note": ""
+  },
+  {
+    "id": "signup-renders",
+    "status": "pass",
+    "ms": 2642,
+    "note": ""
+  },
+  {
+    "id": "verify-email-renders",
+    "status": "pass",
+    "ms": 2599,
+    "note": ""
+  },
+  {
+    "id": "pricing-renders",
+    "status": "pass",
+    "ms": 2573,
+    "note": ""
+  },
+  {
+    "id": "pricing-stripe-renders",
+    "status": "pass",
+    "ms": 2731,
+    "note": ""
+  },
+  {
+    "id": "source-unavailable-renders",
+    "status": "pass",
+    "ms": 2786,
+    "note": ""
+  },
+  {
+    "id": "embed-window-stays",
+    "status": "pass",
+    "ms": 2799,
+    "note": ""
+  },
+  {
+    "id": "embed-demo-stays",
+    "status": "pass",
+    "ms": 2719,
+    "note": ""
+  },
+  {
+    "id": "shared-unknown-friendly",
+    "status": "pass",
+    "ms": 4771,
+    "note": ""
+  },
+  {
+    "id": "no-debug-text",
+    "status": "pass",
+    "ms": 2764,
+    "note": ""
+  },
+  {
+    "id": "not-found-404",
+    "status": "pass",
+    "ms": 2610,
+    "note": "console errors: 1 (first: Failed to load resource: the server responded with a status of 404 (Not Found))"
+  },
+  {
+    "id": "theme-first-visit-light-os",
+    "status": "pass",
+    "ms": 1813,
+    "note": "{\"first\":\"light\",\"settled\":\"light\",\"stored\":null}"
+  },
+  {
+    "id": "embed-window-readable-and-typable",
+    "status": "pass",
+    "ms": 3055,
+    "note": "greeting 17.7:1; typed without sending"
+  },
+  {
+    "id": "embed-script-injects-launcher",
+    "status": "pass",
+    "ms": 1508,
+    "note": "not applicable: embed disabled on this deployment (/embed/chat.js 403)"
+  },
+  {
+    "id": "embed-live-config-has-no-debug",
+    "status": "pass",
+    "ms": 347,
+    "note": "HTTP 200"
+  }
+]

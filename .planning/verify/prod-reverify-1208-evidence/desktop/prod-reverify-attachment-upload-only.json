@@ -1,0 +1,9 @@
+[
+  {
+    "id": "attachment-upload-only",
+    "status": "fail",
+    "ms": 17645,
+    "note": "attachment chip not shown: POSTs /api/extract-name 200, /api/extract-name 200, /api/process-document 200; chip 0; error toast 0",
+    "detail": "attachment chip not shown: POSTs /api/extract-name 200, /api/extract-name 200, /api/process-document 200; chip 0; error toast 0"
+  }
+]

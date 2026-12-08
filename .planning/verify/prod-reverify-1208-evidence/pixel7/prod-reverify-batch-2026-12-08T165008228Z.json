@@ -1,0 +1,14 @@
+[
+  {
+    "id": "admin-activate",
+    "status": "pass",
+    "ms": 11114,
+    "note": "activated; admin-off control 0; dashboard entry \"Documents\""
+  },
+  {
+    "id": "doc-dashboard-phone-rows",
+    "status": "pass",
+    "ms": 7252,
+    "note": "dashboard button name \"Documents\"; checkbox sizes none; name text \"24/24 chars\", clipped false"
+  }
+]

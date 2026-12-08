@@ -1,0 +1,8 @@
+[
+  {
+    "id": "sign-out-then-relogin-history",
+    "status": "pass",
+    "ms": 15217,
+    "note": "logout -> /auth, /api/chats 401, / -> /auth; re-login: chats 13 -> 13, sidebar rows 13; console errors 1: Failed to load resource: the server responded with a status of 401 (Unauthorized); failed requests: GET /api/chats 401"
+  }
+]

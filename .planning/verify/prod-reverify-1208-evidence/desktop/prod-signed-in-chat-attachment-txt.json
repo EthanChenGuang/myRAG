@@ -1,0 +1,8 @@
+[
+  {
+    "id": "chat-attachment-txt",
+    "status": "pass",
+    "ms": 19023,
+    "note": "paid#14; chip shown (file name visible or named 0); request carries attachment true; correct answer; KB documents 1 -> 1 (temporary doc must not join the KB)"
+  }
+]

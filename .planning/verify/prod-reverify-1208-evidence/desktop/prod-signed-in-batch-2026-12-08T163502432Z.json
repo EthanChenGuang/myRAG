@@ -1,0 +1,15 @@
+[
+  {
+    "id": "kb-answer-with-sources",
+    "status": "pass",
+    "ms": 14226,
+    "note": "paid#5; correct=true; sources control opened; test doc named 2x; source mention in answer 1; 3229 ms; console errors 1: Failed to load resource: the server responded with a status of 404 (Not Found); failed requests: POST /api/rag/retrieval/b1731c6865b344398ec993cdf12f0268/signal 404"
+  },
+  {
+    "id": "kb-long-answer-table-stop",
+    "status": "fail",
+    "ms": 23966,
+    "note": "clipboard empty after Copy",
+    "detail": "clipboard empty after Copy"
+  }
+]

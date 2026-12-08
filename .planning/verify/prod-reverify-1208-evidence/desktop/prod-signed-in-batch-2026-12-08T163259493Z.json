@@ -1,0 +1,28 @@
+[
+  {
+    "id": "chat-send-stream-model",
+    "status": "pass",
+    "ms": 13773,
+    "note": "paid#1 model=openai/gpt-4.1-mini first token 85 ms, done 1898 ms, 329 chars, notAvailable=true; chats 0->1"
+  },
+  {
+    "id": "chat-stop-copy-followup",
+    "status": "fail",
+    "ms": 9755,
+    "note": "Stop was not pressed",
+    "detail": "Stop was not pressed"
+  },
+  {
+    "id": "long-answer-rendering",
+    "status": "fail",
+    "ms": 10370,
+    "note": "no rendered table",
+    "detail": "no rendered table"
+  },
+  {
+    "id": "out-of-kb-question",
+    "status": "pass",
+    "ms": 10012,
+    "note": "paid#4; notAvailable=true, 329 chars, 1371 ms"
+  }
+]

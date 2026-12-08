@@ -1,0 +1,21 @@
+[
+  {
+    "id": "composer-keys-no-send",
+    "status": "pass",
+    "ms": 5527,
+    "note": "newline ok, IME Enter no send, paste kept, whitespace not sendable; synthetic paste applied by handler: false"
+  },
+  {
+    "id": "web-search-toggle-reaches-request",
+    "status": "pass",
+    "ms": 4777,
+    "note": "webSearch=true in request (request aborted, not sent); console errors 2: Failed to load resource: net::ERR_FAILED | Error in form submit: TypeError: Failed to fetch\n    at tD (https://myrag.laoxiang.app/_next/static/immutable/chunks/3vj2neanxwp9w.js:658:1162)\n    at rd (https"
+  },
+  {
+    "id": "network-failure-recovers",
+    "status": "fail",
+    "ms": 15962,
+    "note": "no error shown to the user: 10 s after a dropped /api/chat: \"Searching the knowledge base\" visible 0, Stop visible false, error text 0, Send enabled true",
+    "detail": "no error shown to the user: 10 s after a dropped /api/chat: \"Searching the knowledge base\" visible 0, Stop visible false, error text 0, Send enabled true"
+  }
+]

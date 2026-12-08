@@ -1,0 +1,45 @@
+[
+  {
+    "id": "history-rows-reopen-search",
+    "status": "pass",
+    "ms": 12451,
+    "note": "chats 11, sidebar rows 11; reopened ea3fc3ed with 1 answers; search \"Rainbow\" -> 3 visible, nonsense -> 0"
+  },
+  {
+    "id": "chat-rename-delete",
+    "status": "pass",
+    "ms": 15170,
+    "note": "trigger opacity before hover/tap 1; menu items [Pin|Rename|Delete]; renamed e48a3e30 persisted after reload; deleted (total 11->10, row visible 0)"
+  },
+  {
+    "id": "share-link-signed-out",
+    "status": "pass",
+    "ms": 17569,
+    "note": "chat ea3fc3ed shared as 2ff20f…; signed-out view 200, 2 messages, composer 0; "
+  },
+  {
+    "id": "folders-create-rename-move-delete",
+    "status": "fail",
+    "ms": 18448,
+    "note": "chat row not shown inside the expanded folder",
+    "detail": "chat row not shown inside the expanded folder"
+  },
+  {
+    "id": "settings-language-theme-escape",
+    "status": "pass",
+    "ms": 9776,
+    "note": "account menu [Settings|Log out]; 19 UI languages; zh switch ok, back to en ok; Escape closes; theme dark false -> true"
+  },
+  {
+    "id": "a11y-keyboard-focus-dialogs",
+    "status": "pass",
+    "ms": 5576,
+    "note": "tab order: Ask anything > Upload file(s) > Select AI model: Claude Sonnet > Search > Generate Image > Video + Context > 3D generation > MCP Tools > Dictate > Open sidebar\nNew chat\nProof\nTo > Open sidebar > New chat > Toggle theme > Upload document; no visible focus style on: Open sidebar\nNew chat\nProof\nTo; model menu Escape closes; doc dashboard Escape closes"
+  },
+  {
+    "id": "pricing-pages-view",
+    "status": "pass",
+    "ms": 8641,
+    "note": "/pricing 200 -> /pricing overflow 0px, /pricing-stripe 200 -> /pricing-stripe overflow 0px, /subscription 404 -> /subscription overflow 0px; console errors 1: Failed to load resource: the server responded with a status of 404 (Not Found); failed requests: GET /subscription 404"
+  }
+]

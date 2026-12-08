@@ -1,0 +1,8 @@
+[
+  {
+    "id": "shared-link-dead-after-chat-delete",
+    "status": "pass",
+    "ms": 7336,
+    "note": "chat ea3fc3ed share 2ff20f…: api 404, page messages 0"
+  }
+]

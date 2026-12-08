@@ -1,0 +1,15 @@
+[
+  {
+    "id": "kb-stop-followup-d1",
+    "status": "fail",
+    "ms": 31601,
+    "note": "partial or follow-up removed at Stop: paid#8,#9; before Stop {\"asst\":2,\"users\":2,\"lastChars\":29}; right after {\"asst\":1,\"users\":2,\"lastChars\":300}; +8 s {\"asst\":1,\"users\":2}; after reload {\"asst\":1,\"users\":1,\"lastChars\":300}; /api/chat aborted 1 (net::ERR_ABORTED), finished 1",
+    "detail": "partial or follow-up removed at Stop: paid#8,#9; before Stop {\"asst\":2,\"users\":2,\"lastChars\":29}; right after {\"asst\":1,\"users\":2,\"lastChars\":300}; +8 s {\"asst\":1,\"users\":2}; after reload {\"asst\":1,\"users\":1,\"lastChars\":300}; /api/chat aborted 1 (net::ERR_ABORTED), finished 1"
+  },
+  {
+    "id": "copy-finished-answer",
+    "status": "pass",
+    "ms": 9653,
+    "note": "answers in chat 1; clipboard 107 chars, answer 300 chars"
+  }
+]

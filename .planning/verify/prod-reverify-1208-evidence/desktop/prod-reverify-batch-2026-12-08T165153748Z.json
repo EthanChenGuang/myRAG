@@ -1,0 +1,14 @@
+[
+  {
+    "id": "doc-dialog-escape",
+    "status": "pass",
+    "ms": 6739,
+    "note": "Escape closes the document dialog"
+  },
+  {
+    "id": "deleted-doc-no-answer",
+    "status": "pass",
+    "ms": 10418,
+    "note": "documents 0; paid#19; notAvailable=true; answers from deleted doc=false"
+  }
+]

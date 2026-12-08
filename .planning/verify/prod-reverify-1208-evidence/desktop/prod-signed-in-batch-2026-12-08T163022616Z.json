@@ -1,0 +1,26 @@
+[
+  {
+    "id": "wrong-password-shows-error",
+    "status": "pass",
+    "ms": 2846,
+    "note": "error shown, stayed on /auth, field masked; console errors 2: Failed to load resource: the server responded with a status of 400 (Bad Request) | Supabase auth error: AuthApiError: Invalid login credentials\n    at tx (https://myrag.laoxiang.app/_next/static/immutable/chunks/0h_rqjqs-hsr4.js:21:41588)\n    "
+  },
+  {
+    "id": "sign-in",
+    "status": "pass",
+    "ms": 6319,
+    "note": "landed on / in 3183 ms"
+  },
+  {
+    "id": "session-persists-reload",
+    "status": "pass",
+    "ms": 6761,
+    "note": "account button present: true"
+  },
+  {
+    "id": "signed-out-protected-routes",
+    "status": "pass",
+    "ms": 12761,
+    "note": "/->/auth, /settings->/auth, /admin->/auth; /api/chats 401, /api/folders 401, /api/documents 401; console errors 6: Failed to load resource: the server responded with a status of 401 (Unauthorized) | Failed to load resource: the server responded with a status of 404 (Not Found); failed requests: GET /api/mcp/tools 401, GET /settings 404, GET /admin 404, GET /api/chats 401, GET /api/folders 401, GET /api/documents 401"
+  }
+]

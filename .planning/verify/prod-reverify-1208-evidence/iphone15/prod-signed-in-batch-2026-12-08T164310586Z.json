@@ -1,0 +1,26 @@
+[
+  {
+    "id": "sign-in",
+    "status": "pass",
+    "ms": 5665,
+    "note": "landed on / in 2523 ms"
+  },
+  {
+    "id": "composer-keys-no-send",
+    "status": "pass",
+    "ms": 5562,
+    "note": "newline ok, IME Enter no send, paste kept, whitespace not sendable; synthetic paste applied by handler: false"
+  },
+  {
+    "id": "history-rows-reopen-search",
+    "status": "pass",
+    "ms": 9216,
+    "note": "chats 10, sidebar rows 10; reopened ea3fc3ed with 1 answers; no search button"
+  },
+  {
+    "id": "chat-rename-delete",
+    "status": "pass",
+    "ms": 14784,
+    "note": "trigger opacity before hover/tap 1; menu items [Pin|Rename|Delete]; renamed c16d39c4 persisted after reload; deleted (total 10->9, row visible 0)"
+  }
+]

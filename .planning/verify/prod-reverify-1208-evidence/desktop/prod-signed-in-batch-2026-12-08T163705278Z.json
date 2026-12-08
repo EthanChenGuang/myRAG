@@ -1,0 +1,21 @@
+[
+  {
+    "id": "incognito-no-chat-saved",
+    "status": "pass",
+    "ms": 17394,
+    "note": "paid#10; ghostModeEnabled=true; chats 7 -> 7; answered 304 chars"
+  },
+  {
+    "id": "chat-attachment-txt",
+    "status": "fail",
+    "ms": 19611,
+    "note": "attachment chip not shown",
+    "detail": "attachment chip not shown"
+  },
+  {
+    "id": "kb-answer-language",
+    "status": "pass",
+    "ms": 27712,
+    "note": "paid#12,#13; zh cjk 0.33 answered (time 15:30 stated: false); it markers 12, correct role"
+  }
+]

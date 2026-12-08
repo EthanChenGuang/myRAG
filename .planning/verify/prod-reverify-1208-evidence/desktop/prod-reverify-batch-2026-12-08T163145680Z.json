@@ -1,0 +1,27 @@
+[
+  {
+    "id": "send-failure-toast",
+    "status": "pass",
+    "ms": 16533,
+    "note": "blocked POSTs 1; toast seen at 99 ms; placeholder visible at 10 s 0; console errors 2: Failed to load resource: net::ERR_FAILED | Error in form submit: TypeError: Failed to fetch\n    at tD (https://myrag.laoxiang.app/_next/static/immutable/chunks/3vj2neanxwp9w.js:658:1162)\n    at rd (https"
+  },
+  {
+    "id": "relative-time-labels",
+    "status": "pass",
+    "ms": 7903,
+    "note": "chats 0; raw keys 0"
+  },
+  {
+    "id": "no-debug-text-signed-in",
+    "status": "pass",
+    "ms": 5715,
+    "note": "visible 0; in DOM 0; focusable NotificationSound buttons 0"
+  },
+  {
+    "id": "doc-dashboard-phone-rows",
+    "status": "fail",
+    "ms": 3885,
+    "note": "document dashboard button not on screen",
+    "detail": "document dashboard button not on screen"
+  }
+]
