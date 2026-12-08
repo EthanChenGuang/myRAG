@@ -20,6 +20,15 @@ import { anchorToStandalone } from '../../fusion/anchor';
 import { rrf, type FusedHit, type RankedList } from '../../fusion/rrf';
 import { getEmbeddingProfileById, LEGACY_PROFILE, type EmbeddingProfile } from '../../embeddings/active-profile';
 import {
+  createVersionDenseState,
+  versionDenseCode,
+  versionDenseCounts,
+  versionDenseIncomplete,
+  withVersionDense,
+  type VersionDenseState,
+} from '../version-dense';
+import { versionDenseParams } from '../version-dense-params';
+import {
   embedQueries,
   embedQueriesForEvalProfile,
   embedQuery,
@@ -906,6 +915,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const scoringOutcomes: LexicalScoringOutcome[] = [];
   const dfOutcomes: LexicalDfOutcome[] = [];
   const scoringCode = (): string | undefined => (scoring ? joinDetail([lexicalScoringCode(scoringOutcomes), lexicalDfCode(dfOutcomes)]) : undefined);
+  // Plan 09-34: request-level state of the query-time dense scoring, created by the first leg run that needs it (never otherwise).
+  let versionDense: VersionDenseState | null = null;
   type SoftOutcome = { legs: BackendLegs | null; failed: boolean };
   // D-11, D-24: one backend per request; every variant, binding, translation, term and soft call goes through it.
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
@@ -934,7 +945,22 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
             resolved.backend,
           )
         : { backend: resolved.backend };
-    const backend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
+    const searchSpec = spec('search', 'throw');
+    const scoredBackend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
+    // Plan 09-34: superseded rows the lexical leg found get a query-time cosine only while the switch is effective under a history scope.
+    const denseState = config.v2.versionScopeDense === 'query_time' && anyHistoryScope ? (versionDense ??= createVersionDenseState()) : null;
+    const backend = denseState
+      ? withVersionDense(scoredBackend, {
+          state: denseState,
+          servingProfile: embedding.profile,
+          servingProfileId: embedding.profile?.id ?? LEGACY_PROFILE.id,
+          maxTexts: versionDenseParams().maxTextsPerRequest,
+          deadlineMs: versionDenseParams().deadlineMs,
+          stageBudgetMs: Math.max(1, searchSpec.timeoutMs - BINDING_STAGE_MARGIN_MS),
+          client: () => requireAdminSearchClient(getRagDeps()),
+        })
+      : scoredBackend;
+    const denseCode = (): string | undefined => (denseState ? versionDenseCode(denseState) : undefined);
     const selection = (): RetrievalBackendSelection =>
       route.backend === resolved.backend
         ? resolved.selection()
@@ -956,7 +982,6 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     const icuSkipLexical = lexicalEnabled && !verdict.icuAvailable;
     const chunkingOverride = requestChunkingOverride(profile, stageOverrides?.retrievalOverrides, ctx.rolloutChunkingOverride);
     const bindings = ctx.bindings && hasBindingWork(ctx.bindings.plan) ? ctx.bindings : null;
-    const searchSpec = spec('search', 'throw');
     const bindingTimeoutMs = Math.max(
       1,
       Math.min(config.v2.domainEmbeddings.timeoutMs, searchSpec.timeoutMs - BINDING_STAGE_MARGIN_MS),
@@ -1241,6 +1266,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       ...(value.translation ? value.translation.counts : {}),
       ...(value.term ? { term: value.term.length } : {}),
       ...(historyScope ? { superseded: supersededCount(value) } : {}),
+      ...(denseState ? versionDenseCounts(denseState) : {}),
       ...(fallbackFilters ? { attribute_filter_applied: 1, attribute_filter_fallback: value.attributeFallback ? 1 : 0 } : {}),
       ...(value.soft?.legs ? { attribute_soft: value.soft.legs.dense.length + value.soft.legs.lexical.length } : {}),
     });
@@ -1311,6 +1337,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           ...versionCodes,
           ...backendCodes(),
           scoringCode(),
+          denseCode(),
         ])!,
         counts: searchCounts(searched),
         candidatesOut: searched.denseTotal + searched.lexicalTotal,
@@ -1333,8 +1360,12 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
                   // D-19, D-30: a dropped binding or translation leg degrades the stage; the original legs and the answer continue.
                   // D-12: a backend that cannot serve the version scope is replaced by pgvector and degrades the stage too.
                   // D-11: an external backend served by pgvector (not ready, error, slow) degrades the stage.
-                  status: (value) => (extraFailed(value) || versionDegraded || selection().degraded ? 'degraded' : 'ok'),
-                  detail: (value) => joinDetail([extraDetail(value), ...versionCodes, ...backendCodes(), scoringCode()]),
+                  // Plan 09-34: a failed or late query-time scoring leaves the legs as returned and degrades the stage.
+                  status: (value) =>
+                    extraFailed(value) || versionDegraded || selection().degraded || (denseState !== null && versionDenseIncomplete(denseState))
+                      ? 'degraded'
+                      : 'ok',
+                  detail: (value) => joinDetail([extraDetail(value), ...versionCodes, ...backendCodes(), scoringCode(), denseCode()]),
                 }
               : {}),
           },

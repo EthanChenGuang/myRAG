@@ -186,6 +186,128 @@ async function embedWithin(texts: string[], profile: EmbeddingProfile | null, re
  * The backend as seen by the legs of one leg run under a non-current version scope. Every member but search is the backend's own; a
  * request that is not eligible (current scope, no query vector such as term:0, another profile such as a binding leg) passes through.
  */
-export function withVersionDense(backend: RetrievalBackend, _options: VersionDenseOptions): RetrievalBackend {
-  return backend;
+export function withVersionDense(backend: RetrievalBackend, options: VersionDenseOptions): RetrievalBackend {
+  const { state } = options;
+  const now = options.now ?? (() => Date.now());
+  let firstCallAt: number | null = null;
+  const wrapped = Object.create(backend) as RetrievalBackend;
+  Object.defineProperty(wrapped, 'search', {
+    value: async (req: BackendSearchRequest): Promise<BackendLegs> => {
+      firstCallAt ??= now();
+      if (!eligible(req, options.servingProfileId)) return backend.search(req);
+      // The turn is taken before the backend call, so the cap is claimed in the order the searches were started.
+      const previous = state.lastRelease;
+      let release!: () => void;
+      state.lastRelease = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let released = false;
+      const releaseTurn = () => {
+        if (!released) {
+          released = true;
+          release();
+        }
+      };
+      let legs: BackendLegs;
+      let claimedIds: string[] = [];
+      let claimedTexts: string[] = [];
+      const fresh: RankedHit[] = [];
+      const reused: RankedHit[] = [];
+      try {
+        legs = await backend.search(req);
+        await previous;
+        const inDense = new Set(legs.dense.map((hit) => hit.chunkId));
+        const selected = legs.lexical.filter((hit) => needsScore(hit) && !inDense.has(hit.chunkId));
+        if (selected.length === 0) return legs;
+        for (const hit of selected) (state.memo.has(hit.chunkId) ? reused : fresh).push(hit);
+        const toRead = fresh.filter((hit) => !state.overCap.has(hit.chunkId) && !state.unscorable.has(hit.chunkId));
+        let headers = new Map<string, string>();
+        if (toRead.length > 0 && attributeHeaderEnabled()) {
+          try {
+            const tenantKey = scopeKey(req.scope).toLowerCase();
+            headers = await chunkHeadersFor(
+              toRead.map((hit) => ({ chunkId: hit.chunkId, tenantKey })),
+              { signal: req.signal, db: options.client() },
+            );
+          } catch (error) {
+            if (req.signal.aborted) throw error;
+            for (const hit of toRead) {
+              state.memo.set(hit.chunkId, Promise.resolve(null));
+              state.failed.add(hit.chunkId);
+            }
+            state.outcomes.push('failed');
+            return legs;
+          }
+        }
+        for (const hit of toRead) {
+          const text = versionDenseText(hit, headers.get(hit.chunkId));
+          if (text === null) {
+            state.unscorable.add(hit.chunkId);
+            continue;
+          }
+          if (state.claimed >= options.maxTexts) {
+            state.overCap.add(hit.chunkId);
+            continue;
+          }
+          state.claimed += 1;
+          claimedIds.push(hit.chunkId);
+          claimedTexts.push(text);
+        }
+      } finally {
+        releaseTurn();
+      }
+
+      if (claimedIds.length > 0) {
+        let resolveVectors!: (vectors: number[][] | null) => void;
+        const pending = new Promise<number[][] | null>((resolve) => {
+          resolveVectors = resolve;
+        });
+        claimedIds.forEach((id, index) => state.memo.set(id, pending.then((vectors) => vectors?.[index] ?? null)));
+        const elapsed = firstCallAt === null ? 0 : now() - firstCallAt;
+        const budget = Math.max(1, Math.min(options.deadlineMs, options.stageBudgetMs - elapsed));
+        try {
+          const output = await embedWithin(claimedTexts, options.servingProfile, req.signal, budget);
+          if (output.vectors.length !== claimedTexts.length) throw new AttemptFailure('count');
+          if (output.vectors.some((vector) => vector.length !== req.denseVector.length)) throw new AttemptFailure('dims');
+          const expected = options.servingProfile?.model ?? null;
+          if (expected !== null && output.model !== null && canonicalModelId(output.model) !== canonicalModelId(expected)) {
+            throw new AttemptFailure('model');
+          }
+          resolveVectors(output.vectors);
+          state.outcomes.push('served');
+        } catch (error) {
+          resolveVectors(null);
+          if (req.signal.aborted) throw error;
+          for (const id of claimedIds) state.failed.add(id);
+          state.outcomes.push(error instanceof AttemptDeadline ? 'deadline' : 'failed');
+          return legs;
+        } finally {
+          claimedIds = [];
+          claimedTexts = [];
+        }
+      }
+
+      const scoredHits = new Map<string, RankedHit>();
+      for (const hit of [...fresh, ...reused]) {
+        const memo = state.memo.get(hit.chunkId);
+        if (!memo) continue;
+        const vector = await memo;
+        if (vector === null) continue;
+        const similarity = cosine(req.denseVector, vector);
+        if (!Number.isFinite(similarity)) {
+          state.unscorable.add(hit.chunkId);
+          continue;
+        }
+        state.scored.add(hit.chunkId);
+        scoredHits.set(hit.chunkId, { ...hit, similarity });
+      }
+      if (scoredHits.size === 0) return legs;
+      return {
+        ...legs,
+        lexical: legs.lexical.map((hit) => scoredHits.get(hit.chunkId) ?? hit),
+        dense: mergeDense(legs.dense, [...scoredHits.values()].map((hit) => ({ ...hit })), req.denseLimit),
+      };
+    },
+  });
+  return wrapped;
 }
