@@ -103,10 +103,10 @@ None.
 | `npm run test-rag -- --out eval/out/09-34`; `--fixture-mode ingest` | `paired.all_zero == true` both |
 | defaults-equal-phase54 | pass 14 fail 0 |
 | defaults-equal-phase53 | pass 16 fail 0 |
-| **defaults-equal-phase9** | **pass 16, fail 1** (deviation 1) |
+| defaults-equal-phase9 | pass 16, fail 1 before deviation 8; pass 17, fail 0 after it |
 | full vitest, sharded: `tests/rag` | 824 files passed, 4 skipped (17155 tests). `finetune-probe-parity` first failed on a missing numpy; it passed after `uv sync --extra finetune-data` in `eval/` (environment only). |
 | full vitest: everything else | 386 files, 6536 passed |
-| unedited-paths check (Task 3) | exit 0 |
+| unedited-paths check (Task 3) | exit 0 before deviation 8; afterwards every named path is unedited except the one approved line in `tests/rag-e2e/defaults-equal-phase9.test.mts` |
 
 Environment steps:
 - `git fetch --unshallow`: the defaults-equal reference commit is not in a shallow clone.
@@ -147,6 +147,9 @@ The seam file passes.
 4. **Run-config non-echo case** uses the distinctive value `unexpected-value`, as `tests/eval-phase9-run-configs.test.ts` does. `on` and `1` are substrings of ordinary message words, so a non-echo check on them proves nothing. All five refused values are still asserted refused.
 5. **Purity liveness** reads a recording `documentEmbedder` (texts embedded > 0). The 09-35 runner does not expose per-run search counts.
 6. **e2e off rows:** the "+1 embedding call with the switch on" assertion is its own test, so the off rows stay guards at RED.
+
+7. **Environment:** `git fetch --unshallow` and `uv sync` (see the gates section).
+8. **`tests/rag-e2e/defaults-equal-phase9.test.mts` edited by one line (plan contradiction, resolves deviation 1).** The dispatcher decided (orchestrator under standing authority; the owner may overturn it) that `RAG_VERSION_SCOPE_DENSE` is a Phase 9 switch. Change: `RAG_VERSION_SCOPE_DENSE: 'off', // plan 09-34` added to `PHASE9_SWITCHES`, nothing else. The file now reads pass 17, fail 0. In the unedited-paths check this file is the one approved exception; every other named path is still unedited.
 
 ## Doc lines for AGENTS.md
 
