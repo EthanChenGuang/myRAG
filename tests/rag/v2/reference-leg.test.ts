@@ -128,6 +128,7 @@ function backendOf(legs: BackendLegs | ((call: number) => BackendLegs), id: Retr
   let call = 0;
   return {
     id,
+    ...(id === 'pgvector' ? { capabilities: { versionScope: true, identifierFilter: true, accessFilter: true } } : {}),
     search: async () => (typeof legs === 'function' ? legs(call++) : legs),
     health: async () => ({ ok: true }),
     isReady: async () => true,
