@@ -701,7 +701,9 @@ export async function prepareInProcessEval(options: {
   if (cap) {
     try {
       if (fixtureMode === 'ingest') {
-        capTenant = await loadCapIngestTenant({ edge: startedEdge, homeDb: fixture.db, deploymentMode });
+        const loaded = await loadCapIngestTenant({ edge: startedEdge, homeDb: fixture.db, deploymentMode, runEnv: envOverrides });
+        capTenant = loaded;
+        capSeeding = loaded.seeding;
       } else {
         capTenant = await loadCapPrechunkedTenant(deploymentMode);
         capSeeding = await seedCapPrechunkedTenant({ edge: startedEdge, homeDb: fixture.db, tenant: capTenant, deploymentMode, runEnv: envOverrides });

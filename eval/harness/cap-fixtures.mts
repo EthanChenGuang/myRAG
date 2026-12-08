@@ -513,14 +513,53 @@ export async function seedCapPrechunkedTenant(options: {
 }
 
 /**
+ * Ingest mode: the ingest env of the cap tenant's build and the process switches set while it loads. RAG_DOC_ATTRIBUTES is derived from
+ * the plan (no run configuration carries it) and RAG_IMPORT_VALIDITY joins only when the plan seeds validity; RAG_REFERENCE_KEYS and
+ * RAG_PIPELINE (read from the process env by the ingest-time indexer) come from the run configuration when the plan seeds reference data.
+ * The main build's env (INGEST_TIME_SWITCHES, phase33BuildEnv) is never this one.
+ */
+export function capIngestBuildEnv(
+  runEnv: RunEnv,
+  base: IngestEnvInput,
+): { ingestEnv: IngestEnvInput; processEnv: Record<string, string> } {
+  const plan = capSeedingPlan(runEnv);
+  const ingestEnv: IngestEnvInput = {
+    ...base,
+    ...(plan.reference ? { RAG_DOC_ATTRIBUTES: 'true' } : {}),
+    ...(plan.validity ? { RAG_IMPORT_VALIDITY: 'true' } : {}),
+  };
+  const processEnv: Record<string, string> = {};
+  if (plan.reference || plan.validity) {
+    for (const name of ['RAG_PIPELINE', ...(plan.reference ? ['RAG_REFERENCE_KEYS'] : []), ...(plan.validity ? ['RAG_IMPORT_VALIDITY'] : [])]) {
+      const value = runEnv?.[name];
+      if (typeof value === 'string') processEnv[name] = value;
+    }
+  }
+  return { ingestEnv, processEnv };
+}
+
+function withProcessEnv(values: Record<string, string>): () => void {
+  const env = process.env as Record<string, string | undefined>;
+  const previous = Object.fromEntries(Object.keys(values).map((name) => [name, env[name]]));
+  Object.assign(env, values);
+  return () => {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete env[name];
+      else env[name] = value;
+    }
+  };
+}
+
+/**
  * Ingest mode: after the main build, the cap documents go through the unified ingest() of the running build on the session's edge, with
  * the build's fakes installed again around the load and removed afterwards; the shared loader points the edge back at the home
  * database. A LlamaParse attempt fails the load, as it fails the compare tenant's.
+ *
+ * Plan 09-29 (C-1, C-2): when the run's plan seeds reference data, the attribute definition, the rule set, the aliases and the
+ * terminology rows are saved before the first upload; each upload carries its document key on IngestInput.attributes and, when the plan
+ * seeds validity, its validity on IngestInput.importValidity. After the last upload the rebuild of plan 09-14 runs for the cap tenant:
+ * anything stale, keyless or rewritten stops the load with `[Cap Fixtures] ingest: reference_keys_incomplete`.
  */
-export function capIngestBuildEnv(_runEnv: RunEnv, base: IngestEnvInput): { ingestEnv: IngestEnvInput; processEnv: Record<string, string> } {
-  return { ingestEnv: { ...base }, processEnv: {} };
-}
-
 export async function loadCapIngestTenant(options: {
   edge: FakeEdge;
   homeDb: PGlite;
@@ -529,29 +568,58 @@ export async function loadCapIngestTenant(options: {
   testHooks?: CapSeedingTestHooks;
 }): Promise<IsolatedFixtureTenant & { seeding: CapSeedingCounts }> {
   const { edge, homeDb, deploymentMode } = options;
+  const plan = capSeedingPlan(options.runEnv);
+  const manifest = loadCapManifest();
   const fixtures = await import('./pglite-supabase.mts');
   const { installDeterministicDocumentIds } = await import('./ingest-mode.mts');
   const { fixtureAdminClient, installIngestFakes, INGEST_MODE_FEATURE_ENV } = await import('./ingest-fakes.mts');
   const { ingest } = await import('@/lib/rag/ingest');
   const { buildSourceKey } = await import('@/lib/rag/ingest/identity');
   const { mintScope, scopeKey } = await import('@/lib/rag/tenant/scope');
-  const fakes = await installIngestFakes({ db: fixtureAdminClient(edge.url), env: INGEST_MODE_FEATURE_ENV });
+  const build = capIngestBuildEnv(options.runEnv, INGEST_MODE_FEATURE_ENV);
+  const restoreEnv = withProcessEnv(build.processEnv);
+  const client = fixtureAdminClient(edge.url);
+  const fakes = await installIngestFakes({ db: client, env: build.ingestEnv });
+  const scope = deploymentMode === 'multi-tenant' ? mintScope('personal', CAP_USER_ID, null) : mintScope('single', null, null);
+  const tenantKey = scopeKey(scope).toLowerCase();
+  const byContent = new Map(isolatedCorpus(CAP_TENANT).documents.map((doc) => [doc.content, doc]));
+  const attribute = manifest.reference_file.rule_set.document_key_attribute;
+  let created: PGlite | null = null;
+  let seeded = false;
+  const context = (db: PGlite): CapSeedingContext => ({ db, client, scope, tenantKey, ...(options.testHooks ? { testHooks: options.testHooks } : {}) });
   try {
     const tenant = await loadIsolatedIngestTenant(CAP_TENANT, {
       edge,
       homeDb,
       deploymentMode,
       createDatabase: async () => {
-        const created = await fixtures.createEmptyFixtureDatabase({ deploymentMode });
+        const fresh = await fixtures.createEmptyFixtureDatabase({ deploymentMode });
         try {
-          await installDeterministicDocumentIds(created.db);
+          await installDeterministicDocumentIds(fresh.db);
         } catch (error) {
-          await created.db.close().catch(() => undefined);
+          await fresh.db.close().catch(() => undefined);
           throw error;
         }
-        return created;
+        created = fresh.db;
+        return fresh;
       },
-      ingest,
+      // The edge serves the new database from here on; the rule data is saved once, before the first upload.
+      ingest: async (input) => {
+        if (!seeded && plan.reference && created) {
+          await makeCapAdmin(created);
+          await seedReferenceData(context(created), manifest, null);
+        }
+        seeded = true;
+        const doc = typeof input.text === 'string' ? byContent.get(input.text) : undefined;
+        if (!doc) throw new CapSeedingError('ingest', 'unknown_document');
+        const documentKey = manifest.document_keys[doc.relpath];
+        const validity = manifest.validity[doc.relpath];
+        const attributes = plan.reference && documentKey !== undefined && !options.testHooks?.withholdDocumentKey ? { [attribute]: documentKey } : null;
+        const importValidity = plan.validity && validity ? importValidityOf(validity) : null;
+        options.testHooks?.record?.('upload');
+        options.testHooks?.upload?.({ relpath: doc.relpath, attributes: attributes !== null, importValidity: importValidity !== null });
+        return ingest({ ...input, ...(attributes ? { attributes } : {}), ...(importValidity ? { importValidity } : {}) });
+      },
       buildSourceKey,
       mintScope,
       scopeKey,
@@ -561,12 +629,61 @@ export async function loadCapIngestTenant(options: {
       await closeIsolatedTenant(tenant);
       throw new Error('[Cap Fixtures] the cap tenant reached LlamaParse');
     }
-    const counts = await withIsolatedTenant(edge, homeDb, tenant, () =>
-      readCapSeedingCounts({ db: tenant.db, client: fixtureAdminClient(edge.url), tenantKey: tenant.tenantKey }, tenant, loadCapManifest(), 'ingest'),
-    );
-    return { ...tenant, seeding: { ...counts, rebuild_stale: 0, rebuild_without_document_key: 0, rebuild_written: 0 } };
+    let seeding: CapSeedingCounts;
+    try {
+      seeding = await withIsolatedTenant(edge, homeDb, tenant, () => checkIngestedKeys(context(tenant.db), tenant, manifest, plan));
+    } catch (error) {
+      await closeIsolatedTenant(tenant);
+      throw error;
+    }
+    return { ...tenant, seeding };
   } finally {
     edge.useDatabase(homeDb);
     await fakes.uninstall();
+    restoreEnv();
   }
+}
+
+/**
+ * C-1: after the ingest-mode load the rebuild of plan 09-14 runs for the cap tenant through its library functions. Its report must read
+ * stale 0 and without document key 0 (over the versions the manifest keys) and its apply must write nothing; every manifest unit must
+ * have a holds row. Otherwise the load stops (counts only in the message).
+ */
+async function checkIngestedKeys(
+  ctx: CapSeedingContext,
+  tenant: IsolatedFixtureTenant,
+  manifest: CapManifest,
+  plan: CapSeedingPlan,
+): Promise<CapSeedingCounts> {
+  const counts = await readCapSeedingCounts(ctx, tenant, manifest, 'ingest');
+  const result: CapSeedingCounts = { ...counts, rebuild_stale: 0, rebuild_without_document_key: 0, rebuild_written: 0 };
+  if (!plan.reference) return result;
+  const { planReferenceRebuild, runReferenceRebuild } = await import('@/lib/rag/references/rebuild');
+  const rebuildPlan = await planReferenceRebuild({ db: ctx.client, scope: ctx.scope });
+  const keyed = new Set(capDocuments(tenant).filter((entry) => manifest.document_keys[entry.doc.relpath] !== undefined).map((entry) => entry.documentId));
+  result.rebuild_stale = rebuildPlan.stale;
+  result.rebuild_without_document_key = [...rebuildPlan.documentKeys].filter(([documentId, key]) => keyed.has(documentId) && key === null).length;
+  let written = 0;
+  await runReferenceRebuild({
+    db: ctx.client,
+    scope: ctx.scope,
+    plan: rebuildPlan,
+    tenantHash: 'cap',
+    io: {
+      out: (line) => {
+        const done = /documents rebuilt (\d+)/.exec(line);
+        if (done) written = Number(done[1]);
+      },
+      err: () => undefined,
+    },
+  });
+  result.rebuild_written = written;
+  if (rebuildPlan.targets.length > written) result.rebuild_written = rebuildPlan.targets.length;
+  if (result.rebuild_stale > 0 || result.rebuild_without_document_key > 0 || result.rebuild_written > 0 || result.key_units_missing > 0) {
+    throw new CapSeedingError(
+      'ingest',
+      `reference_keys_incomplete (stale ${result.rebuild_stale}, without document key ${result.rebuild_without_document_key}, written ${result.rebuild_written}, units missing ${result.key_units_missing})`,
+    );
+  }
+  return result;
 }

@@ -282,6 +282,7 @@ describe.each(MODES)('cap tenant seeding (%s)', (deploymentMode) => {
     const uploads: Upload[] = [];
     const logSpy = vi.spyOn(console, 'log');
     let tenant: Awaited<ReturnType<CapModule['loadCapIngestTenant']>>;
+    let importSkips = 0;
     try {
       tenant = await cap.loadCapIngestTenant({
         edge,
@@ -291,10 +292,10 @@ describe.each(MODES)('cap tenant seeding (%s)', (deploymentMode) => {
         testHooks: { record: (step) => order.push(step), upload: (carried) => uploads.push(carried) },
       });
     } finally {
+      importSkips = logSpy.mock.calls.filter((call) => call[0] === IMPORT_SKIP_LINE).length;
       logSpy.mockRestore();
     }
     open.push(tenant.db);
-    const importSkips = logSpy.mock.calls.filter((call) => call[0] === IMPORT_SKIP_LINE).length;
 
     expect(order.slice(0, 5)).toEqual(['attribute_definition', 'rule_set', 'aliases', 'terminology', 'upload']);
     expect(order.filter((step) => step !== 'upload').length, 'the rule data is saved once').toBe(4);
