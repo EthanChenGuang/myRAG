@@ -689,6 +689,7 @@ ${fullValues.RAG_REFERENCE_EXPANSION !== undefined ? `RAG_REFERENCE_EXPANSION=${
 ${fullValues.RAG_AS_OF_FILTER !== undefined ? `RAG_AS_OF_FILTER=${fullValues.RAG_AS_OF_FILTER}` : 'RAG_AS_OF_FILTER=false'}
 ${fullValues.RAG_AS_OF_PROPOSE !== undefined ? `RAG_AS_OF_PROPOSE=${fullValues.RAG_AS_OF_PROPOSE}` : 'RAG_AS_OF_PROPOSE=false'}
 ${fullValues.RAG_VERSION_SCOPE_DENSE !== undefined ? `RAG_VERSION_SCOPE_DENSE=${fullValues.RAG_VERSION_SCOPE_DENSE}` : 'RAG_VERSION_SCOPE_DENSE=off'}
+${fullValues.RAG_DENSE_STORAGE !== undefined ? `RAG_DENSE_STORAGE=${fullValues.RAG_DENSE_STORAGE}` : 'RAG_DENSE_STORAGE=float4'}
 ${fullValues.RAG_TABLE_LOOKUP !== undefined ? `RAG_TABLE_LOOKUP=${fullValues.RAG_TABLE_LOOKUP}` : 'RAG_TABLE_LOOKUP=false'}
 ${fullValues.RAG_DUP_CLUSTERS !== undefined ? `RAG_DUP_CLUSTERS=${fullValues.RAG_DUP_CLUSTERS}` : 'RAG_DUP_CLUSTERS=false'}
 ${fullValues.RAG_RESULT_DIVERSITY !== undefined ? `RAG_RESULT_DIVERSITY=${fullValues.RAG_RESULT_DIVERSITY}` : 'RAG_RESULT_DIVERSITY=off'}
@@ -1781,6 +1782,7 @@ RAG_REFERENCE_EXPANSION=${getEnvValue('RAG_REFERENCE_EXPANSION') || 'off'}
 RAG_AS_OF_FILTER=${getEnvValue('RAG_AS_OF_FILTER') || 'false'}
 RAG_AS_OF_PROPOSE=${getEnvValue('RAG_AS_OF_PROPOSE') || 'false'}
 RAG_VERSION_SCOPE_DENSE=${getEnvValue('RAG_VERSION_SCOPE_DENSE') || 'off'}
+RAG_DENSE_STORAGE=${getEnvValue('RAG_DENSE_STORAGE') || 'float4'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
 RAG_DUP_CLUSTERS=${getEnvValue('RAG_DUP_CLUSTERS') || 'false'}
 RAG_RESULT_DIVERSITY=${getEnvValue('RAG_RESULT_DIVERSITY') || 'off'}
@@ -2361,6 +2363,7 @@ RAG_REFERENCE_EXPANSION=${getEnvValue('RAG_REFERENCE_EXPANSION') || 'off'}
 RAG_AS_OF_FILTER=${getEnvValue('RAG_AS_OF_FILTER') || 'false'}
 RAG_AS_OF_PROPOSE=${getEnvValue('RAG_AS_OF_PROPOSE') || 'false'}
 RAG_VERSION_SCOPE_DENSE=${getEnvValue('RAG_VERSION_SCOPE_DENSE') || 'off'}
+RAG_DENSE_STORAGE=${getEnvValue('RAG_DENSE_STORAGE') || 'float4'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
 RAG_DUP_CLUSTERS=${getEnvValue('RAG_DUP_CLUSTERS') || 'false'}
 RAG_RESULT_DIVERSITY=${getEnvValue('RAG_RESULT_DIVERSITY') || 'off'}

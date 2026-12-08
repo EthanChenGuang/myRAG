@@ -666,6 +666,9 @@ RAG_AS_OF_PROPOSE=false
 # Score superseded versions the lexical search found with a query-time embedding under a non-current version scope (needs RAG_VERSION_SCOPE=true): off | query_time
 # Version scope dense scoring
 RAG_VERSION_SCOPE_DENSE=off
+# Dense vector search storage; halfvec applies only to tenants whose half-precision copy is ready (npm run rag:halfvec): float4 | halfvec
+# Dense vector storage
+RAG_DENSE_STORAGE=float4
 # Structured table row lookup (needs the table-rows backfill)
 # Table row lookup
 RAG_TABLE_LOOKUP=false

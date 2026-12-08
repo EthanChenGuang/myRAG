@@ -181,6 +181,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_AS_OF_FILTER` | As-of version filter | bool | `false` | - | `RAG_VERSION_SCOPE=true` |
 | `RAG_AS_OF_PROPOSE` | As-of date from the question | bool | `false` | - | `RAG_AS_OF_FILTER=true`, `RAG_QUERY_LAYER=true`, `RAG_QUERY_DATE_NORMALIZE=true` |
 | `RAG_ATTRIBUTE_FILTER` | Attribute filter | enum | `off` | `off`, `hard`, `soft` | `RAG_DOC_ATTRIBUTES=true`, `RAG_PIPELINE=v2` |
+| `RAG_DENSE_STORAGE` | Dense vector storage | enum | `float4` | `float4`, `halfvec` | - |
 | `RAG_DISABLED_STAGES` | Disabled stages | string | (empty) | - | - |
 | `RAG_DOC_ACCESS_GROUPS` | Document access groups | enum | `off` | `off`, `on` | - |
 | `RAG_EFFECTIVE_DATES` | Effective dates | bool | `false` | - | - |
