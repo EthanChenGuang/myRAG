@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { nextMenuIndex } from './organization-switcher-keys';
 import { useOrganizations, useCurrentOrganization } from '@/lib/hooks/use-organization';
 import { useOrganizationStore } from '@/lib/stores/organization-store';
 import { useLanguage } from '@/components/providers/language-provider';
@@ -35,6 +36,9 @@ export function OrganizationSwitcher() {
   const [settingsOrgName, setSettingsOrgName] = useState<string>('');
   const [settingsOrgPersonal, setSettingsOrgPersonal] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const { organization: current, setCurrentOrganization } = useCurrentOrganization();
   const {
@@ -79,6 +83,41 @@ export function OrganizationSwitcher() {
     setIsOpen(!isOpen);
   };
 
+  const menuItems = (): HTMLElement[] =>
+    Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemradio"]') ?? []).filter(
+      (item) => !item.hasAttribute('disabled'),
+    );
+
+  // On open, focus moves to the checked workspace (or the first item)
+  useEffect(() => {
+    if (!isOpen) return;
+    const items = menuItems();
+    (items.find((item) => item.getAttribute('aria-checked') === 'true') ?? items[0])?.focus();
+  }, [isOpen]);
+
+  const closeMenu = () => {
+    setIsOpen(false);
+    setIsCreatingPersonal(false);
+    setNewPersonalName('');
+    triggerRef.current?.focus();
+  };
+
+  // Arrow keys, Home and End move between items; Escape closes and returns focus to the trigger
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    // The new-project input handles its own keys (Escape cancels the name, Enter creates)
+    if (e.target instanceof HTMLInputElement) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeMenu();
+      return;
+    }
+    const items = menuItems();
+    const index = nextMenuIndex(e.key, items.indexOf(document.activeElement as HTMLElement), items.length);
+    if (index === null) return;
+    e.preventDefault();
+    items[index]?.focus();
+  };
+
   const handleOpenSettings = (e: React.MouseEvent, orgId: string, orgName: string, userRole: string) => {
     e.stopPropagation();
     setSettingsOrgId(orgId);
@@ -101,8 +140,13 @@ export function OrganizationSwitcher() {
     <div className="relative">
       {/* Current workspace button */}
       <button
+        ref={triggerRef}
+        type="button"
         onClick={handleToggle}
-        className="w-full flex items-center justify-between gap-2 px-3 py-3 lg:py-2 rounded-lg transition-colors hover:bg-[#FFE8DC] dark:hover:bg-[#2F2F2F]"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls={menuId}
+        className="w-full flex items-center justify-between gap-2 px-3 py-3 lg:py-2 rounded-lg transition-colors hover:bg-[#FFE8DC] dark:hover:bg-[#2F2F2F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6417]"
       >
         <div className="flex items-center gap-2 truncate">
           {isPersonalMode ? (
@@ -115,6 +159,7 @@ export function OrganizationSwitcher() {
           </span>
         </div>
         <ChevronDown
+          aria-hidden="true"
           className={`h-4 w-4 flex-shrink-0 transition-transform duration-200 ${
             isOpen ? 'rotate-180' : ''
           }`}
@@ -125,6 +170,11 @@ export function OrganizationSwitcher() {
       {/* Dropdown menu */}
       {isOpen && (
         <div
+          ref={menuRef}
+          id={menuId}
+          role="menu"
+          aria-label={t('selectWorkspace')}
+          onKeyDown={handleMenuKeyDown}
           className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl overflow-hidden"
           style={{
             backgroundColor: 'transparent',
@@ -141,6 +191,9 @@ export function OrganizationSwitcher() {
 
           {/* Personal Workspace (Flat) - Always shown first */}
           <button
+            type="button"
+            role="menuitemradio"
+            aria-checked={isPersonalMode}
             onClick={() => handleSwitch(null)}
             onMouseEnter={() => setHoveredItem('personal-workspace')}
             onMouseLeave={() => setHoveredItem(null)}
@@ -157,7 +210,7 @@ export function OrganizationSwitcher() {
             <User className="h-4 w-4 flex-shrink-0" style={{ color: iconColor }} />
             <span className="flex-1 truncate text-left">{t('personalWorkspace')}</span>
             {isPersonalMode && (
-              <Check className="h-4 w-4 flex-shrink-0" style={{ color: checkColor }} />
+              <Check aria-hidden="true" className="h-4 w-4 flex-shrink-0" style={{ color: checkColor }} />
             )}
           </button>
 
@@ -171,6 +224,9 @@ export function OrganizationSwitcher() {
               {personal.map((org) => (
                 <div key={org.id} className="flex items-center gap-1 group">
                   <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={current?.id === org.id}
                     onClick={() => handleSwitch(org.id)}
                     onMouseEnter={() => setHoveredItem(`personal-${org.id}`)}
                     onMouseLeave={() => setHoveredItem(null)}
@@ -187,18 +243,21 @@ export function OrganizationSwitcher() {
                     <Briefcase className="h-4 w-4 flex-shrink-0" style={{ color: iconColor }} />
                     <span className="flex-1 truncate text-left">{org.name}</span>
                     {current?.id === org.id && (
-                      <Check className="h-4 w-4 flex-shrink-0" style={{ color: checkColor }} />
+                      <Check aria-hidden="true" className="h-4 w-4 flex-shrink-0" style={{ color: checkColor }} />
                     )}
                   </button>
                   <button
                     onClick={(e) => handleOpenSettings(e, org.id, org.name, org.user_role || 'owner')}
                     onMouseEnter={() => setHoveredItem(`settings-${org.id}`)}
                     onMouseLeave={() => setHoveredItem(null)}
-                    className="p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-150"
+                    className="p-2 rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6417] transition-opacity duration-150"
                     style={{
                       backgroundColor: hoveredItem === `settings-${org.id}` ? hoverColor : 'transparent',
                     }}
-                    title="Workspace Settings"
+                    type="button"
+                    role="menuitem"
+                    aria-label={t('workspaceSettingsFor').replace('{name}', org.name)}
+                    title={t('workspaceSettings')}
                   >
                     <Settings className="h-4 w-4" style={{ color: iconColor }} />
                   </button>
@@ -217,6 +276,9 @@ export function OrganizationSwitcher() {
               {teams.map((org) => (
                 <div key={org.id} className="flex items-center gap-1 group">
                   <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={current?.id === org.id}
                     onClick={() => handleSwitch(org.id)}
                     onMouseEnter={() => setHoveredItem(`team-${org.id}`)}
                     onMouseLeave={() => setHoveredItem(null)}
@@ -233,18 +295,21 @@ export function OrganizationSwitcher() {
                     <Building2 className="h-4 w-4 flex-shrink-0" style={{ color: iconColor }} />
                     <span className="flex-1 truncate text-left">{org.name}</span>
                     {current?.id === org.id && (
-                      <Check className="h-4 w-4 flex-shrink-0" style={{ color: checkColor }} />
+                      <Check aria-hidden="true" className="h-4 w-4 flex-shrink-0" style={{ color: checkColor }} />
                     )}
                   </button>
                   <button
                     onClick={(e) => handleOpenSettings(e, org.id, org.name, org.user_role || 'member')}
                     onMouseEnter={() => setHoveredItem(`team-settings-${org.id}`)}
                     onMouseLeave={() => setHoveredItem(null)}
-                    className="p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-150"
+                    className="p-2 rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6417] transition-opacity duration-150"
                     style={{
                       backgroundColor: hoveredItem === `team-settings-${org.id}` ? hoverColor : 'transparent',
                     }}
-                    title="Workspace Settings"
+                    type="button"
+                    role="menuitem"
+                    aria-label={t('workspaceSettingsFor').replace('{name}', org.name)}
+                    title={t('workspaceSettings')}
                   >
                     <Settings className="h-4 w-4" style={{ color: iconColor }} />
                   </button>
@@ -259,6 +324,8 @@ export function OrganizationSwitcher() {
           {/* Create new personal project */}
           {!isCreatingPersonal ? (
             <button
+              type="button"
+              role="menuitem"
               onClick={() => setIsCreatingPersonal(true)}
               onMouseEnter={() => setHoveredItem('create-button')}
               onMouseLeave={() => setHoveredItem(null)}
@@ -325,6 +392,7 @@ export function OrganizationSwitcher() {
       {isOpen && (
         <div
           className="fixed inset-0 z-40"
+          aria-hidden="true"
           onClick={() => {
             setIsOpen(false);
             setIsCreatingPersonal(false);
