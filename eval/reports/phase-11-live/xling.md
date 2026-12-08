@@ -657,3 +657,11 @@ estimate: in memory, not the product path
 Not the product path: an in-memory estimate over a read-only export, with the product's own share rule unable to fire on this site. The translator is a model of the vendor that drafted the questions, which may flatter the result. No human review of golden v1. The five Chinese-evidence cells carry no reading. These readings select and are not the verdict.
 
 estimate recorded
+
+## Hand-off (rule G9-6)
+
+hand-off addendum sha256: 0e6f4d6ec0ee111561d101be47e2a09374599568d456082a8c04754c8584ab95
+
+The note of plan 11-07 is unchanged. The report for the owner was sent to the orchestrator before plan 11-18 asks decision 27.
+
+cross-lingual readings recorded
