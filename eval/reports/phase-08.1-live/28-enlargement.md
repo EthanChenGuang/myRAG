@@ -57,3 +57,27 @@ sizing 500: need=253 request=567 ceiling=1536 reachable=yes judged=319 owner que
 sizing 700: need=453 request=1015 ceiling=1536 reachable=yes judged=571 owner queue=52 estimate A=$40.13 R=$10.79 V=$1.25
 
 The plan text's figure of about 1,460 requested items for 700 assumed a larger design effect than the one measured.
+
+## Task 2: egress, source directories and the generation
+
+Copies of the last decision lines of the egress register's rows (R0-4):
+
+E1 evaluation use: allowed (2026-11-29)
+E3 evaluation use: allowed (2026-11-30)
+E4 evaluation use: allowed (2026-11-30)
+E11 evaluation use: allowed (2026-12-03)
+E11 customer data: refused (2026-12-03)
+E13 evaluation use: allowed (2026-12-03)
+E13 customer data: refused (2026-12-03)
+
+The owner typed 「开始出新题，上限 15」 in this executing session on 2026-12-08 (generation limit USD 15.00, equal to the registered generation limit of gates paragraph 56).
+
+XEXP-A owner start: 2026-12-08
+
+Source directories (local): one text file for each SELECT document, built from the export in force. 127 of the 128 SELECT documents have chunks there; one SELECT file name has only `deleted` rows in the documents table and no chunk in the export, so no item can be drafted from it (ceiling 1,524 at 12 items a document; the request of 567 fits). The document-to-group map of the split record's manifest was not among the restored inputs, so the 127 documents are run as 16 batches in the order of the SELECT list (15 of 8, 1 of 7), not by ATC group; every batch holds SELECT documents only, and the batch changes no item rule (G28-4 splits by document role; the tool label follows the item id).
+
+source: groups=16 documents=127 sha256 bebfdf347bf1adb5c50ffa6cd2a30269246dd8422993213bdb9dcd1c3df5e9eb
+
+Basis of the step 2 estimate: the local cl100k count of the 127 source files (1861507 tokens) plus about 0.13 million tokens of prompt overhead in about 128 calls, and about 500 output tokens for each of the 567 requested items, at USD 2.00 and 10.00 a million (`claude-sonnet-5`, plain requests, no batch discount), 6.84, plus 30 percent. It is uncertain: the draft tool has no spending limit, so the session sums the provider's reported usage after each batch and starts no batch that would bring the generation above USD 15.00.
+
+XEXP-A step 2 estimate: $8.89 (model call; anthropic; items=567; uncertain; no site change; run=generate)
