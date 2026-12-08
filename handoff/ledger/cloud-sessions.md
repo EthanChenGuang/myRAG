@@ -2370,3 +2370,13 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:56Z OWNER RULE (this session): act autonomously on anything doable alone; ask only for owner-only items. Recorded in handoff/standing-rules.md.
 - 10:57Z DECISIONS on owner's behalf (autonomy rule): sign-out scope local (defect H, all sites); /config-ui -> vercel.json 404 rewrite; /embed/window shows unavailable when embed off; hide voice entry when LiveKit unconfigured; a11y (workspace switcher aria-haspopup/name, admin doc button aria-label, folder-delete dialog role); "1 chats"; /shared/<missing> 404; remember last workspace on sign-in. (orchestrator decision under standing authority, owner may overturn)
 - 10:57Z SPAWN quick-batch-verify-2 (opus, gsd-quick-batch) exec/quick-batch-verify-2 from main d3c920bb with the items above; RED first; goes to train 100e (100d not widened further once PR opens).
+- 10:58Z OWNER (this session): "max speed, more parallel sessions, quota abundant for now".
+- 10:58Z READY (handoff/tools/ready3.py, main + exec/ci/plan branches): autonomous READY 08-27, 09-14, 09-15, 09-16, 09-20, 09-21, 09-28, 11-10; non-auto READY 08.1-05, 08.1-09, 08.1-28, 08.1-30 (owner launch phrase + cap); CHECKPOINT 10-14, 10-15. Asked builder E (priority now) to push ci/merge-train-100d WIP so 09-14/15/16/20/28 can base on it.
+- 10:58Z SPAWN EXEC 08-27 session_01X342skC5R5RRvphYLmWV7t (main + exec/08-26 43bc6387).
+- 10:58Z SPAWN EXEC 09-21 session_01X342shPCpbTpAbsjynVfJ9 (main + exec/09-18 5c3ef6e7).
+- 10:58Z SPAWN EXEC 11-10 session_01X342sjVW8gxu12CUn2hhQQ (main + plan/11-later-waves 1a3dd69b).
+- 10:58Z SPAWN EXEC 08.1-05/09/28 to checkpoints session_01X342siBAJMhhNbYCwpf9vP exec/08.1-wave-1208 (no paid MREV rerun).
+- 10:59Z SPAWN I-4 session_01X342sjso5R3c7P4PxPYgBu exec/quick-lexical-partial-gin: MIGRATION MAP 1045.
+- 10:59Z SPAWN DEBUG session_01X342sjcVprk4G2xsfL4b2D fix/v2-scoped-compound-011.
+- 10:59Z SPAWN PLAN halfvec session_01X342shETxcEA4RH7AkEbSS plan/halfvec (migrations from 1046).
+- MIGRATION MAP 12-08: 1037-1040,1042,1043 live/taken; 1041 I-8b search RPC timeout; 1044 B-fallback gather default; 1045 I-4 lexical index; 1046+ halfvec plan.
