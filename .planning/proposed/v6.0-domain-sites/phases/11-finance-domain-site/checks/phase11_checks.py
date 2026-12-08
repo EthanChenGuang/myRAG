@@ -2,7 +2,7 @@
 """Phase 11 (Finance) check commands. Registered with 11-GATES.md (rule V-4); plans call them and never edit them.
 Plans 11-01 to 11-08 never edit this file; plan 11-09 changed it for gate amendment 2 (README, "Amendment 3"); plan 11-10
 changed it and `configs/` for Revision 3 of 11-GATES.md (the later waves) before any of their runs (README, "Amendment 4");
-plan 11-24 added group G7 of Revision 3 (README, "Amendment 5"); plan 11-25 added group G8 (README, "Amendment 6").
+plan 11-24 added group G7 of Revision 3 (README, "Amendment 5"); plan 11-25 added groups G8 and G9 (README, "Amendment 6").
 
 The finance copy of Legal's `phase10_checks.py` (11-CONTEXT A-12), cut to what plans 11-01 to 11-08 call, with the
 finance constants and the finance commands. Read-only: record files, private run files, saved answers and git. Every
@@ -3650,12 +3650,44 @@ NOT_RUN_ARM = ('not run (cap)', 'not run (owner decision 11)', 'not run (cap not
                'not run (no price line)', 'not run (local model not loadable)', 'not run (verdict not admitted)', 'not run (host not reachable)')
 
 
+G9_RULE = {'g9e': 'G9-4', 'g9t': 'G9-9'}
+
+
+def g9_arm_lines(args, arm, name, words, sizes):
+    """Rules G9-4, G9-9 and G9-10 (R-9): the derived lines of one arm of rule set g9e or g9t."""
+    out = []
+    if args.rules == 'g9e':
+        if arm.get('report_only') is True:
+            out.append((f'G9-4 {name}', 'upper bound, report only', False))
+        return out
+    targets, complete = arm.get('targets'), arm.get('complete')
+    if not isinstance(targets, list) or not targets or not isinstance(complete, list) or any(code not in LANGS for code in targets + complete):
+        fail(f'{args.results}: arm {name} carries no `targets` and `complete` lists of registry codes (G9-9)')
+        return out
+    for code in targets:
+        if code not in complete:
+            out.append((f'G9-9 target {code}', 'not run (target incomplete)', False))
+            continue
+        own = ['q:' + code] + [cell for cell in CELLS if cell.startswith(code + '->') and cell != f'{code}->{code}']
+        readable = [one for one in own if sizes.get(one, 0) >= MIN_CELL]
+        better = any(words.get(one) == 'shown better' for one in readable)
+        worse = any(words.get(one) == 'shown worse' for one in readable + ([f'{code}->{code}'] if sizes.get(f'{code}->{code}', 0) >= MIN_CELL else []))
+        out.append((f'G9-9 target {code}', 'kept' if better and not worse else 'not kept', False))
+    if sorted(targets) == ['en', 'it']:
+        met = any(words.get(one) == 'shown better' for one in ('cross', 'q:en', 'q:it'))
+        out.append(('G9-10 zh condition', 'met' if met else 'not met', False))
+    return out
+
+
 def cmd_readings(args):
     """Rules G1-4 to G1-8 (`--rules g1`) and G4-2 to G4-5 (`--rules g4`): the reading lines of a record, recomputed from
     the results file of the experiment script and the sizes of its sets. The expected lines are printed. `--rules g6`
     (Revision 3): the readings of rules G6-9 to G6-11, G6-13, G6-14, G6-16 and G6-17 from `results.json`, `per-item.jsonl`
     and the DEV file. `--rules g7|g7b|g7s` (plan 11-24): the readings of rules G7-7 to G7-12 (`readings_g7_family`).
-    Plan 11-25 (R-9): `--rules g8` the readings of rules G8-13 to G8-16 (`readings_g8`)."""
+    Plan 11-25 (R-9): `--rules g8` the readings of rules G8-13 to G8-16 (`readings_g8`); `--rules g9e` every kind maps to
+    `G9-4`, with `G9-4 <arm>: upper bound, report only` for an arm with `report_only: true` and no `worth a database profile`
+    line; `--rules g9t` every kind maps to `G9-9`, with `G9-9 target <code>` (rule G9-9) and `G9-10 zh condition` for an arm
+    with targets `en`, `it`; `--cells` also prints and requires the line of each of the nine cells."""
     if args.rules == 'g8':
         readings_g8(args)
         return
@@ -3691,7 +3723,7 @@ def cmd_readings(args):
     seen = set()
     for arm in arms:
         name, kind, status = str(arm.get('name')), arm.get('kind'), str(arm.get('status'))
-        rule = RULE_OF[args.rules].get(kind)
+        rule = (G9_RULE[args.rules] if kind else None) if args.rules in G9_RULE else RULE_OF[args.rules].get(kind)
         if not rule or name in seen:
             fail(f'{args.results}: arm {name} has no registered kind (dense, lexical, fusion, rerank) or stands twice')
             continue
@@ -3701,14 +3733,14 @@ def cmd_readings(args):
             lines.append((f'{rule} {name}', 'reference', False))
             continue
         if not status.startswith('run'):
-            if status not in NOT_RUN_ARM:
+            if status not in (NOT_RUN_ARM_G9T if args.rules == 'g9t' else NOT_RUN_ARM):
                 fail(f'{args.results}: arm {name} has the status "{status}", which is no registered reading')
             if status == 'not run (host not reachable)' and not has_line(text(args.record), r'host skipped by the owner: \S+ \[owner ' + ISO_MINUTE):
                 fail(f'{args.record}: arm {name} reads "{status}" and no line "host skipped by the owner: <host> [owner <UTC time>, words "..."]" stands: only the owner\'s reply `skip <host>` leaves a host out (rule G1-4)')
             lines.append((f'{rule} {name}', status, False))
             continue
         words = {}
-        for set_name in POOLED + tuple(only or ()):
+        for set_name in POOLED + tuple(one for one in (CELLS if getattr(args, 'cells', False) else ()) if one not in (only or ())) + tuple(only or ()):
             if isinstance(only, list) and set_name not in only:
                 word = 'not applicable'
             elif sizes.get(set_name, 0) < MIN_CELL:
@@ -3721,6 +3753,9 @@ def cmd_readings(args):
                     continue
             words[set_name] = word
             lines.append((f'{rule} {name} {set_name}', word, False))
+        if args.rules in G9_RULE:
+            lines += g9_arm_lines(args, arm, name, words, sizes)
+            continue
         if kind != 'dense':
             continue
         if args.rules == 'g1':
@@ -3748,6 +3783,8 @@ def cmd_readings(args):
         for name in sorted(said_dropped - dropped):
             fail(f'{args.results}: arm {name} reads "not run (dropped by G1-6)", and {args.exp1} has no line that drops it')
     record = text(args.record)
+    if args.rules == 'g9e' and has_line(record, r'G9-4 \S+: (?:not )?worth a database profile'):
+        fail(f'{args.record}: a line "G9-4 <arm>: worth a database profile" stands; rule G9-4 selects nothing on the site')
     for label, said, bare in lines:
         print(f'{label}: {said}')
         if bare:
@@ -6697,6 +6734,318 @@ def readings_g8(args):
             fail(f'{record}: "not read (cell below {MIN_CELL}): {stale}" stands, and the set holds {sizes.get(stale)} items')
 
 
+# ---------------------------------------------------------------- group G9: translation (Amendment 6, plan 11-25)
+
+G9_CODE_FILES = ('src/lib/rag/query/kb-languages.ts', 'src/lib/rag/query/rewrite-gate.ts')
+G9_SHARE, G9_TARGETS = 0.2, 2
+NOT_RUN_ARM_G9T = NOT_RUN_ARM + ('not run (target incomplete)',)
+G9_LEGS = ('dense_tr:', 'lexical_tr:')
+TRANSLATION_ROW_BYTES = 6200
+
+
+def code_at(commit, path):
+    """A code file as it stands at a commit that is an ancestor of HEAD (rule G9-1); never the working tree."""
+    code, head = git('rev-parse', 'HEAD')
+    if not re.fullmatch(r'[0-9a-f]{7,40}', commit or '') or code != 0 or not is_ancestor(commit, head):
+        fail(f'commit {commit or "(none)"} is no ancestor of HEAD: the constants are read at a commit of this history (G9-1)')
+        return None
+    code, body = git('show', f'{commit}:{path}')
+    if code != 0:
+        fail(f'{path} cannot be read at {commit} (G9-1)')
+        return None
+    return body
+
+
+def share_commit(record):
+    found = re.search(r'\(([0-9a-f]{7,40})\)', plain(value(record, 'translate share constant', need=False) or ''))
+    if not found:
+        fail(f'{record}: no line "translate share constant: 0.2, at most 2 targets (<commit>)" naming the commit the constants are read at (G9-1)')
+        return None
+    return found.group(1)
+
+
+def cmd_translate_shares(args):
+    """Rule G9-1: the document shares of R or L from the saved `language-shares` answer, against `TRANSLATE_SHARE_THRESHOLD`,
+    `MAX_TARGETS` (kb-languages.ts) and `TRANSLATE_MAX_SHARE` (rewrite-gate.ts), read with `git show <commit>:<path>` at
+    the commit the record line names, an ancestor of HEAD. Prints the expected lines."""
+    _, got = sql_rows('language-shares', args.request, args.response)
+    row = got[0] if len(got) == 1 else None
+    commit = share_commit(args.record)
+    constants = {}
+    if commit:
+        first, second = code_at(commit, G9_CODE_FILES[0]), code_at(commit, G9_CODE_FILES[1])
+        for name, body, pattern in (('TRANSLATE_SHARE_THRESHOLD', first, r'TRANSLATE_SHARE_THRESHOLD\s*=\s*([0-9.]+)'),
+                                    ('MAX_TARGETS', first, r'\bMAX_TARGETS\s*=\s*([0-9]+)'),
+                                    ('TRANSLATE_MAX_SHARE', second, r'TRANSLATE_MAX_SHARE\s*=\s*([0-9.]+)')):
+            found = re.search(pattern, body or '')
+            constants[name] = float(found.group(1)) if found else None
+        if constants != {'TRANSLATE_SHARE_THRESHOLD': G9_SHARE, 'MAX_TARGETS': float(G9_TARGETS), 'TRANSLATE_MAX_SHARE': G9_SHARE}:
+            fail(f'the constants at {commit} are not found or are not 0.2 and 2: {constants} (G9-1)')
+    if row is None:
+        fail(f'{args.response}: one row is expected, {len(got)} returned')
+        return
+    total = number(row.get('docs_total')) or 0
+    shares = {code: (number(row.get('docs_' + code)) or 0) / total if total else 0.0 for code in LANGS}
+    lines = [(f'share {code} ({args.org})', f'{shares[code]:.3f}') for code in LANGS]
+    fires = [code for code in LANGS if shares[code] <= G9_SHARE]
+    lines.append((f'translate fires for ({args.org})', ', '.join(fires) or 'none'))
+    for code in LANGS:
+        targets = sorted((one for one in LANGS if one != code and shares[one] > G9_SHARE), key=lambda one: -shares[one])[:G9_TARGETS] if code in fires else []
+        lines.append((f'translate targets {code} ({args.org})', ', '.join(targets) or 'none'))
+    if commit:
+        lines.append(('translate share constant', f'0.2, at most 2 targets ({commit})'))
+    require_lines(args.record, lines)
+
+
+def cmd_gate_counts(args):
+    """Rule G9-3: one saved line per DEV item with a boolean per gate rule id (`GATE_RULE_IDS` of rewrite-gate.ts, read with
+    `git show` at the commit of the line `translate share constant`) and per transform; the count lines and the readings
+    `not exercised (<n> items): <transform>` for a transform planned on fewer than 30 items. Zero counts are accepted."""
+    dev = rows(args.items)
+    commit = share_commit(args.record)
+    body = code_at(commit, G9_CODE_FILES[1]) if commit else None
+    ids = re.findall(r"'(R[0-9]+_[A-Z_]+)'", (re.search(r'GATE_RULE_IDS\s*=\s*\[(.*?)\]', body or '', re.S) or re.match('', '')).group(1) or '')
+    transforms = re.findall(r"'([a-z_]+)'", (re.search(r'TRANSFORM_ORDER[^=]*=\s*\[(.*?)\]', body or '', re.S) or re.match('', '')).group(1) or '')
+    if not ids or not transforms:
+        fail(f'{G9_CODE_FILES[1]} at {commit}: `GATE_RULE_IDS` or `TRANSFORM_ORDER` not found (G9-3)')
+        return
+    lines_by = {}
+    for number_, line in enumerate(rows(args.file), 1):
+        key = str(line.get('item_id')) if isinstance(line, dict) else None
+        if key in lines_by:
+            fail(f'{args.file}: line {number_}: the item stands twice (G9-3)')
+        rules, planned = (line.get('rules'), line.get('transforms')) if isinstance(line, dict) else (None, None)
+        if not isinstance(rules, dict) or not isinstance(planned, dict) or any(not isinstance(rules.get(one), bool) for one in ids) or any(not isinstance(planned.get(one), bool) for one in transforms):
+            fail(f'{args.file}: line {number_} has no boolean per rule id and per transform (G9-3)')
+            continue
+        lines_by[key] = line
+    wanted = {str(item.get('id')) for item in dev}
+    if set(lines_by) != wanted:
+        fail(f'{args.file}: the file does not hold exactly one line per DEV item ({len(set(lines_by) & wanted)} of {len(wanted)} matched, {len(set(lines_by) - wanted)} other) (G9-3)')
+    chosen = [lines_by[key] for key in sorted(set(lines_by) & wanted)]
+    total = len(wanted)
+    out = [('gate count items', f'{len(chosen)} of {total}')]
+    for one in ids:
+        out.append((f'rule {one} fired', f'{sum(line["rules"][one] for line in chosen)} of {total}'))
+    r8 = [one for one in ids if one.startswith('R8_')]
+    out.append(('R8 fired', f'{sum(line["rules"][r8[0]] for line in chosen) if r8 else 0} of {total}'))
+    planned = {one: sum(line['transforms'][one] for line in chosen) for one in transforms}
+    for one in transforms:
+        out.append((f'transform {one} planned', f'{planned[one]} of {total}'))
+    out.append(('translated variants planned', f'{planned.get("translate", 0)} of {total}'))
+    require_lines(args.record, out)
+    record = text(args.record)
+    for one in transforms:
+        line = f'not exercised ({planned[one]} items): {one}'
+        standing = re.findall(LINE + r'not exercised \(([0-9]+) items\): ' + re.escape(one) + r'`?\s*$', record, re.M)
+        if planned[one] < MIN_CELL:
+            print(line)
+            if standing[-1:] != [str(planned[one])]:
+                fail(f'{args.record}: no line "{line}" (G9-3)')
+        elif standing:
+            fail(f'{args.record}: "not exercised (...): {one}" stands, and the transform is planned on {planned[one]} items (G9-3)')
+
+
+def cmd_miss_recovery(args):
+    """Rule G9-4: the cross-lingual misses of plan 11-07 against `cause cross-lingual miss` of `baseline-eval.md`, and per arm
+    of the rank file (the reference `voyage-4-large` among them) how many of them reach the top 10. Zero is accepted."""
+    misses = {str(line.get('item_id')) for line in rows(args.misses) if isinstance(line, dict) and line.get('cause') == 'cross-lingual miss'}
+    baseline = os.path.join(REC, 'baseline-eval.md')
+    if integer(baseline, 'cause cross-lingual miss') != len(misses):
+        fail(f'{args.misses}: {len(misses)} cross-lingual misses; "cause cross-lingual miss" of {baseline} says otherwise (G9-4)')
+    ranks = {}
+    for line in rows(args.ranks):
+        if isinstance(line, dict) and line.get('arm'):
+            ranks.setdefault(str(line['arm']), {})[str(line.get('item_id'))] = line.get('rank')
+    if 'voyage-4-large' not in ranks:
+        fail(f'{args.ranks}: no rows of the reference voyage-4-large (G9-4)')
+    lines = [('cross-lingual misses of the baseline', str(len(misses)))]
+    for arm in sorted(ranks):
+        got = sum(1 for item in misses if isinstance(ranks[arm].get(item), int) and not isinstance(ranks[arm].get(item), bool) and 1 <= ranks[arm][item] <= 10)
+        lines.append((f'cross-lingual misses recovered {arm}', f'{got} of {len(misses)}'))
+    require_lines(args.record, lines)
+
+
+def translation_row(args):
+    _, got = sql_rows('translation-counts', args.request, args.response)
+    if len(got) != 1:
+        fail(f'{args.response}: one row is expected, {len(got)} returned')
+        return None
+    return got[0]
+
+
+def cmd_translation_counts(args):
+    """Rules G9-7 and G9-8. `--stage plan`: eligible and translated counts, the cells each target moves, `cannot act` for a
+    pair whose question language is no target, the storage projection. `--stage estimate`: the dry run's lines copied
+    unchanged, the estimate per target from its token counts at the price lines, the total times the margin, under the cap
+    of the step. `--stage done`: the counts against the answer, vectors equal translated, remaining equal pending, the saved
+    outputs' sums, the complete readings and the meter; `--none-complete` passes only when no named target is complete."""
+    if not args.targets or any(code not in LANGS for code in args.targets):
+        fail('--targets names registry codes (zh, en, it)')
+        return
+    {'plan': translation_plan, 'estimate': translation_estimate, 'done': translation_done}[args.stage](args)
+
+
+def translation_plan(args):
+    row = translation_row(args) if args.request and args.response else fail('--stage plan needs --request and --response')
+    if row is None:
+        return
+    lines = []
+    for code in args.targets:
+        lines += [(f'eligible {code}', f'{number(row.get("eligible_" + code)) or 0} chunks'), (f'translated {code} before', str(number(row.get('translated_' + code)) or 0))]
+    for code in args.targets:
+        lines.append((f'target {code} moves', ', '.join(f'{code}->{other}' for other in sorted(LANGS) if other != code)))
+    for cell in PAIR_CELLS:
+        question = cell.split('->')[0]
+        if question not in args.targets:
+            lines.append((cell, f'cannot act (no translation into {question})'))
+    lines.append(('same-language cells', 'ranks only'))
+    for code in args.targets:
+        projected = 2 * (number(row.get('eligible_bytes_' + code)) or 0) + TRANSLATION_ROW_BYTES * (number(row.get('eligible_' + code)) or 0)
+        lines.append((f'translation storage projection {code}', f'{math.ceil(projected / MIB)} MB'))
+    require_lines(args.record, lines)
+
+
+DRY_LANGUAGE = re.compile(r'^\s*(zh|en|it): ([0-9]+) chunks, ([0-9]+) input tokens, ([0-9]+) output tokens, \$([0-9.]+)')
+DRY_MODEL = re.compile(r'dry run: model (\S+), embedding profile')
+
+
+def translation_estimate(args):
+    if not args.dry_run or not args.prices or not args.step:
+        fail('--stage estimate needs --dry-run, --prices and --step')
+        return
+    saved = [line.strip() for line in text(args.dry_run).splitlines() if line.strip() and not line.startswith('exit:')]
+    record = text(args.record)
+    for line in saved:
+        if not has_line(record, re.escape(line) + r'`?\s*$'):
+            fail(f'{args.record}: a line of the saved dry run is not copied unchanged into the record (G9-7 (8))')
+            break
+    model = next((found.group(1) for line in saved for found in [DRY_MODEL.search(line)] if found), None)
+    counts = {found.group(1): (int(found.group(3)), int(found.group(4))) for line in saved for found in [DRY_LANGUAGE.match(line)] if found}
+    prices = price_table(text(args.prices))
+    price = {unit: next((usd for (_, priced, one), (_, usd) in prices.items() if priced == model and one == unit), None) for unit in ('input_tokens', 'output_tokens')}
+    if None in price.values():
+        fail(f'{args.prices}: no price line for {model} input_tokens and output_tokens (G9-7 (9))')
+        return
+    total = 0.0
+    lines = []
+    for code in args.targets:
+        if code not in counts:
+            fail(f'{args.dry_run}: no line of target {code} (G9-7 (8))')
+            continue
+        tokens_in, tokens_out = counts[code]
+        total += tokens_in * price['input_tokens'] + tokens_out * price['output_tokens']
+        lines.append((f'estimate {args.step} {code}', f'{tokens_in} input tokens, {tokens_out} output tokens'))
+    total = math.ceil(total * args.margin * 100) / 100
+    lines.append((f'estimate {args.step}', f'${total:.2f}'))
+    require_lines(args.record, lines)
+    caps = [token[2:] for token in STEP_CAPS.get(args.step, []) if token.startswith('4/')]
+    cap = CAP_USD.get(caps[0]) if caps else None
+    if cap is None:
+        fail(f'step {args.step} has no registered cap (G9-7 (9))')
+    elif total > cap:
+        fail(f'the estimate ${total:.2f} of {args.step} is above the cap {caps[0]} (${cap:.2f}) (G9-7 (9))')
+
+
+RUN_LANGUAGE = re.compile(r'^\s*(zh|en|it): ([0-9]+) translated, ([0-9]+) gaps, ([0-9]+) remaining\s*$')
+RUN_TOTAL = re.compile(r'\[Translation\] translated [0-9]+, gaps [0-9]+, remaining [0-9]+, estimated \$([0-9.]+)')
+
+
+def translation_done(args):
+    row = translation_row(args) if args.request and args.response else fail('--stage done needs --request and --response')
+    if row is None or not args.outputs:
+        if not args.outputs:
+            fail('--stage done needs --outputs')
+        return
+    step = re.sub(r'^out-', '', os.path.basename(os.path.normpath(args.outputs)))
+    files = sorted(os.path.join(args.outputs, name) for name in os.listdir(args.outputs)) if os.path.isdir(args.outputs) else []
+    if not files:
+        fail(f'{args.outputs}: no saved output (G9-8)')
+    sums, last, meter = {}, {}, 0.0
+    for path in files:
+        body = text(path)
+        if not re.search(r'^exit: [0-9]+\s*$', body, re.M):
+            fail(f'{path}: the saved output carries no exit code (G9-8)')
+        for line in body.splitlines():
+            found = RUN_LANGUAGE.match(line)
+            if found:
+                code = found.group(1)
+                sums[code] = sums.get(code, 0) + int(found.group(2))
+                last[code] = int(found.group(4))
+            total = RUN_TOTAL.search(line)
+            if total:
+                meter += float(total.group(1))
+    lines, complete = [], []
+    for code in args.targets:
+        translated, gaps, pending, vectors = (number(row.get(f'{field}_{code}')) or 0 for field in ('translated', 'gaps', 'pending', 'vectors'))
+        lines += [(f'translated {code}', str(translated)), (f'gaps {code}', str(gaps)), (f'remaining {code}', str(pending)), (f'vectors {code}', str(vectors))]
+        if vectors != translated:
+            fail(f'{args.response}: vectors {code} ({vectors}) is not translated {code} ({translated}) (G9-8)')
+        before = value(args.record, f'translated {code} before', need=False)
+        before = int(plain(before)) if before and plain(before).isdigit() else 0
+        if code not in sums or before + sums[code] != translated or last.get(code) != pending:
+            fail(f'{args.outputs}: the saved outputs of target {code} do not sum to the database (translated before + translated, remaining = pending) (G9-8)')
+        lines.append((f'target {code}', 'complete' if pending == 0 else f'incomplete ({pending} remaining at the cap)'))
+        if pending == 0:
+            complete.append(code)
+    lines.append((f'meter {step}', f'${meter:.4f} (list-price meter, not the cost)'))
+    require_lines(args.record, lines)
+    if args.none_complete and complete:
+        fail(f'target(s) {", ".join(complete)} are complete; --none-complete passes only when no named target is complete (G9-8)')
+
+
+def all_traces(root):
+    """Every trace below a run root, at any depth; `.attempt-N` directories are skipped."""
+    found = []
+    for folder, names, files in os.walk(root):
+        names[:] = sorted(one for one in names if '.attempt-' not in one)
+        if 'traces.jsonl' in files:
+            found += rows(os.path.join(folder, 'traces.jsonl'))
+    return found
+
+
+def translation_leg_codes(candidate):
+    return {key.split(':', 1)[1] for key in (candidate.get('legs') or {}) if isinstance(key, str) and key.startswith(G9_LEGS)}
+
+
+def cmd_translation_legs(args):
+    """Rule G9-9, the marker: `--none`, no candidate carries a leg `dense_tr:` or `lexical_tr:`; `--targets`, every named
+    target has items with such a leg and a kept top-10 hit by one, no leg is of a language that is no target, and the lines
+    `items with a translation leg <code>` and `items with a translation hit in the top 10` follow the traces."""
+    traces = all_traces(args.run)
+    if not traces:
+        fail(f'{args.run}: no trace below the run root (G9-9)')
+        return
+    if args.none:
+        legs = sum(1 for trace in traces for candidate in trace.get('candidates') or [] if translation_leg_codes(candidate))
+        print(f'candidates with a translation leg: {legs}')
+        if legs:
+            fail(f'{args.run}: {legs} candidate(s) carry a translation leg on the off side (G9-9)')
+        return
+    with_leg, with_hit, other = {code: 0 for code in args.targets}, {code: 0 for code in args.targets}, set()
+    hits = 0
+    for trace in traces:
+        candidates = trace.get('candidates') or []
+        codes = set().union(*[translation_leg_codes(one) for one in candidates]) if candidates else set()
+        other |= codes - set(args.targets)
+        for code in codes & set(args.targets):
+            with_leg[code] += 1
+        kept = [str(one.get('chunk_id')) for one in (trace.get('kept') or [])][:10] or [str(one.get('chunk_id')) for one in candidates[:10]]
+        top = [one for one in candidates if str(one.get('chunk_id')) in kept]
+        top_codes = set().union(*[translation_leg_codes(one) for one in top]) if top else set()
+        for code in top_codes & set(args.targets):
+            with_hit[code] += 1
+        hits += 1 if top_codes else 0
+    if other:
+        fail(f'{args.run}: a translation leg of a language that is no target ({", ".join(sorted(other))}) (G9-9)')
+    for code in args.targets:
+        if not with_leg[code] or not with_hit[code]:
+            fail(f'{args.run}: target {code} has no item with a translation leg or no kept top-10 hit by one (G9-9)')
+    lines = [(f'items with a translation leg {code}', str(with_leg[code])) for code in args.targets]
+    lines.append(('items with a translation hit in the top 10', str(hits)))
+    require_lines(args.record, lines)
+
+
 def build_parser():
     """The command-line parser: one sub-command per check. Also used to check the verify lines of the plans for syntax."""
     parser = argparse.ArgumentParser(description='Phase 11 (Finance) check commands: read-only, no network, standard library. '
@@ -6806,9 +7155,9 @@ def build_parser():
             path('--overlap', required=True), path('--record', required=True))
     command('exp1-cells', cmd_exp1_cells, 'questions asked and kept per cell, with the floor readings (G1-1)', path('--questions', required=True), path('--record', required=True))
     command('readings', cmd_readings, 'reading lines recomputed from a results file and the sizes of its sets (G1-4 to G1-8, G4-2 to G4-5)',
-            path('--rules', required=True, choices=('g1', 'g4', 'g6', 'g7', 'g7b', 'g7s', 'g8')), path('--results', required=True), path('--questions'), path('--items'),
+            path('--rules', required=True, choices=('g1', 'g4', 'g6', 'g7', 'g7b', 'g7s', 'g8', 'g9e', 'g9t')), path('--results', required=True), path('--questions'), path('--items'),
             path('--record', required=True), path('--exp1'), path('--per-item'), path('--ranks'), path('--ladder-record'), path('--ladder-results'),
-            path('--build-record'), path('--runs'))
+            path('--cells', action='store_true'), path('--build-record'), path('--runs'))
     command('sql', cmd_sql, 'prints the exact text of a registered read query; sends nothing (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'),
             path('--org-r'), path('--org-l'), path('--org-e'), path('--profile'), path('--run'))
@@ -6935,6 +7284,21 @@ def build_parser():
     command('layer-state', cmd_layer_state, 'a layer line against the saved versions answer; equal hash, first state before the go, final layer build (G8-8, G8-10, G8-17)',
             path('--versions', required=True), path('--record', required=True), path('--label', required=True), path('--equals-label'),
             path('--first-before'), path('--build-label'), path('--imports'), path('--before-label'))
+    command('translate-shares', cmd_translate_shares, 'document shares of R or L against the share constants read in git at the recorded commit (G9-1)',
+            path('--request', required=True), path('--response', required=True), path('--record', required=True), path('--org', required=True, choices=('R', 'L')))
+    command('gate-counts', cmd_gate_counts, 'per-item gate lines: counts per gate rule and transform, not exercised under 30 items (G9-3)',
+            path('--file', required=True), path('--items', required=True), path('--record', required=True))
+    command('miss-recovery', cmd_miss_recovery, 'cross-lingual misses of plan 11-07 recovered in the top 10 per arm (G9-4)',
+            path('--misses', required=True), path('--ranks', required=True), path('--record', required=True))
+    command('translation-counts', cmd_translation_counts, 'document translation: plan lines, the estimate under the cap, counts after the run (G9-7, G9-8)',
+            path('--stage', required=True, choices=('plan', 'estimate', 'done')), path('--request'), path('--response'), path('--record', required=True),
+            path('--targets', nargs='+', required=True), path('--dry-run'), path('--prices'), path('--step'), path('--margin', type=float, default=1.10),
+            path('--outputs'), path('--none-complete', action='store_true'))
+    legs = command('translation-legs', cmd_translation_legs, 'translation legs on the traces: none on the off side, every target on the on side (G9-9)',
+                   path('--run', required=True), path('--record', required=True))
+    which = legs.add_mutually_exclusive_group(required=True)
+    which.add_argument('--targets', nargs='+')
+    which.add_argument('--none', action='store_true')
     return parser
 
 

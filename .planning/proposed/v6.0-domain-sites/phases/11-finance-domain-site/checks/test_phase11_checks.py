@@ -4560,5 +4560,431 @@ class ReadingsG8(unittest.TestCase):
         self.assertEqual(self.build(arms, top={'reference': 'f8t-terms@s1'})[0], 1)
 
 
+# ---------------------------------------------------------------- group G9: translation (plan 11-25, task 2)
+
+KB_LANGUAGES = 'export const TRANSLATE_SHARE_THRESHOLD = 0.2;\nconst MAX_TARGETS = 2;\n'
+REWRITE_GATE = ("export const GATE_RULE_IDS = [\n  'R0_TOO_SHORT',\n  'R1_PRONOUN',\n  'R8_LANGUAGE_MISMATCH',\n] as const;\n"
+                'const TRANSLATE_MAX_SHARE = 0.2;\n'
+                "const TRANSFORM_ORDER: readonly Transform[] = ['condense_history', 'normalize_dates', 'decompose', 'expand', 'translate'];\n")
+CODE_KB, CODE_GATE = 'src/lib/rag/query/kb-languages.ts', 'src/lib/rag/query/rewrite-gate.ts'
+
+
+class G9Git(unittest.TestCase):
+    """A fixture repository whose first commit holds the two code files with the registered constants; a later commit on
+    main changes the threshold, and a commit on a side branch is no ancestor of HEAD."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = LaterFixture(extra={CODE_KB: KB_LANGUAGES, CODE_GATE: REWRITE_GATE})
+        cls.good = cls.fx.a
+        cls.fx.git('checkout', '-q', '-b', 'side')
+        write(os.path.join(cls.fx.root, CODE_KB), KB_LANGUAGES + '// side\n')
+        cls.side = cls.fx.commit('side change')
+        cls.fx.git('checkout', '-q', 'main')
+        write(os.path.join(cls.fx.root, CODE_KB), KB_LANGUAGES.replace('0.2', '0.3'))
+        cls.changed = cls.fx.commit('threshold changed')
+        write(os.path.join(cls.fx.root, CODE_KB), KB_LANGUAGES.replace('0.3', '0.2'))
+        os.remove(os.path.join(cls.fx.root, CODE_GATE))
+        cls.missing = cls.fx.commit('gate file removed')
+        write(os.path.join(cls.fx.root, CODE_GATE), REWRITE_GATE)
+        cls.fx.commit('gate file back')
+        cls.work = os.path.join(cls.fx.tmp.name, 'work')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.fx.close()
+
+    def path(self, *parts):
+        return os.path.join(self.work, *parts)
+
+    def constant(self, commit=None):
+        return f'translate share constant: 0.2, at most 2 targets ({commit or self.good})\n'
+
+    def two_pass(self, args, base, record, change=None, drop=()):
+        write(record, base)
+        code, out = self.fx.run(*args)
+        printed = [one for one in G7Case.printed(out) if not one.startswith(drop)]
+        body = base + ''.join(one + '\n' for one in printed)
+        write(record, change(body) if change else body)
+        return self.fx.run(*args)
+
+
+class TranslateShares(G9Git):
+    def check(self, commit=None, change=None, docs=(100, 5, 60, 35, 0), query=None, drop=()):
+        request, response = self.path('shares.request.json'), self.path('shares.response.json')
+        write(request, json.dumps({'query': query or K.SQL['language-shares'].replace('{tenant}', TENANT)}))
+        write(response, json.dumps([dict(zip(('docs_total', 'docs_zh', 'docs_en', 'docs_it', 'docs_other'), docs))]))
+        record = self.path('xling.md')
+        return self.two_pass(('translate-shares', '--request', request, '--response', response, '--record', record, '--org', 'R'),
+                             self.constant(commit), record, change, drop)
+
+    def test_constants_read_at_the_named_commit(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('share zh (R): 0.050', out)
+        self.assertIn('translate fires for (R): zh', out)
+        self.assertIn('translate targets zh (R): en, it', out)
+        self.assertIn('translate targets en (R): none', out)
+        code, out = self.check(commit=self.changed)
+        self.assertEqual(code, 1, out)
+        self.assertIn('are not 0.2 and 2', out)
+
+    def test_commit_not_ancestor_fails(self):
+        code, out = self.check(commit=self.side)
+        self.assertEqual(code, 1, out)
+        self.assertIn('no ancestor of HEAD', out)
+
+    def test_constant_not_found_fails(self):
+        self.assertEqual(self.check(commit=self.missing)[0], 1)
+
+    def test_no_constant_line_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('translate share constant', 'share constant'))[0], 1)
+
+    def test_request_not_registered_fails(self):
+        self.assertEqual(self.check(query='select count(*) from public.documents')[0], 1)
+
+    def test_share_fires_and_targets_lines_differ_fail(self):
+        for old, new in (('share en (R): 0.600', 'share en (R): 0.590'), ('translate fires for (R): zh', 'translate fires for (R): none'),
+                         ('translate targets zh (R): en, it', 'translate targets zh (R): en')):
+            with self.subTest(line=old):
+                self.assertEqual(self.check(change=lambda body, old=old, new=new: body.replace(old, new))[0], 1)
+
+    def test_no_language_fires(self):
+        code, out = self.check(docs=(100, 30, 40, 30, 0))
+        self.assertEqual(code, 0, out)
+        self.assertIn('translate fires for (R): none', out)
+
+
+class GateCounts(G9Git):
+    def lines(self, items, expand=35, r8=0):
+        out = []
+        for index, item in enumerate(items):
+            out.append({'item_id': item['id'], 'rules': {'R0_TOO_SHORT': index < 3, 'R1_PRONOUN': False, 'R8_LANGUAGE_MISMATCH': index < r8},
+                        'transforms': {'condense_history': False, 'normalize_dates': index < 2, 'decompose': False, 'expand': index < expand, 'translate': False}})
+        return out
+
+    def check(self, change_lines=None, change=None, drop=(), commit=None):
+        items = readings_dev()[:40]
+        dev = jsonl(self.path('dev.jsonl'), items)
+        lines = self.lines(items)
+        if change_lines:
+            change_lines(lines)
+        record = self.path('xling.md')
+        return self.two_pass(('gate-counts', '--file', jsonl(self.path('gate-count.jsonl'), lines), '--items', dev, '--record', record),
+                             self.constant(commit), record, change, drop)
+
+    def test_passes_with_zero_counts(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('gate count items: 40 of 40', out)
+        self.assertIn('rule R0_TOO_SHORT fired: 3 of 40', out)
+        self.assertIn('R8 fired: 0 of 40', out)
+        self.assertIn('transform expand planned: 35 of 40', out)
+        self.assertIn('translated variants planned: 0 of 40', out)
+
+    def test_not_exercised_below_30(self):
+        code, out = self.check()
+        self.assertIn('not exercised (2 items): normalize_dates', out)
+        self.assertIn('not exercised (0 items): translate', out)
+        self.assertNotIn('): expand', out)
+        self.assertEqual(self.check(drop=('not exercised (2 items)',))[0], 1)
+        code, out = self.check(change=lambda body: body + 'not exercised (35 items): expand\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn('planned on 35 items', out)
+
+    def test_not_one_line_per_dev_item_fails(self):
+        self.assertEqual(self.check(change_lines=lambda lines: lines.pop())[0], 1)
+        self.assertEqual(self.check(change_lines=lambda lines: lines.append(dict(lines[0])))[0], 1)
+
+    def test_line_without_a_boolean_fails(self):
+        self.assertEqual(self.check(change_lines=lambda lines: lines[0]['rules'].pop('R8_LANGUAGE_MISMATCH'))[0], 1)
+        self.assertEqual(self.check(change_lines=lambda lines: lines[0]['transforms'].update(translate='no'))[0], 1)
+
+    def test_count_line_differs_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('rule R0_TOO_SHORT fired: 3 of 40', 'rule R0_TOO_SHORT fired: 2 of 40'))[0], 1)
+
+    def test_rule_ids_read_at_the_commit(self):
+        self.assertEqual(self.check(commit=self.side)[0], 1)
+        self.assertEqual(self.check(commit=self.missing)[0], 1)
+
+
+class MissRecovery(G9Git):
+    def check(self, cross=3, ranks=None, change=None):
+        self.fx.record('baseline-eval.md', f'cause cross-lingual miss: {cross}\n')
+        misses = jsonl(self.path('misses.jsonl'), [{'item_id': f'i{n}', 'cause': 'cross-lingual miss' if n < 3 else 'table miss'} for n in range(5)])
+        ranks = ranks if ranks is not None else [{'arm': 'voyage-4-large', 'item_id': 'i0', 'rank': 4}, {'arm': 'voyage-4-large', 'item_id': 'i1', 'rank': 11},
+                                                 {'arm': 'qt-dense', 'item_id': 'i0', 'rank': 1}, {'arm': 'qt-dense', 'item_id': 'i1', 'rank': 10},
+                                                 {'arm': 'qt-dense', 'item_id': 'i3', 'rank': 1}]
+        record = self.path('xling.md')
+        return self.two_pass(('miss-recovery', '--misses', misses, '--ranks', jsonl(self.path('ranks.jsonl'), ranks), '--record', record), '', record, change)
+
+    def test_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('cross-lingual misses of the baseline: 3', out)
+        self.assertIn('cross-lingual misses recovered qt-dense: 2 of 3', out)
+        self.assertIn('cross-lingual misses recovered voyage-4-large: 1 of 3', out)
+
+    def test_zero_accepted(self):
+        code, out = self.check(ranks=[{'arm': 'voyage-4-large', 'item_id': 'i0', 'rank': None}])
+        self.assertEqual(code, 0, out)
+        self.assertIn('recovered voyage-4-large: 0 of 3', out)
+
+    def test_miss_count_differs_from_the_baseline_fails(self):
+        self.assertEqual(self.check(cross=4)[0], 1)
+
+    def test_recovered_line_differs_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('qt-dense: 2 of 3', 'qt-dense: 3 of 3'))[0], 1)
+
+    def test_no_reference_rows_fails(self):
+        self.assertEqual(self.check(ranks=[{'arm': 'qt-dense', 'item_id': 'i0', 'rank': 1}])[0], 1)
+
+
+DRY_RUN = '''[Translation] dry run: model openai/gpt-4.1-nano, embedding profile openai-3-small-1536
+  en: 120 chunks, 40000 input tokens, 44000 output tokens, $0.0222
+  it: 100 chunks, 30000 input tokens, 33000 output tokens, $0.0166
+  total: 220 chunks, estimated $0.0388 (list-price estimate)
+exit: 2
+'''
+TRANSLATION_PRICES = '- price E-01 OpenRouter openai/gpt-4.1-nano input_tokens: 0.0000001\n- price E-01 OpenRouter openai/gpt-4.1-nano output_tokens: 0.0000004\n'
+
+
+def translation_row(**change):
+    row = {}
+    for code, (eligible, size, translated, gaps, vectors, pending) in {'zh': (50, 40000, 0, 0, 0, 50), 'en': (120, 300000, 118, 2, 118, 0),
+                                                                        'it': (100, 250000, 90, 0, 90, 10)}.items():
+        row.update({f'eligible_{code}': eligible, f'eligible_bytes_{code}': size, f'translated_{code}': translated, f'gaps_{code}': gaps,
+                    f'vectors_{code}': vectors, f'pending_{code}': pending})
+    row.update(change)
+    return [row]
+
+
+class TranslationCounts(G8Case):
+    def plan(self, change=None, query=None):
+        request, response = self.saved('tc-plan', 'translation-counts', translation_row(translated_en=0, translated_it=0), tenant=TENANT)
+        if query:
+            write(request, json.dumps({'query': query}))
+        return self.two_pass(('translation-counts', '--stage', 'plan', '--request', request, '--response', response, '--record', self.path('doc.md'),
+                              '--targets', 'en', 'it'), '', 'doc.md', change)
+
+    def test_plan_lines(self):
+        code, out = self.plan()
+        self.assertEqual(code, 0, out)
+        self.assertIn('eligible en: 120 chunks', out)
+        self.assertIn('target en moves: en->it, en->zh', out)
+        self.assertIn('zh->en: cannot act (no translation into zh)', out)
+        self.assertIn('same-language cells: ranks only', out)
+        self.assertIn('translation storage projection en: 2 MB', out)
+        self.assertNotIn('en->it: cannot act', out)
+
+    def test_plan_line_differs_or_request_not_registered_fails(self):
+        self.assertEqual(self.plan(change=lambda body: body.replace('eligible it: 100 chunks', 'eligible it: 99 chunks'))[0], 1)
+        self.assertEqual(self.plan(query='select 1')[0], 1)
+
+    def estimate(self, dry=DRY_RUN, change=None, copy=True, step='OS-18-1', margin=None):
+        dry_path, prices = self.rec('dry-run-1.txt', dry), self.rec('prices.md', TRANSLATION_PRICES)
+        base = ''.join(f'- `{line.strip()}`\n' for line in dry.splitlines() if line.strip() and not line.startswith('exit:')) if copy else ''
+        args = ('translation-counts', '--stage', 'estimate', '--dry-run', dry_path, '--prices', prices, '--record', self.path('doc.md'), '--step', step,
+                '--targets', 'en', 'it') + (('--margin', margin) if margin else ())
+        return self.two_pass(args, base, 'doc.md', change)
+
+    def test_estimate_lines(self):
+        code, out = self.estimate()
+        self.assertEqual(code, 0, out)
+        self.assertIn('estimate OS-18-1 en: 40000 input tokens, 44000 output tokens', out)
+        self.assertIn('estimate OS-18-1: $0.05', out)
+
+    def test_estimate_above_the_cap_fails(self):
+        big = DRY_RUN.replace('40000 input tokens, 44000 output tokens', '40000000 input tokens, 44000000 output tokens')
+        code, out = self.estimate(dry=big)
+        self.assertEqual(code, 1, out)
+        self.assertIn('above the cap doc-translation', out)
+
+    def test_dry_run_lines_not_copied_fail(self):
+        self.assertEqual(self.estimate(copy=False)[0], 1)
+        self.assertEqual(self.estimate(change=lambda body: body.replace('100 chunks', '101 chunks'))[0], 1)
+
+    def test_total_not_the_counts_times_the_margin_fails(self):
+        self.assertEqual(self.estimate(change=lambda body: body.replace('estimate OS-18-1: $0.05', 'estimate OS-18-1: $0.04'))[0], 1)
+        code, out = self.estimate(margin='2.0')
+        self.assertIn('estimate OS-18-1: $0.08', out)
+
+    def done(self, row=None, outputs=None, change=None, flags=(), before=True):
+        request, response = self.saved('tc-done', 'translation-counts', row or translation_row(), tenant=TENANT)
+        folder = self.path('out-OS-18-1')
+        os.makedirs(folder, exist_ok=True)
+        for name in os.listdir(folder):
+            os.remove(os.path.join(folder, name))
+        for name, body in (outputs or {'en.txt': '  en: 118 translated, 2 gaps, 0 remaining\n[Translation] translated 118, gaps 2, remaining 0, estimated $0.0200\nexit: 0\n',
+                                       'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\n[Translation] translated 90, gaps 0, remaining 10, estimated $0.0150\nexit: 3\n'}).items():
+            write(os.path.join(folder, name), body)
+        base = 'translated en before: 0\ntranslated it before: 0\n' if before else ''
+        return self.two_pass(('translation-counts', '--stage', 'done', '--request', request, '--response', response, '--record', self.path('doc.md'),
+                              '--targets', 'en', 'it', '--outputs', folder) + tuple(flags), base, 'doc.md', change)
+
+    def test_done_lines(self):
+        code, out = self.done()
+        self.assertEqual(code, 0, out)
+        self.assertIn('target en: complete', out)
+        self.assertIn('target it: incomplete (10 remaining at the cap)', out)
+        self.assertIn('meter OS-18-1: $0.0350 (list-price meter, not the cost)', out)
+
+    def test_vectors_other_than_translated_fails(self):
+        self.assertEqual(self.done(row=translation_row(vectors_en=117))[0], 1)
+
+    def test_remaining_or_complete_line_not_following_fails(self):
+        self.assertEqual(self.done(change=lambda body: body.replace('remaining it: 10', 'remaining it: 0'))[0], 1)
+        self.assertEqual(self.done(change=lambda body: body.replace('target it: incomplete (10 remaining at the cap)', 'target it: complete'))[0], 1)
+
+    def test_outputs_differing_from_the_database_fail(self):
+        outputs = {'en.txt': '  en: 100 translated, 2 gaps, 0 remaining\nexit: 0\n', 'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\nexit: 3\n'}
+        self.assertEqual(self.done(outputs=outputs)[0], 1)
+
+    def test_output_without_exit_code_fails(self):
+        outputs = {'en.txt': '  en: 118 translated, 2 gaps, 0 remaining\n', 'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\nexit: 3\n'}
+        code, out = self.done(outputs=outputs)
+        self.assertEqual(code, 1, out)
+        self.assertIn('no exit code', out)
+
+    def test_meter_not_the_sum_fails(self):
+        self.assertEqual(self.done(change=lambda body: body.replace('$0.0350', '$0.0300'))[0], 1)
+
+    def test_none_complete(self):
+        self.assertEqual(self.done(flags=('--none-complete',))[0], 1)
+        row = translation_row(pending_en=5)
+        outputs = {'en.txt': '  en: 118 translated, 2 gaps, 5 remaining\nexit: 3\n', 'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\nexit: 3\n'}
+        code, out = self.done(row=row, outputs=outputs, flags=('--none-complete',))
+        self.assertEqual(code, 0, out)
+
+
+class TranslationLegs(G8Case):
+    def runs(self, name, traces):
+        jsonl(self.path(name, 'f2-v2-dense', 'traces.jsonl'), traces)
+        return self.path(name)
+
+    def trace(self, item, legs_top=(), legs_low=()):
+        candidates = [{'chunk_id': f'{item}-c{n}', 'legs': dict({'dense:0': n + 1}, **({f'dense_tr:{legs_top[n]}': 1} if n < len(legs_top) else {}))} for n in range(10)]
+        candidates += [{'chunk_id': f'{item}-low', 'legs': {f'lexical_tr:{code}': 3 for code in legs_low}}]
+        return {'item_id': item, 'candidates': candidates, 'kept': [{'chunk_id': one['chunk_id']} for one in candidates[:10]]}
+
+    def check(self, traces, *flags, change=None):
+        args = ('translation-legs', '--run', self.runs('1-on', traces), '--record', self.path('doc.md')) + flags
+        return self.two_pass(args, '', 'doc.md', change)
+
+    def test_none_fails_on_a_translation_leg(self):
+        self.assertEqual(self.check([self.trace('a'), self.trace('b')], '--none')[0], 0)
+        for traces in ([self.trace('a', legs_top=('en',))], [self.trace('a', legs_low=('it',))]):
+            with self.subTest(traces=traces[0]['candidates'][0]['legs']):
+                code, out = self.check(traces, '--none')
+                self.assertEqual(code, 1, out)
+                self.assertIn('translation leg on the off side', out)
+
+    def test_targets_pass_with_their_lines(self):
+        code, out = self.check([self.trace('a', legs_top=('en', 'it')), self.trace('b', legs_top=('it',), legs_low=('en',)), self.trace('c')], '--targets', 'en', 'it')
+        self.assertEqual(code, 0, out)
+        self.assertIn('items with a translation leg en: 2', out)
+        self.assertIn('items with a translation leg it: 2', out)
+        self.assertIn('items with a translation hit in the top 10: 2', out)
+
+    def test_target_without_a_leg_or_a_top_10_hit_fails(self):
+        self.assertEqual(self.check([self.trace('a', legs_top=('en',))], '--targets', 'en', 'it')[0], 1)
+        self.assertEqual(self.check([self.trace('a', legs_top=('en',), legs_low=('it',))], '--targets', 'en', 'it')[0], 1)
+
+    def test_leg_of_another_language_fails(self):
+        code, out = self.check([self.trace('a', legs_top=('en', 'it', 'zh'))], '--targets', 'en', 'it')
+        self.assertEqual(code, 1, out)
+        self.assertIn('no target', out)
+
+    def test_count_line_differs_fails(self):
+        self.assertEqual(self.check([self.trace('a', legs_top=('en', 'it'))], '--targets', 'en', 'it', change=lambda body: body.replace('leg en: 1', 'leg en: 2'))[0], 1)
+
+    def test_flags_exclude_each_other(self):
+        self.assertEqual(run('translation-legs', '--run', self.path('x'), '--record', self.path('doc.md'), '--none', '--targets', 'en')[0], 2)
+
+
+class ReadingsG9(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dev = readings_dev()
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+        answerable = [item for item in self.dev if item['answerable']]
+        self.sizes = K.set_sizes({cell: sum(1 for item in answerable if K.item_cell(item) == cell) for cell in CELLS})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def arm(self, name, kind='dense', words=None, status='run', **extra):
+        arm = dict({'name': name, 'kind': kind, 'status': status, 'sets': {}}, **extra)
+        if status == 'run':
+            for set_name in POOLED + CELLS:
+                arm['sets'][set_name] = {'n': self.sizes[set_name], 'mean': {'recall_at_10': 0.5}, 'diff': {'recall_at_10': interval((words or {}).get(set_name, 'none'))}}
+        return arm
+
+    def build(self, rules, arms, cells=True, change=None, drop=(), reference='ref'):
+        results = {'reference': reference, 'sets': self.sizes, 'arms': [self.arm(reference)] + arms}
+        path = os.path.join(self.tmp.name, 'results.json')
+        write(path, json.dumps(results))
+        record = os.path.join(self.tmp.name, 'record.md')
+        args = ('readings', '--rules', rules, '--results', path, '--items', self.dev_file, '--record', record) + (('--cells',) if cells else ())
+        write(record, '')
+        code, out = run(*args)
+        printed = [one for one in out.splitlines() if ': ' in one and not one.startswith(('FAIL', '  ', 'ok ')) and not one.startswith(drop)]
+        body = ''.join(one + '\n' for one in printed)
+        write(record, change(body) if change else body)
+        self.first = out
+        return run(*args)
+
+    def test_g9e_upper_bound_report_only(self):
+        arms = [self.arm('qt-dense', words={'q:zh': 'better'}), self.arm('qt-dense-oracle', report_only=True)]
+        code, out = self.build('g9e', arms)
+        self.assertEqual(code, 0, out)
+        self.assertIn('G9-4 ref: reference', out)
+        self.assertIn('G9-4 qt-dense q:zh: shown better', out)
+        self.assertIn('G9-4 qt-dense-oracle: upper bound, report only', out)
+        self.assertNotIn('worth a database profile', out)
+        self.assertEqual(self.build('g9e', arms, drop=('G9-4 qt-dense-oracle: upper',))[0], 1)
+
+    def test_g9e_worth_line_fails(self):
+        self.assertEqual(self.build('g9e', [self.arm('qt-dense')], change=lambda body: body + 'G9-4 qt-dense: worth a database profile\n')[0], 1)
+
+    def test_cells_flag_prints_nine_cells(self):
+        code, out = self.build('g9e', [self.arm('qt-dense')])
+        self.assertEqual(code, 0, out)
+        for cell in CELLS:
+            self.assertIn(f'G9-4 qt-dense {cell}: ', out)
+        self.assertIn('G9-4 qt-dense zh->en: not read (cell below 30)', out)
+        code, out = self.build('g9e', [self.arm('qt-dense')], cells=False)
+        self.assertNotIn('G9-4 qt-dense zh->zh:', out)
+        self.assertEqual(self.build('g9e', [self.arm('qt-dense')], drop=('G9-4 qt-dense en->en',))[0], 1)
+
+    def test_g9t_target_kept_and_zh_condition(self):
+        arm = self.arm('f9t-doctr', words={'q:en': 'better'}, targets=['en', 'it'], complete=['en', 'it'])
+        code, out = self.build('g9t', [arm])
+        self.assertEqual(code, 0, out)
+        self.assertIn('G9-9 target en: kept', out)
+        self.assertIn('G9-9 target it: not kept', out)
+        self.assertIn('G9-10 zh condition: met', out)
+        code, out = self.build('g9t', [self.arm('f9t-doctr', words={'cross': 'none'}, targets=['en', 'it'], complete=['en', 'it'])])
+        self.assertIn('G9-10 zh condition: not met', out)
+        code, out = self.build('g9t', [self.arm('f9t-doctr', words={'q:en': 'better', 'en->en': 'worse'}, targets=['en', 'it'], complete=['en', 'it'])])
+        self.assertIn('G9-9 target en: not kept', out)
+
+    def test_g9t_target_incomplete(self):
+        code, out = self.build('g9t', [self.arm('f9t-doctr', words={'q:it': 'better'}, targets=['en', 'it'], complete=['en'])])
+        self.assertEqual(code, 0, out)
+        self.assertIn('G9-9 target it: not run (target incomplete)', out)
+        code, out = self.build('g9t', [self.arm('f9t-doctr+zh', status='not run (target incomplete)')])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.build('g9e', [self.arm('qt-dense', status='not run (target incomplete)')])[0], 1)
+
+    def test_g9t_derived_line_wrong_or_missing_fails(self):
+        arm = self.arm('f9t-doctr', words={'q:en': 'better'}, targets=['en', 'it'], complete=['en', 'it'])
+        self.assertEqual(self.build('g9t', [arm], change=lambda body: body.replace('G9-9 target en: kept', 'G9-9 target en: not kept'))[0], 1)
+        self.assertEqual(self.build('g9t', [arm], drop=('G9-10 zh condition',))[0], 1)
+
+    def test_g9t_arm_without_targets_fails(self):
+        self.assertEqual(self.build('g9t', [self.arm('f9t-doctr')])[0], 1)
+
+
 if __name__ == '__main__':
     unittest.main()
