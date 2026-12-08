@@ -5,6 +5,7 @@ import { extractEffectiveDates } from '../extractors/effective-dates';
 import { suggestScopeTags, type ScopeVocabularyEntry } from '../extractors/scope-suggest';
 import { SCOPE_DIMENSIONS, type ScopeDimension } from '../scopes/admin';
 import { decideEffectiveDateProposal, recordExtractedEffectiveDates, todayUtc } from '../versions/effective-dates';
+import { importValidityApplies } from '../versions/import-validity';
 import { requireDocument, requireIdentity, type StageContext, type StageOutcome, type StageSpec } from '../types';
 
 /** Extractors the enrich stage already covers; the profile keeps them listed (D-14). */
@@ -24,6 +25,12 @@ function documentText(ctx: StageContext): string {
  * The model step runs only with RAG_EFFECTIVE_DATE_LLM_EXTRACT. Admin-set dates are kept by the SQL setter. Never fails the stage.
  */
 async function recordEffectiveDates(ctx: StageContext, documentId: string, tenantKey: string, filename: string): Promise<void> {
+  // CAP-04: an imported date was written at begin (origin import); neither the rules nor the model run for this version.
+  if (importValidityApplies(ctx)) {
+    ctx.state.traceFacts = { ...ctx.state.traceFacts, validity: 'import' };
+    console.log('[Ingest] effective dates from import; extraction skipped', { documentId });
+    return;
+  }
   const text = documentText(ctx);
   if (text.trim() === '') return;
   const language = ctx.work.documentLanguage ?? detectLanguage(text.slice(0, LANGUAGE_SAMPLE_CHARS));

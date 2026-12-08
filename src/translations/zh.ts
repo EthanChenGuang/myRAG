@@ -213,6 +213,8 @@ export const zh = {
   documentReady: "文档就绪",
   processingDocument: "处理文档中...",
   errorProcessingDocument: "处理文档时出错",
+  tempDocNotAttached: "文档未添加到您的消息中。请重试或选择其他文件。",
+  tempDocPlainTextOnly: "此处只能将纯文本文件（.txt）作为临时文档附加。文档未添加到您的消息中。",
   imageReady: "图片已准备",
   
   // 3D generation
@@ -377,6 +379,7 @@ export const zh = {
   docStatus: "状态",
   docSize: "大小",
   errorPrefix: "错误：",
+  chatSendFailed: "消息发送失败。请检查网络连接后重试。",
   uploadButton: "上传",
   
   // Additional Document Dashboard translations
@@ -479,6 +482,7 @@ export const zh = {
   
   // Relative time
   justNow: "刚刚",
+  oneMinuteAgo: "1分钟前",
   minutesAgo: "分钟前",
   oneHourAgo: "1小时前",
   hoursAgo: "小时前",

@@ -5,9 +5,13 @@
 #   load <from> <to>          insert chunks g in (from, to] with 4 parallel loaders, GIN index dropped first
 #   index                     build the GIN index, VACUUM ANALYZE
 #   stats                     rebuild the tenant lexical statistics (needed by rag_bm25_search_chunks)
-#   run <scale> <a|b|c|d> <ntok,...> [timeout_s]   warm median of 5 per (query, size); a=1026 body (cap 0), b=1035 (default cap),
-#                             c=rag_bm25_search_chunks pass 1 only (p_candidate_limit 1), d=rag_bm25_search_chunks full call
-#   report                    markdown table of bench_results
+#   run <scale> <a|b|c|d|e|f|g> <ntok,...> [timeout_s] [qids]   warm median of REPS (default 5) per (query, size); a=1026 body (cap 0),
+#                             b=1035 (default cap), c=rag_bm25_search_chunks pass 1 only (p_candidate_limit 1), d=rag_bm25_search_chunks full
+#                             call, e=d with rag.bm25_first_pass_limit 1 (1036), f=b with rag.lexical_gather_limit GATHER (1043), g=e with it;
+#                             env WORK_MEM (default 4MB), REPS (5), GATHER (50000); stores ids, scores and Sigma hits per cell
+#   report                    markdown table of bench_results (median of the five queries per scale, work_mem, tokens)
+#   overlap <variant> <reference> [scale] [work_mem]   per cell |ids of variant intersect ids of reference| out of 75
+#   gate                      the pre-registered gate of plan 04-53 (lexical-scale-gate.py): one verdict line, exit 0 PASS, 1 FAIL, 2 VOID
 set -euo pipefail
 PGPORT=${PGPORT:-5544}; DB=${PGDB:-bench}
 Q() { psql -X -q -v ON_ERROR_STOP=1 -p "$PGPORT" -U postgres -h /var/run/postgresql -d "$DB" "$@"; }
@@ -22,7 +26,7 @@ DROP TABLE IF EXISTS bench_pool; CREATE TABLE bench_pool (id int PRIMARY KEY, tx
 INSERT INTO bench_pool SELECT p, (SELECT string_agg('wlb' || ((p * 7919::bigint + i * 104729 + (i * i) % 613) % 60000), ' ' ORDER BY i)
   FROM generate_series(1, 40) i) FROM generate_series(1, 40000) p;
 DROP TABLE IF EXISTS bench_results; CREATE TABLE bench_results (scale bigint, variant text, ntok int, qid int, tokens text[], matches bigint,
-  median_ms numeric, runs_ms numeric[], note text);
+  median_ms numeric, runs_ms numeric[], note text, work_mem text, reps int, gather int, hits bigint, ids uuid[], scores real[], seq bigserial);
 INSERT INTO auth.users (id, email) VALUES ('00000000-0000-4000-8000-0000000000aa', 'fixture-user@example.invalid') ON CONFLICT DO NOTHING;
 INSERT INTO public.documents (id, filename, content, metadata, user_id, doc_type, language, source, status, is_current, version)
   SELECT ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid, 'lbr-' || g || '.txt', 'neutral sample', '{}'::jsonb,
@@ -54,16 +58,35 @@ run)
   ;;
 report)
   Q -tA -F'|' <<'SQL'
-SELECT '| scale | tokens | (a) 1026 uncapped ms | (b) 1035 capped ms | (c) bm25 pass 1 ms | (d) bm25 full ms | matches (min-max) |' UNION ALL
-SELECT '|---|---|---|---|---|---|---|' UNION ALL
-SELECT format('| %s | %s | %s | %s | %s | %s | %s-%s |', scale, ntok,
+SELECT '| scale | work_mem | tokens | (a) ms | (b) ms | (c) ms | (d) ms | (e) ms | (f) ms | (g) ms | matches (min-max) | Sigma hits (min-max) |' UNION ALL
+SELECT '|---|---|---|---|---|---|---|---|---|---|---|---|' UNION ALL
+SELECT * FROM (SELECT format('| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s-%s | %s-%s |', scale, coalesce(work_mem, '4MB'), ntok,
   coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY median_ms) FILTER (WHERE variant = 'a')::numeric, 0)::text, 'n/m'),
   coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY median_ms) FILTER (WHERE variant = 'b')::numeric, 0)::text, 'n/m'),
   coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY median_ms) FILTER (WHERE variant = 'c')::numeric, 0)::text, 'n/m'),
   coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY median_ms) FILTER (WHERE variant = 'd')::numeric, 0)::text, 'n/m'),
-  min(matches), max(matches))
-FROM bench_results GROUP BY scale, ntok ORDER BY 1 DESC;
+  coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY median_ms) FILTER (WHERE variant = 'e')::numeric, 0)::text, 'n/m'),
+  coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY median_ms) FILTER (WHERE variant = 'f')::numeric, 0)::text, 'n/m'),
+  coalesce(round(percentile_cont(0.5) WITHIN GROUP (ORDER BY median_ms) FILTER (WHERE variant = 'g')::numeric, 0)::text, 'n/m'),
+  min(matches), max(matches), min(hits), max(hits))
+FROM (SELECT DISTINCT ON (scale, variant, coalesce(work_mem, '4MB'), ntok, qid) * FROM bench_results
+      ORDER BY scale, variant, coalesce(work_mem, '4MB'), ntok, qid, seq DESC NULLS LAST) r
+GROUP BY scale, coalesce(work_mem, '4MB'), ntok ORDER BY scale, coalesce(work_mem, '4MB'), ntok) x;
 SQL
   ;;
-*) sed -n 2,13p "$0"; exit 2;;
+overlap)
+  Q -tA -F'|' -v v="$2" -v r="$3" -v s="${4:-}" -v w="${5:-}" <<'SQL'
+WITH last AS (SELECT DISTINCT ON (scale, variant, work_mem, ntok, qid) * FROM bench_results
+              ORDER BY scale, variant, work_mem, ntok, qid, seq DESC NULLS LAST)
+SELECT format('| %s | %s | %s | q%s | %s/%s | %s |', x.scale, x.work_mem, x.ntok, x.qid,
+  (SELECT count(*) FROM unnest(x.ids) i WHERE i = ANY (y.ids)), coalesce(cardinality(y.ids), 0), x.hits)
+FROM last x JOIN last y ON y.scale = x.scale AND y.work_mem = x.work_mem AND y.ntok = x.ntok AND y.qid = x.qid AND y.variant = :'r'
+WHERE x.variant = :'v' AND (:'s' = '' OR x.scale::text = :'s') AND (:'w' = '' OR x.work_mem = :'w')
+ORDER BY x.scale, x.work_mem, x.ntok, x.qid;
+SQL
+  ;;
+gate)
+  exec /usr/bin/python3.12 "$(dirname "$0")/lexical-scale-gate.py"
+  ;;
+*) sed -n 2,18p "$0"; exit 2;;
 esac

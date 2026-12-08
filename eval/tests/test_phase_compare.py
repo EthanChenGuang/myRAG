@@ -1,4 +1,5 @@
 import json
+import math
 import shutil
 from pathlib import Path
 
@@ -56,7 +57,17 @@ from rag_eval.phase_compare import (
     translation_rule,
     xlg03_verdict,
 )
-from rag_eval.phase_compare import with_min_gate_n
+from rag_eval.phase_compare import (
+    EQUAL_RETRIEVAL_EXCLUDED_FIELDS,
+    EXIT_USAGE,
+    ComparisonError,
+    EqualRetrievalSpec,
+    check_name,
+    equal_retrieval_check,
+    select_fixture_mode,
+    with_min_gate_n,
+)
+from rag_sidecar.contracts.eval_run import RagTrace, TraceKeptChunk
 from rag_eval.profile_compare import baseline_from_report
 from rag_eval.report import build_report
 
@@ -1943,3 +1954,619 @@ def test_switch_run_result_reports_uncited_sentence_rate_only_when_measured(tmp_
         else:
             assert "uncited_sentence_rate" not in run
     assert "uncited sentence rate 0.2500" in (out / "comparison.md").read_text(encoding="utf-8")
+
+
+# ---------- Phase 8 stage 1 (D-16, D-32): --python-retrieval, equal_retrieval, latency extra stages and report-only budgets
+
+PY_STAGE = "python_runtime"
+
+
+def _staged() -> RunOutput:
+    output = _output()
+    traces = []
+    for trace in output.traces:
+        first = trace.candidates[0]
+        second = first.model_copy(update={"rank": 2, "chunk_id": f"{first.chunk_id}-b", "similarity": first.similarity / 2})
+        traces.append(
+            trace.model_copy(
+                update={
+                    "candidates": [first, second],
+                    "context": f"context of {trace.item_id}",
+                    "stage_status": {"embed": "ok", "search": "ok", "fuse": "ok"},
+                    "stage_counts": {"search": {"candidates": 2.0}, "fuse": {"lists": 1.0}},
+                    "stage_latency_ms": {"embed": 1.0, "search": 3.0, "fuse": 0.5},
+                    "retrieval_config_hash": "a" * 64,
+                }
+            )
+        )
+    return RunOutput(report=output.report, traces=traces, golden=output.golden)
+
+
+def _retrace(output: RunOutput, item_id: str, **update) -> RunOutput:
+    traces = [trace.model_copy(update=update) if trace.item_id == item_id else trace for trace in output.traces]
+    return RunOutput(report=output.report, traces=traces, golden=output.golden)
+
+
+def _trace_of(output: RunOutput, item_id: str) -> RagTrace:
+    return next(trace for trace in output.traces if trace.item_id == item_id)
+
+
+def _without_traces(output: RunOutput, *item_ids: str) -> RunOutput:
+    return RunOutput(report=output.report, traces=[t for t in output.traces if t.item_id not in item_ids], golden=output.golden)
+
+
+def _only_items(output: RunOutput, *item_ids: str) -> RunOutput:
+    items = [item for item in output.report.items if item.item_id in item_ids]
+    traces = [trace for trace in output.traces if trace.item_id in item_ids]
+    return RunOutput(report=output.report.model_copy(update={"items": items}), traces=traces, golden=output.golden)
+
+
+def _py_arm(output: RunOutput, status: str = "ok") -> RunOutput:
+    traces = [
+        trace.model_copy(
+            update={
+                "stage_status": {**trace.stage_status, PY_STAGE: status},
+                "stage_counts": {**trace.stage_counts, PY_STAGE: {"rpc_calls": 1.0}},
+                "stage_latency_ms": {**trace.stage_latency_ms, PY_STAGE: 0.7},
+            }
+        )
+        for trace in output.traces
+    ]
+    return RunOutput(report=output.report, traces=traces, golden=output.golden)
+
+
+def _er(**options) -> EqualRetrievalSpec:
+    return EqualRetrievalSpec(kind="equal_retrieval", reference="v2-all-off", **options)
+
+
+def _harness_spec(flags: list[str]) -> dict:
+    return {
+        "schema_version": 2,
+        "phase": "08",
+        "noise": "eval/config/noise.json",
+        "baselines": {"prechunked": "eval/baselines/fixture-baseline.json"},
+        "runs": [{"name": "python-dense", "fixture_mode": "prechunked", "harness_flags": flags, "checks": ["report_only"]}],
+    }
+
+
+def test_switch_spec_accepts_the_python_retrieval_flag_and_still_rejects_an_unknown_one():
+    spec = SwitchComparisonSpec.model_validate(_harness_spec(["--python-retrieval"]))
+    assert spec.runs[0].harness_flags == ["--python-retrieval"]
+    with pytest.raises(ValueError):
+        SwitchComparisonSpec.model_validate(_harness_spec(["--nope"]))
+
+
+def test_default_runner_ends_the_harness_argv_with_the_python_retrieval_flag(tmp_path: Path):
+    output = _output()
+    seen: list[list[str]] = []
+
+    def spawner(argv, cwd, env=None):
+        seen.append(argv)
+        out = Path(argv[argv.index("--out") + 1])
+        (out / "report.json").write_text(output.report.model_dump_json(), encoding="utf-8")
+        (out / "traces.jsonl").write_text("\n".join(t.model_dump_json() for t in output.traces) + "\n", encoding="utf-8")
+        golden_path = tmp_path / "golden.jsonl"
+        write_golden(golden_path, GOLDEN)
+        (out / "run.json").write_text(_manifest().model_copy(update={"golden_path": str(golden_path)}).model_dump_json(), encoding="utf-8")
+        return type("Done", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
+    request = RunRequest(
+        name="python-dense",
+        run_config={"name": "python-dense", "env": {"RAG_PIPELINE": "v2"}, "overrides": None},
+        fixture_mode="prechunked",
+        out_dir=tmp_path / "run",
+        harness_flags=("--python-retrieval",),
+    )
+    default_runner(request, spawner=spawner)
+    assert seen[0][-1] == "--python-retrieval"
+
+
+def test_equal_retrieval_passes_on_identical_traces_and_reports_the_items_compared():
+    result = equal_retrieval_check(_staged(), _staged(), check=_er())
+    assert result.passed is True, result.detail
+    assert result.name == "equal_retrieval:v2-all-off"
+    assert result.measures["items_compared"] == len(GOLDEN)
+    assert result.measures["items_differing"] == 0 and result.measures["items_missing_trace"] == 0
+
+
+def test_equal_retrieval_fails_on_a_last_digit_score_difference():
+    base = _staged()
+    first, second = _trace_of(base, "zh-general-001").candidates
+    nudged = first.model_copy(update={"similarity": math.nextafter(first.similarity, 1.0)})
+    result = equal_retrieval_check(_retrace(base, "zh-general-001", candidates=[nudged, second]), base, check=_er())
+    assert result.passed is False
+    assert result.detail[0] == "first differing item zh-general-001: candidates"
+    assert result.measures["items_differing"] == 1
+
+
+def test_equal_retrieval_fails_on_swapped_candidates_context_and_stage_counts_but_not_on_latency():
+    base = _staged()
+    item = "en-table-001"
+    first, second = _trace_of(base, item).candidates
+    swapped = _retrace(base, item, candidates=[second, first])
+    assert equal_retrieval_check(swapped, base, check=_er()).passed is False
+    context = equal_retrieval_check(_retrace(base, item, context="other context"), base, check=_er())
+    assert context.passed is False and context.detail[0] == f"first differing item {item}: context"
+    counts = {**_trace_of(base, item).stage_counts, "search": {"candidates": 3.0}}
+    moved = equal_retrieval_check(_retrace(base, item, stage_counts=counts), base, check=_er())
+    assert moved.passed is False and moved.detail[0] == f"first differing item {item}: stage_counts"
+    slower = _retrace(base, item, stage_latency_ms={"embed": 40.0, "search": 300.0, "fuse": 9.0})
+    assert equal_retrieval_check(slower, base, check=_er()).passed is True
+
+
+def test_equal_retrieval_ignores_only_the_named_stages():
+    base = _staged()
+    item = "it-general-001"
+    trace = _trace_of(base, item)
+    extra = _retrace(
+        base,
+        item,
+        stage_status={**trace.stage_status, "query_gate": "skipped"},
+        stage_counts={**trace.stage_counts, "query_gate": {"rules": 1.0}},
+    )
+    assert equal_retrieval_check(extra, base, check=_er(ignore_stages=["query_gate"])).passed is True
+    strict = equal_retrieval_check(extra, base, check=_er())
+    assert strict.passed is False and strict.detail[0] == f"first differing item {item}: stage_counts, stage_status"
+    other = _retrace(base, item, stage_status={**trace.stage_status, "search": "degraded"})
+    assert equal_retrieval_check(other, base, check=_er(ignore_stages=["query_gate"])).passed is False
+
+
+def test_equal_retrieval_fails_on_a_trace_missing_on_one_or_both_sides():
+    base = _staged()
+    one_side = equal_retrieval_check(_without_traces(base, "en-clause-001"), base, check=_er())
+    assert one_side.passed is False and one_side.measures["items_missing_trace"] == 1
+    assert any("en-clause-001" in line for line in one_side.detail)
+    reference_side = equal_retrieval_check(base, _without_traces(base, "en-clause-001"), check=_er())
+    assert reference_side.passed is False and reference_side.measures["items_missing_trace"] == 1
+    both = _without_traces(base, "en-clause-001")
+    assert equal_runs_check(both, both, reference="v2-all-off").passed is True
+    result = equal_retrieval_check(both, both, check=_er())
+    assert result.passed is False and result.measures["items_missing_trace"] == 1
+    assert result.measures["items_compared"] == len(GOLDEN) - 1
+
+
+def test_equal_retrieval_needs_at_least_min_items_compared():
+    three = _only_items(_staged(), "en-general-001", "en-table-001", "zh-general-001")
+    short = equal_retrieval_check(three, three, check=_er(min_items=5))
+    assert short.passed is False and short.measures["items_compared"] == 3
+    assert any("min_items 5" in line for line in short.detail)
+    assert equal_retrieval_check(three, three, check=_er(min_items=3)).passed is True
+
+
+def test_equal_retrieval_require_stages_proves_which_runtime_served_each_arm():
+    base = _staged()
+    check = _er(ignore_stages=[PY_STAGE], require_stages=[PY_STAGE])
+    served = equal_retrieval_check(_py_arm(base), base, check=check)
+    assert served.passed is True, served.detail
+    assert served.measures["items_without_required_stage"] == 0
+    arm = _py_arm(base)
+    trace = _trace_of(arm, "it-xl-001")
+    lacking = _retrace(
+        arm,
+        "it-xl-001",
+        stage_status={k: v for k, v in trace.stage_status.items() if k != PY_STAGE},
+        stage_counts={k: v for k, v in trace.stage_counts.items() if k != PY_STAGE},
+    )
+    result = equal_retrieval_check(lacking, base, check=check)
+    assert result.passed is False and result.measures["items_without_required_stage"] == 1
+    assert any("it-xl-001" in line for line in result.detail)
+    errored = _retrace(arm, "it-xl-001", stage_status={**trace.stage_status, PY_STAGE: "error"})
+    assert equal_retrieval_check(errored, base, check=check).passed is False
+    both_python = equal_retrieval_check(_py_arm(base), _py_arm(base), check=check)
+    assert both_python.passed is False and any("v2-all-off" in line and PY_STAGE in line for line in both_python.detail)
+
+
+def test_equal_retrieval_fails_on_other_data_before_comparing_and_on_other_item_sets():
+    base = _staged()
+    other = RunOutput(report=base.report.model_copy(update={"corpus_sha256": "other"}), traces=base.traces, golden=base.golden)
+    result = equal_retrieval_check(other, base, check=_er())
+    assert result.passed is False and result.detail == ["corpus_sha256 differs from v2-all-off"]
+    assert "items_compared" not in result.measures
+    fewer = _only_items(base, *(item.id for item in GOLDEN[1:]))
+    sets = equal_retrieval_check(fewer, base, check=_er())
+    assert sets.passed is False and any("en-general-001" in line for line in sets.detail)
+
+
+@pytest.mark.parametrize("reference", ["missing-run", "later", "ingest-run"])
+def test_equal_retrieval_reference_must_be_an_earlier_item_run_of_the_same_mode(reference: str):
+    raw = {
+        "schema_version": 2,
+        "phase": "08",
+        "noise": "eval/config/noise.json",
+        "baselines": {"prechunked": "a.json", "ingest": "b.json"},
+        "runs": [
+            {"name": "ingest-run", "fixture_mode": "ingest", "checks": ["report_only"]},
+            {"name": "ref", "fixture_mode": "prechunked", "checks": ["report_only"]},
+            {"name": "arm", "fixture_mode": "prechunked", "checks": [{"kind": "equal_retrieval", "reference": "ref"}]},
+            {"name": "later", "fixture_mode": "prechunked", "checks": ["report_only"]},
+        ],
+    }
+    assert SwitchComparisonSpec.model_validate(raw).runs[2].checks[0].name == "equal_retrieval:ref"
+    raw["runs"][2]["checks"][0]["reference"] = reference
+    with pytest.raises(ValueError):
+        SwitchComparisonSpec.model_validate(raw)
+
+
+def test_equal_retrieval_spec_rejects_a_required_stage_it_does_not_ignore_and_a_zero_floor():
+    with pytest.raises(ValueError):
+        _er(require_stages=[PY_STAGE])
+    with pytest.raises(ValueError):
+        _er(min_items=0)
+
+
+def test_equal_retrieval_excluded_fields_are_trace_fields_and_never_retrieval_fields():
+    assert set(EQUAL_RETRIEVAL_EXCLUDED_FIELDS) <= set(RagTrace.model_fields)
+    assert "stage_latency_ms" in EQUAL_RETRIEVAL_EXCLUDED_FIELDS
+    assert all(isinstance(reason, str) and reason for reason in EQUAL_RETRIEVAL_EXCLUDED_FIELDS.values())
+    compared = {
+        "candidates", "kept", "context", "used_documents", "refused", "refusal_reason", "refusal",
+        "retrieval_config_hash", "retrieval_strategy", "query_language", "stage_status", "stage_counts", "config_hash",
+    }
+    assert not compared & set(EQUAL_RETRIEVAL_EXCLUDED_FIELDS)
+
+
+def _budgets() -> LatencyBudgets:
+    return LatencyBudgets.model_validate_json((REPO_ROOT / "eval" / "config" / "latency-budgets.json").read_text(encoding="utf-8"))
+
+
+def test_latency_budget_allows_a_listed_stage_present_only_in_this_run():
+    budgets = _budgets()
+    reference = _with_latency(_output(), FAST)
+    arm = _with_latency(_output(), {**FAST, PY_STAGE: 1.5})
+    check = LatencyBudgetSpec(kind="latency_budget", profile="chat", against="v2-all-off")
+    strict = latency_budget_check(arm, budgets, check, reference)
+    assert strict.passed is False and any(PY_STAGE in line for line in strict.detail)
+    allowed = latency_budget_check(arm, budgets, check.model_copy(update={"allow_extra_stages": [PY_STAGE]}), reference)
+    assert allowed.passed is True, allowed.detail
+    assert allowed.measures[f"{PY_STAGE}.p95_ms"] == 1.5 and allowed.measures["retrieval_total.p95_ms"] == FAST["retrieval_total"]
+    reverse = latency_budget_check(
+        reference, budgets, check.model_copy(update={"allow_extra_stages": [PY_STAGE]}), arm
+    )
+    assert reverse.passed is False and any(PY_STAGE in line for line in reverse.detail)
+
+
+def test_latency_budget_report_only_reports_absolute_overages_but_keeps_the_against_rule():
+    budgets = _budgets()
+    over = _with_latency(_output(), {**FAST, "search": 450.0})
+    absolute = LatencyBudgetSpec(kind="latency_budget", profile="chat")
+    assert latency_budget_check(over, budgets, absolute).passed is False
+    reported = latency_budget_check(over, budgets, absolute.model_copy(update={"budgets_report_only": True}))
+    assert reported.passed is True
+    assert any(line.startswith("report only:") and "search" in line for line in reported.detail)
+    against = absolute.model_copy(update={"budgets_report_only": True, "against": "v2-all-off"})
+    slower = latency_budget_check(over, budgets, against, _with_latency(_output(), FAST))
+    assert slower.passed is False and any(not line.startswith("report only:") and "search" in line for line in slower.detail)
+    unmeasured = latency_budget_check(_with_latency(_output(), None), budgets, absolute.model_copy(update={"budgets_report_only": True}))
+    assert unmeasured.passed is False
+
+
+SPEC8 = REPO_ROOT / "eval" / "config" / "phase8-stage1-comparison.json"
+
+
+def test_committed_phase8_stage1_spec_selects_the_python_arm_by_harness_flag():
+    spec = SwitchComparisonSpec.model_validate_json(SPEC8.read_text(encoding="utf-8"))
+    assert spec.phase == "08"
+    assert [run.name for run in spec.runs] == ["v2-all-off", "python-dense"]
+    reference, arm = spec.runs
+    for run in spec.runs:
+        assert run.fixture_mode == "prechunked" and run.base == "eval/config/runs/v2-all-off.json"
+        assert run.switches == {} and run.env == {}
+    assert reference.harness_flags == [] and arm.harness_flags == ["--python-retrieval"]
+    assert [check.kind for check in reference.checks] == ["latency_budget"]
+    ref_latency = reference.checks[0]
+    assert ref_latency.profile == "chat" and ref_latency.budgets_report_only is True and ref_latency.against is None
+    assert [check.kind for check in arm.checks] == ["equal_runs", "equal_retrieval", "latency_budget"]
+    equal_runs, equal_retrieval, latency = arm.checks
+    assert equal_runs.reference == "v2-all-off" and equal_retrieval.reference == "v2-all-off"
+    assert equal_retrieval.ignore_stages == [PY_STAGE] and equal_retrieval.require_stages == [PY_STAGE]
+    assert equal_retrieval.min_items == 50
+    assert latency.profile == "chat" and latency.against == "v2-all-off"
+    assert latency.allow_extra_stages == [PY_STAGE] and latency.budgets_report_only is True
+    raw = json.loads(SPEC8.read_text(encoding="utf-8"))
+    assert not {"summary", "verdicts", "commands"} & set(raw)
+    assert "switches" not in raw["runs"][1]
+    assert raw["baselines"] == json.loads(SPEC6.read_text(encoding="utf-8"))["baselines"]
+
+
+def test_run_switch_comparison_dispatches_the_phase8_stage1_checks(tmp_path: Path):
+    raw = json.loads(SPEC8.read_text(encoding="utf-8"))
+    raw["runs"][1]["checks"][1]["min_items"] = len(GOLDEN)
+    spec = SwitchComparisonSpec.model_validate(raw)
+    reference = _with_latency(_staged(), FAST)
+    arm = _with_latency(_py_arm(_staged()), {**FAST, PY_STAGE: 0.7})
+    seen: dict = {}
+    result = run_switch_comparison(spec, tmp_path / "out", runner=_switch_runner({"v2-all-off": reference, "python-dense": arm}, seen))
+    assert result.passed is True, result.model_dump_json(indent=2)
+    assert list(seen["python-dense"].harness_flags) == ["--python-retrieval"] and list(seen["v2-all-off"].harness_flags) == []
+    checks = {check.name: check for check in next(run for run in result.runs if run.name == "python-dense").checks}
+    assert checks["equal_retrieval:v2-all-off"].measures["items_compared"] == len(GOLDEN)
+    served_by_ts = run_switch_comparison(
+        spec, tmp_path / "ts", runner=_switch_runner({"v2-all-off": reference, "python-dense": reference}, {})
+    )
+    assert served_by_ts.passed is False
+
+
+# ---------- Phase 8 stage 3 (PYR-03, plan 08-15): --python-transforms, equal_retrieval require_when and the stage-3 spec
+
+PT_STAGE = "python_transform"
+REWRITE_STAGES = ["condense", "expand", "hyde", "decompose", "translate"]
+REWRITTEN = ("zh-general-001", "it-general-001")
+
+
+def _rewritten(output: RunOutput, items: tuple[str, ...] = REWRITTEN) -> RunOutput:
+    """The query-layer reference: the named items rewrote their query (condense ok)."""
+    for item in items:
+        output = _retrace(output, item, stage_status={**_trace_of(output, item).stage_status, "condense": "ok"})
+    return output
+
+
+def _pt_arm(output: RunOutput, items: tuple[str, ...] = REWRITTEN) -> RunOutput:
+    """The Python-transforms arm: the marker on the rewritten items only, as the adapter records it."""
+    for item in items:
+        trace = _trace_of(output, item)
+        output = _retrace(
+            output,
+            item,
+            stage_status={**trace.stage_status, PT_STAGE: "ok"},
+            stage_counts={**trace.stage_counts, PT_STAGE: {"condense": 1.0}},
+        )
+    return output
+
+
+def _pt_er(**options) -> EqualRetrievalSpec:
+    return EqualRetrievalSpec(
+        kind="equal_retrieval",
+        reference="query-layer-llamaindex",
+        ignore_stages=[PT_STAGE],
+        require_stages=[PT_STAGE],
+        require_when=REWRITE_STAGES,
+        **options,
+    )
+
+
+def test_switch_spec_accepts_the_python_transforms_flag():
+    spec = SwitchComparisonSpec.model_validate(_harness_spec(["--python-transforms"]))
+    assert spec.runs[0].harness_flags == ["--python-transforms"]
+    with pytest.raises(ValueError):
+        SwitchComparisonSpec.model_validate(_harness_spec(["--python-transforms", "--python-transforms"]))
+
+
+def test_default_runner_ends_the_harness_argv_with_the_python_transforms_flag(tmp_path: Path):
+    output = _output()
+    seen: list[list[str]] = []
+
+    def spawner(argv, cwd, env=None):
+        seen.append(argv)
+        out = Path(argv[argv.index("--out") + 1])
+        (out / "report.json").write_text(output.report.model_dump_json(), encoding="utf-8")
+        (out / "traces.jsonl").write_text("\n".join(t.model_dump_json() for t in output.traces) + "\n", encoding="utf-8")
+        golden_path = tmp_path / "golden.jsonl"
+        write_golden(golden_path, GOLDEN)
+        (out / "run.json").write_text(_manifest().model_copy(update={"golden_path": str(golden_path)}).model_dump_json(), encoding="utf-8")
+        return type("Done", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+
+    request = RunRequest(
+        name="python-transforms",
+        run_config={"name": "python-transforms", "env": {"RAG_PIPELINE": "v2", "RAG_QUERY_LAYER": "true"}, "overrides": None},
+        fixture_mode="prechunked",
+        out_dir=tmp_path / "run",
+        harness_flags=("--python-transforms",),
+    )
+    default_runner(request, spawner=spawner)
+    assert seen[0][-1] == "--python-transforms"
+
+
+def test_equal_retrieval_require_when_needs_the_marker_only_on_rewritten_traces():
+    reference = _rewritten(_staged())
+    result = equal_retrieval_check(_pt_arm(reference), reference, check=_pt_er())
+    assert result.passed is True, result.detail
+    assert result.measures["items_requiring_stage"] == len(REWRITTEN)
+    assert result.measures["items_without_required_stage"] == 0
+    # Without require_when the same arm fails: the items the gate did not rewrite carry no marker.
+    every = equal_retrieval_check(_pt_arm(reference), reference, check=_pt_er().model_copy(update={"require_when": []}))
+    assert every.passed is False and "items_requiring_stage" not in every.measures
+
+
+def test_equal_retrieval_require_when_fails_a_rewrite_served_without_the_marker():
+    reference = _rewritten(_staged())
+    arm = _pt_arm(reference, items=REWRITTEN[:1])
+    result = equal_retrieval_check(arm, reference, check=_pt_er())
+    assert result.passed is False
+    assert f"stage {PT_STAGE} is not ok on 1 trace(s) of this run: {REWRITTEN[1]}" in result.detail
+    # A reference that carries the marker (served by Python too) fails as well.
+    carried = equal_retrieval_check(_pt_arm(reference), _pt_arm(reference), check=_pt_er())
+    assert carried.passed is False and any("is present on" in line for line in carried.detail)
+
+
+def test_equal_retrieval_require_when_is_never_vacuous():
+    plain = _staged()
+    result = equal_retrieval_check(plain, plain, check=_pt_er())
+    assert result.passed is False
+    assert any(line.startswith("no trace of this run has a require_when stage ok") for line in result.detail)
+    assert result.measures["items_requiring_stage"] == 0
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"require_when": ["condense"]},
+        {"require_when": ["condense"], "require_stages": [PT_STAGE], "ignore_stages": [PT_STAGE, "condense"]},
+        {"require_when": [PT_STAGE], "require_stages": [PT_STAGE], "ignore_stages": [PT_STAGE]},
+        {"require_when": ["condense", "condense"], "require_stages": [PT_STAGE], "ignore_stages": [PT_STAGE]},
+    ],
+)
+def test_equal_retrieval_require_when_is_validated(options):
+    with pytest.raises(ValueError):
+        EqualRetrievalSpec(kind="equal_retrieval", reference="query-layer-llamaindex", **options)
+
+
+SPEC8_STAGE3 = REPO_ROOT / "eval" / "config" / "phase8-stage3-comparison.json"
+
+
+def test_committed_phase8_stage3_spec_selects_the_python_transformer_by_harness_flag():
+    spec = SwitchComparisonSpec.model_validate_json(SPEC8_STAGE3.read_text(encoding="utf-8"))
+    assert spec.phase == "08"
+    assert [run.name for run in spec.runs] == ["query-layer-llamaindex", "python-transforms"]
+    reference, arm = spec.runs
+    for run in spec.runs:
+        assert run.fixture_mode == "prechunked" and run.base == "eval/config/runs/query-layer-llamaindex.json"
+        assert run.switches == {} and run.env == {}
+    assert reference.harness_flags == [] and arm.harness_flags == ["--python-transforms"]
+    assert reference.checks == ["report_only"]
+    assert [check.kind for check in arm.checks] == ["equal_runs", "equal_retrieval"]
+    equal_runs, equal_retrieval = arm.checks
+    assert equal_runs.reference == "query-layer-llamaindex" and equal_retrieval.reference == "query-layer-llamaindex"
+    assert equal_retrieval.ignore_stages == [PT_STAGE] and equal_retrieval.require_stages == [PT_STAGE]
+    assert equal_retrieval.require_when == REWRITE_STAGES
+    assert equal_retrieval.min_items == 50
+    base = json.loads((REPO_ROOT / reference.base).read_text(encoding="utf-8"))
+    assert base["env"] == {"RAG_PIPELINE": "v2", "RAG_QUERY_LAYER": "true"}
+    raw = json.loads(SPEC8_STAGE3.read_text(encoding="utf-8"))
+    assert not {"summary", "verdicts", "commands"} & set(raw)
+    assert raw["baselines"] == json.loads(SPEC6.read_text(encoding="utf-8"))["baselines"]
+
+
+def test_run_switch_comparison_dispatches_the_phase8_stage3_checks(tmp_path: Path):
+    raw = json.loads(SPEC8_STAGE3.read_text(encoding="utf-8"))
+    raw["runs"][1]["checks"][1]["min_items"] = len(GOLDEN)
+    spec = SwitchComparisonSpec.model_validate(raw)
+    reference = _rewritten(_staged())
+    seen: dict = {}
+    outputs = {"query-layer-llamaindex": reference, "python-transforms": _pt_arm(reference)}
+    result = run_switch_comparison(spec, tmp_path / "out", runner=_switch_runner(outputs, seen))
+    assert result.passed is True, result.model_dump_json(indent=2)
+    assert list(seen["python-transforms"].harness_flags) == ["--python-transforms"]
+    assert list(seen["query-layer-llamaindex"].harness_flags) == []
+    checks = {check.name: check for check in next(run for run in result.runs if run.name == "python-transforms").checks}
+    measures = checks["equal_retrieval:query-layer-llamaindex"].measures
+    assert measures["items_compared"] == len(GOLDEN) and measures["items_requiring_stage"] == len(REWRITTEN)
+    served_by_ts = run_switch_comparison(
+        spec, tmp_path / "ts", runner=_switch_runner({"query-layer-llamaindex": reference, "python-transforms": reference}, {})
+    )
+    assert served_by_ts.passed is False
+
+
+# ---------- Plan 08-26 (PYR-04, D-05): the stage-4 parity spec, the fallback pair, relabelled cluster ids, the fixture-mode filter
+
+
+def _clustered(output: RunOutput, item_id: str, ids: list[str | None]) -> RunOutput:
+    trace = _trace_of(output, item_id)
+    kept = [
+        TraceKeptChunk(
+            rank=index + 1,
+            chunk_id=cand.chunk_id,
+            document_id=cand.document_id,
+            document_name=cand.document_name or "doc",
+            content="text",
+            similarity=cand.similarity,
+            kept_by="fused",
+            dup_cluster_id=cid,
+        )
+        for index, (cand, cid) in enumerate(zip(trace.candidates, ids, strict=True))
+    ]
+    return _retrace(output, item_id, kept=kept)
+
+
+def test_equal_retrieval_require_stage_status_skipped_proves_the_fallback():
+    base = _staged()
+    check = _er(ignore_stages=[PY_STAGE], require_stages=[PY_STAGE], require_stage_status="skipped")
+    fallback = equal_retrieval_check(_py_arm(base, "skipped"), base, check=check)
+    assert fallback.passed is True, fallback.detail
+    served = equal_retrieval_check(_py_arm(base), base, check=check)
+    assert served.passed is False
+    assert any(f"stage {PY_STAGE} is not skipped" in line for line in served.detail)
+    assert served.measures["items_without_required_stage"] == len(base.traces)
+    default = equal_retrieval_check(_py_arm(base, "skipped"), base, check=_er(ignore_stages=[PY_STAGE], require_stages=[PY_STAGE]))
+    assert default.passed is False and any(f"stage {PY_STAGE} is not ok" in line for line in default.detail)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"require_stage_status": "skipped"},
+        {"require_stage_status": "error", "ignore_stages": [PY_STAGE], "require_stages": [PY_STAGE]},
+        {"relabel_fields": ["dup_cluster_id", "dup_cluster_id"]},
+        {"relabel_fields": ["chunk_id"]},
+    ],
+)
+def test_equal_retrieval_require_stage_status_and_relabel_fields_are_validated(options):
+    with pytest.raises(ValueError):
+        _er(**options)
+
+
+def test_equal_retrieval_relabel_fields_compares_cluster_membership_not_ids():
+    base = _staged()
+    item = "it-xl-001"
+    ours = _clustered(base, item, ["a1", "a1"])
+    relabelled = _er(relabel_fields=["dup_cluster_id"])
+    same_shape = _clustered(base, item, ["b7", "b7"])
+    assert equal_retrieval_check(ours, same_shape, check=relabelled).passed is True
+    assert equal_retrieval_check(ours, same_shape, check=_er()).passed is False
+    split = _clustered(base, item, ["b7", "c9"])
+    assert equal_retrieval_check(ours, split, check=relabelled).passed is False
+    unclustered = _clustered(base, item, ["b7", None])
+    assert equal_retrieval_check(_clustered(base, item, ["a1", None]), unclustered, check=relabelled).passed is True
+    assert equal_retrieval_check(ours, unclustered, check=relabelled).passed is False
+
+
+def test_switch_spec_accepts_the_fallback_flag_only_with_python_retrieval():
+    spec = SwitchComparisonSpec.model_validate(_harness_spec(["--python-retrieval", "--python-retrieval-fail"]))
+    assert spec.runs[0].harness_flags == ["--python-retrieval", "--python-retrieval-fail"]
+    with pytest.raises(ValueError, match="needs --python-retrieval"):
+        SwitchComparisonSpec.model_validate(_harness_spec(["--python-retrieval-fail"]))
+
+
+STAGE4_SPEC = REPO_ROOT / "eval/config/phase8-stage4-comparison.json"
+
+
+def test_committed_phase8_stage4_spec_pairs_every_python_run_with_its_ts_reference():
+    spec = SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8"))
+    runs = {run.name: run for run in spec.runs}
+    python_runs = [run for run in spec.runs if run.name.startswith("python-")]
+    assert len(python_runs) >= 10
+    for run in python_runs:
+        assert "--python-retrieval" in run.harness_flags
+        checks = {check_name(check): check for check in run.checks}
+        retrieval = next(check for check in run.checks if isinstance(check, EqualRetrievalSpec))
+        reference = runs[retrieval.reference]
+        assert f"equal_runs:{reference.name}" in checks
+        assert "latency_budget" in checks and checks["latency_budget"].against == reference.name
+        assert not reference.harness_flags and reference.base == run.base and reference.env == run.env
+        assert reference.fixture_mode == run.fixture_mode
+        assert retrieval.require_stages == [PY_STAGE] and retrieval.ignore_stages == [PY_STAGE]
+        fallback = "--python-retrieval-fail" in run.harness_flags
+        assert retrieval.require_stage_status == ("skipped" if fallback else "ok")
+    assert any("--python-retrieval-fail" in run.harness_flags for run in python_runs)
+    # Ingest mode turns RAG_EXACT_ID_LOOKUP on for retrieval, which the Python runtime declares unsupported (exact_id_lookup).
+    assert {run.fixture_mode for run in spec.runs} == {"prechunked"}
+
+
+def _with_ingest_pair(spec: SwitchComparisonSpec) -> SwitchComparisonSpec:
+    payload = spec.model_dump(mode="json")
+    payload["baselines"]["ingest"] = "eval/baselines/fixture-ingest-baseline.json"
+    for name, flags in (("v2-all-off-ingest", []), ("python-dense-ingest", ["--python-retrieval"])):
+        checks = ["report_only"] if not flags else [{"kind": "equal_runs", "reference": "v2-all-off-ingest"}]
+        payload["runs"].append(
+            {"name": name, "fixture_mode": "ingest", "base": "eval/config/runs/v2-all-off.json", "harness_flags": flags, "checks": checks}
+        )
+    return SwitchComparisonSpec.model_validate(payload)
+
+
+def test_select_fixture_mode_keeps_the_pairs_of_one_mode():
+    spec = _with_ingest_pair(SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8")))
+    ingest = select_fixture_mode(spec, "ingest")
+    assert ingest.runs and {run.fixture_mode for run in ingest.runs} == {"ingest"}
+    assert set(ingest.baselines) == {"ingest"}
+    prechunked = select_fixture_mode(spec, "prechunked")
+    assert len(prechunked.runs) + len(ingest.runs) == len(spec.runs)
+    assert [run.name for run in prechunked.runs] == [run.name for run in spec.runs if run.fixture_mode == "prechunked"]
+    committed = SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8"))
+    with pytest.raises(ComparisonError, match="no run of fixture mode ingest"):
+        select_fixture_mode(committed, "ingest")
+
+
+def test_main_refuses_the_fixture_mode_filter_on_another_schema(tmp_path: Path, capsys):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"schema_version": 1}), encoding="utf-8")
+    assert main(["--spec", str(spec), "--out", str(tmp_path / "out"), "--fixture-mode", "ingest"]) == EXIT_USAGE
+    assert "--fixture-mode applies to a schema-2 spec only" in capsys.readouterr().err

@@ -43,6 +43,7 @@ import {
   groundednessEligibility,
   IDENTIFIER_NOT_FOUND,
   contentIdentifierNorms,
+  currentAsOfFilter,
   currentAttributeFilterMode,
   currentLexicalVersion,
   hashSystemPromptTemplate,
@@ -166,6 +167,7 @@ function toFilterBody(input: NonNullable<RetrievalFiltersInput>): Record<string,
   if (input.scopes != null) body.scopes = input.scopes;
   if (input.include_untagged === true) body.includeUntagged = true;
   if (input.versions != null) body.versions = input.versions;
+  if (input.as_of != null) body.asOf = input.as_of;
   if (input.attributes != null) body.attributes = input.attributes;
   return body;
 }
@@ -720,6 +722,17 @@ export async function POST(req: NextRequest) {
     return parsed.response;
   }
   const { query, conversation, options, rag_mode: ragMode, item_id: itemId, include_answer: includeAnswer } = parsed.data;
+  // Phase 9 G9-OFF-3: while RAG_AS_OF_FILTER is not effective, as_of keeps the pre-phase contract refusal, byte for byte.
+  if (options?.retrieval_filters?.as_of != null && !currentAsOfFilter()) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Invalid request data',
+        details: [{ path: 'options.retrieval_filters', message: "Unrecognized key(s) in object: 'as_of'" }],
+      },
+      { status: 400 },
+    );
+  }
   // Plan-check B2: a caller-supplied answer is never accepted on a production server, before any retrieval, check or store.
   if (options?.cache_seed_answer != null && process.env.NODE_ENV === 'production') {
     return NextResponse.json({ error: 'cache_seed_answer_not_allowed' }, { status: 403 });

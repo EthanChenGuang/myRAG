@@ -1,6 +1,14 @@
 {
   "description": "Quick 261127-idn (Phase 4.2 W-5(j)): identifier code under these paths uses shape names only. A finding is a word of an identifier, comment or string (split at case changes, digits and separators) that is in `words`, or a `phrases` entry found as a substring. `allow` lists exact texts kept on purpose: each is removed before the scan and must still occur in its file.",
-  "scan": ["src/lib/rag/ids", "src/lib/rag/retrieval/exact-id.ts"],
+  "scan": [
+    "src/lib/rag/ids",
+    "src/lib/rag/retrieval/exact-id.ts",
+    "src/lib/rag/references",
+    "src/lib/rag/terminology/aliases.ts",
+    "src/app/api/rag/admin/reference-rules",
+    "src/app/api/rag/admin/reference-aliases",
+    "tests/rag/references"
+  ],
   "words": [
     "invoice", "invoices", "receipt", "receipts", "bill", "billing", "tax", "taxes", "vat", "iva", "uscc", "iban", "bsn",
     "supplier", "buyer", "customer", "payroll", "salary", "salaries", "financial", "finance", "fattura", "ricevuta", "partita",

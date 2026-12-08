@@ -51,7 +51,7 @@ function assertTiktokenCache(dir: string): void {
   verifiedTiktokenDirs.add(dir);
 }
 
-function buildChildEnv(explicit: Record<string, string>): SidecarChildEnv {
+export function buildChildEnv(explicit: Record<string, string>): SidecarChildEnv {
   const env: SidecarChildEnv = { TIKTOKEN_CACHE_DIR: tiktokenCacheDir(), ...explicit, NODE_ENV: 'test' };
   env.RAG_SIDECAR_ENV = 'test';
   if (process.env.PATH) env.PATH = process.env.PATH;
@@ -60,7 +60,7 @@ function buildChildEnv(explicit: Record<string, string>): SidecarChildEnv {
   return env;
 }
 
-function resolvePythonLaunch(): { command: string; argsPrefix: string[]; cwd: string } {
+export function resolvePythonLaunch(): { command: string; argsPrefix: string[]; cwd: string } {
   const uv = spawnSync('sh', ['-c', 'command -v uv 2>/dev/null'], { encoding: 'utf8' });
   const uvBin = uv.stdout?.trim();
   if (uv.status === 0 && uvBin) {
@@ -73,7 +73,7 @@ function resolvePythonLaunch(): { command: string; argsPrefix: string[]; cwd: st
   return { command: 'python3', argsPrefix: [], cwd: RAG_SIDECAR_ROOT };
 }
 
-function killTree(child: ChildProcess): void {
+export function killTree(child: ChildProcess): void {
   const pid = child.pid;
   if (pid === undefined) return;
   try {

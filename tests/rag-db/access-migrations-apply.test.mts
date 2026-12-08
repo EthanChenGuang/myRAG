@@ -47,6 +47,8 @@ const APPLY_ORDER: Step[] = [
   { stem: '0990_review_items_hardening', pendingFrom: 'origin/exec/quick-review-items-hardening' },
   // G6 / NF-3 residual: review items follow a narrowing relabel.
   { stem: '0993_review_items_relabel_access_sets' },
+  // Phase 9 reference key store (role 2): readiness copied from 0986 with the Phase 9 readers as optional names.
+  { stem: '1038_reference_key_store' },
 ];
 const RERUN_LAST = '0410_security_definer_rpc_grants';
 
@@ -80,6 +82,9 @@ const OPTIONAL = [
   'rag_bm25_search_chunks',
   'rag_attribute_filter_values',
   'rag_attribute_documents',
+  'rag_reference_lookup',
+  'rag_reference_cited',
+  'rag_as_of_valid_chunks',
 ];
 
 for (const mode of MODES) {

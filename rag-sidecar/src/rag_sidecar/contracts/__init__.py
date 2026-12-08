@@ -384,6 +384,12 @@ from rag_sidecar.contracts.red_team_gate import (
     RunVerdictCoverage,
     ScanLatencyCell,
 )
+from rag_sidecar.contracts.retrieve import (
+    RetrieveRequest,
+    RetrieveResult,
+    RetrieveSearchPayload,
+    RetrieveTenantToken,
+)
 from rag_sidecar.contracts.release_gate import (
     CarriedFrom,
     CarryFingerprintFile,
@@ -402,6 +408,12 @@ from rag_sidecar.contracts.config_change import (
     ConfigGateLayer,
     ConfigGateNotEvaluated,
     WeeklyGatesSection,
+)
+from rag_sidecar.contracts.references import (
+    ReferenceAlias,
+    ReferencePattern,
+    ReferenceRuleSet,
+    TenantReferenceFile,
 )
 from rag_sidecar.contracts.templated import (
     AttributeDefinition,
@@ -450,6 +462,7 @@ from rag_sidecar.contracts.scopes import (
 from rag_sidecar.contracts.parse_eval import (
     BackfillDryRunReport,
     BackfillManifestEntry,
+    ImportValidity,
     ParseGateReport,
     ParserEvalReport,
     ParserExpected,
@@ -826,6 +839,11 @@ __all__ = [
     "TranslateCallbackResponse",
     "TranslateOutcome",
     "BackfillManifestEntry",
+    "ImportValidity",
+    "ReferenceAlias",
+    "ReferencePattern",
+    "ReferenceRuleSet",
+    "TenantReferenceFile",
     "BackfillDryRunReport",
     "ParserExpected",
     "ParserEvalReport",
@@ -1015,4 +1033,8 @@ __all__ = [
     "ConfigGateCheck",
     "ConfigChangeRecord",
     "WeeklyGatesSection",
+    "RetrieveRequest",
+    "RetrieveSearchPayload",
+    "RetrieveResult",
+    "RetrieveTenantToken",
 ]

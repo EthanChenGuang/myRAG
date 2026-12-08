@@ -1,0 +1,1206 @@
+{
+  "multi-tenant": [
+    {
+      "profile": "chat",
+      "status": "ok",
+      "reason": "ok",
+      "refusal": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "topScore": 0.6919199457073344,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [
+        "The velmora lantern is stored in the north vault.",
+        "Unrelated synthetic note about a marbel archive shelf layout.",
+        "Synthetic quillon gauge notes: the zentrava panel and the archive shelf layout."
+      ],
+      "context": "\n\n=== RELEVANT INFORMATION FROM DOCUMENTS ===\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d0.md (1 relevant chunks) ---\n\nThe velmora lantern is stored in the north vault.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d2.md (1 relevant chunks) ---\n\nUnrelated synthetic note about a marbel archive shelf layout.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d1.md (1 relevant chunks) ---\n\nSynthetic quillon gauge notes: the zentrava panel and the archive shelf layout.\n\n=== END OF RELEVANT INFORMATION ===\n",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "answered": 1
+          },
+          "detail": "above_similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 3,
+            "budget_tokens": 6000,
+            "used_tokens": 141,
+            "groups": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    },
+    {
+      "profile": "chat",
+      "status": "empty",
+      "reason": "below_similarity_floor",
+      "refusal": {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "topScore": 0.031137175844571097,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [],
+      "context": "No relevant context found.",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "refused": 1
+          },
+          "detail": "similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 0,
+            "budget_tokens": 6000,
+            "used_tokens": 0,
+            "groups": 0
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    },
+    {
+      "profile": "embed",
+      "status": "ok",
+      "reason": "ok",
+      "refusal": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "topScore": 0.6919199457073344,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [
+        "The velmora lantern is stored in the north vault.",
+        "Unrelated synthetic note about a marbel archive shelf layout.",
+        "Synthetic quillon gauge notes: the zentrava panel and the archive shelf layout."
+      ],
+      "context": "\n\n=== RELEVANT INFORMATION FROM DOCUMENTS ===\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d0.md (1 relevant chunks) ---\n\nThe velmora lantern is stored in the north vault.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d2.md (1 relevant chunks) ---\n\nUnrelated synthetic note about a marbel archive shelf layout.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d1.md (1 relevant chunks) ---\n\nSynthetic quillon gauge notes: the zentrava panel and the archive shelf layout.\n\n=== END OF RELEVANT INFORMATION ===\n",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "answered": 1
+          },
+          "detail": "above_similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 3,
+            "budget_tokens": 6000,
+            "used_tokens": 141,
+            "groups": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    },
+    {
+      "profile": "embed",
+      "status": "empty",
+      "reason": "below_similarity_floor",
+      "refusal": {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "topScore": 0.031137175844571097,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [],
+      "context": "No relevant context found.",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "refused": 1
+          },
+          "detail": "similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 0,
+            "budget_tokens": 6000,
+            "used_tokens": 0,
+            "groups": 0
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    }
+  ],
+  "single-tenant": [
+    {
+      "profile": "chat",
+      "status": "ok",
+      "reason": "ok",
+      "refusal": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "topScore": 0.6919199457073344,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [
+        "The velmora lantern is stored in the north vault.",
+        "Unrelated synthetic note about a marbel archive shelf layout.",
+        "Synthetic quillon gauge notes: the zentrava panel and the archive shelf layout."
+      ],
+      "context": "\n\n=== RELEVANT INFORMATION FROM DOCUMENTS ===\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d0.md (1 relevant chunks) ---\n\nThe velmora lantern is stored in the north vault.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d2.md (1 relevant chunks) ---\n\nUnrelated synthetic note about a marbel archive shelf layout.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d1.md (1 relevant chunks) ---\n\nSynthetic quillon gauge notes: the zentrava panel and the archive shelf layout.\n\n=== END OF RELEVANT INFORMATION ===\n",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "answered": 1
+          },
+          "detail": "above_similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 3,
+            "budget_tokens": 6000,
+            "used_tokens": 141,
+            "groups": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    },
+    {
+      "profile": "chat",
+      "status": "empty",
+      "reason": "below_similarity_floor",
+      "refusal": {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "topScore": 0.031137175844571097,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [],
+      "context": "No relevant context found.",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "refused": 1
+          },
+          "detail": "similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 0,
+            "budget_tokens": 6000,
+            "used_tokens": 0,
+            "groups": 0
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    },
+    {
+      "profile": "embed",
+      "status": "ok",
+      "reason": "ok",
+      "refusal": {
+        "decision": "answer",
+        "basis": "none",
+        "reason": "above_similarity_floor",
+        "topScore": 0.6919199457073344,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [
+        "The velmora lantern is stored in the north vault.",
+        "Unrelated synthetic note about a marbel archive shelf layout.",
+        "Synthetic quillon gauge notes: the zentrava panel and the archive shelf layout."
+      ],
+      "context": "\n\n=== RELEVANT INFORMATION FROM DOCUMENTS ===\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d0.md (1 relevant chunks) ---\n\nThe velmora lantern is stored in the north vault.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d2.md (1 relevant chunks) ---\n\nUnrelated synthetic note about a marbel archive shelf layout.\n\n\n--- Document: doc-00000000-0000-4000-8000-0000000008d1.md (1 relevant chunks) ---\n\nSynthetic quillon gauge notes: the zentrava panel and the archive shelf layout.\n\n=== END OF RELEVANT INFORMATION ===\n",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "answered": 1
+          },
+          "detail": "above_similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 3,
+            "budget_tokens": 6000,
+            "used_tokens": 141,
+            "groups": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    },
+    {
+      "profile": "embed",
+      "status": "empty",
+      "reason": "below_similarity_floor",
+      "refusal": {
+        "decision": "refuse",
+        "basis": "similarity_floor",
+        "reason": "below_similarity_floor",
+        "topScore": 0.031137175844571097,
+        "threshold": 0.65,
+        "cellKey": null
+      },
+      "kept": [],
+      "context": "No relevant context found.",
+      "retrievalConfigHash": "e89787fe145e1763567cbd9f3c9f6ced0cc4ec371b8dd13d2098228762615c6c",
+      "stages": [
+        {
+          "name": "analyze",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "translate",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "terminology",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "attribute_resolve",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "embed",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "search",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "dense": 3,
+            "lexical": 0
+          },
+          "detail": null,
+          "attributes": {
+            "backend": "pgvector",
+            "tenant_validation_dropped": 0
+          }
+        },
+        {
+          "name": "fuse",
+          "status": "ok",
+          "reason": null,
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "dedupe",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "candidates_in": 3,
+            "deduped": 0,
+            "rerank_input": 3,
+            "capped_from": 3
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "rerank",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "refusal",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "refused": 1
+          },
+          "detail": "similarity_floor",
+          "attributes": null
+        },
+        {
+          "name": "diversify",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "expand_parents",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "assemble",
+          "status": "ok",
+          "reason": null,
+          "counts": {
+            "selected": 0,
+            "budget_tokens": 6000,
+            "used_tokens": 0,
+            "groups": 0
+          },
+          "detail": null,
+          "attributes": null
+        },
+        {
+          "name": "compress",
+          "status": "disabled",
+          "reason": "disabled",
+          "counts": null,
+          "detail": null,
+          "attributes": null
+        }
+      ]
+    }
+  ]
+}

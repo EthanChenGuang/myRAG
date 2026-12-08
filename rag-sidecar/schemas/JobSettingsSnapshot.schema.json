@@ -1,5 +1,29 @@
 {
   "$defs": {
+    "ImportValidity": {
+      "additionalProperties": false,
+      "description": "Phase 9 D-38, CAP-04: validity supplied by an import (manifest row or upload); at least one field is set.",
+      "properties": {
+        "effective_from": {
+          "format": "date",
+          "title": "Effective From",
+          "type": "string"
+        },
+        "effective_to": {
+          "format": "date",
+          "title": "Effective To",
+          "type": "string"
+        },
+        "version_label": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Version Label",
+          "type": "string"
+        }
+      },
+      "title": "ImportValidity",
+      "type": "object"
+    },
     "UploadApproval": {
       "additionalProperties": false,
       "description": "Decision of the upload approval gate in `submitIngest()` (D-36, D-37).",
@@ -146,6 +170,9 @@
       "default": false,
       "title": "Hold Publish",
       "type": "boolean"
+    },
+    "import_validity": {
+      "$ref": "#/$defs/ImportValidity"
     },
     "language_aware": {
       "default": false,

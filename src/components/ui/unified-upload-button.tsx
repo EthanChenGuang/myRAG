@@ -16,7 +16,8 @@ import { isMultiTenant } from '@/lib/deployment-mode';
 import { useShallow } from 'zustand/react/shallow';
 import type { IngestJobState } from '@/lib/hooks/use-ingest-job-status';
 import { TrackedIngestStatusBadge } from '@/components/ui/ingest-status-badge';
-import { classifyUploadResponse } from '@/components/ui/ingest-document-rows';
+import { postTemporaryDocument } from '@/components/ui/temporary-document-upload';
+import { toast } from '@/components/ui/use-toast';
 
 export interface UnifiedUploadButtonProps {
   disabled?: boolean;
@@ -94,30 +95,20 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
         }
 
         console.log('Sending request to process document...');
-        const response = await fetch('/api/process-document', {
-          method: 'POST',
-          body: formData,
-        });
+        const result = await postTemporaryDocument(formData);
 
-        if (!response.ok) {
-          throw new Error('Failed to process document');
-        }
-
-        console.log('Response received, parsing JSON...');
-        const processedDoc = await response.json();
-        if (processedDoc.error) {
-          throw new Error(processedDoc.error);
-        }
-
-        const outcome = classifyUploadResponse(response.status, processedDoc);
-        if (outcome.kind === 'queued') {
+        if (result.kind === 'failed') {
+          console.error('Error processing temporary document:', result.error);
+          toast({ title: t('errorProcessingDocument'), description: t(result.messageKey), variant: 'destructive' });
+          onProcessingStateChange?.({ isProcessing: false, error: result.error });
+        } else if (result.kind === 'queued') {
           // A queued knowledge-base upload is followed through its job status badge, not as a temporary document
           const organizationId = isMultiTenant() && !isPersonalMode && currentOrganization ? currentOrganization.id : null;
-          setQueuedUpload({ jobId: outcome.jobId, name: file.name, organizationId });
+          setQueuedUpload({ jobId: result.jobId, name: file.name, organizationId });
           onProcessingStateChange?.({ isProcessing: false });
         } else {
           console.log('Document processed successfully, calling onTempDocUpload');
-          onTempDocUpload?.(processedDoc);
+          onTempDocUpload?.(result.document);
 
           console.log('Setting processing state to false');
           // Set processing state to false when done
@@ -125,11 +116,6 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
 
           console.log('Document processing complete');
         }
-      } catch (error) {
-        console.error('Error processing temporary document:', error);
-        // Also set processing state to false on error
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error processing document';
-        onProcessingStateChange?.({ isProcessing: false, error: errorMessage });
       } finally {
         // Clear the safety timeout
         clearTimeout(safetyTimeout);
