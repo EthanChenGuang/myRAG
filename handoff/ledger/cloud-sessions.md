@@ -2523,3 +2523,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T21:37Z | dispatcher | planner siXoXSXgZkw3GiMphA: owner approved D-06 rev2 in person; plan/followup-condense-fallback @2e1bb9ce; 06.2-61 dropped; order 58 → 66,62 → 59,63,64 → 60 → 65
 - 2026-12-08T21:37Z | dispatcher | opened 06.2-58 executor siV26DKvdMo6jtKNbc (exec/06.2-58, base main b7732052 + plan branch)
 - 2026-12-08T21:43Z | dispatcher | 08.1-28 siBAJMhhNbYCwpf9vP: 12 signed URLs downloaded, sha256 ok, export 00a34a5b. Still missing: golden-v1 266-item file; split-record/documents-eval-tenant/train+verdict document lists/ft bundle SHA256SUMS+parts 00..05. Owner finds per-file signed URLs too slow. No paid calls.
+- 2026-12-08T21:47Z | dispatcher | owner OK (this session) single-archive delivery; lists sent: 08.1 → fsgaeysipkukqoocgzbx/eval-artifacts, 12 objects, secret FT081_ARCHIVE_SIGNED_URL; 11-17 → muqcvcufvtfwhmrhqdjc/eval-artifacts, 6 objects, secret FINANCE_XLING_ARCHIVE_SIGNED_URL (replaces FINANCE_XLING_SIGNED_URLS)
+- 2026-12-08T21:47Z | dispatcher | 12-02 skV3dYqrtWvgUvMg13 done: exec/12-02 @fc2e4bef, migration 1047, all gates pass (5 documented deviations)
+- 2026-12-08T21:47Z | dispatcher | wave 3 phase 12 opened on base fc2e4bef: 12-04 smWEMH8i8V9zEPxCFk (M2 1048), 12-05 skQDR9rRVTWtfPjB9a (M3 1049), 12-06 sk6pQjhyPn61hmEzZ4 (M4 1050)
