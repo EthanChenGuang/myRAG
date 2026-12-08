@@ -30,6 +30,20 @@ BEGIN
 END
 $search_rpc_revoke$;
 
+-- 1047 (halfvec store) trigger functions: an upgraded database whose functions kept open grants is locked here too (0410 is not edited for 1047).
+DO $halfvec_trigger_revoke$
+BEGIN
+  IF to_regprocedure('public.rag_chunk_halfvec_guard()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_chunk_halfvec_guard() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_chunk_halfvec_guard() TO service_role;
+  END IF;
+  IF to_regprocedure('public.rag_halfvec_copy_sync()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_halfvec_copy_sync() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_halfvec_copy_sync() TO service_role;
+  END IF;
+END
+$halfvec_trigger_revoke$;
+
 NOTIFY pgrst, 'reload schema';
 
 COMMIT;
