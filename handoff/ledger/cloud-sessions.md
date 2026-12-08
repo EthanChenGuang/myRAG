@@ -2506,3 +2506,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T19:26Z | dispatcher | PR #235 train 100f merged → main 4b0a88a3 (33/33 green, head c5c51f37); builder sksBu3pJThreCAw2X4 told to stand by; per-site deploy consent requested from owner
 - 2026-12-08T19:47Z | dispatcher | archived 100f builder sksBu3pJThreCAw2X4 (idle, unpushed_work=false)
 - 2026-12-08T19:47Z | dispatcher | opened siZvkoHurX3aHqBZY1 quick-batch 6 (livekit route dedupe + 09-31 tenant cache) and siHCBzcmPREw4CWMpZ CI split eval-python-arm, base 4b0a88a3
+- 2026-12-08T19:58Z | dispatcher | quick-batch 6 siZvkoHurX3aHqBZY1 pushed exec/quick-batch-verify-6 @0aa71432 (tsc 0, vitest 4212/0); deviation: chat-list-workspace test now expects empty list after switch — accepted (orchestrator decision under standing authority, owner may overturn); queued for train 100g
