@@ -56,3 +56,21 @@ export function writeChatsCache(storage: Storage, workspace: string | null | und
     }
   }
 }
+
+/** Removes the cached list unless it belongs to `options.keep`, the workspace now selected; an unreadable entry is removed too. */
+export function clearChatsCache(storage: Storage, options?: { keep: string | null | undefined }): void {
+  try {
+    if (options) {
+      const raw = storage.getItem(CHATS_CACHE_KEY);
+      const entry = raw ? (JSON.parse(raw) as Partial<CacheEntry> | null) : null;
+      if (entry && !Array.isArray(entry) && entry.workspace === workspaceKey(options.keep)) return;
+    }
+    storage.removeItem(CHATS_CACHE_KEY);
+  } catch {
+    try {
+      storage.removeItem(CHATS_CACHE_KEY);
+    } catch {
+      // storage unavailable: nothing to clear
+    }
+  }
+}

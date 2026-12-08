@@ -19,7 +19,7 @@ vi.mock('@/lib/env', async (importOriginal) => {
   };
 });
 
-const route = await import('@/app/api/livekit/availability/route');
+const route = await import('@/app/api/livekit/status/route');
 
 async function body() {
   const res = await route.GET();
