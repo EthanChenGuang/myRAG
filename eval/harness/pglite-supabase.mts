@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gin } from '@electric-sql/pglite/contrib/btree_gin';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { vector } from '@electric-sql/pglite-pgvector';
 import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
@@ -182,7 +183,7 @@ export async function createEmptyFixtureDatabase(options: {
   const sqlRelpath = options.setupSqlPath ?? SQL_FILES[deploymentMode];
   const sqlBytes = fs.readFileSync(path.join(REPO_ROOT, sqlRelpath));
 
-  const db = new PGlite({ extensions: { vector, pg_trgm } });
+  const db = new PGlite({ extensions: { vector, pg_trgm, btree_gin } });
   try {
     await db.waitReady;
     await db.exec(SUPABASE_SHIM_SQL);
