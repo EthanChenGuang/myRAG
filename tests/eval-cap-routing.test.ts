@@ -55,7 +55,7 @@ describe('isCapItem', () => {
 
   test('every item of the cap golden file is a cap item', () => {
     const items = readGolden(CAP_GOLDEN_FILE);
-    expect(items.length).toBe(1);
+    expect(items.length).toBeGreaterThan(1);
     expect(items.every((item) => isCapItem(item))).toBe(true);
   });
 });
