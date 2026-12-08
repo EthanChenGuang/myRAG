@@ -2483,3 +2483,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T16:16Z self-check: PR #234 CI 9 success / 20 running / 3 queued (32); 09-34 branch at 84802807 (in progress); quick-batch 4 not pushed yet; next self-check 16:36Z
 - 2026-12-08T16:20Z quick-batch 4 done exec/quick-batch-verify-4@126b2eb3 (22 commits on main b99a2755; medical N1/N2/N4/N5/N6 + /auth lang, voice 503, /config-ui 404, signal, /shared 404, twins; finance 4/N3/N4/N5/embed; legal N3/switcher/title; deviations accepted) → train 100f; finance N1 condense not changed
 - 2026-12-08T16:20Z opened PLAN follow-up after condense timeout session_01X342siXoXSXgZkw3GiMphA (fable, base a74c4b55, branch plan/followup-condense-fallback)
+- 2026-12-08T16:26Z OWNER (dispatcher session): "sì 11-17: tetto $3, finance sola lettura, push su ops" → relayed to 11-17 session_01X342shnw5gvDDPRkHqRtgS (may need owner in its own session); asked for secret NAMES needed
