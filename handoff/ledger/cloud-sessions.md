@@ -2493,3 +2493,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T17:14Z PR #234 merged (head 89ad241a, 33/33 green) → main a8d8defe; train 100e closed
 - 2026-12-08T17:14Z opened train 100f builder session_01X342sksBu3pJThreCAw2X4 base main a8d8defe; #1 quick-batch 4 @126b2eb3
 - 2026-12-08T17:19Z self-check: archived 100e builder (idle, pushed; note: 1045 to be built CONCURRENTLY on medical per live.sql); next self-check 17:39Z trig_01DKCjKaN55BevRVk6Vk4pi7
+- 2026-12-08T17:20Z quick-batch 5 done exec/quick-batch-verify-5@c2a1f9af (D1 Stop before first token: placeholder dropped → empty stopped answer saved with follow-up; N1 /api/title stores title server-side via session client/RLS, saves never overwrite with "New Chat"; N2/N3 confirmed covered) → train 100f #2
