@@ -27,3 +27,6 @@ suites (348 files), tests/rag-db new files + grants/search-path files (257 tests
 4. `tests/eval-python-arm.test.ts` (08-27 vs 100d): 100d widened the source window to 800 chars, 08-27 bounds it by the closing
    `});`; kept 08-27's bound (it supersedes the window size). 100d's 300 s per-test timeout is untouched.
 5. `.planning/handoff/train100e-live.sql`: added 1046 and its check; 1044's proconfig expectation now covers the 1046 timeout.
+6. `src/translations/it.ts` (batch-verify-3 vs the Italian locale): batch-verify-3 added `attachmentUploadFailed` and
+   `tempDocPlainTextHint` to 18 languages, not to `it`; three tests failed (it-locale, process-document-capabilities,
+   attachment-upload-toast). Added both in the formal register used by the neighbouring Italian strings.
