@@ -23,3 +23,4 @@ One line per call; ids, counts and hashes only.
 - 2026-12-08 ~23:12Z supabase fsgaeysipkukqoocgzbx storage GET six parts of eval-artifacts/handoff/0817-inputs.tar again (owner's signed URLs, read by name only) | joined sha256 a8ac415a…, the five files and the bundle parts equal to their upload rows | 200 each
 - 2026-12-08 ~23:14Z supabase storage GET formal-export SHA256SUMS and parts 00–05, select-documents.v1.txt again (owner's signed URLs of 2026-12-08) | joined export 00a34a5b…, select list bebfdf34… | 200 each
 - 2026-12-08 ~23:15Z supabase storage PUT eval-artifacts/medical/phase-08.1/review/v2/slot01.bin (owner's signed upload URL, read by name only; upsert) | a 10240-byte test tar sha256 cd9dbddbf604b398… | 200
+- 2026-12-08T23:17:27Z local: first start of the generation repeat stopped before any call (the new container's eval environment lacked the locked extras; no client was built, nothing sent); `uv sync --locked --all-extras`, restarted at 23:18:09Z
