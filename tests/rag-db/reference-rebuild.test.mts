@@ -21,6 +21,8 @@ const loadModule = await import('@/lib/rag/references/load');
 const buildModule = await import('@/lib/rag/references/build');
 const paramsModule = await import('@/lib/rag/references/params');
 const workerModule = await import('@/lib/rag/identifiers/probe-worker');
+const aliasesModule = await import('@/lib/rag/terminology/aliases');
+const indexers = await import('@/lib/rag/ingest/write-indexers');
 
 /**
  * Plan 09-14 (CAP-07, D-26, D-30): `rag:reference-keys -- rebuild` against PGlite in both deployment modes. Documents and chunks are
@@ -357,7 +359,186 @@ for (const mode of ['multi-tenant', 'single-tenant'] as const) {
       }
     });
 
-    void buildModule;
-    void rebuild;
+    const expectedStamp = async (documentKey: string | null): Promise<string> => {
+      loadModule.resetReferenceRulesCacheForTests();
+      const client = pgliteRpc(db);
+      const loaded = await loadModule.loadReferenceRules(a.scope, { withAliases: true, client });
+      assert.equal(loaded.kind, 'rules');
+      if (loaded.kind !== 'rules') return '';
+      const terminology = await aliasesModule.getTerminologyAliasMap(a.scope, { client });
+      return buildModule.documentReferenceStamp(
+        buildModule.tenantReferenceStamp({
+          version: loaded.version,
+          rulesDigest: loaded.rulesDigest,
+          aliasesDigest: loaded.aliasesDigest,
+          terminologyVersion: terminology.version,
+          paramsVersion: paramsModule.referenceKeysParamsVersion(),
+        }),
+        documentKey,
+      );
+    };
+    const documentDigest = async () => (await rows('SELECT md5(row_to_json(d)::text) AS h FROM documents d ORDER BY id')).map((row) => String(row.h));
+    const stateOf = async (documentId: string) => (await rows('SELECT stamp, held_keys, cited_keys, built_at::text AS built_at FROM rag_reference_key_state WHERE document_id = $1', [documentId]))[0];
+    const keysOf = async (documentId: string) =>
+      rows('SELECT role, doc_key, unit_path FROM rag_reference_keys WHERE document_id = $1 ORDER BY role, unit_path::text', [documentId]);
+    const staleCount = async (): Promise<number> => {
+      const report = await run(['rebuild', '--tenant', a.key, '--dry-run']);
+      assert.equal(report.code, 2);
+      const match = /stale (\d+)/.exec(report.out.join('\n'));
+      return Number(match?.[1]);
+    };
+    const WRITE_RPCS = ['rag_write_chunks', 'rag_set_document_fields', 'rag_publish_document_version', 'rag_write_chunks_profile', 'rag_relex_batch'];
+    let bDigest: string[] = [];
+
+    test('tenant B gets its own keys first (multi-tenant)', { skip: !MULTI }, async () => {
+      const result = await run(['rebuild', '--tenant', b!.key, '--apply']);
+      assert.equal(result.code, 0, result.err.join('\n'));
+      bDigest = await tenantDigest(b!.key);
+      assert.ok(bDigest.length > 0, 'tenant B holds key and state rows');
+    });
+
+    test('--apply rebuilds the three stale documents without touching a chunk, a document or the embedder', async () => {
+      const documentsBefore = await documentDigest();
+      const xminsBefore = await chunkXmins();
+      const result = await run(['rebuild', '--tenant', a.key, '--apply', '--batch-size', '2']);
+      assert.equal(result.code, 0, [...result.out, ...result.err].join('\n'));
+      const text = result.out.join('\n');
+      assert.match(text, /\[RAG Reference Keys\] tenant [0-9a-f]{12} batch 1: documents 2, held \d+, cited \d+, timeouts 0, failed 0, cursor [0-9a-f-]{36}/);
+      assert.match(text, /batch 2: documents 1, /);
+      assert.match(text, /documents rebuilt 3, held 6, cited 2, cited capped 0, without document key 1, timeouts 0, failed 0/);
+      assert.deepEqual(await documentDigest(), documentsBefore);
+      assert.deepEqual(await chunkXmins(), xminsBefore);
+      assert.equal(result.calls.filter((call) => WRITE_RPCS.includes(call.fn)).length, 0);
+
+      for (const [id, key] of [[docs.oneV2, 'ferrow key'], [docs.two, 'gorrin key']] as const) {
+        const keys = await keysOf(id);
+        assert.deepEqual(
+          keys.filter((row) => row.role === 'holds').map((row) => `${row.doc_key}|${(row.unit_path as string[]).join('/')}`),
+          [`${key}|block=1`, `${key}|block=2`, `${key}|block=2/item=2.1`],
+        );
+        assert.deepEqual(keys.filter((row) => row.role === 'cites').map((row) => `${row.doc_key}|${(row.unit_path as string[]).join('/')}`), [`${key}|block=2/item=2.1`]);
+        assert.equal((await stateOf(id))?.stamp, await expectedStamp(key));
+      }
+      assert.deepEqual(await keysOf(docs.oneV1), []);
+      assert.equal((await stateOf(docs.oneV1))?.stamp, await expectedStamp(null));
+    });
+
+    test('a second --apply finds nothing and writes nothing', async () => {
+      const before = await tenantDigest(a.key);
+      const result = await run(['rebuild', '--tenant', a.key, '--apply']);
+      assert.equal(result.code, 0);
+      assert.ok(result.out.includes('[RAG Reference Keys] nothing to rebuild'));
+      assert.deepEqual(await tenantDigest(a.key), before);
+      assert.equal(result.calls.filter((call) => call.fn === 'rag_write_reference_keys').length, 0);
+    });
+
+    test('a rule-set change makes all three stale; an imported key change makes one stale', async () => {
+      await seedRules(a, RULES_CHANGED);
+      assert.equal(await staleCount(), 3);
+      let result = await run(['rebuild', '--tenant', a.key, '--apply']);
+      assert.equal(result.code, 0, result.err.join('\n'));
+      assert.match(result.out.join('\n'), /documents rebuilt 3,/);
+      assert.equal(await staleCount(), 0);
+
+      await rows('SELECT * FROM rag_import_document_attributes($1, $2::jsonb)', [
+        a.key,
+        JSON.stringify([{ source: SOURCE, source_key: 'refs/two', attributes: { [ATTRIBUTE]: 'Hollin Key' } }]),
+      ]);
+      assert.equal(await staleCount(), 1);
+      result = await run(['rebuild', '--tenant', a.key, '--apply']);
+      assert.equal(result.code, 0, result.err.join('\n'));
+      assert.match(result.out.join('\n'), /documents rebuilt 1,/);
+      assert.equal((await stateOf(docs.two))?.stamp, await expectedStamp('hollin key'));
+      assert.equal(await staleCount(), 0);
+    });
+
+    test('--all --apply rebuilds every listed document when none is stale', async () => {
+      const result = await run(['rebuild', '--tenant', a.key, '--all', '--apply']);
+      assert.equal(result.code, 0, result.err.join('\n'));
+      assert.match(result.out.join('\n'), /to rebuild 3 \(every listed document, --all\)/);
+      assert.match(result.out.join('\n'), /documents rebuilt 3,/);
+    });
+
+    test('an interrupt after the first batch exits 130 with the cursor; --resume-after finishes the rest', async () => {
+      await seedRules(a, RULES);
+      assert.equal(await staleCount(), 3);
+      const controller = new AbortController();
+      const out: string[] = [];
+      const err: string[] = [];
+      loadModule.resetReferenceRulesCacheForTests();
+      const code = await cli.main(
+        ['rebuild', '--tenant', a.key, '--apply', '--batch-size', '1'],
+        {
+          out: (line: string) => {
+            out.push(line);
+            if (/ batch 1: /.test(line)) controller.abort(new Error('interrupted'));
+          },
+          err: (line: string) => err.push(line),
+        },
+        controller.signal,
+        { rpc: pgliteRpc(db), resolveScope: (key: string) => backfillScope(key, { deploymentMode: mode, admin: fakeAdmin(db) as never }) },
+      );
+      assert.equal(code, 130, [...out, ...err].join('\n'));
+      const cursor = /resume with --resume-after ([0-9a-f-]{36})/.exec([...out, ...err].join('\n'))?.[1];
+      assert.ok(cursor, 'the cursor is printed');
+      assert.equal(await staleCount(), 2);
+      const resumed = await run(['rebuild', '--tenant', a.key, '--apply', '--resume-after', cursor!]);
+      assert.equal(resumed.code, 0, resumed.err.join('\n'));
+      assert.match(resumed.out.join('\n'), /documents rebuilt 2,/);
+      assert.equal(await staleCount(), 0);
+    });
+
+    test('a document whose patterns time out is counted, keeps its state and stays stale; the run exits 1', async () => {
+      await seedRules(a, RULES_CHANGED);
+      const before = await stateOf(docs.two);
+      const result = await run(['rebuild', '--tenant', a.key, '--apply'], {
+        overrides: {
+          deps: {
+            indexDocument: async (input: Parameters<typeof indexers.indexDocumentForLookup>[0]) => {
+              if (input.documentId !== docs.two) return indexers.indexDocumentForLookup(input);
+              return { chunksRead: 3, tables: null, identifiers: null, references: { outcome: 'timeout', counts: null, keysWritten: 0, keysRemoved: 0, stateWritten: false }, warnings: ['reference_patterns_timeout'] };
+            },
+          },
+        },
+      });
+      assert.equal(result.code, 1);
+      assert.match(result.out.join('\n'), /documents rebuilt 2, .*timeouts 1, failed 0/);
+      assert.deepEqual(await stateOf(docs.two), before);
+      assert.equal(await staleCount(), 1);
+      assert.equal((await run(['rebuild', '--tenant', a.key, '--apply'])).code, 0);
+      assert.equal(await staleCount(), 0);
+    });
+
+    test('the rule set removed: documents holding keys are stale, --apply clears them with NO_RULES_STAMP, a second run does nothing', async () => {
+      await rows('SELECT rag_reference_rule_set_delete(p_actor => $1, p_tenant_key => $2)', [a.actor, a.key]);
+      const report = await run(['rebuild', '--tenant', a.key]);
+      assert.equal(report.code, 2);
+      assert.match(report.out.join('\n'), /rule set absent/);
+      assert.match(report.out.join('\n'), /stale 3\b/);
+      assert.match(report.out.join('\n'), /worker time bound 0 s/);
+      const result = await run(['rebuild', '--tenant', a.key, '--apply']);
+      assert.equal(result.code, 0, result.err.join('\n'));
+      assert.equal(Number((await rows('SELECT count(*)::int AS n FROM rag_reference_keys WHERE tenant_key = $1', [a.key]))[0]?.n), 0);
+      const stamps = await rows('SELECT stamp, held_keys, cited_keys FROM rag_reference_key_state WHERE tenant_key = $1', [a.key]);
+      assert.equal(stamps.length, 3);
+      for (const state of stamps) assert.deepEqual(state, { stamp: rebuild.NO_RULES_STAMP, held_keys: 0, cited_keys: 0 });
+      assert.match(rebuild.NO_RULES_STAMP, /^[0-9a-f]{64}$/);
+      const again = await run(['rebuild', '--tenant', a.key, '--apply']);
+      assert.equal(again.code, 0);
+      assert.ok(again.out.includes('[RAG Reference Keys] nothing to rebuild'));
+    });
+
+    test('tenant B is unchanged by every run of tenant A (multi-tenant)', { skip: !MULTI }, async () => {
+      assert.ok(bDigest.length > 0);
+      assert.deepEqual(await tenantDigest(b!.key), bDigest);
+    });
+
+    test('a key of the other deployment mode exits 64 with no RPC call', async () => {
+      const other = MULTI ? 's:default' : `u:${USER_A}`;
+      const result = await run(['rebuild', '--tenant', other, '--apply']);
+      assert.equal(result.code, 64);
+      assert.ok(result.err.some((line) => line.includes('tenant refused: invalid_tenant')));
+      assert.equal(result.calls.length, 0);
+    });
   });
 }
