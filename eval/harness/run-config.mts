@@ -28,6 +28,8 @@ export interface RunConfig {
   entryProfile?: 'voice';
   /** Phase 6.2 D-19, D-20: the model selection (an id or auto) every answered request sends; absent keeps today's model. */
   selectedModel?: string;
+  /** Plan 06.2-62: one named scenario of the fake query LLM table applied in process; absent keeps the base table. */
+  queryLlmScenario?: string;
 }
 
 /** The Phase 5.1 SEC switches (D-14) and the values each accepts; keys, acks, regions and endpoints are never among them. */
@@ -251,7 +253,8 @@ export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
 export const RUN_CONFIG_REJECT_MESSAGE =
   '[Eval Harness] run-config may only set RAG_PIPELINE, Phase 4 RAG_* switches, the Phase 5.1 SEC switches, the Phase 5.4 red-team arm switches and the Phase 6 query-layer and semantic-cache switches';
 
-const TOP_LEVEL_KEYS = new Set(['name', 'env', 'overrides', 'chunking_profiles', 'generator_model', 'entry_profile', 'selected_model']);
+const TOP_LEVEL_KEYS = new Set(['name', 'env', 'overrides', 'chunking_profiles', 'generator_model', 'entry_profile', 'selected_model', 'query_llm_scenario']);
+const QUERY_LLM_SCENARIO_RE = /^[a-z0-9_]{1,64}$/;
 const ENTRY_PROFILES = new Set(['eval', 'voice']);
 /** The trace contract's generator_model pattern. */
 const GENERATOR_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
@@ -282,6 +285,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     generator_model: rawGeneratorModel,
     entry_profile: rawEntryProfile,
     selected_model: rawSelectedModel,
+    query_llm_scenario: rawQueryLlmScenario,
   } = raw;
   if (typeof name !== 'string' || !NAME_RE.test(name)) {
     throw new RunConfigError(`[Eval Harness] run-config ${source} needs a name of lowercase letters, digits, dot, dash or underscore`);
@@ -368,6 +372,10 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     throw new RunConfigError(`[Eval Harness] run-config ${source} selected_model needs an answered entry; the voice entry measures retrieval only`);
   }
 
+  if (rawQueryLlmScenario !== undefined && (typeof rawQueryLlmScenario !== 'string' || !QUERY_LLM_SCENARIO_RE.test(rawQueryLlmScenario))) {
+    throw new RunConfigError(`[Eval Harness] run-config ${source} query_llm_scenario must be a scenario name of lowercase letters, digits and underscores`);
+  }
+
   return {
     name,
     env,
@@ -376,6 +384,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...(rawGeneratorModel !== undefined ? { generatorModel: rawGeneratorModel } : {}),
     ...(rawEntryProfile === 'voice' ? { entryProfile: 'voice' as const } : {}),
     ...(rawSelectedModel !== undefined ? { selectedModel: rawSelectedModel } : {}),
+    ...(rawQueryLlmScenario !== undefined ? { queryLlmScenario: rawQueryLlmScenario } : {}),
   };
 }
 
