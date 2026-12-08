@@ -85,7 +85,7 @@ Revision 2 (dispatcher decision): the same migration 1044 also stores a default 
 - vitest: no TS module under src/ changed, so no test file imports a changed module; none run.
 - `npm run test-rag` prechunked and `--fixture-mode ingest`:
   - revision 1: both exit 0, gate PASS (prechunked 9 skipped, ingest 10 skipped), absolute gate PASS (enforce, strict);
-  - revision 2: SMOKE2_RESULT
+  - revision 2: same result, both exit 0, gate PASS (9 and 10 skipped), absolute gate PASS.
 
 ## Operator actions
 
