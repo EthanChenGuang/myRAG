@@ -52,7 +52,7 @@ with lexical rows were 120/150 in both arms. This is a no-regression check at fi
 - `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors. `npm run typecheck:new`: clean.
 - check-rag-boundary, check-config, check-language-literals, check-settings-classification: all ok.
 - vitest: no TS module under src/ changed, so no test file imports a changed module; none run.
-- `npm run test-rag` prechunked and `--fixture-mode ingest`: SMOKE_RESULT
+- `npm run test-rag` prechunked and `--fixture-mode ingest`: both exit 0; gate PASS (prechunked 9 skipped, ingest 10 skipped), absolute gate PASS (enforce, strict).
 
 ## Operator actions
 
