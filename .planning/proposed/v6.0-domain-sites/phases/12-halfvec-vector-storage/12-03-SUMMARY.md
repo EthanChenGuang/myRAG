@@ -52,6 +52,14 @@ Both equal the phase 9 literals, and the phase 12 test pins them; `float4` and i
 3. `defaults-equal-phase53.test.mts` is unchanged: it has no later-pin map (it checks only its own six switches against the eval pin) and passes as is.
 4. Test values `on` and `half` were replaced by values that are not substrings of the fixed warning or refusal text ("Config", "halfvec"); the no-echo assertion was otherwise unchanged.
 
-## Gates
+## Gates (run on exec/12-03, code tip 635f34b4)
 
-See the dispatcher report for the gate counts; every gate listed there was run on tip of exec/12-03.
+- `npm ci`: ok.
+- `node scripts/check-config.mjs` (311 variables), `node scripts/ci/check-settings-classification.mjs` (259), `node scripts/rag/gen-pipeline-doc.mjs --check` (250), `node scripts/ci/check-zod-isolation.mjs`, `node scripts/ci/check-rag-boundary.mjs`, `node scripts/ci/check-language-literals.mjs`: all exit 0.
+- Plan tests: `tests/ui/config-phase12-switches.test.ts` + `config-phase9-switches.test.ts` 9/9; `tests/rag/config.test.ts` + `v2/config-hash-phase12` + `v2/config-hash-phase9` + `v2/params-hash` 455/455; `tests/rag-db/eval-v2-overlay.test.mts` 38/38.
+- RED first: 14 failing assertions committed in ba927665 before the implementation; defaults-equal phase9 and phase54 failed on the new eval pin before the later-pin entries were added.
+- defaults-equal suites (node:test): calibrated-floor 2/2, phase3 19/19, phase53 16/16, phase54 14/14, phase8 2/2, phase9 17/17, section-outlines 4/4.
+- Smoke tiers: `npm run test-rag -- --fixture-mode prechunked` and `--fixture-mode ingest` both exit 0, gate PASS, `paired.all_zero: true`.
+- Full vitest in 6 shards: 1,254 files, 24,033 passed, 1 file failed: `tests/rag/embeddings/finetune-probe-parity.test.ts` (`ModuleNotFoundError: numpy` in the uv eval environment); it fails identically on base b7732052 (environment, not this plan). `tests/eval-python-transforms.test.ts` passes 15/15 on its own; four timeouts in an earlier unsharded run were CPU contention.
+- `npx next typegen && npx tsc --noEmit -p tsconfig.json`: exit 0.
+- ESLint on the touched source and test files: 24 findings, the same set as on base; the two new test files have none.
