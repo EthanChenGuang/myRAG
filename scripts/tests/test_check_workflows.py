@@ -729,10 +729,10 @@ class TsJobsTest(unittest.TestCase):
 
     def test_ts_vitest_may_take_up_to_its_own_cap_but_not_more(self):
         jobs = self.jobs()
-        jobs["ts-vitest"]["timeout-minutes"] = 25
+        jobs["ts-vitest"]["timeout-minutes"] = 40
         self.assertFalse(any("ts-vitest must set timeout-minutes" in e for e in self.errors_for(jobs)))
-        jobs["ts-vitest"]["timeout-minutes"] = 26
-        self.assertTrue(any("ts-vitest must set timeout-minutes <= 25" in e for e in self.errors_for(jobs)))
+        jobs["ts-vitest"]["timeout-minutes"] = 41
+        self.assertTrue(any("ts-vitest must set timeout-minutes <= 40" in e for e in self.errors_for(jobs)))
 
     def test_the_root_ratchet_is_reported(self):
         jobs = self.jobs()
