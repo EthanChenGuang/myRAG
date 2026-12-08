@@ -114,6 +114,18 @@
    G. legal 登录验证的剩余部分（约 10 题）
       - 从 verify/legal-signed-in 的 continue-here 接着做。
       - 管理员相关的检查行需要我在那个会话里批准，或者改在 owner desk 里做。
+   I. medical 性能优化清单，还没试的项目继续试（文档第 5 节 I）。
+      - 出处：origin/ops/supabase-access-rule 的 `.planning/handoffs/2026-12-07-owner-desk-admin-and-medical-db.md`，"Further optimisation options" 一节。
+      - 已完成：删除变体行、pg_prewarm、a116a52b、coverage 5s 超时。
+      - 还要做：
+        - gather limit（任务 B）；
+        - 意大利语停用词和高频词截断（预计效果最大，要过 eval）；
+        - 按 profile 的部分 GIN 或 btree_gin 索引；
+        - 搜索 RPC 的单次请求超时；
+        - rum 和 halfvec（放进规划）；
+        - 核实 keep-warm 在 rag-med 上是否真的开了；
+        - 生成阶段 8.1 秒是最大的一块，和任务 A 一起看，并测一次 TTFT。
+      - 每一项都要：会改变检索结果的先过 eval；数据库改动在 owner desk 里做，等我说"执行"；做完给我计时对比。
    H. 我的待办（文档第 8 节）：整理成一张表给我，每项附带你的建议。具体包括：
       - 10-14、10-15；
       - 嵌入式聊天；

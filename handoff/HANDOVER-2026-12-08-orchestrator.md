@@ -262,6 +262,41 @@
 - 管理员相关的检查行需要 owner 在那个会话里批准 "Activate Admin Access"，或者改在 owner desk 里做。
 - 用 "myRAG site verify" 环境，从 `verify/legal-signed-in` 的 continue-here 文件接着做。
 
+**I. medical 性能优化清单：还没试的项目要继续试**（owner 12-08 特别提醒不能漏）
+- 出处：`ops/supabase-access-rule` 分支上的 c060b166，文件 `.planning/handoffs/2026-12-07-owner-desk-admin-and-medical-db.md`，"Further optimisation options for medical" 一节。读法：`git show origin/ops/supabase-access-rule:.planning/handoffs/2026-12-07-owner-desk-admin-and-medical-db.md`。
+- 这份清单是 12-07 只读分析得出的。数据背景：
+  - TOAST 5.9 GB，主要是每行约 6.1 KB 的向量；
+  - GIN 词法索引每次搜索约读 13.3 万行，因为常用词（medicinale、dose、effetti、piu）在大约 1/3 的行里都有；
+  - 意大利语停用词表只有 50 个词；
+  - 有 10 个索引从没被用过（对应的开关都是关着的，先保留）；
+  - 可以安装但还没装的扩展：btree_gin、rum。
+
+| # | 方法 | 状态 | 下一步 |
+|---|---|---|---|
+| 1 | 删除变体和失败的切块行 | ✅ 12-07 完成（约 23.6 万行） | 无 |
+| 2 | 打开已经装好的上限参数：rag.lexical_gather_limit（1043）；BM25 用 rag.bm25_first_pass_limit（1036） | ⏳ gather limit 被 42501 拦住，见任务 B；BM25 目前只在 preview 开启 | 先做任务 B，按 AGENTS.md 需要过 eval 门禁 |
+| 3 | 停用词 / 高频词截断：扩充意大利语停用词表（`config/rag/language-packs.json` 和 sidecar 里的副本），或者丢掉租户 df 占比超过阈值的查询词（df 已经在 rag_lexical_df 里） | ❌ 没试 | 开 /gsd-plan-phase 或 /gsd-quick 做代码改动，加 eval 门禁（会改变检索结果）。预计对词法检索的提速效果最明显 |
+| 4 | 更窄的词法索引：部分 GIN（`WHERE chunking_profile_id='legacy'`），或者 btree_gin 复合索引 `(tenant_key, chunking_profile_id, lexical_tsv)`。索引不能包含 is_current 和 status（1033 的规则） | ❌ 没试；删除变体后收益变小，但 GIN 仍然覆盖 3 个租户 | 迁移 1044+，并确认 hybrid_search_chunks 和 rag_bm25_search_chunks 真的用到它（EXPLAIN） |
+| 5 | rum 索引：在索引内部排序，不用从 TOAST 里读 lexical_tsv | ❌ 没试 | 只有 2–4 都不够时才考虑；需要改写函数 |
+| 6 | halfvec(1536)：向量和 HNSW 都大约减半 | ❌ 没试 | 这是 embedding 存储变更，要做 profile 迁移、重建索引和 eval；放进第 7 节的规划 |
+| 7 | pg_prewarm | ✅ 12-07 22:21Z 完成 | 重启后自动预热和命中率告警在任务 C 里做 |
+| 8 | 代码侧：上线 a116a52b（跳过 coverage 扫描），并给搜索 RPC 加单次请求的 statement timeout | ✅ a116a52b 已部署；✅ coverage 加了 5s 超时（P1b）；❌ 搜索 RPC 的单次请求超时没做 | 开 /gsd-quick，让被放弃的请求不再继续读库 |
+
+- 这张表之外还要试的：
+  - **生成阶段 8.1 秒，是最大的一块**（检索合计 3.3 秒）：
+    - 任务 A，按问题难易选模型、缩小上下文；
+    - 测一次 TTFT，确认首字等待时间；
+    - 换更快的生成模型，需要 owner 决定。
+  - **keep-warm**：
+    - train 67 做了 RAG_KEEP_WARM（GET /api/chat ping，加 `supabase/optional/keep-warm-schedule.sql`）；
+    - 12-03 已把开启步骤发给 owner，但没有核实 rag-med 上真的开了；
+    - 下一步：确认 Vercel 上的变量名，以及 medical 的 pg_cron 里有没有这个任务。
+  - **pgvector 迭代扫描**：RAG_HNSW_ITERATIVE_SCAN 目前是 off。打开前要过 eval。
+- 规则不变：
+  - 任何会改变检索结果的项目，都先预注册 eval，再由 owner 决定；
+  - 数据库改动只在 owner desk 里做，等 owner 说"执行"；
+  - 每完成一项，在 rag-med 用测试账号做计时对比：medical 的 25 题已用完，需要 owner 同意追加，或者改用 eval 接口。
+
 **H. 第 1 项（dub1）**
 - 已经生效。冷启动预热给 owner 两个选项：付费计划，或定时 ping。
 
