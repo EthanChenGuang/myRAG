@@ -58,6 +58,22 @@ function getDownloadUrl(filePath: string): string {
 type UploadPipeline = 'legacy' | 'unified' | 'blocked';
 
 /**
+ * D-22a: validity fields are refused outside the unified ingest while RAG_IMPORT_VALIDITY=true is requested; off, nothing is read. A plain
+ * attachment with the variable unset loads no pipeline module, and a switch that cannot be read counts as off, like uploadPipeline().
+ */
+async function validityOutsideIngest(formData: FormData, processRag: boolean): Promise<NextResponse | null> {
+  if (!processRag && (process.env.RAG_IMPORT_VALIDITY ?? '').trim() === '') return null;
+  try {
+    const { uploadValidityOutsideIngest } = await import('@/lib/rag');
+    const outside = uploadValidityOutsideIngest((name) => formData.get(name));
+    return outside ? NextResponse.json({ success: false, error: outside.error }, { status: outside.status }) : null;
+  } catch {
+    logger.warn('Upload API', 'Validity switch unavailable, treated as off');
+    return null;
+  }
+}
+
+/**
  * Which write path an upload takes, read per request after the session check. A switch that cannot be read means the legacy path.
  * The pipeline modules are loaded only here and in the unified branch, so the legacy path pulls in nothing new.
  */
@@ -276,10 +292,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'attributes_not_enabled' }, { status: 400 });
     }
     if (pipeline !== 'unified') {
-      // D-22a: validity fields are refused outside the unified ingest while the switch is requested; off, nothing is read.
-      const { uploadValidityOutsideIngest } = await import('@/lib/rag');
-      const outside = uploadValidityOutsideIngest((name) => formData.get(name));
-      if (outside) return NextResponse.json({ success: false, error: outside.error }, { status: outside.status });
+      const outside = await validityOutsideIngest(formData, processRag);
+      if (outside) return outside;
     }
     if (pipeline !== 'unified' && requestedScopes.length > 0) {
       // Tags count only where the unified pipeline ingests; the legacy path loads nothing new for them.

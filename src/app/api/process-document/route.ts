@@ -669,6 +669,16 @@ function scopeRefusal(status: 401 | 403 | 503): NextResponse {
   return NextResponse.json({ error }, { status });
 }
 
+/** A validity switch that cannot be read counts as off here, as an unreadable ingest switch keeps the legacy path. */
+function validityOutsideIngest(formData: { get(name: string): FormDataEntryValue | null }): ReturnType<typeof uploadValidityOutsideIngest> {
+  try {
+    return uploadValidityOutsideIngest((name) => formData.get(name));
+  } catch {
+    console.warn('[ProcessDocument] validity switch unavailable, treated as off');
+    return null;
+  }
+}
+
 async function uploadThroughIngest(input: {
   req: Request;
   formData: { get(name: string): FormDataEntryValue | null; getAll(name: string): FormDataEntryValue[] };
@@ -1025,7 +1035,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: 'attributes_not_enabled' }, { status: 400 });
     }
     // D-22a: validity fields are refused here while the switch is requested, never dropped; off, nothing is read.
-    const validityOutside = uploadValidityOutsideIngest((name) => formData.get(name));
+    const validityOutside = validityOutsideIngest(formData);
     if (validityOutside) {
       console.warn('[ProcessDocument] upload validity refused', { reason: validityOutside.error });
       return NextResponse.json({ success: false, error: validityOutside.error }, { status: validityOutside.status });
