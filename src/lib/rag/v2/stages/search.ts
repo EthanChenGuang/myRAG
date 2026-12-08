@@ -71,6 +71,7 @@ import type { AttributeSearchInput } from './query';
 import type { SpeculativeHandle, SpeculativeSearchOutcome } from '../../query/speculative';
 import type { ReferenceResolveOutcome } from '../../references/resolve';
 import type { ReferenceLookupRow } from '../../references/lookup';
+import { referenceKeysParams } from '../../references/params';
 
 export interface SearchStagesInput {
   input: RunRetrievalInput;
@@ -509,8 +510,72 @@ function hitFromLookupRow(
   };
 }
 
+function sectionPathOf(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((part): part is string => typeof part === 'string') : [];
+}
+
+/**
+ * Correction 1 (D-40): a ref:0 hit is built from the lookup row alone and carries no similarity and no lexical score, so the
+ * similarity floor, the legacy-rule pool and the standalone floor never read it as evidence. Never hitFromLookupRow (similarity 1).
+ */
 export function hitFromReferenceRow(row: ReferenceLookupRow, rank: number): RankedHit {
-  return hitFromLookupRow(row, rank, undefined, row.metadata);
+  return {
+    rank,
+    chunkId: row.chunk_id,
+    documentId: row.document_id,
+    parentId: row.parent_id,
+    content: row.content,
+    metadata: row.metadata ?? {},
+    chunkIndex: row.chunk_index,
+    sectionPath: sectionPathOf(row.section_path),
+    chunkKind: row.chunk_kind,
+    similarity: null,
+    lexicalScore: null,
+    docType: row.doc_type,
+    language: row.language,
+    document: {
+      filename: row.document_filename ?? '',
+      createdAt: row.document_created_at,
+      metadata: row.document_metadata ?? {},
+      contentPreview: row.document_content_preview ?? '',
+    },
+    ...(typeof row.dup_cluster_id === 'string' && row.dup_cluster_id.length > 0 ? { dupClusterId: row.dup_cluster_id } : {}),
+    ...(typeof row.is_current === 'boolean' ? { isCurrent: row.is_current } : {}),
+    ...(typeof row.document_version === 'number' ? { documentVersion: row.document_version } : {}),
+  };
+}
+
+const MATCH_KIND_ORDER: Record<ReferenceLookupRow['match_kind'], number> = { exact: 0, ancestor: 1, descendant: 2 };
+
+/** Plan decisions 2 and 3: reference, match kind, chunk index, chunk id; a chunk once (its first row); at most REFERENCE_LIST_MAX. */
+function referenceListRows(rows: readonly ReferenceLookupRow[]): ReferenceLookupRow[] {
+  const ordered = [...rows].sort(
+    (a, b) =>
+      a.ref_index - b.ref_index ||
+      MATCH_KIND_ORDER[a.match_kind] - MATCH_KIND_ORDER[b.match_kind] ||
+      (a.chunk_index ?? Number.MAX_SAFE_INTEGER) - (b.chunk_index ?? Number.MAX_SAFE_INTEGER) ||
+      (a.chunk_id < b.chunk_id ? -1 : a.chunk_id > b.chunk_id ? 1 : 0),
+  );
+  const seen = new Set<string>();
+  const kept: ReferenceLookupRow[] = [];
+  for (const row of ordered) {
+    if (seen.has(row.chunk_id)) continue;
+    seen.add(row.chunk_id);
+    kept.push(row);
+    if (kept.length >= REFERENCE_LIST_MAX) break;
+  }
+  return kept;
+}
+
+/** D-48: list ref:0; a chunk another list found keeps that list's hit (rank replaced), every other row gets hitFromReferenceRow. */
+function referenceRankedList(rows: readonly ReferenceLookupRow[], known: ReadonlyMap<string, RankedHit>, weight: number): RankedList | null {
+  const listed = referenceListRows(rows);
+  if (listed.length === 0) return null;
+  const hits = listed.map((row, index) => {
+    const existing = known.get(row.chunk_id);
+    return existing ? { ...existing, rank: index + 1 } : hitFromReferenceRow(row, index + 1);
+  });
+  return { id: REFERENCE_LIST_ID, weight, hits };
 }
 
 async function lookupRankedList(
@@ -719,6 +784,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   type SoftOutcome = { legs: BackendLegs | null; failed: boolean };
   // D-11, D-24: one backend per request; every variant, binding, translation, term and soft call goes through it.
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
+
+  // CAP-08 (D-41): only chat, embed and eval read the resolve outcome; with the switch off it is never read.
+  const references = config.v2.referenceKeys && (profile === 'chat' || profile === 'embed' || profile === 'eval') ? ctx.references : undefined;
+  const referencesResolved = references !== undefined && references.rows.length > 0;
 
   // D-31: with found identifiers every leg is first filtered to documents carrying one (D-59); an empty filtered search reruns once without it.
   const runLegs = async (identifiersNorm: string[] | undefined, legCodes: readonly string[]) => {
@@ -1221,7 +1290,62 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       (exactList?.hits.length ?? 0) +
       (tableList?.hits.length ?? 0) +
       (softLegs ? softLegs.dense.length + softLegs.lexical.length : 0);
-    return { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, found, filterRetries, selection };
+
+    // CAP-08 (D-40, D-41, D-48): list ref:0 from the rows reference_resolve holds; chat, embed and eval only, never alone.
+    let referenceList: RankedList | null = null;
+    if (referencesResolved && references) {
+      const refSpec = spec('reference_lookup', 'skip');
+      const disabledRecord = (detail: string) => {
+        const at = collector.now();
+        collector.record({ name: 'reference_lookup', status: 'disabled', reason: 'disabled', startedAt: at, endedAt: at, candidatesIn: found, detail });
+      };
+      if (!refSpec.enabled) {
+        await runStage(refSpec, signal, () => undefined, collector);
+      } else if (found === 0) {
+        // An empty identifier-filtered round reruns unfiltered right after; only that round records the leg.
+        if (!identifiersNorm) disabledRecord(REFERENCE_LEG_ALONE);
+      } else {
+        const known = legHitsByChunkId(searchValue);
+        for (const list of [...(exactList ? [exactList] : []), ...(tableList ? [tableList] : []), ...domainLists, ...translationLists]) {
+          for (const item of list.hits) if (!known.has(item.chunkId)) known.set(item.chunkId, item);
+        }
+        for (const item of termHits ?? []) if (!known.has(item.chunkId)) known.set(item.chunkId, item);
+        for (const item of softLegs ? [...softLegs.dense, ...softLegs.lexical] : []) if (!known.has(item.chunkId)) known.set(item.chunkId, item);
+        const weight = referenceKeysParams().refListWeight;
+        const built = await runStage(
+          refSpec,
+          signal,
+          async () => referenceRankedList(references.rows, known, weight),
+          collector,
+          {
+            candidatesIn: found,
+            candidatesOut: (value) => value?.hits.length ?? 0,
+            counts: (value) => {
+              const hits = value?.hits ?? [];
+              const shared = hits.filter((item) => known.has(item.chunkId)).length;
+              return { rows: references.rows.length, leg_only: hits.length - shared, shared };
+            },
+          },
+        );
+        if (!built.skipped) referenceList = built.value;
+      }
+    }
+
+    return {
+      searchValue,
+      domainLists,
+      translationLists,
+      delegated,
+      termHits,
+      exactList,
+      tableList,
+      tableRows,
+      softLegs,
+      referenceList,
+      found: found + (referenceList?.hits.length ?? 0),
+      filterRetries,
+      selection,
+    };
   };
 
   let legs = await runLegs(filterIdentifiers, []);
@@ -1230,7 +1354,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     fallback = true;
     legs = await runLegs(undefined, [IDENTIFIER_FILTER_FALLBACK]);
   }
-  const { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, filterRetries } = legs;
+  const { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, referenceList, filterRetries } = legs;
   const served = legs.selection();
 
   // D-16: weight = expansion_weight × the lexical leg weight in force, so the list stays a fraction of the lexical leg.
@@ -1244,6 +1368,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const otherLists = [
     ...(exactList ? [exactList] : []),
     ...(tableList ? [tableList] : []),
+    ...(referenceList ? [referenceList] : []),
     ...domainLists,
     ...translationLists,
     ...(termList ? [termList] : []),
