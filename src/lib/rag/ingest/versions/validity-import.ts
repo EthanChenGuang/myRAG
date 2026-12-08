@@ -9,7 +9,9 @@ import { scopeKey, type TenantScope } from '../../tenant/scope';
 import { BACKFILL_SOURCE } from '../backfill/run';
 import type { RunnerIo } from '../backfill/runners';
 import { isIsoDate } from './effective-dates';
-import { validateImportValidity, type ImportValidity, type ImportValidityRefusal } from './import-validity';
+import { scheduleRedisvlInvalidation } from '../../cache/emit';
+import { IngestStageError } from '../types';
+import { validateImportValidity, writeImportValidity, type ImportValidity, type ImportValidityRefusal } from './import-validity';
 
 /**
  * The rag:validity import (CAP-04, D-38): import-supplied validity for versions already stored. A JSON Lines file keyed by source key and
@@ -509,6 +511,35 @@ export async function runValidityImport(input: ValidityImportInput, deps: Validi
     io.out(`${LOG} report only, nothing written`);
     return { exitCode: 2, status: 'report_only', errors: [], report, toSet };
   }
-  io.err(`${LOG} --apply is not available yet; nothing was written`);
-  return { exitCode: 1, status: 'failed', errors: [], report, toSet };
+  const db = deps.rpc === undefined ? (await import('../deps')).getIngestDeps().db() : deps.rpc;
+  if (!db) {
+    io.err(`${LOG} the database is not configured: set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY`);
+    return { exitCode: 1, status: 'failed', errors: [], report, toSet };
+  }
+  const written = { set: 0, keptAdmin: 0, labelOnly: 0, failed: 0 };
+  const setIds: string[] = [];
+  for (const item of toSet) {
+    try {
+      const outcome = await writeImportValidity(db, tenantKey, item.documentId, item.validity, signal);
+      if (outcome === 'set') written.set += 1;
+      else if (outcome === 'kept_admin') written.keptAdmin += 1;
+      else written.labelOnly += 1;
+      setIds.push(item.documentId);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      written.failed += 1;
+      io.err(`${LOG} version ${item.documentId} failed: ${error instanceof IngestStageError ? error.reason : 'validity_write_failed'}`);
+    }
+  }
+  // The setter clears the pgvector cache rows in SQL; the RedisVL backend is told once for the versions written.
+  scheduleRedisvlInvalidation(tenantKey, setIds);
+  io.out(`${LOG} set: ${written.set}`);
+  io.out(`${LOG} kept by admin: ${written.keptAdmin}`);
+  io.out(`${LOG} label only: ${written.labelOnly}`);
+  io.out(`${LOG} failed: ${written.failed}`);
+  if (written.failed > 0) {
+    io.err(`${LOG} versions already set stay set; running the same file again completes the import`);
+    return { exitCode: 1, status: 'failed', errors: [], report, toSet };
+  }
+  return { exitCode: 0, status: 'done', errors: [], report, toSet };
 }
