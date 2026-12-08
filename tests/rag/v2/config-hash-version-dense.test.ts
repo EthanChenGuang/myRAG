@@ -8,7 +8,7 @@ import { readSecurityConfig } from '@/lib/rag/security/config';
 import type { RunRetrievalInput } from '@/lib/rag/types';
 import { requestRetrievalConfigHash } from '@/lib/rag/v2/result';
 import { effectiveTuningParams, tuningHashComponent } from '@/lib/rag/v2/tuning-params';
-import { loadRunConfig } from '../../../eval/harness/run-config.mts';
+import { loadRunConfig, parseRunConfig, RunConfigError } from '../../../eval/harness/run-config.mts';
 
 // Plan 09-34 (D-19, rules G9-OFF-5, G34-1): the two literals plan 09-02 recorded on its base commit 8609f6dc, unchanged; this
 // plan's base b6ed554c computes them too. RAG_VERSION_SCOPE_DENSE unset or off must keep both.
@@ -74,5 +74,27 @@ describe('retrieval config hash with RAG_VERSION_SCOPE_DENSE (09-34)', () => {
     const on = await hashFor({ ...VERSION, RAG_VERSION_SCOPE_DENSE: 'query_time' });
     expect(off).toBe(await hashFor(VERSION));
     expect(on).not.toBe(off);
+  });
+});
+
+describe('run configurations may name RAG_VERSION_SCOPE_DENSE (09-34, PHASE9_SWITCH_VALUES)', () => {
+  const parse = (value: string) => parseRunConfig({ name: 'version-dense-inline', env: { RAG_VERSION_SCOPE_DENSE: value }, overrides: null }, 'inline');
+
+  it.each(['off', 'query_time'])('%s is accepted', (value) => {
+    expect(() => parse(value)).not.toThrow();
+    expect(parse(value).env.RAG_VERSION_SCOPE_DENSE).toBe(value);
+  });
+
+  it.each(['on', 'true', '1', '', 'QUERY_TIME'])('%j is refused', (value) => {
+    expect(() => parse(value)).toThrow(RunConfigError);
+  });
+
+  it('a refused value is never echoed in the error', () => {
+    expect(() => parse('unexpected-value')).toThrow(RunConfigError);
+    try {
+      parse('unexpected-value');
+    } catch (error) {
+      expect(String((error as Error).message)).not.toContain('unexpected-value');
+    }
   });
 });
