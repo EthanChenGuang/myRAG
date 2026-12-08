@@ -497,7 +497,7 @@
   @media (pointer: coarse) {
 
     button,
-    input,
+    input:not([type="checkbox"]):not([type="radio"]),
     select,
     textarea,
     [role="button"],
@@ -3470,7 +3470,7 @@ body.keyboard-visible .fixed.top-0.z-\[99\] {
 
   /* Minimum touch target size for mobile accessibility */
   button,
-  input,
+  input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea,
   [role="button"],

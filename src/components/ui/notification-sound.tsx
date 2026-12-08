@@ -23,17 +23,6 @@ export function NotificationSoundListener() {
   // Add a reference to track if the component is mounted
   const isMounted = useRef(false);
 
-  // DEBUG info for the UI
-  const [debug, setDebug] = useState<{
-    lastEventTime: string | null;
-    listenersRegistered: boolean;
-    audioContextState: string;
-  }>({
-    lastEventTime: null,
-    listenersRegistered: false,
-    audioContextState: 'uninitiated'
-  });
-
   useEffect(() => {
     // Debug: NotificationSoundListener mounted
     isMounted.current = true;
@@ -50,17 +39,9 @@ export function NotificationSoundListener() {
         // Debug: AudioContext initialized successfully
         setAudioInitialized(true);
         setNeedsManualActivation(false);
-        setDebug(prev => ({
-          ...prev,
-          audioContextState: 'initialized'
-        }));
       } else {
         // AudioContext initialization requires user interaction
         setNeedsManualActivation(true);
-        setDebug(prev => ({
-          ...prev,
-          audioContextState: 'requires user gesture'
-        }));
       }
       return success;
     };
@@ -99,12 +80,6 @@ export function NotificationSoundListener() {
     // Listen for AI stream completion
     const handleStreamCompleted = async (event: Event) => {
       console.log('[NotificationSound] Stream completed event received');
-
-      // Update debug info
-      setDebug(prev => ({
-        ...prev,
-        lastEventTime: new Date().toLocaleTimeString()
-      }));
 
       // Prevent duplicate sounds (don't play if we played a sound within the last 2 seconds)
       const now = Date.now();
@@ -152,10 +127,6 @@ export function NotificationSoundListener() {
     // Register event listener for the AI stream completion
     // Debug: Registering ai-stream-completed event listener
     window.addEventListener('ai-stream-completed', handleStreamCompleted);
-    setDebug(prev => ({
-      ...prev,
-      listenersRegistered: true
-    }));
 
     // Don't initialize audio immediately - wait for user interaction to avoid browser warnings
 
@@ -186,11 +157,6 @@ export function NotificationSoundListener() {
       });
       window.removeEventListener('ai-stream-completed', handleStreamCompleted);
       // Debug: NotificationSoundListener cleanup complete
-
-      setDebug(prev => ({
-        ...prev,
-        listenersRegistered: false
-      }));
     };
   }, [audioInitialized]);
 
@@ -215,16 +181,6 @@ export function NotificationSoundListener() {
         setAudioInitialized(true);
         setNeedsManualActivation(false);
         // Debug: Audio system activated and tested successfully
-        setDebug(prev => ({
-          ...prev,
-          audioContextState: 'activated manually'
-        }));
-      } else {
-        // Audio test failed, still need manual activation
-        setDebug(prev => ({
-          ...prev,
-          audioContextState: 'test failed'
-        }));
       }
     } catch (error) {
       console.error('Error during manual activation:', error);
@@ -248,26 +204,9 @@ export function NotificationSoundListener() {
         >
           {activationLoading ? 'Activating...' : 'Enable Audio Notifications'}
         </Button>
-
-        {/* Add debug info */}
-        <details className="text-xs text-muted-foreground mt-2">
-          <summary>Debug Info</summary>
-          <div className="mt-1 space-y-1">
-            <p>Listeners registered: {debug.listenersRegistered ? 'Yes' : 'No'}</p>
-            <p>AudioContext state: {debug.audioContextState}</p>
-            <p>Last event: {debug.lastEventTime || 'None'}</p>
-          </div>
-        </details>
       </div>
     );
   }
 
-  // Otherwise render a minimal debug element
-  return (
-    <div className="fixed bottom-0 right-0 z-10 opacity-0 hover:opacity-100 transition-opacity">
-      <div className="text-[8px] p-1 bg-muted/30 text-muted-foreground">
-        NotificationSound: Ready
-      </div>
-    </div>
-  );
+  return null;
 } 

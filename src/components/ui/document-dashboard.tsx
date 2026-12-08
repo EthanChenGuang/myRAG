@@ -274,36 +274,6 @@ const useDebounce = (callback: Function, delay: number) => {
   }, [callback, delay]);
 };
 
-// Smart name formatting for better display
-const formatDocumentName = (filename: string, maxWidth: number): { displayName: string; shouldShowTooltip: boolean } => {
-  const maxChars = Math.floor(maxWidth / 8); // Approximate chars per pixel
-
-  if (filename.length <= maxChars) {
-    return { displayName: filename, shouldShowTooltip: false };
-  }
-
-  // For very long names, try to preserve the extension
-  const lastDotIndex = filename.lastIndexOf('.');
-  if (lastDotIndex > 0 && filename.length - lastDotIndex <= 5) {
-    const extension = filename.substring(lastDotIndex);
-    const nameWithoutExt = filename.substring(0, lastDotIndex);
-
-    if (nameWithoutExt.length > maxChars - extension.length - 3) {
-      const truncatedName = nameWithoutExt.substring(0, maxChars - extension.length - 3);
-      return {
-        displayName: `${truncatedName}...${extension}`,
-        shouldShowTooltip: true
-      };
-    }
-  }
-
-  // Standard truncation with ellipsis
-  return {
-    displayName: `${filename.substring(0, maxChars - 3)}...`,
-    shouldShowTooltip: true
-  };
-};
-
 export function DocumentDashboard({
   disabled,
   isActive,
@@ -677,8 +647,11 @@ export function DocumentDashboard({
     };
   }, [isProcessing]);
 
-  // Fetch stored documents on mount and when workspace changes
+  // Fetch stored documents on mount, when the workspace changes and each time the dashboard opens
+  const hasFetchedDocumentsRef = React.useRef(false)
   React.useEffect(() => {
+    if (!open && hasFetchedDocumentsRef.current) return;
+    hasFetchedDocumentsRef.current = true;
     let isMounted = true; // Add mounted check
 
     async function fetchDocuments() {
@@ -722,7 +695,7 @@ export function DocumentDashboard({
     return () => {
       isMounted = false;
     };
-  }, [currentOrganization?.id, isPersonalMode]) // Re-fetch when workspace changes
+  }, [open, currentOrganization?.id, isPersonalMode]) // Re-fetch on open and when the workspace changes
 
   // Function to refresh documents manually
   const refreshDocuments = React.useCallback(async () => {
@@ -1888,32 +1861,13 @@ export function DocumentDashboard({
                                   <TableCell className="pl-4 pr-3" style={{ maxWidth: '450px' }}>
                                     <div className="flex items-center gap-2">
                                       <div className="flex-1 min-w-0">
-                                        {(() => {
-                                          const { displayName, shouldShowTooltip } = formatDocumentName(doc.name, columnWidths.name);
-                                          const nameElement = (
-                                            <div
-                                              className={cn(
-                                                "font-medium text-sm text-gray-900 dark:text-white",
-                                                shouldShowTooltip ? "cursor-help" : "cursor-default"
-                                              )}
-                                              style={{
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                                whiteSpace: 'nowrap'
-                                              }}
-                                            >
-                                              {displayName}
-                                            </div>
-                                          );
-
-                                          return shouldShowTooltip ? (
-                                            <PortalTooltip content={doc.name} align="left">
-                                              {nameElement}
-                                            </PortalTooltip>
-                                          ) : (
-                                            nameElement
-                                          );
-                                        })()}
+                                        <div
+                                          className="font-medium text-sm text-gray-900 dark:text-white whitespace-normal break-all"
+                                          style={{ maxWidth: `${columnWidths.name}px` }}
+                                          title={doc.name}
+                                        >
+                                          {doc.name}
+                                        </div>
                                         {doc.status === "failed" && doc.error && (
                                           <div
                                             className="text-xs mt-1 text-red-500 truncate cursor-help"
