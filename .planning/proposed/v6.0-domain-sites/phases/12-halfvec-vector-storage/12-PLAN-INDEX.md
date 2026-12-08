@@ -6,7 +6,7 @@ Written 2026-12-08 on branch `plan/halfvec` (base `main` at `d3c920bb`; planning
 
 ## Rules that hold for every plan
 
-- **Gate of the phase (planner's call).** Plan 12-01 ends in a blocking owner decision (`owner decision Q1:` in `12-MEASUREMENT.md`). No code plan (12-02 to 12-12) starts before Q1 reads an option that includes the half-precision copy (`Q1-ii` or `Q1-iii`). Reason: the medical read shows halfvec saves about 145 MiB of index and, at today's size, little storage, while a rewrite of `document_chunks` returns about 6 GB; the owner's answer `Q1-iv` (expression index only) would change the search plans' design itself, and D-02 sends a change of storage option back to the planner. The alternative not taken: let the code plans run before the decision because they change nothing with the switch off; the orchestrator may still lift the gate under the owner's standing authority, accepting that an answer without the copy returns those plans to the planner, and must write a line saying so in `12-MEASUREMENT.md`.
+- **Gate of the phase (D-21).** Plan 12-01 ends in a blocking owner decision (`owner decision Q1:` in `12-MEASUREMENT.md`). No code plan (12-02 to 12-12) starts before Q1 reads an option that includes the half-precision copy (`Q1-ii` or `Q1-iii`). Reason: the medical read shows halfvec saves about 145 MiB of index and, at today's size, little storage, while a rewrite of `document_chunks` returns about 6 GB; the owner's answer `Q1-iv` (expression index only) would change the search plans' design itself, and D-02 sends a change of storage option back to the planner. The alternative not taken: let the code plans run before the decision because they change nothing with the switch off; the orchestrator may still lift the gate under the owner's standing authority, accepting that an answer without the copy returns those plans to the planner, and must write a line saying so in `12-MEASUREMENT.md`.
 - **Off equals today (D-05).** `RAG_DENSE_STORAGE` defaults to `float4`; with it, and with no tenant state row, every write and read is today's (rules G12-OFF-1 to G12-OFF-6). The gates are those of `12-GATES.md`, registered before any run; no plan edits that file.
 - **Search function rule (D-04, AGENTS.md).** Only plan 12-04 redefines `hybrid_search_chunks` and `rag_bm25_search_chunks`, on the newest bodies on `main` at execution time (1043 on the planning base); only plan 12-05 redefines `match_document_chunks` (single-tenant) and `match_documents_by_workspace` (multi-tenant), on their 0930 bodies. No plan edits a chunk writer, an object of 1031, 1032 or 1033, or adds a column or an index to `document_chunks` or `documents`.
 - **Statement timeouts of the search functions (orchestrator update, D-11).** Migration 1046 (`exec/quick-search-rpc-timeout`) sets `statement_timeout = 15s` by `ALTER FUNCTION` on `hybrid_search_chunks`, `rag_bm25_search_chunks`, `hybrid_search_translations`, `match_chunks_by_profile`, `match_document_chunks` and `match_documents_by_workspace`. A halfvec migration that recreates one of them (M2 in plan 12-04, M3 in plan 12-05) carries `SET statement_timeout = '15s'` in the definition, a test asserts it in `pg_proc.proconfig` (`tests/rag-db/halfvec-search.test.mts`, `tests/rag-db/halfvec-legacy-rpcs.test.mts`, the `lexstats-statement-timeout.test.mts` form), and its header and the AGENTS.md lines of plan 12-12 carry "after re-running 1046, re-run this migration". No plan of the phase touches `hybrid_search_translations` or `match_chunks_by_profile`.
@@ -105,6 +105,17 @@ Switch `RAG_DENSE_STORAGE` (`float4` | `halfvec`, query side). Table `rag_chunk_
 | D-10 isolation and reach | 12-02, 12-04, 12-05, 12-06, 12-10 |
 | D-11 migration numbers from 1047 (orchestrator update: 1046 taken) | every migration plan's first task |
 | D-12 site order is the owner's | 12-13 |
+| D-13 storage option B/D (owner point Q1) | 12-01 Q1; 12-02 to 12-08 |
+| D-14 lexical-hit similarity from the copy (owner point Q2) | 12-01 Q2; 12-04 |
+| D-15 incremental build, CONCURRENTLY recovery sheet (owner point Q3) | 12-01 Q3; 12-02, 12-06, 12-13 |
+| D-16 float4 removal: step 1 in this phase, step 2 deferred | 12-06, 12-13; section "Deferred" |
+| D-17 dense-leg metrics computed by the dense-leg tool | 12-09; `12-GATES.md` |
+| D-18 legacy RPC coverage | 12-05, 12-08, 12-10 |
+| D-19 fallback without the degraded mark; SQL refusal and one retry | 12-04, 12-05, 12-07, 12-08 |
+| D-20 Python mirror that refuses halfvec | 12-07 |
+| D-21 code plans gated on Q1 | 12-01; section "Rules that hold for every plan" |
+| D-22 write side = per-tenant state row | 12-02, 12-03, 12-06 |
+| D-23 every row with a float4 value copied | 12-02, 12-06 |
 
 ## Owner points
 
@@ -118,17 +129,19 @@ Switch `RAG_DENSE_STORAGE` (`float4` | `halfvec`, query side). Table `rag_chunk_
 
 ## Planner's choices with the alternative not taken
 
+Each choice is recorded as a decision D-13 to D-23 in `12-CONTEXT.md` (session decisions under the orchestrator's standing authority; the owner may overturn any of them). The open questions of `12-RESEARCH.md` each carry a disposition line (RESOLVED or OWNER) that points to them.
+
 | Choice | Alternative not taken | Why |
 |--------|-----------------------|-----|
-| Option B/D: profile id kept, dedicated copy table, trigger-maintained (D-03) | (a) a new same-model profile in `chunk_embeddings` | (a) changes the active profile id and moves about 12 profile-keyed consumers, needs `RAG_EMBEDDING_PROFILES=on` on every site, makes two provider calls per chunk under today's `embed-write.ts`, and returns NULL similarity for lexical hits; choose it only if several sites will retire the float4 column soon (12-RESEARCH.md, Storage Option Comparison) |
-| Write side = per-tenant state row, set by `rag:halfvec enable` (D-05) | an ingestion-side environment switch | a database trigger cannot read the application's environment; a writer-side switch means editing 12+ writers |
-| Copy every row with a float4 value (D-06 extended) | copy only current and ready rows | approval, retry and deferred publish make earlier rows current without touching `embedding` (Pitfall 4); copying at publish would undo the 1033 HOT flip |
-| Index created empty in M1 and filled by the batches (D-07, Q3-A) | CONCURRENTLY bulk build from psql on every site | keeps every statement under the two-minute API limit at medical's size; the run sheet keeps CONCURRENTLY as recovery and for large sites |
-| SQL refuses `halfvec_not_ready`; the application retries once without the argument | SQL silently serves float4 | a result then always says truthfully which form served; the cluster-statistics refusal is the precedent |
-| Fallback recorded as a stage detail code; stage status not `degraded` | mark the stage `degraded` (the orchestrator's guidance wording) | `degraded` with no documents turns strict mode's "information not available" into "knowledge base temporarily unavailable", a behaviour change for a correct float4 answer; Phase 4.4's ladder records a detail only |
-| Python core: argument mirror and parity case; the eval-only seam refuses halfvec (`dense_storage_halfvec`) | the core forwards halfvec requests | the core has no readiness ladder; a refused request would fail with no fallback |
-| Code plans gated on owner decision Q1 | code plans run in parallel with the decision | see "Gate of the phase" |
-| VEC-04 wording change as an owner acceptance point (Q3) | silently build incrementally | the requirement says CONCURRENTLY; the change is the owner's to accept |
+| Option B/D: profile id kept, dedicated copy table, trigger-maintained (D-03, D-13) | (a) a new same-model profile in `chunk_embeddings` | (a) changes the active profile id and moves about 12 profile-keyed consumers, needs `RAG_EMBEDDING_PROFILES=on` on every site, makes two provider calls per chunk under today's `embed-write.ts`, and returns NULL similarity for lexical hits; choose it only if several sites will retire the float4 column soon (12-RESEARCH.md, Storage Option Comparison) |
+| Write side = per-tenant state row, set by `rag:halfvec enable` (D-05, D-22) | an ingestion-side environment switch | a database trigger cannot read the application's environment; a writer-side switch means editing 12+ writers |
+| Copy every row with a float4 value (D-06 extended, D-23) | copy only current and ready rows | approval, retry and deferred publish make earlier rows current without touching `embedding` (Pitfall 4); copying at publish would undo the 1033 HOT flip |
+| Index created empty in M1 and filled by the batches (D-07, D-15, Q3-A) | CONCURRENTLY bulk build from psql on every site | keeps every statement under the two-minute API limit at medical's size; the run sheet keeps CONCURRENTLY as recovery and for large sites |
+| SQL refuses `halfvec_not_ready`; the application retries once without the argument (D-19) | SQL silently serves float4 | a result then always says truthfully which form served; the cluster-statistics refusal is the precedent |
+| Fallback recorded as a stage detail code; stage status not `degraded` (D-19) | mark the stage `degraded` (the orchestrator's guidance wording) | `degraded` with no documents turns strict mode's "information not available" into "knowledge base temporarily unavailable", a behaviour change for a correct float4 answer; Phase 4.4's ladder records a detail only |
+| Python core: argument mirror and parity case; the eval-only seam refuses halfvec (`dense_storage_halfvec`) (D-20) | the core forwards halfvec requests | the core has no readiness ladder; a refused request would fail with no fallback |
+| Code plans gated on owner decision Q1 (D-21) | code plans run in parallel with the decision | see "Gate of the phase" |
+| VEC-04 wording change as an owner acceptance point (Q3, D-15) | silently build incrementally | the requirement says CONCURRENTLY; the change is the owner's to accept |
 
 ## Assumption delta
 
@@ -181,3 +194,12 @@ No item is unplanned. Excluded as not gaps: the deferred ideas of 12-CONTEXT.md.
 | 12-13 | T-12-61 to T-12-67 |
 
 `T-12-SC` (no package installed) is carried by every plan. Security: ASVS level 1, block on high (`.planning/config.json`).
+
+## Plan-check revision 1 (2026-12-08)
+
+What changed, on the checker's four issues:
+
+1. **Research resolution (blocker).** `12-CONTEXT.md` gained the decisions D-13 to D-23 (section "Resolutions of the planning run"). Each is a session decision under the orchestrator's standing authority that the owner may overturn, and each names its owner point where there is one (12-01 Q1, Q2, Q3). Every open question of `12-RESEARCH.md` now carries a disposition line: 1 and 2 are OWNER (checkpoint Q1, Q3); 3 to 7 are RESOLVED (D-17, D-16, D-18, plans 12-01, 12-13, D-13). Plan 12-04 cites D-14 together with the 12-01 checkpoint Q2, and D-19 for the refusal. The other plans cite the decisions they apply (D-13, D-15 to D-23).
+2. **Task completeness (warning).** No change was needed. Every task, tracer and checkpoint tasks included, has its own `<read_first>`; per plan the count of `<task type="...">` elements equals the count of `<read_first>` blocks (3 and 3 in eleven plans, 2 and 2 in 12-08 and 12-12). The reported off-by-one comes from counting the `<tasks>` wrapper element as a task. There is no pure human-verify checkpoint in the phase (`workflow.human_verify_mode` is `end-of-phase`), so no exemption is claimed.
+3. **Scope sanity (warning), the planner's call.** No plan has four tasks: eleven have three and two have two. The "4 tasks" count also includes the `<tasks>` wrapper, so nothing is split. The two heaviest plans, 12-04 (both search functions from the 1043 bodies) and 12-05 (two mode files), stay one plan each. 12-04 keeps both functions in one migration because the BM25 signature-parity test (`bm25-filter-parity.test.mts`) needs `p_dense_storage` on both in the same file, and its tracer task reuses the copied body that task 2 completes. 12-05 is small: the two 0930 bodies are about 40 lines (single-tenant) and 110 lines (multi-tenant).
+4. **Automated and fails_when (info).** Checked: every `<automated>` is immediately followed by its own `<fails_when>` in all 13 plans; none is unpaired.

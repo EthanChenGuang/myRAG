@@ -513,12 +513,19 @@ CREATE INDEX IF NOT EXISTS <copy_table>_hnsw ON public.<copy_table>
 ## Open Questions
 
 1. **Reorder after the medical reading (D-02).** What we know: ~6 GB reclaimable vs ~0.3 GB halfvec saving at today's size; index RAM headroom is the lasting benefit. Recommendation: plan 1 ends in a `checkpoint:decision` with three options side by side (reclaim, B/D, expression index (e)); reclaim itself is "Deferred" in CONTEXT unless the owner promotes it.
+   - OWNER: decided at 12-01 checkpoint Q1. Built to the recommendation (D-13 in 12-CONTEXT.md); the code plans wait for the answer (D-21).
 2. **VEC-04 wording.** The recommended build is incremental (empty index + batched conversion), not CONCURRENTLY. Recommendation: owner accepts "incremental, or CONCURRENTLY from the run sheet" or the planner keeps CONCURRENTLY as the primary path for every site.
+   - OWNER: decided at 12-01 checkpoint Q3. Built to the recommendation (D-15 in 12-CONTEXT.md; plans 12-02, 12-06, 12-13).
 3. **Report contract vs D-08 metrics.** recall@20, MRR@10, nDCG@10 are not in the eval report contract. Recommendation: compute them in the dense-leg overlap tool from ranked ids (no contract change), and gate the contract metrics with `rag_eval.gate`.
+   - RESOLVED: the dense-leg tool computes recall@20, MRR@10 and nDCG@10 from ranked ids; no contract change (D-17 in 12-CONTEXT.md / plan 12-09).
 4. **Scope of float4 removal in this phase.** Step 1 (drop float4 HNSW) is cheap and reversible; step 2 (clear values) needs 16 readers reworked. Recommendation: step 1 in this phase; step 2 a later owner decision, possibly its own phase.
+   - RESOLVED: step 1 in this phase as an owner step per site, step 2 deferred (D-16 in 12-CONTEXT.md / plans 12-06, 12-13; reader list in 12-PLAN-INDEX.md, Deferred).
 5. **Legacy RPC coverage.** Does any site run `RAG_PIPELINE=legacy` for retrieval? Not measured (Vercel env not read). Recommendation: cover the two called legacy RPCs; otherwise step 1 refuses on legacy sites.
+   - RESOLVED: both called legacy functions are covered (D-18 in 12-CONTEXT.md / plans 12-05, 12-08).
 6. **pgvector 0.8.2 on Supabase** carries the HNSW-vacuum fixes of 0.8.3/0.8.4 as an open risk (already present for the float4 index). Recommendation: record per-site version in VEC-01; include REINDEX CONCURRENTLY recovery in the run sheet.
+   - RESOLVED: each site's pgvector version is recorded by the VEC-01 read (plan 12-01, statement M-1; plan 12-13, S12-0), the REINDEX/CONCURRENTLY recovery is in the live run sheet (plan 12-13, S12-2), and the upgrade itself is deferred (12-PLAN-INDEX.md, Deferred).
 7. **Which sites run `RAG_EMBEDDING_PROFILES=on`?** Irrelevant to B/D; would matter only if the owner picks (a).
+   - RESOLVED: not needed, because option (a) is not taken (D-13 in 12-CONTEXT.md); no plan reads it.
 
 ## Environment Availability
 
