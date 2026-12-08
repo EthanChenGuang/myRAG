@@ -309,6 +309,7 @@ export const lt = {
   deleteFolderWithChats: "Taip pat ištrinti visus pokalbius šiame aplanke",
   deleteFolderKeepChats: "Pokalbiai bus perkelti į šakninį lygį",
   chats: "pokalbiai",
+  chatSingular: "pokalbis",
   
   // Disclaimer
   disclaimer: `${getAppName()} gali daryti klaidų. Apsvarstykite svarbios informacijos patikrinimą.`,

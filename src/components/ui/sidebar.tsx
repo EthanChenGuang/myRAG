@@ -600,7 +600,7 @@ const FolderItem = React.memo(({
             <div className="flex-1 min-w-0">
               <div className={cn("truncate", isPinned && "font-medium")}>{folder.name}</div>
               <div className="text-xs text-gray-500 dark:text-gray-400">
-                {chatCount} {t('chats')}
+                {chatCount} {chatCount === 1 ? t('chatSingular') : t('chats')}
               </div>
             </div>
           )}

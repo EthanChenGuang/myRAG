@@ -307,6 +307,7 @@ export const am = {
   deleteFolderWithChats: "በዚህ ፎልደር ውስጥ ያሉ ሁሉንም ውይይቶች አስወግዱ",
   deleteFolderKeepChats: "ውይይቶች ወደ ስር ደረጃ ይገባሉ",
   chats: "ውይይቶች",
+  chatSingular: "ውይይት",
   
   // Disclaimer
   disclaimer: `${getAppName()} ስህተት ሊኖረው ይችላል። አስፈላጊ መረጃ ማረጋገጥ ይመከራል።`,

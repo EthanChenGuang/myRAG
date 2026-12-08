@@ -311,6 +311,7 @@ export const zh = {
   deleteFolderWithChats: "同时删除此文件夹中的所有聊天",
   deleteFolderKeepChats: "聊天将被移动到根级别",
   chats: "聊天",
+  chatSingular: "聊天",
   
   // Disclaimer
   disclaimer: `${getAppName()} 可能会出错。请考虑检查重要信息。`,

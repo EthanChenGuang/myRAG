@@ -307,6 +307,7 @@ export const fr = {
   deleteFolderWithChats: "Supprimer également toutes les conversations dans ce dossier",
   deleteFolderKeepChats: "Les conversations seront déplacées au niveau racine",
   chats: "conversations",
+  chatSingular: "conversation",
   
   // Disclaimer
   disclaimer: `${getAppName()} peut faire des erreurs. Pensez à vérifier les informations importantes.`,

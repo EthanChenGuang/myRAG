@@ -306,6 +306,7 @@ export const sr = {
   deleteFolderWithChats: "Такође обриши све разговоре у овом фолдеру",
   deleteFolderKeepChats: "Разговори ће бити премештени на коренски ниво",
   chats: "разговори",
+  chatSingular: "разговор",
 
   // Disclaimer
   disclaimer: `${getAppName()} може направити грешке. Размотрите проверу важних информација.`,

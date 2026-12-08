@@ -316,6 +316,7 @@ export const sw = {
   deleteFolderWithChats: "Futa pia gumzo zote kwenye folda hii",
   deleteFolderKeepChats: "Gumzo zitahamishwa kwenye mizizi",
   chats: "gumzo",
+  chatSingular: "gumzo",
 
   // Additional Document Dashboard translations
   documentProcessedWithPartialChunkSuccess: "Hati imechakatwa kwa mafanikio ya sehemu",

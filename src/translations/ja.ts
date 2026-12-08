@@ -313,6 +313,7 @@ export const ja = {
   deleteFolderWithChats: "このフォルダー内のすべてのチャットも削除する",
   deleteFolderKeepChats: "チャットはルートレベルに移動されます",
   chats: "チャット",
+  chatSingular: "チャット",
   
   // Disclaimer
   disclaimer: `${getAppName()}は間違いを犯す可能性があります。重要な情報については確認することを検討してください。`,

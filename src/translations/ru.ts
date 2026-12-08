@@ -307,6 +307,7 @@ export const ru = {
   deleteFolderWithChats: "Также удалить все чаты в этой папке",
   deleteFolderKeepChats: "Чаты будут перемещены на корневой уровень",
   chats: "чаты",
+  chatSingular: "чат",
   
   // Disclaimer
   disclaimer: `${getAppName()} может делать ошибки. Рекомендуется проверять важную информацию.`,

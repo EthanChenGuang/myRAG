@@ -314,6 +314,7 @@ export const de = {
   deleteFolderWithChats: "Auch alle Chats in diesem Ordner löschen",
   deleteFolderKeepChats: "Chats werden auf die Stammebene verschoben",
   chats: "Chats",
+  chatSingular: "Chat",
   
   // Disclaimer
   disclaimer: `${getAppName()} kann Fehler machen. Überprüfen Sie wichtige Informationen.`,
