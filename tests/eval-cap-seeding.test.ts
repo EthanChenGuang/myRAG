@@ -392,3 +392,65 @@ describe('cap tenant ingest build env', () => {
     );
   });
 });
+
+describe('as-of strip in the request and the run-directory record', () => {
+  type RequestItem = Parameters<typeof import('../eval/harness/run-eval.mts').itemRequestOptions>[1];
+
+  test('a main item builds the same request with and without the strip, under every cap run configuration', async () => {
+    const { itemRequestOptions } = await import('../eval/harness/run-eval.mts');
+    const base = {} as Parameters<typeof itemRequestOptions>[0];
+    const main = readGolden(MAIN_GOLDEN_FILE) as unknown as RequestItem[];
+    const filtered = main.find((item) => item.retrieval_filters);
+    const plain = main.find((item) => !item.retrieval_filters);
+    expect(filtered).toBeDefined();
+    expect(plain).toBeDefined();
+    for (const item of [filtered!, plain!]) {
+      for (const name of [...Object.keys(CAP_RUN_CONFIGS), null]) {
+        const stripped = stripAsOfFilters([item], name ? runEnv(name) : undefined);
+        expect(stripped.stripped).toBe(0);
+        expect(JSON.stringify(itemRequestOptions(base, stripped.items[0]!))).toBe(JSON.stringify(itemRequestOptions(base, item)));
+      }
+    }
+  });
+
+  test('a dated cap item sends no as-of key while the filter is off and keeps it while it is on', async () => {
+    const { itemRequestOptions } = await import('../eval/harness/run-eval.mts');
+    const base = {} as Parameters<typeof itemRequestOptions>[0];
+    const capItems = readGolden(CAP_GOLDEN_FILE) as unknown as RequestItem[];
+    const dated = capItems.find((item) => item.retrieval_filters?.as_of);
+    expect(dated).toBeDefined();
+    const off = itemRequestOptions(base, stripAsOfFilters([dated!], runEnv('cap-reference')).items[0]!);
+    expect(off.retrieval_filters ? 'as_of' in off.retrieval_filters : false).toBe(false);
+    expect({ ...off.retrieval_filters, as_of: dated!.retrieval_filters?.as_of }).toEqual(dated!.retrieval_filters);
+    const on = itemRequestOptions(base, stripAsOfFilters([dated!], runEnv('cap-all-on')).items[0]!);
+    expect(on.retrieval_filters?.as_of).toBe(dated!.retrieval_filters?.as_of);
+  });
+
+  test('cap-seeding.json holds the counts as written, as_of_stripped included', async () => {
+    const os = await import('node:os');
+    const { writeCapSeedingRecord, CAP_SEEDING_FILE } = await import('../eval/harness/cap-fixtures.mts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-seeding-'));
+    try {
+      const counts = {
+        fixture_mode: 'prechunked' as const,
+        rule_sets: 0,
+        aliases: 0,
+        terminology_rows: 0,
+        document_key_values: 0,
+        validity_versions: 0,
+        key_rows_holds: 0,
+        key_rows_cites: 0,
+        key_units: 0,
+        key_units_missing: 54,
+        unkeyed_documents: 1,
+        as_of_stripped: stripAsOfFilters(readGolden(CAP_GOLDEN_FILE), runEnv('cap-reference')).stripped,
+      };
+      const file = writeCapSeedingRecord(dir, counts);
+      expect(path.basename(file)).toBe(CAP_SEEDING_FILE);
+      expect(JSON.parse(fs.readFileSync(file, 'utf8'))).toEqual(counts);
+      expect(counts.as_of_stripped).toBeGreaterThan(0);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

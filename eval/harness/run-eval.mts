@@ -39,6 +39,7 @@ import {
   loadCapPrechunkedTenant,
   routeCapItems,
   seedCapPrechunkedTenant,
+  stripAsOfFilters,
   writeCapSeedingRecord,
   type CapSeedingCounts,
 } from './cap-fixtures.mts';
@@ -1745,6 +1746,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     // Routing by category: the other items first, exactly as before, then each table_split item against its tenant, then the q62 items
     // (scoped_compound, glossary, version_compare, tagged off_domain) against the q62 tenant, then the items tagged dominant_language
     // against the dominant-language tenant (plan 06.2-41), then the items tagged q62_compare against the compare tenant (plan 06.2-57).
+    // Plan 09-29 (R9-CTL, D-28): an in-process run whose configuration leaves RAG_AS_OF_FILTER off sends no as-of key (the eval route
+    // would refuse it, G9-OFF-3); the item itself, its scoring and the report are unchanged, and the count goes to cap-seeding.json.
+    const asOfStrip = inProcess ? stripAsOfFilters(items, { ...(runConfig?.env ?? {}), ...(envOverlay ?? {}) }) : null;
+    const requestItems = new Map<GoldenItem, GoldenItem>(asOfStrip ? items.map((original, index) => [original, asOfStrip.items[index] ?? original]) : []);
     for (const item of cachePairs ? [] : [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare, ...capRouted.cap]) {
       const routedCap = isCapItem(item);
       const routedCompare = !isTableSplitItem(item) && isQ62CompareItem(item);
@@ -1765,7 +1770,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
                   ? (compareTenant?.documentIds ?? NO_INGEST_DOCUMENT_IDS)
                   : (inProcess?.ingestDocumentIds ?? NO_INGEST_DOCUMENT_IDS)
           : undefined;
-      const options = itemRequestOptions(requestOptions, item, documentIds);
+      const options = itemRequestOptions(requestOptions, requestItems.get(item) ?? item, documentIds);
       if (inProcess && deploymentMode === 'multi-tenant' && !options.user_id) {
         options.user_id = inProcess.fixtureUserId;
       }
@@ -1897,7 +1902,9 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         if (problem) throw new Error(`[Eval Harness] python transforms accounting mismatch: ${problem}`);
       }
       // Plan 09-29 (D-43, R9-CTL): what the cap tenant was seeded with, counts only.
-      if (capRouted.cap.length > 0 && inProcess.capSeeding) writeCapSeedingRecord(outDir, { ...inProcess.capSeeding });
+      if (capRouted.cap.length > 0 && inProcess.capSeeding) {
+        writeCapSeedingRecord(outDir, { ...inProcess.capSeeding, as_of_stripped: asOfStrip?.stripped ?? 0 });
+      }
       // The overlap and tie files measure the BM25 lexical leg; a ts_rank_cd run with tenant rerank statistics (04.4-22) has none.
       const bm25Stats = inProcess.lexicalStats?.scoring === 'bm25';
       if (bm25Stats && !cachePairs) await writeLexicalOverlap(inProcess, deploymentMode, routed.main, outDir);
