@@ -15,6 +15,7 @@ import { isBlankAssistantMessage, isBlankContent, isStoppedAnswer } from '@/lib/
 import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler';
 import { isAbortError, messagesAfterFailedSubmit } from '@/lib/chat/submit-failure';
 import { messagesAfterStop } from '@/lib/chat/stop-stream';
+import { shouldLoadChatFromServer } from '@/lib/chat/chat-load-guard';
 import { cn } from '@/lib/utils';
 import { Sidebar } from '@/components/ui/sidebar';
 import { useChatStore } from '@/lib/chat-store';
@@ -654,6 +655,7 @@ export default function Home() {
 
       if (chatId) {
         console.log('[SafeCreateChat] Chat created successfully:', chatId);
+        createdChatIdRef.current = chatId;
         setCurrentChat(chatId);
       }
 
@@ -846,6 +848,7 @@ export default function Home() {
   // Add refs to prevent duplicate chat creation
   const isCreatingChatRef = useRef(false);
   const lastChatCreationTimeRef = useRef(0);
+  const createdChatIdRef = useRef<string | null>(null); // the chat this page created from its own list; never reloaded over it
   const pendingSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -2491,8 +2494,9 @@ export default function Home() {
           // Store for database update
           const messagesWithFinal = [...filteredMessages, finalMessage];
 
-          // Save to database using debounced save
-          debouncedSave((isGhostMode || (currentChatId && currentChatId.startsWith('ghost-'))) ? null : currentChatId, messagesWithFinal);
+          // Save to the chat as it is now: the first save may have created it while this turn was in flight
+          const saveChatId = currentChatIdRef.current;
+          debouncedSave((isGhostMode || (saveChatId && saveChatId.startsWith('ghost-'))) ? null : saveChatId, messagesWithFinal);
 
           return messagesWithFinal;
         });
@@ -2784,6 +2788,10 @@ export default function Home() {
         console.log('Skipping database load for incognito chat:', currentChatId);
         return;
       }
+
+      const createdHere = createdChatIdRef.current;
+      if (currentChatId !== createdHere) createdChatIdRef.current = null;
+      if (!shouldLoadChatFromServer(currentChatId, createdHere)) return;
 
       try {
         console.log('Loading chat messages for currentChatId:', currentChatId);
