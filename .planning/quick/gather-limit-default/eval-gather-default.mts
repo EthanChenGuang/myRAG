@@ -1,5 +1,5 @@
 // Pre-registered no-regression check for 1044 (EVAL-PLAN.md). Run from the repository root:
-//   node --import tsx .planning/quick/gather-limit-default/eval-gather-default.mts [--out <file.json>]
+//   node --import tsx .planning/quick/gather-limit-default/eval-gather-default.mts [--bm25-addendum] [--out <file.json>]
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
@@ -66,7 +66,91 @@ async function setRow(db: PGlite, value: string | null): Promise<void> {
   if (value !== null) await db.query(`INSERT INTO public.rag_runtime_settings (key, value) VALUES ('lexical_gather_limit', $1)`, [value]);
 }
 
+async function setRows(db: PGlite, rows: Record<string, string>): Promise<void> {
+  await db.query(`DELETE FROM public.rag_runtime_settings`);
+  for (const [key, value] of Object.entries(rows)) await db.query('INSERT INTO public.rag_runtime_settings (key, value) VALUES ($1, $2)', [key, value]);
+}
+
+async function setGucs(db: PGlite, gucs: Record<string, string | null>): Promise<void> {
+  for (const [name, value] of Object.entries(gucs)) {
+    if (value === null) await db.exec(`RESET ${name}`);
+    else await db.query('SELECT set_config($1, $2, false)', [name, value]);
+  }
+}
+
+/** Addendum 1 (EVAL-PLAN.md): BM25 leg, C no rows/no session, D rows fp=1 + gather 50000, E session settings of D. */
+async function addendum(): Promise<void> {
+  const outIdx = process.argv.indexOf('--out');
+  const out = outIdx > 0 ? process.argv[outIdx + 1] : null;
+  const items = fs.readFileSync(GOLDEN, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Golden);
+  const arms = {
+    C: { rows: {}, gucs: { 'rag.bm25_first_pass_limit': null, 'rag.lexical_gather_limit': null } },
+    D: { rows: { bm25_first_pass_limit: '1', lexical_gather_limit: H }, gucs: { 'rag.bm25_first_pass_limit': null, 'rag.lexical_gather_limit': null } },
+    E: { rows: {}, gucs: { 'rag.bm25_first_pass_limit': '1', 'rag.lexical_gather_limit': H } },
+  } as const;
+  const report: Record<string, unknown> = { plan: 'EVAL-PLAN.md addendum 1', items: items.length, modes: {} };
+  let total = 0;
+  for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
+    const tenant = mode === 'multi-tenant' ? `u:${FIXTURE_USER_ID}` : 's:default';
+    const { db } = await createFixtureDatabase({ deploymentMode: mode, corpusDir: CORPUS, fixtureMode: 'prechunked' });
+    try {
+      await db.query('SELECT public.rag_lexstats_enable($1)', [tenant]);
+      await db.query('SELECT public.rag_lexstats_rebuild($1)', [tenant]);
+      const m: Record<string, { r10: number; mrr: number; ans: number; unRows: number; un: number }> = {};
+      for (const k of Object.keys(arms)) m[k] = { r10: 0, mrr: 0, ans: 0, unRows: 0, un: 0 };
+      let calls = 0;
+      let dVsE = 0;
+      let dVsC = 0;
+      const key = (rows: Row[]) => JSON.stringify(rows.map((r) => [r.id, r.rank, r.score]));
+      for (const item of items) {
+        const tokens = queryLexicalTokens(item.question);
+        if (tokens.length === 0) continue;
+        const res: Record<string, Row[]> = {};
+        for (const [name, arm] of Object.entries(arms)) {
+          await setRows(db, arm.rows);
+          await setGucs(db, arm.gucs);
+          res[name] = await lexical(db, tenant, tokens, 'bm25');
+          const x = m[name]!;
+          if (item.answerable) {
+            x.ans += 1;
+            const rank = hitRank(res[name]!, item);
+            if (rank !== null && rank <= 10) x.r10 += 1;
+            if (rank !== null) x.mrr += 1 / rank;
+          } else {
+            x.un += 1;
+            if (res[name]!.length > 0) x.unRows += 1;
+          }
+        }
+        calls += 1;
+        if (key(res.D!) !== key(res.E!)) dVsE += 1;
+        if (key(res.D!) !== key(res.C!)) dVsC += 1;
+      }
+      await setRows(db, {});
+      await setGucs(db, arms.C.gucs);
+      total += dVsE + dVsC;
+      const metrics = Object.fromEntries(
+        Object.entries(m).map(([k, x]) => [k, {
+          recall_at_10: Number((x.r10 / x.ans).toFixed(4)),
+          mrr_at_20: Number((x.mrr / x.ans).toFixed(4)),
+          answerable: x.ans,
+          unanswerable: x.un,
+          unanswerable_with_lexical_rows: x.unRows,
+        }]),
+      );
+      (report.modes as Record<string, unknown>)[mode] = { calls, d_vs_e_differing: dVsE, d_vs_c_differing: dVsC, metrics };
+    } finally {
+      await db.close();
+    }
+  }
+  report.verdict = total === 0 ? 'PASS' : 'FAIL';
+  const text = JSON.stringify(report, null, 2);
+  if (out) fs.writeFileSync(out, `${text}\n`);
+  console.log(text);
+  process.exitCode = total === 0 ? 0 : 1;
+}
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--bm25-addendum')) return addendum();
   const outIdx = process.argv.indexOf('--out');
   const out = outIdx > 0 ? process.argv[outIdx + 1] : null;
   const items = fs.readFileSync(GOLDEN, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Golden);
