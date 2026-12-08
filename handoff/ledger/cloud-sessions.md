@@ -2487,3 +2487,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T16:37Z PR #234: pr-smoke failed only on ts-vitest 2/3 timeout (25 min; tests/eval-python-arm.test.ts 958 s); train fix 0c9a537b raises ts-vitest timeout-minutes 25→40, no test skipped; new CI round. Follow-up: split/speed eval-python-arm.test.ts. Owner told 11-17 needs consent typed in its session + FINANCE_XLING_SIGNED_URLS (option a); exp/11-17 uploads skipped (deviation accepted)
 - 2026-12-08T16:37Z self-check: archived quick-batch 4 (idle, pushed); PR #234 new CI round on 0c9a537b; next self-check 16:57Z trig_01UmyJqxdvkxbTA3Lc1xoDLN
 - 2026-12-08T16:43Z PR #234: workflow structure check failed (TS_TIMEOUT_MAX 25 hard-coded); train fix 89ad241a adds ts-vitest to TS_TIMEOUT_MAX_BY_JOB=40 + test (308 pass); new CI round
+- 2026-12-08T16:57Z prod re-verify done (owner confirmed in its session) verify/prod-reverify-1208@3973cbb1; signed-out 18/18 x3; 19 q <$0.10; upload→answer→delete OK; cleanup 13→0 chats; open: D1 Stop on follow-up drops partial answer + follow-up turn, N1 "New Chat" titles (zh/it/attachment); N2/N3 covered by qb4; session archived
+- 2026-12-08T16:57Z opened Quick-batch 5 session_01X342skB4eFCTgqVRhUqXvd base exec/quick-batch-verify-4@126b2eb3 (D1, N1, confirm N2/N3)
+- 2026-12-08T16:57Z PR #234 CI on 89ad241a: 15 success / 17 running
