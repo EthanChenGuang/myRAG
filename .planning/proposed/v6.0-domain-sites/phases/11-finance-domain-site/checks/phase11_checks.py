@@ -1744,6 +1744,23 @@ def cmd_review_note(args):
     check_review_note(args.golden_record)
     lines = text(args.record).splitlines()
     fixed = re.compile(LINE + re.escape(f'{REVIEW_LABEL}: {REVIEW_NOTE}') + r'`?\s*$')
+    # R-4 (Revision 3): `--then '<fixed line>'` or `--then-label L --then-record R2`: the next non-empty line after the
+    # review line under every table equals that line.
+    then = None
+    if args.then is not None and args.then_label:
+        fail('review-note takes --then or --then-label with --then-record, not both')
+        return
+    if args.then is not None:
+        then = args.then
+    elif args.then_label:
+        if not args.then_record:
+            fail('--then-label needs --then-record')
+            return
+        found = value(args.then_record, args.then_label)
+        if found is None:
+            return
+        then = f'{args.then_label}: {plain(found)}'
+    follow = re.compile(LINE + re.escape(then) + r'`?\s*(?:\[[^\n]*)?$') if then is not None else None
     tables = noted = index = 0
     while index < len(lines):
         if not lines[index].lstrip().startswith('|'):
@@ -1752,8 +1769,12 @@ def cmd_review_note(args):
         while index < len(lines) and lines[index].lstrip().startswith('|'):
             index += 1
         tables += 1
-        after = next((line for line in lines[index:] if line.strip()), '')
-        noted += bool(fixed.match(after))
+        rest = [line for line in lines[index:] if line.strip()]
+        after = rest[0] if rest else ''
+        good = bool(fixed.match(after))
+        if follow is not None:
+            good = good and len(rest) > 1 and bool(follow.match(rest[1]))
+        noted += good
     print(f'tables with the review note: {noted} of {tables}')
     if not tables:
         fail(f'{args.record}: holds no table; a record that reads golden v1 is checked on its tables, never passed on zero (G4)')
@@ -2569,6 +2590,12 @@ def cmd_line(args):
         fail(f'{args.record}: "{args.label}" reads "{said}", which is no value')
     if args.equals is not None and said != args.equals:
         fail(f'{args.record}: "{args.label}: {said[:60]}" is not "{args.equals}"')
+    if args.equals_label:
+        # R-13 (Revision 3): the value equals the line of another record, `<record>::<label>`.
+        other, _, other_label = args.equals_label.partition('::')
+        wanted = plain(value(other, other_label) or '')
+        if not wanted or said != wanted:
+            fail(f'{args.record}: "{args.label}: {said[:60]}" differs from "{other_label}: {wanted[:60]}" in {other}')
     if args.one_of and said not in args.one_of:
         fail(f'{args.record}: "{args.label}: {said[:60]}" is none of: {", ".join(args.one_of)}')
     if args.match and not re.search(args.match, said):
@@ -3560,7 +3587,12 @@ NOT_RUN_ARM = ('not run (cap)', 'not run (owner decision 11)', 'not run (cap not
 
 def cmd_readings(args):
     """Rules G1-4 to G1-8 (`--rules g1`) and G4-2 to G4-5 (`--rules g4`): the reading lines of a record, recomputed from
-    the results file of the experiment script and the sizes of its sets. The expected lines are printed."""
+    the results file of the experiment script and the sizes of its sets. The expected lines are printed. `--rules g6`
+    (Revision 3): the readings of rules G6-9 to G6-11, G6-13, G6-14, G6-16 and G6-17 from `results.json`, `per-item.jsonl`
+    and the DEV file."""
+    if args.rules == 'g6':
+        readings_g6(args)
+        return
     results = json_file(args.results)
     arms, reference = (results or {}).get('arms'), (results or {}).get('reference')
     if not isinstance(arms, list) or not arms or not isinstance(reference, str):
@@ -3939,11 +3971,928 @@ def cmd_register(args):
         fail('register was given no row and no --count-label')
 
 
+# ---------------------------------------------------------------- Revision 3, group G6: the run route, the tracer and the ladder on R (plan 11-11)
+
+EMPTY_SHA = hashlib.sha256(b'').hexdigest()
+PROMPT_VARIABLES = ('RAG_SYSTEM_PROMPT', 'RAG_PRE_CONTEXT', 'RAG_POST_CONTEXT')
+RECORDED_IN_TRACE = ('RAG_APP_INTERNAL_URL',)
+# Rule G6-1: `<arm>[-twin][.repeat|.served|.attempt-N]`; the arm is the name without the twin suffix and the role.
+RUN_NAME = re.compile(r'^(?P<arm>[a-z0-9][a-z0-9-]*?)(?P<twin>-twin)?(?:\.(?P<role>repeat|served|attempt-[0-9]+))?$')
+# Rule G6-8: the arms of the ladder in table order, with their base and kind; f0-default is probed only (G6-7).
+G6_ARMS = {'f2-v2-dense': (None, 'dense'), 'f2r-legacy-rule': ('f2-v2-dense', 'served'), 'f3-lexical': ('f2-v2-dense', 'lexical'),
+           'f4-bm25': ('f3-lexical', 'lexical'), 'f5l-local-rerank': ('f3-lexical', 'rerank'), 'f5v-voyage-rerank': ('f3-lexical', 'rerank'),
+           'f5vf-voyage-lite': ('f3-lexical', 'rerank'), 'f5vd-voyage-rerank-dense': ('f2-v2-dense', 'rerank')}
+G6_REFERENCE = 'f2-v2-dense'
+G6_HOSTED = ('f5v-voyage-rerank', 'f5vf-voyage-lite', 'f5vd-voyage-rerank-dense')
+G6_HOSTED_MODEL = {'f5v-voyage-rerank': 'rerank-3', 'f5vf-voyage-lite': 'rerank-3-lite', 'f5vd-voyage-rerank-dense': 'rerank-3'}
+G6_LEXICAL = ('f3-lexical', 'f4-bm25', 'f5l-local-rerank', 'f5v-voyage-rerank', 'f5vf-voyage-lite')
+G6_EXTRA_PAIRS = (('f5vf-voyage-lite', 'f5v-voyage-rerank'), ('f5v-voyage-rerank', 'f5vd-voyage-rerank-dense'))
+G6_SEED, G6_RESAMPLES, G6_METRIC = 20261128, 10_000, 'recall_at_10'
+G6_FIXED = {'G6-13': 'reported only; no threshold proposed (D-32)',
+            'no activation': 'no profile, binding, chunking profile, default or site variable was changed (D-32)',
+            'G6-16': 'local process, report only; no budget read'}
+G6_READINGS = ('not run (lexical version of R)', 'not run (owner decision 18 (b))', 'not run (write W-11-1 not made)', 'not run (statistics not ready)',
+               'not proven (BM25 serving)', 'not run (host not reachable)', 'not run (cap)', 'not run (cap not approved)', 'not run (owner decision 11)',
+               'not run (no price line)')
+PARITY_FULL = 0.90
+RERANK_SHARE = 0.95
+SITE_LEXICAL_VERSION = 2
+# Rule G7 (item 2): the request options a run may carry; a value `@<record>::<label>` is read from that line.
+REQUEST_OPTIONS = {'embedding_profile': ('voyage-4-large-1024', 'qwen3-8b-1024'),
+                   'embedding_bindings': ('financial_report:voyage-finance-2-1024',), 'domain_control_leg': ('financial_report',)}
+
+
+def json_or_none(path):
+    try:
+        with open(path, encoding='utf-8') as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return None
+
+
+def config_file(name):
+    """A registered file of configs/ by its stem (`f3-lexical`, `f3-lexical-twin`, `f9t-doctr.delta`)."""
+    return json_or_none(os.path.join(CONFIGS, name + '.json'))
+
+
+def site_constants():
+    """Rule V-13: the fixed `RAG_*` values of the site table and the primary language of owner decision 3."""
+    found = {one['name']: one.get('value') for one in site_variables().get('variables', []) if one.get('kind') == 'fixed' and one['name'].startswith('RAG_')}
+    readme = REC + '/README.md'
+    answer = plain(decision_answer(text(readme), '3') or '') if os.path.isfile(readme) else ''
+    code = answer.split()[0].strip('`').rstrip('.,;') if answer else ''
+    found['RAG_PRIMARY_LANGUAGE'] = code if code in LANGS else None
+    return found
+
+
+def item_type(item_id):
+    match = ID_RULE.match(str(item_id or ''))
+    return match.group(1) if match else None
+
+
+def traces_of(folder):
+    path = os.path.join(folder, 'traces.jsonl')
+    return rows(path) if os.path.isfile(path) else []
+
+
+def find_runs(direct, roots):
+    """Run directories named directly and found at any depth below the roots; `.attempt-N` directories are skipped and a
+    named directory that does not exist counts as empty."""
+    runs = [folder for folder in direct or [] if os.path.isfile(os.path.join(folder, 'run.json'))]
+    runs += [folder for folder in run_dirs_under(roots, attempts=False)]
+    return sorted(set(os.path.normpath(folder) for folder in runs))
+
+
+def label_value(spec):
+    """`@<record>::<label>` read from that record line (provenance dropped); None for any other form."""
+    if not spec.startswith('@') or '::' not in spec:
+        return None
+    record, _, label = spec[1:].partition('::')
+    return plain(value(record, label) or '')
+
+
+def rank_source(record):
+    said = plain(value(record, 'rank source', need=False) or '')
+    return said.split()[0] if said else None
+
+
+def tenant_documents(request, response):
+    found, got = sql_rows('tenant-documents', request, response)
+    return found.get('tenant'), {str(row.get('document_id')) for row in got if row.get('document_id')}, got
+
+
+def g6_check_run(folder, expected, args, items_by_id, documents, mode, base_env=None, base_overrides=None, base_name=None, base_path=None):
+    """Rules G6-2 to G6-4 on one run directory. Returns (traces, config hash) or (None, None)."""
+    name = os.path.basename(folder)
+    match = RUN_NAME.match(name)
+    manifest = json_or_none(os.path.join(folder, 'run.json'))
+    traces = traces_of(folder)
+    if not isinstance(manifest, dict) or not traces:
+        fail(f'{name}: no run.json or no trace in {folder}')
+        return None, None
+    used = json_or_none(os.path.join(folder, 'arm.json'))
+    if base_env is not None:
+        wanted_env, wanted_overrides, file_name, file_path = base_env, base_overrides, base_name, base_path
+    else:
+        if not match or (match.group('arm') not in G6_ARMS and config_file(match.group('arm')) is None and match.group('arm') != 'f0-default'):
+            fail(f'{name}: the directory name names no registered arm (<arm>[-twin][.repeat|.served|.attempt-N], rule G6-1)')
+            return None, None
+        stem = match.group('arm') + (match.group('twin') or '')
+        registered = config_file(stem)
+        if registered is None:
+            fail(f'{name}: configs/{stem}.json is not a registered file')
+            return None, None
+        if used != registered:
+            fail(f'{name}: arm.json is not the registered file configs/{stem}.json (rule G6-1)')
+        wanted_env, wanted_overrides, file_name, file_path = registered.get('env') or {}, registered.get('overrides') or {}, registered.get('name'), os.path.join(CONFIGS, stem + '.json')
+        if args.plus:
+            delta = json_or_none(args.plus) or {}
+            wanted_env = dict(wanted_env, **(delta.get('env') or {}))
+            wanted_overrides = dict(wanted_overrides, **(delta.get('overrides') or {}))
+        if mode and match.group('role') not in ('served',) and match.group('arm') not in ('f2r-legacy-rule', 'f0-default'):
+            if mode == 'candidates' and match.group('twin'):
+                fail(f'{name}: a twin file was run as a reading run under "rank source: candidates" (rule G6-6 c)')
+            if mode == 'twin-kept' and not match.group('twin') and match.group('arm') in G6_ARMS:
+                fail(f'{name}: the arm file was run as a reading run under "rank source: twin-kept"; the reading run uses its twin file (rule G6-6 c)')
+    effective = traces[0].get('effective_config') or {}
+    env, digests = effective.get('rag_env') or {}, effective.get('rag_prompt_sha256') or {}
+    constants = site_constants()
+    for key, wanted in sorted(wanted_env.items()):
+        if env.get(key) != wanted:
+            fail(f'{name}: the trace has {key}={env.get(key)!r}, the registered file {wanted!r} (G6-2 a)')
+    for key in sorted(set(env) - set(wanted_env)):
+        if key in constants:
+            if constants[key] is not None and env[key] != constants[key]:
+                fail(f'{name}: site constant {key}={env[key]!r}, rule V-13 fixes {constants[key]!r} (G6-2 b)')
+        elif key not in RECORDED_IN_TRACE:
+            fail(f'{name}: the trace carries {key}, which neither the registered file nor rule V-13 gives (G6-2 b)')
+    for key in PROMPT_VARIABLES:
+        if digests.get(key) != EMPTY_SHA:
+            fail(f'{name}: the digest of {key} is not that of the empty string (G6-2 c)')
+    if effective.get('deployment_mode') != DEPLOYMENT_MODE:
+        fail(f'{name}: deployment mode {effective.get("deployment_mode")!r}, the finance project runs {DEPLOYMENT_MODE!r} (G6-2 d)')
+    hashes = {trace.get('config_hash') for trace in traces}
+    retrieval = {trace.get('retrieval_config_hash') for trace in traces}
+    if len(hashes) != 1 or len(retrieval) != 1:
+        fail(f'{name}: {len(hashes)} config hashes and {len(retrieval)} retrieval config hashes; one of each (G6-2 e)')
+    recorded = manifest.get('run_config') or {}
+    loose = lambda mapping: {k: v for k, v in (mapping or {}).items() if v is not None}
+    names = {file_name} | ({(json_or_none(args.plus) or {}).get('name')} if args.plus else set())
+    if recorded.get('name') not in names or loose(recorded.get('overrides')) != loose(wanted_overrides):
+        fail(f'{name}: run.json names another run config or other overrides than the registered file (G6-2 f)')
+    if os.path.isfile(os.path.join(folder, 'env.sh')) and file_path:
+        from types import SimpleNamespace
+        cmd_env_sh(SimpleNamespace(file=os.path.join(folder, 'env.sh'), arm=file_path, decision_file=REC + '/README.md', plus=args.plus,
+                                   allow=['RAG_EVAL_ENDPOINT_ENABLED', 'RAG_EVAL_SECRET', 'RAG_EVAL_ALLOWED_SCOPES']))
+    elif file_path:
+        fail(f'{name}: no env.sh in the run directory (G6-2 g)')
+    for path in [GATES] + ([file_path] if file_path else []) + ([args.plus] if args.plus else []):
+        if not is_ancestor(last_commit(path), manifest.get('git_sha')):
+            fail(f'{name}: the run started from a commit without {os.path.basename(path)} (G6-2 h)')
+        if git('diff', '--quiet', 'HEAD', '--', path)[0] != 0:
+            fail(f'{name}: {os.path.basename(path)} differs from HEAD (G6-2 h)')
+    # Rule G6-3: the stage the arm adds is served.
+    with_candidates = [trace for trace in traces if trace.get('candidates')]
+    if wanted_env.get('RAG_LEXICAL_SEARCH') == 'true':
+        if not any('lexical:0' in (one.get('legs') or {}) for trace in with_candidates for one in trace['candidates']):
+            fail(f'{name}: no candidate carries a lexical:0 rank; the lexical leg did not serve (G6-3)')
+    if wanted_env.get('RAG_RERANKER', 'none') != 'none':
+        served = 0
+        for trace in with_candidates:
+            scores = [one.get('rerank_score') for one in trace['candidates']]
+            if (trace.get('stage_status') or {}).get('rerank') == 'ok' and all(isinstance(one, (int, float)) for one in scores) and all(a >= b for a, b in zip(scores, scores[1:])):
+                served += 1
+        if not with_candidates or served < RERANK_SHARE * len(with_candidates):
+            fail(f'{name}: the reranker served with non-increasing scores on {served} of {len(with_candidates)} requests with candidates; at least 95% (G6-3)')
+    lexical = args.trace_lexical_version if args.trace_lexical_version is not None else SITE_LEXICAL_VERSION
+    shown = sorted({str((trace.get('retrieval_versions') or {}).get('lexical')) for trace in traces})
+    if shown != [str(lexical)]:
+        fail(f'{name}: the traces show lexical version(s) {", ".join(shown)}, {lexical} expected (G6-3)')
+    # Rule G6-4: counts and tenant.
+    ids = [str(trace.get('item_id')) for trace in traces]
+    if len(set(ids)) != len(ids):
+        fail(f'{name}: an item is run twice')
+    if manifest.get('item_count') != len(traces) or (expected is not None and len(traces) != expected):
+        fail(f'{name}: {len(traces)} traces, run.json counts {manifest.get("item_count")}, the item file holds {expected} (G6-4)')
+    if set(ids) != set(items_by_id):
+        fail(f'{name}: the traced items are not the items of the item file (G6-4)')
+    count = lambda pairs, key: sorted({k: sum(1 for one in pairs if key(one) == k) for k in {key(one) for one in pairs}}.items())
+    category = lambda item_id: (items_by_id.get(item_id) or {}).get('category') or TYPE_CATEGORY.get(item_type(item_id))
+    if count(ids, category) != count(list(items_by_id), category) or count(ids, item_type) != count(list(items_by_id), item_type):
+        fail(f'{name}: the counts per category or per type differ between the item file and the traces (G6-4)')
+    if args.scored:
+        scored = [str(row.get('item_id')) for row in rows(args.scored) if os.path.basename(str(row.get('run', '')).rstrip('/')) == name]
+        if sorted(scored) != sorted(ids) or count(scored, category) != count(ids, category):
+            fail(f'{name}: the scored rows of this run ({len(scored)}) are not its traced items, overall, per category and per type (G6-4)')
+    outside = sorted({str(one.get('document_id')) for trace in traces for one in trace.get('candidates') or []} - documents)
+    if outside:
+        fail(f'{name}: {len(outside)} candidate document(s) are not documents of the organisation in the saved tenant-documents answer, e.g. {outside[0]} (G6-4)')
+    if any(trace.get('answer') not in (None, '') for trace in traces) or any((trace.get('effective_config') or {}).get('generator_model') is not None for trace in traces):
+        fail(f'{name}: a trace carries an answer or a generator model; the site arms send no include_answer (G6-4)')
+    return traces, sorted(hashes)[0] if hashes and None not in hashes else None
+
+
+def cmd_run(args):
+    """Rules G6-1 to G6-4 (R-2): every run directory named or found is an accepted run of its registered file on the item
+    file and the organisation of the saved tenant answer. Items 2 to 4 add the request options, the BM25 control, a delta
+    on the reading-run file of a base (`--base "@<record>::<label>" --plus <delta>`), the off side, and the terminology
+    layer version. Prints `<run>: <n> items, config <12 hex>` per run."""
+    runs = find_runs(args.run, args.runs_under)
+    if len(runs) < args.min_runs:
+        fail(f'{len(runs)} run(s) found, at least {args.min_runs} expected')
+    items = rows(args.items) if os.path.isfile(args.items) else []
+    if not items:
+        fail(f'the item file is empty or missing: {args.items}')
+    items_by_id = {str(item.get('id')): item for item in items}
+    if args.items_sha_record and value(args.items_sha_record, args.items_sha_label) != sha(args.items):
+        fail(f'the item file hash differs from "{args.items_sha_label}" in {args.items_sha_record}')
+    if args.count_record and integer(args.count_record, args.count_label) != len(items):
+        fail(f'the item file holds {len(items)} items; "{args.count_label}" in {args.count_record} says otherwise')
+    _, documents, _ = tenant_documents(args.tenant_request, args.tenant_documents)
+    mode = rank_source(args.mode_record) if args.mode_record else None
+    if args.mode_record and mode not in ('twin-kept', 'candidates'):
+        fail(f'{args.mode_record}: no line "rank source: twin-kept|candidates"')
+    base_env = base_overrides = base_name = base_path = None
+    if args.base:
+        said = label_value(args.base)
+        word = said.split()[0] if said else ''
+        stem = word + ('-twin' if mode == 'twin-kept' and config_file(word + '-twin') else '')
+        base = config_file(stem) if word else None
+        if base is None:
+            fail(f'--base {args.base}: its value names no registered file of configs/ ({word or "empty"})')
+        else:
+            delta = json_or_none(args.plus) if args.plus else {}
+            if args.plus and (not isinstance(delta, dict) or 'base' not in delta):
+                fail(f'{args.plus} is not a registered delta file')
+                delta = {}
+            base_env = dict(base.get('env') or {}, **(delta.get('env') or {}))
+            base_overrides = dict(base.get('overrides') or {}, **(delta.get('overrides') or {}))
+            base_name = base.get('name')
+            base_path = os.path.join(CONFIGS, stem + '.json')
+            for folder in runs:
+                used = json_or_none(os.path.join(folder, 'arm.json'))
+                if used not in (base, {'arm': stem, 'plus': os.path.basename(args.plus or '')}):
+                    fail(f'{os.path.basename(folder)}: arm.json names neither configs/{stem}.json nor it with the delta (rule G6-1)')
+    options = {}
+    for spec in args.request_option or []:
+        name, _, said = spec.partition('=')
+        said = label_value(said) if said.startswith('@') else said
+        if name not in REQUEST_OPTIONS:
+            fail(f'--request-option {name}: not an option rule G7 registers')
+            continue
+        options[name] = said
+    nothing = any(said == 'none' for said in options.values())
+    if nothing:
+        if runs:
+            fail(f'a request option reads "none" in its record, and {len(runs)} run(s) stand under the roots')
+        return
+    for name, said in options.items():
+        if said not in REQUEST_OPTIONS[name]:
+            fail(f'--request-option {name}={said}: not a registered value ({", ".join(REQUEST_OPTIONS[name])})')
+    control_hash = (traces_of(args.config_differs_from)[:1] or [{}])[0].get('retrieval_config_hash') if args.config_differs_from else None
+    if args.config_differs_from and not control_hash:
+        fail(f'{args.config_differs_from}: the off-side run has no retrieval configuration hash')
+    version = integer(args.terms_version_record, args.terms_version_label) if args.terms_version_record else None
+    for folder in runs:
+        name = os.path.basename(folder)
+        traces, config = g6_check_run(folder, len(items) or None, args, items_by_id, documents, mode, base_env, base_overrides, base_name, base_path)
+        if traces is None:
+            continue
+        manifest = json_or_none(os.path.join(folder, 'run.json')) or {}
+        held = {k: v for k, v in (manifest.get('request_options') or {}).items() if k in REQUEST_OPTIONS}
+        held = {k: ('financial_report:' + str(v.get('financial_report')) if k == 'embedding_bindings' and isinstance(v, dict) else str(v)) for k, v in held.items()}
+        if held != options:
+            fail(f'{name}: run.json carries the request options {sorted(held)} beside the organisation, {sorted(options)} given (rule G7)')
+        if control_hash and traces[0].get('retrieval_config_hash') in (None, control_hash):
+            fail(f'{name}: the retrieval configuration hash equals the off side\'s; the added switch did not reach retrieval')
+        if version is not None:
+            first = traces[0]
+            seen = ((first.get('stage_counts') or {}).get('terminology') or {}).get('workspace_version')
+            if (first.get('stage_status') or {}).get('terminology') != 'ok' or seen != version:
+                fail(f'{name}: the first trace shows terminology layer version {seen!r}, the record {version!r}, or the stage did not run')
+        if args.bm25_control:
+            env = ((traces[0].get('effective_config') or {}).get('rag_env') or {})
+            if env.get('RAG_LEXICAL_SCORING') == 'bm25':
+                bm25_check(folder, os.path.join(folder, 'process.log'), args.bm25_control,
+                           [os.path.join(folder, 'lexstats-before.txt'), os.path.join(folder, 'lexstats-after.txt')], 30, 5)
+        print(f'{name}: {len(traces)} items, config {str(config or "")[:12]}')
+
+
+def lexical_ranks(folder):
+    out = {}
+    for trace in traces_of(folder):
+        out[str(trace.get('item_id'))] = {one.get('chunk_id'): one['legs']['lexical:0'] for one in trace.get('candidates') or [] if 'lexical:0' in (one.get('legs') or {})}
+    return out
+
+
+def bm25_check(folder, log_path, control, stats_paths, min_items, min_chunks):
+    """The BM25 check of rule G6-3: (a) the statistics check exits 0 before and after; (b) the startup line and no failed
+    BM25 call; (c) the lexical ranks differ from the ts_rank_cd control on at least half of 30 or more comparable items."""
+    if len(stats_paths or []) < 2:
+        fail('the statistics check before and after the run is needed (BM25 check a)')
+    for path in stats_paths or []:
+        said = [line.strip() for line in text(path).splitlines() if line.strip()]
+        if not said or said[-1] != 'exit: 0':
+            fail(f'{path}: the lexical statistics check did not end "exit: 0" (BM25 check a)')
+    log = text(log_path)
+    ready = re.findall(r'RAG_LEXICAL_SCORING=bm25: tenants with ready lexical statistics: ([0-9]+)', log)
+    if not ready or int(ready[-1]) < 1:
+        fail(f'{log_path}: no startup line of BM25 scoring with at least one ready tenant (BM25 check b)')
+    if 'rag_bm25_search_chunks failed' in log:
+        fail(f'{log_path}: a failed BM25 call (BM25 check b)')
+    if control:
+        bm25, twin = lexical_ranks(folder), lexical_ranks(control)
+        both = [one for one in bm25 if one in twin and len(bm25[one]) >= min_chunks and len(twin[one]) >= min_chunks]
+        different = sum(1 for one in both if bm25[one] != twin[one])
+        print(f'lexical ranking differs from the ts_rank_cd control: {different} of {len(both)}')
+        if len(both) < min_items:
+            fail(f'only {len(both)} comparable items, {min_items} needed (BM25 check c)')
+        elif different * 2 < len(both):
+            fail('the lexical ranks equal the ts_rank_cd control on more than half of the comparable items (BM25 check c)')
+
+
+def cmd_bm25(args):
+    """The BM25 check of rule G6-3, parts (a) to (c), on one run of `f4-bm25` (and its `ts_rank_cd` control)."""
+    if not traces_of(args.run):
+        fail(f'no trace in {args.run}')
+    bm25_check(args.run, args.log, args.control, args.lexstats, args.min_items, args.min_chunks)
+
+
+def cmd_run_usage(args):
+    """Prints the usage lines of one run (rule G6-18): a `computed` line, basis `query_bytes`, for its question embeddings
+    and, with `--rerank`, a `response` line with the rerank tokens its traces carry; or (item 2) the `computed` line, basis
+    `reembed_tokens`, of a completed re-embed run. It writes nothing."""
+    pair = lambda said: tuple(said.split(':', 1)) if said and ':' in said and all(said.split(':', 1)) else None
+    embedding = pair(args.embedding)
+    if not re.fullmatch(r'OS-[0-9]{2}-[0-9]', args.step or '') or not embedding:
+        fail('run-usage needs --step <step id> and --embedding <provider>:<model>')
+        return
+    named = {'arm': args.arm} if args.arm else {}
+    out = []
+    if args.reembed_request or args.reembed_response:
+        found, got = sql_rows('reembed-run', args.reembed_request, args.reembed_response)
+        row = got[0] if len(got) == 1 else {}
+        if row.get('status') != 'completed' or number(row.get('tokens')) is None:
+            fail(f'{args.reembed_response}: the re-embed run is not completed or carries no token count')
+            return
+        out.append({'step': args.step, 'provider': embedding[0], 'model': embedding[1], 'unit': 'tokens', 'quantity': number(row.get('tokens')),
+                    'reported_by': 'computed', 'basis': 'reembed_tokens', 'request': args.reembed_request, 'response': args.reembed_response, 'run': found.get('run')})
+    else:
+        if not args.run or not traces_of(args.run):
+            fail(f'{args.run}: no readable trace')
+            return
+        folder = os.path.normpath(args.run)
+        out.append({'step': args.step, 'provider': embedding[0], 'model': embedding[1], 'unit': 'tokens', 'quantity': query_bytes(folder),
+                    'reported_by': 'computed', 'basis': 'query_bytes', 'run': folder, **named})
+        if args.rerank:
+            who = pair(args.rerank)
+            if not who:
+                fail('--rerank takes <provider>:<model>')
+                return
+            out.append({'step': args.step, 'provider': who[0], 'model': who[1], 'unit': 'tokens', 'quantity': rerank_tokens(folder),
+                        'reported_by': 'response', 'run': folder, **named})
+    for line in out:
+        print(json.dumps(line, sort_keys=True))
+
+
+INDEX_COLUMNS = ('documents', 'chunks', 'chunks_current_ready', 'lexical_min', 'lexical_max', 'legacy_vectors', 'active_profile')
+
+
+def index_line(row):
+    return (f'{row.get("chunks")} chunks, lexical version {row.get("lexical_min")}, legacy vectors {row.get("legacy_vectors")}, '
+            f'profile vectors {row.get("profile_vectors")}, statistics {row.get("stats_state")}, active profile {row.get("active_profile")}')
+
+
+def cmd_index_state(args):
+    """Rules G6-5 and G6-14 (R-1): the registered query `index-state` read before and after: the same organisation, every
+    column equal but the statistics state (and the profile vectors by `--added-vectors-label`), one lexical version; the
+    record lines carry the answers' values; the statistics state changes only with the default labels and `owner go W-11-1`."""
+    read = []
+    for label, request, response in ((args.before_label, args.before_request, args.before_response), (args.after_label, args.after_request, args.after_response)):
+        found, got = sql_rows('index-state', request, response)
+        row = got[0] if len(got) == 1 else None
+        if row is None:
+            fail(f'{response}: one row is expected, {len(got)} returned')
+            return
+        if number(row.get('lexical_min')) is None or row.get('lexical_min') != row.get('lexical_max'):
+            fail(f'{response}: the chunks of the organisation carry more than one lexical version, or none')
+        wanted = index_line(row)
+        said = plain(value(args.record, label) or '')
+        print(f'{label}: {wanted}')
+        if said != wanted:
+            fail(f'{args.record}: "{label}: {said}" does not carry the answer\'s values "{wanted}"')
+        read.append((found.get('tenant'), row))
+    (tenant_a, before), (tenant_b, after) = read
+    if tenant_a != tenant_b:
+        fail('the two reads name two organisations')
+    for column in INDEX_COLUMNS:
+        if str(before.get(column)) != str(after.get(column)):
+            fail(f'{column} changed between the two reads ({before.get(column)} to {after.get(column)})')
+    added = 0
+    if args.added_vectors_label:
+        added = integer(args.record, args.added_vectors_label)
+    if number(after.get('profile_vectors')) is None or number(before.get('profile_vectors')) is None or number(after.get('profile_vectors')) - number(before.get('profile_vectors')) != (added or 0):
+        fail(f'profile_vectors changed by {None if number(after.get("profile_vectors")) is None else number(after.get("profile_vectors")) - (number(before.get("profile_vectors")) or 0)}, {added or 0} expected')
+    if before.get('stats_state') != after.get('stats_state'):
+        defaults = (args.before_label, args.after_label, args.pass_label) == ('R before', 'R after', 'G6-5')
+        if not defaults or not has_line(text(args.record), r'owner go W-11-1: ' + ISO_MINUTE):
+            fail(f'the statistics state changed ({before.get("stats_state")} to {after.get("stats_state")}) without the line "owner go W-11-1" of rule G6-5')
+    said = plain(value(args.record, args.pass_label) or '')
+    if said != 'PASS':
+        fail(f'{args.record}: no line "{args.pass_label}: PASS"')
+
+
+MIGRATION_FILES = tuple(range(1026, 1034))
+MIGRATIONS_REQUIRED = (1028, 1029, 1030, 1031)
+
+
+def cmd_migration_state(args):
+    """Rule G6-15: the record carries `migration <n>: applied|not applied` for 1026 to 1033 as the saved answer of
+    `newer-migrations` gives them, and 1028 to 1031 read applied."""
+    _, got = sql_rows('newer-migrations', args.request, args.response)
+    row = got[0] if len(got) == 1 else None
+    if row is None:
+        fail(f'{args.response}: one row is expected, {len(got)} returned')
+        return
+    for number_ in MIGRATION_FILES:
+        found = row.get(f'm{number_}')
+        if not isinstance(found, bool):
+            fail(f'{args.response}: m{number_} is not a boolean')
+            continue
+        wanted = 'applied' if found else 'not applied'
+        print(f'migration {number_}: {wanted}')
+        if plain(value(args.record, f'migration {number_}') or '') != wanted:
+            fail(f'{args.record}: the line "migration {number_}" does not read "{wanted}"')
+        if number_ in MIGRATIONS_REQUIRED and not found:
+            fail(f'migration {number_} is not applied; 1028 to 1031 must be (rule G6-15: plan 11-11 stopped: migration state)')
+
+
+def cmd_probe_a(args):
+    """Rule G6-7: `Reference A probe: served` needs at least --min traces, each with a candidate; anything else reads
+    `not servable on R (<reason kind>)`."""
+    traces = traces_of(args.run)
+    served = len(traces) >= args.min and all(trace.get('candidates') for trace in traces)
+    said = plain(value(args.record, 'Reference A probe') or '')
+    if served and said != 'served':
+        fail(f'{args.record}: "Reference A probe: {said}"; the traces give "served" (G6-7)')
+    if not served and not re.fullmatch(r'not servable on R \([^)\n]+\)', said):
+        fail(f'{args.record}: "Reference A probe: {said}"; the traces give "not servable on R (<reason kind>)" (G6-7)')
+    if args.log and not os.path.isfile(args.log):
+        fail(f'{args.log}: the process log of the probe is missing')
+
+
+def g6_subset(items):
+    """Rule G6-6 (a): the 20 tracer items, chosen by random.Random(20261128) from each stratum sorted by id, in order."""
+    import random
+    rng = random.Random(G6_SEED)
+    pool = sorted(items, key=lambda item: str(item.get('id')))
+    taken = []
+
+    def pick(test):
+        left = [item for item in pool if item not in taken and test(item)]
+        if left:
+            taken.append(rng.choice(left))
+        return bool(left)
+    kind = lambda item: item_type(item.get('id'))
+    complete = True
+    for cell in SAME_CELLS:
+        complete &= pick(lambda item, c=cell: kind(item) == 'fl' and item_cell(item) == c)
+    for cell in ('en->en', 'it->it'):
+        for code in ('tv', 'cv'):
+            complete &= pick(lambda item, c=cell, t=code: kind(item) == t and item_cell(item) == c)
+    for code in ('tv', 'cv'):
+        complete &= pick(lambda item, t=code: kind(item) == t)
+    for cell in PAIR_CELLS:
+        complete &= pick(lambda item, c=cell: item.get('answerable') is True and item_cell(item) == c)
+    for code in ('n1', 'n2', 'n3', 'n4'):
+        complete &= pick(lambda item, t=code: kind(item) == t)
+    covered = {item.get('language') for item in taken if str(kind(item)).startswith('n')}
+    missing = [code for code in LANGS if code not in covered]
+    complete &= pick(lambda item: str(kind(item)).startswith('n') and (not missing or item.get('language') in missing))
+    return taken, complete
+
+
+def cmd_subset(args):
+    """Rule G6-6 (a): the tracer subset holds 20 lines of the DEV file, exactly the composition the seed gives, and the
+    record carries its hash."""
+    if args.strata != 'g6':
+        fail('subset knows the strata g6 only')
+        return
+    dev_lines = {line.strip() for line in text(args.of).splitlines() if line.strip()}
+    lines = [line.strip() for line in text(args.file).splitlines() if line.strip()]
+    if len(lines) != 20:
+        fail(f'{args.file}: {len(lines)} lines, 20 expected')
+    if any(line not in dev_lines for line in lines):
+        fail(f'{args.file}: a line is not a line of the DEV file')
+    wanted, complete = g6_subset(rows(args.of))
+    if not complete or sorted(str(item.get('id')) for item in wanted) != sorted(str(json.loads(line).get('id')) for line in lines if line.startswith('{')):
+        fail(f'{args.file}: the items are not the composition rule G6-6 (a) gives with random.Random({G6_SEED})')
+    if value(args.record, args.label) != sha(args.file):
+        fail(f'{args.record}: "{args.label}" is not the SHA-256 of {args.file}')
+    print(f'tracer subset: {len(lines)} items, {sum(1 for item in wanted if item.get("answerable") is True)} answerable')
+
+
+def kept_ids(trace):
+    return [one.get('chunk_id') for one in trace.get('kept') or []]
+
+
+def cmd_rank_source(args):
+    """Rule G6-6 (c): the refusal-stage switch, the kept depth of the twin and the rank source, from the two tracer runs."""
+    served, twin = traces_of(args.served), traces_of(args.twin)
+    if not served or not twin:
+        fail('both tracer runs need traces')
+        return
+    refused = any(trace.get('refused') for trace in served)
+    removes = refused and not any(trace.get('refused') for trace in twin)
+    full = all(len(kept_ids(trace)) == min(10, len(trace.get('candidates') or [])) for trace in twin)
+    candidate_proof = all(
+        len(trace.get('candidates') or []) >= 10
+        and all(one.get('chunk_id') and str(one.get('content') or '').strip() and one.get('rank') == index for index, one in enumerate(trace['candidates'], 1))
+        for trace in served)
+    for trace in served:
+        if trace.get('refused'):
+            continue
+        first = [one.get('chunk_id') for one in (trace.get('candidates') or [])[:8]]
+        kept = kept_ids(trace)
+        if any(one not in first for one in kept) or [one for one in first if one in kept] != kept:
+            candidate_proof = False
+    lines = {'refusal-stage switch': 'removes the refusal decision' if removes else 'does not remove the refusal decision',
+             'twin kept depth': 'full' if full else 'short'}
+    if not refused:
+        fail('no trace of the served tracer run is refused: G6-6: FAIL (no rank source)')
+    elif removes and full:
+        lines['rank source'] = 'twin-kept'
+    elif candidate_proof:
+        lines['rank source'] = 'candidates'
+    else:
+        fail('neither the twin proof nor the candidate proof holds: G6-6: FAIL (no rank source)')
+    for label, wanted in lines.items():
+        print(f'{label}: {wanted}')
+        if plain(value(args.record, label) or '') != wanted:
+            fail(f'{args.record}: "{label}" does not read "{wanted}" (rule G6-6 c)')
+
+
+def gold_ranks(path, dev_ids):
+    found = {}
+    for row in rows(path):
+        item = str(row.get('item_id'))
+        if item not in dev_ids:
+            fail(f'{path}: item {item} is not an item of the DEV file')
+        found[item] = row
+    return found
+
+
+def agree(rows_, ranks):
+    """Items whose hit at 10 agrees with arm 0's saved rank (gold_rank at most 10), over answerable rows."""
+    answerable = [row for row in rows_ if row.get('answerable') is True]
+    same = sum(1 for row in answerable if bool(row.get('hit10')) == (isinstance((ranks.get(str(row.get('item_id'))) or {}).get('gold_rank'), int) and ranks[str(row['item_id'])]['gold_rank'] <= 10))
+    return same, len(answerable)
+
+
+def reference_run(mode):
+    return G6_REFERENCE + ('-twin' if mode == 'twin-kept' else '')
+
+
+def cmd_tracer_parity(args):
+    """Rule G6-6 (e) and (f): the tracer's reference run agrees with arm 0 of plan 11-07 on at least --min answerable items
+    and at least one hits; the document-name join is read from report.json when given."""
+    dev = rows(args.items)
+    dev_ids = {str(item.get('id')) for item in dev}
+    ranks = gold_ranks(args.ranks, dev_ids)
+    mode = rank_source(args.record)
+    name = reference_run(mode)
+    mine = [row for row in rows(args.per_item) if os.path.basename(str(row.get('run', '')).rstrip('/')) == name]
+    if not mine:
+        fail(f'{args.per_item}: no row of the reference tracer run {name}')
+    missing = sorted(str(row.get('item_id')) for row in mine if row.get('answerable') is True and str(row.get('item_id')) not in ranks)
+    if missing:
+        fail(f'{args.ranks}: no saved rank for {len(missing)} answerable tracer item(s), e.g. {missing[0]}')
+    same, total = agree(mine, ranks)
+    wanted = f'{same} of {total}'
+    print(f'tracer parity: {wanted}')
+    if plain(value(args.record, 'tracer parity') or '') != wanted:
+        fail(f'{args.record}: "tracer parity" does not read "{wanted}"')
+    if same < args.min:
+        fail(f'tracer parity {wanted}: fewer than {args.min} agree (G6-6 e)')
+    if not any(row.get('hit10') for row in mine if row.get('answerable') is True):
+        fail('no answerable tracer item hits at 10 (G6-6 e: a broken gold join reads as recall 0)')
+    if args.report:
+        report = json_or_none(args.report)
+        listed = (report or {}).get('items') if isinstance(report, dict) else None
+        if not isinstance(listed, list):
+            join = 'not read (no report.json)'
+        else:
+            hits = {str(one.get('item_id') or one.get('id')): (one.get('recall_at_10') or 0) > 0 for one in listed if isinstance(one, dict)}
+            read = [row for row in mine if row.get('answerable') is True and not row.get('refused') and str(row.get('item_id')) in hits]
+            match = sum(1 for row in read if bool(row.get('hit10')) == hits[str(row['item_id'])])
+            join = f'{"works" if read and match >= PARITY_FULL * len(read) else "broken"} ({match} of {len(read)})'
+        print(f'document-name join: {join}')
+        if plain(value(args.record, 'document-name join') or '') != join:
+            fail(f'{args.record}: "document-name join" does not read "{join}"')
+
+
+def arm_reading(body, arm):
+    said = plain(value_in(body, arm) or '')
+    return said or None
+
+
+def value_in(body, label):
+    found = re.findall(LINE + re.escape(label) + r': (.*?)`?\s*$', body, re.M)
+    return found[-1] if found else None
+
+
+def reading_run_dir(roots, arm, mode):
+    stem = arm + ('-twin' if mode == 'twin-kept' and arm not in ('f2r-legacy-rule',) else '')
+    for folder in run_dirs_under(roots, attempts=False):
+        if os.path.basename(folder) == stem and traces_of(folder):
+            return folder
+    return None
+
+
+def g6_reason_holds(body, arm, reason, prices):
+    """The cause a G6-8 reading names, read from the record and the price file."""
+    if reason == 'lexical version of R':
+        return has_line(body, r'lexical arms: not run \(lexical version of R\)')
+    if reason == 'owner decision 18 (b)':
+        answer = decision_answer(body, '18')
+        return answer is not None and answer_reads(answer, ['b'])
+    if reason == 'write W-11-1 not made':
+        return has_line(body, r'write W-11-1: not made \(')
+    if reason == 'statistics not ready':
+        return has_line(body, r'lexstats check \(R\): not ready')
+    if reason == 'cap not approved':
+        answer = decision_answer(body, '4', 'site-rerank')
+        return arm in G6_HOSTED and answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved'])
+    if reason == 'owner decision 11':
+        return arm in G6_HOSTED and has_line(body, r'egress E-04: not allowed')
+    if reason == 'no price line':
+        return arm in G6_HOSTED and not re.search(LINE + r'price E-04 \S+ ' + re.escape(G6_HOSTED_MODEL[arm]) + ' ', text(prices), re.M)
+    if reason == 'host not reachable':
+        return arm in G6_HOSTED and has_line(body, r'host skipped by the owner: api\.voyageai\.com \[owner ' + ISO_MINUTE)
+    if reason == 'cap':
+        return True
+    return False
+
+
+def cmd_ladder_arms(args):
+    """Rule G6-8: every arm of the ladder has an accepted reading run under the directories or its registered reading,
+    never both, and every reading rests on its cause in the record (decision 18, the write run W-11-1, the statistics
+    check, the egress and cap lines, the price file, the owner's `skip`)."""
+    body = text(args.record)
+    mode = rank_source(args.record)
+    if mode not in ('twin-kept', 'candidates') and not has_line(body, r'lexical arms: not run'):
+        fail(f'{args.record}: no line "rank source: twin-kept|candidates"')
+    group = reading_reason(body, 'hosted rerank arms: not run')
+    for arm in G6_ARMS:
+        ran = reading_run_dir(args.runs_under, arm, mode)
+        said = arm_reading(body, arm)
+        reason = None
+        if said and re.fullmatch(r'not (run|proven) \(.+\)', said):
+            reason = said.split('(', 1)[1][:-1]
+        if ran and said and said.startswith('not run'):
+            fail(f'{arm}: both a reading run and the reading "{said}" stand (G6-8)')
+        elif not ran and not said:
+            fail(f'{arm}: neither an accepted reading run under the directories nor a registered reading (G6-8)')
+        elif said and said.startswith('not proven') and (arm != 'f4-bm25' or said != 'not proven (BM25 serving)'):
+            fail(f'{arm}: "{said}" is no registered reading of G6-3')
+        elif said and said.startswith('not run'):
+            if 'not run (' + str(reason) + ')' not in G6_READINGS:
+                fail(f'{arm}: "{said}" is no registered reading of rule G6-8')
+            elif not g6_reason_holds(body, arm, reason, args.prices):
+                fail(f'{arm}: "{said}": the record or the price file does not carry its cause (G6-8)')
+            if arm in G6_HOSTED and group and reason != group:
+                fail(f'{arm}: "{said}" beside "hosted rerank arms: not run ({group})"; each hosted arm carries the same reason')
+        if arm in G6_LEXICAL and has_line(body, r'lexical arms: not run \(lexical version of R\)') and said != 'not run (lexical version of R)':
+            fail(f'{arm}: the lexical arms did not run (lexical version of R), and this arm does not read so')
+        print(f'{arm}: ' + ('run' if ran and not (said or '').startswith('not run') else said or '?'))
+
+
+def cmd_ladder_not_run(args):
+    """Rule G6 (section LW): the whole ladder did not run: `site ladder: not run (<reason>)` with its cause, and nothing
+    of the ladder beside it (no start line, no usage line, no run directory)."""
+    body = text(args.record)
+    reason = reading_reason(body, 'site ladder: not run')
+    if reason is None:
+        fail(f'{args.record}: no line "site ladder: not run (<reason>)"')
+        return
+    if reason == 'cap not approved':
+        answer = decision_answer(body, '4', 'site-ladder')
+        holds = answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved'])
+    elif reason == 'owner decision 17':
+        answer = decision_answer(body, '17')
+        holds = answer is not None and answer_reads(answer, ['reject'])
+    elif reason == 'owner decision 11':
+        holds = has_line(body, r'egress E-0[12]: not allowed')
+    else:
+        fail(f'{args.record}: "site ladder: not run ({reason})" is no registered reason')
+        return
+    if not holds:
+        fail(f'{args.record}: "site ladder: not run ({reason})" stands without its cause')
+    for step in ('OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'):
+        if started_line(body, step):
+            fail(f'{args.record}: a start line of {step} stands beside "site ladder: not run"')
+    root = os.path.join(PRIV, 'site-ladder')
+    for name in ('usage-site-ladder.jsonl', 'usage-site-rerank.jsonl'):
+        if usage_rows([os.path.join(root, name)]):
+            fail(f'{root}/{name} holds a usage line beside "site ladder: not run"')
+    if run_dirs_under([os.path.join(root, 'runs')]):
+        fail(f'{root}/runs holds a run directory beside "site ladder: not run"')
+
+
+def cmd_logged(args):
+    """A saved command output (R-8): its last line reads `exit: <code>` with an accepted code (`--exit`, default 0); each
+    `--need` text stands in it and no `--absent` text does."""
+    for path in args.file:
+        lines = [line.rstrip() for line in text(path).splitlines() if line.strip()]
+        code = re.fullmatch(r'exit: (-?[0-9]+)', lines[-1].strip()) if lines else None
+        if not code:
+            fail(f'{path}: its last line is not "exit: <code>"')
+            continue
+        if int(code.group(1)) not in (args.exit or [0]):
+            fail(f'{path}: the command ended with exit {code.group(1)}, expected {" or ".join(str(one) for one in args.exit or [0])}')
+        body = '\n'.join(lines)
+        for need in args.need or []:
+            if need not in body:
+                fail(f'{path}: the needed text "{need[:60]}" does not stand in it')
+        for absent in args.absent or []:
+            if absent in body:
+                fail(f'{path}: the text "{absent[:60]}" stands in it')
+
+
+def g6_word(found, field):
+    return reading_word({'diff': {G6_METRIC: (((found or {}).get(field) or {}).get(G6_METRIC) or {})}})
+
+
+def env_pairs_added(arm):
+    base = (config_file(G6_REFERENCE) or {}).get('env') or {}
+    env = (config_file(arm) or {}).get('env') or {}
+    return sum(1 for key in set(env) | set(base) if env.get(key) != base.get(key))
+
+
+def g6_readings(args, results, record):
+    """The lines of rules G6-9 to G6-11, G6-13, G6-14, G6-16 and G6-17 recomputed from the results, the per-item rows and the DEV file."""
+    lines = []
+    dev = rows(args.items)
+    counted = {}
+    for item in dev:
+        if item.get('answerable') is True:
+            counted[item_cell(item)] = counted.get(item_cell(item), 0) + 1
+    sizes = set_sizes(counted)
+    if (results.get('sets') or {}) != sizes:
+        fail(f'{args.results}: the sizes of its sets differ from the answerable items of the DEV file')
+    for key, wanted in (('seed', G6_SEED), ('resamples', G6_RESAMPLES), ('metric', G6_METRIC)):
+        if results.get(key) != wanted:
+            fail(f'{args.results}: {key} is {results.get(key)!r}; rule G6-9 registers {wanted!r}')
+    mode = rank_source(args.record)
+    if results.get('rank_source') != mode:
+        fail(f'{args.results}: rank_source {results.get("rank_source")!r}, the record reads {mode!r}')
+    if results.get('reference') != G6_REFERENCE:
+        fail(f'{args.results}: the reference is not {G6_REFERENCE}')
+    per_item = rows(args.per_item)
+    dev_ids = sorted(str(item.get('id')) for item in dev)
+    items = {str(item.get('id')): item for item in dev}
+    arms, seen = {}, set()
+    for arm in results.get('arms') or []:
+        name, status = str(arm.get('name')), str(arm.get('status'))
+        if name not in G6_ARMS or name in seen:
+            fail(f'{args.results}: arm {name} is no arm of rule G6-8, or stands twice')
+            continue
+        seen.add(name)
+        if status != 'run' and status not in G6_READINGS:
+            fail(f'{args.results}: arm {name} reads "{status}", which is no registered reading')
+        arms[name] = arm
+    for label, name in [(f'not read (cell below {MIN_CELL})', one) for one in sorted(sizes) if sizes[one] < MIN_CELL]:
+        lines.append((label, name, True))
+    words, means = {}, {}
+    for name, arm in arms.items():
+        status = str(arm.get('status'))
+        run_name = arm.get('run') or (name + '-twin' if mode == 'twin-kept' and name != 'f2r-legacy-rule' else name)
+        if status == 'run':
+            mine = [row for row in per_item if row.get('arm') == name and os.path.basename(str(row.get('run', '')).rstrip('/')) == os.path.basename(str(run_name))]
+            if sorted(str(row.get('item_id')) for row in mine) != dev_ids:
+                fail(f'{args.per_item}: the rows of arm {name} are not the DEV items')
+            for set_name in POOLED + CELLS:
+                chosen = [row for row in mine if row.get('answerable') is True and in_set(items.get(str(row.get('item_id'))) or {}, set_name)]
+                found = ((arm.get('sets') or {}).get(set_name) or {}).get('mean') or {}
+                if chosen and abs(sum(1 for row in chosen if row.get('hit10')) / len(chosen) - (found.get(G6_METRIC) if isinstance(found.get(G6_METRIC), (int, float)) else -1)) > 1e-6:
+                    fail(f'{args.results}: arm {name}, set {set_name}: the mean differs from the per-item rows')
+            means[name] = ((arm.get('sets') or {}).get('all') or {}).get('mean', {}).get(G6_METRIC)
+        if name == G6_REFERENCE:
+            lines.append((f'G6-9 {name}', 'reference', False))
+            continue
+        if status != 'run':
+            lines.append((f'G6-9 {name}', status, False))
+            continue
+        if name == 'f2r-legacy-rule':
+            continue
+        words[name] = {}
+        base = G6_ARMS[name][0]
+        for set_name in POOLED + CELLS:
+            found = (arm.get('sets') or {}).get(set_name) or {}
+            if sizes.get(set_name, 0) < MIN_CELL:
+                word = word_base = f'not read (cell below {MIN_CELL})'
+            else:
+                word, word_base = g6_word(found, 'diff'), g6_word(found, 'diff_base')
+                if word is None or found.get('n') != sizes[set_name] or (base != G6_REFERENCE and word_base is None):
+                    fail(f'{args.results}: arm {name}, set {set_name}: no interval, or its n is not the size of the set')
+                    continue
+            words[name][set_name] = word
+            words[name]['base:' + set_name] = word_base
+            if set_name in POOLED:
+                lines.append((f'G6-9 {name} {set_name}', word, False))
+                if base != G6_REFERENCE:
+                    lines.append((f'G6-9 {name} vs {base} {set_name}', word_base, False))
+    for first, second in G6_EXTRA_PAIRS:
+        if first in words and second in words:
+            pair = next((one for one in results.get('pairs') or [] if one.get('arm') == first and one.get('other') == second), None)
+            for set_name in POOLED:
+                word = f'not read (cell below {MIN_CELL})' if sizes.get(set_name, 0) < MIN_CELL else g6_word(((pair or {}).get('sets') or {}).get(set_name), 'diff')
+                if word is None:
+                    fail(f'{args.results}: the pair {first} vs {second}, set {set_name}: no interval')
+                    continue
+                lines.append((f'G6-9 {first} vs {second} {set_name}', word, False))
+    # Rule G6-10: the reference twice.
+    first_run = reference_run(mode)
+    one = {str(row.get('item_id')): row for row in per_item if os.path.basename(str(row.get('run', ''))) == first_run and row.get('answerable') is True}
+    two = {str(row.get('item_id')): row for row in per_item if os.path.basename(str(row.get('run', ''))) == first_run + '.repeat' and row.get('answerable') is True}
+    if two and set(two) == set(one):
+        diff = lambda field: sum(float(two[k].get(field) or 0) - float(one[k].get(field) or 0) for k in one) / len(one)
+        lines.append(('run-to-run difference (recall_at_10, all)', f'{diff("hit10"):.4f}', False))
+        lines.append(('run-to-run difference (mrr, all)', f'{diff("rr"):.4f}', False))
+        lines.append(('items whose hit at 10 changed', f'{sum(1 for k in one if bool(one[k].get("hit10")) != bool(two[k].get("hit10")))} of {len(one)}', False))
+    else:
+        lines.append(('noise', 'not measured (second run not accepted)', False))
+    # Rule G6-11: the leader.
+    big_cells = [cell for cell in CELLS if sizes.get(cell, 0) >= MIN_CELL]
+    kept = []
+    f4_proven = not has_line(record, r'f4-bm25: not proven')
+    for name in G6_ARMS:
+        if name not in words or (name == 'f4-bm25' and not f4_proven):
+            continue
+        said = words[name]
+        if said.get('same') == 'shown better' and said.get('cross') == 'shown worse':
+            lines.append((f'G6-11 {name}', 'mixed (same better, cross worse)', False))
+            continue
+        if said.get('all') == 'shown better' and not any(said.get(set_name) == 'shown worse' for set_name in POOLED + tuple(big_cells)):
+            kept.append(name)
+    if kept:
+        top = max(kept, key=lambda name: (means.get(name) or 0, -list(G6_ARMS).index(name)))
+        ties = results.get('ties') or {}
+        tied = [top] + [name for name in kept if name != top and g6_word((ties.get(name) or {}), 'diff') == 'no difference shown']
+        leader = sorted(tied, key=lambda name: (bool((arms[name] or {}).get('paid')), env_pairs_added(name), list(G6_ARMS).index(name)))[0]
+        lines.append(('leader', f'{leader} (rule G6-11 step {"c" if len(tied) > 1 else "b"})', False))
+    else:
+        leader = G6_REFERENCE
+        lines.append(('leader', f'{G6_REFERENCE} (no arm kept)', False))
+    # Rule G6-17: candidates for the later items.
+    f4_ok = 'f4-bm25' in words and f4_proven and words['f4-bm25'].get('base:all') != 'shown worse'
+    rung = 'f4-bm25' if f4_ok else ('f3-lexical' if 'f3-lexical' in words else 'none')
+    lines.append(('lexical rung', rung, False))
+    lines.append(('rerank base', 'f3-lexical' if 'f3-lexical' in words else 'none', False))
+    lines.append(('base for embedding arms', f'{G6_REFERENCE} and {leader}', False))
+    lines.append(('base for terminology arms', leader, False))
+    lines.append(('base for translation arms', leader, False))
+    candidates = [name for name in G6_ARMS if G6_ARMS[name][1] == 'rerank' and name in words and words[name].get('base:all' if G6_ARMS[name][0] != G6_REFERENCE else 'all') == 'shown better']
+    lines.append(('reranker candidates', ', '.join(candidates) or 'none', False))
+    bm25_better = 'f4-bm25' in words and (words['f4-bm25'].get('base:all') == 'shown better' or words['f4-bm25'].get('base:same') == 'shown better')
+    if bm25_better:
+        lines.append(('rerank on the BM25 pool: candidate arm for plan 11-14', None, True))
+    for label, wanted in G6_FIXED.items():
+        lines.append((label, wanted, False))
+    if args.ranks:
+        ranks = gold_ranks(args.ranks, set(dev_ids))
+        mine = [row for row in per_item if os.path.basename(str(row.get('run', ''))) == first_run]
+        same, total = agree(mine, ranks)
+        lines.append(('parity with arm 0 (full)', f'{same} of {total}', False))
+        if not total or same < PARITY_FULL * total:
+            fail(f'parity with arm 0 (full): {same} of {total}, below {PARITY_FULL:.2f} (G6-6 e)')
+    return lines, sizes, bm25_better
+
+
+def in_set(item, set_name):
+    cell = item_cell(item)
+    if set_name in CELLS:
+        return cell == set_name
+    if set_name == 'all':
+        return cell in CELLS
+    if set_name == 'same':
+        return cell in SAME_CELLS
+    if set_name == 'cross':
+        return cell in PAIR_CELLS
+    return cell.startswith(set_name[2:] + '->')
+
+
+def readings_g6(args):
+    results = json_file(args.results)
+    if not isinstance(results, dict) or results.get('rules') != 'g6':
+        fail(f'{args.results}: not a results file of rule set g6')
+        return
+    record = text(args.record)
+    lines, sizes, bm25_better = g6_readings(args, results, record)
+    for label, said, bare in lines:
+        print(f'{label}: {said}' if said is not None else label)
+        if bare and said is None:
+            if not has_line(record, re.escape(label) + r'`?\s*(?:\[[^\n]*)?$'):
+                fail(f'{args.record}: no line "{label}"')
+        elif bare:
+            if not has_line(record, re.escape(label) + ': ' + re.escape(said) + r'`?\s*$'):
+                fail(f'{args.record}: no line "{label}: {said}"')
+        else:
+            found = value(args.record, label, need=False)
+            if found is None or not (found == said or found.startswith(said + ' ') or found.startswith(said + ';')):
+                fail(f'{args.record}: "{label}: {found}" does not follow the results, which give "{said}"')
+    if not bm25_better and has_line(record, r'rerank on the BM25 pool: candidate arm for plan 11-14'):
+        fail(f'{args.record}: "rerank on the BM25 pool: candidate arm for plan 11-14" stands, and f4-bm25 is not shown better than f3-lexical on all or same')
+    for stale in re.findall(LINE + rf'not read \(cell below {MIN_CELL}\): (\S+)`?\s*$', record, re.M):
+        if sizes.get(stale, MIN_CELL) >= MIN_CELL and not stale.startswith('no-answer'):
+            fail(f'{args.record}: "not read (cell below {MIN_CELL}): {stale}" stands, and the set holds {sizes.get(stale)} items')
+
+
 def build_parser():
     """The command-line parser: one sub-command per check. Also used to check the verify lines of the plans for syntax."""
     parser = argparse.ArgumentParser(description='Phase 11 (Finance) check commands: read-only, no network, standard library. '
                                      'Each command prints `ok <command>` and exits 0, or prints `FAIL <command>` with the failed checks and exits 1.',
-                                     epilog='Rules: 11-GATES.md. Arguments, inputs and callers of each command: checks/README.md.')
+                                     epilog='Rules: 11-GATES.md (Revision 3 for the later waves). Arguments, inputs and callers of each command: checks/README.md (Amendment 4: plan 11-10).')
     sub = parser.add_subparsers(dest='command', required=True, metavar='<command>')
 
     def command(name, function, about, *options):
@@ -3958,8 +4907,8 @@ def build_parser():
             path('--run-head', action='append'), path('--registered', action='append'))
     command('decisions', cmd_decisions, 'owner decisions by value: <number>[/<part>][=<value>|...][@<record>] (V-12)',
             path('--record', default=readme), path('--listed', action='store_true'), path('--later'), path('numbers', nargs='+'))
-    command('line', cmd_line, 'one record line in its registered form (a bare closing line, or a value checked)',
-            path('--record', required=True), path('--label', required=True), path('--bare', action='store_true'), path('--equals'),
+    command('line', cmd_line, 'one record line in its registered form (a bare closing line, or a value checked); --equals-label <record>::<label> (R-13)',
+            path('--record', required=True), path('--label', required=True), path('--bare', action='store_true'), path('--equals'), path('--equals-label'),
             path('--one-of', nargs='+'), path('--match'), path('--min', type=int), path('--max', type=int),
             path('--min-usd', type=float), path('--max-usd', type=float), path('--allow-open', action='store_true'))
     command('count', cmd_count, 'matching lines of a saved JSON Lines file against a registered number, a floor or a record line',
@@ -4045,8 +4994,8 @@ def build_parser():
             path('--overlap', required=True), path('--record', required=True))
     command('exp1-cells', cmd_exp1_cells, 'questions asked and kept per cell, with the floor readings (G1-1)', path('--questions', required=True), path('--record', required=True))
     command('readings', cmd_readings, 'reading lines recomputed from a results file and the sizes of its sets (G1-4 to G1-8, G4-2 to G4-5)',
-            path('--rules', required=True, choices=('g1', 'g4')), path('--results', required=True), path('--questions'), path('--items'),
-            path('--record', required=True), path('--exp1'))
+            path('--rules', required=True, choices=('g1', 'g4', 'g6')), path('--results', required=True), path('--questions'), path('--items'),
+            path('--record', required=True), path('--exp1'), path('--per-item'), path('--ranks'))
     command('sql', cmd_sql, 'prints the exact text of a registered read query; sends nothing (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'),
             path('--org-r'), path('--org-l'), path('--org-e'), path('--profile'), path('--run'))
@@ -4086,8 +5035,44 @@ def build_parser():
     command('golden-freeze', cmd_golden_freeze, 'ids, halves, hashes and counts at the freeze; every frozen item judged ok by the machine read, marker m, no reader approval (G3-5 to G3-7, gate amendment 2)',
             path('--all', required=True), path('--dev', required=True), path('--test', required=True),
             path('--record', required=True), *draft)
-    command('review-note', cmd_review_note, 'the fixed line golden v1 review in the golden record and directly under every table of the record (G4, gate amendment 2)',
-            path('--record', required=True), path('--golden-record', required=True))
+    command('review-note', cmd_review_note, 'the fixed line golden v1 review in the golden record and directly under every table of the record (G4, gate amendment 2); --then or --then-label/--then-record for the line after it (R-4)',
+            path('--record', required=True), path('--golden-record', required=True), path('--then'), path('--then-label'), path('--then-record'))
+    command('run', cmd_run, 'site arm runs: the registered file proven on the traces, stage served, counts and tenant (G6-1 to G6-4, R-2)',
+            path('--run', action='append'), path('--runs-under', action='append'), path('--min-runs', type=int, default=0),
+            path('--items', required=True), path('--items-sha-record'), path('--items-sha-label', default='dev file sha256'),
+            path('--count-record'), path('--count-label', default='dev items'), path('--tenant-request', required=True),
+            path('--tenant-documents', required=True), path('--mode-record'), path('--scored'), path('--request-option', action='append'),
+            path('--bm25-control'), path('--base'), path('--plus'), path('--config-differs-from'), path('--terms-version-record'),
+            path('--terms-version-label'), path('--trace-lexical-version', type=int))
+    command('run-usage', cmd_run_usage, 'prints the usage lines of one run: computed query_bytes and rerank response, or a completed re-embed run (G6-18, G7-3)',
+            path('--run'), path('--step', required=True), path('--embedding', required=True), path('--rerank'), path('--arm'),
+            path('--reembed-request'), path('--reembed-response'))
+    command('bm25', cmd_bm25, 'the BM25 check of rule G6-3: statistics before and after, the process log, ranks against the ts_rank_cd control',
+            path('--run', required=True), path('--log', required=True), path('--control'), path('--lexstats', action='append'),
+            path('--min-items', type=int, default=30), path('--min-chunks', type=int, default=5))
+    command('index-state', cmd_index_state, 'the index state of an organisation read before and after: equal but the statistics state (G6-5, G6-14, R-1)',
+            path('--before-request', required=True), path('--before-response', required=True), path('--after-request', required=True),
+            path('--after-response', required=True), path('--record', required=True), path('--before-label', default='R before'),
+            path('--after-label', default='R after'), path('--pass-label', default='G6-5'), path('--added-vectors-label'))
+    command('migration-state', cmd_migration_state, 'migrations 1026 to 1033 from the saved newer-migrations answer; 1028 to 1031 applied (G6-15)',
+            path('--request', required=True), path('--response', required=True), path('--record', required=True))
+    command('probe-a', cmd_probe_a, 'the Reference A probe line against its traces (G6-7)',
+            path('--run', required=True), path('--log'), path('--record', required=True), path('--min', type=int, default=5))
+    command('subset', cmd_subset, 'the 20-item tracer subset: lines of the DEV file, the seeded composition, its hash (G6-6 a)',
+            path('--file', required=True), path('--of', required=True), path('--strata', required=True, choices=('g6',)),
+            path('--record', required=True), path('--label', required=True))
+    command('rank-source', cmd_rank_source, 'the refusal-stage switch, the twin kept depth and the rank source from the two tracer runs (G6-6 c)',
+            path('--served', required=True), path('--twin', required=True), path('--record', required=True))
+    command('tracer-parity', cmd_tracer_parity, 'agreement of the tracer reference run with arm 0 of plan 11-07; the document-name join (G6-6 e, f)',
+            path('--per-item', required=True), path('--ranks', required=True), path('--items', required=True), path('--report'),
+            path('--min', type=int, required=True), path('--record', required=True))
+    command('ladder-arms', cmd_ladder_arms, 'every arm of the ladder: an accepted reading run or its registered reading with its cause, never both (G6-8)',
+            path('--record', required=True), path('--prices', required=True), path('--runs-under', action='append', default=[]))
+    command('ladder-not-run', cmd_ladder_not_run, 'the ladder did not run: its reading with its cause, and nothing of the ladder beside it (G6, section LW)',
+            path('--record', required=True))
+    command('logged', cmd_logged, 'a saved command output: last line exit: <code>, needed and absent texts (R-8)',
+            path('--file', action='append', required=True), path('--need', action='append'), path('--absent', action='append'),
+            path('--exit', action='append', type=int))
     command('miss-causes', cmd_miss_causes, 'failure causes in the registered order, per cell, and the priorities (G4-7, G4-8)',
             path('--ranks', required=True), path('--misses', required=True), path('--record', required=True))
     return parser
