@@ -10,7 +10,8 @@ import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from
  * the 1043 gather bound rag.lexical_gather_limit has no durable home. 1044 adds public.rag_runtime_settings (one key/value row per
  * setting, RLS on, no policy, service_role SELECT only) and both lexical legs read its lexical_gather_limit when the session setting is
  * unset or empty. Order: the session/role setting (any non-empty value, '0' included) > the table row > no bound. With neither the
- * result is the 1043 unset result. Neutral generated tokens only (D-41).
+ * result is the 1043 unset result. rag_bm25_search_chunks reads the bm25_first_pass_limit row the same way for rag.bm25_first_pass_limit
+ * (1036), so the BM25 leg can take the gather bound without any session setting. Neutral generated tokens only (D-41).
  */
 const MODES: DeploymentMode[] = ['single-tenant', 'multi-tenant'];
 const LEGACY = 'openai-3-small-1536';
@@ -28,6 +29,9 @@ const H_TEST = 500;
 const GATHER = 'rag.lexical_gather_limit';
 const FIRST_PASS = 'rag.bm25_first_pass_limit';
 const KEY = 'lexical_gather_limit';
+const FP_KEY = 'bm25_first_pass_limit';
+const GATHER_MARK = 'rs-fallback:gather';
+const FP_MARK = 'rs-fallback:first-pass';
 
 async function seed(db: PGlite, tenant: string): Promise<void> {
   await db.query('INSERT INTO auth.users (id, email) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [FIXTURE_USER_ID, 'fixture-user@example.invalid']);
@@ -113,6 +117,23 @@ async function withRow<T>(db: PGlite, value: string | null, run: () => Promise<T
     return await run();
   } finally {
     await db.query('DELETE FROM public.rag_runtime_settings WHERE key = $1', [KEY]);
+  }
+}
+
+/** Runs a call with the given table rows (key -> value), removing every one of them afterwards. */
+async function withRows<T>(db: PGlite, rows: Record<string, string>, run: () => Promise<T>): Promise<T> {
+  assert.ok(await tableExists(db), 'public.rag_runtime_settings exists');
+  for (const [key, value] of Object.entries(rows)) {
+    await db.query('DELETE FROM public.rag_runtime_settings WHERE key = $1', [key]);
+    const stored = await db
+      .query('INSERT INTO public.rag_runtime_settings (key, value) VALUES ($1, $2)', [key, value])
+      .then(() => true, () => false);
+    assert.ok(stored, `the table accepts ${key} = ${value}`);
+  }
+  try {
+    return await run();
+  } finally {
+    for (const key of Object.keys(rows)) await db.query('DELETE FROM public.rag_runtime_settings WHERE key = $1', [key]);
   }
 }
 
@@ -220,6 +241,54 @@ for (const mode of MODES) {
       });
     }
 
+    describe('rag_bm25_search_chunks first-pass default (bm25_first_pass_limit row)', () => {
+      const call = (tokens: string[]) => bm25(db, tenant, tokens);
+
+      test('no row and no session setting: the unbounded first pass (1026 result)', async () => {
+        for (const tokens of [BROAD, NARROW]) {
+          const unset = await call(tokens);
+          assert.deepEqual(await withRows(db, {}, () => call(tokens)), unset);
+        }
+      });
+
+      test('a first-pass row bounds the first pass exactly as the same session setting does', async () => {
+        for (const tokens of [BROAD, NARROW]) {
+          const viaGuc = await withSettings(db, { [FIRST_PASS]: '1' }, () => call(tokens));
+          assert.deepEqual(await withRows(db, { [FP_KEY]: '1' }, () => call(tokens)), viaGuc);
+        }
+      });
+
+      test('the session setting wins over the first-pass row: 0 is the unbounded first pass', async () => {
+        const unbounded = await call(BROAD);
+        const viaGuc = await withSettings(db, { [FIRST_PASS]: '5000' }, () => call(BROAD));
+        await withRows(db, { [FP_KEY]: '1' }, async () => {
+          assert.deepEqual(await withSettings(db, { [FIRST_PASS]: '0' }, () => call(BROAD)), unbounded, "session '0'");
+          assert.deepEqual(await withSettings(db, { [FIRST_PASS]: '5000' }, () => call(BROAD)), viaGuc, 'session 5000');
+        });
+      });
+
+      test('both rows: the gather row takes effect on the BM25 leg only with the first pass bounded', async () => {
+        const viaGuc = await withSettings(db, { [FIRST_PASS]: '1', [GATHER]: String(H_TEST) }, () => call(BROAD));
+        assert.deepEqual(await withRows(db, { [FP_KEY]: '1', [KEY]: String(H_TEST) }, () => call(BROAD)), viaGuc);
+        const gatherOnly = await withRows(db, { [KEY]: String(H_TEST) }, () => fetchesDuring(db, () => call(BROAD)));
+        const both = await withRows(db, { [FP_KEY]: '1', [KEY]: String(H_TEST) }, () => fetchesDuring(db, () => call(BROAD)));
+        assert.ok(both <= gatherOnly / 2, `both rows ${both} heap rows not below half of gather-only ${gatherOnly}`);
+      });
+
+      test('as service_role the first-pass row is read', async () => {
+        const viaGuc = await withSettings(db, { [FIRST_PASS]: '1' }, () => call(BROAD));
+        const got = await withRows(db, { [FP_KEY]: '1' }, async () => {
+          await db.exec('SET ROLE service_role');
+          try {
+            return await call(BROAD);
+          } finally {
+            await db.exec('RESET ROLE');
+          }
+        });
+        assert.deepEqual(got, viaGuc);
+      });
+    });
+
     test('table: RLS on, no policy; anon and authenticated have no privilege; service_role reads only', async () => {
       assert.ok(await tableExists(db), 'public.rag_runtime_settings exists');
       const rel = await db.query<{ rls: boolean; policies: number }>(
@@ -248,12 +317,19 @@ for (const mode of MODES) {
 
     test('table: only known keys and positive integers of at most 7 digits are stored', async () => {
       assert.ok(await tableExists(db), 'public.rag_runtime_settings exists');
-      for (const [key, value] of [[KEY, '0'], [KEY, ''], [KEY, 'on'], [KEY, '-5'], [KEY, '10000000'], ['other_key', '5']]) {
+      for (const [key, value] of [[KEY, '0'], [KEY, ''], [KEY, 'on'], [KEY, '-5'], [KEY, '10000000'], ['other_key', '5'], [FP_KEY, '0'], [FP_KEY, ''], [FP_KEY, '1000000'], [FP_KEY, 'x1']]) {
         await assert.rejects(
           db.query('INSERT INTO public.rag_runtime_settings (key, value) VALUES ($1, $2)', [key, value]),
           /check constraint/,
           `${key}=${value}`,
         );
+      }
+      for (const [key, value] of [[KEY, '1000000'], [FP_KEY, '1'], [FP_KEY, '100000']]) {
+        const stored = await db
+          .query('INSERT INTO public.rag_runtime_settings (key, value) VALUES ($1, $2)', [key, value])
+          .then(() => true, () => false);
+        assert.ok(stored, `the table accepts ${key} = ${value}`);
+        await db.query('DELETE FROM public.rag_runtime_settings WHERE key = $1', [key]);
       }
     });
 
@@ -264,8 +340,9 @@ for (const mode of MODES) {
       );
       assert.equal(r.rows.length, 2);
       for (const fn of r.rows) {
-        assert.ok(fn.src.includes('runtime-settings-fallback'), `${fn.name} carries the 1044 fallback`);
-        assert.equal(fn.src.split('runtime-settings-fallback').length - 1, 1, `${fn.name} patched once`);
+        assert.equal(fn.src.split(GATHER_MARK).length - 1, 1, `${fn.name} carries the gather fallback once`);
+        const fp = fn.name === 'rag_bm25_search_chunks' ? 1 : 0;
+        assert.equal(fn.src.split(FP_MARK).length - 1, fp, `${fn.name} first-pass fallback count`);
         assert.ok(fn.src.includes('lexical-gather-bounded'), `${fn.name} keeps the 1043 body`);
         assert.deepEqual(fn.config, ['search_path=""']);
         assert.equal(fn.definer, false);
@@ -284,7 +361,7 @@ for (const mode of MODES) {
       const marked = async () =>
         (await db.query<{ n: number }>(
           `SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'
-             AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks') AND strpos(p.prosrc, 'runtime-settings-fallback') > 0`,
+             AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks') AND (strpos(p.prosrc, 'rs-fallback:gather') > 0 OR strpos(p.prosrc, 'rs-fallback:first-pass') > 0)`,
         )).rows[0]!.n;
       await db.query('INSERT INTO public.rag_runtime_settings (key, value) VALUES ($1, $2)', [KEY, String(H_TEST)]);
       try {
