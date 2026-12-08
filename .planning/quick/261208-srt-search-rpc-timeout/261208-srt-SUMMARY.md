@@ -33,6 +33,8 @@ search scans (`rag_table_lookup`, `rag_exact_id_documents`, `rag_fetch_parents`,
 pushed placeholder commit before the body. `check-migration-numbers` passes.
 
 ## Behaviour
+- Medical (owner-desk read-only check): retrieval runs as service_role, whose rolconfig has statement_timeout=300s
+  (authenticator 8s), so a search RPC could run up to 5 min; the function-level 15s hoisted by PostgREST overrides it.
 - Calls finishing within 15 s: results unchanged (only proconfig changes).
 - Calls past 15 s: 57014 -> `RetrievalBackendError` -> `status=error, reason=backend_error`; strict mode streams
   "knowledge base temporarily unavailable", never "information not available". This mapping already existed; new
