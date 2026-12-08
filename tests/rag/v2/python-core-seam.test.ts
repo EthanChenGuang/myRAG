@@ -335,6 +335,15 @@ const REFUSAL_CASES: RefusalCase[] = [
   },
   {
     code: 'version_scope',
+    name: 'an as-of ask the embed channel ignores (plan 09-22: as_of_ignored is a TS-only code)',
+    build: (b) =>
+      withV2(
+        { ...b, input: { ...b.input, channel: 'embed', retrievalFilters: { versionScope: { from: '2025-03-15', to: '2025-03-15' }, asOf: '2025-03-15' } } },
+        { versionScope: true, asOfFilter: true },
+      ),
+  },
+  {
+    code: 'version_scope',
     name: 'a variant with its own honoured version scope',
     build: (b) => withV2(withVariant(b, { versionScope: 'all' }), { versionScope: true }),
   },
@@ -711,6 +720,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
   const CLASSIFIED_CONFIG_READS: Record<string, string> = {
     'config.exactIdLookup': 'refused: exact_id_lookup',
     'config.sourceRecheck': 'refused: source_recheck',
+    'config.v2.asOfFilter': 'an as-of ask, honoured or ignored, is refused: version_scope',
     'config.v2.domainEmbeddings.timeoutMs': 'binding legs only; refused: bindings',
     'config.v2.embedVersionScope': 'named in a comment; the rule is inside effectiveVersionScope; refused: version_scope',
     'config.v2.identifierFilter': 'refused: identifier_filter',

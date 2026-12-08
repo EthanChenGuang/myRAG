@@ -217,6 +217,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   // ignored variant scope. A scope TS honours reads superseded versions, which the Python core does not perform.
   // Plan 08-26: a sub-question variant scoped to 'current' reads what no scope reads (runSearchStages' scopeForVariant drops it).
   if (versions.scope !== 'current' || variants.some((variant) => !isCurrentVersionScope(variant.versionScope))) return 'version_scope';
+  // Plan 09-22: an as-of ask, honoured or not, adds TS-only trace codes (as_of, as_of_ignored) and the as-of check.
+  if (config.v2.asOfFilter && input.retrievalFilters?.asOf !== undefined) return 'version_scope';
   if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) return 'bindings';
   if (ctx.searchDelegate !== undefined) return 'search_delegate';
   if (hasTranslationWork(ctx.translations)) return 'translations';
