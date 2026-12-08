@@ -2511,3 +2511,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T20:10Z | dispatcher | CI split siHCBzcmPREw4CWMpZ pushed exec/ci-eval-python-arm-split @776beb54 (51/51 tests, 570 s → 250 s wall locally, 10 files; timeout kept 40 until a CI run proves shards)
 - 2026-12-08T20:10Z | dispatcher | archived quick-batch 6 siZvkoHurX3aHqBZY1 (idle, unpushed_work=false); opened train 100g builder shr3rB1U5CVf7jH7vJ (qb6 @0aa71432 + split @776beb54, base 4b0a88a3)
 - 2026-12-08T20:19Z | dispatcher | rag-leg dpl_7iTHcd3UVwDVz4eDk9s1qvywtNcf READY, rag-fin dpl_2ifkp4pBHFa6AvxfAASQa4GYWeWd READY; opened live verify shYasfkErFyXCGfy1d (env_014LS9CJhFJcK3LVML3wsNh3, branch ops/verify-100f-legal-finance)
+- 2026-12-08T20:28Z | dispatcher | train 100g PR #236 open, head eb52629a (local: tsc 0, vitest 4212/0, eval-python-arm 51/51 after uv sync; note cold-cache uv race between split files locally — watch CI)
