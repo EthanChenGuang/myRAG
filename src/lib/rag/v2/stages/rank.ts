@@ -302,7 +302,13 @@ export const IDENTIFIER_MATCH_REASON = 'identifier_match';
  * D-31: the similarity floors stand in for relevance evidence. Under an applied identifier filter, a candidate that carries an asked
  * identifier (read with the ingestion extractor, as the guard reads it) is that evidence, as a query-term match is for legacy_rule.
  */
-function identifierMatchRecord(ctx: RankStagesInput, allHits: FusedHit[], standalone: boolean, translated: boolean): RefusalRecord | null {
+function identifierMatchRecord(
+  ctx: RankStagesInput,
+  allHits: FusedHit[],
+  standalone: boolean,
+  translated: boolean,
+  historyFallback = false,
+): RefusalRecord | null {
   const filteredBy = ctx.identifiers?.filteredBy;
   // G9-C-4: a hit only list ref:0 returned never turns a refusal into an answer; it stays in the context.
   const fusedHits = allHits.filter((row) => !referenceLegOnly(row));
@@ -312,7 +318,7 @@ function identifierMatchRecord(ctx: RankStagesInput, allHits: FusedHit[], standa
   if (!fusedHits.some((row) => extractChunkIdentifiers(row.hit.content, patterns).norm.some((norm) => wanted.has(norm)))) return null;
   let best: number | null = null;
   for (const row of fusedHits) {
-    const sim = floorSimilarity(row, standalone, translated);
+    const sim = floorSimilarity(row, standalone, translated, historyFallback);
     if (sim !== null && Number.isFinite(sim) && (best === null || sim > best)) best = sim;
   }
   return { decision: 'answer', basis: 'none', reason: IDENTIFIER_MATCH_REASON, topScore: best, threshold: null, cellKey: null };
@@ -367,10 +373,15 @@ function fromTranslatedVariant(row: FusedHit, base: number): boolean {
   return row.translatedSimilarity !== undefined && row.translatedSimilarity > base;
 }
 
-/** Phase 6 D-06 revision 1: each row carries the value the floor reads, only while the translated floor is effective for the request. */
+/**
+ * Phase 6 D-06 revisions 1 and 2: each row carries the value the floor reads, only while the translated floor is effective for the
+ * request or the request tracks the history-fallback floor.
+ */
 function withFloorSimilarity(ctx: RankStagesInput, rows: FusedHit[]): FusedHit[] {
-  if (!ctx.queryPlan || !ctx.config.v2.refusalFloorTranslated) return rows;
-  return rows.map((row) => ({ ...row, floorSimilarity: floorSimilarity(row, true, true) ?? 0 }));
+  const translated = Boolean(ctx.queryPlan) && ctx.config.v2.refusalFloorTranslated;
+  const historyFallback = tracksHistoryFallback(ctx);
+  if (!translated && !historyFallback) return rows;
+  return rows.map((row) => ({ ...row, floorSimilarity: floorSimilarity(row, true, translated, historyFallback) ?? 0 }));
 }
 
 export function translatedFloorCount(rows: readonly FusedHit[]): number {
@@ -475,13 +486,19 @@ async function applyRefusal(
   const observedFallback = (rows: readonly FusedHit[]): Pick<RefusalOutcome, 'floorHistoryFallback'> =>
     historyFallback ? { floorHistoryFallback: { candidates: historyFallbackFloorCount(rows, translatedFloor) } } : {};
 
-  const identifierMatch = identifierMatchRecord(ctx, fusedHits, standalone, translatedFloor);
-  if (identifierMatch) return { record: identifierMatch, gate, ...observed(fusedHits) };
+  const identifierMatch = identifierMatchRecord(ctx, fusedHits, standalone, translatedFloor, historyFallback);
+  if (identifierMatch) return { record: identifierMatch, gate, ...observed(fusedHits), ...observedFallback(fusedHits) };
 
   if (config.v2.refusalFloor === 'legacy_rule') {
     const members = legacyPoolMembers(ctx, fusedHits);
     if (members.length === 0 && fusedHits.length > 0) {
-      return { record: emptyLegacyPool(bestDenseSimilarity(fusedHits)), gate, poolSize: 0, ...observed([], LEGACY_KEEP_FLOOR_KEY) };
+      return {
+        record: emptyLegacyPool(bestDenseSimilarity(fusedHits)),
+        gate,
+        poolSize: 0,
+        ...observed([], LEGACY_KEEP_FLOOR_KEY),
+        ...observedFallback([]),
+      };
     }
     const exactMembers = members.filter((member) => member.exactSimilarity !== undefined).length;
     const pool = {
@@ -491,6 +508,7 @@ async function applyRefusal(
         members.filter((member) => member.exactSimilarity === undefined).map((member) => member.row),
         LEGACY_KEEP_FLOOR_KEY,
       ),
+      ...observedFallback(members.filter((member) => member.exactSimilarity === undefined).map((member) => member.row)),
     };
     const terms = legacyQueryTerms(query);
     const judge = (textOf: (row: FusedHit) => string) =>
@@ -498,7 +516,7 @@ async function applyRefusal(
         floors: LEGACY_KEEP_FLOORS,
         terms,
         candidates: members.map(({ row, exactSimilarity }) => ({
-          similarity: exactSimilarity ?? floorSimilarity(row, standalone, translatedFloor),
+          similarity: exactSimilarity ?? floorSimilarity(row, standalone, translatedFloor, historyFallback),
           hasImage: hitHasImage(row.hit),
           filename: row.hit.document.filename,
           text: textOf(row),
