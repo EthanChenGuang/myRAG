@@ -49,3 +49,16 @@ owner's SET LOCAL timing on medical).
 ## Decision rule
 
 0 differences in both modes: PASS (no regression). Any difference: FAIL, investigate before handing off.
+
+## Addendum 1 (registered before its run): bm25_first_pass_limit row
+
+Dispatcher decision after the first run: 1044 also stores a default for `rag.bm25_first_pass_limit`. Same population, same modes,
+BM25 leg only, run with `--bm25-addendum`:
+
+- C: no rows, no session setting (today's BM25 default: unbounded first pass, the 1026 query).
+- D: rows `bm25_first_pass_limit = 1` (the recommended value) and `lexical_gather_limit = 50000`, no session setting.
+- E (consistency): no rows, session settings `rag.bm25_first_pass_limit = '1'` and `rag.lexical_gather_limit = '50000'`.
+
+Gate: D equals E on every call (the rows act exactly like the session settings), and D equals C on every call (no regression on the
+fixture). Expected: 0 differences, because the largest per-question match count (467) is below the candidate cap (500) and below
+50000, where 1036 and 1043 both guarantee identity. Report: BM25 recall@10, MRR@20 and unanswerable-with-rows per arm.
