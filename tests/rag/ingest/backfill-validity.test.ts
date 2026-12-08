@@ -98,6 +98,7 @@ const TENANT = `o:${ORG}`;
 const ON_ENV = { RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'true' };
 
 type Row = Record<string, unknown>;
+const withoutValidity = (value: Row): Row => Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'import_validity'));
 type Call = { fn: string; args: Row };
 
 async function writeManifest(rows: Row[]): Promise<string> {
@@ -183,8 +184,7 @@ describe('09-20 withImportValidity and the wire default', () => {
     expect(withImportValidity(settings, undefined)).toEqual(settings);
     expect(JSON.stringify(withImportValidity(settings, undefined))).toBe(before);
     expect(JSON.stringify(settings)).toBe(before);
-    const { import_validity: _dropped, ...rest } = withValues;
-    expect(rest).toEqual(settings);
+    expect(withoutValidity(withValues)).toEqual(settings);
   });
 
   it('JOB_SETTINGS_PHASE32_DEFAULTS holds import_validity null, so no default reaches the wire', async () => {
@@ -242,8 +242,7 @@ describe('09-20 enqueueRun: a row with validity gets the field in its own job sn
     const [withValues, plain] = enqueuedJobs(calls);
     expect((withValues.settings as Row).import_validity).toEqual({ effective_from: '2024-01-01', effective_to: '2024-12-31', version_label: 'release b' });
     expect(plain.settings as Row).not.toHaveProperty('import_validity');
-    const { import_validity: _dropped, ...rest } = withValues.settings as Row;
-    expect(rest).toEqual(plain.settings);
+    expect(withoutValidity(withValues.settings as Row)).toEqual(plain.settings);
   });
 
   it('kind dry_run: no sample job gets the field', async () => {
