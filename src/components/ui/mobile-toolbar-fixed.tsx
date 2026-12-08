@@ -342,8 +342,9 @@ export function MobileToolbarFixed({ className }: MobileToolbarProps) {
         onOpenChange={setTextSizeModalOpen}
       />
 
-      {/* Hidden buttons that get triggered by the menu items */}
-      <div style={{ position: 'fixed', top: '-9999px', left: '-9999px' }}>
+      {/* Hidden buttons that get triggered by the menu items; the menu items are the accessible entries, so these copies stay
+          out of the accessibility tree and the tab order (their dialogs render in portals outside this container) */}
+      <div aria-hidden="true" style={{ position: 'fixed', top: '-9999px', left: '-9999px', visibility: 'hidden' }}>
         <div data-mobile-share-trigger>
           <ShareChatButton />
         </div>
