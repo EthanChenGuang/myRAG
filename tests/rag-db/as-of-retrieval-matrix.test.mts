@@ -1,0 +1,117 @@
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import type { DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import {
+  AS_OF_MATRIX_DATES,
+  AS_OF_MATRIX_MODE_ENV,
+  AS_OF_MATRIX_ROWS,
+  asOfFixtureChunks,
+  closeAsOfMatrix,
+  formatAsOfMatrixSummary,
+  openAsOfMatrix,
+  periodRuleValid,
+  runAsOfControl,
+  runAsOfPurityRows,
+  runModeChild,
+  runNoDateControl,
+  type AsOfMatrixHarness,
+} from '../helpers/as-of-matrix.mts';
+
+/**
+ * Plan 09-35 (CAP-05, CAP-10, rule G9-B-2): with an effective as-of date, runRetrieval hands rerank no chunk of a version that is not
+ * valid on that date, on every list the search stage can build. The fixture, the oracle and the row runner live in
+ * tests/helpers/as-of-matrix.mts; each deployment mode runs in its own child process (the mode is fixed at the first app import).
+ */
+const SELF = fileURLToPath(import.meta.url);
+const CHILD_MODE = process.env[AS_OF_MATRIX_MODE_ENV] as DeploymentMode | undefined;
+
+/** The literal table of the oracle self-test: the main version valid on each asked date. */
+const EXPECTED_MAIN: Record<string, 'v1' | 'v2' | 'v3'> = {
+  '2024-06-15': 'v1',
+  '2024-12-31': 'v1',
+  '2025-01-01': 'v2',
+  '2025-03-15': 'v2',
+  '2025-06-30': 'v2',
+  '2025-07-01': 'v3',
+  '2025-09-01': 'v3',
+};
+
+if (CHILD_MODE === undefined) {
+  describe('as-of purity matrix (parent)', () => {
+    test('oracle self-test: one of v1, v2, v3 per asked date; late on 2025-09-01 only; late-draft period-valid before 2025-08-01 and never', () => {
+      const chunks = new Map(asOfFixtureChunks('single-tenant').map((chunk) => [chunk.label, chunk]));
+      assert.deepEqual(Object.keys(EXPECTED_MAIN), AS_OF_MATRIX_DATES.map((entry) => entry.date));
+      for (const { date } of AS_OF_MATRIX_DATES) {
+        const valid = ['v1', 'v2', 'v3'].filter((label) => periodRuleValid(chunks.get(label)!, date));
+        assert.deepEqual(valid, [EXPECTED_MAIN[date]], `main version on ${date}`);
+        assert.equal(periodRuleValid(chunks.get('late')!, date), date === '2025-09-01', `late on ${date}`);
+        assert.equal(periodRuleValid(chunks.get('late-draft')!, date), date < '2025-08-01', `late-draft on ${date}`);
+      }
+      assert.equal(chunks.get('late-draft')!.never, 'provisional');
+      for (const label of ['restricted-v1', 'restricted-v2', 'restricted-v3']) assert.equal(chunks.get(label)!.never, 'restricted');
+    });
+
+    for (const mode of ['single-tenant', 'multi-tenant'] as const) {
+      test(`child process: ${mode}`, () => {
+        runModeChild({ self: SELF, mode, envName: AS_OF_MATRIX_MODE_ENV });
+      });
+    }
+  });
+}
+
+for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
+  describe(`as-of purity through runRetrieval (${mode})`, () => {
+    let harness: AsOfMatrixHarness;
+
+    before(async () => {
+      harness = await openAsOfMatrix({ mode });
+    });
+
+    after(async () => {
+      if (!harness) return;
+      console.log(formatAsOfMatrixSummary(harness));
+      await closeAsOfMatrix(harness);
+    });
+
+    test('seed consistency: every chunk of the validity table exists once and its document holds the dates of the table', async () => {
+      for (const chunk of harness.table.values()) {
+        const rows = await harness.db.query<{ from: string | null; to: string | null; created: string; current: boolean; provisional: boolean }>(
+          `SELECT d.effective_from::text AS "from", d.effective_to::text AS "to", (d.created_at AT TIME ZONE 'UTC')::date::text AS created,
+                  d.is_current AS current, d.provisional
+             FROM document_chunks c JOIN documents d ON d.id = c.document_id WHERE c.id = $1`,
+          [chunk.id],
+        );
+        assert.equal(rows.rows.length, 1, `${chunk.label}: one chunk row`);
+        const row = rows.rows[0]!;
+        assert.equal(row.from ?? row.created, chunk.from, `${chunk.label}: from`);
+        assert.equal(row.to, chunk.to, `${chunk.label}: to`);
+        assert.equal(row.provisional, chunk.never === 'provisional', `${chunk.label}: provisional`);
+        assert.equal(row.current, chunk.successorFrom === null, `${chunk.label}: current`);
+      }
+    });
+
+    for (const row of AS_OF_MATRIX_ROWS) {
+      test(`row ${row.id}: RAG_EFFECTIVE_DATES off, RAG_SOURCE_RECHECK off, seven dates`, async () => {
+        await runAsOfPurityRows(harness, { rows: [row], effectiveDates: false, sourceRecheck: false });
+      });
+    }
+
+    for (const row of AS_OF_MATRIX_ROWS) {
+      test(`no-date control of row ${row.id}: a wrong chunk for 2024-06-15 under the row's list, no as-of check`, async () => {
+        await runNoDateControl(harness, row);
+      });
+    }
+
+    test('restricted control: a scope without access keys gets restricted-v2 on 2025-03-15; the keyed scope never does', async () => {
+      const row = AS_OF_MATRIX_ROWS.find((entry) => entry.id === 'bm25')!;
+      const bare = await runAsOfControl(harness, { row, scope: harness.bareScope, asOf: '2025-03-15', oracleDate: '2025-03-15' });
+      assert.ok(
+        bare.violations.some((v) => v.label === 'restricted-v2' && v.kind === 'restricted' && v.legs.some((id) => id.startsWith('lexical:'))),
+        `the bare scope did not get restricted-v2: ${JSON.stringify(bare.violations)}`,
+      );
+      const keyed = await runAsOfControl(harness, { row, asOf: '2025-03-15', oracleDate: '2025-03-15' });
+      assert.deepEqual(keyed.violations, [], 'the keyed scope gets no restricted chunk');
+    });
+  });
+}
