@@ -1010,6 +1010,8 @@ export default function Home() {
       resetStreamingState();
     }
   }, [currentChatId, debouncedSave, isStreaming, resetStreamingState]);
+  // "New chat" and the safety timeout stop through the same path as the Stop button: the request is aborted
+  const handleStopRef = useLatestRef(handleStop);
 
   // Add a ref for logging
   const logRef = useRef({
@@ -2571,6 +2573,9 @@ export default function Home() {
   const handleNewChat = useCallback(async (closeSidebar: boolean) => {
     console.log('handleNewChat called with closeSidebar:', closeSidebar);
 
+    // An answer still streaming is stopped first: its request is aborted and its partial text saved to its own chat
+    await handleStopRef.current();
+
     // Reset all states
     setInput('');
     setMessages([]);
@@ -2642,7 +2647,8 @@ export default function Home() {
     setStreamingMessage,
     error,
     setChatResetKey,
-    setSidebarOpen
+    setSidebarOpen,
+    handleStopRef
   ]);
 
   const handleSelectChat = async (chat: Chat) => {
@@ -4097,10 +4103,10 @@ export default function Home() {
       // This is just a safety net - the main stream completion logic should have already handled finalization
       // If we reach here, something went wrong with the normal flow
 
-      // Simply reset the streaming state without duplicating message creation
-      resetStreamingState();
+      // Stop like the Stop button: abort the request, keep the partial answer, reset the streaming state
+      void handleStopRef.current();
 
-      console.log('Global timeout: Reset streaming state as safety measure');
+      console.log('Global timeout: stopped the stream as safety measure');
 
     }, 90000); // 90 seconds absolute maximum for streaming
 
@@ -4108,7 +4114,7 @@ export default function Home() {
     return () => {
       clearTimeout(globalTimeout);
     };
-  }, [isStreaming, resetStreamingState]);
+  }, [isStreaming, handleStopRef]);
 
   // Fetch chats when the component mounts (only when authenticated)
   useEffect(() => {
