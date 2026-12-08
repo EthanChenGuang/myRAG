@@ -55,6 +55,7 @@ const SWITCH_NAMES = Object.keys(PHASE54_SWITCHES) as Array<keyof typeof PHASE54
 const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
   RAG_AS_OF_FILTER: 'false', // plan 09-02 (Phase 9 switches)
   RAG_AS_OF_PROPOSE: 'false', // plan 09-02 (Phase 9 switches)
+  RAG_DENSE_STORAGE: 'float4', // plan 12-03 (dense storage read switch)
   RAG_ENTITY_MISMATCH_REFUSAL: 'false', // quick 261206-emr (entity mismatch refusal)
   RAG_IMPORT_VALIDITY: 'false', // plan 09-02 (Phase 9 switches)
   RAG_JUDGE_CALIBRATION_MULTI_TENANT_ACK: 'false', // quick 261204-sgb (05.3 W-2)

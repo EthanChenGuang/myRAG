@@ -57,7 +57,9 @@ const PHASE9_SWITCHES = {
 const SWITCH_NAMES = Object.keys(PHASE9_SWITCHES) as Array<keyof typeof PHASE9_SWITCHES>;
 // Eval-pin variables added after the reference commit by other work, each pinned to its default; not Phase 9 switches. Each entry names
 // its plan in a comment.
-const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {};
+const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
+  RAG_DENSE_STORAGE: 'float4', // plan 12-03 (dense storage read switch)
+};
 
 for (const name of SWITCH_NAMES) delete process.env[name];
 

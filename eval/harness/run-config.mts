@@ -185,6 +185,11 @@ const PHASE9_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
   RAG_VERSION_SCOPE_DENSE: ['off', 'query_time'],
 };
 
+/** Phase 12 (12-03, D-05): the dense storage read switch takes only the two values its reader accepts. */
+const PHASE12_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
+  RAG_DENSE_STORAGE: ['float4', 'halfvec'],
+};
+
 /**
  * Vendor settings a run config may set, each only to one of the listed values (Phase 4.1 D-22): a key is empty, the proxy
  * placeholder or the token `fixture` (keep the fake edge's placeholder key); a base URL is empty or the vendor's own host.
@@ -245,6 +250,7 @@ export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
   ...Object.keys(PHASE7_SWITCH_VALUES),
   ...Object.keys(PHASE54_SWITCH_VALUES),
   ...Object.keys(PHASE9_SWITCH_VALUES),
+  ...Object.keys(PHASE12_SWITCH_VALUES),
 ];
 
 export const RUN_CONFIG_REJECT_MESSAGE =
@@ -319,6 +325,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...PHASE7_SWITCH_VALUES,
     ...PHASE54_SWITCH_VALUES,
     ...PHASE9_SWITCH_VALUES,
+    ...PHASE12_SWITCH_VALUES,
   })) {
     if (!allowed) continue;
     // A malformed SEC, Phase 6, Phase 3.3, Phase 5.2 or Phase 5.2.1 value would silently fall back to off in the app; the run config fails instead (the value is never echoed).
