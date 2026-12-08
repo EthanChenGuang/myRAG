@@ -2387,3 +2387,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T11:06Z DEBUG v2 gap DONE fix/v2-scoped-compound-011 @ f9981798 (score tie, not a v2 defect). Option (a) chosen: accept, keep v2 own baseline, does not block v2 default (orchestrator decision, owner may overturn); (b) golden bump left as optional owner item. Archived session_01X342sjcVprk4G2xsfL4b2D. Branch -> train 100e.
 - 2026-12-08T11:06Z G archived session_01X342sm4SoZ4mEVK8XP68cC (report 08774157).
 - 2026-12-08T11:06Z 08.1-09 CHECKPOINT 984e891a: remaining steps touch medical deploy -> owner desk; ref-a/ref-b baseline private files missing (only on old 07 session disk). 08.1-28 CHECKPOINT 45dc47b7 (tool-path drift vs f694c327) -> told session to redo on exec/08.1-28-r from main f9bfe522 up to next owner checkpoint (orchestrator decision).
+- 2026-12-08T11:05Z PR #233 head 995986520 (description updated: as_of decision, p521 waiver, alert SQL not in live). CI running.
