@@ -2499,3 +2499,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T17:38Z 09-34 report exec/09-34@aa3c6f76: all gates green except defaults-equal-phase9 (new switch not listed; plan contradiction). Decision: add RAG_VERSION_SCOPE_DENSE:'off' to PHASE9_SWITCHES (deviation 8); deviations 2–7 accepted; awaiting new tip → 100f #3
 - 2026-12-08T17:40Z self-check: archived quick-batch 5 (idle, pushed); next self-check 18:00Z trig_01MD6TxNzqmZrBhqTXayQk3q
 - 2026-12-08T17:44Z 09-34 final exec/09-34@61deac8c (phase9 defaults-equal 17/0) → train 100f #3
+- 2026-12-08T18:01Z self-check: archived 09-34 (idle, pushed); 100f builder running tests/rag shards (not pushed yet); next self-check 18:21Z trig_012coCtWeaetqqCMbZcfaC1C
