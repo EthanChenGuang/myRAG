@@ -728,6 +728,9 @@ RAG_REFUSAL_FLOOR=similarity
 # Let the refusal floor accept a match found by the translated question (query layer only)
 # Translated refusal floor
 RAG_REFUSAL_FLOOR_TRANSLATED=false
+# In strict mode, when condensing a follow-up was skipped, let the refusal floor accept a match found by the previous question plus the follow-up (query layer only)
+# History-fallback refusal floor
+RAG_REFUSAL_FLOOR_HISTORY_FALLBACK=false
 # Use the value recorded for the embedding profile as the refusal floor (RAG_REFUSAL_FLOOR=similarity only)
 # Calibrated refusal floor
 RAG_REFUSAL_FLOOR_CALIBRATED=false

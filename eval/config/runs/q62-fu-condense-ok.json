@@ -1,0 +1,10 @@
+{
+  "name": "q62-fu-condense-ok",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_QUERY_DECOMPOSE": "false",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK": "false"
+  },
+  "overrides": null
+}

@@ -24,7 +24,7 @@ const QUERY_ADDITIONS_QUALITY = 'RAG_ROUTING_QUALITY_MODEL';
 const QUERY_ADDITIONS_ROUTING = 'RAG_MODEL_ROUTING';
 const QUERY_ADDITIONS_HOST_ID = 'query-additions-routing-warnings';
 const QUERY_ADDITIONS_NESTED = [
-  { parent: 'RAG_QUERY_CONDENSE', parentLabel: 'Condense follow-up questions', children: ['RAG_QUERY_HISTORY_FALLBACK'] },
+  { parent: 'RAG_QUERY_CONDENSE', parentLabel: 'Condense follow-up questions', children: ['RAG_QUERY_HISTORY_FALLBACK', 'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK'] },
   {
     parent: 'RAG_QUERY_DECOMPOSE',
     parentLabel: 'Decompose compound questions',

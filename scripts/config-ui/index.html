@@ -6910,6 +6910,15 @@
                                             </div>
                                             <div class="form-control pl-8">
                                                 <label class="flex items-center gap-2 cursor-pointer">
+                                                    <input type="checkbox" id="RAG_REFUSAL_FLOOR_HISTORY_FALLBACK" name="RAG_REFUSAL_FLOOR_HISTORY_FALLBACK" autocomplete="off" class="checkbox checkbox-primary" aria-describedby="rag-refusal-floor-history-fallback-help">
+                                                    <span class="label-text min-w-0">Let the refusal floor accept a match found by the previous question and the follow-up (<span translate="no">RAG_REFUSAL_FLOOR_HISTORY_FALLBACK</span>)</span>
+                                                </label>
+                                                <label class="label pl-8">
+                                                    <span class="label-text-alt min-w-0" id="rag-refusal-floor-history-fallback-help">In strict mode, when condensing a follow-up was skipped, the refusal floor may also accept a passage found by the previous question together with the follow-up. Needs the history fallback above. Covers chat and embedded chat, not voice. Off by default.</span>
+                                                </label>
+                                            </div>
+                                            <div class="form-control pl-8">
+                                                <label class="flex items-center gap-2 cursor-pointer">
                                                     <input type="checkbox" id="RAG_QUERY_DECOMPOSE_COMPLETENESS" name="RAG_QUERY_DECOMPOSE_COMPLETENESS" class="checkbox checkbox-primary" checked aria-describedby="rag-query-decompose-completeness-help">
                                                     <span class="label-text">Check that sub-questions cover the whole question (<span translate="no">RAG_QUERY_DECOMPOSE_COMPLETENESS</span>)</span>
                                                 </label>

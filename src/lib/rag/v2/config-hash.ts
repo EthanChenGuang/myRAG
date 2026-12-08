@@ -37,6 +37,8 @@ export interface RetrievalConfigHashSwitches {
   sourceRecheck?: true;
   /** Phase 6 D-06 revision 1: present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective (translatedFloorHashSwitch). */
   translatedFloor?: true;
+  /** Phase 6 D-06 revision 2: present only while RAG_REFUSAL_FLOOR_HISTORY_FALLBACK is effective (historyFallbackFloorHashSwitch). */
+  historyFallbackFloor?: true;
 }
 
 /** The prompt-injection defense configuration a result was built under (D-18). */

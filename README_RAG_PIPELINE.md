@@ -227,6 +227,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_DUP_CLUSTERS` | Duplicate clusters | bool | `false` | - | - |
 | `RAG_REFUSAL_FLOOR` | Refusal floor | enum | `similarity` | `similarity`, `legacy_rule` | - |
 | `RAG_REFUSAL_FLOOR_CALIBRATED` | Calibrated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_REFUSAL_FLOOR=similarity` |
+| `RAG_REFUSAL_FLOOR_HISTORY_FALLBACK` | History-fallback refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true`, `RAG_QUERY_HISTORY_FALLBACK=true` |
 | `RAG_REFUSAL_FLOOR_TRANSLATED` | Translated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` |
 | `RAG_REFUSAL_THRESHOLD` | Threshold refusal | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_RERANKER` | Reranker | enum | `none` | `none`, `auto`, `cohere`, `voyage`, `local_bm25` | `RAG_PIPELINE=v2` |
