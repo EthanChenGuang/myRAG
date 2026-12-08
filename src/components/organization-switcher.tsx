@@ -101,7 +101,11 @@ export function OrganizationSwitcher() {
     <div className="relative">
       {/* Current workspace button */}
       <button
+        type="button"
         onClick={handleToggle}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-label={`${t('selectWorkspace')}: ${isPersonalMode ? t('personalWorkspace') : (current?.name || t('selectWorkspace'))}`}
         className="w-full flex items-center justify-between gap-2 px-3 py-3 lg:py-2 rounded-lg transition-colors hover:bg-[#FFE8DC] dark:hover:bg-[#2F2F2F]"
       >
         <div className="flex items-center gap-2 truncate">
