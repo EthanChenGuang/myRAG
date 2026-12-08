@@ -2,10 +2,10 @@
 quick_id: 261208-vb4
 slug: quick-batch-verify-4
 date: 2026-12-08
-status: complete (batch 1: medical re-verification)
+status: complete (medical, finance and legal re-verifications)
 branch: exec/quick-batch-verify-4
 base: b99a2755 (origin/main, checked)
-evidence: origin/verify/medical-reverify-1208 @ fd77b5e8, .planning/verify/medical-reverify-1208-VERIFICATION.md
+evidence: verify/medical-reverify-1208 @ fd77b5e8, verify/finance-reverify-1208 @ ebad31bc, verify/legal-reverify-1208 @ 0b8558d1 (read only, not merged)
 ---
 
 # Quick batch 261208-vb4: fixes from the medical re-verification after deploy F
@@ -30,6 +30,38 @@ SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL, ANTHROPIC_API_KEY, ANTHROPI
 | N3 / follow-up refusals | not touched | - | query-layer switches, owner decision | - |
 | Cold-start budget | not touched | - | per brief | - |
 
+## Finance and legal additions (dispatcher, same batch)
+
+| Item | Status | Commit | Fix | Tests |
+|---|---|---|---|---|
+| Finance old defect 4: phone drawer lists another workspace's chats | fixed | 63948ca6 | root cause: the drawer reads a sessionStorage chat cache when it opens; the cache had no workspace and `fetchChats` handed a superseded answer back to its caller, which cached it. Cache now records its workspace (`src/lib/chat/sidebar-chats-cache.ts`), read only for `getListWorkspace()`; a superseded fetch returns undefined | `tests/ui/sidebar-cache-workspace.test.ts` |
+| Finance N3 / legal N1: signed-out GET /api/mcp/tools 401 | fixed | a411cba4 | `mcp-tools-button.tsx` and `useMcpProvider` fetch only with a signed-in user (same rule as the sidebar) | `tests/ui/mcp-tools-signed-out.test.ts` |
+| Finance N4: attachment chip shows no file name | fixed | f2c6009a | chip shows the name (truncated, `title`, `translate="no"`); remove button "Remove attachment: <file>" | `tests/ui/composer-temp-doc-chip.test.ts` |
+| Finance N5: document row icon buttons unnamed | fixed | 750eaf7f | localized aria-labels with the file name, icons aria-hidden, localized actions header | `tests/ui/document-dashboard-row-actions.test.ts` |
+| Legal N3: phone name column 54-60 px | fixed | 750eaf7f | below sm: status shows only its dot (text sr-only), action buttons stack; widths from sm up unchanged; names whole | same file; `tests/ui/document-dashboard-phone.test.ts` anchor updated to the new cell class |
+| Finance: /embed/window renders while the embed is off | fixed | 6fc1907a | server `layout.tsx` calls `notFound()` unless NEXT_PUBLIC_EMBED_ENABLED is true or demo mode is on | `tests/ui/embed-window-disabled.test.ts` |
+| Legal: workspace switcher a11y | fixed | 4766e95a | aria-haspopup/expanded/controls; role=menu; menuitemradio + aria-checked; menuitem settings/create; focus on open, arrows/Home/End, Escape returns focus | `tests/ui/workspace-switcher-a11y.test.ts` |
+| Legal B: Italian question, English title | fixed | 7fa8a455 | title detector counts la/le, accented single words and elisions for Italian | `tests/ui/title-language-short-italian.test.ts` |
+| Finance N1: follow-up refused after condense timeout (601 ms vs 600) | not changed in code; reported | - | see below | - |
+| Legal: global sign-out | covered by N4 (2bcd4c22) | | | |
+
+### Finance N1 (condense timeout) findings
+
+- The 600 ms chat budget (`QUERY_STANDARD.condense`, `src/lib/rag/config.ts:125`) covers the whole condense stage: the
+  optional glossary and terminology reads (`glossaryProtectedFor`, `terminologyFor` in `run-layer.ts`, run only while
+  RAG_TRANSLATION_GLOSSARY / RAG_TERMINOLOGY are on) and one structured-output call to the query model
+  (`RAG_QUERY_LLM_MODEL`, default `openai/gpt-4.1-nano` through OpenRouter). The history window is bounded, so the time is
+  the model round trip; it could not be measured here (no paid call, no trace access).
+- The timeout already has a fallback: `RAG_QUERY_HISTORY_FALLBACK` (default true, D-22/D-23) searches
+  "previous standalone query + newline + follow-up" next to the bare follow-up (the trace's 150 dense candidates are
+  those two legs). The refusal is the similarity floor on the best candidate of both legs, so on that trace the combined
+  text still scored below the floor.
+- Making such a follow-up answered needs either a longer condense budget (owner/dispatcher decision, not changed;
+  `eval/config/latency-budgets.json` untouched) or a retrieval change (for example also searching the previous standalone
+  query alone), which changes the query plan for every v2 query-layer deployment, needs the same change in the Python
+  transform group (`rag-sidecar/src/rag_sidecar/retrieval/transform/group.py`, parity rule) and an eval gate. Not done in
+  this quick batch.
+
 ## Decisions and deviations
 
 - N1: the label rule stays in the prompt (no new registry key): adding a `labels.*` text would change every pack_version,
@@ -48,6 +80,10 @@ SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL, ANTHROPIC_API_KEY, ANTHROPI
   fixed default regardless of the browser no longer gets it for visitors whose browser language has a UI translation.
 - Voice: the entry appears after one GET /api/livekit/status per page load (hidden until confirmed).
 - Retrieval signal: chips of answers loaded from history (metadata without `sourceSignal`) send no signal.
+- /embed/window now answers 404 whenever the embed is off and demo mode is off, including the preview use of
+  `/api/config/embed/live` (which forces embedEnabled for previews); no Config UI page loads /embed/window.
+- Titles: `l'` also counts for Italian; a French question still wins on its own markers (tested).
+- New strings (en, it, zh): removeAttachment, addDocumentUrl, editDocumentUrl, documentActions, workspaceSettingsFor.
 
 ## Gates
 
@@ -57,8 +93,11 @@ check-config, check-language-literals, check-zod-isolation).
 ## Design skills
 
 - web-design-guidelines (`.claude/skills/web-design-guidelines/references/command.md`, no fetch) on the touched UI files
-  `chat-input.tsx`, `chat-message.tsx`, `mobile-toolbar-fixed.tsx`, `language-provider.tsx`, `auth-provider.tsx`: no finding
-  on the changed lines. Language detection uses `navigator.languages` (Locale & i18n rule); the hidden trigger copies
+  `chat-input.tsx`, `chat-message.tsx`, `mobile-toolbar-fixed.tsx`, `language-provider.tsx`, `auth-provider.tsx`,
+  `document-dashboard.tsx`, `organization-switcher.tsx`, `mcp-tools-button.tsx`: changed lines follow the rules (icon
+  buttons named, decorative icons aria-hidden, focus-visible rings, no `transition: all` added, file names
+  `translate="no"`, menu keyboard support). Pre-existing, left as is: the chip's remove button is 20 px (below the 44 px
+  touch size) and the switcher's hover colours are set from JS. Language detection uses `navigator.languages` (Locale & i18n rule); the hidden trigger copies
   leave the accessibility tree. Pre-existing, not changed here: the language state is read from localStorage/navigator in
   the `useState` initializer (Hydration Safety), and Radix returns focus to the hidden trigger when a phone dialog closes.
 - No new interface was built, so frontend-design, Impeccable and gsd-ui-review were not run (fixes only).
