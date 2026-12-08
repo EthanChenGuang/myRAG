@@ -805,9 +805,15 @@ export function runModeChild({ self, mode, envName }: { self: string; mode: Depl
     const at = line.indexOf('[As-of matrix]');
     if (at >= 0) console.log(line.slice(at));
   }
-  const failures = output
-    .split('\n')
-    .filter((line) => /not ok|as-of purity|AssertionError|Error/.test(line))
+  // The child's TAP error blocks: the failing test's name and the first line of its message.
+  const lines = output.split('\n');
+  const failures = lines
+    .flatMap((line, index) => {
+      if (/^\s*not ok /.test(line)) return [line.trim()];
+      if (line.trim() === 'error: |-') return [`  ${(lines.slice(index + 1).find((next) => next.trim() !== '') ?? '').trim()}`];
+      if (/^\s*error: '/.test(line)) return [`  ${line.trim().slice('error: '.length)}`];
+      return /as-of purity: row=/.test(line) ? [line.trim()] : [];
+    })
     .slice(0, 80)
     .join('\n');
   assert.equal(result.status, 0, failures || output.slice(-3000));
