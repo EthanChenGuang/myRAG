@@ -2807,6 +2807,23 @@
       "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
     },
     {
+      "name": "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor accept a match found by the previous question plus the follow-up when condensing the follow-up was skipped; inert unless RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and RAG_QUERY_HISTORY_FALLBACK=true",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "History-fallback refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_QUERY_LAYER=true",
+        "RAG_QUERY_HISTORY_FALLBACK=true"
+      ],
+      "default": "false",
+      "help": "Off by default. In strict mode, when condensing a follow-up was skipped, the refusal floor may also accept a passage found by the previous question plus the follow-up. Chat and embedded chat only."
+    },
+    {
       "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
       "status": "managed",
       "knownGaps": [],

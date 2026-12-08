@@ -829,6 +829,35 @@ test('refusal floor in every template', () => {
   }
 });
 
+test('history-fallback refusal floor is managed, off by default and in every template (06.2 D-06 revision 2)', () => {
+  const name = 'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK';
+  const text = fs.readFileSync(path.join(REPO, 'scripts/config-server.js'), 'utf8');
+  assert.deepEqual(templatesMissing(text, name), []);
+  for (const [label, block] of templateBlocks(text)) {
+    assert.match(block, new RegExp(`${name}[^\\n]*'false'|${name}=false`), `${label} template does not default to false`);
+  }
+  assert.match(fs.readFileSync(path.join(REPO, 'scripts/init-env.js'), 'utf8'), new RegExp(`^${name}=false$`, 'm'));
+  assert.match(fs.readFileSync(path.join(REPO, 'src/lib/env.ts'), 'utf8'), new RegExp(`${name}: process\\.env\\.${name} \\|\\| 'false'`));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPO, MANIFEST), 'utf8'));
+  const entry = manifest.vars.find((v) => v.name === name);
+  assert.equal(entry?.status, 'managed');
+  assert.deepEqual(entry?.knownGaps, []);
+  assert.equal(entry?.ragAffecting, true);
+  assert.equal(entry?.default, 'false');
+  assert.deepEqual(entry?.requires, ['RAG_PIPELINE=v2', 'RAG_QUERY_LAYER=true', 'RAG_QUERY_HISTORY_FALLBACK=true']);
+
+  const root = copyRealTree();
+  try {
+    removeName(root, 'scripts/config-server.js', name);
+    const { code, out } = run(root);
+    assert.equal(code, 1, out);
+    assert.match(out, new RegExp(`${name} \\[config-server\\] missing from this location`));
+  } finally {
+    cleanup(root);
+  }
+});
+
 test('the reranker option lists name auto and keep none as the default', () => {
   const init = fs.readFileSync(path.join(REPO, 'scripts/init-env.js'), 'utf8');
   assert.match(init, /# Reranker: none \| auto \| cohere \| voyage \| local_bm25/);
