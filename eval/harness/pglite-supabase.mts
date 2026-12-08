@@ -344,6 +344,22 @@ export async function supersedeFixtureLineages(db: PGlite, documents: readonly C
   }
 }
 
+/**
+ * Plan 09-29 (D-12): the section path of the given chunks, as the ingest chunker stores it (the heading chain). A fixture-database helper
+ * beside supersedeFixtureLineages: it updates only the rows it is given and returns how many it wrote.
+ */
+export async function seedChunkSectionPaths(
+  db: PGlite,
+  entries: ReadonlyArray<{ chunkId: string; sectionPath: readonly string[] }>,
+): Promise<number> {
+  let written = 0;
+  for (const entry of entries) {
+    const result = await db.query('UPDATE public.document_chunks SET section_path = $2::text[] WHERE id = $1', [entry.chunkId, [...entry.sectionPath]]);
+    written += result.affectedRows ?? 0;
+  }
+  return written;
+}
+
 /** D-27: one dictionary row for a fixture database, written as the database owner (the writer RPCs are plan 04's). */
 export interface TerminologySeedRow {
   /** 'shared' or a tenant key of the fixture's deployment mode. */
