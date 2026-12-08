@@ -47,3 +47,9 @@ suites (348 files), tests/rag-db new files + grants/search-path files (257 tests
    1041, 1044, 1045, 1046.
 10. `tests/legacy-post-filter-sentinel.test.ts`: 09-16 re-pins the buildContext hash; no other branch in this train re-pins it
     and the merged tree passes the sentinel as pinned, so no re-pin was needed here.
+
+## CI on PR #234
+
+11. `.github/workflows/pr-smoke.yml` ts-vitest `timeout-minutes` 25 -> 40: shard 2/3 was cancelled at the 25-minute limit with no
+    failing test (run 48101141461; `tests/eval-python-arm.test.ts` alone 958 s). On main the same shard already took 23.5 min
+    (run 48059801195, the file 854 s), so the limit, sized for a 14-minute shard, no longer held. No test was skipped or changed.
