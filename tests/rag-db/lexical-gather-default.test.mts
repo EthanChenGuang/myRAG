@@ -345,7 +345,7 @@ for (const mode of MODES) {
         const fp = fn.name === 'rag_bm25_search_chunks' ? 1 : 0;
         assert.equal(fn.src.split(FP_MARK).length - 1, fp, `${fn.name} first-pass fallback count`);
         assert.ok(fn.src.includes('lexical-gather-bounded'), `${fn.name} keeps the 1043 body`);
-        assert.deepEqual(fn.config, ['search_path=""']);
+        assert.deepEqual(fn.config, ['search_path=""', 'statement_timeout=15s'], 'empty search_path; 1046 adds the search RPC timeout');
         assert.equal(fn.definer, false);
       }
       const ex = await db.query<{ name: string; role: string; ok: boolean }>(

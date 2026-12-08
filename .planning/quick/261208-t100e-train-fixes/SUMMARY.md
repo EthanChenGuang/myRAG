@@ -30,3 +30,8 @@ suites (348 files), tests/rag-db new files + grants/search-path files (257 tests
 6. `src/translations/it.ts` (batch-verify-3 vs the Italian locale): batch-verify-3 added `attachmentUploadFailed` and
    `tempDocPlainTextHint` to 18 languages, not to `it`; three tests failed (it-locale, process-document-capabilities,
    attachment-upload-toast). Added both in the formal register used by the neighbouring Italian strings.
+7. 1044 vs the migration re-run chains in rag-db tests (1044 and 1046 were built in parallel on main): the tests that re-run
+   1043 compare the catalog or function source with the full apply, but did not re-run 1044 after 1043, so 1044's fallback patch was
+   missing (10 failures: ingestion-schema, lexical-cluster-df-search, phase32-columns-checks, phase32-migrations-apply, both modes;
+   identifier-document-filter had the same gap). Added 1044 after 1043 (and 1046 where the chain lacked it), following both
+   files' re-run rules. `lexical-gather-default` now expects `statement_timeout=15s` next to the empty search_path (1046 applied).

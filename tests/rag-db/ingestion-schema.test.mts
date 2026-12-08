@@ -278,7 +278,7 @@ for (const mode of MODES) {
       // 1038 redefines 0986's rag_access_readiness and 1039 the 0807 effective-date setter and proposer (their rules: re-run them after).
       // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them; 1031 puts back the writer
       // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 0425 and 0809 writers it covers; 1046 puts back the search RPC statement_timeout.
-      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029|1030|1031|1032|1035|1036|1038|1039|1043|1046)_/.test(relpath))) {
+      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029|1030|1031|1032|1035|1036|1038|1039|1043|1044|1046)_/.test(relpath))) {
         await once.db.exec(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'));
       }
       const after = await catalogDump(once.db);
