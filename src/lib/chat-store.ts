@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { supabase, type Chat } from './supabase';
 import { ExtendedMessage, DBMessage, toDBMessages } from '@/types/chat';
 import { StorageError } from '@supabase/storage-js';
-import { generateTitle, generateSmartTitle, generateBasicTitle, hasEnoughContentForTitle, cleanMarkdown } from './title-generator';
+import { generateTitle, generateSmartTitle, generateBasicTitle, hasEnoughContentForTitle, cleanMarkdown, titleToStore } from './title-generator';
 import { generateChatTitleFromToolCall, isToolApprovalRequest, extractToolCallInfo } from './chat-title-utils';
 import { v4 as uuidv4 } from 'uuid';
 import { isMultiTenant } from './deployment-mode';
@@ -202,7 +202,7 @@ function generateTitleWithToolCallSupport(
     : undefined;
 
   // No tool approval request found, use regular title generation with callback
-  return generateTitle(messages, titleCallback);
+  return generateTitle(messages, titleCallback, chatId ? { chatId } : {});
 }
 
 // Optimized state update with single mutation
@@ -626,8 +626,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         updated_at: new Date().toISOString(),
       };
 
-      if (!hasPendingTitle) {
-        updateData.title = title;
+      const storedTitle = hasPendingTitle ? undefined : titleToStore(title, existingChat?.title);
+      if (storedTitle !== undefined) {
+        updateData.title = storedTitle;
       }
 
       const { data, error } = await supabase
