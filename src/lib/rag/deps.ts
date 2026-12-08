@@ -7,7 +7,7 @@ import type { RawPipelineEnv } from './lang/resolve';
 import { getLanguageSettings } from './lang/settings';
 import type { EmbeddingProfile } from './embeddings/active-profile';
 import { EmbeddingProfileMismatch } from './embeddings/mrl';
-import { embedText } from './embeddings/openai';
+import { embedBatch, embedText } from './embeddings/openai';
 import { getEmbeddingProviderFor } from './embeddings/registry';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { readSecurityConfig, type SecurityConfig } from './security/config';
@@ -39,6 +39,15 @@ export interface ProfileQueryEmbedding {
   model: string;
 }
 
+/** Plan 09-34: document-side vectors and the model the provider reports (null for the legacy embedder, which reports none). */
+export interface DocumentEmbedding {
+  vectors: number[][];
+  model: string | null;
+}
+
+/** Plan 09-34: the group size of one provider request, as the ingest embed stage groups a document's chunks. */
+const DOCUMENT_EMBED_GROUP = 100;
+
 export interface RagDeps {
   adminClient: () => SupabaseClient | null;
   embedder: (text: string, opts: { signal: AbortSignal }) => Promise<number[]>;
@@ -49,6 +58,8 @@ export interface RagDeps {
     texts: string[],
     opts: { signal: AbortSignal; profile: EmbeddingProfile },
   ) => Promise<ProfileQueryEmbedding[] | null>;
+  /** Plan 09-34: the document side of the serving profile, used only by the version-scope dense scoring (never a query-side embedder). */
+  documentEmbedder: (texts: string[], opts: { signal: AbortSignal; profile: EmbeddingProfile | null }) => Promise<DocumentEmbedding>;
   now: () => number;
   randomId: () => string;
   ragEnv: () => RagEnvInput;
@@ -285,6 +296,20 @@ const defaults: RagDeps = {
     if (!provider.embedQueries) return null;
     const output = await provider.embedQueries(texts, { dims: profile.dims, signal });
     return output.vectors.map((vector) => ({ vector, model: output.model }));
+  },
+  // Only the provider the profile names: a sidecar-served profile fails with the provider's own error and never reaches another host.
+  documentEmbedder: async (texts, { signal, profile }) => {
+    if (profile === null || profile.storage === 'legacy_column') return { vectors: await embedBatch(texts, { signal }), model: null };
+    const provider = getEmbeddingProviderFor(profile.provider, profile.model);
+    const vectors: number[][] = [];
+    let model: string | null = null;
+    for (let start = 0; start < texts.length; start += DOCUMENT_EMBED_GROUP) {
+      signal.throwIfAborted();
+      const output = await provider.embedDocuments(texts.slice(start, start + DOCUMENT_EMBED_GROUP), { dims: profile.dims, signal });
+      vectors.push(...output.vectors);
+      model ??= output.model;
+    }
+    return { vectors, model };
   },
   now: () => Date.now(),
   randomId: () => randomUUID(),
