@@ -71,8 +71,9 @@ const PINNED_REGIONS: PinnedRegion[] = [
     start: 'export function filterCandidates<C extends AssemblyCandidate>(',
     // 05.2.1-10 (D-72) added the calcTagsNeutralized line and the calculation tag neutralizer (inert with RAG_CALC_TOOL and
     // RAG_CALC_CHECK off); re-pinned after the differential, legacy post-filter and chat characterization checks passed.
+    // 09-16 (CAP-09) added the referencedUnits loop (inert while AssembleInput.referencedUnits is absent); re-pinned after the same checks.
     end: '    ...(sentinel.count > 0 ? { neutralizedSentinels: sentinel.count } : {}),\n    ...(sentinel.calcCount > 0 ? { calcTagsNeutralized: sentinel.calcCount } : {}),\n  };\n}',
-    sha256: '2329344e0dc1e9157f7ef46e45153bc955bf5d030fe8e493802e2d4abfa8c879',
+    sha256: 'd283db8ffdf771720070ede8bf2343c5ffe288058447a3fc20184eb7d2642309',
   },
 ];
 
