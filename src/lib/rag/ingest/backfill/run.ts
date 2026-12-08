@@ -11,7 +11,7 @@ import { resolveDocType } from '../profiles/resolve-doc-type';
 import { queueConfigFromProcessEnv, type QueueConfig } from '../queue-config';
 import { loadRoutingConfig } from '../routing/config';
 import { ingestLanguageSettings } from '../routing/effective-settings';
-import { buildJobSettings } from '../routing/settings-snapshot';
+import { buildJobSettings, withImportValidity } from '../routing/settings-snapshot';
 import { effectiveTierBounds } from '../routing/tier-bounds';
 import type { BackfillBatchRef, InventoryEntry } from './inventory';
 import type { SourceItem } from './sources';
@@ -30,7 +30,7 @@ const SETTLED = new Set(['ready', 'quarantined', 'needs_review', 'skipped_duplic
 const DEFAULT_MONITOR_INTERVAL_MS = 5_000;
 
 /** An inventory entry the run can read: its file is opened again to stage it at enqueue. */
-export type RunEntry = InventoryEntry & Pick<SourceItem, 'open' | 'attributes'>;
+export type RunEntry = InventoryEntry & Pick<SourceItem, 'open' | 'attributes' | 'importValidity'>;
 
 export interface RunDeps {
   rpc?: RpcClient;
@@ -340,7 +340,11 @@ export async function enqueueRun(batch: BackfillBatchRef, entries: readonly RunE
       filename: entry.filename,
       mime_type: entry.mimeType,
       original_ref: { bucket: ORIGINALS_BUCKET, path: key },
-      settings: await settingsFor(resolved.docType),
+      // CAP-04: a row's import validity rides in its own job snapshot; sample jobs of the dry run never carry it.
+      settings:
+        kind === 'ingest' && entry.importValidity !== undefined
+          ? withImportValidity(await settingsFor(resolved.docType), entry.importValidity)
+          : await settingsFor(resolved.docType),
     };
     jobs.push(job);
     if (values !== undefined) {
