@@ -38,7 +38,7 @@ class Client:
     def __init__(s): s.messages = Msgs(base.messages)
 counts = [36] * 7 + [35] * 9
 for g in range(start, end):
-    est = 0.80
+    est = float(os.environ.get("GEN_BATCH_ESTIMATE", "0.80"))
     if spent + est > limit:
         print(f"stop before g{g:02d}: spent {spent:.2f} + estimate {est:.2f} > {limit:.2f}"); break
     c = Client(); buf = io.StringIO()
