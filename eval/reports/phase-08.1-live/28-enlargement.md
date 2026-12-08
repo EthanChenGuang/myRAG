@@ -44,3 +44,16 @@ The tool's free credential check (the model list) ran on 2026-12-08 at 12:14:46Z
 anthropic credential check: organization ends f56e72 confirmed by the owner (2026-12-08)
 
 XEXP-A step 1 actual: $0.00
+
+## Design effect and sizing (task 1, local, no call)
+
+Inputs, each checked against its upload row: the export in force (`00a34a5b…`, 32524 chunks), golden v1 (`a6548201…`, 476 items; its 266 answerable dev items), the documents table (`d0118e25…`), and the reranked lists that plan 08.1-27 rebuilt (default `4a974cc5…`, M10 `44d5d936…`), read as the stored differences of step 11 by the orchestrator's decision of 2026-12-08 (gates paragraph 56). The rebuilt lists give the same recall at 10 as step 11 (default 0.875, M10 0.890; difference +0.015 [-0.004, +0.036], no difference shown); MRR at 10 and doc at 1 differ in the third decimal (M10 0.695 and 0.598 against 0.697 and 0.602). Scoring with `mem_common.py` and `screen_score.py` of `ops/orchestrator-briefs` unchanged; script sha256 32707440ce645b60119053843224a163bb01be7ab053d299056333e57dfd4f17 (private). Cluster unit: the smallest file key among an item's evidence documents; 10,000 resamples each, seed 20261128.
+
+design effect measured: 0.92 (documents=92 items=266)
+
+With the measured value at or below 1.25 the target in force is 500 (G28-7). Planning shares: quotes found 0.90, inside one chunk 0.92, not a near-duplicate 0.97, tool label dev 0.70, answerable 0.85, keep rate 0.934 (plan 08.1-27). Estimates: generation at the price of `claude-sonnet-5` (USD 2.00 and 10.00 a million, plain requests, plus 30 percent), the judges and the translator at the measured costs per item of plan 08.1-27, candidates at plan 08.1-27's measured rerank cost per item. The owner queue is the judged items times the measured mixed rate (0.091), adjudicated by machine (paragraph 53).
+
+sizing 500: need=253 request=567 ceiling=1536 reachable=yes judged=319 owner queue=29 estimate A=$24.42 R=$6.03 V=$0.75
+sizing 700: need=453 request=1015 ceiling=1536 reachable=yes judged=571 owner queue=52 estimate A=$40.13 R=$10.79 V=$1.25
+
+The plan text's figure of about 1,460 requested items for 700 assumed a larger design effect than the one measured.
