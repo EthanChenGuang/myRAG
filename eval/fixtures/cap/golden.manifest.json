@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "set_id": "cap-fixture",
+  "version": 1,
+  "items": [
+    {
+      "id": "en-cap-stub-002",
+      "item_sha256": "ee9be753215cf16f37609be26a9f90c701466c7a805b83ab7b06a54b4ce0350f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-07"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-12-07",
+      "added": [
+        "en-cap-stub-002"
+      ],
+      "changed": [],
+      "retired": [],
+      "stale": []
+    }
+  ],
+  "manifest_sha256": "03063814774d090f1de8f81a7d185127c93a002f24156fb407fb7c6643888d2f"
+}

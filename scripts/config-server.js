@@ -309,7 +309,7 @@ app.post('/api/config', async (req, res) => {
       return res.status(400).json({ success: false, error: 'hidden_text_needs_sidecar' });
     }
 
-    for (const name of ['RAG_EVAL_SECRET', 'RAG_SIDECAR_SECRET', 'RAG_VOICE_TOKEN_SECRET', 'VOYAGE_API_KEY', 'DEEPINFRA_API_KEY', 'COHERE_API_KEY', 'LAKERA_GUARD_API_KEY', 'RAG_EMBED_FEEDBACK_SECRET', 'RAG_VECTOR_SYNC_SECRET', 'RAG_MONITOR_WEBHOOK_SECRET', 'RAG_KEEP_WARM_SECRET']) {
+    for (const name of ['RAG_EVAL_SECRET', 'RAG_SIDECAR_SECRET', 'RAG_VOICE_TOKEN_SECRET', 'RAG_RETRIEVE_TOKEN_SECRET', 'VOYAGE_API_KEY', 'DEEPINFRA_API_KEY', 'COHERE_API_KEY', 'LAKERA_GUARD_API_KEY', 'RAG_EMBED_FEEDBACK_SECRET', 'RAG_VECTOR_SYNC_SECRET', 'RAG_MONITOR_WEBHOOK_SECRET', 'RAG_KEEP_WARM_SECRET']) {
       const value = fullValues[name];
       if (typeof value === 'string' && value.length > 0 && value.length < 32) {
         console.warn(`[Config] ${name} is ${value.length} characters; at least 32 are required or the endpoint answers 503`);
@@ -652,6 +652,7 @@ ${fullValues.RAG_SIDECAR_SECRET !== undefined ? `RAG_SIDECAR_SECRET=${fullValues
 
 # Retrieval pipeline
 ${fullValues.RAG_PIPELINE !== undefined ? `RAG_PIPELINE=${fullValues.RAG_PIPELINE}` : 'RAG_PIPELINE=legacy'}
+${fullValues.RAG_RETRIEVAL_RUNTIME !== undefined ? `RAG_RETRIEVAL_RUNTIME=${fullValues.RAG_RETRIEVAL_RUNTIME}` : 'RAG_RETRIEVAL_RUNTIME=ts'}
 ${fullValues.RAG_DISABLED_STAGES !== undefined ? `RAG_DISABLED_STAGES=${fullValues.RAG_DISABLED_STAGES}` : 'RAG_DISABLED_STAGES='}
 ${fullValues.RAG_STAGE_TIMEOUTS !== undefined ? `RAG_STAGE_TIMEOUTS=${fullValues.RAG_STAGE_TIMEOUTS}` : 'RAG_STAGE_TIMEOUTS='}
 ${fullValues.RAG_LEXICAL_SEARCH !== undefined ? `RAG_LEXICAL_SEARCH=${fullValues.RAG_LEXICAL_SEARCH}` : 'RAG_LEXICAL_SEARCH=false'}
@@ -683,6 +684,10 @@ ${fullValues.RAG_RERANK_LOCAL_STATS !== undefined ? `RAG_RERANK_LOCAL_STATS=${fu
 ${fullValues.RAG_RERANK_LOCAL_IDF !== undefined ? `RAG_RERANK_LOCAL_IDF=${fullValues.RAG_RERANK_LOCAL_IDF}` : 'RAG_RERANK_LOCAL_IDF=classic'}
 ${fullValues.RAG_VERSION_SCOPE !== undefined ? `RAG_VERSION_SCOPE=${fullValues.RAG_VERSION_SCOPE}` : 'RAG_VERSION_SCOPE=false'}
 ${fullValues.RAG_EMBED_VERSION_SCOPE !== undefined ? `RAG_EMBED_VERSION_SCOPE=${fullValues.RAG_EMBED_VERSION_SCOPE}` : 'RAG_EMBED_VERSION_SCOPE=false'}
+${fullValues.RAG_REFERENCE_KEYS !== undefined ? `RAG_REFERENCE_KEYS=${fullValues.RAG_REFERENCE_KEYS}` : 'RAG_REFERENCE_KEYS=false'}
+${fullValues.RAG_REFERENCE_EXPANSION !== undefined ? `RAG_REFERENCE_EXPANSION=${fullValues.RAG_REFERENCE_EXPANSION}` : 'RAG_REFERENCE_EXPANSION=off'}
+${fullValues.RAG_AS_OF_FILTER !== undefined ? `RAG_AS_OF_FILTER=${fullValues.RAG_AS_OF_FILTER}` : 'RAG_AS_OF_FILTER=false'}
+${fullValues.RAG_AS_OF_PROPOSE !== undefined ? `RAG_AS_OF_PROPOSE=${fullValues.RAG_AS_OF_PROPOSE}` : 'RAG_AS_OF_PROPOSE=false'}
 ${fullValues.RAG_TABLE_LOOKUP !== undefined ? `RAG_TABLE_LOOKUP=${fullValues.RAG_TABLE_LOOKUP}` : 'RAG_TABLE_LOOKUP=false'}
 ${fullValues.RAG_DUP_CLUSTERS !== undefined ? `RAG_DUP_CLUSTERS=${fullValues.RAG_DUP_CLUSTERS}` : 'RAG_DUP_CLUSTERS=false'}
 ${fullValues.RAG_RESULT_DIVERSITY !== undefined ? `RAG_RESULT_DIVERSITY=${fullValues.RAG_RESULT_DIVERSITY}` : 'RAG_RESULT_DIVERSITY=off'}
@@ -696,6 +701,7 @@ ${fullValues.RAG_EMBED_TENANT !== undefined ? `RAG_EMBED_TENANT=${fullValues.RAG
 ${fullValues.RAG_EMBED_ACCESS_GROUP !== undefined ? `RAG_EMBED_ACCESS_GROUP=${fullValues.RAG_EMBED_ACCESS_GROUP}` : 'RAG_EMBED_ACCESS_GROUP='}
 ${fullValues.RAG_VOICE_TOKEN_SECRET !== undefined ? `RAG_VOICE_TOKEN_SECRET=${fullValues.RAG_VOICE_TOKEN_SECRET}` : 'RAG_VOICE_TOKEN_SECRET='}
 ${fullValues.RAG_VOICE_TOKEN_TTL_SECONDS !== undefined ? `RAG_VOICE_TOKEN_TTL_SECONDS=${fullValues.RAG_VOICE_TOKEN_TTL_SECONDS}` : 'RAG_VOICE_TOKEN_TTL_SECONDS=3600'}
+${fullValues.RAG_RETRIEVE_TOKEN_SECRET !== undefined ? `RAG_RETRIEVE_TOKEN_SECRET=${fullValues.RAG_RETRIEVE_TOKEN_SECRET}` : 'RAG_RETRIEVE_TOKEN_SECRET='}
 ${fullValues.VOICE_MAX_ACTIVE_ROOMS !== undefined ? `VOICE_MAX_ACTIVE_ROOMS=${fullValues.VOICE_MAX_ACTIVE_ROOMS}` : 'VOICE_MAX_ACTIVE_ROOMS=4'}
 
 # Vector backends (Phase 7)
@@ -898,6 +904,7 @@ ${fullValues.RAG_SECTION_OUTLINES !== undefined ? `RAG_SECTION_OUTLINES=${fullVa
 ${fullValues.RAG_SECTION_PATH_FIT !== undefined ? `RAG_SECTION_PATH_FIT=${fullValues.RAG_SECTION_PATH_FIT}` : 'RAG_SECTION_PATH_FIT=false'}
 ${fullValues.RAG_PAGE_BOILERPLATE !== undefined ? `RAG_PAGE_BOILERPLATE=${fullValues.RAG_PAGE_BOILERPLATE}` : 'RAG_PAGE_BOILERPLATE=off'}
 ${fullValues.RAG_DOC_ATTRIBUTES !== undefined ? `RAG_DOC_ATTRIBUTES=${fullValues.RAG_DOC_ATTRIBUTES}` : 'RAG_DOC_ATTRIBUTES=false'}
+${fullValues.RAG_IMPORT_VALIDITY !== undefined ? `RAG_IMPORT_VALIDITY=${fullValues.RAG_IMPORT_VALIDITY}` : 'RAG_IMPORT_VALIDITY=false'}
 ${fullValues.RAG_ATTRIBUTE_HEADER !== undefined ? `RAG_ATTRIBUTE_HEADER=${fullValues.RAG_ATTRIBUTE_HEADER}` : 'RAG_ATTRIBUTE_HEADER=false'}
 ${fullValues.RAG_ATTRIBUTE_FILTER !== undefined ? `RAG_ATTRIBUTE_FILTER=${fullValues.RAG_ATTRIBUTE_FILTER}` : 'RAG_ATTRIBUTE_FILTER=off'}
 ${fullValues.RAG_LEXICAL_QUANTITY !== undefined ? `RAG_LEXICAL_QUANTITY=${fullValues.RAG_LEXICAL_QUANTITY}` : 'RAG_LEXICAL_QUANTITY=false'}
@@ -1736,6 +1743,7 @@ RAG_SIDECAR_URL=${getEnvValue('RAG_SIDECAR_URL') || ''}
 RAG_SIDECAR_SECRET=${getEnvValue('RAG_SIDECAR_SECRET') || ''}
 # Retrieval pipeline
 RAG_PIPELINE=${getEnvValue('RAG_PIPELINE') || 'legacy'}
+RAG_RETRIEVAL_RUNTIME=${getEnvValue('RAG_RETRIEVAL_RUNTIME') || 'ts'}
 RAG_DISABLED_STAGES=${getEnvValue('RAG_DISABLED_STAGES') || ''}
 RAG_STAGE_TIMEOUTS=${getEnvValue('RAG_STAGE_TIMEOUTS') || ''}
 RAG_LEXICAL_SEARCH=${getEnvValue('RAG_LEXICAL_SEARCH') || 'false'}
@@ -1767,6 +1775,10 @@ RAG_RERANK_LOCAL_STATS=${getEnvValue('RAG_RERANK_LOCAL_STATS') || 'pool'}
 RAG_RERANK_LOCAL_IDF=${getEnvValue('RAG_RERANK_LOCAL_IDF') || 'classic'}
 RAG_VERSION_SCOPE=${getEnvValue('RAG_VERSION_SCOPE') || 'false'}
 RAG_EMBED_VERSION_SCOPE=${getEnvValue('RAG_EMBED_VERSION_SCOPE') || 'false'}
+RAG_REFERENCE_KEYS=${getEnvValue('RAG_REFERENCE_KEYS') || 'false'}
+RAG_REFERENCE_EXPANSION=${getEnvValue('RAG_REFERENCE_EXPANSION') || 'off'}
+RAG_AS_OF_FILTER=${getEnvValue('RAG_AS_OF_FILTER') || 'false'}
+RAG_AS_OF_PROPOSE=${getEnvValue('RAG_AS_OF_PROPOSE') || 'false'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
 RAG_DUP_CLUSTERS=${getEnvValue('RAG_DUP_CLUSTERS') || 'false'}
 RAG_RESULT_DIVERSITY=${getEnvValue('RAG_RESULT_DIVERSITY') || 'off'}
@@ -1780,6 +1792,7 @@ RAG_EMBED_TENANT=${getEnvValue('RAG_EMBED_TENANT') || ''}
 RAG_EMBED_ACCESS_GROUP=${getEnvValue('RAG_EMBED_ACCESS_GROUP') || ''}
 RAG_VOICE_TOKEN_SECRET=${getEnvValue('RAG_VOICE_TOKEN_SECRET') || ''}
 RAG_VOICE_TOKEN_TTL_SECONDS=${getEnvValue('RAG_VOICE_TOKEN_TTL_SECONDS') || '3600'}
+RAG_RETRIEVE_TOKEN_SECRET=${getEnvValue('RAG_RETRIEVE_TOKEN_SECRET') || ''}
 VOICE_MAX_ACTIVE_ROOMS=${getEnvValue('VOICE_MAX_ACTIVE_ROOMS') || '4'}
 # Vector backends (Phase 7)
 RAG_RETRIEVAL_BACKEND=${getEnvValue('RAG_RETRIEVAL_BACKEND') || 'pgvector'}
@@ -1975,6 +1988,7 @@ RAG_SECTION_OUTLINES=${getEnvValue('RAG_SECTION_OUTLINES') || ''}
 RAG_SECTION_PATH_FIT=${getEnvValue('RAG_SECTION_PATH_FIT') || 'false'}
 RAG_PAGE_BOILERPLATE=${getEnvValue('RAG_PAGE_BOILERPLATE') || 'off'}
 RAG_DOC_ATTRIBUTES=${getEnvValue('RAG_DOC_ATTRIBUTES') || 'false'}
+RAG_IMPORT_VALIDITY=${getEnvValue('RAG_IMPORT_VALIDITY') || 'false'}
 RAG_ATTRIBUTE_HEADER=${getEnvValue('RAG_ATTRIBUTE_HEADER') || 'false'}
 RAG_ATTRIBUTE_FILTER=${getEnvValue('RAG_ATTRIBUTE_FILTER') || 'off'}
 RAG_LEXICAL_QUANTITY=${getEnvValue('RAG_LEXICAL_QUANTITY') || 'false'}
@@ -2308,6 +2322,7 @@ RAG_SIDECAR_URL=${getEnvValue('RAG_SIDECAR_URL') || ''}
 RAG_SIDECAR_SECRET=${getEnvValue('RAG_SIDECAR_SECRET') || ''}
 # Retrieval pipeline
 RAG_PIPELINE=${getEnvValue('RAG_PIPELINE') || 'legacy'}
+RAG_RETRIEVAL_RUNTIME=${getEnvValue('RAG_RETRIEVAL_RUNTIME') || 'ts'}
 RAG_DISABLED_STAGES=${getEnvValue('RAG_DISABLED_STAGES') || ''}
 RAG_STAGE_TIMEOUTS=${getEnvValue('RAG_STAGE_TIMEOUTS') || ''}
 RAG_LEXICAL_SEARCH=${getEnvValue('RAG_LEXICAL_SEARCH') || 'false'}
@@ -2339,6 +2354,10 @@ RAG_RERANK_LOCAL_STATS=${getEnvValue('RAG_RERANK_LOCAL_STATS') || 'pool'}
 RAG_RERANK_LOCAL_IDF=${getEnvValue('RAG_RERANK_LOCAL_IDF') || 'classic'}
 RAG_VERSION_SCOPE=${getEnvValue('RAG_VERSION_SCOPE') || 'false'}
 RAG_EMBED_VERSION_SCOPE=${getEnvValue('RAG_EMBED_VERSION_SCOPE') || 'false'}
+RAG_REFERENCE_KEYS=${getEnvValue('RAG_REFERENCE_KEYS') || 'false'}
+RAG_REFERENCE_EXPANSION=${getEnvValue('RAG_REFERENCE_EXPANSION') || 'off'}
+RAG_AS_OF_FILTER=${getEnvValue('RAG_AS_OF_FILTER') || 'false'}
+RAG_AS_OF_PROPOSE=${getEnvValue('RAG_AS_OF_PROPOSE') || 'false'}
 RAG_TABLE_LOOKUP=${getEnvValue('RAG_TABLE_LOOKUP') || 'false'}
 RAG_DUP_CLUSTERS=${getEnvValue('RAG_DUP_CLUSTERS') || 'false'}
 RAG_RESULT_DIVERSITY=${getEnvValue('RAG_RESULT_DIVERSITY') || 'off'}
@@ -2352,6 +2371,7 @@ RAG_EMBED_TENANT=${getEnvValue('RAG_EMBED_TENANT') || ''}
 RAG_EMBED_ACCESS_GROUP=${getEnvValue('RAG_EMBED_ACCESS_GROUP') || ''}
 RAG_VOICE_TOKEN_SECRET=${getEnvValue('RAG_VOICE_TOKEN_SECRET') || ''}
 RAG_VOICE_TOKEN_TTL_SECONDS=${getEnvValue('RAG_VOICE_TOKEN_TTL_SECONDS') || '3600'}
+RAG_RETRIEVE_TOKEN_SECRET=${getEnvValue('RAG_RETRIEVE_TOKEN_SECRET') || ''}
 VOICE_MAX_ACTIVE_ROOMS=${getEnvValue('VOICE_MAX_ACTIVE_ROOMS') || '4'}
 # Vector backends (Phase 7)
 RAG_RETRIEVAL_BACKEND=${getEnvValue('RAG_RETRIEVAL_BACKEND') || 'pgvector'}
@@ -2547,6 +2567,7 @@ RAG_SECTION_OUTLINES=${getEnvValue('RAG_SECTION_OUTLINES') || ''}
 RAG_SECTION_PATH_FIT=${getEnvValue('RAG_SECTION_PATH_FIT') || 'false'}
 RAG_PAGE_BOILERPLATE=${getEnvValue('RAG_PAGE_BOILERPLATE') || 'off'}
 RAG_DOC_ATTRIBUTES=${getEnvValue('RAG_DOC_ATTRIBUTES') || 'false'}
+RAG_IMPORT_VALIDITY=${getEnvValue('RAG_IMPORT_VALIDITY') || 'false'}
 RAG_ATTRIBUTE_HEADER=${getEnvValue('RAG_ATTRIBUTE_HEADER') || 'false'}
 RAG_ATTRIBUTE_FILTER=${getEnvValue('RAG_ATTRIBUTE_FILTER') || 'off'}
 RAG_LEXICAL_QUANTITY=${getEnvValue('RAG_LEXICAL_QUANTITY') || 'false'}

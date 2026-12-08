@@ -1024,7 +1024,7 @@ function recordPipelineFallback(collector: TraceCollector, reason: Exclude<Pipel
 }
 
 /** A collector that buffers its records so a defaulted v2 attempt that falls back leaves no trace of its stages. */
-function bufferedCollector(parent: TraceCollector): TraceCollector & { commit(): void } {
+export function bufferedCollector(parent: TraceCollector): TraceCollector & { commit(): void } {
   const buffer = createTraceCollector({ profile: parent.profile, tenantKey: parent.tenantKey });
   return {
     traceId: parent.traceId,

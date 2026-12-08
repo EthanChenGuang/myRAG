@@ -1,4 +1,4 @@
-"""Boundary scan: sidecar worker must not write documents/chunks or call ledger RPCs outside ledger_client."""
+"""Boundary scan: sidecar worker must not write documents/chunks or call RPCs outside the declared RPC client modules."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 SIDECAR_SRC = Path(__file__).resolve().parent.parent / "src" / "rag_sidecar"
-LEDGER_RPC_CLIENT = "ingest/ledger_client.py"
+RPC_CLIENTS = frozenset({"ingest/ledger_client.py", "retrieval/rpc_client.py"})
 
 FORBIDDEN_DOCUMENT_PATHS = ("/rest/v1/documents", "/rest/v1/document_chunks")
 FORBIDDEN_LEDGER_TABLE_PATHS = ("/rest/v1/ingestion_", "/rest/v1/rag_parse")
@@ -32,8 +32,8 @@ def scan_ingest_boundary(root: Path) -> list[str]:
             if needle in text:
                 violations.append(f"{rel}: forbidden ledger table path {needle}")
 
-        if RPC_PATH in text and rel != LEDGER_RPC_CLIENT:
-            violations.append(f"{rel}: {RPC_PATH} only allowed in {LEDGER_RPC_CLIENT}")
+        if RPC_PATH in text and rel not in RPC_CLIENTS:
+            violations.append(f"{rel}: {RPC_PATH} only allowed in {', '.join(sorted(RPC_CLIENTS))}")
 
     return violations
 
@@ -52,11 +52,11 @@ def test_scanner_detects_synthetic_violations_in_a_temp_tree():
         assert any("evil.py" in v and "document_chunks" in v for v in violations)
 
 
-def test_ledger_client_is_the_only_declared_rpc_caller():
-    """Plans 03.1-17 onward add ingest/ledger_client.py as the sole RPC module."""
-    assert LEDGER_RPC_CLIENT.endswith("ledger_client.py")
-    # Today the ingest package may not exist; the scanner still defines the contract.
-    allowed = root if (root := SIDECAR_SRC / "ingest" / "ledger_client.py").exists() else None
-    if allowed is not None:
-        text = allowed.read_text(encoding="utf-8")
-        assert RPC_PATH in text or "ledger_client" in allowed.name
+def test_declared_rpc_clients_are_the_only_rpc_callers():
+    """Plans 03.1-17 onward: ingest/ledger_client.py; Phase 8: retrieval/rpc_client.py. No other module names the RPC path."""
+    assert RPC_CLIENTS == frozenset({"ingest/ledger_client.py", "retrieval/rpc_client.py"})
+    for rel in sorted(RPC_CLIENTS):
+        allowed = SIDECAR_SRC / rel
+        if allowed.exists():
+            text = allowed.read_text(encoding="utf-8")
+            assert RPC_PATH in text, rel

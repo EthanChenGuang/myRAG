@@ -2602,7 +2602,8 @@ Context:
       !isHandlingMultiStep &&
       !lastAssistantHasToolCall(rawMessages) &&
       !answerTurn.config.versionLabels &&
-      !retrievalFilters?.versionScope;
+      !retrievalFilters?.versionScope &&
+      !retrievalFilters?.asOf;
     let refineRequested = false;
     let refinePrepared: PreparedRefine | null = null;
 

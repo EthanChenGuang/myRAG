@@ -1,0 +1,11 @@
+{
+  "id": "shared.decompose-rules",
+  "version": 1,
+  "source": "myRAG",
+  "license": "MIT",
+  "template": "Decomposition rules:\n1. Split only when the question asks for two or more separate facts, comparisons or steps.\n2. Otherwise return an empty list; do not restate or rephrase a question that asks for one thing.\n3. Never add background, definition or follow-up questions that the user did not ask.\n4. Reuse the user's own names, terms and identifiers exactly as written; do not replace them with synonyms or translations.\n5. Write every sub-question in {{language}}, the language of the request.\n6. Return at most {{max_items}} sub-question(s).",
+  "placeholders": [
+    "language",
+    "max_items"
+  ]
+}

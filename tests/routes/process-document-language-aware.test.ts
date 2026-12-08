@@ -11,7 +11,11 @@ const state = {
   session: null as { id: string } | null,
   inserts: [] as Array<{ table: string; rows: Row[] }>,
   llamaUrls: [] as string[],
+  llamaUploadBodies: [] as string[],
 };
+
+/** `language` field values of one LlamaParse upload form (verify-prod D2). */
+const languageFields = (body: string) => [...body.matchAll(/name="language"\r\n\r\n([^\r-]*)/g)].map((m) => m[1]);
 
 const ingestSpy = vi.fn<(input: IngestInput) => Promise<IngestResult>>();
 const submitSpy = vi.fn<(input: IngestInput) => Promise<IngestResult>>();
@@ -98,8 +102,10 @@ function mockModules(): void {
   vi.doMock('@/lib/auth/organization-handler', () => ({ verifyUserOrganizationAccess: async () => ({ hasAccess: false }) }));
   vi.doMock('@supabase/supabase-js', () => ({ createClient: () => routeAdmin() }));
   vi.doMock('node-fetch', () => ({
-    default: async (url: string) => {
+    default: async (url: string, init?: { body?: { _streams?: unknown[] } }) => {
       state.llamaUrls.push(String(url));
+      // form-data keeps each part as [header string, value, line break]; the string parts are enough to read the fields.
+      if (String(url).endsWith('/parsing/upload') && init?.body?._streams) state.llamaUploadBodies.push(init.body._streams.filter((x) => typeof x === 'string').join(''));
       const json = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: async () => body, text: async () => '' });
       if (String(url).endsWith('/parsing/upload')) return json({ id: 'job-1', status: 'PENDING' });
       if (String(url).endsWith('/result/markdown')) {
@@ -128,9 +134,9 @@ async function loadPost(env: Env): Promise<(req: Request) => Promise<Response>> 
   return POST;
 }
 
-function upload(options: { temporary?: boolean } = {}): Request {
+function upload(options: { temporary?: boolean; name?: string; type?: string } = {}): Request {
   const form = new FormData();
-  form.append('file', new File([BODY], 'notes.txt', { type: 'text/plain' }));
+  form.append('file', new File([BODY], options.name ?? 'notes.txt', { type: options.type ?? 'text/plain' }));
   form.append('isTemporary', String(options.temporary ?? false));
   return new Request('http://localhost/api/process-document', { method: 'POST', body: form });
 }
@@ -161,6 +167,7 @@ beforeEach(() => {
   state.session = { id: USER };
   state.inserts = [];
   state.llamaUrls = [];
+  state.llamaUploadBodies = [];
   ingestSpy.mockReset();
   ingestSpy.mockResolvedValue(readyResult);
   submitSpy.mockReset();
@@ -242,7 +249,8 @@ describe('process-document under RAG_INGEST_PIPELINE=legacy: RAG_LANGUAGE_AWARE_
     ['on', null],
   ] as const)('switch %s, languages %j: a temporary attachment is parsed as today and nothing is written', async (languageAware, languages) => {
     const POST = await loadPost({ languageAware, languages: languages ? [...languages] as [string, string] : null });
-    const response = await POST(upload({ temporary: true }));
+    // A PDF: plain-text temporary attachments are read locally (verify-medical-temp-txt-attachment) and make no parse call.
+    const response = await POST(upload({ temporary: true, name: 'notes.pdf', type: 'application/pdf' }));
     expect(response.status).toBe(200);
     expect(state.llamaUrls).toEqual(RECORDED_LEGACY_CALLS.llamaUrls);
     expect(state.inserts).toEqual([]);
@@ -257,6 +265,13 @@ describe('document-processor entry under RAG_LANGUAGE_AWARE_INGEST=on (D-16)', (
     mockModules();
     return import('@/lib/document-processor');
   }
+
+  it('verify-prod D2: the legacy LlamaParse upload sends each configured language as its own field', async () => {
+    const { processDocument } = await loadProcessor({ languageAware: 'off' });
+    await processDocument('notes.pdf', Buffer.from(BODY), { user_id: USER });
+    expect(state.llamaUploadBodies).toHaveLength(1);
+    expect(languageFields(state.llamaUploadBodies[0])).toEqual(['en', 'ch_sim', 'it']);
+  });
 
   it('switch off: processDocument runs the legacy writer as today', async () => {
     const { processDocument } = await loadProcessor({ languageAware: 'off' });
@@ -312,5 +327,27 @@ describe('ingestLanguageSettings under RAG_INGEST_PIPELINE=legacy (D-16)', () =>
     } finally {
       settings.setLanguageSettingsTrapForTests(null);
     }
+  });
+});
+
+// verify-prod D2: LlamaParse takes `language` as a list; one comma-joined value ("en,ch_sim,it") is refused with 422, so every
+// temporary attachment failed with 500 while the supported languages were configured.
+
+describe('process-document temporary attachment: LlamaParse language field (verify-prod D2)', () => {
+  it('sends each configured language as its own field, primary first', async () => {
+    const POST = await loadPost({ languageAware: 'off' });
+    const response = await POST(upload({ temporary: true, name: 'notes.pdf', type: 'application/pdf' }));
+    expect(response.status).toBe(200);
+    expect(state.llamaUploadBodies).toHaveLength(1);
+    const fields = languageFields(state.llamaUploadBodies[0]);
+    expect(fields).toEqual(['en', 'ch_sim', 'it']);
+    expect(fields.every((code) => !code.includes(','))).toBe(true);
+  });
+
+  it('languages unset: no top-level language field (output_config carries en, as today)', async () => {
+    const POST = await loadPost({ languageAware: 'off', languages: null });
+    const response = await POST(upload({ temporary: true, name: 'notes.pdf', type: 'application/pdf' }));
+    expect(response.status).toBe(200);
+    expect(languageFields(state.llamaUploadBodies[0])).toEqual([]);
   });
 });

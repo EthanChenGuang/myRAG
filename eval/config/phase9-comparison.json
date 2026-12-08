@@ -1,0 +1,111 @@
+{
+  "schema_version": 2,
+  "phase": "09",
+  "noise": "eval/config/noise.json",
+  "no_slice_drop_rule": {
+    "version": 2,
+    "min_gate_n": 10
+  },
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "runs": [
+    {
+      "name": "main-all-off-prechunked",
+      "fixture_mode": "prechunked",
+      "checks": [
+        "gate",
+        "paired_all_zero"
+      ]
+    },
+    {
+      "name": "main-all-off-ingest",
+      "fixture_mode": "ingest",
+      "checks": [
+        "gate",
+        "paired_all_zero"
+      ]
+    },
+    {
+      "name": "main-cap-reference-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/cap-reference.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "main-cap-all-on-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/cap-all-on.json",
+      "baseline_run": "main-cap-reference-prechunked",
+      "checks": [
+        "gate",
+        "retrieval_unchanged",
+        {
+          "kind": "refusals_unchanged",
+          "reference": "main-cap-reference-prechunked"
+        }
+      ]
+    },
+    {
+      "name": "main-cap-layer-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/cap-layer.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "main-cap-proposal-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/cap-proposal.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "main-cap-reference-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/cap-reference.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "main-cap-all-on-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/cap-all-on.json",
+      "baseline_run": "main-cap-reference-ingest",
+      "checks": [
+        "gate",
+        "retrieval_unchanged",
+        {
+          "kind": "refusals_unchanged",
+          "reference": "main-cap-reference-ingest"
+        }
+      ]
+    },
+    {
+      "name": "main-cap-layer-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/cap-layer.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "main-cap-proposal-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/cap-proposal.json",
+      "checks": [
+        "report_only"
+      ]
+    }
+  ],
+  "fixture_note": "Main set of Phase 9 (CAP-10, D-20), registered in plan 09-26 before any run: the all-off runs set no switch of the phase (G9-OFF-1); each cap-all-on run compares with the cap-reference run of the same mode and build (G9-MAIN-1); the cap-layer and cap-proposal runs are report only (G9-MAIN-2, read by rag_eval.phase9_gate). The fixture set runs are registered in eval/config/phase9-gates.json.",
+  "notes": [
+    "Registered in plan 09-26 from 09-GATES.md v1; committed once before any run and never edited after a result (D-20)."
+  ]
+}

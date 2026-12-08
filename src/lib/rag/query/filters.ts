@@ -1,6 +1,6 @@
 import { z } from 'zod/v3';
 import type { RetrievalFilterInput, RetrievalFilters, VersionScope } from '@/lib/rag/backend/types';
-import type { Profile, RunRetrievalInput } from '@/lib/rag/types';
+import type { AsOfTraceCode, Profile, RunRetrievalInput } from '@/lib/rag/types';
 import { RetrievalFiltersSchema } from '@/lib/rag-eval/contracts.generated';
 import { getLanguageRegistry } from '@/lib/rag/lang/registry';
 import { loadRagConfig, type AttributeFilterMode } from '@/lib/rag/config';
@@ -79,7 +79,13 @@ const MAX_ATTRIBUTE_VALUE_LENGTH = 200;
 /** Accepted only while RAG_ATTRIBUTE_FILTER is effectively on; entries are checked by attributeFilterIssues for their paths. */
 const retrievalFilterBodyWithAttributesSchema = retrievalFilterBodySchema.extend({ attributes: z.unknown().optional() });
 
-type BodyShape = z.infer<typeof retrievalFilterBodySchema> & { attributes?: Record<string, string[]> };
+/** D-36: a real calendar date; the year floor keeps a date the database cast refuses out of SQL. */
+const asOfDateSchema = z
+  .string()
+  .date()
+  .refine((value) => Number(value.slice(0, 4)) >= 1000, { message: 'asOf must be a date from 1000-01-01 on' });
+
+type BodyShape = z.infer<typeof retrievalFilterBodySchema> & { attributes?: Record<string, string[]>; asOf?: string };
 type ContractFilters = z.infer<typeof RetrievalFiltersSchema>;
 
 const LIST_FIELDS: { body: keyof BodyShape; path: string }[] = [
@@ -167,6 +173,7 @@ function bodyToContract(body: BodyShape): Record<string, unknown> {
   if (body.docTypes) out.doc_types = body.docTypes;
   if (body.languages) out.languages = body.languages;
   if (body.versions !== undefined) out.versions = body.versions;
+  if (body.asOf !== undefined) out.as_of = body.asOf;
   if (body.invoice) {
     out.invoice = {
       supplier: body.invoice.supplier,
@@ -205,6 +212,10 @@ function contractToFilterInput(contract: ContractFilters): RetrievalFilterInput 
         ? 'all'
         : { ...(versions.from !== undefined ? { from: versions.from } : {}), ...(versions.to !== undefined ? { to: versions.to } : {}) };
   }
+  if (contract.as_of !== undefined) {
+    out.asOf = contract.as_of;
+    out.versionScope = { from: contract.as_of, to: contract.as_of };
+  }
   if (contract.scopes) {
     const tags = scopeTags(contract.scopes);
     if (tags.length > 0) {
@@ -223,7 +234,8 @@ function snakePathToCamel(path: readonly (string | number)[]): string {
     .replace(/^doc_types/, 'docTypes')
     .replace(/^amount_min/, 'amountMin')
     .replace(/^amount_max/, 'amountMax')
-    .replace(/^include_untagged/, 'includeUntagged');
+    .replace(/^include_untagged/, 'includeUntagged')
+    .replace(/^as_of/, 'asOf');
 }
 
 function hasFilterFields(filters: RetrievalFilterInput): boolean {
@@ -236,7 +248,8 @@ function hasFilterFields(filters: RetrievalFilterInput): boolean {
     filters.invoice !== undefined ||
     filters.scopes !== undefined ||
     filters.versionScope !== undefined ||
-    filters.attributes !== undefined
+    filters.attributes !== undefined ||
+    filters.asOf !== undefined
   );
 }
 
@@ -244,19 +257,26 @@ function effectiveAttributeFilter(): AttributeFilterMode {
   return loadRagConfig(getRagDeps().ragEnv()).v2.attributeFilter;
 }
 
+function effectiveAsOfFilter(): boolean {
+  return loadRagConfig(getRagDeps().ragEnv()).v2.asOfFilter;
+}
+
 /**
  * D-12, D-30: `attributes` is a recognized key only while RAG_ATTRIBUTE_FILTER is effectively on (`options.attributeFilter`, else the
- * effective switch); while it is off a body carrying it gets today's unrecognized-key answer.
+ * effective switch); while it is off a body carrying it gets today's unrecognized-key answer. D-35: `asOf` likewise exists only
+ * while RAG_AS_OF_FILTER is effective (`options.asOfFilter`, else the effective switch).
  */
 export function parseRetrievalFilters(
   body: unknown,
-  options: { attributeFilter?: AttributeFilterMode } = {},
+  options: { attributeFilter?: AttributeFilterMode; asOfFilter?: boolean } = {},
 ): { ok: true; filters?: RetrievalFilterInput } | { ok: false; details: { path: string; message: string }[] } {
   if (body === undefined) return { ok: true };
 
   const attributesOn =
     typeof body === 'object' && body !== null && 'attributes' in body && (options.attributeFilter ?? effectiveAttributeFilter()) !== 'off';
-  const parsed = (attributesOn ? retrievalFilterBodyWithAttributesSchema : retrievalFilterBodySchema).safeParse(body);
+  const asOfOn = typeof body === 'object' && body !== null && 'asOf' in body && (options.asOfFilter ?? effectiveAsOfFilter());
+  const baseSchema = attributesOn ? retrievalFilterBodyWithAttributesSchema : retrievalFilterBodySchema;
+  const parsed = (asOfOn ? baseSchema.extend({ asOf: asOfDateSchema.optional() }) : baseSchema).safeParse(body);
   if (!parsed.success) {
     return {
       ok: false,
@@ -277,6 +297,9 @@ export function parseRetrievalFilters(
     data.attributes = canonicalAttributes(raw);
   }
   if (data.attributes === undefined) delete data.attributes;
+  if (data.asOf !== undefined && data.versions !== undefined) {
+    return { ok: false, details: [issue('asOf', 'asOf and versions exclude each other')] };
+  }
 
   for (const { body: field, path } of LIST_FIELDS) {
     const value = data[field];
@@ -379,10 +402,33 @@ export function buildRetrievalFilters(input: {
   if (input.effectiveOn) result.effectiveOn = input.effectiveOn;
   return result;
 }
-/** D-44: today's UTC date while RAG_EFFECTIVE_DATES is on; the zone is always UTC, never the server's. */
-export function effectiveOnFor(config: { effectiveDates: boolean }, nowMs: number): string | undefined {
+/**
+ * D-44: today's UTC date while RAG_EFFECTIVE_DATES is on; the zone is always UTC, never the server's. D-35: under an honoured
+ * as-of date (effectiveAsOf) it is that date, so a dated past version is not removed by today's date.
+ */
+export function effectiveOnFor(config: { effectiveDates: boolean }, nowMs: number, asOf?: string): string | undefined {
   if (!config.effectiveDates) return undefined;
-  return new Date(nowMs).toISOString().slice(0, 10);
+  return asOf ?? new Date(nowMs).toISOString().slice(0, 10);
+}
+
+export const AS_OF_APPLIED: AsOfTraceCode = 'as_of';
+export const AS_OF_IGNORED: AsOfTraceCode = 'as_of_ignored';
+
+/**
+ * D-35: the one place that decides whether an as-of date is honoured: RAG_AS_OF_FILTER is effective, the filters carry asOf and
+ * effectiveVersionScope honours the derived scope for this profile and channel. `as_of_ignored` when asked and not honoured.
+ */
+export function effectiveAsOf(
+  config: { v2: { versionScope: boolean; embedVersionScope: boolean; asOfFilter: boolean } },
+  profile: Profile,
+  filters: RetrievalFilterInput | undefined,
+  channel?: RunRetrievalInput['channel'],
+): { asOf?: string; code: AsOfTraceCode | null } {
+  const asOf = filters?.asOf;
+  if (asOf === undefined) return { code: null };
+  if (!config.v2.asOfFilter) return { code: AS_OF_IGNORED };
+  const { ignored } = effectiveVersionScope(config, profile, filters?.versionScope ?? { from: asOf, to: asOf }, channel);
+  return ignored ? { code: AS_OF_IGNORED } : { asOf, code: AS_OF_APPLIED };
 }
 
 /**

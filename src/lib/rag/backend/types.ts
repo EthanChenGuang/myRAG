@@ -35,6 +35,11 @@ export type RetrievalFilterInput = Omit<RetrievalFilters, 'currentOnly' | 'effec
   versionScope?: Exclude<VersionScope, 'current'>;
   /** Explicit attribute values (D-12); the attribute stage resolves them to document ids, backends never receive them. */
   attributes?: Record<string, string[]>;
+  /**
+   * D-35: the as-of date, set by parseRetrievalFilters together with versionScope { from: asOf, to: asOf } and only while
+   * RAG_AS_OF_FILTER is effective; it never reaches RetrievalFilters or a backend request.
+   */
+  asOf?: string;
 };
 
 /** Request fields a backend honours beyond the base contract; a backend that does not declare one is never handed it (backendForRequest). */

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, ReactNode } from 'react';
 import { Language, TranslationKeys, translations } from '@/translations';
+import { resolveInitialLanguage } from '@/translations/resolve';
 
 interface LanguageContextType {
   language: Language;
@@ -15,14 +16,8 @@ const LANGUAGE_STORAGE_KEY = 'selectedLanguage';
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
-    // Initialize from localStorage if available, otherwise use default
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-      if (stored && (stored === 'en' || stored === 'es' || stored === 'pt' || stored === 'lt' || stored === 'zh' || stored === 'hi' || stored === 'ar' || stored === 'ja' || stored === 'de' || stored === 'ru' || stored === 'fr' || stored === 'ko' || stored === 'yo' || stored === 'am' || stored === 'sw' || stored === 'sr' || stored === 'sl' || stored === 'hr')) {
-        return stored as Language;
-      }
-    }
-    return (process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE as Language) || 'en';
+    const stored = typeof window !== 'undefined' ? localStorage.getItem(LANGUAGE_STORAGE_KEY) : null;
+    return resolveInitialLanguage(stored, process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE);
   });
 
   // Function to set language and save to localStorage

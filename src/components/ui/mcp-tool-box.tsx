@@ -150,20 +150,6 @@ function ToolResultRenderer({ data, toolName, isError }: {
         )}
       </div>
 
-      {/* Debug Information (only in development) */}
-      {process.env.NODE_ENV === 'development' && (
-        <details className="text-xs text-gray-500 dark:text-gray-400">
-          <summary className="cursor-pointer hover:text-gray-700 dark:hover:text-gray-300">
-            Debug Info
-          </summary>
-          <div className="mt-1 space-y-1">
-            <div>Content Type: {formattedResult.contentType}</div>
-            <div>Has Rich Content: {formattedResult.hasRichContent ? 'Yes' : 'No'}</div>
-            <div>Render Mode: {renderMode} → {shouldUseMarkdown ? 'Markdown' : 'JSON'}</div>
-            <div>Markdown Length: {formattedResult.markdown.length} chars</div>
-          </div>
-        </details>
-      )}
     </div>
   );
 }

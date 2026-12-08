@@ -1,5 +1,7 @@
 import { loadRagConfig, type QueryFramework } from '../config';
 import { getRagDeps } from '../deps';
+import type { TraceCollector } from '../trace/collector';
+import type { Profile } from '../types';
 import type * as LangChainAdapter from './langchain';
 import { openRouterApiKey, openRouterHeaders } from './llm';
 import { DEFAULT_POST_CHECK_LIMITS, type PostCheckLimits } from './post-checks';
@@ -135,8 +137,24 @@ export function setLangChainChatModelFactoryForTests(factory: LangChainChatModel
   chatModelFactoryOverride = factory;
 }
 
-/** The transformer for a framework; the plan records the framework that actually ran. */
-export function getQueryTransformer(framework: QueryFramework = 'llamaindex'): QueryTransformer {
+/** The request a transformer is picked for: its profile and, when the caller traces, its collector. */
+export interface QueryTransformerRequest {
+  profile: Profile;
+  collector?: TraceCollector;
+}
+
+/** Phase 8 stage 3 (PYR-03): the eval-only transformer of one eval request (RagDeps.queryTransformerOverride). */
+export type QueryTransformerOverride = (request: QueryTransformerRequest & { profile: 'eval' }) => QueryTransformer;
+
+/**
+ * The transformer for a framework; the plan records the framework that actually ran. Only an eval request (profile `eval`) with
+ * RagDeps.queryTransformerOverride set gets the override; without a request, or for any other profile, the result is unchanged.
+ */
+export function getQueryTransformer(framework: QueryFramework = 'llamaindex', request?: QueryTransformerRequest): QueryTransformer {
+  if (request?.profile === 'eval') {
+    const override = getRagDeps().queryTransformerOverride;
+    if (override) return override({ ...request, profile: 'eval' });
+  }
   return TRANSFORMERS[framework] ?? NATIVE_TRANSFORMER;
 }
 

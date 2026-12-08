@@ -110,6 +110,7 @@ from rag_sidecar.contracts import (
     TranslateCallbackResponse,
     BackfillDryRunReport,
     BackfillManifestEntry,
+    ImportValidity,
     DetectVlmRequest,
     DetectVlmResponse,
     IngestionJob,
@@ -272,6 +273,7 @@ from rag_sidecar.contracts.release_gate import (
     ReleaseGatePart,
     ReleaseGateResult,
 )
+from rag_sidecar.contracts.retrieve import RetrieveRequest, RetrieveResult, RetrieveSearchPayload, RetrieveTenantToken
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
     ConfigGateCheck,
@@ -279,6 +281,7 @@ from rag_sidecar.contracts.config_change import (
     ConfigGateNotEvaluated,
     WeeklyGatesSection,
 )
+from rag_sidecar.contracts.references import ReferenceAlias, ReferenceRuleSet, TenantReferenceFile
 from rag_sidecar.contracts.templated import (
     AttributeDefinition,
     AttributeFilterConfig,
@@ -380,6 +383,7 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (TranslateCallbackRequest, "validation"),
     (TranslateCallbackResponse, "serialization"),
     (BackfillManifestEntry, "validation"),
+    (ImportValidity, "validation"),
     (BackfillDryRunReport, "serialization"),
     (ParserExpected, "validation"),
     (ParserEvalReport, "serialization"),
@@ -524,6 +528,9 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (AttributeSchema, "validation"),
     (AttributeHeaderTemplate, "validation"),
     (TenantRulesFile, "validation"),
+    (ReferenceRuleSet, "validation"),
+    (ReferenceAlias, "validation"),
+    (TenantReferenceFile, "validation"),
     (AttributeImportRow, "validation"),
     (BoilerplateRulesConfig, "validation"),
     (AttributeFilterConfig, "validation"),
@@ -605,6 +612,10 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (ReviewLedgerEntry, "serialization"),
     (ReviewReport, "serialization"),
     (PrepareReport, "serialization"),
+    (RetrieveRequest, "validation"),
+    (RetrieveSearchPayload, "validation"),
+    (RetrieveTenantToken, "validation"),
+    (RetrieveResult, "serialization"),
 ]
 
 

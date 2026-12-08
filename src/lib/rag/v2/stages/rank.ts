@@ -26,6 +26,8 @@ import {
   similarityFloor,
   textFloorKey,
   type FloorCalibrationOptions,
+  type SimilarityFloors,
+  type TextFloorKey,
 } from '../../refusal/floor';
 import {
   CALIBRATED_TEXT_KEY,
@@ -41,14 +43,15 @@ import { loadThresholds } from '../../refusal/thresholds';
 import type { RefusalRecord } from '../../refusal/types';
 import { LOCAL_BM25_LUCENE_POOL_MODEL, LOCAL_BM25_LUCENE_TENANT_MODEL, LOCAL_BM25_TENANT_MODEL } from '../../rerank/local-bm25';
 import { createTenantLocalStatsProvider } from '../../rerank/local-stats';
-import { describeReranker, resolveReranker } from '../../rerank/select';
+import { describeReranker, resolveReranker, type ResolveRerankerResult } from '../../rerank/select';
 import type { RpcClient } from '../../backend/supabase-rpc';
 import { scopeKey } from '../../tenant/scope';
 import { rerankText } from '../../rerank/text';
-import { RERANK_TEXT_VERSION, type LocalStatsProvider, type LocalStatsSource, type RerankScore, type RerankSpan } from '../../rerank/types';
+import { RERANK_TEXT_VERSION, type LocalStatsProvider, type LocalStatsSource, type Reranker, type RerankScore, type RerankSpan } from '../../rerank/types';
 import type { TraceCollector } from '../../trace/collector';
 import type { Profile, QueryVariant, ReferencedState, RunRetrievalInput, StageOverrides } from '../../types';
-import type { QueryPlan } from '@/lib/rag-eval/contracts.generated';
+import type { QueryPlan, RetrieveResult, RetrieveSearchPayloadSchema } from '@/lib/rag-eval/contracts.generated';
+import type { z } from 'zod/v3';
 import { v2ProfileSettings } from '../profiles';
 import { reserveSubQuestionCoverage, subQuestionsOf } from '../subq-coverage';
 import { diversify, type AlsoIn, type DiversifyCounts } from '../diversify';
@@ -98,6 +101,11 @@ export interface RankStagesInput {
   };
   /** D-34: the request's one calibrated floor resolution; present only while config.v2.refusalFloorCalibrated is true. */
   calibratedFloor?: CalibratedFloorState;
+  /**
+   * Plan 08-22 (PYR-04, eval seam only): the rank stages Python served for this request. The rerank and refusal stage records were
+   * written by the seam; runRankStages takes the decision as it is and continues with the identifier guard, diversify and reservation.
+   */
+  pythonRank?: PythonRankServed;
 }
 
 export interface RankRerankOutput extends ContextRerankInput {
@@ -135,9 +143,9 @@ interface RerankStageResult {
   gate: RerankGateState;
 }
 
-const GATE_LANGUAGES: readonly string[] = ['zh', 'en', 'it'];
+export const GATE_LANGUAGES: readonly string[] = ['zh', 'en', 'it'];
 
-function hitHasImage(hit: FusedHit['hit']): boolean {
+export function hitHasImage(hit: FusedHit['hit']): boolean {
   const meta = hit.metadata as Record<string, unknown> | null;
   if (meta?.image_url) return true;
   const name = hit.document.filename.toLowerCase();
@@ -305,7 +313,7 @@ function withoutSpellings(text: string, spellings: readonly string[]): string {
  * revision 1: while translated is set (RAG_REFUSAL_FLOOR_TRANSLATED effective under the layer) it reads the larger of that and the
  * chunk's best translated-variant similarity, which only a variant of kind translated sets.
  */
-function floorSimilarity(row: FusedHit, standalone: boolean, translated: boolean): number | null {
+export function floorSimilarity(row: FusedHit, standalone: boolean, translated: boolean): number | null {
   if (!standalone) return row.hit.similarity;
   const base = row.standaloneSimilarity ?? 0;
   return translated && fromTranslatedVariant(row, base) ? (row.translatedSimilarity as number) : base;
@@ -321,8 +329,43 @@ function withFloorSimilarity(ctx: RankStagesInput, rows: FusedHit[]): FusedHit[]
   return rows.map((row) => ({ ...row, floorSimilarity: floorSimilarity(row, true, true) ?? 0 }));
 }
 
-function translatedFloorCount(rows: readonly FusedHit[]): number {
+export function translatedFloorCount(rows: readonly FusedHit[]): number {
   return rows.filter((row) => fromTranslatedVariant(row, row.standaloneSimilarity ?? 0)).length;
+}
+
+/** The inputs RankStagesInput gives the similarity floor (and pythonRankPlan, plan 08-22): all known before search. */
+export type SimilarityFloorContext = Pick<RankStagesInput, 'input' | 'config' | 'profile' | 'embedding' | 'variants' | 'queryPlan'>;
+
+export interface SimilarityFloorInputs {
+  calibration: Record<string, unknown>;
+  floorOptions: FloorCalibrationOptions;
+  floors: SimilarityFloors;
+  floorKey: TextFloorKey;
+  /** D-06: the floor reads the standalone similarity (the query layer's plan ran). */
+  standalone: boolean;
+  /** Phase 6 D-06 revision 1: RAG_REFUSAL_FLOOR_TRANSLATED effective under the layer. */
+  translatedFloor: boolean;
+}
+
+/** The similarity floor's calibration, floors and key, as the similarity branch of applyRefusal reads them. */
+export function similarityFloorInputs(ctx: SimilarityFloorContext): SimilarityFloorInputs {
+  const { config, profile, embedding } = ctx;
+  const standalone = Boolean(ctx.queryPlan);
+  // Phase 6 D-06 revision 1: config.v2.refusalFloorTranslated is effective only under the layer; the plan must also have run here.
+  const translatedFloor = standalone && config.v2.refusalFloorTranslated;
+  const calibration = (evalFloorCalibration(profile, { evalEntry: ctx.input.evalEntry === true }) ??
+    embedding.profile?.scoreCalibration ??
+    LEGACY_PROFILE.scoreCalibration) as Record<string, unknown>;
+  // Phase 6 D-06 revision 1: a plan with a translated variant may carry its own fitted text floor; every other request reads today's.
+  const floorOptions = { translated: translatedFloor && (ctx.variants ?? []).some((variant) => variant.kind === 'translated') };
+  return {
+    calibration,
+    floorOptions,
+    floors: floorsFromCalibration(calibration, floorOptions),
+    floorKey: textFloorKey(calibration, floorOptions),
+    standalone,
+    translatedFloor,
+  };
 }
 
 interface RefusalOptions {
@@ -482,7 +525,7 @@ function queryByDocument(hits: FusedHit[], variants: QueryVariant[], query: stri
   });
 }
 
-function sortedByScore(hits: FusedHit[], scores: RerankScore[]): Array<{ row: FusedHit; score: number; index: number }> {
+export function sortedByScore(hits: FusedHit[], scores: RerankScore[]): Array<{ row: FusedHit; score: number; index: number }> {
   const byIndex = new Map(scores.map((entry) => [entry.index, entry.score]));
   return hits
     .map((row, index) => ({ row, index, score: byIndex.get(index) ?? Number.NEGATIVE_INFINITY }))
@@ -518,37 +561,77 @@ function recordSkipped(collector: TraceCollector, hits: FusedHit[], reason: 'fai
   collector.record({ name: 'rerank', status: 'skipped', reason, startedAt: at, endedAt: at, candidatesIn: hits.length, detail });
 }
 
-async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> {
-  const { input, config, profile, queryLanguage, fusedHits: hits, signal, collector, stageOverrides } = ctx;
-  const baseSpec = stageSpec(config, profile, 'rerank', 'skip', stageOverrides);
+/** The rerank record's usage counts: usage_<key lowercased, every other character as _> (plan 08-22c: shared with the seam). */
+export function rerankUsageCounts(usage: Record<string, number> | undefined | null): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const [key, amount] of Object.entries(usage ?? {})) counts[`usage_${key.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`] = amount;
+  return counts;
+}
+
+/** What the rerank stage of a request resolves to before any call (plan 08-22): shared by runRerankStage and pythonRankPlan. */
+export type RerankStep =
+  | { kind: 'stage_disabled'; spec: StageSpec; provider: RerankerKind }
+  | { kind: 'auto_none'; spec: StageSpec }
+  | { kind: 'resolved_none'; spec: StageSpec }
+  | { kind: 'unavailable'; spec: StageSpec; resolved: ResolveRerankerResult; detail: 'missing_key' | 'reranker_unavailable' }
+  | { kind: 'run'; spec: StageSpec; resolved: ResolveRerankerResult; reranker: Reranker };
+
+export type RerankStepContext = Pick<RankStagesInput, 'config' | 'profile' | 'queryLanguage' | 'stageOverrides'>;
+
+/**
+ * The top of runRerankStage: a disabled stage (with the configured provider; never resolved, so no missing-key warning), RAG_RERANKER
+ * none (auto or configured), a reranker that cannot be built (missing key or unavailable), or one to run. Throws what resolveReranker
+ * throws.
+ */
+export function resolveRerankStep(ctx: RerankStepContext): RerankStep {
+  const { config, profile, queryLanguage, stageOverrides } = ctx;
+  const spec = stageSpec(config, profile, 'rerank', 'skip', stageOverrides);
   const deps = getRagDeps();
 
-  if (!baseSpec.enabled) {
-    await runStage(baseSpec, signal, async () => null, collector, { candidatesIn: hits.length });
-    const configured =
+  if (!spec.enabled) {
+    const provider =
       config.v2.reranker === 'auto'
         ? describeReranker(config, profile, queryLanguage ?? '', stageOverrides?.retrievalOverrides).id
         : config.v2.reranker;
-    return notRun(hits, 'disabled', configured, null);
+    return { kind: 'stage_disabled', spec, provider };
   }
 
   const resolved = resolveReranker(config, profile, queryLanguage ?? '', stageOverrides?.retrievalOverrides, deps.ragEnv(), deps.fetch);
-  if (resolved.provider === 'none') {
-    if (resolved.auto) {
-      if (signal.aborted) throw new StageError('rerank', 'aborted', signal.reason);
-      const at = collector.now();
-      collector.record({ name: 'rerank', status: 'disabled', reason: 'disabled', startedAt: at, endedAt: at, candidatesIn: hits.length, detail: 'auto:none' });
-    } else {
-      await runStage({ ...baseSpec, enabled: false }, signal, async () => null, collector, { candidatesIn: hits.length });
-    }
+  if (resolved.provider === 'none') return resolved.auto ? { kind: 'auto_none', spec } : { kind: 'resolved_none', spec };
+  if (resolved.reranker === null) {
+    return { kind: 'unavailable', spec, resolved, detail: resolved.reason === 'missing_key' ? 'missing_key' : 'reranker_unavailable' };
+  }
+  return { kind: 'run', spec, resolved, reranker: resolved.reranker };
+}
+
+async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> {
+  const { input, config, profile, queryLanguage, fusedHits: hits, signal, collector } = ctx;
+  const step = resolveRerankStep(ctx);
+  const baseSpec = step.spec;
+
+  if (step.kind === 'stage_disabled') {
+    await runStage(baseSpec, signal, async () => null, collector, { candidatesIn: hits.length });
+    return notRun(hits, 'disabled', step.provider, null);
+  }
+
+  if (step.kind === 'auto_none') {
+    if (signal.aborted) throw new StageError('rerank', 'aborted', signal.reason);
+    const at = collector.now();
+    collector.record({ name: 'rerank', status: 'disabled', reason: 'disabled', startedAt: at, endedAt: at, candidatesIn: hits.length, detail: 'auto:none' });
     return notRun(hits, 'disabled', 'none', null);
   }
 
-  const reranker = resolved.reranker;
-  if (reranker === null) {
-    recordSkipped(collector, hits, 'failed', resolved.reason === 'missing_key' ? 'missing_key' : 'reranker_unavailable');
-    return notRun(hits, 'skipped', resolved.provider, resolved.model);
+  if (step.kind === 'resolved_none') {
+    await runStage({ ...baseSpec, enabled: false }, signal, async () => null, collector, { candidatesIn: hits.length });
+    return notRun(hits, 'disabled', 'none', null);
   }
+
+  if (step.kind === 'unavailable') {
+    recordSkipped(collector, hits, 'failed', step.detail);
+    return notRun(hits, 'skipped', step.resolved.provider, step.resolved.model);
+  }
+
+  const { resolved, reranker } = step;
 
   // D-56, D-60: a tenant model only when tenant statistics served; the lucene pool model only when they did not.
   const servedModel = (source: LocalStatsSource | undefined, model: string | undefined): string => {
@@ -614,11 +697,7 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
       candidatesIn: hits.length,
       candidatesOut: (value) => value.scores.length,
       counts: (value) => {
-        const counts: Record<string, number> = { rerank_input: hits.length, capped_from: capturedFrom };
-        for (const [key, amount] of Object.entries(value.usage ?? {})) {
-          counts[`usage_${key.toLowerCase().replace(/[^a-z0-9_]/g, '_')}`] = amount;
-        }
-        return counts;
+        return { rerank_input: hits.length, capped_from: capturedFrom, ...rerankUsageCounts(value.usage) };
       },
       detail: (value) => {
         const base = resolved.auto ? `auto:${resolved.provider}` : `${reranker.id}:${servedModel(value.localStats, value.model)}`;
@@ -666,8 +745,259 @@ async function runRerankStage(ctx: RankStagesInput): Promise<RerankStageResult> 
   };
 }
 
+// --- Plan 08-22 (PYR-04, D-23): the rank stages Python performs on the eval seam -------------------------------------------------
+
+/**
+ * Why a request's rank stages stay in TS (checked in this order by pythonRankPlan; the first that applies wins). The code reaches the
+ * trace only as the python_runtime count rank_ts_<code>.
+ */
+export const PYTHON_RANK_TS_CODES = [
+  'eval_degrade',
+  'refusal_legacy_rule',
+  'refusal_floor_calibrated',
+  'refusal_stage_disabled',
+  'subq_coverage',
+  'rerank_unresolved',
+  'rerank_local',
+  'rerank_budget',
+] as const;
+
+export type PythonRankTsCode = (typeof PYTHON_RANK_TS_CODES)[number];
+
+/** The payload member `rank` (RetrieveRankPlan of rag_sidecar.contracts.retrieve). */
+export type PythonRankWire = NonNullable<z.input<typeof RetrieveSearchPayloadSchema>['rank']>;
+/** The result member `rank` (RetrieveRankResult) of a served reply: rerank and refusal present (plan 08-22c: not unserved). */
+type RankReplyMember = NonNullable<RetrieveResult['rank']>;
+export type PythonRankResult = Required<Pick<RankReplyMember, 'rerank' | 'refusal'>>;
+
+export interface PythonRankPlan {
+  wire: PythonRankWire;
+  /**
+   * What notRun gives runRankStages for the rerank stage TS resolved (the record Python writes); for a call action (plan 08-22c) the
+   * provider and model of the call, and the status the reply then carries.
+   */
+  rerankOutput: { status: 'skipped' | 'disabled' | 'call'; provider: RerankerKind; model: string | null };
+  /** The text floor's calibration key; the seam names it on the refusal record while the translated floor decided. */
+  floorKey: TextFloorKey;
+  translatedFloor: boolean;
+  /** Plan 08-22c (call action): whether the call asks for spans. */
+  wantSpans?: boolean;
+}
+
+export type PythonRankDecision = { kind: 'python'; plan: PythonRankPlan } | { kind: 'ts'; code: PythonRankTsCode };
+
+export interface PythonRankServed {
+  plan: PythonRankPlan;
+  result: PythonRankResult;
+}
+
+/** The RankStagesInput members known before search, which pythonRankPlan reads. */
+export type RankPlanInput = Pick<
+  RankStagesInput,
+  'input' | 'config' | 'profile' | 'embedding' | 'queryLanguage' | 'stageOverrides' | 'variants' | 'queryPlan' | 'coverage'
+>;
+
+/** D-07: the sub-question coverage expression of runRankStages. */
+function coverageIsActive(ctx: Pick<RankStagesInput, 'coverage' | 'queryPlan' | 'variants'>): boolean {
+  return (
+    ctx.coverage !== undefined &&
+    (ctx.queryPlan?.sub_questions?.length ?? 0) > 0 &&
+    (ctx.variants ?? []).some((variant) => variant.subQuestionIndex !== undefined)
+  );
+}
+
+function diversityIsOn(config: RagConfig, profile: Profile, stageOverrides: StageOverrides | undefined): boolean {
+  return stageSpec(config, profile, 'diversify', 'skip', stageOverrides).enabled && config.v2.resultDiversity !== 'off';
+}
+
+function rerankRecord(
+  step: RerankStep,
+): { wire: PythonRankWire['rerank']; output: PythonRankPlan['rerankOutput'] } | PythonRankTsCode | 'hosted' {
+  switch (step.kind) {
+    case 'stage_disabled':
+      return {
+        wire: { action: 'record', status: 'disabled', reason: 'disabled', detail: null, reranker: null },
+        output: { status: 'disabled', provider: step.provider, model: null },
+      };
+    case 'auto_none':
+      return {
+        wire: { action: 'record', status: 'disabled', reason: 'disabled', detail: 'auto:none', reranker: null },
+        output: { status: 'disabled', provider: 'none', model: null },
+      };
+    case 'resolved_none':
+      return {
+        wire: { action: 'record', status: 'disabled', reason: 'disabled', detail: null, reranker: null },
+        output: { status: 'disabled', provider: 'none', model: null },
+      };
+    case 'unavailable': {
+      const { provider, model } = step.resolved;
+      if (provider === 'local_bm25') return 'rerank_local';
+      // descriptorFor gives the gate no reranker without a model; the record carries one, so such a step is not served.
+      if ((provider !== 'cohere' && provider !== 'voyage') || model === null) return 'rerank_unresolved';
+      return {
+        wire: { action: 'record', status: 'skipped', reason: 'failed', detail: step.detail, reranker: { id: provider, model } },
+        output: { status: 'skipped', provider, model },
+      };
+    }
+    case 'run':
+      // Local BM25 needs the tokenizer (TS); a hosted call is served by the sidecar (plan 08-22c), built by pythonRankPlan.
+      return step.resolved.provider === 'local_bm25' || step.reranker.id === 'local_bm25' ? 'rerank_local' : 'hosted';
+  }
+}
+
+/** Plan 08-22c: the cells that can apply to a call: the loaded cells of its provider, model and query language. */
+function callCells(provider: string, model: string, queryLanguage: QueryLanguage | null): PythonRankWire['refusal']['cells'] {
+  if (queryLanguage === null) return [];
+  const prefix = `${provider}|${model}|${queryLanguage}|`;
+  return [...loadThresholds().cells.values()]
+    .filter((cell) => cell.key.startsWith(prefix))
+    .map((cell) => ({
+      key: cell.key,
+      status: cell.status,
+      threshold: cell.threshold,
+      source: cell.source,
+      tokenizer_version: cell.tokenizer_version,
+      rerank_text_version: cell.rerank_text_version,
+    }));
+}
+
+/**
+ * Plan 08-22: whether Python performs this request's rank stages (rerank, refusal) and, if so, the plan it runs. TS resolves, Python
+ * executes: every switch, floor, version and timeout is resolved here with the helpers runRerankStage and applyRefusal use. Built
+ * before search at the eval seam's call site (D-22: Python keeps nothing between requests).
+ */
+export function pythonRankPlan(ctx: RankPlanInput): PythonRankDecision {
+  const { config, profile, stageOverrides } = ctx;
+  const ts = (code: PythonRankTsCode): PythonRankDecision => ({ kind: 'ts', code });
+  if (evalDegrade(ctx)) return ts('eval_degrade');
+  if (config.v2.refusalFloor === 'legacy_rule') return ts('refusal_legacy_rule');
+  if (config.v2.refusalFloorCalibrated) return ts('refusal_floor_calibrated');
+  const refusalSpec = stageSpec(config, profile, 'refusal', 'skip', stageOverrides);
+  if (!refusalSpec.enabled) return ts('refusal_stage_disabled');
+  if (coverageIsActive(ctx) && !diversityIsOn(config, profile, stageOverrides)) return ts('subq_coverage');
+
+  let step: RerankStep;
+  try {
+    step = resolveRerankStep(ctx);
+  } catch {
+    return ts('rerank_unresolved');
+  }
+  const resolvedRecord = rerankRecord(step);
+  let record: Exclude<typeof resolvedRecord, string>;
+  let cells: PythonRankWire['refusal']['cells'] = [];
+  let wantSpans: boolean | undefined;
+  if (resolvedRecord === 'hosted') {
+    if (v2ProfileSettings(profile, config).deadlineMs !== null) return ts('rerank_budget');
+    const run = step as Extract<RerankStep, { kind: 'run' }>;
+    const provider = run.resolved.provider;
+    if (provider !== 'cohere' && provider !== 'voyage') return ts('rerank_unresolved');
+    wantSpans = v2ProfileSettings(profile, config).compression;
+    // Hosted rerankers are calibrated: the identifier-spelling strip of the pool scorer does not apply.
+    record = {
+      wire: {
+        action: 'call',
+        provider,
+        model: run.reranker.model,
+        query: ctx.queryPlan ? ctx.queryPlan.standalone : ctx.input.query,
+        want_spans: wantSpans,
+        timeout_ms: run.spec.timeoutMs,
+        detail: run.resolved.auto ? `auto:${provider}` : `${run.reranker.id}:${run.reranker.model}`,
+      },
+      output: { status: 'call', provider, model: run.reranker.model },
+    };
+    cells = callCells(provider, run.reranker.model, ctx.queryLanguage);
+  } else if (typeof resolvedRecord === 'string') {
+    return ts(resolvedRecord);
+  } else {
+    record = resolvedRecord;
+  }
+
+  const floor = similarityFloorInputs(ctx);
+  return {
+    kind: 'python',
+    plan: {
+      wire: {
+        rerank: record.wire,
+        refusal: {
+          timeout_ms: refusalSpec.timeoutMs,
+          threshold_enabled: config.v2.refusalThreshold,
+          fixture_cells_allowed: profile === 'eval',
+          query_language: ctx.queryLanguage,
+          gate_languages: [...GATE_LANGUAGES] as PythonRankWire['refusal']['gate_languages'],
+          rag_mode: ctx.input.options?.ragMode ?? null,
+          lexical_version: config.v2.lexicalVersion,
+          rerank_text_version: RERANK_TEXT_VERSION,
+          // A record action leaves the gate without reranked candidates, so no cell can apply; a call sends its model's cells.
+          cells,
+          floor_text: floor.floors.text,
+          floor_image: floor.floors.image,
+          floor_standalone: floor.standalone,
+          floor_translated: floor.translatedFloor,
+        },
+      },
+      rerankOutput: record.output,
+      floorKey: floor.floorKey,
+      translatedFloor: floor.translatedFloor,
+      ...(wantSpans !== undefined ? { wantSpans } : {}),
+    },
+  };
+}
+
+function refusalRecordFrom(record: PythonRankResult['refusal']['decision']): RefusalRecord {
+  return {
+    decision: record.decision,
+    basis: record.basis,
+    reason: record.reason,
+    topScore: record.top_score,
+    threshold: record.threshold,
+    cellKey: record.cell_key,
+  };
+}
+
+/**
+ * The rerank stage Python served: a record action is notRun as TS resolved it; a call (plan 08-22c) that came back ok gives the
+ * reply's scores in the reply's order (the seam checked it against sortedByScore), with spans only when the plan asked for them.
+ */
+function servedRerank(hits: FusedHit[], served: PythonRankServed): RerankStageResult {
+  const { status, provider, model } = served.plan.rerankOutput;
+  if (status !== 'call') return notRun(hits, status, provider, model);
+  const reply = served.result.rerank;
+  if (!reply || reply.status !== 'ok' || !reply.scores || !reply.order) return notRun(hits, 'skipped', provider, model);
+  const scores = reply.scores;
+  const wantSpans = served.plan.wantSpans === true;
+  const scoreByChunk = new Map<string, number>();
+  const spansByChunk = new Map<string, RerankSpan[]>();
+  const prefixLengthByChunk = new Map<string, number>();
+  const ordered = reply.order.map((index) => ({ row: hits[index]!, index, score: scores[index]! }));
+  for (const entry of ordered) {
+    const chunkId = entry.row.hit.chunkId;
+    scoreByChunk.set(chunkId, entry.score);
+    const spans = reply.spans?.[entry.index];
+    if (wantSpans && spans && spans.length > 0) {
+      spansByChunk.set(chunkId, spans);
+      prefixLengthByChunk.set(chunkId, rerankText({ sectionPath: entry.row.hit.sectionPath, content: entry.row.hit.content }).prefixLength);
+    }
+  }
+  return {
+    hits: ordered.map((entry) => entry.row),
+    output: {
+      ran: true,
+      status: 'ok',
+      provider,
+      model,
+      scoreByChunk,
+      ...(spansByChunk.size > 0 ? { spansByChunk, prefixLengthByChunk } : {}),
+    },
+    gate: {
+      reranker: descriptorFor(provider, model),
+      status: 'ok',
+      reranked: ordered.map((entry) => ({ score: entry.score, language: gateLanguage(entry.row.hit.language) })),
+    },
+  };
+}
+
 /** The CI degrade negative control: eval only, the same position legacy drops it (final order, before the refusal). */
-function evalDegrade(ctx: RankStagesInput): boolean {
+function evalDegrade(ctx: Pick<RankStagesInput, 'profile' | 'input'>): boolean {
   return ctx.profile === 'eval' && ctx.input.options?.degrade === 'drop_top_candidate';
 }
 
@@ -680,16 +1010,17 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
   const spec = (name: StageName, onFail: StageSpec['onFail']) => stageSpec(config, profile, name, onFail, stageOverrides);
 
   const degrade = evalDegrade(ctx);
-  const rerankStage = await runRerankStage(ctx);
+  const served = ctx.pythonRank;
+  // Plan 08-22: pythonRankPlan never serves the degrade control, and Python performs no identifier-match floor.
+  if (served && degrade) throw new Error('[RAG Rank] a Python-served rank plan cannot carry the degrade control');
+  if (served && ctx.identifiers?.filteredBy) throw new Error('[RAG Rank] a Python-served rank plan cannot carry an identifier filter');
+  const rerankStage = served ? servedRerank(ctx.fusedHits, served) : await runRerankStage(ctx);
   const reranked = degrade ? dropTopCandidate(rerankStage) : rerankStage;
   const rankedHits = withFloorSimilarity(ctx, reranked.hits);
   const preRefusalHits = rankedHits;
   const variants = ctx.variants ?? [];
   // D-07: only when decomposition produced sub-questions; otherwise the stage output is exactly Phase 4's.
-  const coverageActive =
-    ctx.coverage !== undefined &&
-    (ctx.queryPlan?.sub_questions?.length ?? 0) > 0 &&
-    variants.some((variant) => variant.subQuestionIndex !== undefined);
+  const coverageActive = coverageIsActive(ctx);
 
   // D-48, D-38 h: rerank, refusal, diversify, reservation. With diversify disabled the reservation stays in the refusal stage.
   const diversifySpec = spec('diversify', 'skip');
@@ -712,45 +1043,59 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
     return { ...refusal, ...reserve(rankedHits) };
   };
 
-  const refused = await runStage(
-    spec('refusal', 'skip'),
-    signal,
-    async (stageSignal) => decide({ evidence: true, signal: stageSignal }),
-    collector,
-    {
-      candidatesIn: rankedHits.length,
-      counts: ({ record, reserved, evidenceRead, floorTranslated }): Record<string, number> => {
-        const extra: Record<string, number> = {
-          ...(coverageActive && !diversityOn ? { subq_reserved: reserved } : {}),
-          ...(evidenceRead !== undefined ? { evidence_documents: evidenceRead } : {}),
-          ...(floorTranslated ? { floor_translated_candidates: floorTranslated.candidates } : {}),
-        };
-        if (record.decision === 'refuse') return { refused: 1, ...extra };
-        if (record.decision === 'answer') return { answered: 1, ...extra };
-        return { not_applied: 1, ...extra };
-      },
-      detail: ({ record, gate, poolSize, exactMembers, floorCalibrated }) => {
-        const base = record.basis !== 'none' ? record.basis : record.reason;
-        const described =
-          record === gate || config.v2.refusalFloor === 'similarity'
-            ? base
-            : poolSize === undefined
-              ? `${base} floor=${config.v2.refusalFloor}`
-              : `${base} floor=${config.v2.refusalFloor} pool=${poolSize}${exactMembers ? ` exact=${exactMembers}` : ''}`;
-        // D-34: the calibration code, only while RAG_REFUSAL_FLOOR_CALIBRATED is effective and the similarity floor decided.
-        const calibratedDetail = floorCalibrated ? `${described} floor_cal=${floorCalibrated.code}` : described;
-        return degrade ? `${calibratedDetail} degrade=drop_top_candidate` : calibratedDetail;
-      },
-      // Phase 6 D-06 revision 1, D-34: the threshold key name only, present only while the translated or the calibrated floor is effective.
-      attributes: ({ floorTranslated, floorCalibrated }) => {
-        const key = floorTranslated?.key ?? floorCalibrated?.key;
-        return key ? { floor_threshold_key: key } : undefined;
-      },
-    },
-  );
+  const servedRefusal = (result: PythonRankResult) => {
+    const record = refusalRecordFrom(result.refusal.decision);
+    const gateRecord = refusalRecordFrom(result.refusal.gate);
+    if (record.decision === 'refuse') return { record, gate: gateRecord, survivors: [] as FusedHit[] };
+    if (diversityOn) return { record, gate: gateRecord, survivors: rankedHits };
+    return { record, gate: gateRecord, survivors: reserve(rankedHits).survivors };
+  };
 
-  // A skipped refusal stage (disabled, failed or timed out) decides without the evidence read, on the hits' own text.
-  const { record: decision, gate, survivors: refusalSurvivors } = refused.skipped ? await decide({ evidence: false, signal }) : refused.value;
+  const { record: decision, gate, survivors: refusalSurvivors } = served
+    ? servedRefusal(served.result)
+    : await runRefusalStage();
+
+  async function runRefusalStage() {
+    const refused = await runStage(
+      spec('refusal', 'skip'),
+      signal,
+      async (stageSignal) => decide({ evidence: true, signal: stageSignal }),
+      collector,
+      {
+        candidatesIn: rankedHits.length,
+        counts: ({ record, reserved, evidenceRead, floorTranslated }): Record<string, number> => {
+          const extra: Record<string, number> = {
+            ...(coverageActive && !diversityOn ? { subq_reserved: reserved } : {}),
+            ...(evidenceRead !== undefined ? { evidence_documents: evidenceRead } : {}),
+            ...(floorTranslated ? { floor_translated_candidates: floorTranslated.candidates } : {}),
+          };
+          if (record.decision === 'refuse') return { refused: 1, ...extra };
+          if (record.decision === 'answer') return { answered: 1, ...extra };
+          return { not_applied: 1, ...extra };
+        },
+        detail: ({ record, gate, poolSize, exactMembers, floorCalibrated }) => {
+          const base = record.basis !== 'none' ? record.basis : record.reason;
+          const described =
+            record === gate || config.v2.refusalFloor === 'similarity'
+              ? base
+              : poolSize === undefined
+                ? `${base} floor=${config.v2.refusalFloor}`
+                : `${base} floor=${config.v2.refusalFloor} pool=${poolSize}${exactMembers ? ` exact=${exactMembers}` : ''}`;
+          // D-34: the calibration code, only while RAG_REFUSAL_FLOOR_CALIBRATED is effective and the similarity floor decided.
+          const calibratedDetail = floorCalibrated ? `${described} floor_cal=${floorCalibrated.code}` : described;
+          return degrade ? `${calibratedDetail} degrade=drop_top_candidate` : calibratedDetail;
+        },
+        // Phase 6 D-06 revision 1, D-34: the threshold key name only, present only while the translated or the calibrated floor is effective.
+        attributes: ({ floorTranslated, floorCalibrated }) => {
+          const key = floorTranslated?.key ?? floorCalibrated?.key;
+          return key ? { floor_threshold_key: key } : undefined;
+        },
+      },
+    );
+
+    // A skipped refusal stage (disabled, failed or timed out) decides without the evidence read, on the hits' own text.
+    return refused.skipped ? await decide({ evidence: false, signal }) : refused.value;
+  }
 
   // D-31, D-51: rerank, refusal, identifier guard, diversify, reservation. The guard reads each candidate's identifiers in memory.
   let decided = refusalSurvivors;

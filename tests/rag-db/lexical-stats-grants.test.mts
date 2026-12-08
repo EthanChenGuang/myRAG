@@ -37,6 +37,8 @@ const RPC_SIGNATURES = [
   BM25_SIGNATURE,
 ];
 const EXPECTED_FUNCTIONS = [...RPC_SIGNATURES, ...TRIGGER_FUNCTIONS].sort();
+// 1042 gives rebuild and check a function-level statement_timeout of 120 s.
+const TIMEOUT_FUNCTIONS = ['rag_lexstats_check(text)', 'rag_lexstats_rebuild(text)'];
 const TABLES = ['rag_lexical_stats_state', 'rag_lexical_stats_pending', 'rag_lexical_df', 'rag_lexical_corpus', 'rag_lexical_cluster_dirty', 'rag_lexical_cluster_units'];
 /** One statement per verb; the WHERE false bodies still need the privilege, so a refusal is the grant, never a row. */
 const VERBS: Record<string, (table: string) => string> = {
@@ -165,7 +167,7 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       return { status: res.status, body: parsed };
     };
 
-    test('the catalog holds exactly the expected functions; only the three trigger functions are definer; every one has an empty search_path', async () => {
+    test('the catalog holds exactly the expected functions; only the three trigger functions are definer; every one has an empty search_path, rebuild and check carry 120 s (1042)', async () => {
       const rows = await db.query<{ sig: string; definer: boolean; config: string[] | null }>(
         `SELECT p.oid::regprocedure::text AS sig, p.prosecdef AS definer, p.proconfig AS config
            FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
@@ -177,7 +179,8 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       const normalised = rows.rows.map((row) => ({ ...row, sig: row.sig.replace(/\bpublic\./g, '').replace(/\s*,\s*/g, ',') }));
       assert.deepEqual(normalised.map((row) => row.sig).sort(), EXPECTED_FUNCTIONS);
       for (const row of normalised) {
-        assert.deepEqual(row.config, ['search_path=""'], `${row.sig}: proconfig`);
+        const expected = TIMEOUT_FUNCTIONS.includes(row.sig) ? ['search_path=""', 'statement_timeout=120s'] : ['search_path=""'];
+        assert.deepEqual([...(row.config ?? [])].sort(), expected, `${row.sig}: proconfig`);
         assert.equal(row.definer, TRIGGER_FUNCTIONS.includes(row.sig), `${row.sig}: prosecdef`);
       }
     });

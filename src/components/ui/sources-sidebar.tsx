@@ -480,13 +480,6 @@ export function SourcesSidebar({
     }, 10);
   }, [trackedSetIsSourcesOpen]);
   
-  // Add a function specifically for testing toggle
-  const testToggle = React.useCallback(() => {
-    const newState = !isSourcesOpen;
-    // Debug: Test toggle called
-    trackedSetIsSourcesOpen(newState, 'SourcesSidebar_TestToggle');
-  }, [isSourcesOpen, trackedSetIsSourcesOpen]);
-  
   // Escape key handler
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -776,28 +769,6 @@ export function SourcesSidebar({
                     <Compass className="w-8 h-8 mb-3 opacity-50" />
                     <p className="font-medium">No sources referenced</p>
                     <p className="text-xs mt-1 text-center px-4">This response was generated using the AI&apos;s training knowledge.</p>
-                    
-                    {/* Debug information - more elaborate debug data */}
-                    {process.env.NODE_ENV === 'development' && (
-                      <div className="mt-4 p-3 border border-gray-200 dark:border-gray-700 rounded text-xs">
-                        <p className="font-semibold">Debug Info:</p>
-                        <p>Sources Provider Status: {isSourcesOpen ? 'Open' : 'Closed'}</p>
-                        <p>Sources Count: {sources?.length || 0}</p>
-                        <p>Sources Data Type: {typeof sources}</p>
-                        <p>Is Array: {Array.isArray(sources) ? 'Yes' : 'No'}</p>
-                        {sources && sources.length > 0 && (
-                          <div className="mt-2">
-                            <p>First Source: {JSON.stringify(sources[0])}</p>
-                          </div>
-                        )}
-                        <button 
-                          onClick={testToggle}
-                          className="mt-2 px-2 py-1 bg-gray-200 dark:bg-gray-700 rounded"
-                        >
-                          Test Toggle Sidebar
-                        </button>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>

@@ -274,36 +274,6 @@ const useDebounce = (callback: Function, delay: number) => {
   }, [callback, delay]);
 };
 
-// Smart name formatting for better display
-const formatDocumentName = (filename: string, maxWidth: number): { displayName: string; shouldShowTooltip: boolean } => {
-  const maxChars = Math.floor(maxWidth / 8); // Approximate chars per pixel
-
-  if (filename.length <= maxChars) {
-    return { displayName: filename, shouldShowTooltip: false };
-  }
-
-  // For very long names, try to preserve the extension
-  const lastDotIndex = filename.lastIndexOf('.');
-  if (lastDotIndex > 0 && filename.length - lastDotIndex <= 5) {
-    const extension = filename.substring(lastDotIndex);
-    const nameWithoutExt = filename.substring(0, lastDotIndex);
-
-    if (nameWithoutExt.length > maxChars - extension.length - 3) {
-      const truncatedName = nameWithoutExt.substring(0, maxChars - extension.length - 3);
-      return {
-        displayName: `${truncatedName}...${extension}`,
-        shouldShowTooltip: true
-      };
-    }
-  }
-
-  // Standard truncation with ellipsis
-  return {
-    displayName: `${filename.substring(0, maxChars - 3)}...`,
-    shouldShowTooltip: true
-  };
-};
-
 export function DocumentDashboard({
   disabled,
   isActive,
@@ -677,8 +647,11 @@ export function DocumentDashboard({
     };
   }, [isProcessing]);
 
-  // Fetch stored documents on mount and when workspace changes
+  // Fetch stored documents on mount, when the workspace changes and each time the dashboard opens
+  const hasFetchedDocumentsRef = React.useRef(false)
   React.useEffect(() => {
+    if (!open && hasFetchedDocumentsRef.current) return;
+    hasFetchedDocumentsRef.current = true;
     let isMounted = true; // Add mounted check
 
     async function fetchDocuments() {
@@ -722,7 +695,7 @@ export function DocumentDashboard({
     return () => {
       isMounted = false;
     };
-  }, [currentOrganization?.id, isPersonalMode]) // Re-fetch when workspace changes
+  }, [open, currentOrganization?.id, isPersonalMode]) // Re-fetch on open and when the workspace changes
 
   // Function to refresh documents manually
   const refreshDocuments = React.useCallback(async () => {
@@ -1433,6 +1406,7 @@ export function DocumentDashboard({
             <button
               ref={triggerRef}
               type="button"
+              aria-label={tooltip}
               onClick={() => { }}
               disabled={disabled || isProcessing}
               className={cn(
@@ -1448,7 +1422,7 @@ export function DocumentDashboard({
                 backgroundColor: open && !className ? (isDarkMode ? '#2E2E2E' : '#FFE8DC') : undefined
               }}
             >
-              <HardDriveUpload className="h-5 w-5" />
+              <HardDriveUpload className="h-5 w-5" aria-hidden="true" />
             </button>
           </DialogTrigger>
         </PortalTooltip>
@@ -1457,6 +1431,7 @@ export function DocumentDashboard({
           <button
             ref={triggerRef}
             type="button"
+            aria-label={readOnly ? t('viewDocuments') : t('uploadDocument')}
             onClick={() => { }}
             disabled={disabled || isProcessing}
             className={cn(
@@ -1472,7 +1447,7 @@ export function DocumentDashboard({
               backgroundColor: open && !className ? (isDarkMode ? '#2E2E2E' : '#FFE8DC') : undefined
             }}
           >
-            <HardDriveUpload className="h-5 w-5" />
+            <HardDriveUpload className="h-5 w-5" aria-hidden="true" />
           </button>
         </DialogTrigger>
       )}
@@ -1806,7 +1781,7 @@ export function DocumentDashboard({
                         className={
                           accessAdmin
                             ? "h-full overflow-y-auto overflow-x-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#FFE0D0] [&::-webkit-scrollbar-track]:dark:bg-[#2A2A2A] [&::-webkit-scrollbar-thumb]:bg-[#FF6417]/50 [&::-webkit-scrollbar-thumb]:dark:bg-[#3A3A3A] [&::-webkit-scrollbar-thumb]:rounded-full"
-                            : "h-full overflow-y-auto overflow-x-hidden [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#FFE0D0] [&::-webkit-scrollbar-track]:dark:bg-[#2A2A2A] [&::-webkit-scrollbar-thumb]:bg-[#FF6417]/50 [&::-webkit-scrollbar-thumb]:dark:bg-[#3A3A3A] [&::-webkit-scrollbar-thumb]:rounded-full"
+                            : "h-full overflow-y-auto overflow-x-auto overscroll-contain [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-[#FFE0D0] [&::-webkit-scrollbar-track]:dark:bg-[#2A2A2A] [&::-webkit-scrollbar-thumb]:bg-[#FF6417]/50 [&::-webkit-scrollbar-thumb]:dark:bg-[#3A3A3A] [&::-webkit-scrollbar-thumb]:rounded-full"
                         }
                       >
                         <Table className="w-full">
@@ -1826,7 +1801,7 @@ export function DocumentDashboard({
                               <TableHead className="pl-4 pr-3" style={{ maxWidth: '450px' }}>
                                 {t('docName')}
                               </TableHead>
-                              <TableHead className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
+                              <TableHead className="hidden sm:table-cell pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
                                 {t('uploadDate')}
                               </TableHead>
                               <TableHead className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.status}px` : '80px' }}>
@@ -1849,7 +1824,7 @@ export function DocumentDashboard({
                                     <TableCell className="pl-4 pr-3">
                                       <div className="h-4 bg-[#FFE0D0] dark:bg-[#2A2A2A] rounded w-3/4 opacity-60"></div>
                                     </TableCell>
-                                    <TableCell className="pl-2 pr-2">
+                                    <TableCell className="hidden sm:table-cell pl-2 pr-2">
                                       <div className="h-4 bg-[#FFE0D0] dark:bg-[#2A2A2A] rounded w-16 opacity-60"></div>
                                     </TableCell>
                                     <TableCell className="pl-2 pr-2">
@@ -1886,32 +1861,13 @@ export function DocumentDashboard({
                                   <TableCell className="pl-4 pr-3" style={{ maxWidth: '450px' }}>
                                     <div className="flex items-center gap-2">
                                       <div className="flex-1 min-w-0">
-                                        {(() => {
-                                          const { displayName, shouldShowTooltip } = formatDocumentName(doc.name, columnWidths.name);
-                                          const nameElement = (
-                                            <div
-                                              className={cn(
-                                                "font-medium text-sm text-gray-900 dark:text-white",
-                                                shouldShowTooltip ? "cursor-help" : "cursor-default"
-                                              )}
-                                              style={{
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                                whiteSpace: 'nowrap'
-                                              }}
-                                            >
-                                              {displayName}
-                                            </div>
-                                          );
-
-                                          return shouldShowTooltip ? (
-                                            <PortalTooltip content={doc.name} align="left">
-                                              {nameElement}
-                                            </PortalTooltip>
-                                          ) : (
-                                            nameElement
-                                          );
-                                        })()}
+                                        <div
+                                          className="font-medium text-sm text-gray-900 dark:text-white whitespace-normal break-all"
+                                          style={{ maxWidth: `${columnWidths.name}px` }}
+                                          title={doc.name}
+                                        >
+                                          {doc.name}
+                                        </div>
                                         {doc.status === "failed" && doc.error && (
                                           <div
                                             className="text-xs mt-1 text-red-500 truncate cursor-help"
@@ -1941,7 +1897,7 @@ export function DocumentDashboard({
                                       </div>
                                     </div>
                                   </TableCell>
-                                  <TableCell className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
+                                  <TableCell className="hidden sm:table-cell pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
                                     <div className="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">
                                       {doc.uploadedAt ? format(new Date(doc.uploadedAt), 'MMM dd') : ''}
                                     </div>
@@ -2000,7 +1956,7 @@ export function DocumentDashboard({
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          className="h-7 w-7 flex-shrink-0"
+                                          className="h-7 w-7 flex-shrink-0 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                                           onClick={() => handleAddUrl(doc)}
                                           title={doc.external_url ? "Edit URL" : "Add URL"}
                                           disabled={updatingUrlDocId === doc.id}
@@ -2028,7 +1984,7 @@ export function DocumentDashboard({
                                             <Button
                                               variant="ghost"
                                               size="icon"
-                                              className="h-7 w-7 flex-shrink-0"
+                                              className="h-7 w-7 flex-shrink-0 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                                               onClick={(event) => openAccessEdit([doc.id], false, event.currentTarget)}
                                               title={doc.access?.connectorManaged ? undefined : accessGroupText('action.editAccessAria', language, { file: doc.name })}
                                               disabled={!doc.access || doc.access.connectorManaged === true || doc.status !== "ready"}
@@ -2045,7 +2001,7 @@ export function DocumentDashboard({
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          className="h-7 w-7 flex-shrink-0"
+                                          className="h-7 w-7 flex-shrink-0 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                                           onClick={() => {
                                             if (window.confirm(t('confirmDeleteDocument'))) {
                                               deleteDocument(doc.id);
