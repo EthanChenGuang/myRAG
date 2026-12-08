@@ -1411,6 +1411,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "python-multipart" },
     { name = "python-stdnum" },
+    { name = "regex" },
     { name = "uvicorn" },
 ]
 
@@ -1492,6 +1493,7 @@ requires-dist = [
     { name = "ray", extras = ["data"], marker = "extra == 'ray'", specifier = "==2.60.1" },
     { name = "redis", marker = "extra == 'cache'", specifier = "==8.1.0" },
     { name = "redisvl", marker = "extra == 'cache'", specifier = "==0.32.0" },
+    { name = "regex", specifier = ">=2026.11.15,<2027" },
     { name = "tiktoken", marker = "extra == 'chunking'", specifier = "==0.14.0" },
     { name = "tiktoken", marker = "extra == 'docling'", specifier = "==0.14.0" },
     { name = "torch", marker = "extra == 'bge-m3'", specifier = "==2.15.0", index = "https://download.pytorch.org/whl/cpu" },

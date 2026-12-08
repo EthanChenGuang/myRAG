@@ -8,7 +8,7 @@ import type { BackendSearchRequest, RankedHit, RetrievalFilters } from '../backe
 import type { FusedHit } from '../fusion/rrf';
 import { bufferedCollector, StageError, stageSpec } from '../pipeline';
 import { callPythonRetrieve, pythonRetrieveSettings, type PythonRetrieveEnv, type PythonRetrieveFailure } from './python-runtime-client';
-import { effectiveVersionScope } from '../query/filters';
+import { effectiveVersionScope, isCurrentVersionScope } from '../query/filters';
 import { scopeAccessFilter } from '../tenant/access';
 import type { TenantScope } from '../tenant/scope';
 import { sanitizeStageCounts, type TraceCollector } from '../trace/collector';
@@ -213,7 +213,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
   // An ignored ask (RAG_VERSION_SCOPE off) reads the current versions and only adds versions_ignored; requestVariants drops an
   // ignored variant scope. A scope TS honours reads superseded versions, which the Python core does not perform.
-  if (versions.scope !== 'current' || variants.some((variant) => variant.versionScope !== undefined)) return 'version_scope';
+  // Plan 08-26: a sub-question variant scoped to 'current' reads what no scope reads (runSearchStages' scopeForVariant drops it).
+  if (versions.scope !== 'current' || variants.some((variant) => !isCurrentVersionScope(variant.versionScope))) return 'version_scope';
   if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) return 'bindings';
   if (ctx.searchDelegate !== undefined) return 'search_delegate';
   if (hasTranslationWork(ctx.translations)) return 'translations';
@@ -710,7 +711,8 @@ function floorKeyObserved(rankPlan: PythonRankPlan | null, reply: RetrievalCoreR
 /** Plan 08-25: the reason codes of a python_runtime record with status skipped (D-35); the record's detail carries one of them. */
 export type PythonRuntimeFallbackReason = PythonRetrieveFailure | 'failed';
 
-class PythonRuntimeHopError extends Error {
+/** A failed /v1/retrieve hop; its reason is the python_runtime record's detail. Exported for the eval harness's forced failure. */
+export class PythonRuntimeHopError extends Error {
   constructor(readonly reason: PythonRetrieveFailure) {
     super(`[Python Runtime] ${reason}`);
     this.name = 'PythonRuntimeHopError';
@@ -781,10 +783,24 @@ export async function runPythonRuntime(runtime: PythonRuntimeInput): Promise<Pyt
     return outcome.result;
   };
 
+  return runPythonCoreOrFallback(ctx, delegate, runtime.rank);
+}
+
+/**
+ * The fallback of runPythonRuntime (plan 08-25), shared with the eval seam's forced-failure arm (plan 08-26): Python's stage records
+ * are buffered and committed only on success; on any failure they are dropped, one python_runtime record with status skipped and
+ * detail <reason> is kept, one [Python Runtime] line is logged, and null tells the caller to run the TS search stages.
+ */
+export async function runPythonCoreOrFallback(
+  ctx: SearchStagesInput,
+  delegate: RetrievalCoreDelegate,
+  rank: PythonRankDecision | undefined,
+): Promise<PythonRetrievalCoreOutput | null> {
+  const { collector, profile } = ctx;
   const attempt = bufferedCollector(collector);
   const startedAt = collector.now();
   try {
-    const output = await runPythonRetrievalCore({ ...ctx, collector: attempt }, delegate, runtime.rank);
+    const output = await runPythonRetrievalCore({ ...ctx, collector: attempt }, delegate, rank);
     attempt.commit();
     return output;
   } catch (error) {
