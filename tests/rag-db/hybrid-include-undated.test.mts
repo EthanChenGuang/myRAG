@@ -191,7 +191,7 @@ describe('hybrid_search_chunks without the flag equals the Phase 4 function', ()
     }
 
     const sig =
-      'text, text, vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date, jsonb, text[], text[], boolean';
+      'text, text, vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date, jsonb, text[], text[], boolean, text';
     await db.exec(`DROP FUNCTION public.hybrid_search_chunks(${sig})`);
     await db.exec(fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations/0407_hybrid_search_chunks.sql'), 'utf8'));
     try {
