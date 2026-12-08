@@ -552,4 +552,9 @@ export const zh = {
   whatsAppDisconnected: "已断开",
   whatsAppReconnectMessage: "连接已断开。请断开并重新连接 WhatsApp 以恢复消息功能。",
   
+  removeAttachment: "移除附件",
+  addDocumentUrl: "添加链接",
+  editDocumentUrl: "编辑链接",
+  documentActions: "操作",
+  workspaceSettingsFor: "{name} 的设置",
 };

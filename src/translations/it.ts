@@ -614,4 +614,9 @@ export const it = {
   authGoogleFailed: "Accesso con Google non riuscito",
   authGithubFailed: "Accesso con GitHub non riuscito",
 
+  removeAttachment: "Rimuovi allegato",
+  addDocumentUrl: "Aggiungi link",
+  editDocumentUrl: "Modifica link",
+  documentActions: "Azioni",
+  workspaceSettingsFor: "Impostazioni di {name}",
 };

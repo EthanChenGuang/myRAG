@@ -614,4 +614,9 @@ export const en = {
   authGoogleFailed: "Failed to sign in with Google",
   authGithubFailed: "Failed to sign in with GitHub",
 
+  removeAttachment: "Remove attachment",
+  addDocumentUrl: "Add link",
+  editDocumentUrl: "Edit link",
+  documentActions: "Actions",
+  workspaceSettingsFor: "Settings for {name}",
 };
