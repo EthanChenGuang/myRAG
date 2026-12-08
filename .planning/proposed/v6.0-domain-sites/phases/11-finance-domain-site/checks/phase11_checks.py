@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Phase 11 (Finance) check commands. Registered with 11-GATES.md (rule V-4); plans call them and never edit them.
-Plans 11-01 to 11-08 never edit this file; plan 11-09 changed it for gate amendment 2 (README, "Amendment 3").
+Plans 11-01 to 11-08 never edit this file; plan 11-09 changed it for gate amendment 2 (README, "Amendment 3"); plan 11-10
+changed it and `configs/` for Revision 3 of 11-GATES.md (the later waves) before any of their runs (README, "Amendment 4").
 
 The finance copy of Legal's `phase10_checks.py` (11-CONTEXT A-12), cut to what plans 11-01 to 11-08 call, with the
 finance constants and the finance commands. Read-only: record files, private run files, saved answers and git. Every
@@ -136,6 +137,56 @@ SESSION_VARIABLES = (SEC_CONTACT_VARIABLE, ANTHROPIC_KEY_VARIABLE)
 # Gate amendment 2 adds the word of step OS-06-2.
 STEP_WORDS = {'OS-04-1': 'release finance', 'OS-04-2': 'smoke done', 'OS-06-1': 'start golden draft',
               'OS-06-2': 'start golden machine review', 'OS-07-1': 'start exp2 exp3'}
+
+# Revision 3 of 11-GATES.md (section LW; plan 11-10): the 21 steps of plans 11-11 to 11-18, registered before any of them
+# ran. Their caps, words, routes and not-run readings are added beside the tables above; no earlier entry moves.
+LATER_WAVE_STEPS = frozenset({'OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4', 'OS-12-1', 'OS-12-2', 'OS-13-1', 'OS-13-2',
+                              'OS-14-1', 'OS-14-2', 'OS-14-3', 'OS-14-4', 'OS-15-1', 'OS-16-1', 'OS-16-2', 'OS-16-3',
+                              'OS-17-1', 'OS-18-1', 'OS-18-2', 'OS-18-3', 'OS-18-4'})
+CAP_USD.update({'site-ladder': 1.00, 'site-rerank': 5.00, 'site-embed': 6.00, 'embed-arms': 3.00, 'site-settings': 3.00,
+                'terminology-build': 20.00, 'terminology-build-fable': 35.00, 'terminology-arms': 7.00, 'xling-estimate': 3.00,
+                'doc-translation': 15.00, 'doc-translation-zh': 15.00, 'doctr-arms': 5.00})
+STEP_CAPS.update({
+    'OS-11-1': ['4/site-ladder'], 'OS-11-2': ['4/site-ladder'], 'OS-11-3': ['4/site-rerank'], 'OS-11-4': ['4/site-ladder'],
+    'OS-12-1': ['4/embed-arms'], 'OS-12-2': ['4/site-embed'], 'OS-13-1': ['4/embed-arms'], 'OS-13-2': ['4/embed-arms'],
+    'OS-14-1': ['4/site-settings'], 'OS-16-1': ['4/terminology-arms'], 'OS-16-2': ['4/terminology-arms'], 'OS-16-3': ['4/terminology-arms'],
+    'OS-17-1': ['4/xling-estimate'], 'OS-18-1': ['4/doc-translation'], 'OS-18-2': ['4/doctr-arms'], 'OS-18-3': ['4/doc-translation-zh'],
+    'OS-18-4': ['4/doctr-arms'],
+})
+# Decision 25 picks the cap of OS-15-1 and its reader (rule G8-6): the line stands in the step's record.
+STEP_CAP_BY_DECISION = {'OS-15-1': ('25', {'a': '4/terminology-build', 'b': '4/terminology-build-fable'})}
+STEP_READER_BY_DECISION = {'OS-15-1': ('25', {'a': 'claude-opus-5-5', 'b': 'claude-fable-5-2'})}
+# The record each later cap line stands in (section LW, "Caps of the later waves"); a step's own record is read first.
+CAP_HOME = {'site-ladder': ('site-ladder.md',), 'site-rerank': ('site-ladder.md',), 'site-embed': ('site-embedding.md',),
+            'embed-arms': ('site-embedding-arms.md', 'site-embedding.md'), 'site-settings': ('site-settings.md',),
+            'terminology-build': ('terminology.md',), 'terminology-build-fable': ('terminology.md',),
+            'terminology-arms': ('terminology-arms.md',), 'xling-estimate': ('xling.md',), 'doc-translation': ('doc-translation.md',),
+            'doc-translation-zh': ('doc-translation.md',), 'doctr-arms': ('doc-translation.md',)}
+STEP_WORDS.update({'OS-11-3': 'start finance rerank arms', 'OS-12-2': 'start finance re-embed', 'OS-14-2': 'redeploy finance',
+                   'OS-14-3': 'smoke done', 'OS-14-4': 'restore finance', 'OS-15-1': 'start terminology read',
+                   'OS-16-2': 'start terminology arms', 'OS-18-1': 'start finance translation', 'OS-18-3': 'start finance translation zh'})
+# Rule V-16 as Revision 3 restates it: OS-15-1 drafts on Sonnet and reads with the reader of decision 25; OS-17-1 runs on
+# Haiku; three exceptions run through the application; sixteen steps call no generation model.
+ANTHROPIC_MODELS.update({'OS-15-1': ('claude-sonnet-5-5',), 'OS-17-1': ('claude-haiku-5-5',)})
+NOT_ON_ANTHROPIC.update({
+    'OS-14-3': 'the deployed site runs the product\'s own model path',
+    'OS-18-1': 'the product\'s document translator builds its model with the OpenRouter provider (src/lib/rag/ingest/translate/translator.ts)',
+    'OS-18-3': 'the product\'s document translator builds its model with the OpenRouter provider (src/lib/rag/ingest/translate/translator.ts)',
+})
+HARNESS_LINE = 'the harness sends no include_answer in a --base-url run'
+NO_GENERATION = {step: HARNESS_LINE for step in ('OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4', 'OS-12-1', 'OS-13-1', 'OS-13-2', 'OS-14-1',
+                                                 'OS-16-1', 'OS-16-2', 'OS-16-3', 'OS-18-2', 'OS-18-4')}
+NO_GENERATION.update({'OS-12-2': 'a re-embed calls embedding models only', 'OS-14-2': 'a deployment calls no model',
+                      'OS-14-4': 'a deployment calls no model'})
+# 11-CONTEXT and rule G9-8 (decision 29 (a)): the dedicated translation key, read by presence only.
+TRANSLATION_KEY_VARIABLE = 'MYRAG_FIN_TRANSLATION_KEY'
+SESSION_VARIABLES = SESSION_VARIABLES + (TRANSLATION_KEY_VARIABLE,)
+TRANSLATION_KEY_LABEL = 'rag-fin-translation'
+# Section LW (ledger R3-18): the values the helper knows for decisions 17 to 29; an answer that starts with none of its
+# set is not an answer the gates register. Decisions 1 to 16 are read as before.
+DECISION_VALUES = {'17': ('approve', 'change', 'reject'), '18': ('a', 'b'), '19': ('a', 'b', 'c'), '20': ('a', 'b'),
+                   '21': ('a', 'b', 'c'), '22': ('yes', 'no'), '23': ('a', 'b', 'c'), '24': ('a', 'b'), '25': ('a', 'b'),
+                   '26': ('a', 'b'), '27': ('a', 'b', 'c'), '28': ('yes', 'no'), '29': ('a', 'b', 'c')}
 FAILS = []
 
 
@@ -220,8 +271,11 @@ def last_commit(*paths):
 # amendment. An entry is added only at an owner's decision, in a commit that names the amendment's hash: decision 16 (a)
 # for amendment 1 (step OS-04-2 asked again); the owner's decisions of 2026-12-05 for amendment 2 (11-CONTEXT A-20; the
 # machine read OS-06-2, and OS-07-1, which reads the set frozen under it and the note of `review-note`).
+# Revision 3 (plan 11-10) registered the later waves before any of their runs: every commit of 11-GATES.md after
+# 50ec1f8d (f0e18bdb the oldest) names the 21 steps of LATER_WAVE_STEPS, so a later-wave step starts from a checkout that
+# holds the newest of them; the steps that closed before it keep the gates they ran under.
 # One line, which the self-test rewrites in its fixture repository.
-GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'})}
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS}
 
 
 def gates_commit(step=None):
@@ -339,7 +393,229 @@ def plan_caps(step):
 
     A cap that is not approved ends the arm for every step of its plan, also for a step that spends under another cap
     or under none, so the reading is read against the caps of the whole plan."""
-    return sorted({token for name, tokens in STEP_CAPS.items() if name[:5] == step[:5] for token in tokens if token.startswith('4/')})
+    found = {token for name, tokens in STEP_CAPS.items() if name[:5] == step[:5] for token in tokens if token.startswith('4/')}
+    found |= {token for name, (_, by) in STEP_CAP_BY_DECISION.items() if name[:5] == step[:5] for token in by.values()}
+    return sorted(found)
+
+
+def step_caps(step, body):
+    """The cap decisions a step spends under. OS-15-1's cap follows decision 25 in its record (None while unanswered)."""
+    if step in STEP_CAP_BY_DECISION:
+        number, by = STEP_CAP_BY_DECISION[step]
+        answer = decision_answer(body, number)
+        letter = next((one for one in by if answer and answer_reads(answer, [one])), None)
+        return [by[letter]] if letter else None
+    return STEP_CAPS.get(step, [])
+
+
+def step_models(step, body):
+    """The models rule V-16 registers for a step; OS-15-1 adds the reader decision 25 names in its record."""
+    models = ANTHROPIC_MODELS.get(step, ())
+    if step in STEP_READER_BY_DECISION:
+        number, by = STEP_READER_BY_DECISION[step]
+        answer = decision_answer(body, number)
+        models = models + tuple(by[one] for one in by if answer and answer_reads(answer, [one]))
+    return models
+
+
+# ---------------------------------------------------------------- Revision 3: registered not-run readings and their causes
+# Each later-wave reading counts only while its cause holds in the files Table 2 of plan 11-10 names (section LW of
+# 11-GATES.md, "Registered exits of the later waves"), and never beside a start line or a passed preflight of the step.
+
+
+def rec_body(name):
+    path = os.path.join(REC, name)
+    return text(path) if os.path.isfile(path) else ''
+
+
+def later_answer(body, number, part, homes):
+    """The answer of a decision line: the step's own record first, then the records it stands in, then the README."""
+    for one in [body] + [rec_body(home) for home in homes] + [rec_body('README.md')]:
+        answer = decision_answer(one, number, part)
+        if answer is not None:
+            return answer
+    return None
+
+
+def later_reads(body, number, value, homes=()):
+    """True when decision `number` is answered with `value`, read through the value set of section LW."""
+    answer = later_answer(body, number, None, homes)
+    if answer is None or UNANSWERED.match(answer):
+        return False
+    if number in DECISION_VALUES and not answer_reads(answer, DECISION_VALUES[number]):
+        return False
+    return answer_reads(answer, [value])
+
+
+def cap_not_approved(body, cap):
+    answer = later_answer(body, '4', cap, CAP_HOME.get(cap, ()))
+    return answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved'])
+
+
+def row_not_yes(body, row):
+    answer = later_answer(body, '11', row, ())
+    return answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['yes'])
+
+
+def any_line(body, pattern, *names):
+    return any(has_line(one, pattern) for one in [body] + [rec_body(name) for name in names])
+
+
+def no_ladder(body):
+    ladder = rec_body('site-ladder.md')
+    return has_line(ladder, r'site ladder: not run \(') or has_line(ladder, OUTCOME)
+
+
+def no_organisation_l(body):
+    return has_line(rec_body('site-l-index.md'), OUTCOME)
+
+
+def leader_hosted():
+    said = plain(value(os.path.join(REC, 'site-ladder.md'), 'leader', need=False) or '')
+    return said.startswith(('f5v', 'f7s-bm25-voyage'))
+
+
+def binding_cap(body):
+    """`binding arm: not run (cap)`: the spend line of `embed-arms` plus the step's bound above $3.00."""
+    spent = re.findall(LINE + r'embed-arms spend: \$([0-9]+\.[0-9]{2})', '\n'.join([body, rec_body('site-embedding-arms.md'), rec_body('site-embedding.md')]), re.M)
+    bound = re.findall(LINE + r'estimate total OS-13-2: \$([0-9]+\.[0-9]{2})', '\n'.join([body, rec_body('prices-11-13.md')]), re.M)
+    return bool(spent and bound) and float(spent[-1]) + float(bound[-1]) > CAP_USD['embed-arms'] + 1e-9
+
+
+def resource_not_admitted(body):
+    path = os.path.join(REC, 'resources.md')
+    found = register_rows(path) if os.path.isfile(path) else {}
+    for row in ('T-03', 'T-08'):
+        cells = found.get(row, [])
+        if len(cells) != 1 or not str(cells[0].get('serve', '')).startswith('admitted'):
+            return True
+    return False
+
+
+def decision_25_cap_refused(body):
+    by = STEP_CAP_BY_DECISION['OS-15-1'][1]
+    caps = [by[one][2:] for one in by if later_reads(body, '25', one, ('terminology.md',))] or [token[2:] for token in by.values()]
+    return any(cap_not_approved(body, cap) for cap in caps)
+
+
+def complete_target(body):
+    return any_line(body, r'target [a-z]{2}: complete\b', 'doc-translation.md')
+
+
+LATER_CAUSES = {
+    ('site ladder: not run', 'cap not approved'): lambda b: cap_not_approved(b, 'site-ladder'),
+    ('site ladder: not run', 'owner decision 17'): lambda b: later_reads(b, '17', 'reject', ('site-ladder.md',)),
+    ('site ladder: not run', 'owner decision 11'): lambda b: row_not_yes(b, 'E-01') or row_not_yes(b, 'E-02'),
+    ('hosted rerank arms: not run', 'cap not approved'): lambda b: cap_not_approved(b, 'site-rerank'),
+    ('hosted rerank arms: not run', 'owner decision 11'): lambda b: row_not_yes(b, 'E-04'),
+    ('hosted rerank arms: not run', 'no price line'): lambda b: not re.search(LINE + r'price E-04 \S+ rerank-3(?:-lite)? ', rec_body('prices-11-11.md'), re.M),
+    ('f4-bm25: not run', 'owner decision 18 (b)'): lambda b: later_reads(b, '18', 'b', ('site-ladder.md',)),
+    ('f4-bm25: not run', 'write W-11-1 not made'): lambda b: any_line(b, r'write W-11-1: not made \(', 'site-ladder.md'),
+    ('f4-bm25: not run', 'statistics not ready'): lambda b: any_line(b, r'lexstats check \(R\): not ready', 'site-ladder.md'),
+    ('f4-bm25: not run', 'lexical version of R'): lambda b: any_line(b, r'lexical arms: not run \(lexical version of R\)', 'site-ladder.md'),
+    ('candidate vectors: not written', 'owner decision 19 (c)'): lambda b: later_reads(b, '19', 'c', ('site-embedding.md',)),
+    ('candidate vectors: not written', 'cap not approved'): lambda b: cap_not_approved(b, 'embed-arms') or cap_not_approved(b, 'site-embed'),
+    ('candidate vectors: not written', 'no site ladder'): no_ladder,
+    ('candidate vectors: not written', 'no organisation L'): lambda b: later_reads(b, '19', 'b', ('site-embedding.md',)) and no_organisation_l(b),
+    ('embedding arms: not run', 'no candidate vectors'): lambda b: any_line(b, r'candidate vectors: not written \(', 'site-embedding.md'),
+    ('embedding arms: not run', 'cap not approved'): lambda b: cap_not_approved(b, 'embed-arms'),
+    ('binding arm: not run', 'language scope not expressible'): lambda b: later_reads(b, '20', 'b', ('site-embedding.md', 'site-embedding-arms.md')),
+    ('binding arm: not run', 'not embedded'): lambda b: any_line(b, r'voyage-finance-2-1024: not embedded \(', 'site-embedding.md'),
+    ('binding arm: not run', 'not proven'): lambda b: any_line(b, r'voyage-finance-2-1024: not proven \(profile serving\)', 'site-embedding-arms.md'),
+    ('binding arm: not run', 'owner decision 11'): lambda b: row_not_yes(b, 'E-04'),
+    ('binding arm: not run', 'cap'): binding_cap,
+    ('site settings candidate: not built', 'no site ladder'): no_ladder,
+    ('site settings candidate: not measured', 'cap not approved'): lambda b: cap_not_approved(b, 'site-settings'),
+    ('site settings: not changed', 'owner decision 21 (a)'): lambda b: later_reads(b, '21', 'a', ('site-settings.md',)),
+    ('site settings: not changed', 'no candidate'): lambda b: any_line(b, r'site settings candidate: none\b', 'site-settings.md'),
+    ('terminology build: not built', 'owner decision 23 (c)'): lambda b: later_reads(b, '23', 'c', ('terminology.md',)),
+    ('source 2: not built', 'owner decision 23 (b)'): lambda b: later_reads(b, '23', 'b', ('terminology.md',)),
+    ('source 2: not built', 'resource not admitted'): resource_not_admitted,
+    ('source 2: not built', 'cap not approved'): decision_25_cap_refused,
+    ('source 2: not built', 'owner decision 11'): lambda b: row_not_yes(b, 'E-06'),
+    ('source 2: not built', 'no anchor kept'): lambda b: any_line(b, r'anchors kept: 0\b', 'terminology.md'),
+    ('terminology arms: not run', 'no importable source'): lambda b: not any_line(b, r'source [0-9]+ reviewed: importable', 'terminology.md'),
+    ('terminology arms: not run', 'owner decision 23 (c)'): lambda b: later_reads(b, '23', 'c', ('terminology.md', 'terminology-arms.md')),
+    ('terminology arms: not run', 'no organisation L'): no_organisation_l,
+    ('terminology arms: not run', 'no site route'): lambda b: no_ladder(b) or not has_line(rec_body('site-ladder.md'), r'leader: '),
+    ('terminology arms: not run', 'cap not approved'): lambda b: cap_not_approved(b, 'terminology-arms'),
+    ('terminology arms: not run', 'owner decision 11'): lambda b: row_not_yes(b, 'E-01') or row_not_yes(b, 'E-02') or (leader_hosted() and row_not_yes(b, 'E-04')),
+    ('terminology arms: not run', 'BM25 serving not proven'): lambda b: any_line(b, r'lexstats check \(L\): not ready', 'terminology-arms.md'),
+    ('cross-lingual estimate: not run', 'cap not approved'): lambda b: cap_not_approved(b, 'xling-estimate'),
+    ('cross-lingual estimate: not run', 'owner decision 11'): lambda b: any(row_not_yes(b, row) for row in ('E-01', 'E-02', 'E-06')),
+    ('document translation: not run', 'owner decision 27 (c)'): lambda b: later_reads(b, '27', 'c', ('doc-translation.md',)),
+    ('document translation: not run', 'owner decision 28'): lambda b: later_reads(b, '28', 'no', ('doc-translation.md',)),
+    ('document translation: not run', 'no vendor-side cost source, owner decision 29 (c)'): lambda b: later_reads(b, '29', 'c', ('doc-translation.md',)),
+    ('document translation: not run', 'cap not approved'): lambda b: cap_not_approved(b, 'doc-translation') or cap_not_approved(b, 'doctr-arms'),
+    ('document translation: not run', 'no organisation L'): no_organisation_l,
+    ('document translation: not run', 'vendor wording for generation not verified'): lambda b: any_line(b, r'egress wording for generation \(E-02\): not verified', 'doc-translation.md'),
+    ('translation arms: not run', 'no complete target'): lambda b: not complete_target(b),
+    ('target zh: not run', 'owner decision 27 (b)'): lambda b: later_reads(b, '27', 'b', ('doc-translation.md',)),
+    ('target zh: not run', 'zh condition not met'): lambda b: any_line(b, r'G9-10 zh condition: not met', 'doc-translation.md'),
+    ('target zh: not run', 'cap not approved'): lambda b: cap_not_approved(b, 'doc-translation-zh'),
+    ('target zh: not run', 'no complete target'): lambda b: not complete_target(b),
+}
+# The caps a `cap not approved` reason of each reading may rest on (a refusal of another cap of the plan does not count).
+NOT_RUN_CAPS = {'site ladder: not run': ('site-ladder',), 'hosted rerank arms: not run': ('site-rerank',),
+                'candidate vectors: not written': ('embed-arms', 'site-embed'), 'embedding arms: not run': ('embed-arms',),
+                'site settings candidate: not measured': ('site-settings',), 'source 2: not built': ('terminology-build', 'terminology-build-fable'),
+                'terminology arms: not run': ('terminology-arms',), 'cross-lingual estimate: not run': ('xling-estimate',),
+                'document translation: not run': ('doc-translation', 'doctr-arms'), 'target zh: not run': ('doc-translation-zh',)}
+
+
+def reasons_of(prefix):
+    return tuple(reason for one, reason in LATER_CAUSES if one == prefix)
+
+
+_LADDER, _F4 = ('site ladder: not run', None), ('f4-bm25: not run', None)
+_VECTORS = ('candidate vectors: not written', None)
+LATER_NOT_RUN = {
+    'OS-11-1': [[_LADDER]], 'OS-11-2': [[_LADDER]],
+    'OS-11-3': [[_LADDER], [('hosted rerank arms: not run', None)]],
+    'OS-11-4': [[_LADDER], [_F4]],
+    'OS-12-1': [[('candidate vectors: not written', ('owner decision 19 (c)', 'cap not approved', 'no site ladder'))]],
+    'OS-12-2': [[_VECTORS]],
+    'OS-13-1': [[('embedding arms: not run', None)]],
+    'OS-13-2': [[('embedding arms: not run', None)], [('binding arm: not run', None)]],
+    'OS-14-1': [[('site settings candidate: not built', None)], [('site settings candidate: not measured', None)]],
+    'OS-14-2': [[('site settings: not changed', None)]], 'OS-14-3': [[('site settings: not changed', None)]],
+    'OS-14-4': [[('site settings: not changed', None)]],
+    'OS-15-1': [[('terminology build: not built', None)],
+                [('source 2: not built', ('owner decision 23 (b)', 'resource not admitted', 'cap not approved', 'owner decision 11', 'no anchor kept'))]],
+    'OS-16-1': [[('terminology arms: not run', None)]], 'OS-16-2': [[('terminology arms: not run', None)]],
+    'OS-16-3': [[('terminology arms: not run', None)], [('terminology dense: not run', ()), ('lexical dictionary: not run', ())]],
+    'OS-17-1': [[('cross-lingual estimate: not run', None)]],
+    'OS-18-1': [[('document translation: not run', None)]],
+    'OS-18-2': [[('document translation: not run', None)], [('translation arms: not run', None)]],
+    'OS-18-3': [[('target zh: not run', None)]], 'OS-18-4': [[('target zh: not run', None)]],
+}
+
+
+def reading_reason(body, prefix):
+    """The reason of the last line `<prefix> (<reason>)` of a record, or None."""
+    found = re.findall(LINE + re.escape(prefix) + r' (\(.*)$', body, re.M)
+    if not found:
+        return None
+    said = found[-1].split(' [')[0].strip().rstrip('`').strip()
+    return said[1:-1] if said.startswith('(') and said.endswith(')') else None
+
+
+def later_not_run(body, step):
+    """A later-wave reading whose cause holds (Table 2 of plan 11-10), or None."""
+    for alternative in LATER_NOT_RUN.get(step, []):
+        if len(alternative) == 2 and alternative[0][1] == () and alternative[1][1] == ():
+            # OS-16-3: both readings stand while the expansion arm reads `not kept` (rule G8-14).
+            if all(reading_reason(body, prefix) for prefix, _ in alternative) and any_line(body, r'terminology expansion: not kept\b', 'terminology-arms.md'):
+                return alternative[0][0]
+            continue
+        prefix, allowed = alternative[0]
+        reason = reading_reason(body, prefix)
+        if reason is None or reason not in (allowed if allowed is not None else reasons_of(prefix)):
+            continue
+        cause = LATER_CAUSES.get((prefix, reason))
+        if cause and cause(body):
+            return f'{prefix} ({reason})'
+    return None
 
 
 def cap_answer(readme, record, number, part):
@@ -369,7 +645,9 @@ def not_run(body, step, preflight_dir=None):
 
     A reading that gives `cap not approved` as its reason counts only while the README line of that cap is an answer
     other than `approved`: the line cannot be written to pass over an approved step. "That cap" is the cap the line
-    names, else any cap of the step's plan (`plan_caps`)."""
+    names, else any cap of the step's plan (`plan_caps`). A later-wave step (Revision 3) reads LATER_NOT_RUN by its causes."""
+    if step in LATER_NOT_RUN:
+        return later_not_run(body, step)
     for alternative in NOT_RUN.get(step, []):
         if all(has_line(body, pattern) for pattern in alternative):
             said = re.search(LINE + alternative[0], body, re.M).group(0)
@@ -388,8 +666,8 @@ def owner_line(body, step):
 
 
 # Rule V-8. A cleanup step only undoes what other steps of its own plan opened; it is never a start, so its preflight is
-# not held by a phase outcome line. Plans 11-01 to 11-08 hold no cleanup step.
-CLEANUP_STEPS = {}
+# not held by a phase outcome line. Plans 11-01 to 11-08 hold no cleanup step; Revision 3 registers OS-14-4.
+CLEANUP_STEPS = {'OS-14-4'}
 
 
 def started_line(body, step):
@@ -705,6 +983,12 @@ def cmd_env_present(args):
                 fail(f'{problem}: record "waiting for the owner: <step id> (Anthropic route: <reason>)" (rule V-16)')
             else:
                 print(f'{name}: set')
+        elif name == TRANSLATION_KEY_VARIABLE:
+            said = os.environ.get(name) or ''
+            if not said.strip() or not all('!' <= char <= '~' for char in said):
+                fail(f'{name} is not set, or holds whitespace or a character a request header cannot carry: record "waiting for the owner: OS-18-1 (cost source: key not set)" (decision 29 (a))')
+            else:
+                print(f'{name}: set')
         else:
             said = os.environ.get(name) or ''
             if not said.strip() or '@' not in said or not all(' ' <= char <= '~' for char in said):
@@ -767,14 +1051,22 @@ def holds_any(path, needles, block=1 << 20):
 def cmd_anthropic_route(args):
     """Rule V-16, the record line of a step: `anthropic route (<step>): direct API, <models>` for a step that generates
     on the direct Anthropic API, `not on Anthropic (<step>): <registered reason>` for a step that runs through the
-    application's own model path."""
+    application's own model path, and (Revision 3) `no generation call (<step>): <registered reason>` for a step that calls
+    no generation model. OS-15-1's reader is read from decision 25 in the record."""
+    body = text(args.record)
     for step in args.steps:
         if step in ANTHROPIC_MODELS:
-            label, wanted = f'anthropic route ({step})', 'direct API, ' + ', '.join(ANTHROPIC_MODELS[step])
+            models = step_models(step, body)
+            if step in STEP_READER_BY_DECISION and len(models) == len(ANTHROPIC_MODELS[step]):
+                fail(f'{args.record}: step {step} reads its reader from decision {STEP_READER_BY_DECISION[step][0]}, which has no answer of its set there')
+                continue
+            label, wanted = f'anthropic route ({step})', 'direct API, ' + ', '.join(models)
         elif step in NOT_ON_ANTHROPIC:
             label, wanted = f'not on Anthropic ({step})', NOT_ON_ANTHROPIC[step]
+        elif step in NO_GENERATION:
+            label, wanted = f'no generation call ({step})', NO_GENERATION[step]
         else:
-            fail(f'step {step} is no step rule V-16 registers ({", ".join(sorted(ANTHROPIC_MODELS) + sorted(NOT_ON_ANTHROPIC))})')
+            fail(f'step {step} is no step rule V-16 registers ({", ".join(sorted(ANTHROPIC_MODELS) + sorted(NOT_ON_ANTHROPIC) + sorted(NO_GENERATION))})')
             continue
         said = value(args.record, label)
         if said is not None and plain(said) != wanted:
@@ -793,7 +1085,10 @@ def cmd_preflight(args):
     # leaves one part of the step unrun (CAP_PART) may read `not approved` when the record carries that part's reading.
     # A cap line is read from the README and, for a cap the README holds no line of, from the step's record (rule V-12).
     decided = text(args.decision_file) if os.path.isfile(args.decision_file) else ''
-    for token in STEP_CAPS.get(args.step, []):
+    caps = step_caps(args.step, record)
+    if caps is None:
+        fail(f'{args.record}: step {args.step} spends under the cap decision {STEP_CAP_BY_DECISION[args.step][0]} names, and that decision has no answer of its set there (rule V-5)')
+    for token in caps or []:
         number, _, part = token.partition('/')
         answer = cap_answer(decided, record, number, part or None)
         refused = answer is not None and not UNANSWERED.match(answer) and not answer_reads(answer, ['approved'])
@@ -919,6 +1214,8 @@ def check_decisions(record, tokens, listed=False, later=None):
             continue
         elif UNANSWERED.match(answer):
             fail(f'{name} is open: the owner has not answered it')
+        elif not part and number in DECISION_VALUES and not answer_reads(answer, DECISION_VALUES[number]):
+            fail(f'{name} reads "{answer[:60]}", which starts with no value section LW registers for it ({", ".join(DECISION_VALUES[number])})')
         elif values and not answer_reads(answer, values.split('|')):
             fail(f'{name} reads "{answer[:60]}"; only {" or ".join(values.split("|"))} lets this step go on')
 
@@ -1537,7 +1834,94 @@ SQL = {
                     "(select count(*) from public.organization_members m where m.user_id = '{user}' and m.organization_id in ('{org_r}', '{org_l}', '{org_e}') and m.role in ('owner', 'admin')) as operator_memberships, "
                     "(select count(*) from public.admin_users a where a.id = '{user}') as operator_admin_rows",
 }
-SQL_PARTS = {'tenant': TENANT, 'user': UUID, 'owner': UUID, 'org_r': UUID, 'org_l': UUID, 'org_e': UUID}
+
+
+def _proc_src(name, needle):
+    return (f"exists (select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace "
+            f"where n.nspname = 'public' and p.proname = '{name}' and strpos(p.prosrc, '{needle}') > 0)")
+
+
+def _translation_columns(code):
+    eligible = f"public.rag_translation_eligible_chunks('{{tenant}}', '{code}')"
+    return (f"(select count(*) from {eligible} e) as eligible_{code}, "
+            f"(select coalesce(sum(octet_length(c.content)), 0) from {eligible} e join public.document_chunks c on c.id = e.chunk_id) as eligible_bytes_{code}, "
+            f"(select count(*) from public.chunk_translations t where t.tenant_key = '{{tenant}}' and t.language = '{code}') as translated_{code}, "
+            f"(select count(*) from public.chunk_translation_gaps g where g.tenant_key = '{{tenant}}' and g.language = '{code}') as gaps_{code}, "
+            f"(select count(*) from public.chunk_translation_embeddings v join public.chunk_translations t on t.id = v.translation_id "
+            f"where v.tenant_key = '{{tenant}}' and t.language = '{code}') as vectors_{code}, "
+            f"public.rag_translation_pending_count('{{tenant}}', '{code}', null) as pending_{code}")
+
+
+# Revision 3 (section LW, rule V-15): eleven read queries of the later waves. Catalog and row reads only.
+SQL.update({
+    # Rules G6-5, G6-15, G7-5, G7-16: one organisation's index state (0401 lexical_version, 0308 chunk_embeddings,
+    # 0900 rag_lexical_stats_state, 0307 embedding_profiles).
+    'index-state': "select (select count(*) from public.documents d where d.tenant_key = '{tenant}') as documents, "
+                   "(select count(*) from public.document_chunks c where c.tenant_key = '{tenant}') as chunks, "
+                   "(select count(*) from public.document_chunks c where c.tenant_key = '{tenant}' and c.is_current and c.status = 'ready') as chunks_current_ready, "
+                   "(select min(c.lexical_version) from public.document_chunks c where c.tenant_key = '{tenant}') as lexical_min, "
+                   "(select max(c.lexical_version) from public.document_chunks c where c.tenant_key = '{tenant}') as lexical_max, "
+                   "(select count(*) from public.document_chunks c where c.tenant_key = '{tenant}' and c.embedding is not null) as legacy_vectors, "
+                   "(select count(*) from public.chunk_embeddings e where e.tenant_key = '{tenant}') as profile_vectors, "
+                   "coalesce((select s.status from public.rag_lexical_stats_state s where s.tenant_key = '{tenant}'), 'none') as stats_state, "
+                   "(select p.id from public.embedding_profiles p where p.status = 'active' order by p.id limit 1) as active_profile",
+    # Rule G6-15: one catalog fact each file 1026 to 1033 leaves (README, "Amendment 4"). 1026: the marker
+    # live-profile-filter in hybrid_search_chunks (1033 re-creates 1026's index, so the index is not 1026's fact).
+    'newer-migrations': "select " + _proc_src('hybrid_search_chunks', 'live-profile-filter') + " as m1026, "
+                        "exists (select 1 from information_schema.columns k where k.table_schema = 'public' and k.table_name = 'chunking_profiles' and k.column_name = 'retired_at') as m1027, "
+                        + _proc_src('rag_retry_ingestion_job', 'd.is_current IS NOT TRUE') + " as m1028, "
+                        + _proc_src('rag_set_document_fields', 'invalid_status_transition') + " as m1029, "
+                        + _proc_src('rag_retry_ingestion_job', 'document_deleted') + " as m1030, "
+                        "exists (select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' "
+                        "and p.proname = 'rag_set_document_fields' and coalesce(p.proconfig, '{}'::text[]) @> array['statement_timeout=60s']) as m1031, "
+                        "exists (select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'rag_rollout_rebuild_sync_page') as m1032, "
+                        "exists (select 1 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' "
+                        "and c.relname = 'document_chunks' and coalesce(c.reloptions, '{}'::text[]) @> array['fillfactor=50']) as m1033",
+    # Rules G7-2 and G7-5: the profile registry (0307 embedding_profiles, 0440 embedding_profile_bindings).
+    'profile-registry': "select (select p.id from public.embedding_profiles p where p.status = 'active' order by p.id limit 1) as active_profile, "
+                        "(select count(*) from public.embedding_profiles p where p.status = 'backfilling') as backfilling_profiles, "
+                        "(select count(*) from public.embedding_profile_bindings b where b.status = 'active') as active_bindings, "
+                        "(select count(*) from public.embedding_profile_bindings b where b.status = 'backfilling') as backfilling_bindings",
+    # Rules G7-4 and G7-6: one profile's vectors of one organisation (0308); a scoped profile counts over the doc types of
+    # its bindings (0440).
+    'profile-vectors': "select '{profile}' as profile_id, "
+                       "(select count(*) from public.chunk_embeddings e where e.tenant_key = '{tenant}' and e.profile_id = '{profile}') as vectors, "
+                       "(select count(*) from public.document_chunks c where c.tenant_key = '{tenant}' and c.is_current and c.status = 'ready' "
+                       "and (not exists (select 1 from public.embedding_profile_bindings b where b.profile_id = '{profile}') "
+                       "or c.doc_type in (select b.doc_type from public.embedding_profile_bindings b where b.profile_id = '{profile}'))) as chunks_current_ready, "
+                       "(select count(*) from public.document_chunks c where c.tenant_key = '{tenant}' and c.is_current and c.status = 'ready' "
+                       "and (not exists (select 1 from public.embedding_profile_bindings b where b.profile_id = '{profile}') "
+                       "or c.doc_type in (select b.doc_type from public.embedding_profile_bindings b where b.profile_id = '{profile}')) "
+                       "and not exists (select 1 from public.chunk_embeddings e where e.chunk_id = c.id and e.profile_id = '{profile}')) as missing",
+    # Rules G7-3 and V-5 (basis reembed_tokens): one re-embed run row (0308 embedding_backfill_runs).
+    'reembed-run': "select r.id as run_id, r.profile_id, r.tenant_key, r.status, r.chunks_total, r.chunks_done, r.tokens "
+                   "from public.embedding_backfill_runs r where r.id = '{run}'",
+    # Rule G7-12: no re-embed run is running.
+    'reembed-open': "select count(*) as running from public.embedding_backfill_runs r where r.status = 'running'",
+    # Rule G7-4 and plan 11-18: the database size.
+    'db-size': "select pg_database_size(current_database()) as bytes",
+    # Rules G8-8 and G8-10: one row per terminology layer (0471), read by its own command.
+    'term-layers': "select l.layer_key, l.version, l.entries_sha256, coalesce(e.entries, 0) as entries from public.rag_term_layers l "
+                   "left join (select t.layer_key, count(*) as entries from public.rag_term_entries t group by t.layer_key) e on e.layer_key = l.layer_key "
+                   "order by l.layer_key",
+    # Rules G9-1 and G9-6: the select of rag_tenant_language_shares (0601).
+    'language-shares': "select count(*) as docs_total, count(*) filter (where d.language = 'zh') as docs_zh, "
+                       "count(*) filter (where d.language = 'en') as docs_en, count(*) filter (where d.language = 'it') as docs_it, "
+                       "count(*) filter (where d.language not in ('zh', 'en', 'it')) as docs_other "
+                       "from public.documents d where d.tenant_key = '{tenant}' and d.is_current and d.status = 'ready' and d.language is not null",
+    # Rules G9-7 and G9-8: per target the predicates of rag_translation_eligible_chunks and rag_translation_pending_count
+    # (0820) and the rows of chunk_translations, chunk_translation_gaps and chunk_translation_embeddings (0810, 0820).
+    'translation-counts': "select " + ', '.join(_translation_columns(code) for code in LANGS),
+    # Rule G9-7: the organisation's translation setting (0810 rag_translation_settings), targets in registry order.
+    'translation-settings': "select count(*) as rows, coalesce(bool_or(s.enabled), false) as enabled, "
+                            "coalesce((select string_agg(x.code, ',' order by array_position(array['zh', 'en', 'it'], x.code)) from "
+                            "(select distinct unnest(s2.target_languages) as code from public.rag_translation_settings s2 where s2.tenant_key = '{tenant}') x), '') as targets "
+                            "from public.rag_translation_settings s where s.tenant_key = '{tenant}'",
+})
+# A query that answers one row per layer is read by its own command, never by `sql-expect`.
+MULTI_ROW_SQL = ('term-layers',)
+PROFILE_ID = r'[a-z0-9][a-z0-9.-]{0,62}'
+SQL_PARTS = {'tenant': TENANT, 'user': UUID, 'owner': UUID, 'org_r': UUID, 'org_l': UUID, 'org_e': UUID, 'profile': PROFILE_ID, 'run': UUID}
 
 
 def sql_pattern(name):
@@ -1583,12 +1967,13 @@ def number(value):
 def cmd_sql(args):
     """Prints the exact text of a registered read query (rule V-15); it sends nothing."""
     values = {'tenant': args.tenant or '', 'user': args.user or '', 'owner': args.owner or '',
-              'org_r': args.org_r or '', 'org_l': args.org_l or '', 'org_e': args.org_e or ''}
+              'org_r': args.org_r or '', 'org_l': args.org_l or '', 'org_e': args.org_e or '',
+              'profile': args.profile or '', 'run': args.run or ''}
     query = SQL[args.name]
     for key, part in values.items():
         query = query.replace('{' + key + '}', part)
     if not re.fullmatch(sql_pattern(args.name), query):
-        fail(f'query {args.name} needs its parameters in their registered form (--tenant <tenant key>, --user <user id>, --owner <user id>, --org-r, --org-l, --org-e <organisation id>)')
+        fail(f'query {args.name} needs its parameters in their registered form (--tenant <tenant key>, --user <user id>, --owner <user id>, --org-r, --org-l, --org-e <organisation id>, --profile <profile id>, --run <run id>)')
         return
     if args.name == 'site-tenants' and len({args.org_r, args.org_l, args.org_e}) != 3:
         fail('query site-tenants needs three different organisation ids')
@@ -1610,6 +1995,9 @@ def cmd_sql_expect(args):
     number of non-empty lines of a file), `--equals-label column=<record label>` (the column equals the whole number of a
     record line). Without any of them the check is that the saved request is the registered query and its answer one
     row (a read made before a write run, whose counts are a state and not a requirement)."""
+    if args.name in MULTI_ROW_SQL:
+        fail(f'query {args.name} answers several rows and is read by its own command, not by sql-expect')
+        return
     found, got = sql_rows(args.name, args.request, args.response)
     row = got[0] if len(got) == 1 else None
     if row is None:
@@ -1664,8 +2052,64 @@ def computed_quantity(line):
             fail('a file_bytes line does not list existing, distinct files')
             return None, 0
         return RETRY_FACTOR * sum(os.path.getsize(path) for path in files), -len(files)
+    if basis == 'query_bytes':
+        # Rule G6-18 (Revision 3): the UTF-8 bytes of the question of every trace of one run, at least 256 each.
+        folder = line.get('run')
+        if not isinstance(folder, str) or not os.path.isfile(os.path.join(folder, 'traces.jsonl')):
+            fail('a query_bytes line does not name a run directory with traces (`run`)')
+            return None, 0
+        return query_bytes(folder), 0
+    if basis == 'reembed_tokens':
+        # Rule G7-3 (Revision 3): the `tokens` of a completed re-embed run row in the saved answer of `reembed-run`.
+        found, got = sql_rows('reembed-run', line.get('request', ''), line.get('response', ''))
+        row = got[0] if len(got) == 1 else {}
+        if found.get('run') != line.get('run') or str(row.get('run_id')) != str(line.get('run')):
+            fail('a reembed_tokens line does not name the run of its saved reembed-run request and answer')
+            return None, 0
+        if row.get('status') != 'completed':
+            fail(f'a reembed_tokens line names run {line.get("run")}, which reads {row.get("status")!r}, not completed')
+            return None, 0
+        return number(row.get('tokens')), 0
     fail(f'a computed usage line has no registered basis: {basis!r}')
     return None, 0
+
+
+QUERY_FLOOR = 256
+
+
+def query_bytes(folder):
+    return sum(max(QUERY_FLOOR, len(str(trace.get('query') or '').encode('utf-8'))) for trace in rows(os.path.join(folder, 'traces.jsonl')))
+
+
+def rerank_tokens(folder):
+    total = 0
+    for trace in rows(os.path.join(folder, 'traces.jsonl')):
+        said = ((trace.get('stage_counts') or {}).get('rerank') or {}).get('usage_total_tokens')
+        total += said if isinstance(said, int) and not isinstance(said, bool) else 0
+    return total
+
+
+def run_dirs_under(roots, attempts=True):
+    """Run directories (a directory that holds `run.json`) at any depth below each root; `.attempt-N` ones only with `attempts`."""
+    found = []
+    for root in roots or []:
+        for folder, folders, names in os.walk(root):
+            folders.sort()
+            if 'run.json' in names and (attempts or not re.search(r'\.attempt-[0-9]+$', folder)):
+                found.append(folder)
+    return found
+
+
+def report_usage(path):
+    """The usage figure of a saved answer of the vendor's key endpoint (`data.usage`, or `usage`) and its key label."""
+    try:
+        said = json.loads(text(path) or '{}')
+    except ValueError:
+        return None, None
+    data = said.get('data') if isinstance(said, dict) and isinstance(said.get('data'), dict) else said
+    usage = data.get('usage') if isinstance(data, dict) else None
+    label = data.get('label') if isinstance(data, dict) else None
+    return (usage if isinstance(usage, (int, float)) and not isinstance(usage, bool) else None), label
 
 
 def stamp(value):
@@ -1694,7 +2138,11 @@ def other_reports(usage_path, root):
 
 
 def cmd_spend(args):
-    """Spend recomputed from provider-reported or registered computed quantities and the price table recorded before the first call (rule V-5)."""
+    """Spend recomputed from provider-reported or registered computed quantities and the price table recorded before the first call (rule V-5).
+
+    Revision 3: `--usage` and `--prices` may be given more than once (cap `embed-arms` is spent by two plans); the bases
+    `query_bytes` and `reembed_tokens`; a rerank `response` line naming its `run` is recounted from the traces; the
+    `provider_report` of rule G9-8 in its before-and-after form; `--runs-under` needs the lines of every run directory."""
     if (args.cap is None) == (args.cap_id is None):
         fail('spend takes the cap as --cap-id <cap id of rule V-5> or as --cap <usd>, one of them')
         return
@@ -1702,27 +2150,46 @@ def cmd_spend(args):
         fail(f'{args.cap_id} is no cap id of rule V-5 ({", ".join(CAP_USD)})')
         return
     cap = CAP_USD[args.cap_id] if args.cap_id is not None else args.cap
-    lines = rows(args.usage) if os.path.isfile(args.usage) else []
-    table = price_table(text(args.prices))
+    usages, price_files = list(args.usage or []), list(args.prices or [])
+    lines = [line for path in usages if os.path.isfile(path) for line in rows(path)]
+    table = {}
+    for path in price_files:
+        for key, entry in price_table(text(path)).items():
+            if table.get(key, entry) != entry:
+                fail(f'two price files give different prices for {key[0]} {key[1]} {key[2]}')
+            table[key] = entry
     record = text(args.record)
     steps = list(args.steps or [])
     ran = [step for step in steps if not not_run(record, step)]
+    for step in steps:
+        if step in STEP_CAP_BY_DECISION and args.cap_id is not None:
+            wanted = step_caps(step, record)
+            if wanted is None or '4/' + args.cap_id not in wanted:
+                fail(f'step {step} spends under the cap decision {STEP_CAP_BY_DECISION[step][0]} names in {args.record} ({", ".join(token[2:] for token in wanted or []) or "no answer"}), not {args.cap_id}')
     head_files = list(args.head or [])
     if args.preflight_dir:
         head_files += [os.path.join(args.preflight_dir, f'preflight-{step}.txt') for step in ran]
     heads = [commit_of(path) for path in head_files]
     at_head = []
     for head in heads:
-        code, body = git('show', f'{head}:{args.prices}')
-        if code != 0:
-            fail(f'{args.prices} is not in the starting commit {str(head)[:12]}: the price table was not recorded before that run')
-        at_head.append(price_table(body) if code == 0 else {})
+        seen = {}
+        for path in price_files:
+            code, body = git('show', f'{head}:{path}')
+            if code != 0:
+                fail(f'{path} is not in the starting commit {str(head)[:12]}: the price table was not recorded before that run')
+            else:
+                seen.update(price_table(body))
+        at_head.append(seen)
     if lines and not heads:
         fail('spend needs the starting commit of each run (--head or --preflight-dir with --steps): the price table must be shown to precede the first call')
     register = text(args.egress_file).splitlines() if lines else []
     allowed = '\n'.join(text(path) for path in (args.egress_record or [args.record])) if lines else ''
     total, by_step, seen_kinds, failed_files, seen_models = 0.0, {}, set(), {}, set()
-    others = other_reports(args.usage, args.usage_root) if any(line.get('reported_by') == 'provider_report' for line in lines) else []
+    others = []
+    if any(line.get('reported_by') == 'provider_report' for line in lines):
+        for path in usages:
+            others += [pair for pair in other_reports(path, args.usage_root) if os.path.realpath(pair[0]) not in {os.path.realpath(one) for one in usages}]
+    runs_seen, reports = {}, []
     for line in lines:
         key = (line.get('provider'), line.get('model'), line.get('unit'))
         quantity = line.get('quantity')
@@ -1738,20 +2205,44 @@ def cmd_spend(args):
         if not_run(record, step):
             fail(f'a usage line names step {step}, which the record registers as not run')
         if kind == 'response':
-            pass
+            if isinstance(line.get('run'), str):
+                again = rerank_tokens(line['run'])
+                if again != quantity:
+                    fail(f'a rerank response line of {line["run"]} carries {quantity}; its traces give {again} (stage_counts.rerank.usage_total_tokens)')
+                runs_seen.setdefault(os.path.realpath(line['run']), set()).add('response')
         elif kind == 'computed':
             again, not_ready = computed_quantity(line)
             if again is None or again != quantity:
                 fail(f'a computed line of {key[0]} ({line.get("basis")}) carries {quantity}; the files it names give {again}')
             failed_files[step] = failed_files.get(step, 0) + not_ready
+            if line.get('basis') == 'query_bytes' and isinstance(line.get('run'), str):
+                runs_seen.setdefault(os.path.realpath(line['run']), set()).add('computed')
         elif kind == 'provider_report':
             start, end = stamp(line.get('window_start')), stamp(line.get('window_end'))
-            if not line.get('source') or sha(line['source']) != line.get('source_sha256'):
+            if 'source_before' in line or 'source_after' in line:
+                # Rule G9-8 (Revision 3): two saved answers of the vendor's key endpoint; the quantity is after less before.
+                hashed = all(line.get(part) and sha(line[part]) == line.get(part + '_sha256') for part in ('source_before', 'source_after'))
+                if not hashed:
+                    fail(f'a provider_report line of {key[0]} does not name its two saved key answers with their SHA-256')
+                else:
+                    before, label_before = report_usage(line['source_before'])
+                    after, label_after = report_usage(line['source_after'])
+                    if before is None or after is None or abs((after - before) - quantity) > 1e-6:
+                        fail(f'a provider_report line of {key[0]} carries {quantity}; its saved answers give {None if before is None or after is None else round(after - before, 6)}')
+                    if any(label not in (None, line.get('key_label')) for label in (label_before, label_after)):
+                        fail(f'a provider_report line of {key[0]}: the saved answers name another key than {line.get("key_label")}')
+            elif not line.get('source') or sha(line['source']) != line.get('source_sha256'):
                 fail(f'a provider_report line of {key[0]} does not name the saved report file with its SHA-256')
             if not line.get('key_label') or not start or not end or start > end:
                 fail(f'a provider_report line of {key[0]} does not name its key (`key_label`) and its UTC window (`window_start`, `window_end`)')
+            if key[2] == 'usd' and line.get('key_label') != TRANSLATION_KEY_LABEL:
+                fail(f'a provider_report line in usd names the key {line.get("key_label")!r}; rule G9-8 registers {TRANSLATION_KEY_LABEL}')
+            begun = re.findall(LINE + r'(?:owner started ' + re.escape(step) + r'|step ' + re.escape(step) + r' started by the session): (' + ISO_MINUTE + ')', record, re.M)
+            if key[2] == 'usd' and start and end and (not begun or not (start <= stamp(begun[-1] + ':00+00:00') <= end)):
+                fail(f'the window of the provider report of step {step} does not cover its start in {args.record}')
+            reports.append((step, line.get('key_label'), start, end))
             for path, other in others:
-                if other.get('source_sha256') == line.get('source_sha256'):
+                if other.get('source_sha256') and other.get('source_sha256') == line.get('source_sha256'):
                     fail(f'the provider report {line.get("source")} is also counted by {path}: one report is counted toward one cap (rule V-5)')
                 else:
                     a, b = stamp(other.get('window_start')), stamp(other.get('window_end'))
@@ -1764,8 +2255,11 @@ def cmd_spend(args):
         # registered models, or to a step registered as an exception; a step registered for Anthropic generates nowhere else.
         if key[2] in GENERATION_UNITS:
             if step in ANTHROPIC_MODELS:
-                if key[0] != ANTHROPIC_PROVIDER or key[1] not in ANTHROPIC_MODELS[step]:
-                    fail(f'a generation usage line of step {step} names {key[0]} {key[1]}: rule V-16 registers Anthropic with {", ".join(ANTHROPIC_MODELS[step])} for it, on no other route')
+                models = step_models(step, record)
+                if key[0] != ANTHROPIC_PROVIDER or key[1] not in models:
+                    fail(f'a generation usage line of step {step} names {key[0]} {key[1]}: rule V-16 registers Anthropic with {", ".join(models)} for it, on no other route')
+            elif step in NO_GENERATION:
+                fail(f'a generation usage line names step {step}, which calls no generation model (rule V-16: {NO_GENERATION[step]})')
             elif step not in NOT_ON_ANTHROPIC:
                 fail(f'a generation usage line names step {step}, which rule V-16 registers neither for the direct Anthropic API nor as an exception')
         seen_kinds.add((step, kind, key[0]))
@@ -1773,7 +2267,7 @@ def cmd_spend(args):
         if quantity > 0:
             by_step[step] = by_step.get(step, 0) + 1
         if key not in table:
-            fail(f'no price line for {key[0]} {key[1]} {key[2]} in {args.prices}')
+            fail(f'no price line for {key[0]} {key[1]} {key[2]} in {", ".join(price_files)}')
             continue
         row, price = table[key]
         if 'usd_per_unit' in line and line['usd_per_unit'] != price:
@@ -1787,6 +2281,18 @@ def cmd_spend(args):
         if len(entry) != 1 or key[0].lower() not in entry[0].lower():
             fail(f'vendor row {row} of {args.egress_file} does not name the provider {key[0]}')
         total += quantity * price
+    for index, (step, label, start, end) in enumerate(reports):
+        for other_step, other_label, a, b in reports[index + 1:]:
+            if other_step != step and label == other_label and start and end and a and b and start <= b and a <= end:
+                fail(f'steps {step} and {other_step} count provider reports of key {label} over overlapping windows: one window, one step (rule V-5)')
+    for folder in run_dirs_under(args.runs_under):
+        if not rows(os.path.join(folder, 'traces.jsonl')):
+            continue
+        said = runs_seen.get(os.path.realpath(folder), set())
+        if 'computed' not in said:
+            fail(f'run directory {folder} holds traces and has no computed query_bytes line (rule G6-18)')
+        if rerank_tokens(folder) > 0 and 'response' not in said:
+            fail(f'run directory {folder} carries rerank usage in its traces and has no rerank response line (rule G6-18)')
     for step, left in failed_files.items():
         if left != 0:
             fail(f'step {step}: the read query counts ingest jobs that did not end ready, and the file_bytes line does not list exactly their files (rule V-5)')
@@ -1814,7 +2320,7 @@ def cmd_spend(args):
                 fail(f'{args.paid_results}: a paid arm is listed as run, or the arm list cannot be read, so an empty usage file is not accepted (--allow-none needs --paid-results)')
             free = True
         else:
-            fail(args.usage + ' has no usage line')
+            fail(', '.join(usages) + ' has no usage line')
     if not free:
         for step in ran:
             if not by_step.get(step):
@@ -1870,7 +2376,7 @@ def preflight_head(preflight_dir, step):
 
 # Rule V-7: steps the owner performs with the owner's own account (the session only prepares and reads); for them the
 # preflight precedes the owner's time. For every other owner-started step the owner's word precedes the preflight.
-OWNER_ACTS = {'OS-04-2'}
+OWNER_ACTS = {'OS-04-2', 'OS-14-3'}  # Revision 3: the owner's smoke of OS-14-3
 
 
 def check_word(body, record_path, step):
@@ -1901,6 +2407,8 @@ def cmd_owner_started(args):
             # A registered not-run reading: the step has no start line and no preflight, and a start line beside it is a contradiction.
             if owner_line(body, step):
                 fail(f'{args.record}: step {step} is recorded as not run and carries an "owner started" line')
+            elif step in LATER_WAVE_STEPS and step_opened([body], step, args.preflight_dir or os.path.join(PRIV, 'preflight')):
+                fail(f'{args.record}: step {step} is recorded as not run beside a start line or a passed preflight of the step (Revision 3)')
             continue
         if not owner_line(body, step):
             fail(f'{args.record}: no line "owner started {step}: <UTC time, YYYY-MM-DDTHH:MM>" (rule V-7: the owner starts this step)')
@@ -1953,7 +2461,7 @@ def cmd_auto_step(args):
     usage = usage_rows(args.usage)
     if args.usage and any(not line.get('step') for line in usage):
         fail('a usage line names no step: the actual cost of each step cannot be recomputed')
-    table = price_table(text(args.prices))
+    table = price_table(text(args.prices)) if args.prices else {}
     for step in args.steps:
         mark = re.escape(step)
         check_listed(step, 'automatic', args.owner_steps)
@@ -1962,6 +2470,12 @@ def cmd_auto_step(args):
         if not_run(record, step):
             if any(line.get('step') == step for line in usage):
                 fail(f'{args.record}: step {step} is recorded as not run, yet the usage file holds a line for it')
+            if step in LATER_WAVE_STEPS and step_opened([record], step, args.preflight_dir or os.path.join(PRIV, 'preflight')):
+                fail(f'{args.record}: step {step} is recorded as not run beside a start line or a passed preflight of the step (Revision 3)')
+            continue
+        # Rule V-7 (Revision 3, R-6): a step without a registered not-run reading is checked on its preflight and its estimate.
+        if not args.preflight_dir or not args.prices:
+            fail(f'step {step} has no registered not-run reading: auto-step needs --preflight-dir and --prices for it')
             continue
         head = preflight_head(args.preflight_dir, step)
         if not head:
@@ -2147,14 +2661,32 @@ def cmd_branch_at(args):
 SECRET_NAME = re.compile(r'KEY|SECRET|TOKEN|PASSWORD')
 
 
+# Rule V-13 as Revision 3 restates it: (2) names set in a local process only as a registered pair of an arm, twin or
+# delta file; (4) names no process of plans 11-11 to 11-18 sets.
+V13_FILE_ONLY = ('RAG_EMBEDDING_PROFILES', 'RAG_DOMAIN_EMBEDDINGS', 'RAG_REGISTRY_TEXTS', 'RAG_TERMINOLOGY', 'RAG_TERMINOLOGY_DENSE',
+                 'RAG_LEXICAL_DICTIONARY', 'RAG_DOC_TRANSLATION', 'RAG_DOC_TRANSLATION_MODEL')
+V13_NEVER = ('RAG_QUERY_TRANSLATE', 'RAG_REFUSAL_FLOOR_TRANSLATED', 'RAG_TERMINOLOGY_MINING', 'RAG_DOMAIN_EXPERT_REVIEW',
+             'RAG_SYSTEM_PROMPT', 'RAG_PRE_CONTEXT', 'RAG_POST_CONTEXT')
+
+
 def cmd_env_sh(args):
     """Rule V-14: the environment file of a local stack holds commands and switch values, never a secret; its `RAG_*`
-    switches are those of the registered arm file, the site constants, or values the record names."""
+    switches are those of the registered arm file, the site constants, or values the record names. Revision 3 (R-17):
+    `--plus <delta file>` joins the delta's pairs to the arm's (a delta pair replaces the arm's pair of the same name); a
+    name of rule V-13 (2) passes only when the arm, twin or delta file carries it, a name of V-13 (4) never."""
     try:
         arm = json.loads(text(args.arm) or '{}').get('env') or {}
     except (ValueError, AttributeError):
         arm = {}
         fail(args.arm + ' is not an arm file')
+    if args.plus:
+        try:
+            delta = json.loads(text(args.plus) or '{}')
+            arm = dict(arm, **(delta.get('env') or {})) if 'base' in delta else arm
+            if 'base' not in delta:
+                fail(args.plus + ' is not a delta file (it has no `base`)')
+        except (ValueError, AttributeError):
+            fail(args.plus + ' is not a delta file')
     site = site_variables()
     fixed = dict(arm)
     fixed.update({one['name']: one['value'] for one in site.get('variables', []) if one.get('kind') == 'fixed' and one['name'].startswith(('RAG_', 'NEXT_PUBLIC_MYRAG_'))})
@@ -2178,9 +2710,79 @@ def cmd_env_sh(args):
     for name in site.get('absent', []):
         if name in seen and name not in fixed and name not in (args.allow or []):
             fail(f'{args.file}: {name} is set; the baseline does not set it (rule V-14)')
+    for name in V13_FILE_ONLY:
+        if name in seen and name not in arm:
+            fail(f'{args.file}: {name} is set; rule V-13 (2) allows it only as a pair of the arm, twin or delta file of this process')
+    for name in V13_NEVER:
+        if name in seen:
+            fail(f'{args.file}: {name} is set; rule V-13 (4) lets no process of plans 11-11 to 11-18 set it')
     primary = primary_language(args.decision_file)
     if primary and seen.get('RAG_PRIMARY_LANGUAGE') != primary:
         fail(f'{args.file}: RAG_PRIMARY_LANGUAGE is {seen.get("RAG_PRIMARY_LANGUAGE")!r}; owner decision 3 reads {primary}')
+
+
+CANONICAL = lambda obj: json.dumps(obj, indent=2, sort_keys=True) + '\n'
+TWIN_PAIR = ('RAG_DISABLED_STAGES', 'refusal')
+
+
+def registered_now(readme):
+    """The rows of the table "Registered now" of configs/README.md: file name and SHA-256."""
+    body = text(readme)
+    part = body.split('## Registered now', 1)[-1].split('\n## ', 1)[0] if '## Registered now' in body else ''
+    return dict(re.findall(r'^\| `([^`]+)` \| `([0-9a-f]{64})` \|', part, re.M))
+
+
+def cmd_arm_files(args):
+    """Rules V-4 and G6-1 (R-15): every file of the README's "Registered now" table has its SHA-256 and no other file
+    stands; an arm file has exactly `env`, `name`, `overrides`; a twin is its arm plus `RAG_DISABLED_STAGES=refusal`, the
+    name with `-twin` and `final_top_k: 10` joined to the arm's overrides, and nothing else; a delta file has exactly
+    `base`, `env`, `name`, `overrides`; every arm, twin and delta file is serialised as json.dumps(indent=2, sort_keys=True)
+    plus one newline."""
+    listed = registered_now(os.path.join(args.configs, 'README.md'))
+    if not listed:
+        fail(f'{args.configs}/README.md: no row in the table "Registered now"')
+        return
+    present = sorted(name for name in os.listdir(args.configs) if name.endswith('.json')) if os.path.isdir(args.configs) else []
+    for name in sorted(set(present) - set(listed)):
+        fail(f'{args.configs}/{name}: not listed in the table "Registered now" of the README')
+    loaded = {}
+    for name, digest in sorted(listed.items()):
+        path = os.path.join(args.configs, name)
+        if not os.path.isfile(path):
+            fail(f'{path}: listed in the README and missing')
+            continue
+        if sha(path) != digest:
+            fail(f'{path}: SHA-256 differs from its README row')
+        if name in ('site-variables.json', 'f0-default.json'):
+            continue
+        raw = text(path)
+        try:
+            obj = json.loads(raw)
+        except ValueError:
+            fail(f'{path}: not JSON')
+            continue
+        if raw != CANONICAL(obj):
+            fail(f'{path}: not in the registered serialisation (json.dumps indent 2, sorted keys, one closing newline)')
+        keys = ['base', 'env', 'name', 'overrides'] if name.endswith('.delta.json') else ['env', 'name', 'overrides']
+        if not isinstance(obj, dict) or sorted(obj) != keys:
+            fail(f'{path}: keys {sorted(obj) if isinstance(obj, dict) else "?"}, the registered form has exactly {", ".join(keys)}')
+            continue
+        stem = name[:-len('.delta.json')] if name.endswith('.delta.json') else name[:-len('.json')]
+        if obj.get('name') != stem or not isinstance(obj.get('env'), dict) or not isinstance(obj.get('overrides'), dict):
+            fail(f'{path}: its `name` is not {stem}, or `env` or `overrides` is not an object')
+            continue
+        loaded[stem] = obj
+    for stem, obj in sorted(loaded.items()):
+        if not stem.endswith('-twin'):
+            continue
+        arm = loaded.get(stem[:-len('-twin')])
+        if arm is None:
+            fail(f'{stem}.json: its arm file {stem[:-5]}.json is not registered')
+            continue
+        wanted = {'env': dict(arm['env'], **{TWIN_PAIR[0]: TWIN_PAIR[1]}), 'name': stem, 'overrides': dict(arm['overrides'], final_top_k=10)}
+        if arm['env'].get(TWIN_PAIR[0]) is not None or obj != wanted:
+            fail(f'{stem}.json differs from its arm {stem[:-5]}.json by more or less than the three changes of rule G6-1')
+    print(f'registered files: {len(listed)}; twins checked: {sum(1 for stem in loaded if stem.endswith("-twin"))}')
 
 
 def primary_language(decision_file):
@@ -3425,18 +4027,19 @@ def build_parser():
             path('--prices'), path('--decisions', nargs='*'), path('--egress', nargs='*'), path('--must-allow', nargs='*'),
             path('--egress-file', default=REC + '/egress.md'), path('--decision-file', default=readme),
             path('--egress-decision-file'), path('--owner-steps', default=OWNER_STEPS), path('--prior', nargs='*'), path('--usage', action='append'))
-    command('auto-step', cmd_auto_step, 'an automatic step: passed preflight, estimate in the starting commit, actual equal to the usage (V-7)',
-            path('--record', required=True), path('--preflight-dir', required=True), path('--prices', required=True),
+    command('auto-step', cmd_auto_step, 'an automatic step: passed preflight, estimate in the starting commit, actual equal to the usage; or a registered not-run reading with its cause (V-7)',
+            path('--record', required=True), path('--preflight-dir'), path('--prices'),
             path('--usage', action='append'), path('--owner-steps', default=OWNER_STEPS), path('steps', nargs='+'))
     command('owner-started', cmd_owner_started, 'an owner-started step: start line, registered word, passed preflight after the word (V-7)',
             path('--record', required=True), path('--owner-steps', default=OWNER_STEPS),
             path('--preflight-dir'), path('--usage', action='append'), path('--prices'), path('steps', nargs='+'))
     command('spend', cmd_spend, 'spend of a cap recomputed from usage lines and the price file of the starting commit (V-5)',
-            path('--usage', required=True), path('--cap-id'), path('--cap', type=float), path('--record', required=True), path('--label', required=True),
-            path('--allow-none', action='store_true'), path('--prices', required=True), path('--head', action='append'),
+            path('--usage', required=True, action='append'), path('--cap-id'), path('--cap', type=float), path('--record', required=True), path('--label', required=True),
+            path('--allow-none', action='store_true'), path('--prices', required=True, action='append'), path('--head', action='append'),
             path('--egress-record', action='append'), path('--egress-file', default=REC + '/egress.md'),
             path('--shared-cap', type=float), path('--shared', action='append'),
-            path('--steps', nargs='*'), path('--need', action='append'), path('--preflight-dir'), path('--paid-results'), path('--usage-root', default=PRIV))
+            path('--steps', nargs='*'), path('--need', action='append'), path('--preflight-dir'), path('--paid-results'), path('--usage-root', default=PRIV),
+            path('--runs-under', action='append'))
     command('exp1-subset', cmd_exp1_subset, 'the subset and the questions of the first experiment are TRAIN and unmarked (G5-14)',
             path('--subset', required=True), path('--questions'), path('--manifest', required=True),
             path('--overlap', required=True), path('--record', required=True))
@@ -3446,14 +4049,16 @@ def build_parser():
             path('--record', required=True), path('--exp1'))
     command('sql', cmd_sql, 'prints the exact text of a registered read query; sends nothing (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'),
-            path('--org-r'), path('--org-l'), path('--org-e'))
+            path('--org-r'), path('--org-l'), path('--org-e'), path('--profile'), path('--run'))
     command('sql-expect', cmd_sql_expect, 'a saved registered-query answer: one row with the expected values (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--request', required=True), path('--response', required=True),
             path('--expect', action='append'), path('--min', action='append'), path('--lines', action='append'), path('--equals-label', action='append'),
             path('--record'), path('--label'))
-    command('env-sh', cmd_env_sh, 'the environment file of a local stack: registered switches, no literal secret (V-14)',
+    command('env-sh', cmd_env_sh, 'the environment file of a local stack: registered switches, no literal secret (V-14); --plus joins a delta file (R-17)',
             path('--file', required=True), path('--arm', default=os.path.join(CONFIGS, 'f2-v2-dense.json')), path('--decision-file', default=readme),
-            path('--allow', nargs='*'))
+            path('--allow', nargs='*'), path('--plus'))
+    command('arm-files', cmd_arm_files, 'configs/: listed hashes, the registered form of arm, twin and delta files, twin = arm + the three changes of G6-1 (V-4, R-15)',
+            path('--configs', default=CONFIGS))
     command('doc-type', cmd_doc_type, 'backfill manifests and stored documents carry the registered doc type (G2-6)',
             path('--manifest', nargs='+', required=True), path('--request'), path('--response'), path('--record'), path('--decision-file', default=readme))
     command('ingest-check', cmd_ingest_check, 'completeness and identity of the baseline ingest against the manifest (G2-3, G2-4)',
