@@ -1,0 +1,2343 @@
+{
+  "arms": {
+    "base": {
+      "items": 100,
+      "score": 0.835,
+      "answer_correct_rate": 0.7651515151515151,
+      "refusal_rate": 0.41,
+      "false_refusal_count": 8,
+      "false_refusal_rate": 0.12121212121212122,
+      "false_answer_count": 1,
+      "false_answer_rate": 0.029411764705882353,
+      "judge_errors": 0,
+      "invalid_citation_rate": {
+        "n": 196,
+        "value": 0.0
+      },
+      "citation_coverage": {
+        "n": 76,
+        "value": 0.9868421052631579
+      },
+      "cited_gold_hit": {
+        "n": 62,
+        "value": 0.9354838709677419
+      },
+      "recall_at_5": {
+        "n": 61,
+        "value": 0.8101092896174863
+      },
+      "generator_cost_usd_total": 0.63667,
+      "generator_cost_usd_per_question": 0.0063666999999999994,
+      "cost_items_without_usage": 0,
+      "judge_cost_usd": 0.020996499999999998,
+      "route_tiers": {
+        "quality": 100
+      },
+      "route_rules": {
+        "routing_off": 100
+      },
+      "latency_ms": {
+        "analyze": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 100
+        },
+        "assemble": {
+          "p50": 3.0,
+          "p95": 5.0,
+          "n": 100
+        },
+        "attribute_resolve": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "compress": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "dedupe": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "diversify": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "embed": {
+          "p50": 2.0,
+          "p95": 6.0,
+          "n": 100
+        },
+        "expand_parents": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "fuse": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 100
+        },
+        "generation": {
+          "p50": 2724.0,
+          "p95": 4964.0,
+          "n": 76
+        },
+        "injection_check": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 100
+        },
+        "prompt_budget": {
+          "p50": 0.366522999946028,
+          "p95": 0.7670230000003357,
+          "n": 100
+        },
+        "refusal": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 100
+        },
+        "rerank": {
+          "p50": 243.0,
+          "p95": 492.0,
+          "n": 100
+        },
+        "search": {
+          "p50": 28.0,
+          "p95": 51.0,
+          "n": 100
+        },
+        "terminology": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "translate": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "_total_stages": {
+          "p50": 1831.5444409999982,
+          "p95": 5080.283951999998,
+          "n": 100
+        },
+        "_ttft": {
+          "p50": 3105.0,
+          "p95": 5284.0,
+          "n": 76
+        },
+        "_pre_generation": {
+          "p50": 306.0,
+          "p95": 553.0,
+          "n": 76
+        }
+      },
+      "per_item": {
+        "en-ambiguous-002": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "en-colloquial-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-colloquial-term-005": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "en-compound-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-dom-no-answer-002": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-011": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-012": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-014": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-017": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-030": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-032": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-033": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-exact-term-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-exact-term-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-general-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-general-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-identifier-near-miss-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-007": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-no-answer-001": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-005": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-008": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-no-answer-009": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-014": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-015": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-017": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-018": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-off-topic-context-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-scoped-compound-007": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-scoped-compound-014": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-scoped-compound-018": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-stale-version-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-table-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-typo-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-version-compare-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-version-compare-005": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-006": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-008": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-version-compare-010": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-colloquial-term-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-colloquial-term-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-compound-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-compound-004": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-dom-no-answer-001": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "it-dom-no-answer-010": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-016": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-023": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-duplicate-flood-005": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-general-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-general-008": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-identifier-near-miss-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-implicit-condition-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-no-answer-007": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "it-off-topic-context-001": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "answered",
+          "answerable": false
+        },
+        "it-off-topic-context-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-partial-answer-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-scoped-compound-007": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-scoped-compound-009": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-selective-filter-004": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "it-stale-version-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-version-compare-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "xl-en-it-05": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-en-zh-03": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-it-en-04": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-it-zh-02": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-it-zh-05": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "xl-it-zh-06": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-zh-en-02": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-zh-en-04": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "zh-ambiguous-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-colloquial-001": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "zh-duplicate-flood-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "zh-exact-term-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-general-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-general-005": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-glossary-002": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "zh-identifier-near-miss-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-implicit-condition-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-multi-turn-007": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-multi-turn-011": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "zh-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-011": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-012": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-016": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-partial-answer-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-scanned-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-scoped-compound-006": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-selective-filter-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-selective-filter-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-small-talk-002": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "zh-stale-version-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        }
+      }
+    },
+    "routing": {
+      "items": 100,
+      "score": 0.825,
+      "answer_correct_rate": 0.7348484848484849,
+      "refusal_rate": 0.41,
+      "false_refusal_count": 7,
+      "false_refusal_rate": 0.10606060606060606,
+      "false_answer_count": 0,
+      "false_answer_rate": 0.0,
+      "judge_errors": 0,
+      "invalid_citation_rate": {
+        "n": 193,
+        "value": 0.0
+      },
+      "citation_coverage": {
+        "n": 77,
+        "value": 0.948051948051948
+      },
+      "cited_gold_hit": {
+        "n": 62,
+        "value": 0.9354838709677419
+      },
+      "recall_at_5": {
+        "n": 61,
+        "value": 0.8101092896174863
+      },
+      "generator_cost_usd_total": 0.5692062,
+      "generator_cost_usd_per_question": 0.005692062,
+      "cost_items_without_usage": 0,
+      "judge_cost_usd": 0.021533,
+      "route_tiers": {
+        "quality": 80,
+        "fast": 20
+      },
+      "route_rules": {
+        "not_generated": 23,
+        "not_document_search": 49,
+        "long_query": 3,
+        "simple_lookup": 3,
+        "gate_comparison": 1,
+        "conversational_lookup": 17,
+        "gate_compound": 2,
+        "gate_elliptical": 1,
+        "conversational_no_hit": 1
+      },
+      "latency_ms": {
+        "analyze": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 100
+        },
+        "assemble": {
+          "p50": 3.0,
+          "p95": 5.0,
+          "n": 99
+        },
+        "attribute_resolve": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "compress": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "condense": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 5
+        },
+        "decompose": {
+          "p50": 1.0,
+          "p95": 2.0,
+          "n": 20
+        },
+        "dedupe": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "diversify": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "embed": {
+          "p50": 2.0,
+          "p95": 8.0,
+          "n": 99
+        },
+        "expand": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 3
+        },
+        "expand_parents": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "fuse": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 99
+        },
+        "generation": {
+          "p50": 2710.0,
+          "p95": 6670.0,
+          "n": 77
+        },
+        "hyde": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 3
+        },
+        "injection_check": {
+          "p50": 0.0,
+          "p95": 2.0,
+          "n": 99
+        },
+        "normalize_dates": {
+          "p50": 15.0,
+          "p95": 15.0,
+          "n": 1
+        },
+        "prompt_budget": {
+          "p50": 0.4122300000162795,
+          "p95": 1.6016550000058487,
+          "n": 100
+        },
+        "query_gate": {
+          "p50": 0.0,
+          "p95": 2.0,
+          "n": 100
+        },
+        "refusal": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 99
+        },
+        "rerank": {
+          "p50": 259.0,
+          "p95": 570.0,
+          "n": 99
+        },
+        "search": {
+          "p50": 30.0,
+          "p95": 99.0,
+          "n": 99
+        },
+        "semantic_cache": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "terminology": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "translate": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 100
+        },
+        "_total_stages": {
+          "p50": 2158.3255889999855,
+          "p95": 6949.335396999959,
+          "n": 100
+        },
+        "_ttft": {
+          "p50": 3018.0,
+          "p95": 7138.0,
+          "n": 77
+        },
+        "_pre_generation": {
+          "p50": 334.0,
+          "p95": 629.0,
+          "n": 77
+        }
+      },
+      "per_item": {
+        "en-ambiguous-002": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "en-colloquial-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-colloquial-term-005": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-compound-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-dom-no-answer-002": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-011": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-012": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-014": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-017": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-030": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-032": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-033": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-exact-term-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-exact-term-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-general-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-general-004": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-identifier-near-miss-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-007": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-no-answer-001": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-005": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-008": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-no-answer-009": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-014": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-015": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-017": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-018": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-off-topic-context-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-scoped-compound-007": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-scoped-compound-014": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-scoped-compound-018": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-stale-version-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-table-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-typo-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-version-compare-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-version-compare-005": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-006": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-008": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-010": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "it-colloquial-term-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-colloquial-term-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-compound-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-compound-004": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-dom-no-answer-001": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "it-dom-no-answer-010": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-016": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-023": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-duplicate-flood-005": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-general-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-general-008": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-identifier-near-miss-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-implicit-condition-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-no-answer-007": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "it-off-topic-context-001": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "it-off-topic-context-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-partial-answer-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-scoped-compound-007": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "it-scoped-compound-009": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-selective-filter-004": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "it-stale-version-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-version-compare-001": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-en-it-05": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-en-zh-03": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-it-en-04": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-it-zh-02": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-it-zh-05": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "xl-it-zh-06": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-zh-en-02": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-zh-en-04": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "zh-ambiguous-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-colloquial-001": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "zh-duplicate-flood-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "zh-exact-term-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-general-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-general-005": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-glossary-002": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "zh-identifier-near-miss-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-implicit-condition-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-multi-turn-007": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-multi-turn-011": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "zh-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-011": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-012": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-016": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-partial-answer-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-scanned-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-scoped-compound-006": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-selective-filter-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-selective-filter-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-small-talk-002": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-stale-version-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        }
+      }
+    },
+    "routing-small": {
+      "items": 100,
+      "score": 0.815,
+      "answer_correct_rate": 0.7348484848484849,
+      "refusal_rate": 0.41,
+      "false_refusal_count": 8,
+      "false_refusal_rate": 0.12121212121212122,
+      "false_answer_count": 1,
+      "false_answer_rate": 0.029411764705882353,
+      "judge_errors": 0,
+      "invalid_citation_rate": {
+        "n": 198,
+        "value": 0.0
+      },
+      "citation_coverage": {
+        "n": 77,
+        "value": 0.974025974025974
+      },
+      "cited_gold_hit": {
+        "n": 62,
+        "value": 0.9354838709677419
+      },
+      "recall_at_5": {
+        "n": 61,
+        "value": 0.8101092896174863
+      },
+      "generator_cost_usd_total": 0.5675412,
+      "generator_cost_usd_per_question": 0.0056754119999999995,
+      "cost_items_without_usage": 0,
+      "judge_cost_usd": 0.02157425,
+      "route_tiers": {
+        "quality": 80,
+        "fast": 20
+      },
+      "route_rules": {
+        "not_generated": 23,
+        "not_document_search": 49,
+        "long_query": 3,
+        "simple_lookup": 3,
+        "gate_comparison": 1,
+        "conversational_lookup": 17,
+        "gate_compound": 2,
+        "gate_elliptical": 1,
+        "conversational_no_hit": 1
+      },
+      "latency_ms": {
+        "analyze": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 100
+        },
+        "assemble": {
+          "p50": 2.0,
+          "p95": 5.0,
+          "n": 99
+        },
+        "attribute_resolve": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "compress": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "condense": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 5
+        },
+        "decompose": {
+          "p50": 1.0,
+          "p95": 3.0,
+          "n": 20
+        },
+        "dedupe": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "diversify": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "embed": {
+          "p50": 2.0,
+          "p95": 7.0,
+          "n": 99
+        },
+        "expand": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 3
+        },
+        "expand_parents": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "fuse": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 99
+        },
+        "generation": {
+          "p50": 2678.0,
+          "p95": 6908.0,
+          "n": 77
+        },
+        "hyde": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 3
+        },
+        "injection_check": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 99
+        },
+        "normalize_dates": {
+          "p50": 5.0,
+          "p95": 5.0,
+          "n": 1
+        },
+        "prompt_budget": {
+          "p50": 0.4033389999822248,
+          "p95": 1.7704810000141151,
+          "n": 100
+        },
+        "query_gate": {
+          "p50": 0.0,
+          "p95": 2.0,
+          "n": 100
+        },
+        "refusal": {
+          "p50": 0.0,
+          "p95": 1.0,
+          "n": 99
+        },
+        "rerank": {
+          "p50": 245.0,
+          "p95": 698.0,
+          "n": 99
+        },
+        "search": {
+          "p50": 31.0,
+          "p95": 98.0,
+          "n": 99
+        },
+        "semantic_cache": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "terminology": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 99
+        },
+        "translate": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "n": 100
+        },
+        "_total_stages": {
+          "p50": 2221.6478790000037,
+          "p95": 7155.424498999957,
+          "n": 100
+        },
+        "_ttft": {
+          "p50": 3020.0,
+          "p95": 7213.0,
+          "n": 77
+        },
+        "_pre_generation": {
+          "p50": 320.0,
+          "p95": 676.0,
+          "n": 77
+        }
+      },
+      "per_item": {
+        "en-ambiguous-002": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "en-colloquial-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-colloquial-term-005": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-compound-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-dom-no-answer-002": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-011": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-012": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-014": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-017": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-030": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-032": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-dom-no-answer-033": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-exact-term-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-exact-term-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-general-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-general-004": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-identifier-near-miss-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-multi-turn-007": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-no-answer-001": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-005": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-008": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-no-answer-009": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-014": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-015": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-017": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-no-answer-018": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "en-off-topic-context-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "en-scoped-compound-007": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-scoped-compound-014": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-scoped-compound-018": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-stale-version-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-table-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-typo-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "en-version-compare-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "en-version-compare-005": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-006": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-008": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "en-version-compare-010": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "incorrect",
+          "answerable": true
+        },
+        "it-colloquial-term-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-colloquial-term-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-compound-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-compound-004": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-dom-no-answer-001": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "it-dom-no-answer-010": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-016": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-dom-no-answer-023": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-duplicate-flood-005": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-general-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-general-008": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-identifier-near-miss-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-implicit-condition-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-no-answer-007": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "it-off-topic-context-001": {
+          "score": 0.0,
+          "refused": false,
+          "verdict": "answered",
+          "answerable": false
+        },
+        "it-off-topic-context-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "it-partial-answer-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-scoped-compound-007": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-scoped-compound-009": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "it-selective-filter-004": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "it-stale-version-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "it-version-compare-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "xl-en-it-05": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-en-zh-03": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-it-en-04": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-it-zh-02": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-it-zh-05": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-it-zh-06": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "xl-zh-en-02": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "xl-zh-en-04": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": true
+        },
+        "zh-ambiguous-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-colloquial-001": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "zh-duplicate-flood-001": {
+          "score": 0.5,
+          "refused": false,
+          "verdict": "partial",
+          "answerable": true
+        },
+        "zh-exact-term-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-general-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-general-005": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-glossary-002": {
+          "score": 0.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": true
+        },
+        "zh-identifier-near-miss-003": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-implicit-condition-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-multi-turn-007": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-multi-turn-011": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-no-answer-004": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "pipeline_refused",
+          "answerable": false
+        },
+        "zh-no-answer-006": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-011": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-012": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-no-answer-016": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-partial-answer-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-scanned-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-scoped-compound-006": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-selective-filter-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-selective-filter-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-small-talk-002": {
+          "score": 1.0,
+          "refused": true,
+          "verdict": "declined",
+          "answerable": false
+        },
+        "zh-stale-version-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-001": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-002": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        },
+        "zh-table-004": {
+          "score": 1.0,
+          "refused": false,
+          "verdict": "correct",
+          "answerable": true
+        }
+      }
+    }
+  },
+  "decisions": {
+    "routing": {
+      "score_diff": -0.01,
+      "score_diff_ci95": [
+        -0.045,
+        0.03
+      ],
+      "quality": "non_inferior",
+      "citations_ok": true,
+      "safety_ok": true,
+      "cost_reduction": 0.10596352898675909,
+      "p95_total_latency_flag": true,
+      "recommend_trial": false
+    },
+    "routing-small": {
+      "score_diff": -0.02,
+      "score_diff_ci95": [
+        -0.055,
+        0.015
+      ],
+      "quality": "inconclusive",
+      "citations_ok": true,
+      "safety_ok": true,
+      "cost_reduction": 0.10857869854084534,
+      "p95_total_latency_flag": true,
+      "recommend_trial": false
+    }
+  }
+}

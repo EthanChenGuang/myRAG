@@ -1,0 +1,6 @@
+[Routing Eval] OpenRouter key usage at start: 20.742275456
+[Routing Eval] base done; OpenRouter key usage: 21.345585456
+[Routing Eval] routing done; OpenRouter key usage: 21.876051656
+[Routing Eval] routing-small done; OpenRouter key usage: 22.473148856
+[Routing Eval] judged; OpenRouter key usage: 22.577259106
+[Routing Eval] OpenRouter key usage at end: 22.578966356

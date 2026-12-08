@@ -1,0 +1,100 @@
+{"item_id": "en-no-answer-014", "verdict": "declined", "usage": {"prompt_tokens": 281, "completion_tokens": 75}}
+{"item_id": "it-compound-001", "verdict": "correct", "usage": {"prompt_tokens": 436, "completion_tokens": 81}}
+{"item_id": "it-off-topic-context-004", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-selective-filter-002", "verdict": "correct", "usage": {"prompt_tokens": 231, "completion_tokens": 70}}
+{"item_id": "zh-no-answer-011", "verdict": "declined", "usage": {"prompt_tokens": 278, "completion_tokens": 84}}
+{"item_id": "en-table-003", "verdict": "correct", "usage": {"prompt_tokens": 176, "completion_tokens": 63}}
+{"item_id": "it-partial-answer-004", "verdict": "correct", "usage": {"prompt_tokens": 293, "completion_tokens": 50}}
+{"item_id": "it-compound-004", "verdict": "partial", "usage": {"prompt_tokens": 365, "completion_tokens": 174}}
+{"item_id": "it-dom-no-answer-006", "verdict": "declined", "usage": {"prompt_tokens": 307, "completion_tokens": 74}}
+{"item_id": "en-stale-version-001", "verdict": "correct", "usage": {"prompt_tokens": 323, "completion_tokens": 85}}
+{"item_id": "zh-no-answer-012", "verdict": "declined", "usage": {"prompt_tokens": 235, "completion_tokens": 113}}
+{"item_id": "en-no-answer-017", "verdict": "declined", "usage": {"prompt_tokens": 256, "completion_tokens": 112}}
+{"item_id": "en-exact-term-001", "verdict": "correct", "usage": {"prompt_tokens": 379, "completion_tokens": 89}}
+{"item_id": "en-scoped-compound-018", "verdict": "partial", "usage": {"prompt_tokens": 589, "completion_tokens": 199}}
+{"item_id": "zh-table-002", "verdict": "correct", "usage": {"prompt_tokens": 183, "completion_tokens": 46}}
+{"item_id": "xl-zh-en-04", "verdict": "declined", "usage": {"prompt_tokens": 302, "completion_tokens": 183}}
+{"item_id": "it-duplicate-flood-005", "verdict": "partial", "usage": {"prompt_tokens": 327, "completion_tokens": 157}}
+{"item_id": "it-stale-version-001", "verdict": "correct", "usage": {"prompt_tokens": 329, "completion_tokens": 103}}
+{"item_id": "en-no-answer-008", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "it-dom-no-answer-016", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "it-selective-filter-004", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-compound-002", "verdict": "correct", "usage": {"prompt_tokens": 262, "completion_tokens": 78}}
+{"item_id": "zh-no-answer-016", "verdict": "declined", "usage": {"prompt_tokens": 321, "completion_tokens": 63}}
+{"item_id": "zh-scoped-compound-006", "verdict": "correct", "usage": {"prompt_tokens": 529, "completion_tokens": 89}}
+{"item_id": "zh-duplicate-flood-001", "verdict": "partial", "usage": {"prompt_tokens": 388, "completion_tokens": 115}}
+{"item_id": "zh-selective-filter-004", "verdict": "correct", "usage": {"prompt_tokens": 264, "completion_tokens": 90}}
+{"item_id": "zh-stale-version-004", "verdict": "correct", "usage": {"prompt_tokens": 254, "completion_tokens": 71}}
+{"item_id": "en-ambiguous-002", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "it-dom-no-answer-001", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "it-colloquial-term-003", "verdict": "correct", "usage": {"prompt_tokens": 285, "completion_tokens": 86}}
+{"item_id": "it-general-001", "verdict": "correct", "usage": {"prompt_tokens": 378, "completion_tokens": 85}}
+{"item_id": "it-dom-no-answer-010", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-general-004", "verdict": "correct", "usage": {"prompt_tokens": 256, "completion_tokens": 88}}
+{"item_id": "zh-exact-term-002", "verdict": "correct", "usage": {"prompt_tokens": 255, "completion_tokens": 82}}
+{"item_id": "en-dom-no-answer-006", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-no-answer-004", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-no-answer-001", "verdict": "declined", "usage": {"prompt_tokens": 305, "completion_tokens": 69}}
+{"item_id": "zh-partial-answer-001", "verdict": "correct", "usage": {"prompt_tokens": 353, "completion_tokens": 53}}
+{"item_id": "en-general-002", "verdict": "correct", "usage": {"prompt_tokens": 200, "completion_tokens": 42}}
+{"item_id": "en-scoped-compound-007", "verdict": "correct", "usage": {"prompt_tokens": 383, "completion_tokens": 83}}
+{"item_id": "it-identifier-near-miss-001", "verdict": "correct", "usage": {"prompt_tokens": 255, "completion_tokens": 115}}
+{"item_id": "it-version-compare-001", "verdict": "partial", "usage": {"prompt_tokens": 328, "completion_tokens": 112}}
+{"item_id": "zh-scanned-001", "verdict": "correct", "usage": {"prompt_tokens": 260, "completion_tokens": 63}}
+{"item_id": "xl-en-it-05", "verdict": "correct", "usage": {"prompt_tokens": 218, "completion_tokens": 60}}
+{"item_id": "en-dom-no-answer-030", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-colloquial-001", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "xl-it-zh-02", "verdict": "correct", "usage": {"prompt_tokens": 278, "completion_tokens": 75}}
+{"item_id": "en-version-compare-001", "verdict": "partial", "usage": {"prompt_tokens": 325, "completion_tokens": 113}}
+{"item_id": "zh-implicit-condition-002", "verdict": "correct", "usage": {"prompt_tokens": 302, "completion_tokens": 65}}
+{"item_id": "it-scoped-compound-007", "verdict": "partial", "usage": {"prompt_tokens": 547, "completion_tokens": 175}}
+{"item_id": "en-dom-no-answer-012", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-dom-no-answer-002", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-small-talk-002", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-ambiguous-001", "verdict": "correct", "usage": {"prompt_tokens": 268, "completion_tokens": 63}}
+{"item_id": "en-dom-no-answer-033", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-no-answer-005", "verdict": "declined", "usage": {"prompt_tokens": 347, "completion_tokens": 66}}
+{"item_id": "en-colloquial-term-005", "verdict": "declined", "usage": {"prompt_tokens": 296, "completion_tokens": 133}}
+{"item_id": "en-identifier-near-miss-003", "verdict": "correct", "usage": {"prompt_tokens": 181, "completion_tokens": 50}}
+{"item_id": "zh-table-004", "verdict": "correct", "usage": {"prompt_tokens": 279, "completion_tokens": 110}}
+{"item_id": "it-no-answer-007", "verdict": "declined", "usage": {"prompt_tokens": 277, "completion_tokens": 118}}
+{"item_id": "zh-table-001", "verdict": "correct", "usage": {"prompt_tokens": 238, "completion_tokens": 71}}
+{"item_id": "zh-glossary-002", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-multi-turn-007", "verdict": "correct", "usage": {"prompt_tokens": 238, "completion_tokens": 112}}
+{"item_id": "en-dom-no-answer-017", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-general-005", "verdict": "correct", "usage": {"prompt_tokens": 249, "completion_tokens": 72}}
+{"item_id": "xl-zh-en-02", "verdict": "correct", "usage": {"prompt_tokens": 216, "completion_tokens": 43}}
+{"item_id": "it-implicit-condition-001", "verdict": "correct", "usage": {"prompt_tokens": 279, "completion_tokens": 90}}
+{"item_id": "xl-it-en-04", "verdict": "declined", "usage": {"prompt_tokens": 396, "completion_tokens": 123}}
+{"item_id": "en-dom-no-answer-011", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-identifier-near-miss-003", "verdict": "correct", "usage": {"prompt_tokens": 259, "completion_tokens": 62}}
+{"item_id": "en-multi-turn-004", "verdict": "correct", "usage": {"prompt_tokens": 265, "completion_tokens": 117}}
+{"item_id": "it-scoped-compound-009", "verdict": "correct", "usage": {"prompt_tokens": 447, "completion_tokens": 92}}
+{"item_id": "en-dom-no-answer-014", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "xl-it-zh-06", "verdict": "declined", "usage": {"prompt_tokens": 367, "completion_tokens": 104}}
+{"item_id": "zh-multi-turn-011", "verdict": "correct", "usage": {"prompt_tokens": 237, "completion_tokens": 58}}
+{"item_id": "it-colloquial-term-001", "verdict": "correct", "usage": {"prompt_tokens": 246, "completion_tokens": 90}}
+{"item_id": "en-dom-no-answer-004", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "zh-multi-turn-007", "verdict": "correct", "usage": {"prompt_tokens": 275, "completion_tokens": 187}}
+{"item_id": "en-scoped-compound-014", "verdict": "correct", "usage": {"prompt_tokens": 485, "completion_tokens": 62}}
+{"item_id": "zh-no-answer-006", "verdict": "declined", "usage": {"prompt_tokens": 304, "completion_tokens": 100}}
+{"item_id": "en-colloquial-002", "verdict": "correct", "usage": {"prompt_tokens": 266, "completion_tokens": 78}}
+{"item_id": "en-exact-term-003", "verdict": "correct", "usage": {"prompt_tokens": 275, "completion_tokens": 87}}
+{"item_id": "en-off-topic-context-004", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-version-compare-008", "verdict": "partial", "usage": {"prompt_tokens": 423, "completion_tokens": 189}}
+{"item_id": "it-general-008", "verdict": "correct", "usage": {"prompt_tokens": 195, "completion_tokens": 88}}
+{"item_id": "it-off-topic-context-001", "verdict": "answered", "usage": {"prompt_tokens": 290, "completion_tokens": 162}}
+{"item_id": "en-general-004", "verdict": "correct", "usage": {"prompt_tokens": 424, "completion_tokens": 313}}
+{"item_id": "en-version-compare-010", "verdict": "partial", "usage": {"prompt_tokens": 364, "completion_tokens": 173}}
+{"item_id": "en-dom-no-answer-032", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "it-dom-no-answer-004", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-no-answer-015", "verdict": "declined", "usage": {"prompt_tokens": 303, "completion_tokens": 90}}
+{"item_id": "xl-it-zh-05", "verdict": "incorrect", "usage": {"prompt_tokens": 456, "completion_tokens": 93}}
+{"item_id": "en-version-compare-005", "verdict": "incorrect", "usage": {"prompt_tokens": 398, "completion_tokens": 104}}
+{"item_id": "it-dom-no-answer-023", "verdict": "pipeline_refused", "usage": {}}
+{"item_id": "en-multi-turn-001", "verdict": "correct", "usage": {"prompt_tokens": 332, "completion_tokens": 140}}
+{"item_id": "en-no-answer-018", "verdict": "declined", "usage": {"prompt_tokens": 217, "completion_tokens": 64}}
+{"item_id": "xl-en-zh-03", "verdict": "correct", "usage": {"prompt_tokens": 287, "completion_tokens": 58}}
+{"item_id": "en-typo-001", "verdict": "correct", "usage": {"prompt_tokens": 359, "completion_tokens": 135}}
+{"item_id": "en-no-answer-009", "verdict": "declined", "usage": {"prompt_tokens": 282, "completion_tokens": 91}}
+{"item_id": "en-version-compare-006", "verdict": "incorrect", "usage": {"prompt_tokens": 370, "completion_tokens": 127}}

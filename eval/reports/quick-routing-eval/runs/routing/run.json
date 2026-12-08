@@ -1,0 +1,81 @@
+{
+  "backend_snapshot": {
+    "backend": "pgvector",
+    "backend_impl": "real",
+    "collection": null,
+    "hnsw_ef_construction": 200,
+    "hnsw_m": 64,
+    "lexical_mode": "postgres_fts",
+    "quantization": "none"
+  },
+  "corpus_sha256": "1ebedb949b2209820cb4d8a6fd1ecb231f926da1d7f0134a215b7be832b48d8d",
+  "created_at": "2026-12-08T10:30:28.733Z",
+  "deployment_mode": "single-tenant",
+  "edge_errors": 0,
+  "effective_config_hash": "1418f61dee2f1ff24dec8cc141077fb0bcc35795b793e1dfe894f0aa767ad1d0",
+  "embedder": {
+    "id": "fixture-ngram",
+    "source_sha256": "569156a98ef50469ce7ada4e6ee3c1c22182035c7ce6aa46b8d0bc5b200fc7ad",
+    "version": "1"
+  },
+  "embedding_profile": null,
+  "git_sha": "e53ffd11f55dcafc84e0aa3c59b44bfbfd9cc406",
+  "golden_filter": {
+    "gate_split": "dev",
+    "review_statuses": [
+      "approved"
+    ]
+  },
+  "golden_path": "eval/reports/quick-routing-eval/sample.jsonl",
+  "golden_sha256": "8912548715cfc94ee8f27428bcd32bf0366cde27a8242809881acef617c35a80",
+  "item_count": 100,
+  "rag_mode": "strict",
+  "request_options": {
+    "cache_seed_answer": null,
+    "citations": true,
+    "degrade": null,
+    "disabled_stages": null,
+    "domain_control_leg": null,
+    "embedding_bindings": null,
+    "embedding_profile": null,
+    "generator_model": null,
+    "groundedness": false,
+    "max_results": null,
+    "organization_id": null,
+    "query_framework": null,
+    "query_layer": null,
+    "query_params": null,
+    "query_transforms": null,
+    "retrieval_filters": null,
+    "retrieval_overrides": null,
+    "selected_model": "auto",
+    "semantic_cache": null,
+    "stage_timeouts_ms": null,
+    "user_id": null
+  },
+  "run_config": {
+    "env": {
+      "COHERE_API_KEY": "",
+      "RAG_CITATIONS": "true",
+      "RAG_CONTEXT_TAGGING": "true",
+      "RAG_INJECTION_CHECK": "drop",
+      "RAG_LEXICAL_SEARCH": "true",
+      "RAG_MODEL_ROUTING": "auto",
+      "RAG_PIPELINE": "v2",
+      "RAG_PROMPT_BUDGET": "true",
+      "RAG_QUERY_LAYER": "true",
+      "RAG_RERANKER": "voyage",
+      "VOYAGE_BASE_URL": "https://api.voyageai.com/v1"
+    },
+    "name": "routing-eval-routing",
+    "overrides": null
+  },
+  "run_config_hash": "61e55f9c7f1364cef507a30c34d15998517ac469cbab793ad4925733f16283bc",
+  "run_id": "8abd32b9-0e55-4305-a766-04a872abdca6",
+  "schema_version": 1,
+  "sql_sha256": {
+    "supabase/single-tenant-setup.sql": "a64485e6f04e0153343c265841fc5dac040b2e59c72a4860662559af764c99ba",
+    "lexical_version:2": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+  },
+  "tier": "nightly"
+}
