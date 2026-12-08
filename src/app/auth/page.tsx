@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { PasswordInput } from '@/components/ui/password-input';
 import { initialThemePreference, resolveTheme } from '@/lib/theme-default';
+import { getAppName } from '@/lib/env';
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -118,7 +119,7 @@ export default function AuthPage() {
               {isLogin ? 'Welcome back' : 'Create an account'}
             </h2>
             <p className={`text-center ${subTextColor} text-sm`}>
-              {isLogin ? 'Sign in to continue to myRAG' : 'Sign up to get started with myRAG'}
+              {isLogin ? 'Sign in to continue to ' : 'Sign up to get started with '}<span translate="no" className="whitespace-nowrap">{getAppName()}</span>
             </p>
           </div>
           <div className="px-8 pb-8">
