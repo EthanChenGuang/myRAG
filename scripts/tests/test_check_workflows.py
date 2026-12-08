@@ -672,9 +672,31 @@ class TsJobsTest(unittest.TestCase):
     def test_a_shard_flag_not_from_the_matrix_is_reported(self):
         jobs = self.jobs()
         for step in jobs["ts-vitest"]["steps"]:
+            run = str(step.get("run", ""))
+            if "vitest run" in run:
+                step["run"] = run.replace("--shard=${{ matrix.shard }}", "--shard=1/2")
+        self.assertTrue(any("ts-vitest must pass scripts/ci/test-shards.mjs --shard=" in e for e in self.errors_for(jobs)))
+
+    def test_vitest_index_sharding_instead_of_the_planner_is_reported(self):
+        jobs = self.jobs()
+        for step in jobs["ts-vitest"]["steps"]:
             if "vitest run" in str(step.get("run", "")):
-                step["run"] = "npx vitest run --shard=1/2"
-        self.assertTrue(any("ts-vitest must pass --shard=" in e for e in self.errors_for(jobs)))
+                step["run"] = "npx vitest run --shard=${{ matrix.shard }}"
+        errors = self.errors_for(jobs)
+        self.assertTrue(any("ts-vitest must pass scripts/ci/test-shards.mjs --shard=" in e for e in errors))
+        self.assertTrue(any("ts-vitest must split with" in e for e in errors))
+
+    def test_vitest_shards_without_the_overlap_guard_or_durations_are_reported(self):
+        for needle in ("--vitest ", "--durations=scripts/ci/vitest-durations.json "):
+            jobs = self.jobs()
+            for step in jobs["ts-vitest"]["steps"]:
+                run = str(step.get("run", ""))
+                if "vitest run" in run:
+                    step["run"] = run.replace(needle, "")
+            self.assertTrue(any(f"ts-vitest is missing '{needle.strip()}" in e for e in self.errors_for(jobs)), needle)
+
+    def test_the_repository_vitest_shards_pass(self):
+        self.assertFalse(any("ts-vitest" in e for e in self.errors_for(self.jobs())))
 
     def test_node_index_sharding_instead_of_the_planner_is_reported(self):
         jobs = self.jobs()
