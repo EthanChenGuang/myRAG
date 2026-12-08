@@ -263,7 +263,7 @@ class GateAmendmentTwo(unittest.TestCase):
     def test_amendment_two_entry_names_os_06_2_and_os_07_1(self):
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_1), frozenset({'OS-04-2'}))
-        self.assertEqual(len(K.GATE_AMENDMENTS), 2)
+        self.assertEqual(len([steps for steps in K.GATE_AMENDMENTS.values() if steps is not K.LATER_WAVE_STEPS]), 2)  # Revision 3 entries apart
 
     def test_closed_steps_read_the_gates_before_both_amendments(self):
         for step in ('OS-06-1', 'OS-05-1', None):
@@ -318,7 +318,7 @@ class StepOs062Registration(unittest.TestCase):
     def test_earlier_registrations_and_thresholds_unchanged(self):
         for cap, usd in {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00}.items():
             self.assertEqual(K.CAP_USD[cap], usd)
-        self.assertEqual(len(K.CAP_USD), 6)
+        self.assertEqual(len(K.CAP_USD), 18)  # Revision 3 (plan 11-10) adds the twelve caps of the later waves
         self.assertEqual(K.STEP_WORDS['OS-04-1'], 'release finance')
         self.assertEqual(K.STEP_WORDS['OS-04-2'], 'smoke done')
         self.assertEqual(K.STEP_WORDS['OS-06-1'], 'start golden draft')
@@ -829,32 +829,2028 @@ def helper_calls(line):
     return calls
 
 
+# ---------------------------------------------------------------- Revision 3 of 11-GATES.md (Amendment 4, plan 11-10, task 1)
+
+REVISION_3_FIRST = 'f0e18bdb924807f53eeb82988baaa20472373085'
+LATER_STEPS = {
+    'OS-11-1': 'automatic', 'OS-11-2': 'automatic', 'OS-11-3': 'owner', 'OS-11-4': 'automatic',
+    'OS-12-1': 'automatic', 'OS-12-2': 'owner', 'OS-13-1': 'automatic', 'OS-13-2': 'automatic',
+    'OS-14-1': 'automatic', 'OS-14-2': 'owner', 'OS-14-3': 'owner', 'OS-14-4': 'owner',
+    'OS-15-1': 'owner', 'OS-16-1': 'automatic', 'OS-16-2': 'owner', 'OS-16-3': 'automatic',
+    'OS-17-1': 'automatic', 'OS-18-1': 'owner', 'OS-18-2': 'automatic', 'OS-18-3': 'owner', 'OS-18-4': 'automatic',
+}
+NEW_CAPS = {'site-ladder': 1.00, 'site-rerank': 5.00, 'site-embed': 6.00, 'embed-arms': 3.00, 'site-settings': 3.00,
+            'terminology-build': 20.00, 'terminology-build-fable': 35.00, 'terminology-arms': 7.00, 'xling-estimate': 3.00,
+            'doc-translation': 15.00, 'doc-translation-zh': 15.00, 'doctr-arms': 5.00}
+NEW_WORDS = {'OS-11-3': 'start finance rerank arms', 'OS-12-2': 'start finance re-embed', 'OS-14-2': 'redeploy finance',
+             'OS-14-3': 'smoke done', 'OS-14-4': 'restore finance', 'OS-15-1': 'start terminology read',
+             'OS-16-2': 'start terminology arms', 'OS-18-1': 'start finance translation', 'OS-18-3': 'start finance translation zh'}
+HARNESS = 'the harness sends no include_answer in a --base-url run'
+REAL_OWNER_STEPS = os.path.join(os.path.dirname(os.path.dirname(HELPER)), '11-OWNER-STEPS.md')
+REAL_CONFIGS = os.path.join(os.path.dirname(os.path.dirname(HELPER)), 'configs')
+ORG = '0b5c3a52-8d1e-4f6a-9b7c-2d4e6f8a0c1e'
+TENANT = 'o:' + ORG
+RUN_ID = '7f1e2d3c-4b5a-4968-8776-5a4b3c2d1e0f'
+EARLIER_SQL = {
+    'embed-bytes': 'f2c3ad2c0d00976d3b69a651e8bd0be246c4efe5e6f7df4a339fac01a5b1dbaa',
+    'org-counts': '7129ff0208719e708fd140185dfb0d4fbfe00fc6a5c44878db3954c1d7bcd73c',
+    'tenant-documents': 'ea870d348c46a7d63eeaa0dc39bc003f7ae4e8bf482d6d518e8d092c9d6b46ab',
+    'migrations': '91ec386f5c092444c2a8983d7b71a44e30b79856ebdab9a54751c0f23f99bb13',
+    'catalog': '2c1e3434fa7a0b3960f95c6d5ebe11cbcc8bf3c067cd45aa002e76ee4d92e33d',
+    'client-executable': '383d1725b9d2a7f04950445906e846e2781c31dd6347996cd95cddb759440362',
+    'operator-account': '0c85f6892d44c7a9a3368f5cf0603e70a29c5437776bb03f4bb924e8e28c5fc2',
+    'site-tenants': 'f25a24db9ff2750b75558325e67e1b1b1969a86bfac675b5ac3bd842e9fbcb58',
+}
+NEW_SQL = {'index-state': ['--tenant', TENANT], 'newer-migrations': [], 'profile-registry': [],
+           'profile-vectors': ['--tenant', TENANT, '--profile', 'voyage-4-large-1024'], 'reembed-run': ['--run', RUN_ID],
+           'reembed-open': [], 'db-size': [], 'term-layers': [], 'language-shares': ['--tenant', TENANT],
+           'translation-counts': ['--tenant', TENANT], 'translation-settings': ['--tenant', TENANT]}
+LATER_EGRESS = '''# egress (fixture)
+| E-01 | OpenRouter, question embeddings and generation | text of the run |
+| E-02 | OpenAI embeddings upstream | text of the run |
+| E-04 | Voyage rerank | text of the run |
+| E-06 | Anthropic Messages API, direct | text of the run |
+'''
+LATER_PRICES = '''# prices (fixture)
+- price E-02 OpenAI text-embedding-3-small tokens: 0.00000002
+- price E-04 Voyage rerank-3 tokens: 0.00000005
+- price E-06 Anthropic claude-haiku-5-5 input_tokens: 0.000001
+- price E-06 Anthropic claude-sonnet-5-5 batch_input_tokens: 0.0000015
+- price E-06 Anthropic claude-opus-5-5 batch_input_tokens: 0.0000025
+- price E-06 Anthropic claude-fable-5-2 batch_input_tokens: 0.000002
+- price E-01 OpenRouter openai/gpt-4.1-nano usd: 1
+- estimate OS-11-1 OpenAI text-embedding-3-small tokens: 48000
+- estimate total OS-11-1: $0.00
+- estimate OS-17-1 Anthropic claude-haiku-5-5 input_tokens: 100000
+- estimate total OS-17-1: $0.10
+'''
+
+
+class LaterFixture:
+    """A temporary repository with a bare remote, a copy of the helper, the real owner steps, the phase's egress and price
+    files. Commit A registers the gates, B is gate amendment 2, C a Revision 3 commit of the gates; D rewrites the one
+    line `GATE_AMENDMENTS = {...}` of the copy to name B for OS-06-2 and OS-07-1 and C for the 21 later-wave steps."""
+
+    def __init__(self, extra=None):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = os.path.join(self.tmp.name, 'repo')
+        self.remote = os.path.join(self.tmp.name, 'remote.git')
+        phase = os.path.join(self.root, PHASE_PATH)
+        self.rec = os.path.join(self.root, REC_PATH)
+        self.helper = os.path.join(phase, 'checks', 'phase11_checks.py')
+        self.owner_steps = os.path.join(phase, '11-OWNER-STEPS.md')
+        subprocess.run(['git', 'init', '-q', '--bare', self.remote], check=True, capture_output=True)
+        os.makedirs(os.path.dirname(self.helper))
+        self.git('init', '-q', '-b', 'main')
+        shutil.copyfile(HELPER, self.helper)
+        shutil.copyfile(REAL_OWNER_STEPS, self.owner_steps)
+        write(os.path.join(phase, '11-GATES.md'), '# gates (fixture)\n')
+        write(os.path.join(phase, 'configs', 'arm.json'), '{}\n')
+        write(os.path.join(self.rec, 'README.md'), '# decisions (fixture)\n')
+        write(os.path.join(self.rec, 'egress.md'), LATER_EGRESS)
+        write(os.path.join(self.rec, 'prices.md'), LATER_PRICES)
+        for name, body in (extra or {}).items():
+            write(os.path.join(self.root, name), body)
+        self.a = self.commit('registered gates')
+        write(os.path.join(phase, '11-GATES.md'), '# gates (fixture)\n\nAmendment 2.\n')
+        self.b = self.commit('gate amendment 2')
+        write(os.path.join(phase, '11-GATES.md'), '# gates (fixture)\n\nAmendment 2.\n\nRevision 3.\n')
+        self.c = self.commit('gates revision 3')
+        with open(self.helper, encoding='utf-8') as handle:
+            lines = handle.read().split('\n')
+        for number, line in enumerate(lines):
+            if line.startswith('GATE_AMENDMENTS = {'):
+                lines[number] = "GATE_AMENDMENTS = {'%s': frozenset({'OS-06-2', 'OS-07-1'}), '%s': LATER_WAVE_STEPS}" % (self.b, self.c)
+        with open(self.helper, 'w', encoding='utf-8') as handle:
+            handle.write('\n'.join(lines))
+        self.d = self.commit('helper names the fixture amendments')
+        self.git('remote', 'add', 'origin', self.remote)
+        self.git('push', '-q', '-u', 'origin', 'main')
+
+    def git(self, *args, cwd=None):
+        done = subprocess.run(['git', *args], cwd=cwd or self.root, capture_output=True, text=True, env=clean_env(), check=True)
+        return done.stdout.strip()
+
+    def commit(self, message):
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', message)
+        return self.git('rev-parse', 'HEAD')
+
+    def push(self, message):
+        head = self.commit(message)
+        self.git('push', '-q', 'origin', 'main')
+        return head
+
+    def record(self, name, body):
+        path = os.path.join(self.rec, name)
+        write(path, body)
+        return path
+
+    def clear(self, *names):
+        for name in names:
+            path = os.path.join(self.rec, name)
+            if os.path.isfile(path):
+                os.remove(path)
+
+    def preflight(self, step, head, at='2026-12-08T10:05'):
+        folder = os.path.join(self.tmp.name, 'preflight-' + step + '-' + head[:7])
+        write(os.path.join(folder, f'preflight-{step}.txt'), f'preflight {step} head={head} at={at}\nok preflight\n')
+        return folder
+
+    def run(self, *args, **extra):
+        return run(*args, cwd=self.root, env=clean_env(**extra), helper=self.helper)
+
+    def close(self):
+        self.tmp.cleanup()
+
+
+def gates_log(*hashes):
+    saved = K.git
+    K.git = lambda *args: (0, '\n'.join(hashes))
+    return saved
+
+
+class RevisionThreeEntry(unittest.TestCase):
+    def test_every_revision_three_commit_is_named(self):
+        root = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=os.path.dirname(HELPER), capture_output=True, text=True, check=True).stdout.strip()
+        done = subprocess.run(['git', 'log', '--format=%H', AMENDMENT_2 + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
+                              cwd=root, capture_output=True, text=True, check=True)
+        found = done.stdout.split()
+        self.assertTrue(found)
+        for commit in found:
+            with self.subTest(commit=commit):
+                self.assertIs(K.GATE_AMENDMENTS.get(commit), K.LATER_WAVE_STEPS)
+        named = sorted(commit for commit, steps in K.GATE_AMENDMENTS.items() if steps is K.LATER_WAVE_STEPS)
+        self.assertEqual(named, sorted(found))
+        self.assertEqual(found[-1], REVISION_3_FIRST)
+
+    def test_first_revision_three_commit_is_named(self):
+        self.assertIs(K.GATE_AMENDMENTS.get(REVISION_3_FIRST), K.LATER_WAVE_STEPS)
+        self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
+        self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_1), frozenset({'OS-04-2'}))
+
+    def test_later_wave_steps_are_the_21_ids(self):
+        self.assertEqual(set(K.LATER_WAVE_STEPS), set(LATER_STEPS))
+        automatic, owner = K.step_lists(REAL_OWNER_STEPS)
+        for step, kind in LATER_STEPS.items():
+            with self.subTest(step=step):
+                self.assertIn(step, automatic if kind == 'automatic' else owner)
+
+    def test_closed_steps_still_read_their_gates(self):
+        one, two = 'a' * 40, 'b' * 40
+        saved_table = dict(K.GATE_AMENDMENTS)
+        K.GATE_AMENDMENTS.clear()
+        K.GATE_AMENDMENTS.update({AMENDMENT_1: frozenset({'OS-04-2'}), AMENDMENT_2: frozenset({'OS-06-2', 'OS-07-1'}),
+                                  one: K.LATER_WAVE_STEPS, two: K.LATER_WAVE_STEPS})
+        saved = gates_log(one, two, AMENDMENT_2, AMENDMENT_1, REGISTERED_GATES)
+        try:
+            self.assertEqual(K.gates_commit('OS-06-1'), REGISTERED_GATES)
+            self.assertEqual(K.gates_commit(), REGISTERED_GATES)
+            self.assertEqual(K.gates_commit('OS-06-2'), AMENDMENT_2)
+            self.assertEqual(K.gates_commit('OS-07-1'), AMENDMENT_2)
+            self.assertEqual(K.gates_commit('OS-04-2'), AMENDMENT_1)
+            self.assertEqual(K.gates_commit('OS-11-1'), one)
+            self.assertEqual(K.gates_commit('OS-18-4'), one)
+        finally:
+            K.git = saved
+            K.GATE_AMENDMENTS.clear()
+            K.GATE_AMENDMENTS.update(saved_table)
+
+    def test_saved_preflight_in_a_fixture_repository(self):
+        fx = LaterFixture()
+        try:
+            record = fx.record('site-ladder.md', started('OS-07-1', 'start exp2 exp3') + started('OS-11-3', 'start finance rerank arms'))
+            code, out = fx.run('owner-started', '--record', record, '--preflight-dir', fx.preflight('OS-07-1', fx.b), 'OS-07-1')
+            self.assertEqual(code, 0, out)
+            code, out = fx.run('owner-started', '--record', record, '--preflight-dir', fx.preflight('OS-11-3', fx.b), 'OS-11-3')
+            self.assertEqual(code, 1, out)
+            self.assertIn('started from a checkout without the registered gates', out)
+            code, out = fx.run('owner-started', '--record', record, '--preflight-dir', fx.preflight('OS-11-3', fx.c), 'OS-11-3')
+            self.assertEqual(code, 0, out)
+        finally:
+            fx.close()
+
+
+NOT_RUN_ROWS = [
+    # (step, record, reading, files with the cause, files without it)
+    ('OS-11-1', 'site-ladder.md', 'site ladder: not run (owner decision 17)', {'site-ladder.md': 'decision 17: reject [owner]\n'}, {}),
+    ('OS-11-2', 'site-ladder.md', 'site ladder: not run (cap not approved)', {'site-ladder.md': 'decision 4 (site-ladder): not approved [owner]\n'},
+     {'site-ladder.md': 'decision 4 (site-ladder): approved [owner]\n'}),
+    ('OS-11-3', 'site-ladder.md', 'hosted rerank arms: not run (no price line)', {'prices-11-11.md': '- price E-02 OpenAI text-embedding-3-small tokens: 0.00000002\n'},
+     {'prices-11-11.md': '- price E-04 Voyage rerank-3 tokens: 0.00000005\n'}),
+    ('OS-11-4', 'site-ladder.md', 'f4-bm25: not run (owner decision 18 (b))', {'site-ladder.md': 'decision 18: (b)\n'}, {'site-ladder.md': 'decision 18: (a)\n'}),
+    ('OS-12-1', 'site-embedding.md', 'candidate vectors: not written (no site ladder)', {'site-ladder.md': 'site ladder: not run (owner decision 17)\n'}, {}),
+    ('OS-12-2', 'site-embedding.md', 'candidate vectors: not written (no organisation L)',
+     {'site-embedding.md': 'decision 19: (b)\n', 'site-l-index.md': 'finance scorecard: not built (plan 11-21 stopped: x; owner decision 16)\n'},
+     {'site-embedding.md': 'decision 19: (b)\n'}),
+    ('OS-12-1', 'site-embedding.md', 'candidate vectors: not written (no organisation L)', None,
+     {'site-embedding.md': 'decision 19: (b)\n', 'site-l-index.md': 'finance scorecard: not built (plan 11-21 stopped: x; owner decision 16)\n'}),
+    ('OS-13-1', 'site-embedding-arms.md', 'embedding arms: not run (no candidate vectors)', {'site-embedding.md': 'candidate vectors: not written (owner decision 19 (c))\n'}, {}),
+    ('OS-13-2', 'site-embedding-arms.md', 'binding arm: not run (language scope not expressible)', {'site-embedding.md': 'decision 20: (b)\n'}, {'site-embedding.md': 'decision 20: (a)\n'}),
+    ('OS-14-1', 'site-settings.md', 'site settings candidate: not measured (cap not approved)', {'site-settings.md': 'decision 4 (site-settings): not approved\n'}, {}),
+    ('OS-14-1', 'site-settings.md', 'site settings candidate: not built (no site ladder)', {'site-ladder.md': 'site ladder: not run (cap not approved)\n'}, {}),
+    ('OS-14-2', 'site-settings.md', 'site settings: not changed (owner decision 21 (a))', {'site-settings.md': 'decision 21: (a)\n'}, {'site-settings.md': 'decision 21: (b)\n'}),
+    ('OS-14-4', 'site-settings.md', 'site settings: not changed (no candidate)', {'site-settings.md': 'site settings candidate: none\n'}, {}),
+    ('OS-15-1', 'terminology.md', 'terminology build: not built (owner decision 23 (c))', {'terminology.md': 'decision 23: (c)\n'}, {'terminology.md': 'decision 23: (a)\n'}),
+    ('OS-15-1', 'terminology.md', 'source 2: not built (no anchor kept)', {'terminology.md': 'anchors kept: 0\n'}, {'terminology.md': 'anchors kept: 12\n'}),
+    ('OS-16-1', 'terminology-arms.md', 'terminology arms: not run (no organisation L)',
+     {'site-l-index.md': 'finance scorecard: not built (plan 11-21 stopped: x; owner decision 16)\n'}, {'site-l-index.md': 'site L index recorded\n'}),
+    ('OS-16-2', 'terminology-arms.md', 'terminology arms: not run (cap not approved)', {'terminology-arms.md': 'decision 4 (terminology-arms): not approved\n'}, {}),
+    ('OS-16-3', 'terminology-arms.md', 'terminology dense: not run (no kept build)\nlexical dictionary: not run (no kept build)',
+     {'terminology-arms.md': 'terminology expansion: not kept\n'}, {'terminology-arms.md': 'terminology expansion: kept\n'}),
+    ('OS-17-1', 'xling.md', 'cross-lingual estimate: not run (cap not approved)', {'xling.md': 'decision 4 (xling-estimate): not approved\n'}, {}),
+    ('OS-18-1', 'doc-translation.md', 'document translation: not run (owner decision 28)', {'doc-translation.md': 'decision 28: no\n'}, {'doc-translation.md': 'decision 28: yes\n'}),
+    ('OS-18-1', 'doc-translation.md', 'document translation: not run (cap not approved)', {'doc-translation.md': 'decision 4 (doc-translation): not approved\n'},
+     {'doc-translation.md': 'decision 4 (doc-translation-zh): not approved\ndecision 4 (doc-translation): approved\n'}),
+    ('OS-18-2', 'doc-translation.md', 'translation arms: not run (no complete target)', {}, {'doc-translation.md': 'target en: complete\n'}),
+    ('OS-18-3', 'doc-translation.md', 'target zh: not run (zh condition not met)', {'doc-translation.md': 'G9-10 zh condition: not met\n'}, {}),
+    ('OS-18-4', 'doc-translation.md', 'target zh: not run (owner decision 27 (b))', {'doc-translation.md': 'decision 27: (b)\n'}, {'doc-translation.md': 'decision 27: (a)\n'}),
+]
+LATER_RECORDS = ('site-ladder.md', 'site-embedding.md', 'site-embedding-arms.md', 'site-settings.md', 'terminology.md',
+                 'terminology-arms.md', 'xling.md', 'doc-translation.md', 'site-l-index.md', 'prices-11-11.md')
+
+
+class LaterWaveTables(unittest.TestCase):
+    def test_caps_words_models_exceptions(self):
+        for cap, usd in NEW_CAPS.items():
+            self.assertEqual(K.CAP_USD[cap], usd)
+        self.assertEqual(len(K.CAP_USD), 18)
+        for step, word in NEW_WORDS.items():
+            self.assertEqual(K.STEP_WORDS[step], word)
+        self.assertEqual(len(K.STEP_WORDS), 14)
+        self.assertEqual(K.ANTHROPIC_MODELS['OS-17-1'], ('claude-haiku-5-5',))
+        self.assertEqual(K.ANTHROPIC_MODELS['OS-15-1'], ('claude-sonnet-5-5',))
+        self.assertEqual(len(K.ANTHROPIC_MODELS), 5)
+        self.assertEqual(set(K.NOT_ON_ANTHROPIC), {'OS-04-2', 'OS-05-2', 'OS-14-3', 'OS-18-1', 'OS-18-3'})
+        self.assertEqual(K.NOT_ON_ANTHROPIC['OS-14-3'], 'the deployed site runs the product\'s own model path')
+        self.assertEqual(K.NOT_ON_ANTHROPIC['OS-18-1'], 'the product\'s document translator builds its model with the OpenRouter provider (src/lib/rag/ingest/translate/translator.ts)')
+        self.assertEqual(K.NOT_ON_ANTHROPIC['OS-18-3'], K.NOT_ON_ANTHROPIC['OS-18-1'])
+        harness = ('OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4', 'OS-12-1', 'OS-13-1', 'OS-13-2', 'OS-14-1', 'OS-16-1', 'OS-16-2', 'OS-16-3', 'OS-18-2', 'OS-18-4')
+        self.assertEqual(len(K.NO_GENERATION), 16)
+        for step in harness:
+            self.assertEqual(K.NO_GENERATION[step], HARNESS)
+        self.assertEqual(K.NO_GENERATION['OS-12-2'], 'a re-embed calls embedding models only')
+        self.assertEqual(K.NO_GENERATION['OS-14-2'], 'a deployment calls no model')
+        self.assertEqual(K.NO_GENERATION['OS-14-4'], 'a deployment calls no model')
+        self.assertEqual(set(K.OWNER_ACTS), {'OS-04-2', 'OS-14-3'})
+        self.assertEqual(set(K.CLEANUP_STEPS), {'OS-14-4'})
+        self.assertEqual(K.SESSION_VARIABLES, ('SEC_EDGAR_USER_AGENT', 'MYRAG_EVAL_ANTHROPIC_KEY', 'MYRAG_FIN_TRANSLATION_KEY'))
+        self.assertEqual(K.STEP_CAPS['OS-11-3'], ['4/site-rerank'])
+        self.assertEqual(K.STEP_CAPS['OS-12-2'], ['4/site-embed'])
+        self.assertEqual(K.STEP_CAPS['OS-18-3'], ['4/doc-translation-zh'])
+        self.assertNotIn('OS-15-1', K.STEP_CAPS)
+        self.assertEqual(K.STEP_CAP_BY_DECISION['OS-15-1'], ('25', {'a': '4/terminology-build', 'b': '4/terminology-build-fable'}))
+
+    def test_earlier_registrations_and_thresholds_unchanged(self):
+        for cap, usd in {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00, 'golden-machine-review': 35.00}.items():
+            self.assertEqual(K.CAP_USD[cap], usd)
+        for step, word in {'OS-04-1': 'release finance', 'OS-04-2': 'smoke done', 'OS-06-1': 'start golden draft',
+                           'OS-06-2': 'start golden machine review', 'OS-07-1': 'start exp2 exp3'}.items():
+            self.assertEqual(K.STEP_WORDS[step], word)
+        self.assertEqual(K.ANTHROPIC_MODELS['OS-03-1'], ('claude-haiku-5-5',))
+        self.assertEqual(K.ANTHROPIC_MODELS['OS-06-1'], ('claude-sonnet-5-5', 'claude-opus-5-5'))
+        self.assertEqual(K.ANTHROPIC_MODELS['OS-06-2'], ('claude-fable-5-2',))
+        self.assertEqual(K.STEP_CAPS['OS-07-1'], ['4/exp2', '4/exp3'])
+        self.assertEqual(K.CAP_PART, {('OS-07-1', '4/exp3'): r'exp3: not run \(cap not approved\)'})
+        for step in ('OS-03-1', 'OS-03-3', 'OS-05-1', 'OS-06-2', 'OS-07-1'):
+            self.assertIn(step, K.NOT_RUN)
+        self.assertEqual((K.REJECT_MIN, K.REJECT_SHARE), (10, 0.10))
+        self.assertEqual((K.SPOT_MIN, K.SPOT_PER_TYPE, K.SPOT_ERROR), (95, 10, 0.10))
+        self.assertEqual((K.MIN_CELL, K.MIN_REFUSAL), (30, 15))
+        self.assertEqual(K.TOTAL_RANGE, (900, 1000))
+        self.assertEqual(K.NO_ANSWER_SHARE, (0.15, 0.22))
+        self.assertEqual(K.AUTO_LIMIT, 3.00)
+        self.assertEqual(K.RETRY_FACTOR, 4)
+        self.assertEqual((K.SIZE_STOP, K.GROUP_FLOOR, K.MIN_TYPE_MISSES), (20_000_000, 8, 10))
+        for group, floors in K.HALF_FLOORS.items():
+            for name, floor in floors.items():
+                self.assertEqual(floor, 15 if name.startswith('refusal_kind_') else 30)
+
+    def route(self, fx, body, *steps):
+        record = fx.record('route.md', body)
+        return fx.run('anthropic-route', '--record', record, *steps)
+
+    def test_os_15_1_cap_and_reader_follow_decision_25(self):
+        fx = LaterFixture()
+        try:
+            record = os.path.join(fx.tmp.name, 'terminology.md')
+            for letter, cap in (('a', 'terminology-build'), ('b', 'terminology-build-fable')):
+                write(record, f'decision 25: ({letter})\negress E-06: allowed\n' + started('OS-15-1', 'start terminology read'))
+                code, out = fx.run('preflight', '--step', 'OS-15-1', '--record', record, MYRAG_EVAL_ANTHROPIC_KEY='fixture-key-not-real')
+                self.assertEqual(code, 1, out)
+                self.assertIn(f'decision 4 ({cap})', out)
+                other = 'terminology-build-fable' if letter == 'a' else 'terminology-build'
+                self.assertNotIn(f'decision 4 ({other})', out)
+            line = 'anthropic route (OS-15-1): direct API, claude-sonnet-5-5, claude-opus-5-5\n'
+            self.assertEqual(self.route(fx, 'decision 25: (a)\n' + line, 'OS-15-1')[0], 0)
+            self.assertEqual(self.route(fx, 'decision 25: (b)\n' + line, 'OS-15-1')[0], 1)
+            self.assertEqual(self.route(fx, 'decision 25: (b)\nanthropic route (OS-15-1): direct API, claude-sonnet-5-5, claude-fable-5-2\n', 'OS-15-1')[0], 0)
+            head = os.path.join(fx.tmp.name, 'head.txt')
+            write(head, fx.d + '\n')
+
+            def spend(cap, lines, letter='b'):
+                usage = usage_file(fx.tmp.name, lines)
+                table = K.price_table(LATER_PRICES)
+                total = sum(l['quantity'] * table[(l['provider'], l['model'], l['unit'])][1] for l in lines)
+                rec = fx.record('terminology.md', f'decision 25: ({letter})\negress E-06: allowed\nbuild spend: ${total:.2f}\n')
+                return fx.run('spend', '--cap-id', cap, '--usage', usage, '--prices', REC_PATH + '/prices.md', '--record', rec,
+                              '--label', 'build spend', '--steps', 'OS-15-1', '--head', head)
+            fable = [usage_line('OS-15-1', 'claude-fable-5-2', 'batch_input_tokens', 100000),
+                     usage_line('OS-15-1', 'claude-sonnet-5-5', 'batch_input_tokens', 100000)]
+            code, out = spend('terminology-build-fable', fable)
+            self.assertEqual(code, 0, out)
+            code, out = spend('terminology-build-fable', fable + [usage_line('OS-15-1', 'claude-opus-5-5', 'batch_input_tokens', 1000)])
+            self.assertEqual(code, 1, out)
+            self.assertIn('rule V-16', out)
+            code, out = spend('terminology-build', fable)
+            self.assertEqual(code, 1, out)
+            self.assertIn('decision 25', out)
+        finally:
+            fx.close()
+
+    def test_no_generation_lines(self):
+        fx = LaterFixture()
+        try:
+            good = (f'no generation call (OS-11-1): {HARNESS}\n'
+                    'no generation call (OS-12-2): a re-embed calls embedding models only\n'
+                    '- `no generation call (OS-14-2): a deployment calls no model`\n')
+            self.assertEqual(self.route(fx, good, 'OS-11-1', 'OS-12-2', 'OS-14-2')[0], 0)
+            self.assertEqual(self.route(fx, good.replace('embedding models only', 'models'), 'OS-11-1', 'OS-12-2', 'OS-14-2')[0], 1)
+            self.assertEqual(self.route(fx, good.split('\n', 1)[1], 'OS-11-1', 'OS-12-2', 'OS-14-2')[0], 1)
+            self.assertEqual(self.route(fx, 'not on Anthropic (OS-14-3): the deployed site runs the product\'s own model path\n', 'OS-14-3')[0], 0)
+        finally:
+            fx.close()
+
+    def not_run_check(self, fx, step, record_name, body):
+        record = fx.record(record_name, body)
+        kind = LATER_STEPS[step]
+        if kind == 'owner':
+            return fx.run('owner-started', '--record', record, step)
+        return fx.run('auto-step', '--record', record, step)
+
+    def test_not_run_reading_needs_its_cause(self):
+        fx = LaterFixture()
+        try:
+            for step, record_name, reading, cause, without in NOT_RUN_ROWS:
+                with self.subTest(step=step, reading=reading):
+                    for files, wanted in ((cause, 0), (without, 1)):
+                        if files is None:
+                            continue
+                        fx.clear(*LATER_RECORDS)
+                        for name, body in files.items():
+                            if name != record_name:
+                                fx.record(name, body)
+                        own = files.get(record_name, '')
+                        code, out = self.not_run_check(fx, step, record_name, reading + '\n' + own)
+                        self.assertEqual(code, wanted, out)
+                    if cause is not None:
+                        fx.clear(*LATER_RECORDS)
+                        for name, body in cause.items():
+                            if name != record_name:
+                                fx.record(name, body)
+                        code, out = self.not_run_check(fx, step, record_name, reading + '\n' + cause.get(record_name, '')
+                                                       + f'step {step} started by the session: 2026-12-08T10:00\n' + started(step, NEW_WORDS.get(step, 'x')))
+                        self.assertEqual(code, 1, out)
+        finally:
+            fx.close()
+
+    def test_auto_step_without_preflight_dir(self):
+        fx = LaterFixture()
+        try:
+            record = fx.record('terminology-arms.md', 'terminology arms: not run (cap not approved)\ndecision 4 (terminology-arms): not approved [owner]\n')
+            code, out = fx.run('auto-step', '--record', record, 'OS-16-1')
+            self.assertEqual(code, 0, out)
+            record = fx.record('terminology-arms.md', 'step OS-16-1 started by the session: 2026-12-08T10:00\n')
+            code, out = fx.run('auto-step', '--record', record, 'OS-16-1')
+            self.assertEqual(code, 1, out)
+            self.assertIn('--preflight-dir', out)
+        finally:
+            fx.close()
+
+    def test_preflight_of_later_steps(self):
+        fx = LaterFixture()
+        try:
+            prices = REC_PATH + '/prices.md'
+            record = os.path.join(fx.tmp.name, 'xling.md')
+            write(record, 'egress E-06: allowed\ndecision 4 (xling-estimate): approved [owner]\n')
+            code, out = fx.run('preflight', '--step', 'OS-17-1', '--record', record, '--prices', prices)
+            self.assertEqual(code, 1, out)
+            self.assertIn('MYRAG_EVAL_ANTHROPIC_KEY', out)
+            code, out = fx.run('preflight', '--step', 'OS-17-1', '--record', record, '--prices', prices,
+                               MYRAG_EVAL_ANTHROPIC_KEY='fixture-key-not-real', ANTHROPIC_API_KEY='x')
+            self.assertEqual(code, 1, out)
+            self.assertIn('ANTHROPIC_API_KEY is set', out)
+            code, out = fx.run('preflight', '--step', 'OS-17-1', '--record', record, '--prices', prices, MYRAG_EVAL_ANTHROPIC_KEY='fixture-key-not-real')
+            self.assertEqual(code, 0, out)
+            ladder = os.path.join(fx.tmp.name, 'site-ladder.md')
+            write(ladder, 'decision 17: approve [owner]\ndecision 4 (site-ladder): approved [orchestrator rule of 2026-12-06]\n')
+            code, out = fx.run('preflight', '--step', 'OS-11-1', '--record', ladder, '--prices', prices, '--decisions', f'17=approve@{ladder}')
+            self.assertEqual(code, 0, out)
+            write(ladder, 'decision 17: approve [owner]\n')
+            code, out = fx.run('preflight', '--step', 'OS-11-1', '--record', ladder, '--prices', prices, '--decisions', f'17=approve@{ladder}')
+            self.assertEqual(code, 1, out)
+            self.assertIn('decision 4 (site-ladder)', out)
+        finally:
+            fx.close()
+
+    def test_env_present_translation_key(self):
+        code, out = run('env-present', 'MYRAG_FIN_TRANSLATION_KEY', env=clean_env(MYRAG_FIN_TRANSLATION_KEY='sk-fixture-value-not-real'))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn('sk-fixture-value-not-real', out)
+        self.assertIn('MYRAG_FIN_TRANSLATION_KEY: set', out)
+        code, out = run('env-present', 'MYRAG_FIN_TRANSLATION_KEY', env=clean_env())
+        self.assertEqual(code, 1, out)
+
+    def test_decision_values_of_section_lw(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            record = os.path.join(tmp, 'r.md')
+
+            def decide(body, *tokens):
+                write(record, body)
+                return run('decisions', '--record', record, *tokens)[0]
+            self.assertEqual(decide('decision 19: (d)\n', f'19=a|b@{record}'), 1)
+            self.assertEqual(decide('decision 19: (d)\n', f'19@{record}'), 1)
+            for number in ('19', '21', '23', '27', '29'):
+                with self.subTest(number=number):
+                    self.assertEqual(decide(f'decision {number}: (c) [owner]\n', f'{number}@{record}'), 0)
+            self.assertEqual(decide('decision 17: approved\n', f'17@{record}'), 1)
+            self.assertEqual(decide('decision 17: approve [owner]\n', f'17@{record}'), 0)
+            self.assertEqual(decide('decision 22: yes\n', f'22@{record}'), 0)
+            self.assertEqual(decide('decision 28: maybe\n', f'28@{record}'), 1)
+            self.assertEqual(decide('decision 16 (11-07): (a) 2026-12-06T10:00\n', f'16/11-07@{record}'), 0)
+            self.assertEqual(decide('decision 4 (site-ladder): approved\n', f'4/site-ladder=approved@{record}'), 0)
+            self.assertEqual(decide('decision 4 (site-ladder): not approved\n', f'4/site-ladder@{record}'), 0)
+
+    def test_env_sh_plus(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(REAL_CONFIGS, 'f2-v2-dense-twin.json'), encoding='utf-8') as handle:
+                twin = json.load(handle)['env']
+            fixed = {one['name']: one['value'] for one in K.site_variables().get('variables', [])
+                     if one.get('kind') == 'fixed' and one['name'].startswith(('RAG_', 'NEXT_PUBLIC_MYRAG_'))}
+            decision = os.path.join(tmp, 'README.md')
+            write(decision, 'decision 3: en\n')
+            pairs = dict(twin, **fixed)
+            pairs.update({'NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE': 'multi-tenant', 'RAG_PRIMARY_LANGUAGE': 'en',
+                          'RAG_EVAL_ENDPOINT_ENABLED': 'true', 'RAG_EVAL_SECRET': '$(cat /dev/null)', 'RAG_EVAL_ALLOWED_SCOPES': 'org:' + ORG})
+            env_file = os.path.join(tmp, 'env.sh')
+
+            def env_sh(extra, *flags):
+                write(env_file, ''.join(f'export {name}="{said}"\n' for name, said in dict(pairs, **extra).items()))
+                return run('env-sh', '--file', env_file, '--arm', os.path.join(REAL_CONFIGS, 'f2-v2-dense-twin.json'), '--decision-file', decision,
+                           *flags, '--allow', 'RAG_EVAL_ENDPOINT_ENABLED', 'RAG_EVAL_SECRET', 'RAG_EVAL_ALLOWED_SCOPES')
+            plus = ('--plus', os.path.join(REAL_CONFIGS, 'f9t-doctr.delta.json'))
+            code, out = env_sh({'RAG_DOC_TRANSLATION': 'on'}, *plus)
+            self.assertEqual(code, 0, out)
+            code, out = env_sh({'RAG_DOC_TRANSLATION': 'on'})
+            self.assertEqual(code, 1, out)
+            code, out = env_sh({'RAG_DOC_TRANSLATION': 'on', 'RAG_TERMINOLOGY': 'true'}, *plus)
+            self.assertEqual(code, 1, out)
+            code, out = env_sh({'RAG_DOC_TRANSLATION': 'on', 'RAG_REFUSAL_FLOOR_TRANSLATED': 'true'}, *plus)
+            self.assertEqual(code, 1, out)
+            code, out = env_sh({}, *plus)
+            self.assertEqual(code, 1, out)
+
+
+def trace_row(item, query='short?', candidates=None, rerank_tokens=None):
+    one = {'item_id': item, 'query': query, 'candidates': candidates or [], 'stage_counts': {}}
+    if rerank_tokens is not None:
+        one['stage_counts']['rerank'] = {'usage_total_tokens': rerank_tokens}
+    return one
+
+
+def run_dir(root, name, traces):
+    folder = os.path.join(root, name)
+    write(os.path.join(folder, 'run.json'), json.dumps({'item_count': len(traces)}) + '\n')
+    jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+    return folder
+
+
+class SpendLaterBases(unittest.TestCase):
+    def setUp(self):
+        self.fx = LaterFixture()
+        self.head = os.path.join(self.fx.tmp.name, 'head.txt')
+        write(self.head, self.fx.d + '\n')
+
+    def tearDown(self):
+        self.fx.close()
+
+    def spend(self, cap, steps, lines, record_extra='', more=(), prices=(REC_PATH + '/prices.md',)):
+        usage = usage_file(self.fx.tmp.name, lines)
+        table = {}
+        for path in prices:
+            with open(os.path.join(self.fx.root, path), encoding='utf-8') as handle:
+                table.update(K.price_table(handle.read()))
+        total = sum(l['quantity'] * table.get((l['provider'], l['model'], l['unit']), (None, 0))[1] for l in lines)
+        record = self.fx.record('spend.md', 'egress E-01: allowed\negress E-02: allowed\negress E-04: allowed\negress E-06: allowed\n'
+                                + record_extra + f'the spend: ${total:.2f}\n')
+        flags = []
+        for path in prices:
+            flags += ['--prices', path]
+        return self.fx.run('spend', '--cap-id', cap, '--usage', usage, *flags, '--record', record, '--label', 'the spend',
+                           '--steps', *steps, '--head', self.head, *more)
+
+    def computed(self, step, folder, quantity):
+        return {'step': step, 'provider': 'OpenAI', 'model': 'text-embedding-3-small', 'unit': 'tokens', 'quantity': quantity,
+                'reported_by': 'computed', 'basis': 'query_bytes', 'run': folder}
+
+    def test_query_bytes_recomputed_from_traces(self):
+        folder = run_dir(self.fx.tmp.name, 'runs/f2-v2-dense', [trace_row('fn1-fl-enen-m-0001-a1')])
+        code, out = self.spend('site-ladder', ['OS-11-1'], [self.computed('OS-11-1', folder, 256)])
+        self.assertEqual(code, 0, out)
+        code, out = self.spend('site-ladder', ['OS-11-1'], [self.computed('OS-11-1', folder, 300)])
+        self.assertEqual(code, 1, out)
+        long = 'x' * 400
+        folder = run_dir(self.fx.tmp.name, 'runs/f3-lexical', [trace_row('fn1-fl-enen-m-0001-a1', long), trace_row('fn1-fl-enen-m-0002-a2')])
+        code, out = self.spend('site-ladder', ['OS-11-1'], [self.computed('OS-11-1', folder, 656)])
+        self.assertEqual(code, 0, out)
+
+    def test_runs_under_needs_every_run_line(self):
+        root = os.path.join(self.fx.tmp.name, 'runs')
+        good = run_dir(root, 'tracer/f2-v2-dense', [trace_row('fn1-fl-enen-m-0001-a1')])
+        attempt = run_dir(root, 'tracer/f3-lexical.attempt-1', [trace_row('fn1-fl-enen-m-0001-a1')])
+        code, out = self.spend('site-ladder', ['OS-11-1'], [self.computed('OS-11-1', good, 256)], more=('--runs-under', root))
+        self.assertEqual(code, 1, out)
+        self.assertIn('f3-lexical.attempt-1', out)
+        code, out = self.spend('site-ladder', ['OS-11-1'], [self.computed('OS-11-1', good, 256), self.computed('OS-11-1', attempt, 256)],
+                               more=('--runs-under', root))
+        self.assertEqual(code, 0, out)
+        hosted = os.path.join(self.fx.tmp.name, 'hosted')
+        folder = run_dir(hosted, 'f5v-voyage-rerank', [trace_row('fn1-fl-enen-m-0001-a1', rerank_tokens=4000)])
+        code, out = self.spend('site-rerank', ['OS-11-3'], [self.computed('OS-11-3', folder, 256)], more=('--runs-under', hosted),
+                               record_extra=started('OS-11-3', 'start finance rerank arms'))
+        self.assertEqual(code, 1, out)
+        self.assertIn('response', out)
+        rerank = {'step': 'OS-11-3', 'provider': 'Voyage', 'model': 'rerank-3', 'unit': 'tokens', 'quantity': 4000, 'reported_by': 'response', 'run': folder}
+        code, out = self.spend('site-rerank', ['OS-11-3'], [self.computed('OS-11-3', folder, 256), rerank], more=('--runs-under', hosted))
+        self.assertEqual(code, 0, out)
+        code, out = self.spend('site-rerank', ['OS-11-3'], [self.computed('OS-11-3', folder, 256), dict(rerank, quantity=3000)], more=('--runs-under', hosted))
+        self.assertEqual(code, 1, out)
+
+    def reembed(self, status='completed', tokens=1000, query=None):
+        folder = os.path.join(self.fx.tmp.name, 'reembed')
+        request, response = os.path.join(folder, 'request.json'), os.path.join(folder, 'response.json')
+        write(request, json.dumps({'query': query or K.SQL['reembed-run'].replace('{run}', RUN_ID)}))
+        write(response, json.dumps([{'run_id': RUN_ID, 'profile_id': 'voyage-4-large-1024', 'tenant_key': TENANT, 'status': status,
+                                     'chunks_total': 10, 'chunks_done': 10, 'tokens': tokens}]))
+        return {'step': 'OS-12-2', 'provider': 'OpenAI', 'model': 'text-embedding-3-small', 'unit': 'tokens', 'quantity': 1000,
+                'reported_by': 'computed', 'basis': 'reembed_tokens', 'request': request, 'response': response, 'run': RUN_ID}
+
+    def test_reembed_tokens_from_saved_answer(self):
+        extra = started('OS-12-2', 'start finance re-embed')
+        code, out = self.spend('site-embed', ['OS-12-2'], [self.reembed()], record_extra=extra)
+        self.assertEqual(code, 0, out)
+        code, out = self.spend('site-embed', ['OS-12-2'], [self.reembed(status='running')], record_extra=extra)
+        self.assertEqual(code, 1, out)
+        code, out = self.spend('site-embed', ['OS-12-2'], [self.reembed(tokens=999)], record_extra=extra)
+        self.assertEqual(code, 1, out)
+        code, out = self.spend('site-embed', ['OS-12-2'], [self.reembed(query='select 1')], record_extra=extra)
+        self.assertEqual(code, 1, out)
+
+    def report(self, step='OS-18-1', before=1.5, after=2.0, label='rag-fin-translation', start='2026-12-08T09:59', end='2026-12-08T11:00', tamper=False):
+        folder = os.path.join(self.fx.tmp.name, 'report-' + step)
+        first, last = os.path.join(folder, 'before.json'), os.path.join(folder, 'after.json')
+        write(first, json.dumps({'data': {'label': 'rag-fin-translation', 'usage': before}}))
+        write(last, json.dumps({'data': {'label': 'rag-fin-translation', 'usage': after}}))
+        line = {'step': step, 'provider': 'OpenRouter', 'model': 'openai/gpt-4.1-nano', 'unit': 'usd', 'quantity': round(after - before, 6),
+                'reported_by': 'provider_report', 'source_before': first, 'source_before_sha256': file_sha(first),
+                'source_after': last, 'source_after_sha256': file_sha(last), 'key_label': label, 'window_start': start + ':00Z', 'window_end': end + ':00Z'}
+        if tamper:
+            write(last, json.dumps({'data': {'label': 'rag-fin-translation', 'usage': after + 1}}))
+        return line
+
+    def test_provider_report_before_after(self):
+        extra = started('OS-18-1', 'start finance translation', '2026-12-08T10:00')
+        steps = ['OS-18-1']
+        code, out = self.spend('doc-translation', steps, [self.report()], record_extra=extra)
+        self.assertEqual(code, 0, out)
+        code, out = self.spend('doc-translation', steps, [self.report(tamper=True)], record_extra=extra)
+        self.assertEqual(code, 1, out)
+        code, out = self.spend('doc-translation', steps, [self.report(label='another-key')], record_extra=extra)
+        self.assertEqual(code, 1, out)
+        code, out = self.spend('doc-translation', steps, [self.report(start='2026-12-08T10:30')], record_extra=extra)
+        self.assertEqual(code, 1, out)
+        both = extra + started('OS-18-3', 'start finance translation zh', '2026-12-08T10:10')
+        code, out = self.spend('doc-translation', ['OS-18-1', 'OS-18-3'], [self.report(), self.report(step='OS-18-3')], record_extra=both)
+        self.assertEqual(code, 1, out)
+
+    def test_repeated_usage_and_prices(self):
+        second = os.path.join(self.fx.root, REC_PATH, 'prices-11-13.md')
+        write(second, '- price E-04 Voyage voyage-finance-2 tokens: 0.00000012\n')
+        self.fx.push('second price file')
+        write(self.head, self.fx.git('rev-parse', 'HEAD') + '\n')
+        a = {'step': 'OS-12-1', 'provider': 'OpenAI', 'model': 'text-embedding-3-small', 'unit': 'tokens', 'quantity': 1000, 'reported_by': 'response'}
+        b = {'step': 'OS-13-1', 'provider': 'Voyage', 'model': 'voyage-finance-2', 'unit': 'tokens', 'quantity': 1000, 'reported_by': 'response'}
+        usage_a = os.path.join(self.fx.tmp.name, 'usage-a.jsonl')
+        jsonl(usage_a, [a])
+        both = (REC_PATH + '/prices.md', REC_PATH + '/prices-11-13.md')
+        usage = usage_file(self.fx.tmp.name, [b])
+        record = self.fx.record('spend.md', 'egress E-02: allowed\negress E-04: allowed\nthe spend: $0.00\n')
+        flags = ['--prices', both[0], '--prices', both[1]]
+        code, out = self.fx.run('spend', '--cap-id', 'embed-arms', '--usage', usage_a, '--usage', usage, *flags, '--record', record,
+                                '--label', 'the spend', '--steps', 'OS-12-1', 'OS-13-1', '--head', self.head)
+        self.assertEqual(code, 0, out)
+        code, out = self.fx.run('spend', '--cap-id', 'embed-arms', '--usage', usage_a, '--usage', usage, '--prices', both[0], '--record', record,
+                                '--label', 'the spend', '--steps', 'OS-12-1', 'OS-13-1', '--head', self.head)
+        self.assertEqual(code, 1, out)
+        self.assertIn('no price line', out)
+
+
+class RegisteredQueries(unittest.TestCase):
+    def test_sql_prints_every_new_query(self):
+        for name, params in NEW_SQL.items():
+            with self.subTest(name=name):
+                code, out = run('sql', '--name', name, *params)
+                self.assertEqual(code, 0, out)
+                printed = out.split('\nok sql')[0].strip()
+                self.assertTrue(re.fullmatch(K.sql_pattern(name), printed), printed[:120])
+        self.assertEqual(run('sql', '--name', 'index-state')[0], 1)
+        self.assertEqual(run('sql', '--name', 'reembed-run', '--run', 'not-a-run')[0], 1)
+        self.assertEqual(run('sql', '--name', 'profile-vectors', '--tenant', TENANT, '--profile', 'Bad Profile')[0], 1)
+        self.assertEqual(run('sql', '--name', 'profile-vectors', '--tenant', TENANT)[0], 1)
+        self.assertEqual(run('sql', '--name', 'newer-migrations', '--tenant', TENANT)[0], 0)
+
+    def test_sql_expect_reads_one_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            request, response = os.path.join(tmp, 'req.json'), os.path.join(tmp, 'res.json')
+            for name, params in NEW_SQL.items():
+                if name == 'term-layers':
+                    continue
+                with self.subTest(name=name):
+                    printed = run('sql', '--name', name, *params)[1].split('\nok sql')[0].strip()
+                    write(request, json.dumps({'query': printed}))
+                    write(response, json.dumps([{'x': 1}]))
+                    self.assertEqual(run('sql-expect', '--name', name, '--request', request, '--response', response)[0], 0)
+                    write(response, json.dumps([{'x': 1}, {'x': 2}]))
+                    self.assertEqual(run('sql-expect', '--name', name, '--request', request, '--response', response)[0], 1)
+                    write(request, json.dumps({'query': printed + ' and true'}))
+                    write(response, json.dumps([{'x': 1}]))
+                    self.assertEqual(run('sql-expect', '--name', name, '--request', request, '--response', response)[0], 1)
+            printed = run('sql', '--name', 'term-layers')[1].split('\nok sql')[0].strip()
+            write(request, json.dumps({'query': printed}))
+            write(response, json.dumps([{'layer_key': 'shared'}]))
+            self.assertEqual(run('sql-expect', '--name', 'term-layers', '--request', request, '--response', response)[0], 1)
+
+    def test_earlier_queries_unchanged(self):
+        for name, digest in EARLIER_SQL.items():
+            self.assertEqual(hashlib.sha256(K.SQL[name].encode()).hexdigest(), digest, name)
+
+
+ARM_HASHES = {
+    'f2r-legacy-rule.json': '472109357e6641ec9a1fab2689e022dfa7c5f37ff9d4c741c3f09ec3f0cab17b',
+    'f3-lexical.json': '1bd2a61d9298b049c6c7a509f0ffcc7335e9c72cee4e05a352052a48c2b262c2',
+    'f4-bm25.json': 'a62ad1bd219d3a160eced4946cfbb9e8d5676f0a3c8f06d9df91d258723bb21f',
+    'f5l-local-rerank.json': '099f9a85fbb37a879a0741369c97ce489d0ddaaa0d5f8e4a049eec7259f46c10',
+    'f5v-voyage-rerank.json': '3c8e2cffd27106c7117c383e8acbb28a26638830697a4923b4ded735e5fcd038',
+    'f5vf-voyage-lite.json': '281bb88d102431b83cf3393a613ff4b4a8eca9906e4b5573ad340cf2ee2c85d5',
+    'f5vd-voyage-rerank-dense.json': '442b03d3c45a409cbe8fbc2883ad27bdaa4c208cd1dd3efb4b727c5cbcf8ec31',
+    'f6-v2-dense-profiles.json': '65b67c43cb34a950892ef3cdda82f2cfe38c51b9e6f816c4a30d60acd3b4304c',
+    'f6-lexical-profiles.json': 'b6521136fd7179500d3f59f6787ad53025cc58ddc4fb956add336676d4356381',
+    'f6-bm25-profiles.json': '3b8e1a44129b2603b26a25f0084d6fba199dc6cf34cdf7197e100f4a61698e85',
+    'f6-local-rerank-profiles.json': '41b23809d166924556bd2d6b2664ada7c8b419a486363f87b8e1c392466d3b30',
+    'f6-voyage-rerank-profiles.json': 'd7d46a855b7bcb41f0b72f1067e9732022fbbb402222c8a1701c4bec538af1d5',
+    'f6-voyage-lite-profiles.json': '92d00934f9f92738369ad65de17a1515f96af8016db75a923304c80366444b0e',
+    'f6-voyage-rerank-dense-profiles.json': 'b16430789d881c12aa4c5db892259808e6c99a389f006b441b904cd46070f677',
+    'f7-v2-dense-bindings.json': 'a78f6c7368df2e06228e449ef17be60649fef3e41f485154da4fab6ba0e01350',
+    'f7s-v2-dense-registry-texts.json': '2670fc01cfd1b469ca18919edd5176876082904acafce6c1cf264457bbcf3500',
+    'f7s-bm25-voyage-rerank.json': '4db049a5d9bed06bfd1e181cebfb49aa4108b1b6e9e1c8c94b31bc9af26f1a98',
+    'f7s-voyage-rerank-cap50.json': '386c1d3c9b709c402543c919151d422138eafce7a83b6dbd6fe5a5b6067ae71e',
+    'f7s-voyage-rerank-cap25.json': '1e3e3d275a72da995ac6af2948f513cb2daaca88b3eb9e74a9a2749e12d63967',
+    'f7s-voyage-lite-cap50.json': 'd49134ac8086e99b74a259b4f1ec340c09987f8479a064b9a8101febd67d7034',
+    'f7s-voyage-lite-cap25.json': '396ef6d7ab928fd0097a04695c782792c88f8c3c34c8dad1c4980c63ea6114f6',
+    'f7s-voyage-rerank-dense-cap50.json': '724b30e0fabe236618e80244d66c362724c9659f516b7f86114ffcaa77c27543',
+    'f7s-voyage-rerank-dense-cap25.json': '1abf163ce29f0433c714eb8312955353f47d5f374a2acfa514b6864420f7bb3c',
+    'f2-v2-dense-twin.json': '013f67a7fdd623088fb8b0d18c9d83da8f321dec99660da0d5ee4f98707f97b3',
+    'f3-lexical-twin.json': 'a3350d819eb45c94cad598f317e48af8969b61fd7a93405643a78a26535aa0ea',
+    'f4-bm25-twin.json': 'ff7b8751d82a0c5f5f3c3a2484ef64cd45c15304eeb3b337f1209c05cc82b423',
+    'f5l-local-rerank-twin.json': '24f83dfa02d2f3a0ea05d10829a67ce56b1f58e736831d462008e71d563a2d28',
+    'f5v-voyage-rerank-twin.json': 'b11f4166a541e174edc3bcc4321dc506f77f03f22d186f5495e10e9c48e2898b',
+    'f5vf-voyage-lite-twin.json': '6ef84b44b08f75c3c888ac3c79761fc3b6fb5739ccf084837a1acd57a86cfc9c',
+    'f5vd-voyage-rerank-dense-twin.json': 'fae37468e927f472ff7c86072a841a7e27a877ec1cfc3b4992163faaeccae260',
+    'f6-v2-dense-profiles-twin.json': '9af25f0578eca7e9879da55997900a26e9bbcc78c19812619554ba5d25d31a2d',
+    'f6-lexical-profiles-twin.json': 'c9dcdad80d603549d3d6c5b59d25ee7dc9a3d00f49e86eb657d5f3c7e58cb297',
+    'f6-bm25-profiles-twin.json': 'a3b7ffb9ab8ba7fe715dcebb2dc23fa5235c5001b9ecc93f5745dc2b9d76ec87',
+    'f6-local-rerank-profiles-twin.json': '0d1ee14d0928084c43a8c1e9ec8e3586dd6d2e8d780e5423501d128ed33443c3',
+    'f6-voyage-rerank-profiles-twin.json': 'eab4b853b6411d250d20be2cc98d0f26f346c8925a41f17072e2667c219676f4',
+    'f6-voyage-lite-profiles-twin.json': 'bae34835de88277946736c99107493e65a87c278602a1afd27ae8002a2ba7f07',
+    'f6-voyage-rerank-dense-profiles-twin.json': 'b5424aebe1dd721cd0d9302d07085f658284b5dc9e0ec61beaffda9d092a8557',
+    'f7-v2-dense-bindings-twin.json': 'e0e52cef463ed9825463b6f30f04fcabdc3d8d403d4da4c12d2c639e2a699c25',
+    'f7s-v2-dense-registry-texts-twin.json': '6f8ac2df87f7731e8b2560fc2ccc95305a62b6b80833f5cac7a0538b538bae67',
+    'f7s-bm25-voyage-rerank-twin.json': 'a6c14c1a2db0d16af3f0f1cc6eed21960fdfde60101c923c75744361d7af956c',
+    'f7s-voyage-rerank-cap50-twin.json': '77833841ad65d4394d1450c042513bb57f8e4604e503dc0f6273ad62fd816ea0',
+    'f7s-voyage-rerank-cap25-twin.json': '8e4d6f58f3df4a2b59a00cd63786c2672f393f3a1204ee058c15b7c749f38aa0',
+    'f7s-voyage-lite-cap50-twin.json': '8a4a4c728c3c58f5d5b0458410144a4ee9a78499c1b2e8a99a41607f20444399',
+    'f7s-voyage-lite-cap25-twin.json': '8739adf6077e2acdc1de795c449194c9d6988e0f0e0a85757274c3944f22b4a8',
+    'f7s-voyage-rerank-dense-cap50-twin.json': 'cfbd4202a53ffee1f4288cc1200a33c64b1a6eeadc9f3533ae1ac5f051d5a78c',
+    'f7s-voyage-rerank-dense-cap25-twin.json': '05c5f8cbe6d800a167eb512f5cc7e2ee413e99018e057480ecacbf6f9c80fd17',
+}
+
+
+class ArmFiles(unittest.TestCase):
+    def copy(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        target = os.path.join(tmp, 'configs')
+        shutil.copytree(REAL_CONFIGS, target)
+        return target
+
+    def rewrite(self, folder, name, change, canonical=True):
+        path = os.path.join(folder, name)
+        with open(path, encoding='utf-8') as handle:
+            obj = json.load(handle)
+        change(obj)
+        write(path, json.dumps(obj, indent=2, sort_keys=True) + '\n' if canonical else json.dumps(obj) + '\n')
+        return path
+
+    def check(self, folder):
+        return run('arm-files', '--configs', folder)
+
+    def test_registered_files_have_their_hashes(self):
+        code, out = self.check(REAL_CONFIGS)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(ARM_HASHES), 46)
+        for name, digest in ARM_HASHES.items():
+            with self.subTest(name=name):
+                self.assertEqual(file_sha(os.path.join(REAL_CONFIGS, name)), digest)
+
+    def readme_hash(self, folder, name):
+        """A deviation is checked on its own: the README row is set to the new hash, so only the form rule can fail."""
+        readme = os.path.join(folder, 'README.md')
+        with open(readme, encoding='utf-8') as handle:
+            body = handle.read()
+        body = body.replace(ARM_HASHES[name], file_sha(os.path.join(folder, name)))
+        write(readme, body)
+
+    def test_twin_with_an_extra_change_fails(self):
+        folder = self.copy()
+        self.rewrite(folder, 'f3-lexical-twin.json', lambda obj: obj['env'].update({'RAG_PARENT_CHILD': 'true'}))
+        self.readme_hash(folder, 'f3-lexical-twin.json')
+        code, out = self.check(folder)
+        self.assertEqual(code, 1, out)
+        self.assertIn('f3-lexical-twin.json', out)
+
+    def test_twin_with_a_missing_change_fails(self):
+        folder = self.copy()
+        self.rewrite(folder, 'f7s-voyage-lite-cap25-twin.json', lambda obj: obj['overrides'].pop('final_top_k'))
+        self.readme_hash(folder, 'f7s-voyage-lite-cap25-twin.json')
+        code, out = self.check(folder)
+        self.assertEqual(code, 1, out)
+
+    def test_arm_with_a_fourth_key_fails(self):
+        folder = self.copy()
+        self.rewrite(folder, 'f4-bm25.json', lambda obj: obj.update({'base': 'f3-lexical'}))
+        self.readme_hash(folder, 'f4-bm25.json')
+        code, out = self.check(folder)
+        self.assertEqual(code, 1, out)
+
+    def test_delta_without_base_fails(self):
+        folder = self.copy()
+        path = self.rewrite(folder, 'f8t-terms.delta.json', lambda obj: obj.pop('base'))
+        readme = os.path.join(folder, 'README.md')
+        with open(readme, encoding='utf-8') as handle:
+            body = handle.read()
+        write(readme, body.replace('5545e39b78103725c3410cac1f9a78af2912ff77de04d610577f21927a277a36', file_sha(path)))
+        code, out = self.check(folder)
+        self.assertEqual(code, 1, out)
+
+    def test_non_canonical_serialisation_fails(self):
+        folder = self.copy()
+        self.rewrite(folder, 'f5l-local-rerank.json', lambda obj: None, canonical=False)
+        self.readme_hash(folder, 'f5l-local-rerank.json')
+        code, out = self.check(folder)
+        self.assertEqual(code, 1, out)
+
+    def test_unlisted_or_missing_file_fails(self):
+        folder = self.copy()
+        write(os.path.join(folder, 'f9-extra.json'), json.dumps({'env': {}, 'name': 'f9-extra', 'overrides': {}}, indent=2, sort_keys=True) + '\n')
+        self.assertEqual(self.check(folder)[0], 1)
+        folder = self.copy()
+        os.remove(os.path.join(folder, 'f5vf-voyage-lite.json'))
+        self.assertEqual(self.check(folder)[0], 1)
+        folder = self.copy()
+        self.rewrite(folder, 'f2r-legacy-rule.json', lambda obj: obj['env'].update({'RAG_REFUSAL_FLOOR': 'similarity'}))
+        self.assertEqual(self.check(folder)[0], 1)
+
+    def test_site_variables_new_version(self):
+        path = os.path.join(REAL_CONFIGS, 'site-variables.json')
+        with open(path, encoding='utf-8') as handle:
+            table = json.load(handle)
+        later = [one for one in table['variables'] if one.get('plan') == '11-14']
+        self.assertEqual([one['name'] for one in later], ['RAG_LEXICAL_SEARCH', 'RAG_LEXICAL_SCORING', 'RAG_LEXICAL_BM25_K1', 'RAG_LEXICAL_BM25_B',
+                                                          'RAG_RERANKER', 'RAG_RERANK_TIER_CHAT', 'RAG_RERANK_LOCAL_STATS',
+                                                          'RAG_RETRIEVAL_PARAMS_OVERRIDE', 'RAG_REGISTRY_TEXTS', 'VOYAGE_API_KEY'])
+        self.assertNotIn('RAG_REGISTRY_TEXTS', table['absent'])
+        self.assertEqual(len([one for one in table['variables'] if one.get('plan') == '11-01']), 6)
+        self.assertEqual(len([one for one in table['variables'] if one.get('plan') == '11-04']), 15)
+        self.assertEqual(file_sha(path), '1661ce7ff33a82979a8822c7229784f8e492067ec60e5e8c03d7d6015415826a')
+        with open(os.path.join(REAL_CONFIGS, 'README.md'), encoding='utf-8') as handle:
+            self.assertIn('1661ce7ff33a82979a8822c7229784f8e492067ec60e5e8c03d7d6015415826a', handle.read())
+
+
+# ---------------------------------------------------------------- every helper call of the later plans parses (plan 11-10, task 2)
+
+PRELUDE = r'''__next() { local i d; i=$(cat "$__IDX"); echo $((i+1)) > "$__IDX"; d="${__DEC:$i:1}"; return "${d:-0}"; }
+python3() { if [ "$1" = "-I" ] && [ "$2" = "$K" ]; then shift 2; for a in "$@"; do printf '%s\037' "$a" >> "$__LOG"; done; printf '\036' >> "$__LOG"; else printf 'x\036' >> "$__OTHER"; fi; __next; }
+git() { __next; }
+test() { __next; }
+'''
+
+
+def explore_line(line, max_failures=6):
+    """Every branch of one automated verify line, with `python3`, `git` and `test` replaced by recorders that return the
+    next digit of a decision string (0 after its end): the distinct helper calls found, the count of other `python3` calls."""
+    calls, other, queue, seen = set(), 0, [''], set()
+    with tempfile.TemporaryDirectory() as tmp:
+        log, rest, idx = os.path.join(tmp, 'log'), os.path.join(tmp, 'other'), os.path.join(tmp, 'idx')
+        while queue:
+            decisions = queue.pop()
+            if decisions in seen:
+                continue
+            seen.add(decisions)
+            for path in (log, rest):
+                write(path, '')
+            write(idx, '0\n')
+            script = f'__DEC={shlex.quote(decisions)}; __IDX={shlex.quote(idx)}; __LOG={shlex.quote(log)}; __OTHER={shlex.quote(rest)}\n' + PRELUDE + line
+            subprocess.run(['env', '-i', 'PATH=' + os.environ.get('PATH', '/usr/bin:/bin'), 'bash', '-c', script],
+                           cwd=tmp, capture_output=True, text=True, check=False, timeout=60)
+            with open(log, encoding='utf-8') as handle:
+                for record in handle.read().split('\x1e'):
+                    if record:
+                        calls.add(tuple(record.split('\x1f')[:-1]))
+            with open(rest, encoding='utf-8') as handle:
+                other += handle.read().count('\x1e')
+            with open(idx, encoding='utf-8') as handle:
+                made = int(handle.read().strip() or 0)
+            if decisions.count('1') >= max_failures:
+                continue
+            for position in range(len(decisions), made):
+                queue.append(decisions + '0' * (position - len(decisions)) + '1')
+    return calls, other
+
+
+def action_calls(plan):
+    """Back-ticked spans outside the automated lines that call the helper, cut at the first shell operator after the call,
+    every `<...>` placeholder one token; a span whose command word is itself a placeholder names no command."""
+    with open(os.path.join(os.path.dirname(os.path.dirname(HELPER)), plan), encoding='utf-8') as handle:
+        body = re.sub(r'<automated>.*?</automated>', '', handle.read(), flags=re.S)
+    found = []
+    for span in re.findall(r'`([^`]+)`', body):
+        if 'python3 -I "$K"' not in span:
+            continue
+        tail = span.split('python3 -I "$K"', 1)[1]
+        tail = re.sub(r'<[^<>]*>', 'PLACEHOLDER', tail)
+        lexer = shlex.shlex(tail, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        tokens = []
+        for token in lexer:
+            if token in OPERATORS:
+                break
+            tokens.append(token)
+        if tokens and tokens[0] != 'PLACEHOLDER':
+            found.append(tokens)
+    return found
+
+
 class VerifyLinesParse(unittest.TestCase):
     PLANS = ('11-06-PLAN.md', '11-07-PLAN.md')
+    LATER_PLANS = ('11-11-PLAN.md',)
+    MIN_CALLS = 50
 
-    def test_helper_calls_of_plans_11_06_and_11_07_parse(self):
+    def parse(self, calls):
         import contextlib
         import io
         parser = K.build_parser()
-        calls = [call for line in automated_lines(*self.PLANS) for call in helper_calls(line)]
         refused = []
         for call in calls:
             try:
                 with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
-                    parser.parse_args(call)
+                    parser.parse_args(list(call))
             except SystemExit:
                 refused.append(' '.join(call)[:160])
-        self.assertEqual(refused, [])
+        return refused
+
+    def test_helper_calls_of_plans_11_06_and_11_07_parse(self):
+        calls = [call for line in automated_lines(*self.PLANS) for call in helper_calls(line)]
+        self.assertEqual(self.parse(calls), [])
         self.assertGreaterEqual(len(calls), 150)
-        print(f'\nVerifyLinesParse: {len(calls)} helper calls parsed', file=sys.stderr)
+        print(f'\nVerifyLinesParse: {len(calls)} helper calls parsed (plans 11-06, 11-07)', file=sys.stderr)
+
+    def test_helper_calls_of_the_later_plans_parse(self):
+        total = 0
+        for plan in self.LATER_PLANS:
+            for number, line in enumerate(automated_lines(plan)):
+                with self.subTest(plan=plan, line=number):
+                    calls, other = explore_line(line)
+                    self.assertEqual(other, 0, 'a call of another program through python3 was recorded')
+                    self.assertEqual(self.parse(sorted(calls)), [])
+                    total += len(calls)
+        print(f'\nVerifyLinesParse: {total} distinct helper calls parsed in {", ".join(self.LATER_PLANS)}', file=sys.stderr)
+        self.assertGreaterEqual(total, self.MIN_CALLS)
+
+    def test_action_calls_of_the_later_plans_parse(self):
+        calls = [call for plan in self.LATER_PLANS for call in action_calls(plan)]
+        self.assertTrue(calls)
+        self.assertEqual(self.parse(calls), [])
 
     def test_automated_lines_pass_bash_n(self):
-        lines = automated_lines(*self.PLANS)
-        self.assertGreaterEqual(len(lines), 7)
+        lines = automated_lines(*(self.PLANS + self.LATER_PLANS))
+        self.assertGreaterEqual(len(lines), 10)
         for number, line in enumerate(lines):
             with self.subTest(line=number):
                 done = subprocess.run(['bash', '-n', '-c', line], capture_output=True, text=True, check=False)
                 self.assertEqual(done.returncode, 0, done.stderr)
+
+
+# ---------------------------------------------------------------- group G6: the run route and the ladder (plan 11-10, task 2)
+
+LANGS, SAME_CELLS, PAIR_CELLS, CELLS, POOLED = K.LANGS, K.SAME_CELLS, K.PAIR_CELLS, K.CELLS, K.POOLED
+
+
+def rows(path):
+    with open(path, encoding='utf-8') as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+DOC_R, DOC_R2, DOC_L, DOC_OTHER = 'aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000002', 'bbbbbbbb-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000001'
+ORG_L = '1b5c3a52-8d1e-4f6a-9b7c-2d4e6f8a0c1f'
+CELL_CODE = {'zh->zh': 'zhzh', 'en->en': 'enen', 'it->it': 'itit', 'zh->en': 'zhen', 'zh->it': 'zhit', 'en->zh': 'enzh', 'en->it': 'enit', 'it->zh': 'itzh', 'it->en': 'iten'}
+CATEGORY = {'fl': 'general', 'tv': 'table', 'cv': 'multi_step_calc', 'xf': 'cross_lingual', 'xt': 'cross_lingual'}
+
+
+def dev_item(kind, cell, serial):
+    if kind.startswith('n'):
+        return {'id': f'fn1-{kind}-{cell}-m-{serial:04d}-a{serial:x}', 'split': 'dev', 'category': 'no_answer', 'language': cell,
+                'evidence_language': None, 'answerable': False, 'question': f'Invented question {serial}?'}
+    question, evidence = cell.split('->')
+    return {'id': f'fn1-{kind}-{CELL_CODE[cell]}-m-{serial:04d}-a{serial:x}', 'split': 'dev', 'category': CATEGORY[kind], 'language': question,
+            'evidence_language': evidence, 'answerable': True, 'question': f'Invented question {serial}?'}
+
+
+def tracer_dev():
+    """A small invented DEV file that holds every stratum of rule G6-6 (a) at least twice."""
+    items, serial = [], 1
+    for cell in CELL_CODE:
+        kinds = ('fl', 'tv', 'cv') if cell in ('zh->zh', 'en->en', 'it->it') else ('xf', 'xt')
+        for kind in kinds:
+            for _ in range(2):
+                items.append(dev_item(kind, cell, serial))
+                serial += 1
+    for kind in ('n1', 'n2', 'n3', 'n4'):
+        for code in LANGS:
+            items.append(dev_item(kind, code, serial))
+            serial += 1
+    return items
+
+
+class RunFixture:
+    """A temporary repository (LaterFixture) holding the real `configs/`, a README with decision 3, the saved tenant
+    answers of R and L, an item file and run directories built from registered files."""
+
+    def __init__(self, items=None):
+        extra = {f'{PHASE_PATH}/configs/{name}': open(os.path.join(REAL_CONFIGS, name), encoding='utf-8').read()
+                 for name in os.listdir(REAL_CONFIGS)}
+        self.fx = LaterFixture(extra=extra)
+        write(os.path.join(self.fx.rec, 'README.md'), '# decisions (fixture)\ndecision 3: en [owner]\n')
+        self.fx.push('decision 3')
+        self.head = self.fx.git('rev-parse', 'HEAD')
+        self.dir = os.path.join(self.fx.tmp.name, 'work')
+        self.items = items or [dev_item('fl', 'en->en', 1), dev_item('tv', 'en->en', 2), dev_item('cv', 'it->it', 3), dev_item('xf', 'zh->en', 4), dev_item('n1', 'en', 5)]
+        self.item_file = jsonl(os.path.join(self.dir, 'items.jsonl'), self.items)
+        self.tenant = self.tenant_files('R', TENANT, [DOC_R, DOC_R2])
+        self.tenant_l = self.tenant_files('L', 'o:' + ORG_L, [DOC_L])
+        self.sites = {one['name']: one['value'] for one in K.site_variables()['variables'] if one.get('kind') == 'fixed' and one['name'].startswith('RAG_')}
+
+    def tenant_files(self, name, tenant, documents):
+        request, response = os.path.join(self.dir, f'tenant-{name}.request.json'), os.path.join(self.dir, f'tenant-{name}.response.json')
+        write(request, json.dumps({'query': K.SQL['tenant-documents'].replace('{tenant}', tenant)}))
+        write(response, json.dumps([{'document_id': one, 'file_sha256': '0' * 64} for one in documents]))
+        return request, response
+
+    def config(self, stem):
+        with open(os.path.join(REAL_CONFIGS, stem + '.json'), encoding='utf-8') as handle:
+            return json.load(handle)
+
+    def candidates(self, document=DOC_R, lexical=False, rerank=False, count=12):
+        out = []
+        for index in range(1, count + 1):
+            one = {'chunk_id': f'chunk-{index}', 'content': f'invented passage {index}', 'document_id': document if index > 1 else document,
+                   'rank': index, 'similarity': 0.9 - index / 100, 'rerank_score': (1.0 - index / 100) if rerank else None, 'legs': {'dense:0': index}}
+            if lexical:
+                one['legs']['lexical:0'] = index
+            out.append(one)
+        return out
+
+    def trace(self, item, env, document=DOC_R, refused=False, kept=None, **extra):
+        rag_env = dict(self.sites, **env)
+        rag_env['RAG_PRIMARY_LANGUAGE'] = 'en'
+        lexical = env.get('RAG_LEXICAL_SEARCH') == 'true'
+        rerank = env.get('RAG_RERANKER', 'none') != 'none'
+        candidates = self.candidates(document, lexical, rerank)
+        one = {'item_id': item['id'], 'query': item['question'], 'candidates': candidates, 'refused': refused,
+               'kept': [{'chunk_id': c['chunk_id']} for c in candidates[:(kept if kept is not None else 5)]], 'answer': None,
+               'effective_config': {'deployment_mode': 'multi-tenant', 'rag_env': rag_env, 'generator_model': None,
+                                    'rag_prompt_sha256': {name: hashlib.sha256(b'').hexdigest() for name in K.PROMPT_VARIABLES}},
+               'config_hash': 'c' * 64, 'retrieval_config_hash': 'r' * 64, 'retrieval_versions': {'lexical': 2, 'rerank_text': 1},
+               'stage_status': {'rerank': 'ok'} if rerank else {}, 'stage_counts': {}}
+        one.update(extra)
+        return one
+
+    def env_sh(self, folder, env):
+        pairs = dict(self.sites, **env)
+        pairs.update({'NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE': 'multi-tenant', 'RAG_PRIMARY_LANGUAGE': 'en', 'RAG_EVAL_ENDPOINT_ENABLED': 'true',
+                      'RAG_EVAL_SECRET': '$(cat /dev/null)', 'RAG_EVAL_ALLOWED_SCOPES': 'org:' + ORG})
+        write(os.path.join(folder, 'env.sh'), ''.join(f'export {k}="{v}"\n' for k, v in pairs.items()))
+
+    def run_dir(self, root, name, stem=None, items=None, traces=None, options=None, env_extra=None, plus=None, **trace_extra):
+        stem = stem or re.sub(r'\.(repeat|served|attempt-[0-9]+)$', '', name)
+        config = self.config(stem)
+        env = dict(config['env'], **(env_extra or {}))
+        overrides = dict(config['overrides'])
+        if plus:
+            delta = self.config(plus)
+            env.update(delta['env'])
+            overrides.update(delta['overrides'])
+        folder = os.path.join(root, name)
+        items = self.items if items is None else items
+        traces = traces if traces is not None else [self.trace(item, env, **trace_extra) for item in items]
+        write(os.path.join(folder, 'arm.json'), json.dumps(config, indent=2, sort_keys=True) + '\n')
+        write(os.path.join(folder, 'run.json'), json.dumps({'run_config': {'name': config['name'], 'overrides': overrides, 'env': {}},
+                                                            'item_count': len(traces), 'git_sha': self.head,
+                                                            'request_options': dict({'organization_id': ORG}, **(options or {}))}) + '\n')
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        self.env_sh(folder, env)
+        write(os.path.join(folder, 'process.log'), 'ready\n')
+        return folder
+
+    def run(self, *args):
+        return self.fx.run(*args)
+
+    def record(self, name, body):
+        return self.fx.record(name, body)
+
+    def close(self):
+        self.fx.close()
+
+
+class RunCase(unittest.TestCase):
+    def setUp(self):
+        self.rf = RunFixture()
+        self.root = os.path.join(self.rf.dir, 'runs')
+
+    def tearDown(self):
+        self.rf.close()
+
+    def check(self, *extra, tenant=None, root=None):
+        request, response = tenant or self.rf.tenant
+        return self.rf.run('run', '--runs-under', root or self.root, '--items', self.rf.item_file, '--tenant-request', request,
+                           '--tenant-documents', response, *extra)
+
+
+class RunCommand(RunCase):
+    def test_passes_on_a_complete_fixture(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense')
+        self.rf.run_dir(self.root, 'f2-v2-dense-twin')
+        code, out = self.check('--min-runs', '2')
+        self.assertEqual(code, 0, out)
+        self.assertIn('f2-v2-dense-twin: 5 items, config cccccccccccc', out)
+
+    def test_fails_fewer_runs_than_min(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense')
+        self.assertEqual(self.check('--min-runs', '2')[0], 1)
+
+    def test_fails_item_file_hash_or_count(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense')
+        record = self.rf.record('golden.md', 'dev file sha256: ' + '0' * 64 + '\ndev items: 5\n')
+        self.assertEqual(self.check('--items-sha-record', record)[0], 1)
+        record = self.rf.record('golden.md', f'dev file sha256: {file_sha(self.rf.item_file)}\ndev items: 6\n')
+        self.assertEqual(self.check('--count-record', record)[0], 1)
+        record = self.rf.record('golden.md', f'dev file sha256: {file_sha(self.rf.item_file)}\ndev items: 5\n')
+        self.assertEqual(self.check('--items-sha-record', record, '--count-record', record)[0], 0)
+
+    def test_fails_empty_item_file(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense')
+        write(self.rf.item_file, '')
+        self.assertEqual(self.check()[0], 1)
+
+    def test_fails_pair_not_in_rag_env(self):
+        self.rf.run_dir(self.root, 'f3-lexical', env_extra={'RAG_LEXICAL_SCORING': 'bm25'})
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('G6-2 a', out)
+
+    def test_fails_extra_rag_env_key(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        traces = [dict(t, effective_config=dict(t['effective_config'], rag_env=dict(t['effective_config']['rag_env'], RAG_PARENT_CHILDREN='x')))
+                  for t in rows(os.path.join(folder, 'traces.jsonl'))]
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('G6-2 b', out)
+
+    def test_fails_site_constant_value(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        traces = [dict(t, effective_config=dict(t['effective_config'], rag_env=dict(t['effective_config']['rag_env'], RAG_INGEST_ASYNC='off')))
+                  for t in rows(os.path.join(folder, 'traces.jsonl'))]
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        self.assertIn('G6-2 b', self.check()[1])
+
+    def test_fails_prompt_digest_not_empty(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        traces = [dict(t, effective_config=dict(t['effective_config'], rag_prompt_sha256=dict(t['effective_config']['rag_prompt_sha256'], RAG_SYSTEM_PROMPT='f' * 64)))
+                  for t in rows(os.path.join(folder, 'traces.jsonl'))]
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('G6-2 c', out)
+
+    def test_fails_deployment_mode(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        traces = [dict(t, effective_config=dict(t['effective_config'], deployment_mode='single-tenant')) for t in rows(os.path.join(folder, 'traces.jsonl'))]
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        self.assertIn('G6-2 d', self.check()[1])
+
+    def test_fails_two_config_hashes(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        traces = rows(os.path.join(folder, 'traces.jsonl'))
+        traces[0]['retrieval_config_hash'] = 'q' * 64
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        self.assertIn('G6-2 e', self.check()[1])
+
+    def test_fails_run_config_name(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        manifest = json.load(open(os.path.join(folder, 'run.json')))
+        manifest['run_config']['name'] = 'f3-lexical'
+        write(os.path.join(folder, 'run.json'), json.dumps(manifest))
+        self.assertIn('G6-2 f', self.check()[1])
+
+    def test_fails_env_sh(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        with open(os.path.join(folder, 'env.sh'), encoding='utf-8') as handle:
+            body = handle.read().replace('export RAG_PARENT_CHILD="false"\n', '')
+        write(os.path.join(folder, 'env.sh'), body)
+        self.assertEqual(self.check()[0], 1)
+        os.remove(os.path.join(folder, 'env.sh'))
+        self.assertIn('G6-2 g', self.check()[1])
+
+    def test_fails_run_before_the_file(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense')
+        manifest = json.load(open(os.path.join(folder, 'run.json')))
+        manifest['git_sha'] = self.rf.fx.a
+        write(os.path.join(folder, 'run.json'), json.dumps(manifest))
+        self.assertIn('G6-2 h', self.check()[1])
+
+    def test_fails_no_lexical_rank(self):
+        folder = self.rf.run_dir(self.root, 'f3-lexical')
+        traces = rows(os.path.join(folder, 'traces.jsonl'))
+        for trace in traces:
+            for one in trace['candidates']:
+                one['legs'].pop('lexical:0')
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('lexical:0', out)
+
+    def test_fails_rerank_not_served(self):
+        folder = self.rf.run_dir(self.root, 'f5l-local-rerank')
+        self.assertEqual(self.check()[0], 0)
+        traces = rows(os.path.join(folder, 'traces.jsonl'))
+        traces[0]['candidates'][0]['rerank_score'] = 0.0
+        jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('95%', out)
+
+    def test_fails_lexical_version(self):
+        folder = self.rf.run_dir(self.root, 'f2-v2-dense', retrieval_versions={'lexical': 3, 'rerank_text': 1})
+        self.assertEqual(self.check()[0], 1)
+        self.assertEqual(self.check('--trace-lexical-version', '3')[0], 0)
+
+    def test_fails_counts_per_category(self):
+        other = dev_item('cv', 'en->en', 9)
+        items = self.rf.items[:3] + [other] + self.rf.items[4:]
+        self.rf.run_dir(self.root, 'f2-v2-dense', items=items)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('per category', out)
+
+    def test_fails_item_twice(self):
+        items = self.rf.items[:4] + [self.rf.items[0]]
+        self.rf.run_dir(self.root, 'f2-v2-dense', items=items)
+        self.assertIn('run twice', self.check()[1])
+
+    def test_fails_candidate_outside_the_tenant(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense', document=DOC_OTHER)
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('tenant-documents', out)
+
+    def test_fails_request_not_registered(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense')
+        request, response = self.rf.tenant
+        write(request, json.dumps({'query': 'select 1'}))
+        self.assertIn('registered read query', self.check()[1])
+
+    def test_fails_answer_on_a_trace(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense', answer='an invented answer')
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn('answer', out)
+
+    def test_fails_scored_rows_differ(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense')
+        scored = jsonl(os.path.join(self.rf.dir, 'per-item.jsonl'), [{'run': 'f2-v2-dense', 'item_id': item['id']} for item in self.rf.items])
+        self.assertEqual(self.check('--scored', scored)[0], 0)
+        jsonl(scored, [{'run': 'f2-v2-dense', 'item_id': item['id']} for item in self.rf.items[:4]])
+        self.assertEqual(self.check('--scored', scored)[0], 1)
+
+    def test_fails_twin_under_candidates(self):
+        self.rf.run_dir(self.root, 'f3-lexical-twin')
+        record = self.rf.record('site-ladder.md', 'rank source: candidates\n')
+        code, out = self.check('--mode-record', record)
+        self.assertEqual(code, 1, out)
+        self.assertIn('candidates', out)
+        record = self.rf.record('site-ladder.md', 'rank source: twin-kept\n')
+        self.assertEqual(self.check('--mode-record', record)[0], 0)
+
+    def test_fails_arm_under_twin_kept(self):
+        self.rf.run_dir(self.root, 'f3-lexical')
+        self.rf.run_dir(self.root, 'f2-v2-dense.served')
+        self.rf.run_dir(self.root, 'f2r-legacy-rule')
+        record = self.rf.record('site-ladder.md', 'rank source: twin-kept\n')
+        code, out = self.check('--mode-record', record)
+        self.assertEqual(code, 1, out)
+        self.assertIn('f3-lexical', out)
+        self.assertNotIn('f2-v2-dense.served:', out.split('FAIL')[-1])
+
+    def test_fails_directory_name(self):
+        self.rf.run_dir(self.root, 'f9-unknown', stem='f2-v2-dense')
+        self.assertEqual(self.check()[0], 1)
+        folder = self.rf.run_dir(os.path.join(self.root, 'b'), 'f3-lexical')
+        write(os.path.join(folder, 'arm.json'), json.dumps(self.rf.config('f2-v2-dense')))
+        self.assertIn('arm.json', self.check()[1])
+
+    def test_fails_option_not_registered(self):
+        self.rf.run_dir(self.root, 'f6-v2-dense-profiles', options={'embedding_profile': 'voyage-4-large-1024'})
+        self.assertEqual(self.check('--request-option', 'embedding_profile=voyage-4-large-1024')[0], 0)
+        self.assertEqual(self.check('--request-option', 'embedding_profile=another-profile-1024')[0], 1)
+        self.assertEqual(self.check('--request-option', 'other_option=x')[0], 1)
+
+    def test_fails_option_held_without_the_flag(self):
+        self.rf.run_dir(self.root, 'f6-v2-dense-profiles', options={'embedding_profile': 'voyage-4-large-1024'})
+        self.assertEqual(self.check()[0], 1)
+        self.assertEqual(self.check('--request-option', 'embedding_profile=qwen3-8b-1024')[0], 1)
+
+    def test_option_from_a_record_line(self):
+        record = self.rf.record('site-embedding.md', 'kept profile: none [rule G7-9]\n')
+        self.assertEqual(self.check('--request-option', f'embedding_profile=@{record}::kept profile')[0], 0)
+        self.rf.run_dir(self.root, 'f6-v2-dense-profiles', options={'embedding_profile': 'voyage-4-large-1024'})
+        self.assertEqual(self.check('--request-option', f'embedding_profile=@{record}::kept profile')[0], 1)
+        record = self.rf.record('site-embedding.md', 'kept profile: voyage-4-large-1024\n')
+        self.assertEqual(self.check('--request-option', f'embedding_profile=@{record}::kept profile')[0], 0)
+
+    def test_passes_base_at_record_label_with_plus(self):
+        delta = os.path.join(self.rf.fx.root, PHASE_PATH, 'configs', 'f9t-doctr.delta.json')
+        for mode, stem in (('twin-kept', 'f3-lexical-twin'), ('candidates', 'f3-lexical')):
+            with self.subTest(mode=mode):
+                root = os.path.join(self.root, mode)
+                self.rf.run_dir(root, 'f9t-doctr', stem=stem, plus='f9t-doctr.delta')
+                record = self.rf.record('site-ladder.md', f'rank source: {mode}\nleader: f3-lexical (rule G6-11 step b)\n')
+                code, out = self.check('--base', f'@{record}::leader', '--plus', delta, '--mode-record', record, root=root)
+                self.assertEqual(code, 0, out)
+
+    def test_fails_pair_outside_base_and_delta(self):
+        delta = os.path.join(self.rf.fx.root, PHASE_PATH, 'configs', 'f9t-doctr.delta.json')
+        self.rf.run_dir(self.root, 'f9t-doctr', stem='f3-lexical', plus='f9t-doctr.delta', env_extra={'RAG_PARENT_CHILD': 'true'})
+        record = self.rf.record('site-ladder.md', 'rank source: candidates\nleader: f3-lexical (rule G6-11 step b)\n')
+        code, out = self.check('--base', f'@{record}::leader', '--plus', delta, '--mode-record', record)
+        self.assertEqual(code, 1, out)
+        self.assertIn('RAG_PARENT_CHILD', out)
+
+    def test_delta_replaces_a_pair_of_the_same_name(self):
+        delta = os.path.join(self.rf.fx.root, PHASE_PATH, 'configs', 'f8t-terms.delta.json')
+        self.rf.run_dir(self.root, 'f8t-terms', stem='f2-v2-dense', plus='f8t-terms.delta')
+        record = self.rf.record('site-ladder.md', 'rank source: candidates\nleader: f2-v2-dense (no arm kept)\n')
+        traces = rows(os.path.join(self.root, 'f8t-terms', 'traces.jsonl'))
+        self.assertEqual(traces[0]['effective_config']['rag_env']['RAG_LEXICAL_SEARCH'], 'true')
+        code, out = self.check('--base', f'@{record}::leader', '--plus', delta, '--mode-record', record)
+        self.assertEqual(code, 0, out)
+
+    def test_runs_on_l_with_the_tenant_answer_of_l(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense', document=DOC_L)
+        self.assertEqual(self.check(tenant=self.rf.tenant_l)[0], 0)
+        self.assertEqual(self.check(tenant=self.rf.tenant)[0], 1)
+
+    def test_attempt_directories_skipped(self):
+        self.rf.run_dir(self.root, 'f2-v2-dense')
+        self.rf.run_dir(self.root, 'f2-v2-dense.attempt-1', document=DOC_OTHER)
+        code, out = self.check('--min-runs', '1')
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check('--min-runs', '2')[0], 1)
+
+    def test_missing_run_directory_counts_as_empty(self):
+        self.assertEqual(self.check('--runs-under', os.path.join(self.rf.dir, 'absent'))[0], 0)
+        self.assertEqual(self.check('--runs-under', os.path.join(self.rf.dir, 'absent'), '--min-runs', '1')[0], 1)
+
+    def test_runs_found_at_any_depth(self):
+        self.rf.run_dir(os.path.join(self.root, 'tracer', 'deep'), 'f2-v2-dense')
+        code, out = self.check('--min-runs', '1')
+        self.assertEqual(code, 0, out)
+
+    def test_fails_config_differs_from(self):
+        off = self.rf.run_dir(os.path.join(self.rf.dir, 'off'), 'f2-v2-dense')
+        self.rf.run_dir(self.root, 'f3-lexical')
+        self.assertEqual(self.check('--config-differs-from', off)[0], 1)
+        folder = os.path.join(self.root, 'f3-lexical')
+        jsonl(os.path.join(folder, 'traces.jsonl'), [dict(t, retrieval_config_hash='s' * 64) for t in rows(os.path.join(folder, 'traces.jsonl'))])
+        self.assertEqual(self.check('--config-differs-from', off)[0], 0)
+
+    def test_fails_terms_version(self):
+        record = self.rf.record('terminology-arms.md', 'layer version (s1): 4\n')
+        self.rf.run_dir(self.root, 'f2-v2-dense', stage_status={'terminology': 'ok'}, stage_counts={'terminology': {'workspace_version': 4}})
+        self.assertEqual(self.check('--terms-version-record', record, '--terms-version-label', 'layer version (s1)')[0], 0)
+        record = self.rf.record('terminology-arms.md', 'layer version (s1): 5\n')
+        self.assertEqual(self.check('--terms-version-record', record, '--terms-version-label', 'layer version (s1)')[0], 1)
+
+    def test_fails_bm25_control(self):
+        control = self.rf.run_dir(os.path.join(self.rf.dir, 'control'), 'f3-lexical')
+        folder = self.rf.run_dir(self.root, 'f4-bm25')
+        write(os.path.join(folder, 'process.log'), 'RAG_LEXICAL_SCORING=bm25: tenants with ready lexical statistics: 1\n')
+        for name in ('lexstats-before.txt', 'lexstats-after.txt'):
+            write(os.path.join(folder, name), 'ready\nexit: 0\n')
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual(self.check('--bm25-control', control)[0], 1)
+
+    def test_parser_has_no_registered_refused_kept_max(self):
+        parser = K.build_parser()
+        run_parser = parser._subparsers._group_actions[0].choices['run']
+        flags = {flag for action in run_parser._actions for flag in action.option_strings}
+        for flag in ('--registered', '--refused', '--kept-max'):
+            self.assertNotIn(flag, flags)
+        for flag in ('--base', '--plus', '--mode-record', '--request-option', '--bm25-control', '--tenant-request', '--tenant-documents'):
+            self.assertIn(flag, flags)
+
+
+class RunUsage(RunCase):
+    def test_prints_the_usage_lines(self):
+        folder = self.rf.run_dir(self.root, 'f5v-voyage-rerank', stage_counts={'rerank': {'usage_total_tokens': 1000}})
+        code, out = self.rf.run('run-usage', '--run', folder, '--step', 'OS-11-3', '--embedding', 'OpenAI:text-embedding-3-small', '--rerank', 'Voyage:rerank-3')
+        self.assertEqual(code, 0, out)
+        lines = [json.loads(one) for one in out.splitlines() if one.startswith('{')]
+        self.assertEqual([one['reported_by'] for one in lines], ['computed', 'response'])
+        self.assertEqual(lines[0]['quantity'], 256 * 5)
+        self.assertEqual(lines[1]['quantity'], 5000)
+
+    def test_fails_unreadable_run(self):
+        self.assertEqual(self.rf.run('run-usage', '--run', os.path.join(self.rf.dir, 'none'), '--step', 'OS-11-1', '--embedding', 'OpenAI:x')[0], 1)
+
+    def reembed(self, status='completed', query=None):
+        request, response = os.path.join(self.rf.dir, 'r.json'), os.path.join(self.rf.dir, 's.json')
+        write(request, json.dumps({'query': query or K.SQL['reembed-run'].replace('{run}', RUN_ID)}))
+        write(response, json.dumps([{'run_id': RUN_ID, 'status': status, 'tokens': 777}]))
+        return self.rf.run('run-usage', '--step', 'OS-12-2', '--reembed-request', request, '--reembed-response', response, '--embedding', 'Voyage:voyage-4-large')
+
+    def test_reembed_mode(self):
+        code, out = self.reembed()
+        self.assertEqual(code, 0, out)
+        self.assertIn('"basis": "reembed_tokens"', out)
+        self.assertEqual(self.reembed(status='running')[0], 1)
+        self.assertEqual(self.reembed(query='select 1')[0], 1)
+
+
+class Bm25Check(RunCase):
+    def build(self, ready='1', same=False, items=30, failed=False, exits=('0', '0')):
+        many = [dev_item('fl', 'en->en', serial) for serial in range(1, items + 1)]
+        control = self.rf.run_dir(os.path.join(self.rf.dir, 'control'), 'f3-lexical', items=many)
+        folder = self.rf.run_dir(self.root, 'f4-bm25', items=many)
+        if not same:
+            traces = rows(os.path.join(folder, 'traces.jsonl'))
+            for trace in traces:
+                for one in trace['candidates']:
+                    one['legs']['lexical:0'] = 20 - one['legs']['lexical:0']
+            jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+        write(os.path.join(folder, 'process.log'), f'RAG_LEXICAL_SCORING=bm25: tenants with ready lexical statistics: {ready}\n' + ('rag_bm25_search_chunks failed\n' if failed else ''))
+        for name, code in zip(('before', 'after'), exits):
+            write(os.path.join(folder, f'lexstats-{name}.txt'), f'ready\nexit: {code}\n')
+        return self.rf.run('bm25', '--run', folder, '--log', os.path.join(folder, 'process.log'), '--control', control,
+                           '--lexstats', os.path.join(folder, 'lexstats-before.txt'), '--lexstats', os.path.join(folder, 'lexstats-after.txt'))
+
+    def test_passes(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+
+    def test_fails_statistics_check_not_exit_0(self):
+        self.assertEqual(self.build(exits=('0', '1'))[0], 1)
+
+    def test_fails_no_startup_line(self):
+        self.assertEqual(self.build(ready='0')[0], 1)
+
+    def test_fails_failed_bm25_call(self):
+        self.assertEqual(self.build(failed=True)[0], 1)
+
+    def test_fails_fewer_comparable_items(self):
+        self.assertEqual(self.build(items=29)[0], 1)
+
+    def test_fails_ranks_equal_the_control(self):
+        self.assertEqual(self.build(same=True)[0], 1)
+
+
+def index_row(**change):
+    row = {'documents': 10, 'chunks': 100, 'chunks_current_ready': 90, 'lexical_min': 2, 'lexical_max': 2, 'legacy_vectors': 90,
+           'profile_vectors': 0, 'stats_state': 'none', 'active_profile': 'openai-3-small-1536'}
+    row.update(change)
+    return row
+
+
+class IndexState(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self, before, after, record_extra='', labels=('R before', 'R after'), tenant=TENANT, *extra):
+        paths = []
+        for name, row in (('before', before), ('after', after)):
+            request, response = os.path.join(self.dir, f'{name}.request.json'), os.path.join(self.dir, f'{name}.response.json')
+            write(request, json.dumps({'query': K.SQL['index-state'].replace('{tenant}', tenant)}))
+            write(response, json.dumps([row]))
+            paths += [request, response]
+        lines = ''.join(f'{label}: {K.index_line(row)}\n' for label, row in zip(labels, (before, after)))
+        record = os.path.join(self.dir, 'site-ladder.md')
+        write(record, lines + record_extra)
+        return run('index-state', '--before-request', paths[0], '--before-response', paths[1], '--after-request', paths[2],
+                   '--after-response', paths[3], '--record', record, *extra)
+
+    def test_passes(self):
+        code, out = self.check(index_row(), index_row(), 'G6-5: PASS\n')
+        self.assertEqual(code, 0, out)
+
+    def test_fails_request_not_registered(self):
+        code, out = self.check(index_row(), index_row(), 'G6-5: PASS\n', ('R before', 'R after'), 'not-a-tenant')
+        self.assertEqual(code, 1, out)
+
+    def test_fails_column_changed(self):
+        for column in ('chunks', 'documents', 'chunks_current_ready', 'legacy_vectors', 'active_profile', 'profile_vectors'):
+            with self.subTest(column=column):
+                after = index_row(**{column: 'voyage-4-large-1024' if column == 'active_profile' else 7})
+                self.assertEqual(self.check(index_row(), after, 'G6-5: PASS\n')[0], 1)
+
+    def test_fails_two_lexical_versions(self):
+        self.assertEqual(self.check(index_row(lexical_max=3), index_row(lexical_max=3), 'G6-5: PASS\n')[0], 1)
+
+    def test_fails_record_line_differs(self):
+        code, out = self.check(index_row(), index_row(), 'G6-5: PASS\nR after: 99 chunks, lexical version 2\n')
+        self.assertEqual(code, 1, out)
+
+    def test_fails_without_pass_line(self):
+        self.assertEqual(self.check(index_row(), index_row())[0], 1)
+
+    def test_stats_state_change_needs_owner_go(self):
+        self.assertEqual(self.check(index_row(), index_row(stats_state='ready'), 'G6-5: PASS\n')[0], 1)
+        self.assertEqual(self.check(index_row(), index_row(stats_state='ready'), 'G6-5: PASS\nowner go W-11-1: 2026-12-08T10:00\n')[0], 0)
+
+    def test_added_vectors_label(self):
+        extra = 'G7-5: PASS\nvectors written (voyage-4-large-1024): 90\n'
+        code, out = self.check(index_row(), index_row(profile_vectors=90), extra, ('T before the write', 'T after the write'), TENANT,
+                               '--before-label', 'T before the write', '--after-label', 'T after the write', '--pass-label', 'G7-5',
+                               '--added-vectors-label', 'vectors written (voyage-4-large-1024)')
+        self.assertEqual(code, 0, out)
+        code, out = self.check(index_row(), index_row(profile_vectors=91), extra, ('T before the write', 'T after the write'), TENANT,
+                               '--before-label', 'T before the write', '--after-label', 'T after the write', '--pass-label', 'G7-5',
+                               '--added-vectors-label', 'vectors written (voyage-4-large-1024)')
+        self.assertEqual(code, 1, out)
+
+    def test_labels_for_organisation_l(self):
+        labels = ('index state of L before the relex', 'index state of L at the end')
+        flags = ('--before-label', labels[0], '--after-label', labels[1], '--pass-label', 'G8-16')
+        code, out = self.check(index_row(), index_row(), 'G8-16: PASS\n', labels, 'o:' + ORG_L, *flags)
+        self.assertEqual(code, 0, out)
+        code, out = self.check(index_row(), index_row(stats_state='ready'), 'G8-16: PASS\nowner go W-11-1: 2026-12-08T10:00\n', labels, 'o:' + ORG_L, *flags)
+        self.assertEqual(code, 1, out)
+
+
+class MigrationState(unittest.TestCase):
+    def check(self, row, lines=None, query=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            request, response, record = os.path.join(tmp, 'q.json'), os.path.join(tmp, 'a.json'), os.path.join(tmp, 'r.md')
+            write(request, json.dumps({'query': query or K.SQL['newer-migrations']}))
+            write(response, json.dumps([row]))
+            body = lines if lines is not None else ''.join(f'migration {n}: {"applied" if row[f"m{n}"] else "not applied"}\n' for n in range(1026, 1034))
+            write(record, body)
+            return run('migration-state', '--request', request, '--response', response, '--record', record)
+
+    def row(self, **change):
+        found = {f'm{n}': True for n in range(1026, 1034)}
+        found.update(change)
+        return found
+
+    def test_passes(self):
+        self.assertEqual(self.check(self.row(m1026=False, m1033=False))[0], 0)
+
+    def test_fails_request_not_registered(self):
+        self.assertEqual(self.check(self.row(), query='select true')[0], 1)
+
+    def test_fails_missing_line(self):
+        self.assertEqual(self.check(self.row(), lines='migration 1026: applied\n')[0], 1)
+
+    def test_fails_line_differs(self):
+        body = ''.join(f'migration {n}: applied\n' for n in range(1026, 1034))
+        self.assertEqual(self.check(self.row(m1027=False), lines=body)[0], 1)
+
+    def test_fails_1028_to_1031_not_applied(self):
+        for number_ in (1028, 1029, 1030, 1031):
+            with self.subTest(number=number_):
+                self.assertEqual(self.check(self.row(**{f'm{number_}': False}))[0], 1)
+
+
+class ProbeA(RunCase):
+    def probe(self, said, traces=5, empty=False):
+        items = [dev_item('fl', 'en->en', serial) for serial in range(1, traces + 1)]
+        folder = self.rf.run_dir(self.root, 'f0-default', items=items)
+        if empty:
+            jsonl(os.path.join(folder, 'traces.jsonl'), [dict(t, candidates=[]) for t in rows(os.path.join(folder, 'traces.jsonl'))])
+        record = self.rf.record('site-ladder.md', f'Reference A probe: {said}\n')
+        return self.rf.run('probe-a', '--run', folder, '--log', os.path.join(folder, 'process.log'), '--record', record, '--min', '5')
+
+    def test_served(self):
+        self.assertEqual(self.probe('served')[0], 0)
+
+    def test_not_servable(self):
+        self.assertEqual(self.probe('not servable on R (no candidate)', empty=True)[0], 0)
+        self.assertEqual(self.probe('not servable on R (too few traces)', traces=4)[0], 0)
+
+    def test_fails_served_without_its_traces(self):
+        self.assertEqual(self.probe('served', traces=4)[0], 1)
+        self.assertEqual(self.probe('served', empty=True)[0], 1)
+
+    def test_fails_not_servable_when_served(self):
+        self.assertEqual(self.probe('not servable on R (no candidate)')[0], 1)
+        self.assertEqual(self.probe('not servable on R', empty=True)[0], 1)
+
+
+class Subset(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dev = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), tracer_dev())
+        self.chosen, complete = K.g6_subset(tracer_dev())
+        self.assertTrue(complete)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self, chosen, label_hash=None):
+        path = jsonl(os.path.join(self.tmp.name, 'subset-20.jsonl'), chosen)
+        record = os.path.join(self.tmp.name, 'site-ladder.md')
+        write(record, f'tracer subset sha256: {label_hash or file_sha(path)}\n')
+        return run('subset', '--file', path, '--of', self.dev, '--strata', 'g6', '--record', record, '--label', 'tracer subset sha256')
+
+    def test_passes(self):
+        self.assertEqual(len(self.chosen), 20)
+        self.assertEqual(sum(1 for item in self.chosen if item['answerable']), 15)
+        self.assertEqual({item['language'] for item in self.chosen if not item['answerable']}, set(LANGS))
+        code, out = self.check(self.chosen)
+        self.assertEqual(code, 0, out)
+
+    def test_fails_not_20_lines(self):
+        self.assertEqual(self.check(self.chosen[:19])[0], 1)
+
+    def test_fails_line_not_of_the_dev_file(self):
+        changed = [dict(self.chosen[0], question='Another invented question?')] + self.chosen[1:]
+        self.assertEqual(self.check(changed)[0], 1)
+
+    def test_fails_other_composition(self):
+        others = [item for item in tracer_dev() if item not in self.chosen]
+        swapped = [next(item for item in others if item['id'].split('-')[1] == self.chosen[0]['id'].split('-')[1] and item['language'] == self.chosen[0]['language'])] + self.chosen[1:]
+        self.assertEqual(self.check(swapped)[0], 1)
+
+    def test_fails_hash(self):
+        self.assertEqual(self.check(self.chosen, label_hash='0' * 64)[0], 1)
+
+
+class RankSource(RunCase):
+    def tracer(self, served_refused=True, twin_refused=False, twin_kept=10, candidates=12, kept_order=True):
+        served = self.rf.run_dir(self.root, 'f2-v2-dense')
+        twin = self.rf.run_dir(self.root, 'f2-v2-dense-twin', kept=twin_kept)
+        traces = rows(os.path.join(served, 'traces.jsonl'))
+        traces[0]['refused'] = served_refused
+        traces[0]['kept'] = []
+        for trace in traces:
+            trace['candidates'] = trace['candidates'][:candidates]
+            if not kept_order and not trace['refused']:
+                trace['kept'] = list(reversed(trace['kept']))
+        jsonl(os.path.join(served, 'traces.jsonl'), traces)
+        if twin_refused:
+            twins = rows(os.path.join(twin, 'traces.jsonl'))
+            twins[0]['refused'] = True
+            jsonl(os.path.join(twin, 'traces.jsonl'), twins)
+        return served, twin
+
+    def check(self, lines):
+        record = self.rf.record('site-ladder.md', lines)
+        return self.rf.run('rank-source', '--served', os.path.join(self.root, 'f2-v2-dense'), '--twin', os.path.join(self.root, 'f2-v2-dense-twin'), '--record', record)
+
+    def test_twin_kept(self):
+        self.tracer()
+        code, out = self.check('refusal-stage switch: removes the refusal decision\ntwin kept depth: full\nrank source: twin-kept\n')
+        self.assertEqual(code, 0, out)
+
+    def test_candidates(self):
+        self.tracer(twin_refused=True)
+        code, out = self.check('refusal-stage switch: does not remove the refusal decision\ntwin kept depth: full\nrank source: candidates\n')
+        self.assertEqual(code, 0, out)
+
+    def test_fails_record_line_differs(self):
+        self.tracer()
+        self.assertEqual(self.check('refusal-stage switch: removes the refusal decision\ntwin kept depth: short\nrank source: twin-kept\n')[0], 1)
+
+    def test_fails_neither_proof(self):
+        self.tracer(twin_refused=True, candidates=9)
+        self.assertIn('no rank source', self.check('rank source: candidates\n')[1])
+        self.tracer(twin_refused=True, kept_order=False)
+        self.assertEqual(self.check('refusal-stage switch: does not remove the refusal decision\ntwin kept depth: full\nrank source: candidates\n')[0], 1)
+
+    def test_fails_no_refused_trace(self):
+        self.tracer(served_refused=False)
+        self.assertIn('no trace of the served tracer run is refused', self.check('rank source: candidates\n')[1])
+
+
+class TracerParity(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.items = [dev_item('fl', 'en->en', serial) for serial in range(1, 16)] + [dev_item('n1', 'en', 16)]
+        self.dev = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.items)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def check(self, hits, ranks, said, minimum='13', mode='twin-kept', report=None, join=None):
+        run_name = 'f2-v2-dense-twin' if mode == 'twin-kept' else 'f2-v2-dense'
+        per_item = jsonl(os.path.join(self.tmp.name, 'per-item.jsonl'), [{'run': run_name, 'arm': 'f2-v2-dense', 'item_id': item['id'], 'answerable': item['answerable'],
+                                                                         'hit10': hit, 'refused': False} for item, hit in zip(self.items, hits + [False])])
+        rank_file = jsonl(os.path.join(self.tmp.name, 'ranks.jsonl'), [{'item_id': item_id, 'answerable': True, 'gold_rank': rank} for item_id, rank in ranks])
+        record = os.path.join(self.tmp.name, 'site-ladder.md')
+        write(record, f'rank source: {mode}\ntracer parity: {said}\n' + (f'document-name join: {join}\n' if join else ''))
+        extra = ['--report', report] if report else []
+        return run('tracer-parity', '--per-item', per_item, '--ranks', rank_file, '--items', self.dev, '--min', minimum, '--record', record, *extra)
+
+    def ranks(self, hits=15):
+        return [(item['id'], 3 if index < hits else None) for index, item in enumerate(self.items[:15])]
+
+    def test_passes(self):
+        code, out = self.check([True] * 14 + [False], self.ranks(14), '15 of 15')
+        self.assertEqual(code, 0, out)
+
+    def test_fails_rank_id_not_of_the_dev_file(self):
+        self.assertEqual(self.check([True] * 15, self.ranks() + [('fn1-fl-enen-m-9999-ff', 1)], '15 of 15')[0], 1)
+
+    def test_fails_line_differs(self):
+        self.assertEqual(self.check([True] * 15, self.ranks(), '14 of 15')[0], 1)
+
+    def test_fails_fewer_than_min(self):
+        self.assertEqual(self.check([True] * 12 + [False] * 3, self.ranks(), '12 of 15')[0], 1)
+
+    def test_fails_no_hit(self):
+        self.assertEqual(self.check([False] * 15, self.ranks(0), '15 of 15', minimum='13')[0], 1)
+
+    def test_document_name_join(self):
+        report = os.path.join(self.tmp.name, 'report.json')
+        write(report, json.dumps({'items': [{'item_id': item['id'], 'recall_at_10': 1.0} for item in self.items[:15]]}))
+        self.assertEqual(self.check([True] * 15, self.ranks(), '15 of 15', report=report, join='works (15 of 15)')[0], 0)
+        self.assertEqual(self.check([True] * 15, self.ranks(), '15 of 15', report=report, join='broken (0 of 15)')[0], 1)
+        write(report, json.dumps({'other': []}))
+        self.assertEqual(self.check([True] * 15, self.ranks(), '15 of 15', report=report, join='not read (no report.json)')[0], 0)
+
+
+class LadderArms(RunCase):
+    def build(self, lines, runs=('f2-v2-dense', 'f2r-legacy-rule', 'f3-lexical', 'f5l-local-rerank'), prices='- price E-04 Voyage rerank-3 tokens: 0.00000005\n'):
+        root = os.path.join(self.rf.dir, 'ladder')
+        for name in runs:
+            self.rf.run_dir(root, name)
+        record = self.rf.record('site-ladder.md', 'rank source: candidates\n' + lines)
+        price_file = self.rf.record('prices-11-11.md', prices)
+        return self.rf.run('ladder-arms', '--record', record, '--prices', price_file, '--runs-under', root)
+
+    BASE = ('f4-bm25: not run (owner decision 18 (b))\ndecision 18: (b) [owner]\n'
+            'hosted rerank arms: not run (cap not approved)\ndecision 4 (site-rerank): not approved [owner]\n'
+            'f5v-voyage-rerank: not run (cap not approved)\nf5vf-voyage-lite: not run (cap not approved)\nf5vd-voyage-rerank-dense: not run (cap not approved)\n')
+
+    def test_passes(self):
+        code, out = self.build(self.BASE)
+        self.assertEqual(code, 0, out)
+
+    def test_fails_arm_with_neither(self):
+        self.assertEqual(self.build(self.BASE.replace('f5vd-voyage-rerank-dense: not run (cap not approved)\n', ''))[0], 1)
+
+    def test_fails_reading_without_its_cause(self):
+        self.assertEqual(self.build(self.BASE.replace('decision 18: (b) [owner]\n', 'decision 18: (a) [owner]\n'))[0], 1)
+        self.assertEqual(self.build(self.BASE.replace('not approved [owner]', 'approved [owner]'))[0], 1)
+
+    def test_fails_both_run_and_reading(self):
+        self.assertEqual(self.build(self.BASE + 'f3-lexical: not run (cap)\n')[0], 1)
+
+    def test_fails_lexical_arms_reading(self):
+        lines = 'lexical arms: not run (lexical version of R)\n' + ''.join(f'{arm}: not run (lexical version of R)\n' for arm in K.G6_LEXICAL) + 'f5vd-voyage-rerank-dense: not run (cap)\n'
+        self.assertEqual(self.build(lines, runs=('f2-v2-dense', 'f2r-legacy-rule'))[0], 0)
+        self.assertEqual(self.build(lines.replace('f4-bm25: not run (lexical version of R)', 'f4-bm25: not run (cap)'), runs=('f2-v2-dense', 'f2r-legacy-rule'))[0], 1)
+
+    def test_no_price_line_needs_its_absence(self):
+        lines = self.BASE.replace('(cap not approved)', '(no price line)').replace('decision 4 (site-rerank): not approved [owner]\n', '')
+        self.assertEqual(self.build(lines, prices='- price E-02 OpenAI text-embedding-3-small tokens: 0.00000002\n')[0], 0)
+        self.assertEqual(self.build(lines)[0], 1)
+
+
+class LadderNotRun(RunCase):
+    def check(self, body):
+        return self.rf.run('ladder-not-run', '--record', self.rf.record('site-ladder.md', body))
+
+    def test_passes(self):
+        self.assertEqual(self.check('site ladder: not run (owner decision 17)\ndecision 17: reject [owner]\n')[0], 0)
+        self.assertEqual(self.check('site ladder: not run (cap not approved)\ndecision 4 (site-ladder): not approved [owner]\n')[0], 0)
+        self.assertEqual(self.check('site ladder: not run (owner decision 11)\negress E-01: not allowed\n')[0], 0)
+
+    def test_fails_without_the_line(self):
+        self.assertEqual(self.check('decision 17: reject\n')[0], 1)
+
+    def test_fails_reason_without_its_cause(self):
+        self.assertEqual(self.check('site ladder: not run (owner decision 17)\ndecision 17: approve\n')[0], 1)
+        self.assertEqual(self.check('site ladder: not run (cap not approved)\ndecision 4 (site-ladder): approved\n')[0], 1)
+        self.assertEqual(self.check('site ladder: not run (owner decision 11)\negress E-01: allowed\negress E-02: allowed\n')[0], 1)
+
+    def test_fails_beside_a_start_line_or_a_run(self):
+        base = 'site ladder: not run (owner decision 17)\ndecision 17: reject\n'
+        self.assertEqual(self.check(base + 'step OS-11-1 started by the session: 2026-12-08T10:00\n')[0], 1)
+        self.rf.run_dir(os.path.join(self.rf.fx.root, K_PRIV, 'site-ladder', 'runs', 'tracer'), 'f2-v2-dense')
+        self.assertEqual(self.check(base)[0], 1)
+
+
+K_PRIV = 'eval/golden/private/finance'
+
+
+class Logged(unittest.TestCase):
+    def check(self, body, *flags):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'out.txt')
+            write(path, body)
+            return run('logged', '--file', path, *flags)[0]
+
+    def test_passes(self):
+        self.assertEqual(self.check('tenants ready: 1\nexit: 0\n', '--need', 'tenants ready', '--absent', 'error'), 0)
+        self.assertEqual(self.check('x\nexit: 2\n', '--exit', '0', '--exit', '2'), 0)
+
+    def test_fails_last_line_not_exit(self):
+        self.assertEqual(self.check('exit: 0\nmore\n'), 1)
+
+    def test_fails_exit_code(self):
+        self.assertEqual(self.check('x\nexit: 1\n'), 1)
+
+    def test_fails_needed_text_missing(self):
+        self.assertEqual(self.check('x\nexit: 0\n', '--need', 'tenants ready'), 1)
+
+    def test_fails_absent_text_present(self):
+        self.assertEqual(self.check('error here\nexit: 0\n', '--absent', 'error'), 1)
+
+
+def readings_dev():
+    items, serial = [], 1
+    for cell, count in (('zh->zh', 35), ('en->en', 35), ('it->it', 35), ('zh->en', 2), ('zh->it', 2), ('en->zh', 2), ('en->it', 2), ('it->zh', 2), ('it->en', 2)):
+        for _ in range(count):
+            items.append(dev_item('fl' if cell in SAME_CELLS else 'xf', cell, serial))
+            serial += 1
+    for code in LANGS:
+        items.append(dev_item('n1', code, serial))
+        serial += 1
+    return items
+
+
+def interval(word):
+    return {'better': {'mean': 0.05, 'low': 0.01, 'high': 0.09}, 'worse': {'mean': -0.05, 'low': -0.09, 'high': -0.01},
+            'none': {'mean': 0.0, 'low': -0.02, 'high': 0.02}}[word]
+
+
+class ReadingsCase(unittest.TestCase):
+    """A results file, per-item rows and a record built from one spec: per arm its hit rate and its paired words."""
+    SPEC = {'f2-v2-dense': (0.50, {}, {}), 'f3-lexical': (0.70, {'all': 'better'}, {}),
+            'f5l-local-rerank': (0.75, {'all': 'better'}, {'all': 'none'})}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dev = readings_dev()
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def build(self, spec=None, statuses=None, mode='candidates', repeat=True, ties=None, extra_lines='', drop=(), results_change=None, pairs=None):
+        spec = spec or self.SPEC
+        answerable = [item for item in self.dev if item['answerable']]
+        rows_, arms = [], []
+        sizes = K.set_sizes({cell: sum(1 for item in answerable if K.item_cell(item) == cell) for cell in CELLS})
+
+        def hits(rate, salt=0):
+            return {item['id']: ((index + salt) % 100) < rate * 100 for index, item in enumerate(answerable)}
+        for name in K.G6_ARMS:
+            status = (statuses or {}).get(name, 'run' if name in spec else 'not run (cap)')
+            arm = {'name': name, 'kind': K.G6_ARMS[name][1], 'paid': name in K.G6_HOSTED, 'base': K.G6_ARMS[name][0], 'status': status, 'sets': {}}
+            if status == 'run':
+                rate, against_ref, against_base = spec[name]
+                run_name = name + ('-twin' if mode == 'twin-kept' and name != 'f2r-legacy-rule' else '')
+                got = hits(rate)
+                for item in self.dev:
+                    rows_.append({'run': run_name, 'arm': name, 'item_id': item['id'], 'answerable': item['answerable'], 'hit10': got.get(item['id'], False),
+                                  'hit5': False, 'rr': 0.5 if got.get(item['id']) else 0.0, 'refused': False})
+                for set_name in POOLED + CELLS:
+                    chosen = [item for item in answerable if K.in_set(item, set_name)]
+                    found = {'n': sizes[set_name], 'mean': {'recall_at_10': sum(got[item['id']] for item in chosen) / len(chosen)}}
+                    found['diff'] = {'recall_at_10': interval(against_ref.get(set_name, 'none'))}
+                    found['diff_base'] = {'recall_at_10': interval(against_base.get(set_name, against_ref.get(set_name, 'none')))}
+                    arm['sets'][set_name] = found
+            arms.append(arm)
+        if repeat:
+            ref_run = 'f2-v2-dense' + ('-twin' if mode == 'twin-kept' else '')
+            rows_ += [dict(row, run=ref_run + '.repeat') for row in rows_ if row['run'] == ref_run]
+        results = {'rules': 'g6', 'seed': 20261128, 'resamples': 10000, 'metric': 'recall_at_10', 'rank_source': mode, 'reference': 'f2-v2-dense',
+                   'sets': sizes, 'arms': arms, 'pairs': pairs or [],
+                   'ties': ties if ties is not None else {'f3-lexical': {'diff': {'recall_at_10': interval('none')}}}}
+        if results_change:
+            results_change(results)
+        results_path = os.path.join(self.tmp.name, 'results.json')
+        write(results_path, json.dumps(results))
+        per_item = jsonl(os.path.join(self.tmp.name, 'per-item.jsonl'), rows_)
+        self.paths = (results_path, per_item)
+        record = os.path.join(self.tmp.name, 'site-ladder.md')
+        write(record, f'rank source: {mode}\n')
+        code, out = run('readings', '--rules', 'g6', '--results', results_path, '--per-item', per_item, '--items', self.dev_file, '--record', record)
+        expected = [line for line in out.splitlines() if ': ' in line and not line.startswith(('FAIL', '  ', 'ok '))]
+        expected += [line for line in out.splitlines() if line == 'rerank on the BM25 pool: candidate arm for plan 11-14']
+        body = f'rank source: {mode}\n' + ''.join(line + '\n' for line in expected if not any(line.startswith(one) for one in drop)) + extra_lines
+        write(record, body)
+        self.record = record
+        return run('readings', '--rules', 'g6', '--results', results_path, '--per-item', per_item, '--items', self.dev_file, '--record', record)
+
+    def line(self, label):
+        with open(self.record, encoding='utf-8') as handle:
+            found = [line for line in handle.read().splitlines() if line.startswith(label + ':')]
+        return found[-1] if found else None
+
+
+class ReadingsG6(ReadingsCase):
+    def test_passes_on_its_own_lines(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('leader'), 'leader: f3-lexical (rule G6-11 step c)')
+
+    def test_leader_rule_steps_b_and_c(self):
+        spec = {'f2-v2-dense': (0.50, {}, {}), 'f3-lexical': (0.70, {'all': 'better'}, {}), 'f5l-local-rerank': (0.80, {'all': 'better'}, {'all': 'better'})}
+        code, out = self.build(spec, ties={'f3-lexical': {'diff': {'recall_at_10': interval('worse')}}})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('leader'), 'leader: f5l-local-rerank (rule G6-11 step b)')
+        code, out = self.build(spec, ties={'f3-lexical': {'diff': {'recall_at_10': interval('none')}}})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('leader'), 'leader: f3-lexical (rule G6-11 step c)')
+        code, out = self.build({'f2-v2-dense': (0.50, {}, {}), 'f3-lexical': (0.50, {}, {})})
+        self.assertEqual(self.line('leader'), 'leader: f2-v2-dense (no arm kept)')
+
+    def test_mixed_arm_not_kept(self):
+        spec = {'f2-v2-dense': (0.50, {}, {}), 'f3-lexical': (0.70, {'all': 'better', 'same': 'better', 'cross': 'worse'}, {})}
+        dev = self.dev
+        self.dev = [dict(item) for item in dev]
+        code, out = self.build(spec)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('G6-11 f3-lexical'), None)  # cross holds 12 items: not read, so not mixed
+        self.dev = readings_dev() + [dev_item('xf', 'zh->en', 500 + n) for n in range(30)]
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+        code, out = self.build(spec)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('G6-11 f3-lexical'), 'G6-11 f3-lexical: mixed (same better, cross worse)')
+        self.assertEqual(self.line('leader'), 'leader: f2-v2-dense (no arm kept)')
+
+    def test_noise_lines(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('items whose hit at 10 changed'), 'items whose hit at 10 changed: 0 of 117')
+        self.assertEqual(self.line('run-to-run difference (recall_at_10, all)'), 'run-to-run difference (recall_at_10, all): 0.0000')
+        code, out = self.build(repeat=False)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('noise'), 'noise: not measured (second run not accepted)')
+        code, out = self.build(drop=('items whose hit at 10 changed',))
+        self.assertEqual(code, 1, out)
+
+    def test_parity_full_below_090_fails(self):
+        code, out = self.build()
+        ref = [row for row in rows(self.paths[1]) if row['run'] == 'f2-v2-dense' and row['answerable']]
+        ranks = jsonl(os.path.join(self.tmp.name, 'ranks.jsonl'), [{'item_id': row['item_id'], 'answerable': True, 'gold_rank': 2 if row['hit10'] else None} for row in ref])
+        with open(self.record, 'a', encoding='utf-8') as handle:
+            handle.write(f'parity with arm 0 (full): {len(ref)} of {len(ref)}\n')
+        args = ('readings', '--rules', 'g6', '--results', self.paths[0], '--per-item', self.paths[1], '--items', self.dev_file, '--record', self.record, '--ranks', ranks)
+        code, out = run(*args)
+        self.assertEqual(code, 0, out)
+        jsonl(ranks, [{'item_id': row['item_id'], 'answerable': True, 'gold_rank': None if row['hit10'] else 2} for row in ref])
+        code, out = run(*args)
+        self.assertEqual(code, 1, out)
+        self.assertIn('below 0.90', out)
+
+    def test_cell_below_30_lines(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        with open(self.record, encoding='utf-8') as handle:
+            body = handle.read()
+        for cell in PAIR_CELLS:
+            self.assertIn(f'not read (cell below 30): {cell}', body)
+        self.assertIn('not read (cell below 30): cross', body)
+        self.assertEqual(self.build(drop=('not read (cell below 30): zh->en',))[0], 1)
+        self.assertEqual(self.build(extra_lines='not read (cell below 30): en->en\n')[0], 1)
+
+    def test_fixed_lines_g6_13_g6_14_g6_16_required(self):
+        for label in ('G6-13', 'no activation', 'G6-16'):
+            with self.subTest(label=label):
+                self.assertEqual(self.build(drop=(label + ':',))[0], 1)
+
+    def test_g6_17_candidate_lines(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('lexical rung'), 'lexical rung: f3-lexical')
+        self.assertEqual(self.line('rerank base'), 'rerank base: f3-lexical')
+        self.assertEqual(self.line('base for embedding arms'), 'base for embedding arms: f2-v2-dense and f3-lexical')
+        self.assertEqual(self.line('base for terminology arms'), 'base for terminology arms: f3-lexical')
+        self.assertEqual(self.line('reranker candidates'), 'reranker candidates: none')
+        spec = dict(self.SPEC, **{'f4-bm25': (0.72, {'all': 'better'}, {'all': 'better'})})
+        code, out = self.build(spec)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('lexical rung'), 'lexical rung: f4-bm25')
+        self.assertIn('rerank on the BM25 pool: candidate arm for plan 11-14', open(self.record).read())
+        self.assertEqual(self.build(spec, drop=('rerank on the BM25 pool',))[0], 1)
+        self.assertEqual(self.build(drop=('base for translation arms',))[0], 1)
+
+    def test_seed_resamples_metric_rank_source(self):
+        for key, wrong in (('seed', 20261123), ('resamples', 1000), ('metric', 'recall'), ('rank_source', 'twin-kept')):
+            with self.subTest(key=key):
+                code, out = self.build(results_change=lambda results, k=key, w=wrong: results.update({k: w}))
+                self.assertEqual(code, 1, out)
+
+    def test_fails_set_sizes_or_arm_outside_g6_8(self):
+        self.assertEqual(self.build(results_change=lambda results: results['sets'].update({'all': 1}))[0], 1)
+        self.assertEqual(self.build(results_change=lambda results: results['arms'].append({'name': 'f9-extra', 'status': 'run'}))[0], 1)
+        self.assertEqual(self.build(results_change=lambda results: results['arms'][2].update({'status': 'not run (because)'}))[0], 1)
+
+    def test_fails_means_differ_from_rows(self):
+        def shift(results):
+            results['arms'][2]['sets']['all']['mean']['recall_at_10'] = 0.01
+        self.assertEqual(self.build(results_change=shift)[0], 1)
+
+    def test_twin_kept_rows_are_read_from_the_twin_runs(self):
+        code, out = self.build(mode='twin-kept')
+        self.assertEqual(code, 0, out)
+
+
+class LineEqualsLabel(unittest.TestCase):
+    def check(self, mine, other_body):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, other = os.path.join(tmp, 'a.md'), os.path.join(tmp, 'b.md')
+            write(record, f'base used: {mine}\n')
+            write(other, other_body)
+            return run('line', '--record', record, '--label', 'base used', '--equals-label', f'{other}::leader')[0]
+
+    def test_passes(self):
+        self.assertEqual(self.check('f3-lexical (rule G6-11 step b)', 'leader: f3-lexical (rule G6-11 step b) [site_score.py]\n'), 0)
+
+    def test_fails_value_differs(self):
+        self.assertEqual(self.check('f2-v2-dense (no arm kept)', 'leader: f3-lexical (rule G6-11 step b)\n'), 1)
+
+    def test_fails_other_line_missing(self):
+        self.assertEqual(self.check('f3-lexical', 'nothing\n'), 1)
+
+
+class ReviewNoteThen(unittest.TestCase):
+    def note(self, body, *extra, then_record=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            record, golden = os.path.join(tmp, 'site-ladder.md'), os.path.join(tmp, 'golden.md')
+            write(record, body)
+            write(golden, f'- `{FIXED_NOTE}`\n')
+            flags = list(extra)
+            if then_record is not None:
+                other = os.path.join(tmp, 'terminology.md')
+                write(other, then_record)
+                flags += ['--then-record', other]
+            return run('review-note', '--record', record, '--golden-record', golden, *flags)[0]
+
+    TABLE = '| a | b |\n|---|---|\n| 1 | 2 |\n'
+
+    def test_then_fixed_line(self):
+        fixed = 'G3-5 rejection: high (cv, tv, xt)'
+        self.assertEqual(self.note(self.TABLE + FIXED_NOTE + '\n' + fixed + '\n', '--then', fixed), 0)
+        self.assertEqual(self.note(self.TABLE + FIXED_NOTE + '\n', '--then', fixed), 1)
+        self.assertEqual(self.note(self.TABLE + fixed + '\n' + FIXED_NOTE + '\n', '--then', fixed), 1)
+
+    def test_then_label_from_record(self):
+        body = self.TABLE + FIXED_NOTE + '\nterminology review: machine read by claude-opus-5-5\n'
+        self.assertEqual(self.note(body, '--then-label', 'terminology review', then_record='terminology review: machine read by claude-opus-5-5 [x]\n'), 0)
+        self.assertEqual(self.note(body, '--then-label', 'terminology review', then_record='terminology review: machine read by claude-fable-5-2\n'), 1)
+        self.assertEqual(self.note(body, '--then-label', 'terminology review'), 1)
+        self.assertEqual(self.note(body, '--then', 'x', '--then-label', 'terminology review', then_record='terminology review: y\n'), 1)
+
+    def test_without_then_unchanged(self):
+        self.assertEqual(self.note(self.TABLE + FIXED_NOTE + '\n'), 0)
+        self.assertEqual(self.note(self.TABLE + 'other\n'), 1)
 
 
 if __name__ == '__main__':
