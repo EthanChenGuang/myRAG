@@ -1705,15 +1705,53 @@ def action_calls(plan):
             if token in OPERATORS:
                 break
             tokens.append(token)
+        if '...' in tokens:
+            tokens = elided_call(plan, tokens[:tokens.index('...')])
         if tokens and tokens[0] != 'PLACEHOLDER':
             found.append(tokens)
     return found
 
 
+def elided_call(plan, prefix):
+    """A back-ticked call that elides its arguments with `...` ("as in the verify", plan 11-16) stands for the first call of
+    the plan's own automated lines that starts with the same command and flags; without one the prefix is parsed alone."""
+    for line in automated_lines(plan):
+        lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        try:
+            tokens = list(lexer)
+        except ValueError:
+            continue
+        for index in range(1, len(tokens) - len(prefix) + 1):
+            if tokens[index - 1] in ('k', '$K') and tokens[index:index + len(prefix)] == prefix:
+                call = []
+                for token in tokens[index:]:
+                    if token in OPERATORS:
+                        break
+                    call.append(token)
+                return call
+    return prefix
+
+
+STUB_PLANS = tuple(f'11-{number}-PLAN.md' for number in range(19, 24))
+
+
+def front_matter(plan):
+    with open(os.path.join(os.path.dirname(os.path.dirname(HELPER)), plan), encoding='utf-8') as handle:
+        found = re.match(r'^---\n(.*?)\n---\n', handle.read(), re.S)
+    return found.group(1) if found else ''
+
+
+def stub_plans():
+    """The plans of 11-19 to 11-23 that still carry `stub: true`; a stub replaced by its detailed plan is parsed by that
+    plan's own registration plan."""
+    return tuple(plan for plan in STUB_PLANS if re.search(r'^stub: true\s*$', front_matter(plan), re.M))
+
+
 class VerifyLinesParse(unittest.TestCase):
     PLANS = ('11-06-PLAN.md', '11-07-PLAN.md')
-    LATER_PLANS = ('11-11-PLAN.md', '11-12-PLAN.md', '11-13-PLAN.md', '11-14-PLAN.md')
-    MIN_CALLS = 250
+    LATER_PLANS = tuple(f'11-{number}-PLAN.md' for number in range(11, 19)) + stub_plans()
+    MIN_CALLS = 400
 
     def parse(self, calls):
         import contextlib
@@ -1750,6 +1788,18 @@ class VerifyLinesParse(unittest.TestCase):
         calls = [call for plan in self.LATER_PLANS for call in action_calls(plan)]
         self.assertTrue(calls)
         self.assertEqual(self.parse(calls), [])
+
+    def test_stub_plans_have_no_task(self):
+        stubs = stub_plans()
+        for plan in stubs:
+            with self.subTest(plan=plan):
+                with open(os.path.join(os.path.dirname(os.path.dirname(HELPER)), plan), encoding='utf-8') as handle:
+                    body = handle.read()
+                self.assertRegex(front_matter(plan), r'(?m)^status: proposed\s*$')
+                self.assertIsNone(re.search(r'<task[ >]', body), 'a stub holds a task element')
+                self.assertEqual(automated_lines(plan), [])
+                self.assertEqual(action_calls(plan), [])
+        print(f'\nVerifyLinesParse: {len(stubs)} stub plan(s) without a task: {", ".join(stubs) or "none"}', file=sys.stderr)
 
     def test_automated_lines_pass_bash_n(self):
         lines = automated_lines(*(self.PLANS + self.LATER_PLANS))
@@ -3763,6 +3813,1227 @@ class ReadingsG7(unittest.TestCase):
         self.assertIn("rerank cap arms: not run (leader calls no hosted reranker)", out)
         self.assertEqual(self.build('g7s', [], '', ladder, drop=('rerank on the BM25 pool',))[0], 1)
         self.assertEqual(self.build('g7s', [(bm25, rows_b)], '', self.HOSTED_LADDER + self.SLOW.replace('does not fit (local)', 'fits the chat rerank timeout (local)'))[0], 1)
+
+
+# ---------------------------------------------------------------- group G8: terminology (plan 11-25, task 1)
+
+ORG_R8, ORG_L8, ORG_E8 = '11111111-2222-4333-8444-555555555551', '11111111-2222-4333-8444-555555555552', '11111111-2222-4333-8444-555555555553'
+TERM_HEADER_LINE = 'canonical,variants,language,kind,mode,enabled,note,source_language,target_language\n'
+UUID_RE = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+
+
+def han(term):
+    return re.search(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]', term) is not None
+
+
+def tkey(term):
+    """The key rule G8-6 files carry: the first 16 hex of the SHA-256 of the term folded for width, case and accents."""
+    import unicodedata
+    folded = unicodedata.normalize('NFKC', term).casefold()
+    folded = ''.join(char for char in unicodedata.normalize('NFD', folded) if not unicodedata.combining(char))
+    return hashlib.sha256(' '.join(unicodedata.normalize('NFC', folded).split()).encode('utf-8')).hexdigest()[:16]
+
+
+def row_key(canonical, note):
+    return hashlib.sha256((canonical + '|' + note).encode('utf-8')).hexdigest()[:16]
+
+
+def term_csv(rows_):
+    out = TERM_HEADER_LINE
+    for canonical, variants, note, *extra in rows_:
+        cells = [canonical, '|'.join(variants), 'any', 'synonym', 'equivalent', 'true', note, '', '']
+        for index, said in (extra[0] if extra else {}).items():
+            cells[index] = said
+        out += ','.join(cells) + '\n'
+    return out
+
+
+S1_ROWS = [('amber ledger', ['registro ambra'], 'T-07 e1 r0001 abcd1234'),
+           ('quartz figure', ['cifra quarzo', 'quartz number'], 'T-07 e2 r0001 abcd1234')]
+S2_ROWS = [('velvet margin', ['margine velluto', '丝绒边际'], 'T-03 a1 v1 abcd1234 drafted')]
+
+
+def term_langs(terms):
+    return ['zh' if han(term) else ('it' if term.split()[0] in ('registro', 'cifra', 'margine') else 'en') for term in terms]
+
+
+class G8Case(G7Case):
+    def orgs(self):
+        return self.rec('organisations.json', json.dumps({'R': ORG_R8, 'L': ORG_L8, 'E': ORG_E8}))
+
+    def build_files(self, s1=S1_ROWS, s2=S2_ROWS, union=True, sets_change=None, extra_sets=()):
+        folder = self.path('build')
+        os.makedirs(folder, exist_ok=True)
+        sets = []
+        files = {'s1-iate.csv': ('s1', s1), 's2-drafted.csv': ('s2', s2)}
+        if union:
+            files['union.csv'] = ('union', list(s1 or []) + list(s2 or []))
+        for name, (build, rows_) in files.items():
+            if rows_ is None:
+                continue
+            write(os.path.join(folder, name), term_csv(rows_))
+            for canonical, variants, note, *_ in rows_:
+                langs = term_langs([canonical] + list(variants))
+                sets.append({'build': build, 'row_key': row_key(canonical, note), 'canonical_language': langs[0], 'variant_languages': langs[1:]})
+        sets += list(extra_sets)
+        if sets_change:
+            sets_change(sets)
+        jsonl(os.path.join(folder, 'sets.jsonl'), sets)
+        return folder
+
+    def verdicts(self, rows_=S2_ROWS, verdict='ok', skip=()):
+        lines = []
+        for canonical, variants, _, *__ in rows_:
+            for term in variants:
+                if term in skip:
+                    continue
+                lines.append({'anchor_key': tkey(canonical), 'term_key': tkey(term), 'language': term_langs([term])[0], 'verdict': verdict, 'basis': 'read'})
+        return jsonl(self.path('read', 'machine-read.jsonl'), lines)
+
+    def two_pass(self, args, base, record_name, change=None, drop=()):
+        record = self.rec(record_name, base)
+        code, out = run(*args)
+        printed = [one for one in self.printed(out) if not one.startswith(drop)]
+        body = base + ''.join(one + '\n' for one in printed)
+        if change:
+            body = change(body)
+        write(record, body)
+        self.first_out = out
+        return run(*args)
+
+
+class TermsSourcesStage:
+    """`terms --stage sources` in a fixture repository (the register is read at its registered path)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = LaterFixture()
+        cls.fx.record('resources.md', RESOURCES_BODY)
+        cls.fx.push('resources')
+        cls.dir = os.path.join(cls.fx.tmp.name, 'terminology')
+        cls.src = {}
+        for name, body in (('labels.xml', 'invented labels\n'), ('glossary.html', 'invented glossary\n'), ('export.tbx', 'invented export\n')):
+            path = os.path.join(cls.dir, 'src', name)
+            write(path, body)
+            cls.src[name] = file_sha(path)
+        cls.anchors = os.path.join(cls.dir, 'build', 'anchors.jsonl')
+        jsonl(cls.anchors, [{'anchor_key': 'a' * 16, 'row': 'T-03'}, {'anchor_key': 'b' * 16, 'row': 'T-08'}])
+        columns = list(K.MANIFEST_COLUMNS)
+        lines = [','.join(columns)]
+        for n, (language, split) in enumerate([('en', 'train')] * 4 + [('it', 'train')] * 3 + [('en', 'dev')]):
+            row = dict.fromkeys(columns, 'x')
+            row.update({'group_id': f'g{n}', 'language': language, 'split': split})
+            lines.append(','.join(row[one] for one in columns))
+        cls.manifest = os.path.join(cls.fx.tmp.name, 'manifest.csv')
+        write(cls.manifest, '\n'.join(lines) + '\n')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.fx.close()
+
+    def sources_body(self, **change):
+        lines = {'decision 23': '(a) [owner]', 'decision 24': '(a) [owner]', 'IATE': f'file sha256: {self.src["export.tbx"]}',
+                 'T-03 file sha256': self.src['labels.xml'], 'T-08 pages sha256': self.src['glossary.html'], 'anchors kept': '2',
+                 'TRAIN documents read en': '3', 'TRAIN documents read it': '2', 'documents outside TRAIN read': '0', 'golden or result files read': '0'}
+        lines.update(change)
+        return ''.join(f'{label}: {said}\n' for label, said in lines.items() if said is not None)
+
+    def sources_check(self, body):
+        record = os.path.join(self.fx.tmp.name, 'terminology.md')
+        write(record, body)
+        return self.fx.run('terms', '--stage', 'sources', '--dir', self.dir, '--manifest', self.manifest, '--record', record)
+
+    def test_sources_passes(self):
+        code, out = self.sources_check(self.sources_body())
+        self.assertEqual(code, 0, out)
+
+    def test_sources_iate_hash_of_no_file_fails(self):
+        self.assertEqual(self.sources_check(self.sources_body(IATE='file sha256: ' + '0' * 64))[0], 1)
+
+    def test_sources_iate_reason_that_does_not_hold_fails(self):
+        code, out = self.sources_check(self.sources_body(IATE='not used (owner decision 24 (b))'))
+        self.assertEqual(code, 1, out)
+        self.assertIn('does not hold by its cause', out)
+        self.assertEqual(self.sources_check(self.sources_body(**{'decision 24': '(b) [owner]', 'IATE': 'not used (owner decision 24 (b))'}))[0], 0)
+
+    def test_sources_48_hour_reading_needs_48_hours(self):
+        wait = {'IATE': 'not used (export not received within 48 hours)', 'IATE export asked': '2026-12-01T10:00'}
+        self.assertEqual(self.sources_check(self.sources_body(**wait, **{'IATE closed': '2026-12-02T10:00'}))[0], 1)
+        self.assertEqual(self.sources_check(self.sources_body(**wait, **{'IATE closed': '2026-12-03T10:00'}))[0], 0)
+
+    def test_sources_anchors_kept_differing_fails(self):
+        self.assertEqual(self.sources_check(self.sources_body(**{'anchors kept': '3'}))[0], 1)
+
+    def test_sources_anchor_of_another_row_fails(self):
+        jsonl(self.anchors, [{'anchor_key': 'a' * 16, 'row': 'T-03'}, {'anchor_key': 'b' * 16, 'row': 'T-05'}])
+        try:
+            self.assertEqual(self.sources_check(self.sources_body())[0], 1)
+        finally:
+            jsonl(self.anchors, [{'anchor_key': 'a' * 16, 'row': 'T-03'}, {'anchor_key': 'b' * 16, 'row': 'T-08'}])
+
+    def test_sources_missing_train_line_fails(self):
+        self.assertEqual(self.sources_check(self.sources_body(**{'TRAIN documents read en': None, 'TRAIN documents read it': None}))[0], 1)
+        self.assertEqual(self.sources_check(self.sources_body(**{'TRAIN documents read it': '9'}))[0], 1)
+
+    def test_sources_zero_line_not_zero_fails(self):
+        self.assertEqual(self.sources_check(self.sources_body(**{'golden or result files read': '1'}))[0], 1)
+
+    def test_sources_source_2_reason_that_does_not_hold_fails(self):
+        self.assertEqual(self.sources_check(self.sources_body(**{'source 2': 'not built (no anchor kept)'}))[0], 1)
+        self.assertEqual(self.sources_check(self.sources_body(**{'source 2': 'not built (owner decision 23 (b))'}))[0], 1)
+        self.assertEqual(self.sources_check(self.sources_body(**{'decision 23': '(b) [owner]', 'source 2': 'not built (owner decision 23 (b))'}))[0], 0)
+
+    def test_sources_decision_23_c_needs_its_line(self):
+        self.assertEqual(self.sources_check('decision 23: (c) [owner]\n')[0], 1)
+        self.assertEqual(self.sources_check('decision 23: (c) [owner]\nterminology build: not built (owner decision 23 (c))\n')[0], 0)
+
+
+class Terms(TermsSourcesStage, G8Case):
+    BASE = 'decision 25: (a) [owner]\n'
+
+    def check(self, change=None, files=None, verdicts=None, base=None, drop=()):
+        folder = files if files is not None else self.build_files()
+        reads = verdicts if verdicts is not None else self.verdicts()
+        args = ('terms', '--stage', 'build', '--dir', folder, '--sets', os.path.join(folder, 'sets.jsonl'), '--verdicts', reads, '--record', self.path('terminology.md'))
+        return self.two_pass(args, self.BASE if base is None else base, 'terminology.md', change, drop)
+
+    def test_passes_and_prints_composition_and_cannot_act(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('sets s1: 2', out)
+        self.assertIn('sets s1 with en-it: 2', out)
+        self.assertIn('sets s1 with two en terms: 1', out)
+        self.assertIn('qualifying forms s1 en: 3', out)
+        self.assertIn('expansion s1 zh->en: cannot act (no set with terms in both languages)', out)
+        self.assertIn('dense s1 en->it: cannot act (every canonical is English)', out)
+        self.assertIn('terminology review: official entries by source marks only; drafted entries machine read by claude-opus-5-5; no human review', out)
+        self.assertNotIn('Chinese: no admitted source', out)
+
+    def test_chinese_line_without_a_chinese_term(self):
+        code, out = self.check(files=self.build_files(s2=None, union=False), verdicts=self.verdicts([]),
+                               base=self.BASE + 'source 2 reviewed: not used (owner decision 23 (b))\n')
+        self.assertEqual(code, 0, out)
+        self.assertIn('Chinese: no admitted source (rows T-01 and T-04); no build holds a Chinese term', out)
+
+    def fails(self, *texts, **extra):
+        code, out = self.check(**extra)
+        self.assertEqual(code, 1, out)
+        for one in texts:
+            self.assertIn(one, out)
+
+    def test_other_header_fails(self):
+        folder = self.build_files()
+        path = os.path.join(folder, 's1-iate.csv')
+        with open(path, encoding='utf-8') as handle:
+            body = handle.read()
+        write(path, body.replace('canonical,variants', 'term,variants', 1))
+        self.fails('header', files=folder)
+
+    def test_more_than_5000_rows_fails(self):
+        many = [(f'amber ledger {chr(97 + n % 26)}{n}', [f'registro ambra {n}'], f'T-07 e{n} r1 abcd1234') for n in range(5001)]
+        self.fails('more than 5000 rows', files=self.build_files(s1=many, s2=None, union=False), verdicts=self.verdicts([]))
+
+    def test_row_form_fails(self):
+        for cell, said in ((3, 'translation'), (2, 'it'), (4, 'replace')):
+            with self.subTest(cell=cell):
+                rows_ = [S1_ROWS[0] + ({cell: said},), S1_ROWS[1]]
+                self.fails('kind `synonym`', files=self.build_files(s1=rows_, union=False))
+
+    def test_translation_column_fails(self):
+        self.fails('translation column', files=self.build_files(s1=[S1_ROWS[0] + ({7: 'en'},), S1_ROWS[1]], union=False))
+
+    def test_more_than_16_variants_fails(self):
+        rows_ = [('amber ledger', [f'registro ambra {chr(97 + n)}' for n in range(17)], 'T-07 e1 r1 abcd1234')]
+        self.fails('more than 16 variants', files=self.build_files(s1=rows_, union=False))
+
+    def test_term_length_fails(self):
+        self.fails('2 to 64 characters', files=self.build_files(s1=[('amber ledger', ['r'], 'T-07 e1 r1 abcd1234')], union=False))
+
+    def test_han_term_under_two_characters_fails(self):
+        self.fails('Han characters only', files=self.build_files(s2=[('velvet margin', ['丝x'], 'T-03 a1 v1 abcd1234 drafted')], union=False),
+                   verdicts=self.verdicts([('velvet margin', ['丝x'], '')]))
+
+    def test_parenthesis_fails(self):
+        self.fails('parenthesis', files=self.build_files(s1=[('amber ledger', ['registro (ambra)'], 'T-07 e1 r1 abcd1234')], union=False))
+
+    def test_term_in_two_rows_fails(self):
+        rows_ = [('amber ledger', ['registro ambra'], 'T-07 e1 r1 abcd1234'), ('quartz figure', ['registro ambra'], 'T-07 e2 r1 abcd1234')]
+        self.fails('two rows', files=self.build_files(s1=rows_, union=False))
+
+    def test_canonical_that_is_a_variant_elsewhere_fails(self):
+        rows_ = [('amber ledger', ['registro ambra'], 'T-07 e1 r1 abcd1234'), ('registro ambra', ['quartz figure'], 'T-07 e2 r1 abcd1234')]
+        self.fails('stand as a variant', files=self.build_files(s1=rows_, union=False))
+
+    def test_drafted_term_without_ok_fails(self):
+        self.fails('without the verdict `ok`', verdicts=self.verdicts(skip=('丝绒边际',)))
+        self.fails('without the verdict `ok`', verdicts=self.verdicts(verdict='error'))
+
+    def test_sets_not_describing_the_rows_fails(self):
+        self.fails('describe no row', files=self.build_files(extra_sets=[{'build': 's1', 'row_key': '0' * 16, 'canonical_language': 'en', 'variant_languages': []}]))
+        self.fails('holds no line', files=self.build_files(sets_change=lambda sets: sets.pop(0)))
+
+    def test_sets_marking_a_han_term_otherwise_fails(self):
+        def change(sets):
+            sets[2]['variant_languages'] = ['it', 'en']
+        self.fails('Han term', files=self.build_files(sets_change=change))
+
+    def test_sets_marking_the_canonical_otherwise_fails(self):
+        def change(sets):
+            sets[0]['canonical_language'] = 'it'
+        self.fails('canonical as another language', files=self.build_files(sets_change=change))
+
+    def test_hash_composition_cannot_act_reviewed_lines_differ_fail(self):
+        for old, new in (('build file sha256: union.csv ', 'build file sha256: union.csv 0'), ('sets s1: 2', 'sets s1: 3'),
+                         ('source 1 reviewed: importable (source marks only)', 'source 1 reviewed: importable'),
+                         ('drafted entries machine read by claude-opus-5-5', 'drafted entries machine read by claude-fable-5-2')):
+            with self.subTest(line=old):
+                self.fails('differs', change=lambda body, old=old, new=new: body.replace(old, new, 1))
+
+    def test_missing_cannot_act_line_fails(self):
+        self.fails('no line "expansion s1 zh->en', drop=('expansion s1 zh->en',))
+
+    def test_stale_cannot_act_line_fails(self):
+        self.fails('gives the arm a means', change=lambda body: body + 'expansion s1 en->it: cannot act (no set with terms in both languages)\n')
+
+    def test_no_source_reading_beside_a_row_fails(self):
+        self.fails('stands beside a build row', change=lambda body: body + 'terminology build: not built (no source)\n')
+
+
+RESOURCES_BODY = '''# resources (fixture)
+
+| Row | Resource | eval | train | serve |
+|-----|----------|------|-------|-------|
+| T-03 | invented labels | admitted | admitted | admitted |
+| T-07 | invented export | admitted | admitted | admitted |
+| T-08 | invented glossary | admitted | admitted | admitted |
+'''
+
+
+ANCHOR_ROWS = [('velvet margin', ['margine velluto', 'margine soffice', '丝绒边际']), ('amber ledger', [f'registro ambra {chr(97 + n)}' for n in range(10)])]
+
+
+class TermRead(G8Case):
+    def files(self, verdicts=None, drafted_change=None, requests_change=None):
+        anchors = [{'anchor_key': tkey(canonical), 'row': 'T-03', 'label': canonical, 'definition': f'an invented definition of {canonical}'} for canonical, _ in ANCHOR_ROWS]
+        drafted = [{'anchor_key': tkey(canonical), 'term_key': tkey(term), 'language': term_langs([term])[0], 'term': term}
+                   for canonical, variants in ANCHOR_ROWS for term in variants]
+        if drafted_change:
+            drafted_change(drafted)
+        lines = [{'anchor_key': one['anchor_key'], 'term_key': one['term_key'], 'language': one['language'], 'verdict': 'ok', 'basis': 'read'} for one in drafted]
+        if verdicts:
+            verdicts(lines)
+        requests = [{'anchor_key': anchor['anchor_key'], 'variables': {'label': sha_text(anchor['label']), 'definition': sha_text(anchor['definition'])}} for anchor in anchors]
+        if requests_change:
+            requests_change(requests)
+        return (jsonl(self.path('read', 'machine-read.jsonl'), lines), jsonl(self.path('draft', 'drafted.jsonl'), drafted),
+                jsonl(self.path('build', 'anchors.jsonl'), anchors), jsonl(self.path('draft', 'requests.jsonl'), requests))
+
+    def check(self, change=None, **extra):
+        verdicts, drafted, anchors, requests = self.files(**extra)
+        args = ('term-read', '--verdicts', verdicts, '--drafted', drafted, '--anchors', anchors, '--requests', requests,
+                '--requests', jsonl(self.path('read', 'requests.jsonl'), []), '--record', self.path('terminology.md'))
+        return self.two_pass(args, '', 'terminology.md', change)
+
+    def test_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('machine-read terms: 13', out)
+        self.assertIn('terms kept by occurrence it: 12', out)
+        self.assertIn('G8-6 rejection: none above 10%', out)
+
+    def test_one_verdict_per_kept_drafted_term(self):
+        code, out = self.check(verdicts=lambda lines: lines.pop())
+        self.assertEqual(code, 1, out)
+        self.assertIn('one line per kept drafted term', out)
+        self.assertEqual(self.check(verdicts=lambda lines: lines.append(dict(lines[0], term_key='f' * 16)))[0], 1)
+
+    def test_key_twice_fails(self):
+        code, out = self.check(verdicts=lambda lines: lines.append(dict(lines[0])))
+        self.assertEqual(code, 1, out)
+        self.assertIn('stands twice', out)
+
+    def test_malformed_line_fails(self):
+        self.assertEqual(self.check(verdicts=lambda lines: lines[0].pop('language'))[0], 1)
+
+    def test_none_without_reason_kind_fails(self):
+        def change(lines):
+            lines[0].update(verdict='none', basis='forgot')
+        self.assertEqual(self.check(verdicts=change)[0], 1)
+
+        def registered(lines):
+            lines[0].update(verdict='none', basis='refusal')
+        self.assertEqual(self.check(verdicts=registered)[0], 0)
+
+    def test_drafted_term_of_an_unknown_anchor_fails(self):
+        def change(drafted):
+            drafted.append({'anchor_key': 'c' * 16, 'term_key': 'd' * 16, 'language': 'it', 'term': 'x'})
+        code, out = self.check(drafted_change=change)
+        self.assertEqual(code, 1, out)
+        self.assertIn('not in the anchors file', out)
+
+    def test_request_field_that_is_no_field_fails(self):
+        def change(requests):
+            requests[0]['variables']['label'] = sha_text('an invented text from elsewhere')
+        code, out = self.check(requests_change=change)
+        self.assertEqual(code, 1, out)
+        self.assertIn('compared by hash', out)
+
+    def test_count_and_sha_lines_differ_fail(self):
+        for old, new in (('machine-read ok: 13', 'machine-read ok: 12'), ('machine-read file sha256: ', 'machine-read file sha256: 0')):
+            with self.subTest(line=old):
+                self.assertEqual(self.check(change=lambda body, old=old, new=new: body.replace(old, new))[0], 1)
+
+    def test_g8_6_rejection_above_ten_percent(self):
+        def two_errors(lines):
+            for one in [line for line in lines if line['language'] == 'it'][:2]:
+                one['verdict'] = 'error'
+        code, out = self.check(verdicts=two_errors)
+        self.assertEqual(code, 0, out)
+        self.assertIn('G8-6 rejection: high (it)', out)
+
+        def one_error(lines):
+            [line for line in lines if line['language'] == 'it'][0]['verdict'] = 'error'
+        self.assertIn('G8-6 rejection: none above 10%', self.check(verdicts=one_error)[1])
+        code, out = self.check(verdicts=two_errors, change=lambda body: body.replace('high (it)', 'none above 10%'))
+        self.assertEqual(code, 1, out)
+
+
+class TermCanAct(G8Case):
+    def items(self, questions, split='dev'):
+        items = []
+        for n, (cell, question) in enumerate(questions):
+            item = dev_item('fl' if cell in SAME_CELLS else 'xf', cell, n + 1)
+            item.update(question=question, split=split)
+            items.append(item)
+        return jsonl(self.path('dev.jsonl'), items)
+
+    def check(self, questions, change=None, s1=(('amber ledger', ['registro ambra'], 'T-07 e1 r1 abcd1234'), ('café note', ['nota caffè'], 'T-07 e2 r1 abcd1234')),
+              s2=(('velvet margin', ['丝绒边际'], 'T-03 a1 v1 abcd1234 drafted'),), split='dev'):
+        folder = self.build_files(s1=list(s1), s2=list(s2), union=False)
+        args = ('term-can-act', '--build-dir', folder, '--sets', os.path.join(folder, 'sets.jsonl'), '--items', self.items(questions, split), '--record', self.path('terminology-arms.md'))
+        return self.two_pass(args, '', 'terminology-arms.md', change)
+
+    QUESTIONS = [('en->en', 'Is the AMBER   Ledger kept?'), ('en->en', 'Are amber ledgers kept?'), ('en->en', 'Is the Cafe Note signed?'),
+                 ('zh->zh', '这个丝绒边际是多少？'), ('it->it', 'Il registro ambra è chiuso?'), ('it->it', 'Una nota qualsiasi?')]
+
+    def test_normalised_match_latin_whole_word_han_substring(self):
+        code, out = self.check(self.QUESTIONS)
+        self.assertEqual(code, 0, out)
+        self.assertIn('expected matches s1 en->en: 2 of 3', out)
+        self.assertIn('expected matches s2 zh->zh: 1 of 1', out)
+        self.assertIn('expected matches s1 it->it: 1 of 2', out)
+        self.assertIn('expected qualifying forms s1 en->en: 2 of 3', out)
+        self.assertIn('expected matches s1 all: 3 of 6', out)
+
+    def test_item_not_dev_fails(self):
+        code, out = self.check(self.QUESTIONS, split='test')
+        self.assertEqual(code, 1, out)
+        self.assertIn('not of split dev', out)
+
+    def test_line_differs_fails(self):
+        self.assertEqual(self.check(self.QUESTIONS, change=lambda body: body.replace('expected matches s1 en->en: 2 of 3', 'expected matches s1 en->en: 3 of 3'))[0], 1)
+
+
+class TermDryRuns(G8Case):
+    def check(self, change=None, request=None, response=None, skip=()):
+        folder = self.build_files()
+        dry = self.path('dry-runs')
+        for name in sorted(os.listdir(folder)):
+            if not name.endswith('.csv') or name in skip:
+                continue
+            with open(os.path.join(folder, name), encoding='utf-8') as handle:
+                sent = {'layer': 'workspace', 'organization_id': ORG_L8, 'mode': 'merge', 'format': 'csv', 'dry_run': True, 'csv': handle.read()}
+            answer = {'report': {'applied': False, 'create': 2, 'update': 0, 'unchanged': 0, 'delete': 0, 'issues': [{'severity': 'warning', 'code': 'w'}]}}
+            if request:
+                request(name, sent)
+            if response:
+                answer = response(name, answer)
+            stem = name[:-4]
+            write(os.path.join(dry, stem + '.dry-run.request.json'), json.dumps(sent))
+            write(os.path.join(dry, stem + '.dry-run.response.json'), json.dumps(answer))
+        args = ('term-dry-runs', '--dir', dry, '--build-dir', folder, '--tenants', self.orgs(), '--record', self.path('terminology.md'))
+        return self.two_pass(args, '', 'terminology.md', change)
+
+    def test_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('dry run files: 3', out)
+        self.assertIn('dry run issues: 3', out)
+        self.assertIn('entries written to the store: 0', out)
+
+    def test_file_without_its_answer_fails(self):
+        self.assertEqual(self.check(skip=('union.csv',))[0], 1)
+
+    def test_request_csv_not_the_build_file_fails(self):
+        self.assertEqual(self.check(request=lambda name, sent: sent.update(csv=sent['csv'] + 'extra,row\n'))[0], 1)
+
+    def test_request_other_layer_organisation_or_dry_run_fails(self):
+        for key, said in (('layer', 'shared'), ('organization_id', ORG_R8), ('dry_run', False)):
+            with self.subTest(key=key):
+                self.assertEqual(self.check(request=lambda name, sent, key=key, said=said: sent.update({key: said}))[0], 1)
+
+    def test_applied_answer_fails(self):
+        def applied(name, answer):
+            answer['report']['applied'] = True
+            return answer
+        self.assertEqual(self.check(response=applied)[0], 1)
+
+    def test_error_issue_fails_also_in_a_422_body(self):
+        self.assertEqual(self.check(response=lambda name, answer: {'status': 422, 'issues': [{'severity': 'error', 'code': 'bad_row'}]})[0], 1)
+
+    def test_count_line_differs_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('dry run issues: 3', 'dry run issues: 0'))[0], 1)
+
+
+class TermLayers(G8Case):
+    def check(self, layer_rows, *flags, query=None):
+        request, response = self.saved('term-layers', 'term-layers', layer_rows)
+        if query:
+            write(request, json.dumps({'query': query}))
+        return run('term-layers', '--request', request, '--response', response, '--tenants', self.orgs(), *(flags or ('--only-l',)))
+
+    def layers(self, l=5, shared=0, r=0, e=0):
+        return [{'layer_key': 'o:' + ORG_E8, 'version': 0, 'entries_sha256': K.EMPTY_SHA, 'entries': e},
+                {'layer_key': 'o:' + ORG_L8, 'version': 3, 'entries_sha256': 'a' * 64, 'entries': l},
+                {'layer_key': 'o:' + ORG_R8, 'version': 0, 'entries_sha256': K.EMPTY_SHA, 'entries': r},
+                {'layer_key': 'shared', 'version': 1, 'entries_sha256': 'b' * 64, 'entries': shared}]
+
+    def test_only_l_passes(self):
+        code, out = self.check(self.layers())
+        self.assertEqual(code, 0, out)
+
+    def test_only_l_fails_on_shared_layer_entries(self):
+        code, out = self.check(self.layers(shared=1))
+        self.assertEqual(code, 1, out)
+        self.assertIn('shared layer, R or E', out)
+        for change in ({'r': 2}, {'e': 1}):
+            with self.subTest(change=change):
+                self.assertEqual(self.check(self.layers(**change))[0], 1)
+
+    def test_expect_empty(self):
+        self.assertEqual(self.check(self.layers(l=0), '--expect-empty')[0], 0)
+        self.assertEqual(self.check(self.layers(l=1), '--expect-empty')[0], 1)
+
+    def test_request_not_registered_fails(self):
+        self.assertEqual(self.check(self.layers(), query='select * from public.rag_term_layers')[0], 1)
+
+    def test_flags_exclude_each_other(self):
+        self.assertEqual(self.check(self.layers(), '--only-l', '--expect-empty')[0], 2)
+
+    def test_never_prints_an_id(self):
+        for layer_rows, flags in ((self.layers(shared=1, r=2), ('--only-l',)), (self.layers(), ('--expect-empty',)), (self.layers(), ('--only-l',))):
+            code, out = self.check(layer_rows, *flags)
+            self.assertIsNone(UUID_RE.search(out), out)
+
+
+class TermApplies(G8Case):
+    def pair(self, label, mode, seen, version, counts=(3, 0, 0, 0), org=ORG_L8, expected=None, dry=True, applied=True, apply_counts=None):
+        folder = self.path('imports')
+        report = dict(zip(('create', 'update', 'unchanged', 'delete'), counts))
+        if dry:
+            write(os.path.join(folder, label + '.dry-run.request.json'), json.dumps({'layer': 'workspace', 'organization_id': org, 'mode': mode, 'dry_run': True}))
+            write(os.path.join(folder, label + '.dry-run.response.json'), json.dumps({'report': dict(report, applied=False, layer_version_seen=seen)}))
+        write(os.path.join(folder, label + '.apply.request.json'), json.dumps({'layer': 'workspace', 'organization_id': org, 'mode': mode, 'dry_run': False,
+                                                                                'expected_version': seen if expected is None else expected}))
+        answer = {'report': dict(dict(zip(('create', 'update', 'unchanged', 'delete'), apply_counts or counts)), applied=applied, layer_version_seen=seen),
+                  'layer_version': version, 'entries_sha256': hashlib.sha256(label.encode()).hexdigest()}
+        write(os.path.join(folder, label + '.apply.response.json'), json.dumps(answer))
+        return folder
+
+    def standard(self, **union_change):
+        self.pair('s1.s1-iate', 'replace', 0, 1)
+        self.pair('union.s1-iate', 'replace', 1, 2)
+        return self.pair('union.s2-drafted', union_change.pop('mode', 'merge'), 2, 3, **union_change)
+
+    def check(self, folder, change=None):
+        return self.two_pass(('term-applies', '--dir', folder, '--tenants', self.orgs(), '--record', self.path('terminology-arms.md')), '', 'terminology-arms.md', change)
+
+    def test_passes(self):
+        code, out = self.check(self.standard())
+        self.assertEqual(code, 0, out)
+        self.assertIn('entries after import (union): 6', out)
+        self.assertIn('layer version (union): 3', out)
+        self.assertIn('layer version (s1): 1', out)
+
+    def test_apply_without_its_dry_run_fails(self):
+        code, out = self.check(self.standard(dry=False))
+        self.assertEqual(code, 1, out)
+        self.assertIn('without its saved dry run', out)
+
+    def test_merge_before_replace_fails(self):
+        self.pair('union.s1-iate', 'merge', 1, 2)
+        code, out = self.check(self.pair('union.s2-drafted', 'replace', 2, 3))
+        self.assertEqual(code, 1, out)
+        self.assertIn('`merge` comes before its `replace`', out)
+
+    def test_second_replace_fails(self):
+        self.assertIn('second `replace`', self.check(self.standard(mode='replace'))[1])
+
+    def test_other_counts_than_its_dry_run_fail(self):
+        self.assertEqual(self.check(self.standard(apply_counts=(2, 0, 1, 0)))[0], 1)
+
+    def test_apply_not_marked_applied_fails(self):
+        self.assertEqual(self.check(self.standard(applied=False))[0], 1)
+
+    def test_other_organisation_fails(self):
+        self.assertEqual(self.check(self.standard(org=ORG_R8))[0], 1)
+
+    def test_expected_version_not_the_dry_run_one_fails(self):
+        self.assertIn('expected_version', self.check(self.standard(expected=1))[1])
+
+    def test_entries_and_version_lines_differ_fail(self):
+        for old, new in (('entries after import (union): 6', 'entries after import (union): 5'), ('layer version (union): 3', 'layer version (union): 2')):
+            with self.subTest(line=old):
+                self.assertEqual(self.check(self.standard(), change=lambda body, old=old, new=new: body.replace(old, new))[0], 1)
+
+    def test_import_that_wrote_nothing_fails(self):
+        self.assertEqual(self.check(self.pair('s2.s2-drafted', 'replace', 0, 1, counts=(0, 0, 0, 0)))[0], 1)
+
+
+class TermIso(G8Case):
+    def runs(self, l_matches=(0, 2, 0), e=None, r=None, cold=(12, 30, 18, 9, 21)):
+        def trace(matches, status='ok', took=None):
+            one = {'item_id': f'item-{matches}', 'stage_counts': {'terminology': {'matches': matches}}, 'stage_status': {'terminology': status}}
+            if took is not None:
+                one['stage_latency_ms'] = {'terminology': took}
+            return one
+        jsonl(self.path('iso-l', 'traces.jsonl'), [trace(one) for one in l_matches])
+        jsonl(self.path('iso-e', 'traces.jsonl'), e or [trace(0) for _ in range(5)])
+        jsonl(self.path('iso-r', 'traces.jsonl'), r or [trace(0) for _ in range(5)])
+        for index, took in enumerate(cold, 1):
+            jsonl(self.path('cold', str(index), 'traces.jsonl'), [trace(1, took=took)])
+        return trace
+
+    def check(self, change=None, **extra):
+        self.runs(**extra)
+        args = ('term-iso', '--l', self.path('iso-l'), '--e', self.path('iso-e'), '--r', self.path('iso-r'), '--cold', self.path('cold'), '--record', self.path('terminology-arms.md'))
+        return self.two_pass(args, '', 'terminology-arms.md', change)
+
+    def test_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('terminology cold load: 30 ms (p95 of 5)', out)
+        self.assertIn('G8-11: PASS', out)
+        self.assertIn('G8-11 isolation: PASS', out)
+
+    def test_match_in_e_or_r_fails(self):
+        match = {'item_id': 'x', 'stage_counts': {'terminology': {'matches': 1}}, 'stage_status': {'terminology': 'ok'}}
+        not_ok = {'item_id': 'y', 'stage_counts': {'terminology': {'matches': 0}}, 'stage_status': {'terminology': 'timeout'}}
+        for name, found in (('e', [match]), ('r', [match]), ('r', [not_ok]), ('e', [not_ok])):
+            with self.subTest(org=name, trace=found[0]['item_id']):
+                code, out = self.check(**{name: found})
+                self.assertEqual(code, 1, out)
+                self.assertIn('G8-11 isolation', out)
+
+    def test_l_without_a_match_fails(self):
+        self.assertEqual(self.check(l_matches=(0, 0))[0], 1)
+
+    def test_cold_load_not_the_largest_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('terminology cold load: 30 ms', 'terminology cold load: 21 ms'))[0], 1)
+
+    def test_g8_11_follows_the_cold_load(self):
+        code, out = self.check(cold=(12, 60, 18, 9, 21))
+        self.assertEqual(code, 0, out)
+        self.assertIn('G8-11: above the chat timeout', out)
+        self.assertEqual(self.check(cold=(12, 60, 18, 9, 21), change=lambda body: body.replace('G8-11: above the chat timeout', 'G8-11: PASS'))[0], 1)
+
+
+class LayerState(G8Case):
+    def versions(self, name, version, entries):
+        return self.rec(name, json.dumps({'workspace': {'version': version, 'entries_sha256': entries}, 'shared': {'version': 1, 'entries_sha256': 'b' * 64}}))
+
+    def check(self, versions, body, *flags, label='layer before'):
+        return run('layer-state', '--versions', versions, '--record', self.rec('terminology-arms.md', body), '--label', label, *flags)
+
+    def test_label_against_the_answer(self):
+        self.assertEqual(self.check(self.versions('v.json', 4, 'c' * 64), f'layer before: version 4, entries sha256 {"c" * 64}, recorded 2026-12-08T10:00\n')[0], 0)
+        self.assertEqual(self.check(self.versions('v.json', 4, 'c' * 64), f'layer before: version 3, entries sha256 {"c" * 64}\n')[0], 1)
+
+    def test_never_written_layer_reads_version_0_and_the_empty_hash(self):
+        self.assertEqual(self.check(self.versions('v.json', 0, None), f'layer before: version 0, entries sha256 {K.EMPTY_SHA}\n')[0], 0)
+
+    def test_equals_label(self):
+        body = f'layer before dry runs: version 2, entries sha256 {"c" * 64}\nlayer after dry runs: version 2, entries sha256 {"c" * 64}\n'
+        self.assertEqual(self.check(self.versions('v.json', 2, 'c' * 64), body, '--equals-label', 'layer before dry runs', label='layer after dry runs')[0], 0)
+        body = f'layer before dry runs: version 2, entries sha256 {"d" * 64}\nlayer after dry runs: version 2, entries sha256 {"c" * 64}\n'
+        self.assertEqual(self.check(self.versions('v.json', 2, 'c' * 64), body, '--equals-label', 'layer before dry runs', label='layer after dry runs')[0], 1)
+
+    def test_first_before(self):
+        line = f'layer before: version 0, entries sha256 {K.EMPTY_SHA}, recorded 2026-12-08T10:00\n'
+        versions = self.versions('v.json', 0, None)
+        self.assertEqual(self.check(versions, line + 'owner go W-16-1: 2026-12-08T10:05\n', '--first-before', 'W-16')[0], 0)
+        self.assertEqual(self.check(versions, line + line + 'owner go W-16-1: 2026-12-08T10:05\n', '--first-before', 'W-16')[0], 1)
+        self.assertEqual(self.check(versions, 'owner go W-16-1: 2026-12-08T10:05\n' + line, '--first-before', 'W-16')[0], 1)
+
+    def test_build_label(self):
+        imports = self.path('imports')
+        write(os.path.join(imports, 's1.s1-iate.apply.response.json'), json.dumps({'layer_version': 1, 'entries_sha256': 'e' * 64}))
+        write(os.path.join(imports, 's1.s1-iate-b.apply.response.json'), json.dumps({'layer_version': 2, 'entries_sha256': 'f' * 64}))
+        before = f'layer before: version 0, entries sha256 {K.EMPTY_SHA}\n'
+        flags = ('--build-label', 'final layer build', '--imports', imports, '--before-label', 'layer before')
+        kept = before + 'terminology expansion: kept (s1)\nfinal layer build: s1\n'
+        self.assertEqual(self.check(self.versions('v.json', 2, 'f' * 64), kept + f'final layer: version 2, entries sha256 {"f" * 64}\n', *flags, label='final layer')[0], 0)
+        self.assertEqual(self.check(self.versions('v.json', 1, 'e' * 64), kept + f'final layer: version 1, entries sha256 {"e" * 64}\n', *flags, label='final layer')[0], 1)
+        restored = before + 'terminology expansion: not kept\nfinal layer build: restored\n'
+        self.assertEqual(self.check(self.versions('v.json', 3, None if False else K.EMPTY_SHA), restored + f'final layer: version 3, entries sha256 {K.EMPTY_SHA}\n', *flags, label='final layer')[0], 0)
+        self.assertEqual(self.check(self.versions('v.json', 3, K.EMPTY_SHA), restored.replace('not kept', 'kept (s1)') + f'final layer: version 3, entries sha256 {K.EMPTY_SHA}\n', *flags, label='final layer')[0], 1)
+        self.assertEqual(self.check(self.versions('v.json', 2, 'f' * 64), kept.replace('build: s1', 'build: s2') + f'final layer: version 2, entries sha256 {"f" * 64}\n', *flags, label='final layer')[0], 1)
+
+
+class ReadingsG8(unittest.TestCase):
+    """Results of rule set g8 with traces under a runs root; the record carries the lines the command prints."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dev = readings_dev()
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+        self.answerable = [item for item in self.dev if item['answerable']]
+        self.sizes = K.set_sizes({cell: sum(1 for item in self.answerable if K.item_cell(item) == cell) for cell in CELLS})
+        self.build_record = os.path.join(self.tmp.name, 'terminology.md')
+        write(self.build_record, 'source 1 reviewed: importable (source marks only)\nsource 2 reviewed: importable (machine read)\n')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def arm(self, name, kind, words=None, status='run', fired=1.0, run=None, dense=False, sets_change=None):
+        arm = {'name': name, 'kind': kind, 'status': status, 'run': run or 'runs/' + (name.split('@')[1] if kind == 'expansion' and '@' in name else (kind if kind != 'base' else 'base')), 'sets': {}}
+        if status != 'run':
+            return arm
+        for set_name in POOLED + CELLS:
+            word = (words or {}).get(set_name, 'none')
+            pair = word if isinstance(word, tuple) else (word, word)
+            arm['sets'][set_name] = {'n': self.sizes[set_name], 'mean': {'recall_at_10': 0.5, 'mrr': 0.4},
+                                     'diff': {'recall_at_10': interval(pair[0]), 'mrr': interval(pair[1])}}
+        if sets_change:
+            sets_change(arm['sets'])
+        traces = []
+        for index, item in enumerate(self.dev):
+            hit = (index % 100) < fired * 100
+            counts = {'terminology': {'matches': 1 if hit else 0}}
+            if dense:
+                counts['terminology']['dense_variants'] = 1 if hit else 0
+            traces.append({'item_id': item['id'], 'stage_counts': counts})
+        jsonl(os.path.join(self.tmp.name, arm['run'], 'traces.jsonl'), traces)
+        return arm
+
+    def build(self, arms, body='', change=None, drop=(), top=None):
+        results = dict({'rules': 'g8', 'seed': 20261128, 'resamples': 10000, 'reference': 'f8b-terms-base', 'sets': self.sizes, 'arms': arms}, **(top or {}))
+        results_path = os.path.join(self.tmp.name, 'results.json')
+        write(results_path, json.dumps(results))
+        record = os.path.join(self.tmp.name, 'terminology-arms.md')
+        args = ('readings', '--rules', 'g8', '--results', results_path, '--items', self.dev_file, '--record', record,
+                '--build-record', self.build_record, '--runs', os.path.join(self.tmp.name, 'runs'))
+        write(record, body)
+        code, out = run(*args)
+        printed = [one for one in out.splitlines() if ': ' in one and not one.startswith(('FAIL', '  ', 'ok ')) and not one.startswith(drop)]
+        text_ = body + ''.join(one + '\n' for one in printed)
+        write(record, change(text_) if change else text_)
+        self.first = out
+        return run(*args)
+
+    def base(self):
+        return self.arm('f8b-terms-base', 'base')
+
+    def test_expansion_arms_and_keep_lines(self):
+        arms = [self.base(), self.arm('f8t-terms@s1', 'expansion', {'all': 'better'}), self.arm('f8t-terms@s2', 'expansion'),
+                self.arm('f8t-terms@union', 'expansion', status='not run (fewer than two kept sources)')]
+        code, out = self.build(arms)
+        self.assertEqual(code, 0, out)
+        self.assertIn('G8-13 f8t-terms@s1 all: recall_at_10 shown better; mrr shown better', out)
+        self.assertIn('G8-14 f8t-terms@s1: kept', out)
+        self.assertIn('G8-14 f8t-terms@s2: not kept', out)
+        self.assertIn('terminology expansion: kept (s1)', out)
+        self.assertIn(f'items with a match f8t-terms@s1 all: {self.sizes["all"]} of {self.sizes["all"]}', out)
+        self.assertIn('not read (cell below 30): cross', out)
+        self.assertIn('refusal as served: not read by plan 11-16 (rule G8-13)', out)
+
+    def test_set_size_differing_from_the_dev_file_fails(self):
+        sizes = dict(self.sizes, all=self.sizes['all'] + 1)
+        code, out = self.build([self.base(), self.arm('f8t-terms@s1', 'expansion')], top={'sets': sizes})
+        self.assertEqual(code, 1, out)
+        self.assertIn('set size differs', out)
+
+    def test_arm_that_ran_without_an_interval_fails(self):
+        def change(sets):
+            sets['all']['diff'].pop('mrr')
+        self.assertEqual(self.build([self.base(), self.arm('f8t-terms@s1', 'expansion', sets_change=change)])[0], 1)
+
+    def test_not_run_line_the_keep_lines_do_not_support_fails(self):
+        arms = [self.base(), self.arm('f8t-terms@s1', 'expansion', {'all': 'better'}), self.arm('f8t-terms@s2', 'expansion', {'all': 'better'}),
+                self.arm('f8t-terms@union', 'expansion', status='not run (fewer than two kept sources)')]
+        code, out = self.build(arms)
+        self.assertEqual(code, 1, out)
+        self.assertIn('keep lines do not support', out)
+
+    def test_source_not_importable_needs_the_build_record(self):
+        arms = [self.base(), self.arm('f8t-terms@s1', 'expansion'), self.arm('f8t-terms@s2', 'expansion', status='not run (source not importable)')]
+        self.assertEqual(self.build(arms)[0], 1)
+        write(self.build_record, 'source 1 reviewed: importable (source marks only)\nsource 2 reviewed: not used (owner decision 23 (b))\n')
+        self.assertEqual(self.build(arms)[0], 0)
+
+    def test_missing_or_differing_line_fails(self):
+        arms = [self.base(), self.arm('f8t-terms@s1', 'expansion', {'all': 'better'})]
+        self.assertEqual(self.build(arms, drop=('G8-14 f8t-terms@s1',))[0], 1)
+        self.assertEqual(self.build(arms, change=lambda body: body.replace('terminology expansion: kept (s1)', 'terminology expansion: not kept'))[0], 1)
+
+    def test_cannot_act_no_item_with_a_match(self):
+        code, out = self.build([self.base(), self.arm('f8t-terms@s1', 'expansion', fired=0.0)])
+        self.assertEqual(code, 0, out)
+        self.assertIn('G8-13 f8t-terms@s1 all: cannot act (no item with a match)', out)
+        self.assertIn('G8-14 f8t-terms@s1: not kept (not exercised)', out)
+
+    def test_ranks_only_on_a_cell_the_composition_rules_out(self):
+        write(self.build_record, 'source 1 reviewed: importable (source marks only)\nexpansion s1 zh->zh: cannot act (no set with two terms of the language)\n')
+        code, out = self.build([self.base(), self.arm('f8t-terms@s1', 'expansion', {'zh->zh': 'worse'})])
+        self.assertEqual(code, 0, out)
+        self.assertIn('G8-13 f8t-terms@s1 zh->zh: cannot act (no set with two terms of the language); ranks only: recall_at_10 shown worse; mrr shown worse', out)
+        self.assertIn('G8-14 f8t-terms@s1: not kept', out)
+
+    def test_not_exercised_under_30_fired_items(self):
+        code, out = self.build([self.base(), self.arm('f8t-terms@s1', 'expansion', {'all': 'better'}, fired=0.1)])
+        self.assertEqual(code, 0, out)
+        self.assertIn('; not exercised (', out)
+
+    def test_dense_arm_reads_the_dense_variant(self):
+        code, out = self.build([self.arm('f8t-terms@s1', 'base', run='runs/s1'), self.arm('f8d-terms-dense@s1', 'dense', {'cross': 'better', 'all': ('none', 'better')}, dense=True)],
+                               top={'reference': 'f8t-terms@s1'})
+        self.assertEqual(code, 0, out)
+        self.assertIn(f'items with a dense variant all: {self.sizes["all"]} of {self.sizes["all"]}', out)
+        self.assertIn('terminology dense: kept', out)
+
+    def test_dictionary_arm_uses_the_expected_count(self):
+        arms = [self.arm('f8t-terms@s1', 'base', run='runs/s1'), self.arm('f8x-terms-dictionary@s1', 'dictionary')]
+        expected = ''.join(f'expected qualifying forms s1 {one}: 40 of {self.sizes[one]}\n' for one in POOLED + CELLS)
+        code, out = self.build(arms, body=expected, top={'reference': 'f8t-terms@s1'})
+        self.assertEqual(code, 0, out)
+        self.assertIn('lexical dictionary: not kept', out)
+        self.assertEqual(self.build(arms, top={'reference': 'f8t-terms@s1'})[0], 1)
+
+
+# ---------------------------------------------------------------- group G9: translation (plan 11-25, task 2)
+
+KB_LANGUAGES = 'export const TRANSLATE_SHARE_THRESHOLD = 0.2;\nconst MAX_TARGETS = 2;\n'
+REWRITE_GATE = ("export const GATE_RULE_IDS = [\n  'R0_TOO_SHORT',\n  'R1_PRONOUN',\n  'R8_LANGUAGE_MISMATCH',\n] as const;\n"
+                'const TRANSLATE_MAX_SHARE = 0.2;\n'
+                "const TRANSFORM_ORDER: readonly Transform[] = ['condense_history', 'normalize_dates', 'decompose', 'expand', 'translate'];\n")
+CODE_KB, CODE_GATE = 'src/lib/rag/query/kb-languages.ts', 'src/lib/rag/query/rewrite-gate.ts'
+
+
+class G9Git(unittest.TestCase):
+    """A fixture repository whose first commit holds the two code files with the registered constants; a later commit on
+    main changes the threshold, and a commit on a side branch is no ancestor of HEAD."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.fx = LaterFixture(extra={CODE_KB: KB_LANGUAGES, CODE_GATE: REWRITE_GATE})
+        cls.good = cls.fx.a
+        cls.fx.git('checkout', '-q', '-b', 'side')
+        write(os.path.join(cls.fx.root, CODE_KB), KB_LANGUAGES + '// side\n')
+        cls.side = cls.fx.commit('side change')
+        cls.fx.git('checkout', '-q', 'main')
+        write(os.path.join(cls.fx.root, CODE_KB), KB_LANGUAGES.replace('0.2', '0.3'))
+        cls.changed = cls.fx.commit('threshold changed')
+        write(os.path.join(cls.fx.root, CODE_KB), KB_LANGUAGES.replace('0.3', '0.2'))
+        os.remove(os.path.join(cls.fx.root, CODE_GATE))
+        cls.missing = cls.fx.commit('gate file removed')
+        write(os.path.join(cls.fx.root, CODE_GATE), REWRITE_GATE)
+        cls.fx.commit('gate file back')
+        cls.work = os.path.join(cls.fx.tmp.name, 'work')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.fx.close()
+
+    def path(self, *parts):
+        return os.path.join(self.work, *parts)
+
+    def constant(self, commit=None):
+        return f'translate share constant: 0.2, at most 2 targets ({commit or self.good})\n'
+
+    def two_pass(self, args, base, record, change=None, drop=()):
+        write(record, base)
+        code, out = self.fx.run(*args)
+        printed = [one for one in G7Case.printed(out) if not one.startswith(drop)]
+        body = base + ''.join(one + '\n' for one in printed)
+        write(record, change(body) if change else body)
+        return self.fx.run(*args)
+
+
+class TranslateShares(G9Git):
+    def check(self, commit=None, change=None, docs=(100, 5, 60, 35, 0), query=None, drop=()):
+        request, response = self.path('shares.request.json'), self.path('shares.response.json')
+        write(request, json.dumps({'query': query or K.SQL['language-shares'].replace('{tenant}', TENANT)}))
+        write(response, json.dumps([dict(zip(('docs_total', 'docs_zh', 'docs_en', 'docs_it', 'docs_other'), docs))]))
+        record = self.path('xling.md')
+        return self.two_pass(('translate-shares', '--request', request, '--response', response, '--record', record, '--org', 'R'),
+                             self.constant(commit), record, change, drop)
+
+    def test_constants_read_at_the_named_commit(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('share zh (R): 0.050', out)
+        self.assertIn('translate fires for (R): zh', out)
+        self.assertIn('translate targets zh (R): en, it', out)
+        self.assertIn('translate targets en (R): none', out)
+        code, out = self.check(commit=self.changed)
+        self.assertEqual(code, 1, out)
+        self.assertIn('are not 0.2 and 2', out)
+
+    def test_commit_not_ancestor_fails(self):
+        code, out = self.check(commit=self.side)
+        self.assertEqual(code, 1, out)
+        self.assertIn('no ancestor of HEAD', out)
+
+    def test_constant_not_found_fails(self):
+        self.assertEqual(self.check(commit=self.missing)[0], 1)
+
+    def test_no_constant_line_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('translate share constant', 'share constant'))[0], 1)
+
+    def test_request_not_registered_fails(self):
+        self.assertEqual(self.check(query='select count(*) from public.documents')[0], 1)
+
+    def test_share_fires_and_targets_lines_differ_fail(self):
+        for old, new in (('share en (R): 0.600', 'share en (R): 0.590'), ('translate fires for (R): zh', 'translate fires for (R): none'),
+                         ('translate targets zh (R): en, it', 'translate targets zh (R): en')):
+            with self.subTest(line=old):
+                self.assertEqual(self.check(change=lambda body, old=old, new=new: body.replace(old, new))[0], 1)
+
+    def test_no_language_fires(self):
+        code, out = self.check(docs=(100, 30, 40, 30, 0))
+        self.assertEqual(code, 0, out)
+        self.assertIn('translate fires for (R): none', out)
+
+
+class GateCounts(G9Git):
+    def lines(self, items, expand=35, r8=0):
+        out = []
+        for index, item in enumerate(items):
+            out.append({'item_id': item['id'], 'rules': {'R0_TOO_SHORT': index < 3, 'R1_PRONOUN': False, 'R8_LANGUAGE_MISMATCH': index < r8},
+                        'transforms': {'condense_history': False, 'normalize_dates': index < 2, 'decompose': False, 'expand': index < expand, 'translate': False}})
+        return out
+
+    def check(self, change_lines=None, change=None, drop=(), commit=None):
+        items = readings_dev()[:40]
+        dev = jsonl(self.path('dev.jsonl'), items)
+        lines = self.lines(items)
+        if change_lines:
+            change_lines(lines)
+        record = self.path('xling.md')
+        return self.two_pass(('gate-counts', '--file', jsonl(self.path('gate-count.jsonl'), lines), '--items', dev, '--record', record),
+                             self.constant(commit), record, change, drop)
+
+    def test_passes_with_zero_counts(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('gate count items: 40 of 40', out)
+        self.assertIn('rule R0_TOO_SHORT fired: 3 of 40', out)
+        self.assertIn('R8 fired: 0 of 40', out)
+        self.assertIn('transform expand planned: 35 of 40', out)
+        self.assertIn('translated variants planned: 0 of 40', out)
+
+    def test_not_exercised_below_30(self):
+        code, out = self.check()
+        self.assertIn('not exercised (2 items): normalize_dates', out)
+        self.assertIn('not exercised (0 items): translate', out)
+        self.assertNotIn('): expand', out)
+        self.assertEqual(self.check(drop=('not exercised (2 items)',))[0], 1)
+        code, out = self.check(change=lambda body: body + 'not exercised (35 items): expand\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn('planned on 35 items', out)
+
+    def test_not_one_line_per_dev_item_fails(self):
+        self.assertEqual(self.check(change_lines=lambda lines: lines.pop())[0], 1)
+        self.assertEqual(self.check(change_lines=lambda lines: lines.append(dict(lines[0])))[0], 1)
+
+    def test_line_without_a_boolean_fails(self):
+        self.assertEqual(self.check(change_lines=lambda lines: lines[0]['rules'].pop('R8_LANGUAGE_MISMATCH'))[0], 1)
+        self.assertEqual(self.check(change_lines=lambda lines: lines[0]['transforms'].update(translate='no'))[0], 1)
+
+    def test_count_line_differs_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('rule R0_TOO_SHORT fired: 3 of 40', 'rule R0_TOO_SHORT fired: 2 of 40'))[0], 1)
+
+    def test_rule_ids_read_at_the_commit(self):
+        self.assertEqual(self.check(commit=self.side)[0], 1)
+        self.assertEqual(self.check(commit=self.missing)[0], 1)
+
+
+class MissRecovery(G9Git):
+    def check(self, cross=3, ranks=None, change=None):
+        self.fx.record('baseline-eval.md', f'cause cross-lingual miss: {cross}\n')
+        misses = jsonl(self.path('misses.jsonl'), [{'item_id': f'i{n}', 'cause': 'cross-lingual miss' if n < 3 else 'table miss'} for n in range(5)])
+        ranks = ranks if ranks is not None else [{'arm': 'voyage-4-large', 'item_id': 'i0', 'rank': 4}, {'arm': 'voyage-4-large', 'item_id': 'i1', 'rank': 11},
+                                                 {'arm': 'qt-dense', 'item_id': 'i0', 'rank': 1}, {'arm': 'qt-dense', 'item_id': 'i1', 'rank': 10},
+                                                 {'arm': 'qt-dense', 'item_id': 'i3', 'rank': 1}]
+        record = self.path('xling.md')
+        return self.two_pass(('miss-recovery', '--misses', misses, '--ranks', jsonl(self.path('ranks.jsonl'), ranks), '--record', record), '', record, change)
+
+    def test_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn('cross-lingual misses of the baseline: 3', out)
+        self.assertIn('cross-lingual misses recovered qt-dense: 2 of 3', out)
+        self.assertIn('cross-lingual misses recovered voyage-4-large: 1 of 3', out)
+
+    def test_zero_accepted(self):
+        code, out = self.check(ranks=[{'arm': 'voyage-4-large', 'item_id': 'i0', 'rank': None}])
+        self.assertEqual(code, 0, out)
+        self.assertIn('recovered voyage-4-large: 0 of 3', out)
+
+    def test_miss_count_differs_from_the_baseline_fails(self):
+        self.assertEqual(self.check(cross=4)[0], 1)
+
+    def test_recovered_line_differs_fails(self):
+        self.assertEqual(self.check(change=lambda body: body.replace('qt-dense: 2 of 3', 'qt-dense: 3 of 3'))[0], 1)
+
+    def test_no_reference_rows_fails(self):
+        self.assertEqual(self.check(ranks=[{'arm': 'qt-dense', 'item_id': 'i0', 'rank': 1}])[0], 1)
+
+
+DRY_RUN = '''[Translation] dry run: model openai/gpt-4.1-nano, embedding profile openai-3-small-1536
+  en: 120 chunks, 40000 input tokens, 44000 output tokens, $0.0222
+  it: 100 chunks, 30000 input tokens, 33000 output tokens, $0.0166
+  total: 220 chunks, estimated $0.0388 (list-price estimate)
+exit: 2
+'''
+TRANSLATION_PRICES = '- price E-01 OpenRouter openai/gpt-4.1-nano input_tokens: 0.0000001\n- price E-01 OpenRouter openai/gpt-4.1-nano output_tokens: 0.0000004\n'
+
+
+def translation_row(**change):
+    row = {}
+    for code, (eligible, size, translated, gaps, vectors, pending) in {'zh': (50, 40000, 0, 0, 0, 50), 'en': (120, 300000, 118, 2, 118, 0),
+                                                                        'it': (100, 250000, 90, 0, 90, 10)}.items():
+        row.update({f'eligible_{code}': eligible, f'eligible_bytes_{code}': size, f'translated_{code}': translated, f'gaps_{code}': gaps,
+                    f'vectors_{code}': vectors, f'pending_{code}': pending})
+    row.update(change)
+    return [row]
+
+
+class TranslationCounts(G8Case):
+    def plan(self, change=None, query=None):
+        request, response = self.saved('tc-plan', 'translation-counts', translation_row(translated_en=0, translated_it=0), tenant=TENANT)
+        if query:
+            write(request, json.dumps({'query': query}))
+        return self.two_pass(('translation-counts', '--stage', 'plan', '--request', request, '--response', response, '--record', self.path('doc.md'),
+                              '--targets', 'en', 'it'), '', 'doc.md', change)
+
+    def test_plan_lines(self):
+        code, out = self.plan()
+        self.assertEqual(code, 0, out)
+        self.assertIn('eligible en: 120 chunks', out)
+        self.assertIn('target en moves: en->it, en->zh', out)
+        self.assertIn('zh->en: cannot act (no translation into zh)', out)
+        self.assertIn('same-language cells: ranks only', out)
+        self.assertIn('translation storage projection en: 2 MB', out)
+        self.assertNotIn('en->it: cannot act', out)
+
+    def test_plan_line_differs_or_request_not_registered_fails(self):
+        self.assertEqual(self.plan(change=lambda body: body.replace('eligible it: 100 chunks', 'eligible it: 99 chunks'))[0], 1)
+        self.assertEqual(self.plan(query='select 1')[0], 1)
+
+    def estimate(self, dry=DRY_RUN, change=None, copy=True, step='OS-18-1', margin=None):
+        dry_path, prices = self.rec('dry-run-1.txt', dry), self.rec('prices.md', TRANSLATION_PRICES)
+        base = ''.join(f'- `{line.strip()}`\n' for line in dry.splitlines() if line.strip() and not line.startswith('exit:')) if copy else ''
+        args = ('translation-counts', '--stage', 'estimate', '--dry-run', dry_path, '--prices', prices, '--record', self.path('doc.md'), '--step', step,
+                '--targets', 'en', 'it') + (('--margin', margin) if margin else ())
+        return self.two_pass(args, base, 'doc.md', change)
+
+    def test_estimate_lines(self):
+        code, out = self.estimate()
+        self.assertEqual(code, 0, out)
+        self.assertIn('estimate OS-18-1 en: 40000 input tokens, 44000 output tokens', out)
+        self.assertIn('estimate OS-18-1: $0.05', out)
+
+    def test_estimate_above_the_cap_fails(self):
+        big = DRY_RUN.replace('40000 input tokens, 44000 output tokens', '40000000 input tokens, 44000000 output tokens')
+        code, out = self.estimate(dry=big)
+        self.assertEqual(code, 1, out)
+        self.assertIn('above the cap doc-translation', out)
+
+    def test_dry_run_lines_not_copied_fail(self):
+        self.assertEqual(self.estimate(copy=False)[0], 1)
+        self.assertEqual(self.estimate(change=lambda body: body.replace('100 chunks', '101 chunks'))[0], 1)
+
+    def test_total_not_the_counts_times_the_margin_fails(self):
+        self.assertEqual(self.estimate(change=lambda body: body.replace('estimate OS-18-1: $0.05', 'estimate OS-18-1: $0.04'))[0], 1)
+        code, out = self.estimate(margin='2.0')
+        self.assertIn('estimate OS-18-1: $0.08', out)
+
+    def done(self, row=None, outputs=None, change=None, flags=(), before=True):
+        request, response = self.saved('tc-done', 'translation-counts', row or translation_row(), tenant=TENANT)
+        folder = self.path('out-OS-18-1')
+        os.makedirs(folder, exist_ok=True)
+        for name in os.listdir(folder):
+            os.remove(os.path.join(folder, name))
+        for name, body in (outputs or {'en.txt': '  en: 118 translated, 2 gaps, 0 remaining\n[Translation] translated 118, gaps 2, remaining 0, estimated $0.0200\nexit: 0\n',
+                                       'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\n[Translation] translated 90, gaps 0, remaining 10, estimated $0.0150\nexit: 3\n'}).items():
+            write(os.path.join(folder, name), body)
+        base = 'translated en before: 0\ntranslated it before: 0\n' if before else ''
+        return self.two_pass(('translation-counts', '--stage', 'done', '--request', request, '--response', response, '--record', self.path('doc.md'),
+                              '--targets', 'en', 'it', '--outputs', folder) + tuple(flags), base, 'doc.md', change)
+
+    def test_done_lines(self):
+        code, out = self.done()
+        self.assertEqual(code, 0, out)
+        self.assertIn('target en: complete', out)
+        self.assertIn('target it: incomplete (10 remaining at the cap)', out)
+        self.assertIn('meter OS-18-1: $0.0350 (list-price meter, not the cost)', out)
+
+    def test_vectors_other_than_translated_fails(self):
+        self.assertEqual(self.done(row=translation_row(vectors_en=117))[0], 1)
+
+    def test_remaining_or_complete_line_not_following_fails(self):
+        self.assertEqual(self.done(change=lambda body: body.replace('remaining it: 10', 'remaining it: 0'))[0], 1)
+        self.assertEqual(self.done(change=lambda body: body.replace('target it: incomplete (10 remaining at the cap)', 'target it: complete'))[0], 1)
+
+    def test_outputs_differing_from_the_database_fail(self):
+        outputs = {'en.txt': '  en: 100 translated, 2 gaps, 0 remaining\nexit: 0\n', 'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\nexit: 3\n'}
+        self.assertEqual(self.done(outputs=outputs)[0], 1)
+
+    def test_output_without_exit_code_fails(self):
+        outputs = {'en.txt': '  en: 118 translated, 2 gaps, 0 remaining\n', 'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\nexit: 3\n'}
+        code, out = self.done(outputs=outputs)
+        self.assertEqual(code, 1, out)
+        self.assertIn('no exit code', out)
+
+    def test_meter_not_the_sum_fails(self):
+        self.assertEqual(self.done(change=lambda body: body.replace('$0.0350', '$0.0300'))[0], 1)
+
+    def test_none_complete(self):
+        self.assertEqual(self.done(flags=('--none-complete',))[0], 1)
+        row = translation_row(pending_en=5)
+        outputs = {'en.txt': '  en: 118 translated, 2 gaps, 5 remaining\nexit: 3\n', 'it.txt': '  it: 90 translated, 0 gaps, 10 remaining\nexit: 3\n'}
+        code, out = self.done(row=row, outputs=outputs, flags=('--none-complete',))
+        self.assertEqual(code, 0, out)
+
+
+class TranslationLegs(G8Case):
+    def runs(self, name, traces):
+        jsonl(self.path(name, 'f2-v2-dense', 'traces.jsonl'), traces)
+        return self.path(name)
+
+    def trace(self, item, legs_top=(), legs_low=()):
+        candidates = [{'chunk_id': f'{item}-c{n}', 'legs': dict({'dense:0': n + 1}, **({f'dense_tr:{legs_top[n]}': 1} if n < len(legs_top) else {}))} for n in range(10)]
+        candidates += [{'chunk_id': f'{item}-low', 'legs': {f'lexical_tr:{code}': 3 for code in legs_low}}]
+        return {'item_id': item, 'candidates': candidates, 'kept': [{'chunk_id': one['chunk_id']} for one in candidates[:10]]}
+
+    def check(self, traces, *flags, change=None):
+        args = ('translation-legs', '--run', self.runs('1-on', traces), '--record', self.path('doc.md')) + flags
+        return self.two_pass(args, '', 'doc.md', change)
+
+    def test_none_fails_on_a_translation_leg(self):
+        self.assertEqual(self.check([self.trace('a'), self.trace('b')], '--none')[0], 0)
+        for traces in ([self.trace('a', legs_top=('en',))], [self.trace('a', legs_low=('it',))]):
+            with self.subTest(traces=traces[0]['candidates'][0]['legs']):
+                code, out = self.check(traces, '--none')
+                self.assertEqual(code, 1, out)
+                self.assertIn('translation leg on the off side', out)
+
+    def test_targets_pass_with_their_lines(self):
+        code, out = self.check([self.trace('a', legs_top=('en', 'it')), self.trace('b', legs_top=('it',), legs_low=('en',)), self.trace('c')], '--targets', 'en', 'it')
+        self.assertEqual(code, 0, out)
+        self.assertIn('items with a translation leg en: 2', out)
+        self.assertIn('items with a translation leg it: 2', out)
+        self.assertIn('items with a translation hit in the top 10: 2', out)
+
+    def test_target_without_a_leg_or_a_top_10_hit_fails(self):
+        self.assertEqual(self.check([self.trace('a', legs_top=('en',))], '--targets', 'en', 'it')[0], 1)
+        self.assertEqual(self.check([self.trace('a', legs_top=('en',), legs_low=('it',))], '--targets', 'en', 'it')[0], 1)
+
+    def test_leg_of_another_language_fails(self):
+        code, out = self.check([self.trace('a', legs_top=('en', 'it', 'zh'))], '--targets', 'en', 'it')
+        self.assertEqual(code, 1, out)
+        self.assertIn('no target', out)
+
+    def test_count_line_differs_fails(self):
+        self.assertEqual(self.check([self.trace('a', legs_top=('en', 'it'))], '--targets', 'en', 'it', change=lambda body: body.replace('leg en: 1', 'leg en: 2'))[0], 1)
+
+    def test_flags_exclude_each_other(self):
+        self.assertEqual(run('translation-legs', '--run', self.path('x'), '--record', self.path('doc.md'), '--none', '--targets', 'en')[0], 2)
+
+
+class ReadingsG9(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dev = readings_dev()
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+        answerable = [item for item in self.dev if item['answerable']]
+        self.sizes = K.set_sizes({cell: sum(1 for item in answerable if K.item_cell(item) == cell) for cell in CELLS})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def arm(self, name, kind='dense', words=None, status='run', **extra):
+        arm = dict({'name': name, 'kind': kind, 'status': status, 'sets': {}}, **extra)
+        if status == 'run':
+            for set_name in POOLED + CELLS:
+                arm['sets'][set_name] = {'n': self.sizes[set_name], 'mean': {'recall_at_10': 0.5}, 'diff': {'recall_at_10': interval((words or {}).get(set_name, 'none'))}}
+        return arm
+
+    def build(self, rules, arms, cells=True, change=None, drop=(), reference='ref'):
+        results = {'reference': reference, 'sets': self.sizes, 'arms': [self.arm(reference)] + arms}
+        path = os.path.join(self.tmp.name, 'results.json')
+        write(path, json.dumps(results))
+        record = os.path.join(self.tmp.name, 'record.md')
+        args = ('readings', '--rules', rules, '--results', path, '--items', self.dev_file, '--record', record) + (('--cells',) if cells else ())
+        write(record, '')
+        code, out = run(*args)
+        printed = [one for one in out.splitlines() if ': ' in one and not one.startswith(('FAIL', '  ', 'ok ')) and not one.startswith(drop)]
+        body = ''.join(one + '\n' for one in printed)
+        write(record, change(body) if change else body)
+        self.first = out
+        return run(*args)
+
+    def test_g9e_upper_bound_report_only(self):
+        arms = [self.arm('qt-dense', words={'q:zh': 'better'}), self.arm('qt-dense-oracle', report_only=True)]
+        code, out = self.build('g9e', arms)
+        self.assertEqual(code, 0, out)
+        self.assertIn('G9-4 ref: reference', out)
+        self.assertIn('G9-4 qt-dense q:zh: shown better', out)
+        self.assertIn('G9-4 qt-dense-oracle: upper bound, report only', out)
+        self.assertNotIn('worth a database profile', out)
+        self.assertEqual(self.build('g9e', arms, drop=('G9-4 qt-dense-oracle: upper',))[0], 1)
+
+    def test_g9e_worth_line_fails(self):
+        self.assertEqual(self.build('g9e', [self.arm('qt-dense')], change=lambda body: body + 'G9-4 qt-dense: worth a database profile\n')[0], 1)
+
+    def test_cells_flag_prints_nine_cells(self):
+        code, out = self.build('g9e', [self.arm('qt-dense')])
+        self.assertEqual(code, 0, out)
+        for cell in CELLS:
+            self.assertIn(f'G9-4 qt-dense {cell}: ', out)
+        self.assertIn('G9-4 qt-dense zh->en: not read (cell below 30)', out)
+        code, out = self.build('g9e', [self.arm('qt-dense')], cells=False)
+        self.assertNotIn('G9-4 qt-dense zh->zh:', out)
+        self.assertEqual(self.build('g9e', [self.arm('qt-dense')], drop=('G9-4 qt-dense en->en',))[0], 1)
+
+    def test_g9t_target_kept_and_zh_condition(self):
+        arm = self.arm('f9t-doctr', words={'q:en': 'better'}, targets=['en', 'it'], complete=['en', 'it'])
+        code, out = self.build('g9t', [arm])
+        self.assertEqual(code, 0, out)
+        self.assertIn('G9-9 target en: kept', out)
+        self.assertIn('G9-9 target it: not kept', out)
+        self.assertIn('G9-10 zh condition: met', out)
+        code, out = self.build('g9t', [self.arm('f9t-doctr', words={'cross': 'none'}, targets=['en', 'it'], complete=['en', 'it'])])
+        self.assertIn('G9-10 zh condition: not met', out)
+        code, out = self.build('g9t', [self.arm('f9t-doctr', words={'q:en': 'better', 'en->en': 'worse'}, targets=['en', 'it'], complete=['en', 'it'])])
+        self.assertIn('G9-9 target en: not kept', out)
+
+    def test_g9t_target_incomplete(self):
+        code, out = self.build('g9t', [self.arm('f9t-doctr', words={'q:it': 'better'}, targets=['en', 'it'], complete=['en'])])
+        self.assertEqual(code, 0, out)
+        self.assertIn('G9-9 target it: not run (target incomplete)', out)
+        code, out = self.build('g9t', [self.arm('f9t-doctr+zh', status='not run (target incomplete)')])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.build('g9e', [self.arm('qt-dense', status='not run (target incomplete)')])[0], 1)
+
+    def test_g9t_derived_line_wrong_or_missing_fails(self):
+        arm = self.arm('f9t-doctr', words={'q:en': 'better'}, targets=['en', 'it'], complete=['en', 'it'])
+        self.assertEqual(self.build('g9t', [arm], change=lambda body: body.replace('G9-9 target en: kept', 'G9-9 target en: not kept'))[0], 1)
+        self.assertEqual(self.build('g9t', [arm], drop=('G9-10 zh condition',))[0], 1)
+
+    def test_g9t_arm_without_targets_fails(self):
+        self.assertEqual(self.build('g9t', [self.arm('f9t-doctr')])[0], 1)
 
 
 if __name__ == '__main__':
