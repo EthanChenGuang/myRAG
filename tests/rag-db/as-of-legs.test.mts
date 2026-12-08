@@ -483,7 +483,7 @@ for (const mode of MODES) {
       const signal = new AbortController().signal;
       const query = `${WORDS} ${TABLE_WORD} ${IDENT}`;
       const versionScope = { from: asOf, to: asOf };
-      const filters = { currentOnly: true, ...(effectiveDates ? { effectiveOn: asOf } : {}) };
+      const filters = { currentOnly: true as const, ...(effectiveDates ? { effectiveOn: asOf } : {}) };
       const base = {
         scope,
         embeddingProfileId: LEGACY_PROFILE_ID,
