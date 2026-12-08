@@ -413,7 +413,7 @@ for (const mode of ['multi-tenant', 'single-tenant'] as const) {
       for (const [id, key] of [[docs.oneV2, 'ferrow key'], [docs.two, 'gorrin key']] as const) {
         const keys = await keysOf(id);
         assert.deepEqual(
-          keys.filter((row) => row.role === 'holds').map((row) => `${row.doc_key}|${(row.unit_path as string[]).join('/')}`),
+          keys.filter((row) => row.role === 'holds').map((row) => `${row.doc_key}|${(row.unit_path as string[]).join('/')}`).sort(),
           [`${key}|block=1`, `${key}|block=2`, `${key}|block=2/item=2.1`],
         );
         assert.deepEqual(keys.filter((row) => row.role === 'cites').map((row) => `${row.doc_key}|${(row.unit_path as string[]).join('/')}`), [`${key}|block=2/item=2.1`]);

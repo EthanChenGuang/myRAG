@@ -257,6 +257,110 @@ export interface RunReferenceRebuildInput {
   deps?: ReferenceRebuildDeps;
 }
 
-export async function runReferenceRebuild(_input: RunReferenceRebuildInput): Promise<number> {
-  return 1;
+export const EXIT_REFERENCE_REBUILD_INTERRUPTED = 130;
+
+interface BatchTotals {
+  rebuilt: number;
+  held: number;
+  cited: number;
+  citedCapped: number;
+  withoutDocumentKey: number;
+  timeouts: number;
+  failed: number;
+}
+
+const emptyTotals = (): BatchTotals => ({ rebuilt: 0, held: 0, cited: 0, citedCapped: 0, withoutDocumentKey: 0, timeouts: 0, failed: 0 });
+
+function addTotals(into: BatchTotals, from: BatchTotals): void {
+  for (const key of Object.keys(into) as Array<keyof BatchTotals>) into[key] += from[key];
+}
+
+/**
+ * CAP-07: rebuilds the plan's targets in batches of documents. With a rule set each document goes through indexDocumentForLookup with
+ * references only, fed the rule data, terminology map and document key the plan compared with; without one each document gets one
+ * writer call with no rows and NO_RULES_STAMP, which removes its keys. A document that fails or times out is counted, stays stale and
+ * the run continues; the result is 1 then. The operator's signal is checked before each document, never inside one (130 with the cursor
+ * of the last finished batch). Never touches a chunk or document row.
+ */
+export async function runReferenceRebuild(input: RunReferenceRebuildInput): Promise<number> {
+  assertTenantScope(input.scope);
+  const tenantKey = scopeKey(input.scope).toLowerCase();
+  if (tenantKey !== input.plan.tenantKey) throw new ReferenceRebuildError('tenant_mismatch');
+  const batchSize = input.batchSize ?? DEFAULT_REFERENCE_REBUILD_BATCH_SIZE;
+  if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > MAX_REFERENCE_REBUILD_BATCH_SIZE) throw new ReferenceRebuildError('invalid_batch_size');
+  const operator = input.signal ?? new AbortController().signal;
+  // A document's writer calls are never cut by the operator's interrupt; the worker deadline still bounds each call.
+  const inner = new AbortController().signal;
+  const { createIngestWriter } = await import('../ingest/writer');
+  const writer = createIngestWriter({ db: input.db, scope: input.scope, signal: inner });
+  const indexDocument = input.deps?.indexDocument ?? (await import('../ingest/write-indexers')).indexDocumentForLookup;
+  const { plan } = input;
+  const rules = plan.rules;
+  const terminology = plan.terminology;
+  const totals = emptyTotals();
+  let cursor: string | null = plan.resumeAfter;
+  let batch = 0;
+
+  const interrupted = (): number => {
+    input.io.err(
+      cursor
+        ? `${LOG} tenant ${input.tenantHash} interrupted; resume with --resume-after ${cursor}`
+        : `${LOG} tenant ${input.tenantHash} interrupted before the first batch finished; run the same command again`,
+    );
+    return EXIT_REFERENCE_REBUILD_INTERRUPTED;
+  };
+
+  for (let start = 0; start < plan.targets.length; start += batchSize) {
+    const ids = plan.targets.slice(start, start + batchSize);
+    const current = emptyTotals();
+    for (const documentId of ids) {
+      if (operator.aborted) return interrupted();
+      if (!rules) {
+        try {
+          await writer.writeReferenceKeys!(documentId, { stamp: NO_RULES_STAMP, rows: [], first: true, last: true, truncated: 0 });
+          current.rebuilt += 1;
+        } catch (error) {
+          current.failed += 1;
+          const rpcCode = (error as { code?: unknown } | null)?.code;
+          console.warn(`${LOG} key clear failed`, { documentId, error: error instanceof Error ? error.name : 'unknown', code: typeof rpcCode === 'string' ? rpcCode : null });
+        }
+        continue;
+      }
+      const documentKey = plan.documentKeys.get(documentId) ?? null;
+      const report = await indexDocument({
+        writer,
+        scope: input.scope,
+        documentId,
+        tables: false,
+        identifiers: false,
+        references: true,
+        signal: inner,
+        loadReferenceRules: async () => rules,
+        ...(terminology ? { loadTerminologyAliases: async () => terminology } : {}),
+        loadDocumentKey: async () => documentKey,
+      });
+      if (report.warnings.includes('reference_patterns_timeout')) current.timeouts += 1;
+      else if (report.warnings.includes('index_references_failed') || report.references === null) current.failed += 1;
+      else {
+        current.rebuilt += 1;
+        const counts = report.references.counts;
+        if (counts) {
+          current.held += counts.held;
+          current.cited += counts.cited;
+          current.citedCapped += counts.cited_capped;
+        }
+        if (documentKey === null) current.withoutDocumentKey += 1;
+      }
+    }
+    batch += 1;
+    cursor = ids[ids.length - 1] ?? cursor;
+    addTotals(totals, current);
+    input.io.out(
+      `${LOG} tenant ${input.tenantHash} batch ${batch}: documents ${current.rebuilt}, held ${current.held}, cited ${current.cited}, timeouts ${current.timeouts}, failed ${current.failed}, cursor ${cursor}`,
+    );
+  }
+  input.io.out(
+    `${LOG} tenant ${input.tenantHash} done: documents rebuilt ${totals.rebuilt}, held ${totals.held}, cited ${totals.cited}, cited capped ${totals.citedCapped}, without document key ${totals.withoutDocumentKey}, timeouts ${totals.timeouts}, failed ${totals.failed}`,
+  );
+  return totals.failed === 0 && totals.timeouts === 0 ? 0 : 1;
 }
