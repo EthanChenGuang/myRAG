@@ -122,7 +122,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       
       // Proceed with normal user logout
-      await supabase.auth.signOut();
+      // N4: end this device's session only; the default global scope signs out every device
+      await supabase.auth.signOut({ scope: 'local' });
       useOrganizationStore.getState().bindUser(null);
       setUser(null);
       // Debug: Signed out successfully
