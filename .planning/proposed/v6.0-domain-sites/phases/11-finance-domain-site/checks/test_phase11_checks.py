@@ -1705,15 +1705,53 @@ def action_calls(plan):
             if token in OPERATORS:
                 break
             tokens.append(token)
+        if '...' in tokens:
+            tokens = elided_call(plan, tokens[:tokens.index('...')])
         if tokens and tokens[0] != 'PLACEHOLDER':
             found.append(tokens)
     return found
 
 
+def elided_call(plan, prefix):
+    """A back-ticked call that elides its arguments with `...` ("as in the verify", plan 11-16) stands for the first call of
+    the plan's own automated lines that starts with the same command and flags; without one the prefix is parsed alone."""
+    for line in automated_lines(plan):
+        lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        try:
+            tokens = list(lexer)
+        except ValueError:
+            continue
+        for index in range(1, len(tokens) - len(prefix) + 1):
+            if tokens[index - 1] in ('k', '$K') and tokens[index:index + len(prefix)] == prefix:
+                call = []
+                for token in tokens[index:]:
+                    if token in OPERATORS:
+                        break
+                    call.append(token)
+                return call
+    return prefix
+
+
+STUB_PLANS = tuple(f'11-{number}-PLAN.md' for number in range(19, 24))
+
+
+def front_matter(plan):
+    with open(os.path.join(os.path.dirname(os.path.dirname(HELPER)), plan), encoding='utf-8') as handle:
+        found = re.match(r'^---\n(.*?)\n---\n', handle.read(), re.S)
+    return found.group(1) if found else ''
+
+
+def stub_plans():
+    """The plans of 11-19 to 11-23 that still carry `stub: true`; a stub replaced by its detailed plan is parsed by that
+    plan's own registration plan."""
+    return tuple(plan for plan in STUB_PLANS if re.search(r'^stub: true\s*$', front_matter(plan), re.M))
+
+
 class VerifyLinesParse(unittest.TestCase):
     PLANS = ('11-06-PLAN.md', '11-07-PLAN.md')
-    LATER_PLANS = ('11-11-PLAN.md', '11-12-PLAN.md', '11-13-PLAN.md', '11-14-PLAN.md')
-    MIN_CALLS = 250
+    LATER_PLANS = tuple(f'11-{number}-PLAN.md' for number in range(11, 19)) + stub_plans()
+    MIN_CALLS = 400
 
     def parse(self, calls):
         import contextlib
@@ -1750,6 +1788,18 @@ class VerifyLinesParse(unittest.TestCase):
         calls = [call for plan in self.LATER_PLANS for call in action_calls(plan)]
         self.assertTrue(calls)
         self.assertEqual(self.parse(calls), [])
+
+    def test_stub_plans_have_no_task(self):
+        stubs = stub_plans()
+        for plan in stubs:
+            with self.subTest(plan=plan):
+                with open(os.path.join(os.path.dirname(os.path.dirname(HELPER)), plan), encoding='utf-8') as handle:
+                    body = handle.read()
+                self.assertRegex(front_matter(plan), r'(?m)^status: proposed\s*$')
+                self.assertIsNone(re.search(r'<task[ >]', body), 'a stub holds a task element')
+                self.assertEqual(automated_lines(plan), [])
+                self.assertEqual(action_calls(plan), [])
+        print(f'\nVerifyLinesParse: {len(stubs)} stub plan(s) without a task: {", ".join(stubs) or "none"}', file=sys.stderr)
 
     def test_automated_lines_pass_bash_n(self):
         lines = automated_lines(*(self.PLANS + self.LATER_PLANS))
