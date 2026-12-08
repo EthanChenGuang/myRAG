@@ -231,8 +231,9 @@ for (const mode of MODES) {
           // 0809 activation and rollback with its page budget. 1026 (a later file) also redefines rag_bm25_search_chunks, so 1036 is
           // re-run after it (1036 operator rule: after 1026, re-run 1035 and then 1036). 1043 rebuilds both lexical search functions on
           // the 1035 and 1036 bodies (its rule: re-run 1035, 1036 and then 1043, then 1044, which patches those bodies again), and 1042 puts back the lexstats timeouts and 1046 the search RPC timeouts. 1038 redefines
-          // 0986's rag_access_readiness last (its rule: after re-running 0933, 0981 or 0986, re-run 1038).
-          ...migrationFiles(mode).filter((file) => [930, 932, 933, 938, 986, 1031, 1032, 1035, 1036, 1038, 1042, 1043, 1044, 1046].includes(numberOf(file))),
+          // 0986's rag_access_readiness last (its rule: after re-running 0933, 0981 or 0986, re-run 1038). 1047 redefines the 1038 store
+          // inventory and 1049 the 0930 match_document_chunks (their rules: re-run them after 1038 and 0930); 1050 follows 1047 (its rule).
+          ...migrationFiles(mode).filter((file) => [930, 932, 933, 938, 986, 1031, 1032, 1035, 1036, 1038, 1042, 1043, 1044, 1046, 1047, 1049, 1050].includes(numberOf(file))),
         ]);
         const restore = migrationFiles(mode).filter((file) => restoreSet.has(file));
         const laterNames = new Set([
