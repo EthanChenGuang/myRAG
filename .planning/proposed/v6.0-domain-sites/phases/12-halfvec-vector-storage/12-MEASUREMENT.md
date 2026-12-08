@@ -123,4 +123,8 @@ Most of the TOAST of document_chunks is reclaimable space, not live vectors (der
 - Q2 开关打开时词法命中的相似度来源：Q2-A 来自半精度副本（推荐，D-14）；Q2-B 在 float4 存在期间用 float4（与今天相同，第 2 步前还得再改）。
 - Q3 VEC-04 措辞：Q3-A 在迁移和转换中增量构建，CONCURRENTLY 作为恢复路径和 20 万向量以上站点的路径（D-15）；Q3-B 每个站点都以 CONCURRENTLY 批量构建为主路径（需要 psql 步骤，临时文件几 GB）。
 
-状态：等待 owner 回答，代码计划尚未放行。
+owner decision Q1: Q1-iii (owner, 2026-12-08T21:30:22Z)
+owner decision Q2: Q2-A (owner, 2026-12-08T21:30:22Z)
+owner decision Q3: Q3-A (owner, 2026-12-08T21:30:22Z)
+
+状态：owner 在执行会话中直接回答，选 Q1-iii（两者都做）、Q2-A、Q3-A，三项都按推荐。门槛（D-21）已解除：计划 12-02 至 12-12 放行，按 D-13、D-14、D-15 原样构建，不需要退回规划。Q1-iii 中的“回收空间”是本阶段之外的 owner 步骤（`VACUUM FULL` 或 `pg_repack`，由 owner 用 psql 执行；按推荐，在副本迁移上 medical 之前做）。本会话没有执行任何写操作。
