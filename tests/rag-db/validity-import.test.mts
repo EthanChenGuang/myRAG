@@ -362,3 +362,111 @@ for (const mode of ['multi-tenant', 'single-tenant'] as const) {
     });
   });
 }
+
+async function stateOf(db: PGlite, id: string): Promise<Row> {
+  const [document] = await rows(
+    db,
+    'SELECT effective_from::text AS effective_from, effective_to::text AS effective_to, effective_dates_origin, version_label FROM documents WHERE id = $1',
+    [id],
+  );
+  const chunks = await rows(db, 'SELECT effective_from::text AS f, effective_to::text AS t FROM document_chunks WHERE document_id = $1', [id]);
+  return { ...document, chunks: chunks.map((chunk) => `${chunk.f}|${chunk.t}`) };
+}
+
+const setterCalls = (rpc: { calls: Array<{ fn: string; args: Row }> }) =>
+  rpc.calls.filter((call) => call.fn === 'rag_set_document_effective_dates' || call.fn === 'rag_set_document_version_label');
+
+for (const mode of ['multi-tenant', 'single-tenant'] as const) {
+  describe(`rag:validity --apply (${mode})`, () => {
+    let db: PGlite;
+    let a: Tenant;
+    let b: Tenant | null;
+
+    before(async () => {
+      ({ db, a, b } = await database(mode));
+    });
+
+    after(async () => {
+      await db?.close();
+    });
+
+    test('every version to set holds the dates with origin import, the label and the dates on every chunk; admin untouched; a second run writes nothing', async () => {
+      const s = await seed(db, a);
+      const file = seededFile(s);
+      const adminBefore = await stateOf(db, s.ids.admin!);
+      const rpc = pgliteRpc(db);
+      const first = await cli(db, mode, ['--tenant', a.key, '--file', file, '--apply'], { rpc });
+      assert.equal(first.code, 0, first.err.join('\n'));
+      for (const [label, value] of Object.entries({ set: 4, 'kept by admin': 0, 'label only': 1, failed: 0 })) assert.equal(count(first, label), value, label);
+      const [v1, v2, v3] = s.versions as [string, string, string];
+      assert.deepEqual(await stateOf(db, v1), { effective_from: '2023-01-01', effective_to: '2023-12-31', effective_dates_origin: 'import', version_label: null, chunks: ['2023-01-01|2023-12-31', '2023-01-01|2023-12-31'] });
+      assert.deepEqual(await stateOf(db, v2), { effective_from: '2024-01-01', effective_to: '2024-12-31', effective_dates_origin: 'import', version_label: LABEL, chunks: ['2024-01-01|2024-12-31', '2024-01-01|2024-12-31'] });
+      assert.deepEqual(await stateOf(db, v3), { effective_from: '2024-12-31', effective_to: null, effective_dates_origin: 'import', version_label: null, chunks: ['2024-12-31|null', '2024-12-31|null'] });
+      assert.deepEqual(await stateOf(db, s.ids.extracted!), { effective_from: '2019-06-01', effective_to: '2019-12-31', effective_dates_origin: 'import', version_label: null, chunks: ['2019-06-01|2019-12-31', '2019-06-01|2019-12-31'] });
+      assert.equal((await stateOf(db, s.ids.label!)).version_label, LABEL_ONLY);
+      assert.deepEqual(await stateOf(db, s.ids.admin!), adminBefore);
+      assert.ok(!setterCalls(rpc).some((call) => call.args.p_document_id === s.ids.admin), 'no setter call for the admin version');
+      assert.ok(!setterCalls(rpc).some((call) => call.args.p_document_id === s.ids.unchanged), 'no setter call for the unchanged version');
+      assert.ok(setterCalls(rpc).every((call) => call.args.p_tenant_key === a.key));
+      const all = [...first.out, ...first.err].join('\n');
+      for (const secret of [a.key, s.lineage, '2023-', '2024-', LABEL, LABEL_ONLY]) assert.ok(!all.includes(secret), `output must not hold ${secret}`);
+
+      const before = await digest(db);
+      const again = pgliteRpc(db);
+      const second = await cli(db, mode, ['--tenant', a.key, '--file', file, '--apply'], { rpc: again });
+      assert.equal(second.code, 0, second.err.join('\n'));
+      assert.equal(count(second, 'versions to set'), 0);
+      assert.equal(count(second, 'versions unchanged'), 6);
+      assert.deepEqual(setterCalls(again), [], 'a second run makes no setter call');
+      assert.deepEqual(await digest(db), before);
+    });
+
+    test('a failing version is named by id and code word, the others are set, exit 1; the same file run again completes it', async () => {
+      const s = await seed(db, a);
+      const file = seededFile(s);
+      const [v1, v2] = s.versions as [string, string, string];
+      const failing = pgliteRpc(db, (fn, args) => {
+        if (fn !== 'rag_set_document_effective_dates') return null;
+        if (args.p_document_id === v1) return { code: 'XX000', message: 'injected failure' };
+        if (args.p_document_id === s.ids.extracted) return { code: '57014', message: 'canceling statement due to statement timeout' };
+        return null;
+      });
+      const first = await cli(db, mode, ['--tenant', a.key, '--file', file, '--apply'], { rpc: failing });
+      assert.equal(first.code, 1, first.out.join('\n'));
+      assert.equal(count(first, 'failed'), 2);
+      assert.ok(first.err.includes(`[RAG Validity] version ${v1} failed: validity_write_failed`), first.err.join('\n'));
+      assert.ok(first.err.includes(`[RAG Validity] version ${s.ids.extracted} failed: validity_write_failed`), first.err.join('\n'));
+      assert.ok(!first.err.join('\n').includes('injected failure') && !first.err.join('\n').includes('statement timeout'), 'no database message');
+      assert.equal((await stateOf(db, v2)).effective_dates_origin, 'import');
+      assert.equal((await stateOf(db, v1)).effective_dates_origin, null);
+
+      const healthy = pgliteRpc(db);
+      const second = await cli(db, mode, ['--tenant', a.key, '--file', file, '--apply'], { rpc: healthy });
+      assert.equal(second.code, 0, second.err.join('\n'));
+      assert.equal(count(second, 'set'), 2);
+      assert.equal((await stateOf(db, v1)).effective_from, '2023-01-01');
+      assert.equal((await stateOf(db, s.ids.extracted!)).effective_dates_origin, 'import');
+    });
+
+    if (mode === 'multi-tenant') {
+      test('the second tenant version with the same source key and version is unchanged after --apply', async () => {
+        assert.ok(b, 'the second tenant exists');
+        const s = await seed(db, a);
+        const other = await publishedVersion(db, b, s.lineage);
+        const before = await stateOf(db, other);
+        const rpc = pgliteRpc(db);
+        const run = await cli(db, mode, ['--tenant', a.key, '--file', seededFile(s), '--apply'], { rpc });
+        assert.equal(run.code, 0, run.err.join('\n'));
+        assert.deepEqual(await stateOf(db, other), before);
+        assert.ok(!setterCalls(rpc).some((call) => call.args.p_document_id === other));
+      });
+    } else {
+      test('a key of the other deployment mode is refused with exit 64 before any write', async () => {
+        const rpc = pgliteRpc(db);
+        const refused = await cli(db, mode, ['--tenant', `o:${ORG_A}`, '--file', validityFile([{ source_key: 'k', version: 1, effective_from: '2024-01-01' }]), '--apply'], { rpc });
+        assert.equal(refused.code, 64);
+        assert.deepEqual(rpc.calls, []);
+      });
+    }
+  });
+}
