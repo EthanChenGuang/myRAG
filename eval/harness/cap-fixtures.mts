@@ -1,18 +1,24 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { CorpusDocument } from './corpus.mts';
 import { isFixtureItem } from './fixture-provenance.mts';
 import type { FakeEdge } from './fake-edge.mts';
-import type { DeploymentMode } from './pglite-supabase.mts';
+import type { DeploymentMode, FixtureMode, TerminologySeedRow } from './pglite-supabase.mts';
 import {
   closeIsolatedTenant,
+  isolatedCorpus,
   isolatedCorpusParts,
   isolatedTenantKey,
   loadIsolatedIngestTenant,
   loadIsolatedPrechunkedTenant,
+  withIsolatedTenant,
   type IsolatedFixtureTenant,
   type IsolatedTenantDescriptor,
 } from './q62-fixtures.mts';
 import type { PGlite } from '@electric-sql/pglite';
+import type { RpcClient } from '@/lib/rag/backend/supabase-rpc';
+import type { TenantScope } from '@/lib/rag/tenant/scope';
 
 /**
  * Phase 9 (plan 09-05, D-43): the fixture of the structure, time and reference capabilities is a fifth isolated fixture tenant. Its
@@ -55,7 +61,14 @@ export function capTenantKey(deploymentMode: DeploymentMode): string {
   return isolatedTenantKey(CAP_TENANT, deploymentMode);
 }
 
-/** Plan 09-29 (D-43, D-19): what a run seeds into the cap tenant, read from the run configuration's env exactly as it sets the switches. */
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Plan 09-29 (D-43, D-19, C-1, C-2): the cap tenant's data, seeded through the phase's own writers and only in runs that switch it on.
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+type RunEnv = Readonly<Record<string, string | undefined>> | null | undefined;
+
+/** What a run seeds into the cap tenant, read from the run configuration's env exactly as it sets the switches. */
 export interface CapSeedingPlan {
   /** RAG_REFERENCE_KEYS=true: the document-key attribute, the rule set, the aliases, the terminology rows and the keys. */
   reference: boolean;
@@ -63,31 +76,439 @@ export interface CapSeedingPlan {
   validity: boolean;
 }
 
-export function capSeedingPlan(_env: Readonly<Record<string, string | undefined>> | null | undefined): CapSeedingPlan {
-  return { reference: false, validity: false };
+export function capSeedingPlan(env: RunEnv): CapSeedingPlan {
+  return { reference: env?.RAG_REFERENCE_KEYS === 'true', validity: env?.RAG_IMPORT_VALIDITY === 'true' };
 }
 
 type FilteredItem = { retrieval_filters?: Record<string, unknown> | null };
 
-export function stripAsOfFilters<T extends FilteredItem>(
-  items: readonly T[],
-  _env: Readonly<Record<string, string | undefined>> | null | undefined,
-): { items: T[]; stripped: number } {
-  return { items: [...items], stripped: 0 };
+/**
+ * R9-CTL, D-28: a run that leaves RAG_AS_OF_FILTER off would have every dated item refused with the unrecognised-key 400 (G9-OFF-3), so
+ * the control reading is "what today returns for the question": the as-of key is removed from the item's filters (every other key stays
+ * as written) and counted. With the filter on the items come back unchanged and the count is 0. The input items are not changed.
+ */
+export function stripAsOfFilters<T extends FilteredItem>(items: readonly T[], env: RunEnv): { items: T[]; stripped: number } {
+  if (env?.RAG_AS_OF_FILTER === 'true') return { items: [...items], stripped: 0 };
+  let stripped = 0;
+  const out = items.map((item) => {
+    const filters = item.retrieval_filters;
+    if (!filters || !Object.prototype.hasOwnProperty.call(filters, 'as_of')) return item;
+    const { as_of: asOf, ...rest } = filters;
+    if (asOf !== null && asOf !== undefined) stripped += 1;
+    return { ...item, retrieval_filters: rest };
+  });
+  return { items: out, stripped };
 }
 
-/** Prechunked mode: the cap documents as pre-cut ready rows in a database of their own, through the shared isolated-tenant loader. */
+/** The run-directory record of what the cap tenant was seeded with (counts only, no key, alias, pattern or text). */
+export const CAP_SEEDING_FILE = 'cap-seeding.json';
+
+/** The layer placeholder of the manifest's terminology rows; it reads the cap tenant's key of the run's deployment mode. */
+export const CAP_TENANT_KEY_PLACEHOLDER = '__CAP_TENANT_KEY__';
+
+export interface CapValidityEntry {
+  effective_from: string | null;
+  effective_to: string | null;
+  version_label: string | null;
+}
+
+export interface CapManifest {
+  validity: Record<string, CapValidityEntry>;
+  reference_file: {
+    schema_version: number;
+    rule_set: Record<string, unknown> & { document_key_attribute: string };
+    aliases: Array<{ alias: string; document_key: string }>;
+  };
+  document_keys: Record<string, string>;
+  terminology: Array<Omit<TerminologySeedRow, 'layer'> & { layer: string }>;
+  units: Array<{ id: string; doc_key: string; unit_path: string[] }>;
+}
+
+export function loadCapManifest(dir: string = CAP_CORPUS_DIR): CapManifest {
+  const raw = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8')) as Partial<CapManifest>;
+  const attribute = raw.reference_file?.rule_set?.document_key_attribute;
+  if (typeof attribute !== 'string' || !raw.validity || !raw.document_keys || !Array.isArray(raw.reference_file?.aliases) || !Array.isArray(raw.units)) {
+    throw new Error('[Cap Fixtures] manifest.json: the validity, reference_file, document_keys and units keys are required');
+  }
+  return { ...raw, terminology: raw.terminology ?? [] } as CapManifest;
+}
+
+export interface CapSeedingCounts {
+  fixture_mode: FixtureMode;
+  rule_sets: number;
+  aliases: number;
+  terminology_rows: number;
+  /** Versions whose document-key attribute reads back with the manifest's value. */
+  document_key_values: number;
+  /** Versions whose effective dates carry origin import. */
+  validity_versions: number;
+  key_rows_holds: number;
+  key_rows_cites: number;
+  /** Distinct pairs of document key and unit path among holds rows. */
+  key_units: number;
+  /** Manifest units without a holds row. */
+  key_units_missing: number;
+  /** Versions the manifest names no document key for (the 09-05 stub document). */
+  unkeyed_documents: number;
+  as_of_stripped: number;
+  /** Ingest mode only: the plan-09-14 rebuild report and apply after the load. */
+  rebuild_stale?: number;
+  rebuild_without_document_key?: number;
+  rebuild_written?: number;
+}
+
+export function writeCapSeedingRecord(outDir: string, counts: CapSeedingCounts): string {
+  const file = path.join(outDir, CAP_SEEDING_FILE);
+  fs.writeFileSync(file, `${JSON.stringify(counts, null, 2)}\n`);
+  return file;
+}
+
+/**
+ * The section path the ingest chunker stores for a fixture chunk: the heading chain, that is the last `##` heading of the document up to
+ * and including that chunk, then the chunk's `###` heading. Headings as written, without the markers.
+ */
+export function capChunkSectionPaths(doc: CorpusDocument): Array<{ chunkId: string; sectionPath: string[] }> {
+  let top = '';
+  return doc.chunks.map((chunk) => {
+    let inner = '';
+    for (const line of chunk.text.split('\n')) {
+      const h2 = /^##\s+(.*\S)\s*$/.exec(line);
+      if (h2) {
+        top = h2[1];
+        inner = '';
+        continue;
+      }
+      const h3 = /^###\s+(.*\S)\s*$/.exec(line);
+      if (h3 && inner === '') inner = h3[1];
+    }
+    return { chunkId: chunk.id, sectionPath: [top, inner].filter((heading) => heading !== '') };
+  });
+}
+
+export class CapSeedingError extends Error {
+  constructor(label: string, code: string) {
+    super(`[Cap Fixtures] ${label}: ${code}`);
+    this.name = 'CapSeedingError';
+  }
+}
+
+/** The code word of a refusal (the SQL exception word, or the service's reason); never the database message beyond it. */
+function refusalCode(error: unknown): string {
+  const message = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+  const word = /^[a-z][a-z0-9_]*/.exec(message)?.[0];
+  if (word) return word;
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : 'unknown';
+}
+
+/** Test seams: the recorded call order, the reversed order (rule set before the attribute definition), and uploads without the key. */
+export interface CapSeedingTestHooks {
+  record?: (step: string) => void;
+  ruleSetFirst?: boolean;
+  withholdDocumentKey?: boolean;
+  /** Ingest mode: what each upload carried (field presence only). */
+  upload?: (carried: { relpath: string; attributes: boolean; importValidity: boolean }) => void;
+}
+
+export interface CapSeedingContext {
+  /** The cap tenant's database: the role-1 functions and the attribute setter run here on the service path, as writeEffectiveDates does. */
+  db: PGlite;
+  /** A service-role client that reaches the same database (the fake edge while it serves the cap tenant). */
+  client: RpcClient;
+  scope: TenantScope;
+  tenantKey: string;
+  signal?: AbortSignal;
+  testHooks?: CapSeedingTestHooks;
+}
+
+const RULE_SET_LABEL = 'reference_file';
+
+function capDocuments(tenant: Pick<IsolatedFixtureTenant, 'documentIds'>): Array<{ doc: CorpusDocument; documentId: string }> {
+  return isolatedCorpus(CAP_TENANT)
+    .documents.map((doc) => ({ doc, documentId: tenant.documentIds.get(doc.id) }))
+    .filter((entry): entry is { doc: CorpusDocument; documentId: string } => typeof entry.documentId === 'string');
+}
+
+function importValidityOf(entry: CapValidityEntry): { effectiveFrom?: string; effectiveTo?: string; versionLabel?: string } {
+  return {
+    ...(entry.effective_from ? { effectiveFrom: entry.effective_from } : {}),
+    ...(entry.effective_to ? { effectiveTo: entry.effective_to } : {}),
+    ...(entry.version_label ? { versionLabel: entry.version_label } : {}),
+  };
+}
+
+/** The fixture user becomes the tenant's admin the way seedTemplatedTenant does it (rag_admin_tenant_keys admits its key in both modes). */
+async function makeCapAdmin(db: PGlite): Promise<void> {
+  await db.query('INSERT INTO auth.users (id, email) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING', [CAP_USER_ID, CAP_TENANT.email]);
+  await db.query('INSERT INTO public.admin_users (id) VALUES ($1) ON CONFLICT (id) DO NOTHING', [CAP_USER_ID]);
+}
+
+async function defineDocumentKeyAttribute(ctx: CapSeedingContext, manifest: CapManifest): Promise<void> {
+  const { upsertAttributeDefinition } = await import('@/lib/rag/ingest/attributes/schema');
+  const saved = await upsertAttributeDefinition(
+    { actorUserId: CAP_USER_ID, tenantKey: ctx.tenantKey, signal: ctx.signal ?? new AbortController().signal },
+    { key: manifest.reference_file.rule_set.document_key_attribute, type: 'code' },
+  );
+  if (!saved.ok) throw new CapSeedingError(RULE_SET_LABEL, saved.reason);
+  ctx.testHooks?.record?.('attribute_definition');
+}
+
+async function saveRuleSet(ctx: CapSeedingContext, manifest: CapManifest): Promise<void> {
+  ctx.testHooks?.record?.('rule_set');
+  try {
+    await ctx.db.query('SELECT version FROM public.rag_reference_rule_set_upsert($1::uuid, $2, $3::jsonb)', [
+      CAP_USER_ID,
+      ctx.tenantKey,
+      JSON.stringify(manifest.reference_file.rule_set),
+    ]);
+  } catch (error) {
+    throw new CapSeedingError(RULE_SET_LABEL, refusalCode(error));
+  }
+}
+
+async function saveAliases(ctx: CapSeedingContext, manifest: CapManifest): Promise<void> {
+  const { normalizeDocumentKey } = await import('@/lib/rag/references/rules');
+  const seen = new Set<string>();
+  const rows: Array<{ alias: string; doc_key: string }> = [];
+  for (const entry of manifest.reference_file.aliases) {
+    const alias = normalizeDocumentKey(entry.alias);
+    const docKey = normalizeDocumentKey(entry.document_key);
+    if (alias === null || docKey === null) throw new CapSeedingError(RULE_SET_LABEL, 'invalid_argument');
+    if (seen.has(`${alias}\u0000${docKey}`)) continue;
+    seen.add(`${alias}\u0000${docKey}`);
+    rows.push({ alias, doc_key: docKey });
+  }
+  ctx.testHooks?.record?.('aliases');
+  if (rows.length === 0) return;
+  try {
+    await ctx.db.query('SELECT inserted FROM public.rag_reference_alias_upsert($1::uuid, $2, $3::jsonb, false)', [CAP_USER_ID, ctx.tenantKey, JSON.stringify(rows)]);
+  } catch (error) {
+    throw new CapSeedingError(RULE_SET_LABEL, refusalCode(error));
+  }
+}
+
+async function seedCapTerminology(ctx: CapSeedingContext, manifest: CapManifest): Promise<void> {
+  const { seedTerminology } = await import('./pglite-supabase.mts');
+  const rows = manifest.terminology.map((row) => ({ ...row, layer: row.layer === CAP_TENANT_KEY_PLACEHOLDER ? ctx.tenantKey : row.layer }));
+  if (rows.some((row) => row.layer !== ctx.tenantKey)) throw new CapSeedingError('terminology', 'invalid_layer');
+  await seedTerminology(ctx.db, rows);
+  ctx.testHooks?.record?.('terminology');
+}
+
+/** The rule data was written with the SQL functions, not the services, so the per-tenant caches of the rules and terminology are dropped. */
+async function dropReferenceCaches(tenantKey: string): Promise<void> {
+  const [{ invalidateReferenceRules }, { invalidateTerminologyCache }] = await Promise.all([
+    import('@/lib/rag/references/load'),
+    import('@/lib/rag/terminology/load'),
+  ]);
+  invalidateReferenceRules(tenantKey);
+  invalidateTerminologyCache(tenantKey);
+}
+
+/**
+ * C-2: the attribute definition, then (prechunked mode) the document-key values, then the rule set, the aliases and the terminology
+ * rows. The upsert refuses `unknown_attribute` while the definition is missing (09-06 decision 3), which stops the load.
+ */
+async function seedReferenceData(
+  ctx: CapSeedingContext,
+  manifest: CapManifest,
+  writeValues: (() => Promise<void>) | null,
+): Promise<void> {
+  if (ctx.testHooks?.ruleSetFirst) await saveRuleSet(ctx, manifest);
+  await defineDocumentKeyAttribute(ctx, manifest);
+  if (writeValues) await writeValues();
+  if (!ctx.testHooks?.ruleSetFirst) await saveRuleSet(ctx, manifest);
+  await saveAliases(ctx, manifest);
+  await seedCapTerminology(ctx, manifest);
+  await dropReferenceCaches(ctx.tenantKey);
+}
+
+/** Prechunked mode: every version, current and superseded, through rag_set_document_attributes (the import function reaches current ones only). */
+async function writeDocumentKeyValues(ctx: CapSeedingContext, manifest: CapManifest, documents: ReadonlyArray<{ doc: CorpusDocument; documentId: string }>): Promise<void> {
+  const attribute = manifest.reference_file.rule_set.document_key_attribute;
+  for (const { doc, documentId } of documents) {
+    const value = manifest.document_keys[doc.relpath];
+    if (value === undefined) continue;
+    try {
+      await ctx.db.query('SELECT changed FROM public.rag_set_document_attributes($1, $2::uuid, $3::jsonb)', [
+        ctx.tenantKey,
+        documentId,
+        JSON.stringify({ [attribute]: value }),
+      ]);
+    } catch (error) {
+      throw new CapSeedingError(doc.relpath, refusalCode(error));
+    }
+  }
+  ctx.testHooks?.record?.('document_key_values');
+}
+
+/** Prechunked mode (D-12): every version's keys from its stored section paths, through the builder of plan 09-12 and rag_write_reference_keys. */
+async function buildCapReferenceKeys(ctx: CapSeedingContext, documents: ReadonlyArray<{ doc: CorpusDocument; documentId: string }>): Promise<void> {
+  const signal = ctx.signal ?? new AbortController().signal;
+  const [{ indexDocumentForLookup, readReferenceDocumentKeys }, { createIngestWriter }, { loadReferenceRules }, { getTerminologyAliasMap }] = await Promise.all([
+    import('@/lib/rag/ingest/write-indexers'),
+    import('@/lib/rag/ingest/writer'),
+    import('@/lib/rag/references/load'),
+    import('@/lib/rag/terminology/aliases'),
+  ]);
+  const writer = createIngestWriter({ db: ctx.client, scope: ctx.scope, signal });
+  for (const { doc, documentId } of documents) {
+    const report = await indexDocumentForLookup({
+      writer,
+      scope: ctx.scope,
+      documentId,
+      tables: false,
+      identifiers: false,
+      references: true,
+      signal,
+      loadReferenceRules: (scope, options) => loadReferenceRules(scope, { withAliases: true, signal: options.signal, client: ctx.client }),
+      loadTerminologyAliases: (scope, options) => getTerminologyAliasMap(scope, { signal: options.signal, client: ctx.client }),
+      loadDocumentKey: async (_scope, id, attributeName, options) =>
+        (await readReferenceDocumentKeys(ctx.client, ctx.tenantKey, [id], attributeName, options.signal)).get(id) ?? null,
+    });
+    const warning = report.warnings[0];
+    if (warning) throw new CapSeedingError(doc.relpath, warning);
+    if (report.references?.outcome !== 'built') throw new CapSeedingError(doc.relpath, report.references?.outcome ?? 'reference_keys_not_built');
+  }
+  ctx.testHooks?.record?.('keys');
+}
+
+/** Prechunked mode: the manifest's dates and label through plan 09-18's import-validity write (origin import). */
+async function writeCapValidity(ctx: CapSeedingContext, manifest: CapManifest, documents: ReadonlyArray<{ doc: CorpusDocument; documentId: string }>): Promise<void> {
+  const { writeImportValidity } = await import('@/lib/rag/ingest/versions/import-validity');
+  const signal = ctx.signal ?? new AbortController().signal;
+  for (const { doc, documentId } of documents) {
+    const entry = manifest.validity[doc.relpath];
+    if (!entry) continue;
+    try {
+      await writeImportValidity(ctx.client, ctx.tenantKey, documentId, importValidityOf(entry), signal);
+    } catch {
+      throw new CapSeedingError(doc.relpath, 'validity_write_failed');
+    }
+  }
+  ctx.testHooks?.record?.('validity');
+}
+
+/** Distinct `doc_key\u0000unit_path` pairs among the cap tenant's holds rows. */
+export async function readCapKeyUnits(db: PGlite, tenantKey: string): Promise<string[]> {
+  const rows = await db.query<{ doc_key: string; unit_path: string[] }>(
+    "SELECT DISTINCT doc_key, unit_path FROM public.rag_reference_keys WHERE tenant_key = $1 AND role = 'holds'",
+    [tenantKey],
+  );
+  return rows.rows.map((row) => `${row.doc_key}\u0000${row.unit_path.join('\u0001')}`).sort();
+}
+
+/** The counts of the run-directory record, read back from the cap tenant's database (as_of_stripped is the run's, set by run-eval). */
+export async function readCapSeedingCounts(
+  ctx: Pick<CapSeedingContext, 'db' | 'client' | 'tenantKey' | 'signal'>,
+  tenant: Pick<IsolatedFixtureTenant, 'documentIds'>,
+  manifest: CapManifest,
+  mode: FixtureMode,
+): Promise<CapSeedingCounts> {
+  const { db, tenantKey } = ctx;
+  const signal = ctx.signal ?? new AbortController().signal;
+  const one = async (sql: string): Promise<number> => (await db.query<{ n: number }>(sql, [tenantKey])).rows[0]?.n ?? 0;
+  const rules = await db.query<{ alias_count: number }>('SELECT alias_count FROM public.rag_reference_rules_for($1, false)', [tenantKey]);
+  const documents = capDocuments(tenant);
+  const attribute = manifest.reference_file.rule_set.document_key_attribute;
+  const { readDocumentAttributes } = await import('@/lib/rag/ingest/attributes/apply');
+  const read = await readDocumentAttributes(ctx.client, tenantKey, documents.map((entry) => entry.documentId), signal);
+  if (!read.ok) throw new CapSeedingError('document_keys', read.reason);
+  const relpathById = new Map(documents.map((entry) => [entry.documentId, entry.doc.relpath]));
+  const documentKeyValues = read.rows.filter((row) => {
+    const relpath = relpathById.get(row.documentId);
+    return relpath !== undefined && manifest.document_keys[relpath] !== undefined && row.attributes?.[attribute] === manifest.document_keys[relpath];
+  }).length;
+  const roles = await db.query<{ role: string; n: number }>('SELECT role, count(*)::int AS n FROM public.rag_reference_keys WHERE tenant_key = $1 GROUP BY role', [tenantKey]);
+  const units = new Set(await readCapKeyUnits(db, tenantKey));
+  const { normalizeDocumentKey } = await import('@/lib/rag/references/rules');
+  const missing = manifest.units.filter((unit) => !units.has(`${normalizeDocumentKey(unit.doc_key) ?? unit.doc_key}\u0000${unit.unit_path.join('\u0001')}`)).length;
+  return {
+    fixture_mode: mode,
+    rule_sets: rules.rows.length,
+    aliases: rules.rows[0]?.alias_count ?? 0,
+    terminology_rows: await one('SELECT count(*)::int AS n FROM public.rag_term_entries WHERE layer_key = $1'),
+    document_key_values: documentKeyValues,
+    validity_versions: await one("SELECT count(*)::int AS n FROM public.documents WHERE tenant_key = $1 AND effective_dates_origin = 'import'"),
+    key_rows_holds: roles.rows.find((row) => row.role === 'holds')?.n ?? 0,
+    key_rows_cites: roles.rows.find((row) => row.role === 'cites')?.n ?? 0,
+    key_units: units.size,
+    key_units_missing: missing,
+    unkeyed_documents: documents.filter((entry) => manifest.document_keys[entry.doc.relpath] === undefined).length,
+    as_of_stripped: 0,
+  };
+}
+
+/**
+ * Prechunked mode, after the versions exist and the lineages are superseded (section paths were written with each version, before the
+ * load's relex): when `plan.reference`, the document-key attribute (definition, then the value of every version), the rule set, the
+ * aliases, the terminology rows and the keys; when `plan.validity`, the import validity. Nothing is written for a part that is off.
+ */
+export async function seedCapTenantData(
+  ctx: CapSeedingContext,
+  tenant: Pick<IsolatedFixtureTenant, 'documentIds'>,
+  manifest: CapManifest,
+  plan: CapSeedingPlan,
+  mode: FixtureMode,
+): Promise<CapSeedingCounts> {
+  if (mode !== 'prechunked') throw new Error('[Cap Fixtures] ingest mode seeds through loadCapIngestTenant');
+  const documents = capDocuments(tenant);
+  if (plan.reference) {
+    await makeCapAdmin(ctx.db);
+    await seedReferenceData(ctx, manifest, () => writeDocumentKeyValues(ctx, manifest, documents));
+    await buildCapReferenceKeys(ctx, documents);
+  }
+  if (plan.validity) await writeCapValidity(ctx, manifest, documents);
+  return readCapSeedingCounts(ctx, tenant, manifest, mode);
+}
+
+/** Prechunked mode: the cap documents as pre-cut ready rows in a database of their own, with the section path of every chunk written before the load's relex. */
 export async function loadCapPrechunkedTenant(deploymentMode: DeploymentMode): Promise<IsolatedFixtureTenant> {
   const fixtures = await import('./pglite-supabase.mts');
   return loadIsolatedPrechunkedTenant(CAP_TENANT, {
     deploymentMode,
     createDatabase: () => fixtures.createEmptyFixtureDatabase({ deploymentMode }),
-    prechunkedWriter: fixtures.prechunkedWriter,
+    prechunkedWriter: async (db, mode, latestVersions, ownerUserId) => {
+      const write = await fixtures.prechunkedWriter(db, mode, latestVersions, ownerUserId);
+      return async (doc) => {
+        await write(doc);
+        await fixtures.seedChunkSectionPaths(db, capChunkSectionPaths(doc));
+      };
+    },
     latestLineageVersions: fixtures.latestLineageVersions,
     supersedeFixtureLineages: fixtures.supersedeFixtureLineages,
     runFixtureRelex: fixtures.runFixtureRelex,
     seedTerminology: fixtures.seedTerminology,
   });
+}
+
+/** Prechunked mode: the seeding of a loaded cap tenant while the edge serves its database (run-eval calls it once per session). */
+export async function seedCapPrechunkedTenant(options: {
+  edge: FakeEdge;
+  homeDb: PGlite;
+  tenant: IsolatedFixtureTenant;
+  deploymentMode: DeploymentMode;
+  runEnv: RunEnv;
+  testHooks?: CapSeedingTestHooks;
+}): Promise<CapSeedingCounts> {
+  const { fixtureAdminClient } = await import('./ingest-fakes.mts');
+  const { mintScope } = await import('@/lib/rag/tenant/scope');
+  const scope = options.deploymentMode === 'multi-tenant' ? mintScope('personal', CAP_USER_ID, null) : mintScope('single', null, null);
+  return withIsolatedTenant(options.edge, options.homeDb, options.tenant, () =>
+    seedCapTenantData(
+      {
+        db: options.tenant.db,
+        client: fixtureAdminClient(options.edge.url),
+        scope,
+        tenantKey: options.tenant.tenantKey,
+        ...(options.testHooks ? { testHooks: options.testHooks } : {}),
+      },
+      options.tenant,
+      loadCapManifest(),
+      capSeedingPlan(options.runEnv),
+      'prechunked',
+    ),
+  );
 }
 
 /**

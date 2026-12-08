@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { capSeedingPlan, stripAsOfFilters } from '../eval/harness/cap-fixtures.mts';
 import { loadRunConfig } from '../eval/harness/run-config.mts';
 
@@ -113,5 +113,164 @@ describe('stripAsOfFilters', () => {
       expect(result.stripped).toBe(0);
       expect(result.items).toEqual(main);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// PGlite: the seeding in both fixture modes and both deployment modes. Each mode gets its own fake edge and a fresh module registry, so
+// the app modules read that mode's environment (they keep what they saw at import time).
+// ---------------------------------------------------------------------------------------------------------------------------------
+
+type CapModule = typeof import('../eval/harness/cap-fixtures.mts');
+type PgliteModule = typeof import('../eval/harness/pglite-supabase.mts');
+type PGliteDb = import('@electric-sql/pglite').PGlite;
+type IsolatedTenant = import('../eval/harness/q62-fixtures.mts').IsolatedFixtureTenant;
+
+const PHASE_TABLES = ['rag_reference_rule_sets', 'rag_reference_aliases', 'rag_reference_keys', 'rag_reference_key_state'] as const;
+const MODES = ['single-tenant', 'multi-tenant'] as const;
+
+async function tableCounts(db: PGliteDb): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const table of PHASE_TABLES) out[table] = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM public.${table}`)).rows[0]?.n ?? -1;
+  return out;
+}
+
+async function scalar(db: PGliteDb, sql: string, params: unknown[] = []): Promise<number> {
+  return (await db.query<{ n: number }>(sql, params)).rows[0]?.n ?? -1;
+}
+
+describe.each(MODES)('cap tenant seeding (%s)', (deploymentMode) => {
+  const MANIFEST = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/fixtures/cap-corpus/manifest.json'), 'utf8')) as {
+    document_keys: Record<string, string>;
+    validity: Record<string, { effective_from: string | null; effective_to: string | null }>;
+    units: Array<{ doc_key: string; unit_path: string[] }>;
+    reference_file: { rule_set: { document_key_attribute: string }; aliases: unknown[] };
+    terminology: unknown[];
+  };
+  const ATTRIBUTE = MANIFEST.reference_file.rule_set.document_key_attribute;
+  let cap: CapModule;
+  let fixtures: PgliteModule;
+  let edge: import('../eval/harness/fake-edge.mts').FakeEdge;
+  let homeDb: PGliteDb;
+  let client: import('@/lib/rag/backend/supabase-rpc').RpcClient;
+  const open: PGliteDb[] = [];
+
+  beforeAll(async () => {
+    vi.resetModules();
+    fixtures = await import('../eval/harness/pglite-supabase.mts');
+    homeDb = (await fixtures.createEmptyFixtureDatabase({ deploymentMode })).db;
+    open.push(homeDb);
+    const { startFakeEdge } = await import('../eval/harness/fake-edge.mts');
+    edge = await startFakeEdge({ db: homeDb });
+    const { applyFixtureProcessEnv } = await import('../eval/harness/process-env.mts');
+    applyFixtureProcessEnv({ edgeUrl: edge.url, deploymentMode });
+    vi.resetModules();
+    cap = await import('../eval/harness/cap-fixtures.mts');
+    fixtures = await import('../eval/harness/pglite-supabase.mts');
+    const { fixtureAdminClient } = await import('../eval/harness/ingest-fakes.mts');
+    client = fixtureAdminClient(edge.url);
+  });
+
+  afterAll(async () => {
+    await edge?.close().catch(() => undefined);
+    for (const db of open) await db.close().catch(() => undefined);
+  });
+
+  async function loadPrechunked(name: keyof typeof CAP_RUN_CONFIGS, hooks: Parameters<CapModule['seedCapPrechunkedTenant']>[0]['testHooks'] = {}) {
+    const tenant = await cap.loadCapPrechunkedTenant(deploymentMode);
+    open.push(tenant.db);
+    const counts = await cap.seedCapPrechunkedTenant({ edge, homeDb, tenant, deploymentMode, runEnv: runEnv(name), testHooks: hooks });
+    return { tenant, counts };
+  }
+
+  async function versionIds(tenant: IsolatedTenant): Promise<Map<string, string>> {
+    const { loadCorpus } = await import('../eval/harness/corpus.mts');
+    const corpus = loadCorpus(path.join(REPO_ROOT, 'eval/fixtures/cap-corpus'));
+    return new Map(corpus.documents.map((doc) => [doc.relpath, tenant.documentIds.get(doc.id) as string]));
+  }
+
+  test('prechunked, cap-all-on: definition and key values before the rule set, then tenant data, validity and keys', async () => {
+    const order: string[] = [];
+    const { tenant, counts } = await loadPrechunked('cap-all-on', { record: (step) => order.push(step) });
+    const db = tenant.db;
+    expect(order.indexOf('attribute_definition')).toBeLessThan(order.indexOf('rule_set'));
+    expect(order.indexOf('document_key_values')).toBeLessThan(order.indexOf('rule_set'));
+    expect(order.indexOf('attribute_definition')).toBeLessThan(order.indexOf('document_key_values'));
+    expect(order.slice(order.indexOf('rule_set'))).toEqual(['rule_set', 'aliases', 'terminology', 'keys', 'validity']);
+
+    const definition = await db.query<{ type: string }>('SELECT type FROM public.rag_attribute_definitions WHERE tenant_key = $1 AND key = $2', [tenant.tenantKey, ATTRIBUTE]);
+    expect(definition.rows.map((row) => row.type)).toEqual(['code']);
+
+    const ids = await versionIds(tenant);
+    const { readDocumentAttributes } = await import('@/lib/rag/ingest/attributes/apply');
+    edge.useDatabase(db);
+    try {
+      const keyed = Object.keys(MANIFEST.document_keys);
+      const read = await readDocumentAttributes(client, tenant.tenantKey, keyed.map((relpath) => ids.get(relpath) as string), new AbortController().signal);
+      expect(read.ok).toBe(true);
+      if (!read.ok) return;
+      const byId = new Map(read.rows.map((row) => [row.documentId, row.attributes?.[ATTRIBUTE]]));
+      for (const relpath of keyed) expect(byId.get(ids.get(relpath) as string), relpath).toBe(MANIFEST.document_keys[relpath]);
+      const superseded = await scalar(db, 'SELECT count(*)::int AS n FROM public.documents WHERE NOT is_current AND attributes ? $1', [ATTRIBUTE]);
+      expect(superseded).toBe(6);
+    } finally {
+      edge.useDatabase(homeDb);
+    }
+
+    const ruleSets = await db.query('SELECT version FROM public.rag_reference_rule_sets_list($1::uuid, $2)', [cap.CAP_USER_ID, tenant.tenantKey]);
+    expect(ruleSets.rows.length).toBe(1);
+    const aliases = await db.query('SELECT alias FROM public.rag_reference_aliases_list($1::uuid, $2, NULL, NULL, 1000)', [cap.CAP_USER_ID, tenant.tenantKey]);
+    expect(aliases.rows.length).toBe(MANIFEST.reference_file.aliases.length);
+    expect(await scalar(db, 'SELECT count(*)::int AS n FROM public.rag_term_entries WHERE layer_key = $1', [tenant.tenantKey])).toBe(MANIFEST.terminology.length);
+
+    for (const [relpath, entry] of Object.entries(MANIFEST.validity)) {
+      const row = await db.query<{ effective_from: string | null; effective_to: string | null; effective_dates_origin: string | null }>(
+        "SELECT to_char(effective_from, 'YYYY-MM-DD') AS effective_from, to_char(effective_to, 'YYYY-MM-DD') AS effective_to, effective_dates_origin FROM public.documents WHERE id = $1",
+        [ids.get(relpath)],
+      );
+      expect(row.rows[0], relpath).toEqual({ effective_from: entry.effective_from, effective_to: entry.effective_to, effective_dates_origin: 'import' });
+    }
+
+    const { loadCorpus } = await import('../eval/harness/corpus.mts');
+    for (const doc of loadCorpus(path.join(REPO_ROOT, 'eval/fixtures/cap-corpus')).documents) {
+      for (const expected of cap.capChunkSectionPaths(doc)) {
+        const stored = await db.query<{ section_path: string[] | null }>('SELECT section_path FROM public.document_chunks WHERE id = $1', [expected.chunkId]);
+        expect(expected.sectionPath.length, doc.relpath).toBeGreaterThan(0);
+        expect(stored.rows[0]?.section_path, doc.relpath).toEqual(expected.sectionPath);
+      }
+    }
+
+    const units = new Set(await cap.readCapKeyUnits(db, tenant.tenantKey));
+    for (const unit of MANIFEST.units) expect(units.has(`${unit.doc_key}\u0000${unit.unit_path.join('\u0001')}`), unit.doc_key + unit.unit_path.join('/')).toBe(true);
+    expect(counts).toMatchObject({
+      fixture_mode: 'prechunked',
+      rule_sets: 1,
+      aliases: MANIFEST.reference_file.aliases.length,
+      terminology_rows: MANIFEST.terminology.length,
+      document_key_values: Object.keys(MANIFEST.document_keys).length,
+      validity_versions: Object.keys(MANIFEST.validity).length,
+      key_units_missing: 0,
+      unkeyed_documents: 1,
+      as_of_stripped: 0,
+    });
+    expect(counts.key_rows_holds).toBeGreaterThan(0);
+    expect(counts.key_rows_cites).toBeGreaterThan(0);
+    expect(counts.key_units).toBe(units.size);
+  });
+
+  test('prechunked, the rule set saved before the attribute definition is refused with unknown_attribute', async () => {
+    await expect(loadPrechunked('cap-all-on', { ruleSetFirst: true })).rejects.toThrow('[Cap Fixtures] reference_file: unknown_attribute');
+  });
+
+  test('prechunked, cap-reference: the phase tables stay empty, no attribute, no origin import; section paths are still written', async () => {
+    const { tenant, counts } = await loadPrechunked('cap-reference');
+    const db = tenant.db;
+    expect(await tableCounts(db)).toEqual(Object.fromEntries(PHASE_TABLES.map((table) => [table, 0])));
+    expect(await scalar(db, 'SELECT count(*)::int AS n FROM public.rag_attribute_definitions')).toBe(0);
+    expect(await scalar(db, "SELECT count(*)::int AS n FROM public.documents WHERE attributes IS NOT NULL AND attributes <> '{}'::jsonb")).toBe(0);
+    expect(await scalar(db, "SELECT count(*)::int AS n FROM public.documents WHERE effective_dates_origin = 'import'")).toBe(0);
+    expect(await scalar(db, 'SELECT count(*)::int AS n FROM public.rag_term_entries')).toBe(0);
+    expect(await scalar(db, 'SELECT count(*)::int AS n FROM public.document_chunks WHERE section_path IS NULL OR cardinality(section_path) = 0')).toBe(0);
+    expect(counts).toMatchObject({ rule_sets: 0, aliases: 0, terminology_rows: 0, document_key_values: 0, validity_versions: 0, key_rows_holds: 0, key_rows_cites: 0, key_units: 0 });
   });
 });
