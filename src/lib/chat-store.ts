@@ -288,7 +288,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       }
 
       const { chats, pagination } = await response.json();
-      if (requestSeq !== chatListRequestSeq) return chats;
+      // A newer request owns the list; an older answer is not handed back either, so no caller caches another workspace's list
+      if (requestSeq !== chatListRequestSeq) return undefined;
 
       // A caller holding an earlier workspace, or a switch while the request ran: never show another workspace's list
       if (!isSameListWorkspace(workspace, getListWorkspace())) {
