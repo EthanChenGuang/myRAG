@@ -2555,3 +2555,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T22:59Z 12-04 accepted: exec/12-04 @3d021456 (mig 1048). Pre-existing at fc2e4bef still open for 12-07: chunking-purge (1047 inventory row), ingestion-schema 0351 re-apply, phase32-migrations-apply. 12-07 now waits only on 12-03.
 - 2026-12-08T23:00Z 06.2-63 accepted: exec/06.2-63 @b57ad462 (44 follow-up items; 8 zh/it drafts pending native review; 3 deviations), $0. 65 waits on 59, 60, 64.
 - 2026-12-08T23:02Z medical 100h verify PASS 6/6 + debug badge absent + composer aria-label (report handoff/verify/2026-12-08-train100h-prod-medical.md @eca8a79a on ops/verify-100f-legal-finance; 10 questions, <$0.10; 7 test chats deleted, 6 pre-existing kept). All four sites on train 100h verified. upslots.sh now sends apikey header too (sb_secret_ keys).
+- 2026-12-08T23:05Z 06.2-64 accepted: exec/06.2-64 @14a0d9d5 (followup_gate tool, 11 deviations), $0. 65 waits on 59, 60.
