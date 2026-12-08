@@ -1,8 +1,8 @@
 ---
 site: https://rag-leg.laoxiang.app (legal / Proof Law, multi-tenant)
 release: 1bd26d6cb3e9d2d60161067958f7cd0827a65c75
-status: partial (handed over by the orchestrator before admin rows and remaining fix gates)
-date: 2026-12-07
+status: complete except admin rows (NV: no owner approval for "Activate Admin Access")
+date: 2026-12-08 (run 3; runs 1-2 on 2026-12-07)
 ---
 
 # Legal signed-in verification (run 2)
@@ -25,10 +25,10 @@ Run 1 was blocked by the session proxy (history kept in git). Run 2 ran in envir
 | Sign in (3.5-11 s to /) | P | P | P |
 | Wrong password error, stays on /auth | P | P | P |
 | Session persists on reload | P | P | P |
-| Sign out + protected routes redirect | NV (not run: handover) | NV | NV |
-| Send / Enter / Shift+Enter / IME / paste / long paste (stub) | P | P except Enter (1) | NV (run stopped, see harness note) |
-| Stop while streaming (stub) / real Stop (idle in 0.35 s) | P / P | P / - | NV / - |
-| Server error recovers, copy answer, model picker reaches request | P | P | NV |
+| Sign out + protected routes redirect | P (run 3) | P (run 3) | P (run 3) |
+| Send / Enter / Shift+Enter / IME / paste / long paste (stub) | P | P except Enter (1) | P except Enter (1) (run 3) |
+| Stop while streaming (stub) / real Stop (idle in 0.35 s) | P / P | P / - | P / - (run 3) |
+| Server error recovers, copy answer, model picker reaches request | P | P | P (run 3) |
 | Long answer rendering, no horizontal overflow | P | P (real answer overflow 0 px) | P (real answer overflow 0 px) |
 | KB answer streamed with `ragTraceId` + `documentSources` (it) | P | P | P |
 | Answer language: it -> it, en -> en | P | P (it) | P (it) |
@@ -51,7 +51,7 @@ Run 1 was blocked by the session proxy (history kept in git). Run 2 ran in envir
 | Web search toggle / image generation | NA (not offered) | NA | NA |
 | Chat attachment (temporary .txt) | F-finding (503 cloud_parsing_disabled, no message) | - | - |
 | Documents: list (read-only count), upload/ingest/delete | list P; upload NV (rule) | - | - |
-| Admin UI (read-only) | NV: "Activate Admin Access" click refused by this session's permission classifier | - | - |
+| Admin UI (read-only) | NV: run 2 classifier refused "Activate Admin Access"; run 3 had no owner approval in-session, not attempted | - | - |
 | Keyboard reachability / focus visible | P (11 stops, all visible) | 2 without ring | 2 without ring |
 | Console errors / failed requests | 2x 401 at sign-in (C) | same | same + voice token 500 (F) |
 (1) Enter sends on a touch keyboard: fixed on main 9e204b31, not in this release.
@@ -64,7 +64,8 @@ Run 1 was blocked by the session proxy (history kept in git). Run 2 ran in envir
 | D | Sidebar shows raw key `oneMinuteAgo` | fix/verify-legal-one-minute-ago | e39c92f1 | RED 18 -> GREEN 18; full tsc 0; checks exit 0 |
 | B | Italian chats get Lithuanian/French/Spanish titles (detector has no Italian) | fix/verify-legal-title-language | 33d9a165 | RED 3 -> GREEN 4; full tsc 0; checks exit 0 |
 | C | Two 401s (`/api/chats`, `/api/folders`) at every sign-in | none | - | fixed on main (sidebar `canLoadChats`), not deployed |
-| touch Enter | Enter sends on touch keyboards | none | - | fixed on main 9e204b31, not deployed |
+| touch Enter | Enter sends on touch keyboards | none | - | fixed on main 9e204b31, not deployed (run 3: iPhone 15 also enter-sends + type-while-streaming F) |
+| H (new, run 3) | Sign-out on one device ends the session on every device: `auth-provider.tsx:125` calls `supabase.auth.signOut()` with the default `global` scope (desktop sign-out made the Pixel 7 and iPhone 15 states land on /auth) | none | - | live: phone checks failed after desktop sign-out, passed after a fresh sign-in; owner decision whether `scope: 'local'` is wanted |
 
 ## Spend
 Real chat questions: 15 of 25 (desktop 13 incl. one lost to a harness slip, Pixel 7 1, iPhone 15 1); all other
@@ -93,3 +94,15 @@ own documents 0 before and after; corpus count 677 unchanged). The workspace sel
 7. One "knowledge base temporarily unavailable" on a follow-up at 2026-12-07T11:47:19Z (ttfb 9.7 s), not reproduced.
    Recommendation: check the retrieval trace/logs for that minute.
 8. Workspace switcher button has no accessible popup semantics (no aria-haspopup / name). Recommendation: small a11y fix.
+
+## Run 3 (2026-12-08, verify session; production still 1bd26d6c)
+- Preflight `supabase-proxy-check.sh qxtrsysycjypvnamozzt`: OK.
+- Sign-in desktop / Pixel 7 / iPhone 15: P (8.8 s, 4.3 s, 4.0 s); the two sign-in 401s (C) still present.
+- iPhone 15 `chat-composer.cjs` (stubbed, no model call): 19 P, 2 F (`enter-sends`, `type-while-streaming`: known touch Enter, fixed on main).
+- Sign-out + protected routes: P on all three (`/` -> /auth, /pricing public, `/api/chats` 401). Phones first failed because
+  the desktop sign-out had revoked their sessions (defect H); after a fresh sign-in per phone both passed.
+- Admin rows: NV (no owner approval of "Activate Admin Access" in this session; nothing attempted).
+- source_images: still NV (needs a paid image-bearing answer; not spent).
+- Paid questions this run: 0 (total 15/25); spend this run 0 USD.
+- Cleanup proof (own rows across 3 workspaces + personal via GET routes): before 0 chats / 0 folders; after the iPhone
+  composer run 4 chats (c637d20e) / 0 folders; after `cleanup-own` 0 / 0. No uploads, no documents created.
