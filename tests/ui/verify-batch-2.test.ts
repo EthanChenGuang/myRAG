@@ -61,9 +61,9 @@ describe('accessibility of sidebar controls', () => {
 
 describe('folder chat count is singular for one chat', () => {
   it('has a singular key in every language and the sidebar picks it for a count of one', () => {
-    expect((en as Record<string, string>).chatSingular).toBe('chat');
+    expect((en as unknown as Record<string, unknown>).chatSingular).toBe('chat');
     for (const [lang, dict] of Object.entries(translations)) {
-      expect((dict as Record<string, string>).chatSingular, lang).toBeTruthy();
+      expect((dict as unknown as Record<string, unknown>).chatSingular, lang).toBeTruthy();
     }
     const sidebar = read('src/components/ui/sidebar.tsx');
     expect(sidebar).toContain("{chatCount} {chatCount === 1 ? t('chatSingular') : t('chats')}");
