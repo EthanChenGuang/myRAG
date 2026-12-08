@@ -36,6 +36,7 @@ import type { LexicalStamp } from '../../lexical/resolve-options';
 import { scopeAccessFilter, type ScopeAccessFilter } from '../../tenant/access';
 import { scopeKey, type TenantScope } from '../../tenant/scope';
 import { runSourceRecheckStage, type SourceRecheckMarker } from '../../retrieval/source-recheck';
+import { runAsOfCheckStage } from '../../retrieval/as-of-check';
 import { isExternalBackendId, sourceRecheckDecision } from '../../backend/source-recheck';
 import { scheduleStaleRepair } from '../../backend/stale-repair';
 import type { TraceCollector } from '../../trace/collector';
@@ -66,7 +67,7 @@ import {
 } from '../translation-legs';
 import type { RetrievalParams } from '@/lib/rag-eval/contracts.generated';
 import type { SearchDelegate } from '../../query/port-types';
-import { effectiveVersionScope } from '../../query/filters';
+import { AS_OF_APPLIED, AS_OF_IGNORED, effectiveAsOf, effectiveVersionScope } from '../../query/filters';
 import type { AttributeSearchInput } from './query';
 import type { SpeculativeHandle, SpeculativeSearchOutcome } from '../../query/speculative';
 import type { ReferenceResolveOutcome } from '../../references/resolve';
@@ -349,6 +350,31 @@ export interface SearchIdentifiers {
 
 /** D-12, D-40: fixed trace codes of the search stage detail. */
 export const VERSIONS_IGNORED = 'versions_ignored';
+/** D-35, G9-B-4: the as-of codes of the search stage detail (defined once, in query/filters). */
+export { AS_OF_APPLIED, AS_OF_IGNORED };
+
+/**
+ * D-35: the version values one run of the legs reads. Built from the as-of date by runSearchStages; with no as-of date they equal the
+ * request's effective version scope. Plan 09-24 reruns the legs once under the state of another date (or none).
+ */
+export interface LegVersionState {
+  asOf: string | null;
+  versions: { scope: VersionScope; ignored: boolean };
+  historyScope: Exclude<VersionScope, 'current'> | undefined;
+  versionScopeArg: { versionScope?: Exclude<VersionScope, 'current'> };
+  anyHistoryScope: Exclude<VersionScope, 'current'> | undefined;
+  scopeForVariant: (variant: QueryVariant) => { versionScope?: VersionScope };
+}
+
+/** D-27: list ids whose SQL applies no as-of date (the translation legs take only effectiveOn, which sees chunk dates alone). */
+export function isAsOfUnfilteredList(listId: string): boolean {
+  return listId.startsWith('dense_tr:') || listId.startsWith('lexical_tr:');
+}
+
+/** D-27: a fused hit that only unfiltered lists found; dropped when the as-of check does not complete. */
+export function asOfUnfilteredHit(row: FusedHit): boolean {
+  return Object.keys(row.ranks).every(isAsOfUnfilteredList);
+}
 export const SUPERSEDED_DENSE_UNAVAILABLE = 'superseded_dense_unavailable';
 export const BACKEND_FIELD_UNSUPPORTED = 'backend_field_unsupported';
 /** D-45: the table_lookup stage detail when a narrowing filter makes it stand down. */
@@ -812,19 +838,32 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const spec = (name: StageName, onFail: StageSpec['onFail']) => stageSpec(config, profile, name, onFail, stageOverrides);
   const pool = params.candidate_pool_size;
   const filters = ctx.filters ?? buildFilters(input);
-  // D-58: the embed channel (set server-side by the embed route) also needs config.v2.embedVersionScope; the rule lives in effectiveVersionScope.
-  const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
-  const historyScope = versions.scope === 'current' ? undefined : versions.scope;
-  const versionScopeArg = historyScope ? { versionScope: historyScope } : {};
-  const variantHistoryScope = variants
-    .map((variant) => variant.versionScope)
-    .find((scope): scope is Exclude<VersionScope, 'current'> => scope !== undefined && scope !== 'current');
-  // Any leg reading superseded versions: the request's own scope, else the first sub-question's (route, trace code, context labels).
-  const anyHistoryScope = historyScope ?? variantHistoryScope;
-  const scopeForVariant = (variant: QueryVariant): { versionScope?: VersionScope } => {
-    const scope = variant.versionScope ?? historyScope;
-    return scope !== undefined && scope !== 'current' ? { versionScope: scope } : {};
+  // D-35: the as-of date honoured for this profile and channel (null otherwise); the ignored code only while RAG_AS_OF_FILTER is effective.
+  const asOfDecision = effectiveAsOf(config, profile, input.retrievalFilters, input.channel);
+  const asOfIgnored = config.v2.asOfFilter && asOfDecision.code === AS_OF_IGNORED;
+  const versionStateFor = (asOf: string | null): LegVersionState => {
+    // D-58: the embed channel (set server-side by the embed route) also needs config.v2.embedVersionScope; the rule lives in effectiveVersionScope.
+    const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
+    const asOfScope = asOf !== null ? { from: asOf, to: asOf } : undefined;
+    const historyScope = asOfScope ?? (versions.scope === 'current' ? undefined : versions.scope);
+    const variantHistoryScope = variants
+      .map((variant) => variant.versionScope)
+      .find((scope): scope is Exclude<VersionScope, 'current'> => scope !== undefined && scope !== 'current');
+    return {
+      asOf,
+      versions: asOfScope ? { scope: asOfScope, ignored: false } : versions,
+      historyScope,
+      versionScopeArg: historyScope ? { versionScope: historyScope } : {},
+      // Any leg reading superseded versions: the request's own scope, else the first sub-question's (route, trace code, context labels).
+      anyHistoryScope: historyScope ?? variantHistoryScope,
+      // D-35: under an as-of date every variant, a sub-question with its own scope included, searches the as-of scope.
+      scopeForVariant: (variant: QueryVariant): { versionScope?: VersionScope } => {
+        const scope = asOfScope ?? variant.versionScope ?? historyScope;
+        return scope !== undefined && scope !== 'current' ? { versionScope: scope } : {};
+      },
+    };
   };
+  const versionState = versionStateFor(asOfDecision.asOf ?? null);
   const access = ctx.access ?? scopeAccessFilter(scope);
   // D-18, D-34: the terminology variant's dense list weighs dense_weight × the dense leg weight in force, read at run time.
   const terminologyDenseWeight = ctx.terminologyDenseWeight ?? terminologyParams().dense_weight;
@@ -856,7 +895,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const referencesResolved = references !== undefined && references.rows.length > 0;
 
   // D-31: with found identifiers every leg is first filtered to documents carrying one (D-59); an empty filtered search reruns once without it.
-  const runLegs = async (identifiersNorm: string[] | undefined, legCodes: readonly string[]) => {
+  const runLegs = async (identifiersNorm: string[] | undefined, legCodes: readonly string[], state: LegVersionState) => {
+    const { versions, historyScope, versionScopeArg, anyHistoryScope, scopeForVariant } = state;
     const identifierArg = identifiersNorm ? { identifiersNorm } : {};
     // D-29: a resolved reference names referenceKeys, which only pgvector declares; every leg of the request is then served by pgvector.
     const route =
@@ -878,6 +918,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     const externalChoice = resolved.choice !== 'pgvector';
     const versionCodes = [
       versions.ignored ? VERSIONS_IGNORED : undefined,
+      asOfIgnored ? AS_OF_IGNORED : undefined,
+      state.asOf !== null ? AS_OF_APPLIED : undefined,
       anyHistoryScope ? SUPERSEDED_DENSE_UNAVAILABLE : undefined,
       route.reason === 'backend_field_unsupported' ? BACKEND_FIELD_UNSUPPORTED : undefined,
       ...legCodes,
@@ -909,6 +951,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
             timeoutMs: bindingTimeoutMs,
             ...(chunkingOverride ? { chunkingProfileOverride: chunkingOverride } : {}),
             ...identifierArg,
+            // D-35: the binding legs read the as-of scope only under an effective as-of date; a plain versions request calls them as before.
+            ...(state.asOf !== null ? { versionScope: { from: state.asOf, to: state.asOf } } : {}),
             access,
           })
         : Promise.resolve(null);
@@ -924,7 +968,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
             queryText: originalText,
             queryEmbedding: embedding,
             embeddingProfileId: embedding.profile?.id ?? LEGACY_PROFILE.id,
-            filters: roundFilters,
+            // D-35: the translation legs take no scope, only a date; under an as-of date they search effective on it.
+            filters: state.asOf !== null ? { ...roundFilters, effectiveOn: state.asOf } : roundFilters,
             params,
             lexicalEnabled: lexicalEnabled && verdict.icuAvailable,
             signal: stageSignal,
@@ -1434,11 +1479,11 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     };
   };
 
-  let legs = await runLegs(filterIdentifiers, []);
+  let legs = await runLegs(filterIdentifiers, [], versionState);
   let fallback = false;
   if (filterIdentifiers && legs.found === 0) {
     fallback = true;
-    legs = await runLegs(undefined, [IDENTIFIER_FILTER_FALLBACK]);
+    legs = await runLegs(undefined, [IDENTIFIER_FILTER_FALLBACK], versionState);
   }
   const { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, referenceList, filterRetries } = legs;
   const served = legs.selection();
@@ -1543,8 +1588,24 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     if (stale.length > 0) scheduleStaleRepair({ target: resolved.choice, scope, chunkIds: stale });
   }
 
+  // D-27, D-47: under an as-of date the as-of check replaces the source recheck, whatever RAG_SOURCE_RECHECK and the backend say.
+  const asOfChecked =
+    versionState.asOf !== null
+      ? await runAsOfCheckStage({
+          spec: spec('source_recheck', 'skip'),
+          signal,
+          collector,
+          scope,
+          client: () => requireAdminSearchClient(getRagDeps()),
+          items: capped.hits,
+          chunkIdOf: (row) => row.hit.chunkId,
+          asOf: versionState.asOf,
+          unfiltered: asOfUnfilteredHit,
+        })
+      : null;
+
   // D-19, D-38: an index row that missed a delete never reaches rerank; a failed recheck keeps the candidates and degrades the result.
-  const recheck = decision.run && !externalRecheck
+  const recheck = !asOfChecked && decision.run && !externalRecheck
     ? await runSourceRecheckStage({
         spec: spec('source_recheck', 'skip'),
         signal,
@@ -1557,10 +1618,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     : null;
 
   return {
-    fusedHits: recheck ? recheck.items : capped.hits,
+    fusedHits: asOfChecked ?? (recheck ? recheck.items : capped.hits),
     dedupeCounts: capped.counts,
-    ...(externalRecheck ? { sourceRecheck: externalRecheck } : recheck?.marker ? { sourceRecheck: recheck.marker } : {}),
-    versionScope: anyHistoryScope ?? versions.scope,
+    ...(asOfChecked ? {} : externalRecheck ? { sourceRecheck: externalRecheck } : recheck?.marker ? { sourceRecheck: recheck.marker } : {}),
+    versionScope: versionState.anyHistoryScope ?? versionState.versions.scope,
     ...(tableRows ? { tableRows } : {}),
     ...(identifiers ? { identifiers: { ...identifiers, filtered: filterIdentifiers !== undefined && !fallback, fallback } } : {}),
     // P-10: plan variants (history fallback included) and filter retries; term:0 and translation legs keep their own caps.
