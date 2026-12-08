@@ -209,6 +209,8 @@ export const ru = {
   documentReady: "Документ готов",
   processingDocument: "Обработка документа...",
   errorProcessingDocument: "Ошибка обработки документа",
+  tempDocNotAttached: "Документ не был добавлен к вашему сообщению. Попробуйте ещё раз или выберите другой файл.",
+  tempDocPlainTextOnly: "Здесь в качестве временных документов можно прикреплять только простые текстовые файлы (.txt). Документ не был добавлен к вашему сообщению.",
   imageReady: "Изображение готово",
   
   // 3D generation
@@ -470,6 +472,7 @@ export const ru = {
   
   // Relative time
   justNow: "Только что",
+  oneMinuteAgo: "1 минуту назад",
   minutesAgo: "минут назад",
   oneHourAgo: "1 час назад",
   hoursAgo: "часов назад",

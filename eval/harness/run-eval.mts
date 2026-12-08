@@ -29,6 +29,7 @@ import {
   type IsolatedFixtureTenant,
   type Q62Tenant,
 } from './q62-fixtures.mts';
+import { CAP_FIXTURE_TAG, CAP_USER_ID, capCorpusParts, isCapItem, loadCapIngestTenant, loadCapPrechunkedTenant, routeCapItems } from './cap-fixtures.mts';
 import { createFixtureDatabase, FIXTURE_USER_ID, seedFixtureFeatures, seedIngestDupClusters, seedRunLexicalStats, seedTerminology, type DeploymentMode, type FixtureMode, type TerminologySeedRow } from './pglite-supabase.mts';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge } from './fake-edge.mts';
 import { applyFixtureProcessEnv } from './process-env.mts';
@@ -149,6 +150,13 @@ export class LiveGenerationKeyMissingError extends Error {
   }
 }
 
+/** A fixture corpus hash extended by an isolated tenant's parts, as the shared builders extend it (NUL-separated). */
+function withCorpusParts(corpusSha256: string, parts: readonly string[]): string {
+  const hash = crypto.createHash('sha256').update(corpusSha256);
+  for (const part of parts) hash.update(Buffer.from([0])).update(part);
+  return hash.digest('hex');
+}
+
 export interface InProcessEval {
   POST: (req: NextRequest) => Promise<Response>;
   secret: string;
@@ -173,6 +181,8 @@ export interface InProcessEval {
    * scope vocabulary and doc types (60 s per tenant key), so compare items read their own tenant's vocabulary in single-tenant mode.
    */
   resetCompareTenantCaches?: () => void;
+  /** Plan 09-05 (D-43): set when the session was prepared for cap_fixture items (either fixture mode); switches reset resetCompareTenantCaches. */
+  capTenant?: IsolatedFixtureTenant;
   /** Plan 06.2-26: set when RAG_SCOPE_GATE is effective; loads the served tenant's centroid snapshot before a request. */
   primeScopeGate?: (userId: string | null) => Promise<void>;
   /** Ingest mode only: golden corpus document id to the id of the document the build wrote from the same file. */
@@ -185,6 +195,10 @@ export interface InProcessEval {
   fakeQueryLlm?: import('./fake-query-llm.mts').FakeQueryLlm;
   /** A-14: set when the session answers its query-LLM calls through the app's createQueryLlm instead of the fake. */
   liveQueryLlm?: LiveQueryLlm;
+  /** Phase 8 stage 1: set when the session serves retrieval through the loopback Python worker (prepareInProcessEval.pythonRetrieval). */
+  pythonRetrieval?: { calls(): number; forcedFailures(): number; failRetrieve: boolean };
+  /** Phase 8 stage 3: set when the session rewrites queries through the loopback Python worker (prepareInProcessEval.pythonTransforms). */
+  pythonTransforms?: { counts(): import('./python-retrieval.mts').PythonTransformsWorkerCounts };
   /** D-36: set when the run's effective lexical scoring is bm25 and the fixture tenants' statistics were rebuilt. */
   lexicalStats?: import('./pglite-supabase.mts').RunLexicalStatsReport;
   /** D-06: the backend the session serves and its index settings (pgvector unless an external backend was prepared). */
@@ -258,6 +272,22 @@ export interface RunEvalOptions {
    * never the fake. The test seam is a stub language model, so no test reaches a model host.
    */
   liveQueryLlm?: { callCap: number; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
+  /**
+   * Phase 8 stage 1: the retrieval core of every request is served by the loopback Python worker; in-process runs only. The run
+   * fails unless the worker served every trace that searched (python-retrieval.json beside traces.jsonl).
+   */
+  pythonRetrieval?: boolean;
+  /**
+   * Plan 08-26 (the fallback pair; needs pythonRetrieval): every retrieve call answers 500, the eval seam falls back to TS as the
+   * production hand-off does, and the run fails unless every searched trace carries python_runtime skipped and the worker served none.
+   */
+  pythonRetrievalFail?: boolean;
+  /**
+   * Phase 8 stage 3 (PYR-03): the query transforms of every eval request are served by the loopback Python worker behind the TS
+   * QueryTransformer contract (fake query LLM only); in-process runs only. The run fails unless the worker served a transform call
+   * and every trace that rewrote its query carries python_transform ok (python-transforms.json beside traces.jsonl).
+   */
+  pythonTransforms?: boolean;
 }
 
 export interface RunEvalResult {
@@ -474,6 +504,8 @@ export async function prepareInProcessEval(options: {
   dominantLanguage?: boolean;
   /** Also load the compare tenant (q62-fixtures.mts, plan 06.2-57), in either fixture mode. */
   q62Compare?: boolean;
+  /** Also load the cap tenant (cap-fixtures.mts, plan 09-05), in either fixture mode, after the main build. */
+  cap?: boolean;
   /** Ingest mode: ingestion switches for the fixture build, also recorded in the retrieval env (RunEvalOptions.ingestBuildEnv). */
   ingestBuildEnv?: Record<string, string>;
   /** The run's requests set options.query_layer=true (D-38); with the env overlay it decides the fake query LLM install (D-39). */
@@ -502,6 +534,16 @@ export async function prepareInProcessEval(options: {
   evalNow?: string | null;
   /** A-14: install the app's createQueryLlm behind the call cap where the fake is installed otherwise; the key stays in memory. */
   liveQueryLlm?: { callCap: number; apiKey: string; callsPath: string; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
+  /** Phase 8 stage 1: start one Python retrieval worker on this session's edge and install it as RagDeps.retrievalCore. */
+  pythonRetrieval?: boolean;
+  /** Plan 08-26: the worker's retrieve calls answer 500 and the eval seam falls back to TS (needs pythonRetrieval). */
+  pythonRetrievalFail?: boolean;
+  /** Phase 8 stage 3: install the same worker (started if needed) as RagDeps.queryTransformerOverride (fake query LLM only). */
+  pythonTransforms?: boolean;
+  /** Eval tests only: the edge keeps the parsed RPC argument bodies in memory (FakeEdgeOptions.recordRpcArgs). */
+  recordRpcArgs?: boolean;
+  /** Eval tests only (plan 08-22c): the edge keeps the raw rerank request bodies in memory (FakeEdgeOptions.recordRerankBodies). */
+  recordRerankBodies?: boolean;
 }): Promise<InProcessEval> {
   const {
     corpusDir,
@@ -534,6 +576,8 @@ export async function prepareInProcessEval(options: {
   }
   const q62Compare = options.q62Compare === true;
   if (q62Compare && ingestRouting) throw new Error('[Eval Harness] q62_compare items do not run under --routing');
+  const cap = options.cap === true;
+  if (cap && ingestRouting) throw new Error(`[Eval Harness] ${CAP_FIXTURE_TAG} items do not run under --routing`);
   if (options.liveQueryLlm) {
     const refusal = liveQueryLlmConfigRefusal(
       inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, envOverrides, options.ingestBuildEnv, appEnv),
@@ -551,6 +595,7 @@ export async function prepareInProcessEval(options: {
       ...(q62 && deploymentMode === 'multi-tenant' ? [`user:${Q62_USER_ID}`] : []),
       ...(dominantLanguage && deploymentMode === 'multi-tenant' ? [`user:${DOMINANT_LANGUAGE_USER_ID}`] : []),
       ...(q62Compare && deploymentMode === 'multi-tenant' ? [`user:${Q62_COMPARE_USER_ID}`] : []),
+      ...(cap && deploymentMode === 'multi-tenant' ? [`user:${CAP_USER_ID}`] : []),
       ...allowedScopes,
     ].join(','),
     ...(embeddingProfileId ? { RAG_EMBEDDING_PROFILES: 'on' } : {}),
@@ -609,7 +654,13 @@ export async function prepareInProcessEval(options: {
   try {
     // The ingest mode ingests the corpus through its own edge and hands it over: a second edge would have another URL than the
     // one the app modules saw when they were first imported.
-    edge = fixture.edge ?? (await startFakeEdge({ db: fixture.db }));
+    edge =
+      fixture.edge ??
+      (await startFakeEdge({
+        db: fixture.db,
+        ...(options.recordRpcArgs ? { recordRpcArgs: true } : {}),
+        ...(options.recordRerankBodies ? { recordRerankBodies: true } : {}),
+      }));
   } catch (error) {
     await fixture.db.close().catch(() => undefined);
     throw error;
@@ -628,6 +679,27 @@ export async function prepareInProcessEval(options: {
     vendorEmbeddingRoutes: !!(embeddingProfileId || ingestFixture),
     ...(options.reapplyFixturePins ? { reapplyFixturePins: true } : {}),
   });
+
+  // Plan 09-05 (D-43): the cap tenant is loaded after the main build, from the exported builders, in a database of its own.
+  let capTenant: IsolatedFixtureTenant | undefined;
+  if (cap) {
+    try {
+      capTenant =
+        fixtureMode === 'ingest'
+          ? await loadCapIngestTenant({ edge: startedEdge, homeDb: fixture.db, deploymentMode })
+          : await loadCapPrechunkedTenant(deploymentMode);
+    } catch (error) {
+      if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      if (ownsDb) {
+        await closeTableSplitTenants(fixture.tableSplitTenants);
+        await closeQ62Tenant(fixture.q62Tenant);
+        await closeIsolatedTenant(fixture.dominantLanguageTenant);
+        await closeIsolatedTenant(fixture.q62CompareTenant);
+        await fixture.db.close().catch(() => undefined);
+      }
+      throw error;
+    }
+  }
 
   if (embeddingProfileId && !ingestFixture) {
     const { fixtureAdminClient } = await import('./ingest-fakes.mts');
@@ -672,8 +744,15 @@ export async function prepareInProcessEval(options: {
           ),
         );
       }
+      const seededCap = capTenant;
+      if (seededCap) {
+        await withIsolatedTenant(startedEdge, fixture.db, seededCap, () =>
+          seedFixtureFeatures({ db: seededCap.db, fixtureUserId: CAP_USER_ID, sqlSha256: {} }, { deploymentMode, admin: fixtureAdminClient(startedEdge.url) }),
+        );
+      }
     } catch (error) {
       if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      await closeIsolatedTenant(capTenant);
       await closeQ62Tenant(fixture.q62Tenant);
       await closeIsolatedTenant(fixture.dominantLanguageTenant);
       await closeIsolatedTenant(fixture.q62CompareTenant);
@@ -715,8 +794,15 @@ export async function prepareInProcessEval(options: {
           ),
         );
       }
+      const clusteredCap = capTenant;
+      if (clusteredCap) {
+        await withIsolatedTenant(startedEdge, fixture.db, clusteredCap, () =>
+          seedIngestDupClusters({ db: clusteredCap.db, fixtureUserId: CAP_USER_ID, sqlSha256: {} }, { deploymentMode, admin: fixtureAdminClient(startedEdge.url) }),
+        );
+      }
     } catch (error) {
       if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      await closeIsolatedTenant(capTenant);
       await closeTableSplitTenants(fixture.tableSplitTenants);
       await closeQ62Tenant(fixture.q62Tenant);
       await closeIsolatedTenant(fixture.dominantLanguageTenant);
@@ -732,6 +818,7 @@ export async function prepareInProcessEval(options: {
     lexicalStats = await seedRunLexicalStats(fixture);
   } catch (error) {
     if (ownsEdge) await startedEdge.close().catch(() => undefined);
+    await closeIsolatedTenant(capTenant);
     if (ownsDb) await fixture.db.close().catch(() => undefined);
     throw error;
   }
@@ -751,11 +838,13 @@ export async function prepareInProcessEval(options: {
           ? [{ name: 'dominant_language', tenant: fixture.dominantLanguageTenant, userId: DOMINANT_LANGUAGE_USER_ID }]
           : []),
         ...(fixture.q62CompareTenant ? [{ name: 'q62_compare', tenant: fixture.q62CompareTenant, userId: Q62_COMPARE_USER_ID }] : []),
+        ...(capTenant ? [{ name: 'cap', tenant: capTenant, userId: CAP_USER_ID }] : []),
       ],
     });
     if (scopeGateFixture) console.log('[Eval Harness] scope gate centroids built', { tenants: scopeGateFixture.built });
   } catch (error) {
     if (ownsEdge) await startedEdge.close().catch(() => undefined);
+    await closeIsolatedTenant(capTenant);
     await closeQ62Tenant(fixture.q62Tenant);
     await closeIsolatedTenant(fixture.dominantLanguageTenant);
     await closeIsolatedTenant(fixture.q62CompareTenant);
@@ -783,11 +872,13 @@ export async function prepareInProcessEval(options: {
           ...(compareTenant
             ? [{ db: compareTenant.db, serve: <T,>(fn: () => Promise<T>) => withIsolatedTenant(startedEdge, fixture.db, compareTenant, fn) }]
             : []),
+          ...(capTenant ? [{ db: capTenant.db, serve: <T,>(fn: () => Promise<T>) => withIsolatedTenant(startedEdge, fixture.db, capTenant, fn) }] : []),
         ],
         ...options.externalBackendTestHooks,
       });
     } catch (error) {
       if (ownsEdge) await startedEdge.close().catch(() => undefined);
+      await closeIsolatedTenant(capTenant);
       await closeQ62Tenant(fixture.q62Tenant);
       await closeIsolatedTenant(fixture.dominantLanguageTenant);
       await closeIsolatedTenant(fixture.q62CompareTenant);
@@ -798,8 +889,8 @@ export async function prepareInProcessEval(options: {
 
   const route = await import('../../src/app/api/internal/rag/run/route.ts');
   const kbLanguages =
-    fixture.q62Tenant || fixture.dominantLanguageTenant || fixture.q62CompareTenant ? await import('../../src/lib/rag/query/kb-languages.ts') : null;
-  const tenantVocabulary = fixture.q62CompareTenant ? await import('../../src/lib/rag/query/tenant-vocabulary.ts') : null;
+    fixture.q62Tenant || fixture.dominantLanguageTenant || fixture.q62CompareTenant || capTenant ? await import('../../src/lib/rag/query/kb-languages.ts') : null;
+  const tenantVocabulary = fixture.q62CompareTenant || capTenant ? await import('../../src/lib/rag/query/tenant-vocabulary.ts') : null;
 
   let translatorModule: typeof import('../../src/lib/rag/query/translate.ts') | null = null;
   if (shouldInstallFixtureTranslator(envOverrides)) {
@@ -870,7 +961,7 @@ export async function prepareInProcessEval(options: {
         }),
   );
 
-  return {
+  const session: InProcessEval = {
     POST: route.POST as unknown as InProcessEval['POST'],
     secret,
     edge: startedEdge,
@@ -879,6 +970,7 @@ export async function prepareInProcessEval(options: {
     ...(fixture.q62Tenant ? { q62Tenant: fixture.q62Tenant } : {}),
     ...(fixture.dominantLanguageTenant ? { dominantLanguageTenant: fixture.dominantLanguageTenant } : {}),
     ...(fixture.q62CompareTenant ? { q62CompareTenant: fixture.q62CompareTenant } : {}),
+    ...(capTenant ? { capTenant } : {}),
     ...(kbLanguages ? { resetTenantCaches: () => kbLanguages.resetKbLanguageCacheForTests() } : {}),
     ...(kbLanguages && tenantVocabulary
       ? {
@@ -892,7 +984,7 @@ export async function prepareInProcessEval(options: {
     ...(fixtureMode === 'ingest' ? { ingestDocumentIds: new Map(Object.entries(fixture.ingestDocumentIds ?? {})) } : {}),
     ...(fixture.ingestOutcomes ? { ingestOutcomes: fixture.ingestOutcomes } : {}),
     fixtureUserId: fixture.fixtureUserId,
-    corpusSha256: fixture.corpusSha256,
+    corpusSha256: capTenant ? withCorpusParts(fixture.corpusSha256, capCorpusParts()) : fixture.corpusSha256,
     sqlSha256: fixture.sqlSha256,
     ...(fakeQueryLlm ? { fakeQueryLlm } : {}),
     ...(liveQueryLlm ? { liveQueryLlm } : {}),
@@ -901,10 +993,14 @@ export async function prepareInProcessEval(options: {
     close: async () => {
       await externalBackends?.close();
       restoreQueryLlm?.();
+      restorePythonTransforms?.();
+      restorePythonRetrieval?.();
+      await pythonWorker?.close();
       translatorModule?.resetTranslatorForTests();
       floorModule.resetEvalScoreCalibration();
       evalClock.resetEvalClock();
       if (ownsEdge) await startedEdge.close();
+      await closeIsolatedTenant(capTenant);
       if (ownsDb) {
         await closeTableSplitTenants(fixture.tableSplitTenants);
         await closeQ62Tenant(fixture.q62Tenant);
@@ -914,6 +1010,37 @@ export async function prepareInProcessEval(options: {
       }
     },
   };
+
+  // Phase 8 stage 1 (D-31): one worker per session on this session's edge; close() restores the dependency and stops the worker
+  // before the edge closes.
+  let pythonWorker: import('./python-retrieval.mts').PythonRetrievalWorker | undefined;
+  let restorePythonRetrieval: (() => void) | undefined;
+  let restorePythonTransforms: (() => void) | undefined;
+  if (options.pythonRetrieval || options.pythonTransforms) {
+    try {
+      const python = await import('./python-retrieval.mts');
+      const worker = await python.startPythonRetrievalWorker({
+        ...(options.pythonRetrievalFail ? { failRetrieve: true } : {}),
+        edgeUrl: startedEdge.url,
+        serviceKey: fixtureProcessEnv(startedEdge.url).SUPABASE_SERVICE_ROLE_KEY as string,
+        // Plan 08-22c: read after applyFixtureProcessEnv, so the run config's rerank keys and the edge's base URLs reach the worker.
+        rerankEnv: python.pythonWorkerRerankEnv(process.env),
+      });
+      pythonWorker = worker;
+      if (options.pythonRetrieval) {
+        restorePythonRetrieval = await python.installPythonRetrieval(worker);
+        session.pythonRetrieval = { calls: () => worker.calls(), forcedFailures: () => worker.forcedFailures(), failRetrieve: worker.failRetrieve };
+      }
+      if (options.pythonTransforms) {
+        restorePythonTransforms = await python.installPythonTransforms(worker);
+        session.pythonTransforms = { counts: () => worker.transformCounts() };
+      }
+    } catch (error) {
+      await session.close().catch(() => undefined);
+      throw error;
+    }
+  }
+  return session;
 }
 
 /** D-17: the ingest-time switches of a run config; in ingest mode they apply to the fixture build, before the corpus loads. */
@@ -1262,6 +1389,26 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   }
   if (envOverlay && baseUrl) throw new Error('[Eval Harness] --env-overlay applies to in-process runs only; omit --base-url');
   if (envOverlay && retainInProcess) throw new Error('[Eval Harness] an env overlay must be applied when the in-process session is prepared');
+  const pythonRetrieval = options.pythonRetrieval === true;
+  if (pythonRetrieval && baseUrl) throw new Error('[Eval Harness] --python-retrieval applies to in-process runs only; omit --base-url');
+  if (pythonRetrieval && cachePairs) throw new Error('[Eval Harness] --python-retrieval measures the item run; it cannot be combined with cache pairs');
+  if (pythonRetrieval && retainInProcess && !retainInProcess.pythonRetrieval) {
+    throw new Error('[Eval Harness] --python-retrieval needs a session prepared with pythonRetrieval');
+  }
+  const pythonRetrievalFail = options.pythonRetrievalFail === true;
+  if (pythonRetrievalFail && !pythonRetrieval) throw new Error('[Eval Harness] --python-retrieval-fail needs --python-retrieval');
+  if (pythonRetrievalFail && retainInProcess && !retainInProcess.pythonRetrieval?.failRetrieve) {
+    throw new Error('[Eval Harness] --python-retrieval-fail needs a session prepared with pythonRetrievalFail');
+  }
+  if (!pythonRetrievalFail && pythonRetrieval && retainInProcess?.pythonRetrieval?.failRetrieve) {
+    throw new Error('[Eval Harness] a session prepared with pythonRetrievalFail serves --python-retrieval-fail runs only');
+  }
+  const pythonTransforms = options.pythonTransforms === true;
+  if (pythonTransforms && baseUrl) throw new Error('[Eval Harness] --python-transforms applies to in-process runs only; omit --base-url');
+  if (pythonTransforms && cachePairs) throw new Error('[Eval Harness] --python-transforms measures the item run; it cannot be combined with cache pairs');
+  if (pythonTransforms && retainInProcess && !retainInProcess.pythonTransforms) {
+    throw new Error('[Eval Harness] --python-transforms needs a session prepared with pythonTransforms');
+  }
   // Phase 6.2 D-16: the voice entry measures retrieval only (the voice agent answers), so the default in-process answers are dropped.
   const voiceEntry = runConfig?.entryProfile === 'voice';
   if (voiceEntry && (resolved.includeAnswer || options.cachePairs || runConfig?.generatorModel !== undefined)) {
@@ -1349,7 +1496,13 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   // fixture mode (not --base-url, not --routing).
   const q62Runnable = !baseUrl && !ingestRouting;
   const items = selectRunnableGoldenItems(selectGolden(allItems, goldenFilter), { tableSplitRunnable, isolatedRunnable: q62Runnable });
-  const routed = partitionIngestModeItems(items);
+  // Plan 09-05 (D-43): cap items are taken out before the shared partition (which would put them with the main tenant) and run last,
+  // against the cap tenant only; the fixture set is never sent to a live app and does not run under --routing.
+  const capRouted = routeCapItems(items);
+  if (capRouted.cap.length > 0 && (baseUrl || ingestRouting)) {
+    throw new Error(`[Eval Harness] ${CAP_FIXTURE_TAG} items run only in-process and not under --routing`);
+  }
+  const routed = partitionIngestModeItems(capRouted.rest);
   if (items.length === 0) {
     throw new Error(`[Eval Harness] no golden items with review_status in [${goldenFilter.review_statuses.join(', ')}] in ${goldenPath}`);
   }
@@ -1434,6 +1587,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(routed.q62.length > 0 ? { q62: true } : {}),
           ...(routed.dominantLanguage.length > 0 ? { dominantLanguage: true } : {}),
           ...(routed.q62Compare.length > 0 ? { q62Compare: true } : {}),
+          ...(capRouted.cap.length > 0 ? { cap: true } : {}),
           ...(buildEnv ? { ingestBuildEnv: buildEnv } : {}),
           ...(layer2Tolerant ? { recordOutcomes: true } : {}),
           ...((runConfig && Object.keys(runConfig.env).length > 0) || envOverlay
@@ -1459,6 +1613,9 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
             : {}),
           ...(externalBackend ? { externalBackends: [externalBackend] } : {}),
           ...(externalBackend && options.externalBackendTestHooks ? { externalBackendTestHooks: options.externalBackendTestHooks } : {}),
+          ...(pythonRetrieval ? { pythonRetrieval: true } : {}),
+          ...(pythonRetrievalFail ? { pythonRetrievalFail: true } : {}),
+          ...(pythonTransforms ? { pythonTransforms: true } : {}),
         });
         inProcess = prepared;
       }
@@ -1554,17 +1711,27 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     if (routed.q62Compare.length > 0 && !compareTenant) {
       throw new Error('[Eval Harness] q62_compare items need a session prepared with the compare tenant');
     }
+    const capTenant = capRouted.cap.length > 0 ? inProcess?.capTenant : undefined;
+    if (capRouted.cap.length > 0 && !capTenant) throw new Error(`[Eval Harness] ${CAP_FIXTURE_TAG} items need a session prepared with the cap tenant`);
+    const pythonCallsBefore = inProcess?.pythonRetrieval?.calls() ?? 0;
+    const pythonForcedBefore = inProcess?.pythonRetrieval?.forcedFailures() ?? 0;
+    const pythonStageStatus: Array<{ stage_status?: Record<string, string> }> = [];
+    const pythonTransformCountsBefore = inProcess?.pythonTransforms?.counts();
+    const pythonTransformStatus: Array<{ stage_status?: Record<string, string> }> = [];
     // Routing by category: the other items first, exactly as before, then each table_split item against its tenant, then the q62 items
     // (scoped_compound, glossary, version_compare, tagged off_domain) against the q62 tenant, then the items tagged dominant_language
     // against the dominant-language tenant (plan 06.2-41), then the items tagged q62_compare against the compare tenant (plan 06.2-57).
-    for (const item of cachePairs ? [] : [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare]) {
+    for (const item of cachePairs ? [] : [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare, ...capRouted.cap]) {
+      const routedCap = isCapItem(item);
       const routedCompare = !isTableSplitItem(item) && isQ62CompareItem(item);
       const routedDominant = !isTableSplitItem(item) && isDominantLanguageItem(item) && !routedCompare;
       const routedQ62 = !isTableSplitItem(item) && isQ62Item(item) && !routedDominant;
       // Ingest mode: filter ids name the documents the build wrote; the table_split tenants have no map, so their filters fail closed.
       const documentIds =
         fixtureMode === 'ingest'
-          ? isTableSplitItem(item)
+          ? routedCap
+            ? (capTenant?.documentIds ?? NO_INGEST_DOCUMENT_IDS)
+            : isTableSplitItem(item)
             ? NO_INGEST_DOCUMENT_IDS
             : routedQ62
               ? (q62Tenant?.documentIds ?? NO_INGEST_DOCUMENT_IDS)
@@ -1596,6 +1763,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         options.user_id = Q62_COMPARE_USER_ID;
         options.organization_id = null;
       }
+      if (inProcess && deploymentMode === 'multi-tenant' && routedCap) {
+        options.user_id = CAP_USER_ID;
+        options.organization_id = null;
+      }
       const stubAnswer = stubInjectionAnswers && answersItemForInjectionMetrics(tier, item);
       if (stubAnswer) options.generator_model = STUB_GENERATOR_MODEL;
       const payload = {
@@ -1617,7 +1788,9 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           }
         : () => send(payload);
       const { status, body } =
-        tableTenants && inProcess && isTableSplitItem(item)
+        capTenant && inProcess && routedCap
+          ? await withIsolatedTenant(inProcess.edge, inProcess.fixtureDb, capTenant, sendItem, inProcess.resetCompareTenantCaches)
+          : tableTenants && inProcess && isTableSplitItem(item)
           ? await withTableSplitTenant(inProcess.edge, inProcess.fixtureDb, tableTenants, item, sendItem)
           : q62Tenant && inProcess && routedQ62
             ? await withIsolatedTenant(inProcess.edge, inProcess.fixtureDb, q62Tenant, sendItem, inProcess.resetTenantCaches)
@@ -1643,6 +1816,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           throw new Error('[Eval Harness] the server is multi-tenant: pass --org <uuid> or --user <uuid> to scope the run');
         }
       }
+      if (pythonRetrieval) pythonStageStatus.push({ stage_status: trace.stage_status });
+      if (pythonTransforms) pythonTransformStatus.push({ stage_status: trace.stage_status });
       fs.appendFileSync(tracesPath, `${JSON.stringify(trace)}\n`);
       // A-14: a reached cap or an unreachable host stops the run after the item in flight; no further item is sent.
       liveQueryLlmStop = inProcess?.liveQueryLlm?.stop() ?? null;
@@ -1665,6 +1840,37 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           .map((e) => `${e.method} ${e.url} -> ${e.status}`)
           .join('; ');
         throw new Error(`[Eval Harness] fake edge recorded ${edgeErrors} unsupported or failed request(s): ${sample}`);
+      }
+      // Phase 8 stage 1: no vacuous pass; the worker must have served exactly the traces that carry python_runtime, and no trace
+      // may have searched without it.
+      if (pythonRetrieval && pythonRetrievalFail) {
+        // Plan 08-26: the fallback pair; no vacuous pass either: every searched trace went through one forced failure to TS.
+        const python = await import('./python-retrieval.mts');
+        const workerCalls = (inProcess.pythonRetrieval?.calls() ?? 0) - pythonCallsBefore;
+        const forced = (inProcess.pythonRetrieval?.forcedFailures() ?? 0) - pythonForcedBefore;
+        const accounting = python.pythonRetrievalFallbackAccounting(workerCalls, forced, pythonStageStatus);
+        fs.writeFileSync(path.join(outDir, python.PYTHON_RETRIEVAL_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
+        const problem = python.pythonRetrievalFallbackAccountingProblem(accounting);
+        if (problem) throw new Error(`[Eval Harness] python retrieval fallback accounting mismatch: ${problem}`);
+      } else if (pythonRetrieval) {
+        const python = await import('./python-retrieval.mts');
+        const workerCalls = (inProcess.pythonRetrieval?.calls() ?? 0) - pythonCallsBefore;
+        const accounting = python.pythonRetrievalAccounting(workerCalls, pythonStageStatus);
+        fs.writeFileSync(path.join(outDir, python.PYTHON_RETRIEVAL_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
+        const problem = python.pythonRetrievalAccountingProblem(accounting);
+        if (problem) throw new Error(`[Eval Harness] python retrieval accounting mismatch: ${problem}`);
+      }
+      // Phase 8 stage 3: no vacuous pass; the worker must have served transform calls and every trace that rewrote its query must
+      // carry python_transform (the adapter has no fallback, so a rewrite without it was served by another transformer). WR-01: a
+      // failed worker call or an unsupported input fails the run too, so the Python arm's own failures never pass as skips.
+      if (pythonTransforms) {
+        const python = await import('./python-retrieval.mts');
+        const none = { worker_calls: 0, worker_failures: 0, unsupported: 0, transform_errors: 0 };
+        const workerCounts = python.pythonTransformsWorkerDelta(inProcess.pythonTransforms?.counts() ?? none, pythonTransformCountsBefore ?? none);
+        const accounting = python.pythonTransformsAccounting(workerCounts, pythonTransformStatus);
+        fs.writeFileSync(path.join(outDir, python.PYTHON_TRANSFORMS_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
+        const problem = python.pythonTransformsAccountingProblem(accounting);
+        if (problem) throw new Error(`[Eval Harness] python transforms accounting mismatch: ${problem}`);
       }
       // The overlap and tie files measure the BM25 lexical leg; a ts_rank_cd run with tenant rerank statistics (04.4-22) has none.
       const bm25Stats = inProcess.lexicalStats?.scoring === 'bm25';

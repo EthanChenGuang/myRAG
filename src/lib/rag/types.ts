@@ -321,6 +321,7 @@ export interface RunRetrievalInput {
   signal: AbortSignal;
   trace?: TraceCollector;
   stageOverrides?: StageOverrides;
+  /** The caller's filters; `asOf` (D-35) arrives only from parseRetrievalFilters, never set by a route itself. */
   retrievalFilters?: RetrievalFilterInput;
   /** Phase 6.2 P-35: the caller's retrievalFilters asked for versions current; a sub-question version proposal is then ignored. */
   callerVersionsCurrent?: true;
@@ -488,3 +489,6 @@ export interface IdentifierFilterSummary {
   fallback: boolean;
   nearMissDropped: number;
 }
+
+/** Phase 9 D-35: set by effectiveAsOf; recorded on the search stage detail by plan 09-22. */
+export type AsOfTraceCode = 'as_of' | 'as_of_ignored';

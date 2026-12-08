@@ -29,6 +29,8 @@ import { CreateFolderModal } from '@/components/ui/create-folder-modal';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { usePerformanceMonitor, performanceMonitor, measurePerformance } from '@/lib/performance-monitor';
 import { sanitizeTitleCached } from '@/lib/utils/sanitize-title';
+import { useAuth } from '@/components/providers/auth-provider';
+import { touchSafeMenuTrigger } from '@/lib/touch-safe-menu';
 import { getRelativeTimeCached, groupChatsByTimeCached } from '@/lib/utils/date-grouping';
 import {
   DROPDOWN_STYLES,
@@ -123,6 +125,8 @@ const ChatItem = React.memo(({
 }: ChatItemProps) => {
   usePerformanceMonitor('ChatItem');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuTouchRef = useRef({ touch: false });
+  const menuTouch = touchSafeMenuTrigger(menuTouchRef.current, () => isMenuOpen, setIsMenuOpen);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const theme = isDarkMode ? 'dark' : 'light';
   const dropdownBgColor = DROPDOWN_STYLES[theme].backgroundColor;
@@ -254,6 +258,8 @@ const ChatItem = React.memo(({
             <button
               type="button"
               aria-label="More options"
+              onPointerDown={menuTouch.onPointerDown}
+              onTouchEnd={menuTouch.onTouchEnd}
               className={cn(
                 "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
                 isMenuOpen && "opacity-100"
@@ -489,6 +495,8 @@ const FolderItem = React.memo(({
   usePerformanceMonitor('FolderItem');
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuTouchRef = useRef({ touch: false });
+  const menuTouch = touchSafeMenuTrigger(menuTouchRef.current, () => isMenuOpen, setIsMenuOpen);
   const theme = isDarkMode ? 'dark' : 'light';
   const dropdownBgColor = DROPDOWN_STYLES[theme].backgroundColor;
   const hoverColor = DROPDOWN_STYLES[theme].hoverColor;
@@ -603,6 +611,8 @@ const FolderItem = React.memo(({
           <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <DropdownMenuTrigger asChild>
               <button
+                onPointerDown={menuTouch.onPointerDown}
+                onTouchEnd={(e) => { e.stopPropagation(); menuTouch.onTouchEnd(e); }}
                 onClick={(e) => e.stopPropagation()}
                 className={cn(
                   "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 p-1.5 rounded transition-all",
@@ -947,6 +957,8 @@ const MAX_CHATS_TO_CACHE = 10; // Limit to storing only 10 most recent chats
 export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, onSignOut }: SidebarProps) {
   // Add performance monitoring
   usePerformanceMonitor('Sidebar');
+  const { user: authUser, isAuthEnabled: authEnabled } = useAuth();
+  const canLoadChats = !authEnabled || !!authUser;
 
   const {
     chats,
@@ -1178,6 +1190,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
 
   // IMPORTANT: Refetch chats immediately when workspace/organization changes
   useEffect(() => {
+    if (!canLoadChats) return;
     if (isMultiTenant()) {
       console.log('[Sidebar] Organization context changed, refetching chats for workspace:', orgId || 'personal');
       // Clear cache when switching workspaces
@@ -1190,7 +1203,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       });
       fetchFolders();
     }
-  }, [orgId]); // Only depend on orgId - refetch whenever it changes
+  }, [orgId, canLoadChats]); // Refetch whenever the workspace changes or the user signs in
 
   // Simplified initial load - single source of truth
   useEffect(() => {
@@ -1198,6 +1211,15 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       // Prevent body scroll on mobile
       if (window.innerWidth < 1024) {
         document.body.style.overflow = 'hidden';
+      }
+
+      // Signed out: the chat and folder routes answer 401, so there is nothing to load.
+      if (!canLoadChats) {
+        dispatch({ type: 'SET_INITIAL_LOAD', value: false });
+        dispatch({ type: 'SET_HAS_FETCHED', value: true });
+        return () => {
+          document.body.style.overflow = '';
+        };
       }
 
       // Check throttle timing
@@ -1239,7 +1261,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isOpen, fetchChats, fetchFolders, updateCache]); // Removed orgId from here since it has its own effect
+  }, [isOpen, canLoadChats, fetchChats, fetchFolders, updateCache]); // Removed orgId from here since it has its own effect
 
   // Initialize all folders as collapsed when they are first loaded
   useEffect(() => {
@@ -1705,7 +1727,8 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       console.log("Running debounced fetch");
       lastFetchTimeRef.current = now;
       try {
-        const fetchedChats = await fetchChats(orgId);
+        // No orgId from this render: the callback outlives workspace switches, fetchChats() reads the selected one
+        const fetchedChats = await fetchChats();
         // Note: fetchChats() already updates the store internally with merged chats
         // that preserve titlePending. We only update the cache here.
         if (fetchedChats && Array.isArray(fetchedChats)) {

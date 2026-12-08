@@ -209,6 +209,8 @@ export const sw = {
   documentReady: "Hati iko tayari",
   processingDocument: "Inachakata hati...",
   errorProcessingDocument: "Hitilafu katika uchakataji wa hati",
+  tempDocNotAttached: "Hati haikuongezwa kwenye ujumbe wako. Jaribu tena au chagua faili nyingine.",
+  tempDocPlainTextOnly: "Hapa ni faili za maandishi matupu (.txt) pekee zinazoweza kuambatishwa kama hati za muda. Hati haikuongezwa kwenye ujumbe wako.",
   imageReady: "Picha iko tayari",
 
   // 3D generation
@@ -294,6 +296,15 @@ export const sw = {
   creating: "Inaunda...",
   create: "Unda",
   moveToFolder: "Hamisha kwenye folda",
+
+  // Relative time
+  justNow: "Sasa hivi",
+  oneMinuteAgo: "dakika 1 iliyopita",
+  minutesAgo: "dakika zilizopita",
+  oneHourAgo: "saa 1 iliyopita",
+  hoursAgo: "saa zilizopita",
+  oneDayAgo: "siku 1 iliyopita",
+  daysAgo: "siku zilizopita",
   removeFromFolder: "Ondoa kwenye folda",
   moveToRoot: "Hamisha hadi mizizi",
   noFolders: "Hakuna folda",

@@ -47,6 +47,16 @@
       "default": null,
       "title": "Doc Type"
     },
+    "effective_from": {
+      "format": "date",
+      "title": "Effective From",
+      "type": "string"
+    },
+    "effective_to": {
+      "format": "date",
+      "title": "Effective To",
+      "type": "string"
+    },
     "path": {
       "anyOf": [
         {
@@ -75,6 +85,12 @@
       ],
       "default": null,
       "title": "Url"
+    },
+    "version_label": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Version Label",
+      "type": "string"
     }
   },
   "required": [

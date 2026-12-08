@@ -2,7 +2,7 @@ import { logger } from '@/lib/logger';
 import { describeStageCause } from '../stage-error-cause';
 import { RetrievalBackendError } from '../backend/supabase-rpc';
 import { isMissingPhase4Function, markV2Unavailable, resolveEffectivePipeline, V2_UNAVAILABLE } from './readiness';
-import { loadRagConfig } from '../config';
+import { loadRagConfig, retrievalRuntimeFor } from '../config';
 import { getRagDeps } from '../deps';
 import { evalReferenceNow } from '../eval-clock';
 import { LEGACY_PROFILE } from '../embeddings/active-profile';
@@ -21,7 +21,7 @@ import { effectiveRetrievalParams } from './retrieval-params';
 import { evalFinalTopK, evalResultCap, fusedToCandidate, runContextStages } from './stages/context';
 import { documentBudgetOf } from '../context/pack';
 import { runQueryStages } from './stages/query';
-import { runRankStages } from './stages/rank';
+import { pythonRankPlan, runRankStages } from './stages/rank';
 import { resolveCalibratedFloor, type CalibratedFloorState } from '../refusal/calibrated-floor';
 import {
   embedForRetrieval,
@@ -31,7 +31,9 @@ import {
   speculativeSearchApplies,
   type QueryLexicalOptions,
   type SearchIdentifiers,
+  type SearchStagesInput,
 } from './stages/search';
+import { runPythonCoreOrFallback, runPythonRetrievalCore, runPythonRuntime, type PythonRetrievalCoreOutput } from './python-core';
 import { speculativeVariant, type SpeculativeHandle, type SpeculativeSeam } from '../query/speculative';
 import { lexicalOptionsOn, resolveLexicalOptions } from '../lexical/resolve-options';
 import {
@@ -43,12 +45,20 @@ import {
   type BindingLegsPlan,
 } from './stages/binding-legs';
 import { buildCacheHitResult, buildOutOfScopeResult, buildSmallTalkResult, buildV2Result, fusedHitsToVoiceChunks, requestRetrievalConfigHash } from './result';
-import { buildRetrievalFilters, effectiveOnFor } from '../query/filters';
+import { buildRetrievalFilters, effectiveAsOf, effectiveOnFor } from '../query/filters';
 import { queryLanguage as detectQueryLanguage } from '../query/language';
 import { effectiveQueryLayerConfig, queryLayerOverrides } from '../query/layer-config';
 import { effectiveQueryParams } from '../query/query-params';
 import { queryLayerHashComponent } from '../query/hash-part';
-import { ATTRIBUTE_STATE_SKIPPED, type AttributeFilterHashStage, type GlossaryHashStage, type RetrievalConfigHashQueryLayer, type TerminologyHashStage } from './config-hash';
+import {
+  ATTRIBUTE_STATE_SKIPPED,
+  REFERENCE_STATE_SKIPPED,
+  type AttributeFilterHashStage,
+  type GlossaryHashStage,
+  type ReferenceHashStage,
+  type RetrievalConfigHashQueryLayer,
+  type TerminologyHashStage,
+} from './config-hash';
 import { hasTranslationWork, planTranslationLegs, translationHashFields, type TranslationLegsPlan } from './translation-legs';
 import type { SemanticCacheSeam } from '../query/run-layer';
 import { variantDenseTexts } from '../query/variants';
@@ -179,6 +189,11 @@ async function runV2PipelineBody(
     config.v2.attributeFilter !== 'off' && spec('attribute_resolve', 'skip').enabled ? { enabled: true, state: ATTRIBUTE_STATE_SKIPPED } : { enabled: false };
   // D-14: set by the query layer before semantic_cache builds its key, only while RAG_TRANSLATION_GLOSSARY is effective.
   let glossaryStage: GlossaryHashStage = { enabled: false };
+  // CAP-08 (D-40): set by reference_resolve before semantic_cache builds its key; enabled but not reached reads as skipped.
+  let referenceStage: ReferenceHashStage =
+    config.v2.referenceKeys && (profile === 'chat' || profile === 'embed' || profile === 'eval') && spec('reference_resolve', 'skip').enabled
+      ? { enabled: true, state: REFERENCE_STATE_SKIPPED }
+      : { enabled: false };
   let sourceRecheck: RetrievalResult['sourceRecheck'];
   const security = deps.securityConfig();
   if (security.injectionCheck !== 'off') warnInjectionCheckDisabled(config, security.injectionCheck);
@@ -270,13 +285,14 @@ async function runV2PipelineBody(
         bindingHash: bindingHashFields(await planBindingsEarly()),
         translationHash: translationHashFields(await planTranslations(embedded.profile?.id ?? LEGACY_PROFILE.id), params),
         queryLayerHash: await layerHash(),
-        ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, deps.now)) } : {}),
+        ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, deps.now), effectiveAsOf(config, profile, input.retrievalFilters, input.channel).asOf) } : {}),
         terminology: terminologyStage,
         ...(await lexicalStampFor()),
         attributeFilter: attributeStage,
         glossary: glossaryStage,
         ...(config.v2.refusalFloorCalibrated ? { calibratedFloor: (await resolveFloorFor(embedded)) ?? undefined } : {}),
         ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
+        reference: referenceStage,
       }),
   };
 
@@ -336,8 +352,13 @@ async function runV2PipelineBody(
       onGlossary: (stage) => {
         glossaryStage = stage;
       },
+      onReference: (stage) => {
+        referenceStage = stage;
+      },
+      ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
       ...(speculativeSeam ? { speculative: speculativeSeam } : {}),
     });
+
     queryContext = query.queryContext;
     queryLanguage = query.queryLanguage;
     queryPlan = query.queryLayer?.plan ?? null;
@@ -444,7 +465,7 @@ async function runV2PipelineBody(
     translationPlan = await planTranslations(embedding.profile?.id ?? LEGACY_PROFILE.id);
     if (lexicalSwitchOn) queryLexical = await resolveQueryLexical();
 
-    const search = await runSearchStages({
+    const searchInput: SearchStagesInput = {
       input,
       scope,
       config,
@@ -487,7 +508,42 @@ async function runV2PipelineBody(
               .max_searches,
           }
         : {}),
-    });
+    };
+    // D-07: the sub-question coverage window of the rank stages (query layer only).
+    const rankCoverage = query.queryLayer
+      ? {
+          enabled: params.sub_question_coverage,
+          topK:
+            profile === 'voice'
+              ? (validResultCount(input.options?.maxResults) ?? VOICE_DEFAULT_MATCH_COUNT)
+              : evalFinalTopK(profile, input, params.final_top_k),
+        }
+      : undefined;
+    // Phase 8 D-31: the eval-only Python core seam; absent by default, so every other request runs runSearchStages as before.
+    const pythonCore = deps.retrievalCore && profile === 'eval' ? deps.retrievalCore : null;
+    // Plan 08-25 (PYR-04): the production hand-off, chat and embed only; ts (the default) never reaches it.
+    const pythonRuntime = !pythonCore && retrievalRuntimeFor(config, profile) === 'python';
+    // Plan 08-22: the rank plan is built before the call (Python keeps nothing between requests); withFilterRetries later changes
+    // neither the plan's presence, its standalone text nor its sub-question count.
+    const pythonRankDecision = pythonCore || pythonRuntime
+      ? pythonRankPlan({
+          input,
+          config,
+          profile,
+          embedding,
+          queryLanguage: query.queryLanguage,
+          stageOverrides: input.stageOverrides,
+          variants: query.variants,
+          ...(query.queryLayer ? { queryPlan, coverage: rankCoverage } : {}),
+        })
+      : undefined;
+    const search: PythonRetrievalCoreOutput = pythonCore
+      ? deps.retrievalCoreFallback
+        ? ((await runPythonCoreOrFallback(searchInput, pythonCore, pythonRankDecision)) ?? (await runSearchStages(searchInput)))
+        : await runPythonRetrievalCore(searchInput, pythonCore, pythonRankDecision)
+      : ((pythonRuntime
+          ? await runPythonRuntime({ search: searchInput, rank: pythonRankDecision!, env: deps.ragEnv(), fetch: deps.fetch })
+          : null) ?? (await runSearchStages(searchInput)));
     searchesCounted = search.searchesCounted;
     sourceRecheck = search.sourceRecheck;
     if (queryPlan && search.filterRetries) queryPlan = withFilterRetries(queryPlan, search.filterRetries);
@@ -530,18 +586,8 @@ async function runV2PipelineBody(
               },
             }
           : {}),
-        ...(query.queryLayer
-          ? {
-              queryPlan,
-              coverage: {
-                enabled: params.sub_question_coverage,
-                topK:
-                  profile === 'voice'
-                    ? (validResultCount(input.options?.maxResults) ?? VOICE_DEFAULT_MATCH_COUNT)
-                    : evalFinalTopK(profile, input, params.final_top_k),
-              },
-            }
-          : {}),
+        ...(query.queryLayer ? { queryPlan, coverage: rankCoverage } : {}),
+        ...(search.pythonRank ? { pythonRank: search.pythonRank } : {}),
       });
       refusal = rank.decision;
       if (identifierState && rank.identifierGuard) identifierState = { ...identifierState, nearMissDropped: rank.identifierGuard.dropped };
@@ -721,6 +767,7 @@ async function runV2PipelineBody(
     ...(calibratedFloor ? { calibratedFloor } : {}),
     ...(sourceRecheck ? { sourceRecheck } : {}),
     ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
+    reference: referenceStage,
   });
   const withVoiceRank = voiceRankCandidates
     ? { ...result, voiceRankCandidates: refusal?.decision === 'refuse' ? [] : voiceRankCandidates }

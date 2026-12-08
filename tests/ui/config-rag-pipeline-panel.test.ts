@@ -603,3 +603,79 @@ describe('unsaved changes guard (MEDIUM)', () => {
     expect(page.control('RAG_QUERY_LAYER')!.getAttribute('role')).toBe('switch');
   });
 });
+
+describe('Phase 8 retrieval runtime rows (08-23 Task 3)', () => {
+  const PHASE8_FIXTURE = [
+    entry('RAG_PIPELINE', { group: 'retrieval', type: 'enum', options: ['legacy', 'v2'], default: 'legacy', label: 'Pipeline' }),
+    entry('RAG_RETRIEVAL_RUNTIME', {
+      group: 'retrieval',
+      type: 'enum',
+      options: ['ts', 'python'],
+      default: 'ts',
+      requires: ['RAG_PIPELINE=v2'],
+      label: 'Retrieval runtime',
+      help: 'ts keeps retrieval in the app.',
+    }),
+    secretEntry('RAG_RETRIEVE_TOKEN_SECRET', { group: 'security', provider: 'app', label: 'Retrieve token secret' }),
+  ];
+
+  it('fixture: the runtime is a ts/python select disabled until the pipeline is v2; the token secret is an empty password field', async () => {
+    const { control, row, doc } = loadPipelinePage({ entries: PHASE8_FIXTURE });
+    await flush();
+    const select = control('RAG_RETRIEVAL_RUNTIME')!;
+    expect(select.tagName).toBe('select');
+    expect(select.getAttribute('name')).toBe('RAG_RETRIEVAL_RUNTIME');
+    expect(select.querySelectorAll('option').map((o) => o.getAttribute('value'))).toEqual(['ts', 'python']);
+    expect(select.value).toBe('ts');
+    expect(select.disabled).toBe(true);
+    const hint = doc.getElementById('rag-pipeline-requires-RAG_RETRIEVAL_RUNTIME')!;
+    expect(hint.hidden).toBe(false);
+    expect(text(hint)).toBe('Used only when Pipeline is v2.');
+    expect(text(row('RAG_RETRIEVAL_RUNTIME'))).toContain('Default: ts');
+
+    const pipeline = control('RAG_PIPELINE')!;
+    pipeline.value = 'v2';
+    pipeline.dispatch('change');
+    expect(select.disabled).toBe(false);
+    expect(hint.hidden).toBe(true);
+    expect(row('RAG_RETRIEVAL_RUNTIME')!.querySelector('[data-rag-pipeline-changed]')).toBeNull();
+    select.value = 'python';
+    select.dispatch('change');
+    expect(row('RAG_RETRIEVAL_RUNTIME')!.querySelector('[data-rag-pipeline-changed]')).not.toBeNull();
+
+    const secret = control('RAG_RETRIEVE_TOKEN_SECRET')!;
+    expect(secret.getAttribute('type')).toBe('password');
+    expect(secret.value).toBe('');
+    expect(secret.hasAttribute('value')).toBe(false);
+    expect(secret.disabled).toBe(false);
+    expect(text(row('RAG_RETRIEVE_TOKEN_SECRET'))).toContain('Not set');
+    pipeline.value = 'legacy';
+    pipeline.dispatch('change');
+    expect(secret.disabled).toBe(false);
+  });
+
+  it('real manifest: the runtime entry and the token secret entry carry the planned metadata', () => {
+    const vars = (JSON.parse(fs.readFileSync('scripts/rag/env-manifest.json', 'utf8')) as { vars: (ManifestVar & { ragAffecting?: boolean })[] }).vars;
+    const runtime = vars.find((v) => v.name === 'RAG_RETRIEVAL_RUNTIME')!;
+    expect(runtime).toMatchObject({ status: 'managed', type: 'enum', options: ['ts', 'python'], default: 'ts', requires: ['RAG_PIPELINE=v2'], group: 'retrieval', ragAffecting: true });
+    expect(runtime.help?.trim()).toBeTruthy();
+    const secret = vars.find((v) => v.name === 'RAG_RETRIEVE_TOKEN_SECRET')!;
+    expect(secret).toMatchObject({ status: 'managed', type: 'secret', default: '', provider: 'app', group: 'security', ragAffecting: false });
+  });
+
+  it('real page: no hand-written control for either name, and the runtime row holds its own select', async () => {
+    for (const name of ['RAG_RETRIEVAL_RUNTIME', 'RAG_RETRIEVE_TOKEN_SECRET']) {
+      expect(new RegExp(`<(input|select|textarea)\\b[^>]*\\bid=["']${name}["']`).test(indexHtml), name).toBe(false);
+    }
+    const { row } = await realPage();
+    const runtimeRow = row('RAG_RETRIEVAL_RUNTIME')!;
+    expect(runtimeRow.querySelector('select')?.id).toBe('RAG_RETRIEVAL_RUNTIME');
+    expect(runtimeRow.querySelector('[data-rag-pipeline-show]')).toBeNull();
+    expect(row('RAG_RETRIEVE_TOKEN_SECRET')!.querySelector('input')?.getAttribute('type')).toBe('password');
+  });
+
+  it('index.html: the short-secret warning list names the retrieve token secret', () => {
+    const line = /const shortSecrets = \[([^\]]*)\]/.exec(indexHtml)?.[1] ?? '';
+    expect(line).toContain("'RAG_RETRIEVE_TOKEN_SECRET'");
+  });
+});

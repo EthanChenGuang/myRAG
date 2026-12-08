@@ -2,6 +2,9 @@ import { DBMessage } from '@/types/chat';
 import { getOpenRouterClient } from '@/lib/openrouter';
 import { env } from '@/lib/env';
 import type { Language } from '@/translations';
+
+// Title languages: the UI languages (Italian is one of them since the Italian UI translation).
+type TitleLanguage = Language;
 import {
   generateMultimodalTitle,
   hasMultimodalContent,
@@ -52,7 +55,7 @@ interface ConversationAnalysis {
  * @param text The text to analyze
  * @returns The detected language code
  */
-function detectLanguage(text: string): Language {
+export function detectLanguage(text: string): TitleLanguage {
   // Common language indicators for all 12 supported languages
   const indicators = {
     es: {
@@ -105,6 +108,11 @@ function detectLanguage(text: string): Language {
       patterns: /\b(что|как|когда|где|почему|кто|какой|сколько|зачем|куда|откуда|это|есть|был|была|были|в|на|с|из|к|от|по|за|под|над|при|у|о|и|или|но|а|потому|что|если|сейчас|сегодня|вчера|завтра|здесь|там|очень|больше|меньше|все|ничего)\b/gi,
       questionMarks: null
     },
+    it: {
+      // Italian question words, articles, and common words
+      patterns: /\b(che|cosa|come|quando|dove|perch[eé]|chi|qual|quale|quali|quanto|quanti|il|lo|gli|della|delle|degli|dello|nel|nella|nei|sul|sulla|dal|dalla|dei|del|alla|alle|agli|di|da|si|e|se|ma|per|una|uno|sono|essere|hanno|posso|fare|non|anche|molto|questo|questa|quello|quella|dopo|prima|ancora|oggi|ieri|domani|qui|tutto|niente)\b/gi,
+      questionMarks: null
+    },
     ko: {
       // Korean question words and common patterns
       patterns: /[무엇|뭐|어떻게|언제|어디|왜|누구|어느|얼마나|입니다|입니까|이다|있다|없다|하다|되다|을|를|이|가|에|에서|으로|와|과|하고|그리고|또는|하지만|그러나|왜냐하면|만약|지금|오늘|어제|내일|여기|거기|매우|더|덜|모든|아무것도]/g,
@@ -115,7 +123,7 @@ function detectLanguage(text: string): Language {
   // Count matches for each language
   const scores: Record<string, number> = {
     en: 0, es: 0, fr: 0, de: 0, pt: 0, lt: 0,
-    zh: 0, hi: 0, ar: 0, ja: 0, ru: 0, ko: 0
+    zh: 0, hi: 0, ar: 0, ja: 0, ru: 0, ko: 0, it: 0
   };
 
   for (const [lang, config] of Object.entries(indicators)) {
@@ -136,12 +144,12 @@ function detectLanguage(text: string): Language {
 
   // Find the language with the highest score
   let maxScore = 0;
-  let detectedLang: Language = 'en';
+  let detectedLang: TitleLanguage = 'en';
 
   for (const [lang, score] of Object.entries(scores)) {
     if (score > maxScore) {
       maxScore = score;
-      detectedLang = lang as Language;
+      detectedLang = lang as TitleLanguage;
     }
   }
 
@@ -156,14 +164,15 @@ function detectLanguage(text: string): Language {
 /**
  * Gets the full language name from the language code
  */
-function getLanguageName(langCode: Language): string {
-  const languageNames: Record<Language, string> = {
+function getLanguageName(langCode: TitleLanguage): string {
+  const languageNames: Record<TitleLanguage, string> = {
     en: 'English',
     es: 'Spanish',
     fr: 'French',
     de: 'German',
     pt: 'Portuguese',
     lt: 'Lithuanian',
+    it: 'Italian',
     zh: 'Chinese',
     hi: 'Hindi',
     ar: 'Arabic',
@@ -183,8 +192,8 @@ function getLanguageName(langCode: Language): string {
 /**
  * Gets language-specific examples for the AI prompt
  */
-function getLanguageExamples(langCode: Language): string {
-  const examples: Partial<Record<Language, string>> = {
+function getLanguageExamples(langCode: TitleLanguage): string {
+  const examples: Partial<Record<TitleLanguage, string>> = {
     en: `User asks: "What are the benefits of TypeScript?"
 You generate: "TypeScript Benefits"
 
@@ -272,8 +281,8 @@ interface CreativeTitlePrefixes {
   threeDGeneration: string;
 }
 
-function getCreativeTitlePrefixes(langCode: Language): CreativeTitlePrefixes {
-  const prefixes: Partial<Record<Language, CreativeTitlePrefixes>> = {
+function getCreativeTitlePrefixes(langCode: TitleLanguage): CreativeTitlePrefixes {
+  const prefixes: Partial<Record<TitleLanguage, CreativeTitlePrefixes>> = {
     en: {
       imageGeneration: 'Image Generation',
       imageEditing: 'Image Editing',
@@ -727,7 +736,7 @@ function analyzeConversation(messages: DBMessage[]): ConversationAnalysis {
 /**
  * Generates a sophisticated title based on conversation analysis
  */
-function generateAnalyticalTitle(analysis: ConversationAnalysis, language: Language = 'en'): string {
+function generateAnalyticalTitle(analysis: ConversationAnalysis, language: TitleLanguage = 'en'): string {
   const { type, primaryTopic, secondaryTopics, outcome, entities, complexity } = analysis;
 
   // If no primary topic identified, use fallback
@@ -879,7 +888,7 @@ function generateAnalyticalTitle(analysis: ConversationAnalysis, language: Langu
 /**
  * Format title according to language conventions
  */
-function formatTitleByLanguage(title: string, language: Language): string {
+function formatTitleByLanguage(title: string, language: TitleLanguage): string {
   // For non-Latin scripts, return as-is
   if (['zh', 'ja', 'ko', 'hi', 'ar'].includes(language)) {
     return title;
@@ -892,6 +901,7 @@ function formatTitleByLanguage(title: string, language: Language): string {
     case 'es':
     case 'pt':
     case 'fr':
+    case 'it':
       // Romance languages: capitalize first word; preserve proper nouns and acronyms
       return words.map((word, i) => {
         if (i === 0) return capitalizeWord(word);
@@ -1205,7 +1215,8 @@ export function generateTitle(
   const settle = (title: string | null | undefined) => {
     if (settled || !onSmartTitleGenerated) return;
     settled = true;
-    const finalTitle = title && title.trim() ? title : generateBasicTitle(messages);
+    // The title route answers the 'New Chat' placeholder when the AI title fails; it is never a final title.
+    const finalTitle = title && title.trim() && title.trim() !== 'New Chat' ? title : generateBasicTitle(messages);
     Promise.resolve(onSmartTitleGenerated(finalTitle)).catch(error => {
       console.error('[Title Gen] Error in callback:', error);
     });
@@ -1435,7 +1446,7 @@ function generateCombinedTitle(messages: DBMessage[]): string | null {
 /**
  * Extract topic from question with better synthesis
  */
-function extractTopicFromQuestion(question: string, language?: Language): string {
+function extractTopicFromQuestion(question: string, language?: TitleLanguage): string {
   const lang = language || detectLanguage(question);
   let cleanQuestion = question.trim();
 
@@ -2017,6 +2028,15 @@ function capitalizeWords(text: string): string {
  * The system ensures quality through validation and never falls back to
  * deterministic logic - it's 100% AI-driven.
  */
+export function titleLanguageSource(messages: DBMessage[]): string {
+  return (messages || [])
+    .filter(m => m.role === 'user')
+    .slice(0, 3)
+    .map(m => extractTextContent(m.content).trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
 export async function generateSmartTitle(messages: DBMessage[]): Promise<string> {
   try {
     // Extract conversation context (first few exchanges to understand topic)
@@ -2027,7 +2047,8 @@ export async function generateSmartTitle(messages: DBMessage[]): Promise<string>
     }
 
     // Detect the language of the conversation
-    const detectedLanguage = detectLanguage(conversationContext);
+    // Detect from the user's turns only: a knowledge-base answer can quote sources in another language.
+    const detectedLanguage = detectLanguage(titleLanguageSource(messages) || conversationContext);
     const languageName = getLanguageName(detectedLanguage);
     const languageExamples = getLanguageExamples(detectedLanguage);
 

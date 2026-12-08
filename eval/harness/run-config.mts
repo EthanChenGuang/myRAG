@@ -175,6 +175,15 @@ const PHASE54_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
   RAG_INJECTION_SEMANTIC: BOOLEAN_VALUES,
 };
 
+/** Phase 9 (09-02, D-42): the five structure, time and reference switches take only the values their readers accept. */
+const PHASE9_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
+  RAG_REFERENCE_KEYS: BOOLEAN_VALUES,
+  RAG_REFERENCE_EXPANSION: ['off', 'on'],
+  RAG_AS_OF_FILTER: BOOLEAN_VALUES,
+  RAG_AS_OF_PROPOSE: BOOLEAN_VALUES,
+  RAG_IMPORT_VALIDITY: BOOLEAN_VALUES,
+};
+
 /**
  * Vendor settings a run config may set, each only to one of the listed values (Phase 4.1 D-22): a key is empty, the proxy
  * placeholder or the token `fixture` (keep the fake edge's placeholder key); a base URL is empty or the vendor's own host.
@@ -234,6 +243,7 @@ export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
   ...Object.keys(PHASE43_SWITCH_VALUES),
   ...Object.keys(PHASE7_SWITCH_VALUES),
   ...Object.keys(PHASE54_SWITCH_VALUES),
+  ...Object.keys(PHASE9_SWITCH_VALUES),
 ];
 
 export const RUN_CONFIG_REJECT_MESSAGE =
@@ -307,6 +317,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...PHASE43_SWITCH_VALUES,
     ...PHASE7_SWITCH_VALUES,
     ...PHASE54_SWITCH_VALUES,
+    ...PHASE9_SWITCH_VALUES,
   })) {
     if (!allowed) continue;
     // A malformed SEC, Phase 6, Phase 3.3, Phase 5.2 or Phase 5.2.1 value would silently fall back to off in the app; the run config fails instead (the value is never echoed).

@@ -30,6 +30,8 @@ import { createQueryLlm, type QueryLlm } from './query/llm';
 import type { RpcClient } from './backend/supabase-rpc';
 import { createSemanticCacheBackend, getSemanticCache, type SemanticCacheIo } from './cache/index';
 import type { SemanticCache } from './cache/types';
+import type { RetrievalCoreDelegate } from './v2/python-core';
+import type { QueryTransformerOverride } from './query/transformer';
 
 export interface ProfileQueryEmbedding {
   vector: number[];
@@ -81,6 +83,18 @@ export interface RagDeps {
   semanticCache: () => SemanticCache | null;
   /** The same backend without the fail-open wrapper, for the admin clear action that must report failures (D-44). */
   semanticCacheAdmin: () => SemanticCache | null;
+  /** Phase 8 D-31: eval harness only; absent in production. Serves the search, fuse and dedupe stages of eval requests. */
+  retrievalCore?: RetrievalCoreDelegate;
+  /**
+   * Plan 08-26: eval harness only (--python-retrieval-fail); absent in production. A failed retrievalCore call falls back to the TS
+   * search stages as the production hand-off does (python_runtime skipped) instead of failing the request.
+   */
+  retrievalCoreFallback?: boolean;
+  /**
+   * Phase 8 stage 3 (PYR-03): eval harness only; absent in production. Builds the query transformer of each eval request
+   * (getQueryTransformer); chat, embed, voice and media requests never read it.
+   */
+  queryTransformerOverride?: QueryTransformerOverride;
 }
 
 function semanticCacheIo(deps: RagDeps): SemanticCacheIo {
@@ -155,6 +169,11 @@ function readRagEnvInput(): RagEnvInput {
     RAG_TERMINOLOGY_DENSE: process.env.RAG_TERMINOLOGY_DENSE,
     RAG_TERMINOLOGY_MINING: process.env.RAG_TERMINOLOGY_MINING,
     RAG_VERSION_SCOPE: process.env.RAG_VERSION_SCOPE ?? env.RAG_VERSION_SCOPE,
+    RAG_REFERENCE_KEYS: process.env.RAG_REFERENCE_KEYS ?? env.RAG_REFERENCE_KEYS,
+    RAG_REFERENCE_EXPANSION: process.env.RAG_REFERENCE_EXPANSION ?? env.RAG_REFERENCE_EXPANSION,
+    RAG_AS_OF_FILTER: process.env.RAG_AS_OF_FILTER ?? env.RAG_AS_OF_FILTER,
+    RAG_AS_OF_PROPOSE: process.env.RAG_AS_OF_PROPOSE ?? env.RAG_AS_OF_PROPOSE,
+    RAG_IMPORT_VALIDITY: process.env.RAG_IMPORT_VALIDITY ?? env.RAG_IMPORT_VALIDITY,
     RAG_EMBED_VERSION_SCOPE: process.env.RAG_EMBED_VERSION_SCOPE ?? env.RAG_EMBED_VERSION_SCOPE,
     RAG_TABLE_LOOKUP: process.env.RAG_TABLE_LOOKUP ?? env.RAG_TABLE_LOOKUP,
     RAG_DUP_CLUSTERS: process.env.RAG_DUP_CLUSTERS ?? env.RAG_DUP_CLUSTERS,
@@ -179,6 +198,10 @@ function readRagEnvInput(): RagEnvInput {
     RAG_DOMAIN_EMBEDDING_TIMEOUT_MS: process.env.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS ?? env.RAG_DOMAIN_EMBEDDING_TIMEOUT_MS,
     RAG_ROLLOUTS: process.env.RAG_ROLLOUTS ?? env.RAG_ROLLOUTS,
     RAG_LANG_CONFIDENCE: process.env.RAG_LANG_CONFIDENCE ?? env.RAG_LANG_CONFIDENCE,
+    RAG_RETRIEVAL_RUNTIME: process.env.RAG_RETRIEVAL_RUNTIME ?? env.RAG_RETRIEVAL_RUNTIME,
+    RAG_RETRIEVE_TOKEN_SECRET: process.env.RAG_RETRIEVE_TOKEN_SECRET ?? env.RAG_RETRIEVE_TOKEN_SECRET,
+    RAG_SIDECAR_URL: process.env.RAG_SIDECAR_URL ?? env.RAG_SIDECAR_URL,
+    RAG_SIDECAR_SECRET: process.env.RAG_SIDECAR_SECRET ?? env.RAG_SIDECAR_SECRET,
     RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER ?? env.RAG_QUERY_LAYER,
     RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK ?? env.RAG_QUERY_FRAMEWORK,
     RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL ?? env.RAG_QUERY_LLM_MODEL,
@@ -370,4 +393,9 @@ export function currentModelRoutingConfig(): ModelRoutingConfig {
 /** D-29: the effective attribute filter mode ('off' unless RAG_ATTRIBUTE_FILTER, RAG_DOC_ATTRIBUTES and the v2 pipeline allow it). */
 export function currentAttributeFilterMode(): 'off' | 'hard' | 'soft' {
   return loadRagConfig(getRagDeps().ragEnv()).v2.attributeFilter;
+}
+
+/** D-35: true only while RAG_AS_OF_FILTER is effective (an effective RAG_VERSION_SCOPE under v2). */
+export function currentAsOfFilter(): boolean {
+  return loadRagConfig(getRagDeps().ragEnv()).v2.asOfFilter;
 }

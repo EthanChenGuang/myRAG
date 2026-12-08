@@ -1,6 +1,9 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { PGlite } from '@electric-sql/pglite';
 import { createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import { applyMigrations } from '../../eval/harness/migrations.mts';
@@ -17,6 +20,8 @@ const MODES: DeploymentMode[] = ['single-tenant', 'multi-tenant'];
 const ADMIN = '00000000-0000-4000-8000-0000000031a1';
 const CHUNKS = 3000;
 const ROLE_TIMEOUT = '8s';
+const MIGRATIONS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../supabase/migrations');
+const EFFECTIVE_DATES_SETTER = 'rag_set_document_effective_dates(uuid,text,date,date,text,real,uuid)';
 
 
 type Row = Record<string, unknown>;
@@ -79,6 +84,28 @@ for (const mode of MODES) {
         assert.ok(config.includes(WRITER_TIMEOUT), `${signature}: ${JSON.stringify(config)}`);
         assert.ok(config.some((c) => c.replace(/\s/g, '') === 'search_path=""'), `${signature} keeps search_path: ${JSON.stringify(config)}`);
       }
+    });
+
+    test(`re-running 0807_effective_dates.sql drops the import origin and the timeout; the import-origin file brings both back [${mode}]`, async () => {
+      const importFile = fs.readdirSync(MIGRATIONS_DIR).find((name) => name.endsWith('_effective_dates_import_origin.sql'));
+      assert.ok(importFile, 'the effective_dates_import_origin migration exists');
+      const docId = crypto.randomUUID();
+      await db.query(
+        `INSERT INTO documents (id, filename, content, user_id, is_current, status) VALUES ($1, 'rerun.md', 'neutral rerun sample', $2, true, 'ready')`,
+        [docId, userId],
+      );
+      const call = (origin: string) =>
+        db.query('SELECT * FROM rag_set_document_effective_dates($1::uuid, $2, $3::date, NULL::date, $4, NULL::real, NULL::uuid)', [docId, key, '2024-01-01', origin]);
+
+      await db.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, '0807_effective_dates.sql'), 'utf8'));
+      assert.equal(await hoisted(db, EFFECTIVE_DATES_SETTER), null, '0807 alone resets the setter proconfig');
+      await assert.rejects(call('import'), /invalid_origin/, 'after 0807 alone an import write is refused');
+
+      await db.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, importFile), 'utf8'));
+      assert.equal(await hoisted(db, EFFECTIVE_DATES_SETTER), WRITER_TIMEOUT);
+      const result = (await call('import')).rows as Row[];
+      assert.equal(result[0]?.outcome, 'set');
+      assert.equal(result[0]?.effective_dates_origin, 'import');
     });
 
     test(`a ${CHUNKS}-chunk version publishes and fails under the PostgREST timeout order [${mode}]`, async () => {

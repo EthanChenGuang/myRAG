@@ -1,0 +1,22 @@
+{
+  "name": "cap-layer",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_VERSION_SCOPE": "true",
+    "RAG_RERANKER": "none",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_REFERENCE_KEYS": "true",
+    "RAG_REFERENCE_EXPANSION": "on",
+    "RAG_AS_OF_FILTER": "true",
+    "RAG_AS_OF_PROPOSE": "false",
+    "RAG_IMPORT_VALIDITY": "true",
+    "RAG_QUERY_DATE_NORMALIZE": "true",
+    "RAG_QUERY_CONDENSE": "false",
+    "RAG_QUERY_EXPAND": "false",
+    "RAG_QUERY_DECOMPOSE": "false",
+    "RAG_QUERY_TRANSLATE": "false",
+    "RAG_QUERY_HYDE": "false"
+  },
+  "overrides": null
+}

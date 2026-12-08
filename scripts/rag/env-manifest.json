@@ -2081,6 +2081,68 @@
       "default": "false"
     },
     {
+      "name": "RAG_REFERENCE_KEYS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Reference keys",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "false",
+      "help": "Resolves references in questions to stored units through the tenant's reference rules. Off by default; needs RAG_PIPELINE=v2."
+    },
+    {
+      "name": "RAG_REFERENCE_EXPANSION",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Reference expansion",
+      "type": "enum",
+      "options": [
+        "off",
+        "on"
+      ],
+      "requires": [
+        "RAG_REFERENCE_KEYS=true"
+      ],
+      "default": "off",
+      "help": "Adds the units a resolved reference points to as one more retrieval list. Off by default; needs RAG_REFERENCE_KEYS=true."
+    },
+    {
+      "name": "RAG_AS_OF_FILTER",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "As-of version filter",
+      "type": "bool",
+      "requires": [
+        "RAG_VERSION_SCOPE=true"
+      ],
+      "default": "false",
+      "help": "Lets a request ask for the document versions valid on a given date. Off by default; needs an effective RAG_VERSION_SCOPE."
+    },
+    {
+      "name": "RAG_AS_OF_PROPOSE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "As-of date from the question",
+      "type": "bool",
+      "requires": [
+        "RAG_AS_OF_FILTER=true",
+        "RAG_QUERY_LAYER=true",
+        "RAG_QUERY_DATE_NORMALIZE=true"
+      ],
+      "default": "false",
+      "help": "Proposes an as-of date taken from the question. Off by default; needs RAG_AS_OF_FILTER, RAG_QUERY_LAYER and RAG_QUERY_DATE_NORMALIZE."
+    },
+    {
       "name": "RAG_TABLE_LOOKUP",
       "status": "managed",
       "knownGaps": [],
@@ -3458,6 +3520,20 @@
       "default": "false"
     },
     {
+      "name": "RAG_IMPORT_VALIDITY",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Import-supplied validity",
+      "type": "bool",
+      "requires": [
+        "RAG_INGEST_PIPELINE=unified"
+      ],
+      "default": "false",
+      "help": "Stores validity dates supplied with an import alongside each document version. Off by default; needs RAG_INGEST_PIPELINE=unified."
+    },
+    {
       "name": "RAG_ATTRIBUTE_HEADER",
       "status": "managed",
       "knownGaps": [],
@@ -3799,6 +3875,37 @@
         "RAG_QUERY_LAYER=true"
       ],
       "default": "false"
+    },
+    {
+      "name": "RAG_RETRIEVAL_RUNTIME",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Retrieval runtime",
+      "type": "enum",
+      "options": [
+        "ts",
+        "python"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "ts",
+      "help": "ts keeps retrieval in the app. python sends search, fusion, rerank and the refusal check of chat and embedded chat to the sidecar retrieval service and needs Sidecar URL and Sidecar secret (Sidecar group) and Retrieve token secret (Security group, at least 32 characters). Without them, or when the service fails, the app uses ts. Voice always uses ts."
+    },
+    {
+      "name": "RAG_RETRIEVE_TOKEN_SECRET",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": false,
+      "group": "security",
+      "label": "Retrieve token secret",
+      "type": "secret",
+      "requires": [],
+      "default": "",
+      "provider": "app",
+      "help": "Signs the tenant token sent with each request to the sidecar retrieval service; used only while Retrieval runtime is python. At least 32 characters; set the same value on the sidecar. Stays on the server; only its presence is reported. Generate one with openssl rand -hex 32."
     }
   ]
 }
