@@ -1,4 +1,5 @@
 import { wrapDocuments } from '../context/wrap';
+import { readSecurityConfig } from '../security/config';
 
 /** A document the user attached to this turn only; its text arrives in the request and is never stored or indexed. */
 export interface TemporaryDocument {
@@ -8,8 +9,8 @@ export interface TemporaryDocument {
 }
 
 export interface TemporaryContextOptions {
-  /** RAG_CONTEXT_TAGGING: wrap the text in a `<documents>` element under the data-not-instructions notice. */
-  tagging: boolean;
+  /** Wrap the text in a `<documents>` element under the data-not-instructions notice; defaults to RAG_CONTEXT_TAGGING. */
+  tagging?: boolean;
   /** Upper bound on the characters of attachment text added to the context, shared by every attachment of the turn. */
   maxChars?: number;
 }
@@ -69,11 +70,12 @@ function renderPlain(docs: readonly TemporaryDocument[]): string {
 export function withTemporaryDocuments(
   context: string,
   docs: readonly TemporaryDocument[],
-  options: TemporaryContextOptions,
+  options: TemporaryContextOptions = {},
 ): string {
   const kept = clip(docs, options.maxChars ?? TEMPORARY_DOCUMENT_MAX_CHARS);
   if (kept.length === 0) return context;
-  const block = options.tagging
+  const tagging = options.tagging ?? readSecurityConfig().contextTagging;
+  const block = tagging
     ? (wrapDocuments(kept.map((doc, index) => ({ id: `a${index + 1}`, source: doc.name, text: doc.text }))) ?? '')
     : renderPlain(kept);
   if (!block) return context;

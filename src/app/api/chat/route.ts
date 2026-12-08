@@ -3007,7 +3007,6 @@ Context:
     if (temporaryDocuments.length > 0) {
       smallTalkTurn = false;
       context = withTemporaryDocuments(context, temporaryDocuments, {
-        tagging: readSecurityConfig().contextTagging,
         maxChars: promptBudgetPlan
           ? Math.min(TEMPORARY_DOCUMENT_MAX_CHARS, Math.max(0, promptBudgetPlan.packingBudget) * 3)
           : TEMPORARY_DOCUMENT_MAX_CHARS,
