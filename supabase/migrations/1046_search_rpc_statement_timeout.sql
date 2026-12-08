@@ -1,4 +1,4 @@
--- 1044: statement_timeout of 15 s on every overload of the retrieval search RPCs (quick task search-rpc-timeout).
+-- 1046: statement_timeout of 15 s on every overload of the retrieval search RPCs (quick task search-rpc-timeout).
 -- Functions: hybrid_search_chunks, rag_bm25_search_chunks, hybrid_search_translations, match_chunks_by_profile (v2 dense, lexical,
 -- translation and profile legs) and match_document_chunks, match_documents_by_workspace (legacy single- and multi-tenant search).
 -- Cause: the app ends the search stage at 15 s (src/lib/rag/config.ts, search: 15000 for chat, embed, eval and media; voice 5000) and
@@ -16,7 +16,7 @@
 -- plpgsql, so no SQL-function inlining is lost. Every overload present is altered, so the file serves both deployment modes (one common
 -- file); not folded into the setup files; idempotent.
 -- Re-run rule: CREATE OR REPLACE resets a function's SET clauses, so after re-running any file that defines one of these functions (0306,
--- 0308, 0407, 0413, 0425, 0602, 0802, 0810, 0856, 0904, 0930, 0932, 0933, 0936, 0938, 1026, 1035, 1036, 1043 or a setup file), re-run 1044.
+-- 0308, 0407, 0413, 0425, 0602, 0802, 0810, 0856, 0904, 0930, 0932, 0933, 0936, 0938, 1026, 1035, 1036, 1043 or a setup file), re-run 1046.
 -- Rollback: ALTER FUNCTION ... RESET statement_timeout on the same overloads (OWNER-APPLY.md of the quick task).
 
 BEGIN;
@@ -28,7 +28,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'hybrid_search_chunks'
   ) THEN
-    RAISE EXCEPTION '1044: public.hybrid_search_chunks is missing; apply the Phase 4 migrations first' USING ERRCODE = '55000';
+    RAISE EXCEPTION '1046: public.hybrid_search_chunks is missing; apply the Phase 4 migrations first' USING ERRCODE = '55000';
   END IF;
 
   FOR v_fn IN

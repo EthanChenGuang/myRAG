@@ -26,11 +26,15 @@ overload present is altered, so one common file serves both modes. Not included:
 search scans (`rag_table_lookup`, `rag_exact_id_documents`, `rag_fetch_parents`, `rag_source_recheck`,
 `rag_identifier_*`, `rag_attribute_documents`, `rag_lexical_rerank_stats`).
 
-## Migration number: 1044 (deviation from the brief's 1041)
-1041 was free in files and reserved (pushed placeholder), but 1043 CREATE OR REPLACEs `hybrid_search_chunks` and
+## Migration number: 1046 (deviation from the brief's 1041; orchestrator decision)
+1041 was free in files and reserved with a placeholder, but 1043 CREATE OR REPLACEs `hybrid_search_chunks` and
 `rag_bm25_search_chunks`, so an in-order apply of 1041 is reset by 1043. The RED test showed exactly that. Phase 9 plan
-09-22 also names `1041_as_of_valid_chunks.sql`. 1044 is free on every origin branch and in plan text; reserved with a
-pushed placeholder commit before the body. `check-migration-numbers` passes.
+09-22 also names `1041_as_of_valid_chunks.sql`. The branch first moved to 1044, but 1044
+(`exec/quick-gather-limit-default`) and 1045 (`exec/quick-lexical-partial-gin`) are taken, so the orchestrator assigned
+1046 (placeholder commit pushed; `check-migration-numbers` passes). The other 1044 rewrites both search functions from
+`pg_get_functiondef`, which keeps SET clauses, so it never drops the 1046 timeout. Medical apply order: 1044 -> 1045
+(CONCURRENTLY) -> 1046. The halfvec work (1047 onward) must keep `SET statement_timeout = '15s'` when it recreates the
+search functions, or re-run 1046 after.
 
 ## Behaviour
 - Medical (owner-desk read-only check): retrieval runs as service_role, whose rolconfig has statement_timeout=300s
@@ -45,10 +49,11 @@ pushed placeholder commit before the body. `check-migration-numbers` passes.
 - No new store, no new function, no grant change; no env variable.
 
 ## Commits
-- e49128ba placeholder `reserve migration 1041`, 48552815 placeholder `reserve migration 1044`
+- e49128ba placeholder `reserve migration 1041`, 48552815 placeholder `reserve migration 1044`, then a 1046 placeholder and
+  the renumber commit (file, tests, helper, AGENTS.md, OWNER-APPLY, this SUMMARY)
 - b58db5a7 test (RED): `tests/rag-db/search-rpc-statement-timeout.test.mts`, `tests/rag/backend/search-rpc-timeout.test.ts`
-- 2f6c1f4d fix(db): `supabase/migrations/1044_search_rpc_statement_timeout.sql`, AGENTS.md re-run rule line
-- a942e3c1 test: catalog pins and re-run lists of 10 existing rag-db tests follow 1044 (shared helper
+- 2f6c1f4d fix(db): `supabase/migrations/1046_search_rpc_statement_timeout.sql`, AGENTS.md re-run rule line
+- a942e3c1 test: catalog pins and re-run lists of 10 existing rag-db tests follow 1046 (shared helper
   `tests/helpers/search-rpc-timeout.ts`; `writerProconfig` knows the search RPCs)
 
 ## Tests that failed before the fix
@@ -75,5 +80,10 @@ pushed placeholder commit before the body. `check-migration-numbers` passes.
 
 ## Operator actions
 - Medical: `.planning/quick/261208-srt-search-rpc-timeout/OWNER-APPLY.md` (read-only preflight, apply, check, rollback).
-  If P1 (14 s on two functions) was applied by hand earlier, 1044 moves it to 15 s and covers all six.
-- Re-run rule (also in AGENTS.md): after re-running any file defining one of the six functions, re-run 1044.
+  If P1 (14 s on two functions) was applied by hand earlier, 1046 moves it to 15 s and covers all six.
+- Re-run rule (also in AGENTS.md): after re-running any file defining one of the six functions, re-run 1046.
+
+## Renumber to 1046: gates (foreground)
+- check-migration-numbers ok; typecheck:new clean; vitest search-rpc-timeout 4/4.
+- rag-db: search-rpc-statement-timeout, access-retrieval-functions, lexical-cluster-df-search, ingestion-schema 125/125;
+  phase32-columns-checks, phase32-migrations-apply 54/54; every `*grants*` and `*search-path*` file 97/97 (both modes).

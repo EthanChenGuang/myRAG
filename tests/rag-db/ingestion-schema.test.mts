@@ -263,7 +263,7 @@ for (const mode of MODES) {
     // files (08xx) replace the ledger functions and rag_set_document_fields again, and 0706 (Phase 7) replaces 0425's
     // rag_activate_embedding_profile, so a re-run of 0351 is followed by 0425, 0426, 0427, 0440, 0442, 0706 and the 08xx files, as in
     // migration order. 0930 (Phase 4.3) redefines hybrid_search_chunks after 0802 and 0856, so it follows the 08xx files.
-    test('applying 0351 twice (then 0314, 0425, 0426, 0427, 0428, 0440, 0442, 0706, 08xx, 0930, 0936, 1028, 1029, 1030, 1031, 1038, 1039 and 1044, which supersede its functions) leaves the catalog unchanged', async () => {
+    test('applying 0351 twice (then 0314, 0425, 0426, 0427, 0428, 0440, 0442, 0706, 08xx, 0930, 0936, 1028, 1029, 1030, 1031, 1038, 1039 and 1046, which supersede its functions) leaves the catalog unchanged', async () => {
       const once = await createFixtureDatabase({ deploymentMode: mode, corpusDir: REAL_CORPUS, migrations: true, supabaseGrants: true });
       const before = await catalogDump(once.db);
       const fs = await import('node:fs');
@@ -277,8 +277,8 @@ for (const mode of MODES) {
       // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0425.
       // 1038 redefines 0986's rag_access_readiness and 1039 the 0807 effective-date setter and proposer (their rules: re-run them after).
       // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them; 1031 puts back the writer
-      // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 0425 and 0809 writers it covers; 1044 puts back the search RPC statement_timeout.
-      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029|1030|1031|1032|1035|1036|1038|1039|1043|1044)_/.test(relpath))) {
+      // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 0425 and 0809 writers it covers; 1046 puts back the search RPC statement_timeout.
+      for (const file of migrationFiles(mode).filter((relpath) => /^supabase\/migrations\/(0306|0308|0314|042[5-8]|0440|0442|0706|08\d\d|0930|0932|0933|0936|0938|0986|1026|1028|1029|1030|1031|1032|1035|1036|1038|1039|1043|1046)_/.test(relpath))) {
         await once.db.exec(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'));
       }
       const after = await catalogDump(once.db);

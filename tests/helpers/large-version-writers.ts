@@ -57,7 +57,7 @@ const OWN_TIMEOUTS: Record<string, string> = {
   // 1042 (plan 04-53 Task 1): the lexstats rebuild and check run past the role timeout on a large tenant.
   rag_lexstats_check: 'statement_timeout=120s',
   rag_lexstats_rebuild: 'statement_timeout=120s',
-  // 1044 (quick search-rpc-timeout): the search RPCs end at the app's 15 s search budget.
+  // 1046 (quick search-rpc-timeout): the search RPCs end at the app's 15 s search budget.
   ...Object.fromEntries(SEARCH_RPC_TIMEOUT_FUNCTIONS.map((name) => [name, `statement_timeout=${SEARCH_RPC_TIMEOUT}`])),
 };
 

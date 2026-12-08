@@ -450,7 +450,7 @@ for (const mode of MODES) {
         const row = overloads[0]!;
         assert.equal(row.definer, spec.definer, `${name}: security mode`);
         assert.equal(row.nargs, spec.args, `${name}: arguments`);
-        assert.deepEqual(row.config, searchRpcConfig(name), `${name}: search_path (and the 1044 timeout on search RPCs)`);
+        assert.deepEqual(row.config, searchRpcConfig(name), `${name}: search_path (and the 1046 timeout on search RPCs)`);
         assert.equal(row.anon, false, `${name}: anon`);
         assert.equal(row.authn, false, `${name}: authenticated`);
         assert.equal(row.service, true, `${name}: service_role`);
