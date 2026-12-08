@@ -2,31 +2,25 @@
 
 import { useEffect, useState } from 'react';
 
-let cached: boolean | null = null;
-let inflight: Promise<boolean> | null = null;
+let probe: Promise<boolean> | null = null;
 
-/** Reads /api/livekit/availability once per page load; a failed check keeps the voice entry as it is today. */
-export function fetchVoiceAvailable(): Promise<boolean> {
-  if (cached !== null) return Promise.resolve(cached);
-  if (!inflight) {
-    inflight = fetch('/api/livekit/availability', { credentials: 'same-origin' })
-      .then(async (res) => {
-        if (!res.ok) return true;
-        const body = (await res.json()) as { available?: unknown };
-        return body.available !== false;
-      })
-      .catch(() => true)
-      .then((value) => {
-        cached = value;
-        return value;
-      });
-  }
-  return inflight;
+/** One GET /api/livekit/status per page load; any failure counts as unavailable. */
+export function fetchVoiceAvailable(fetcher: typeof fetch = fetch): Promise<boolean> {
+  probe ??= fetcher('/api/livekit/status', { cache: 'no-store', credentials: 'same-origin' })
+    .then(async (response) => {
+      if (!response.ok) return false;
+      const body = (await response.json()) as { available?: unknown };
+      return body.available === true;
+    })
+    .catch(() => false);
+  return probe;
 }
 
-export function useVoiceAvailable(): boolean {
-  const [available, setAvailable] = useState<boolean>(cached ?? true);
+/** False until the server confirms voice mode can start, so an unconfigured deployment never offers it. */
+export function useVoiceAvailable(enabled = true): boolean {
+  const [available, setAvailable] = useState(false);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     void fetchVoiceAvailable().then((value) => {
       if (active) setAvailable(value);
@@ -34,6 +28,6 @@ export function useVoiceAvailable(): boolean {
     return () => {
       active = false;
     };
-  }, []);
-  return available;
+  }, [enabled]);
+  return enabled && available;
 }

@@ -200,6 +200,7 @@ export const sl = {
   sendPrompt: "Pošlji sporočilo",
   searchingStatus: "Iskanje po zbirki znanja…",
   stopGenerating: "Ustavi generiranje",
+  responseStopped: "Odgovor je ustavljen.",
   useVoice: "Diktiraj",
   stopRecording: "Ustavi snemanje",
   processing: "Obdelava...",

@@ -206,6 +206,7 @@ export const ar = {
   sendPrompt: "إرسال الطلب",
   searchingStatus: "جارٍ البحث في قاعدة المعرفة…",
   stopGenerating: "إيقاف التوليد",
+  responseStopped: "تم إيقاف الرد.",
   useVoice: "الإملاء",
   stopRecording: "إيقاف التسجيل",
   processing: "جاري المعالجة...",

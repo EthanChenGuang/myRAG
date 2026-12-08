@@ -324,6 +324,8 @@ export interface V2Config {
   asOfFilter: boolean;
   /** Phase 9 D-37: effective; true only with an effective asOfFilter, the query layer on and date normalisation on. */
   asOfPropose: boolean;
+  /** Phase 9 plan 09-34: effective; 'query_time' only with RAG_VERSION_SCOPE_DENSE=query_time and an effective versionScope. */
+  versionScopeDense: 'off' | 'query_time';
 }
 
 export type QueryFramework = 'llamaindex' | 'langchain';
@@ -441,6 +443,7 @@ export interface RagEnvInput {
   RAG_REFERENCE_EXPANSION?: string;
   RAG_AS_OF_FILTER?: string;
   RAG_AS_OF_PROPOSE?: string;
+  RAG_VERSION_SCOPE_DENSE?: string;
   RAG_IMPORT_VALIDITY?: string;
   RAG_EMBED_VERSION_SCOPE?: string;
   RAG_TABLE_LOOKUP?: string;
@@ -1467,7 +1470,7 @@ function parseAttributeFilter(env: RagEnvInput, pipeline: 'legacy' | 'v2', docAt
 }
 
 
-type Phase9Switches = Pick<V2Config, 'referenceKeys' | 'referenceExpansion' | 'asOfFilter' | 'asOfPropose'>;
+type Phase9Switches = Pick<V2Config, 'referenceKeys' | 'referenceExpansion' | 'asOfFilter' | 'asOfPropose' | 'versionScopeDense'>;
 
 /** Phase 9 D-19, D-37: each unmet need logs one warning and turns that feature off; consumers read only the effective fields. */
 function parsePhase9Switches(
@@ -1518,11 +1521,22 @@ function parsePhase9Switches(
     );
   }
 
+  const denseRequested = parseNamedChoice('RAG_VERSION_SCOPE_DENSE', env.RAG_VERSION_SCOPE_DENSE, ['off', 'query_time'] as const, 'off', warnings);
+  if (denseRequested === 'query_time' && !tuning.versionScope) {
+    problem(
+      warnings,
+      'version-scope-dense-needs-version-scope',
+      'RAG_VERSION_SCOPE_DENSE needs an effective RAG_VERSION_SCOPE=true; the query-time scoring stays off',
+      { RAG_VERSION_SCOPE_DENSE: 'query_time', RAG_VERSION_SCOPE: raw(env.RAG_VERSION_SCOPE, 'false') },
+    );
+  }
+
   return {
     referenceKeys,
     referenceExpansion: referenceKeys ? expansionRequested : 'off',
     asOfFilter,
     asOfPropose: proposeRequested && asOfFilter && layerReady,
+    versionScopeDense: tuning.versionScope ? denseRequested : 'off',
   };
 }
 
@@ -1584,6 +1598,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_REFERENCE_EXPANSION ?? '',
     env.RAG_AS_OF_FILTER ?? '',
     env.RAG_AS_OF_PROPOSE ?? '',
+    env.RAG_VERSION_SCOPE_DENSE ?? '',
     env.RAG_IMPORT_VALIDITY ?? '',
     env.RAG_EMBED_VERSION_SCOPE ?? '',
     env.RAG_TABLE_LOOKUP ?? '',

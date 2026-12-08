@@ -205,6 +205,7 @@ export const zh = {
   thinkingStatus: "思考中",
   searchingStatus: "正在检索知识库…",
   stopGenerating: "停止生成",
+  responseStopped: "已停止生成。",
   useVoice: "语音输入",
   stopRecording: "停止录音",
   processing: "处理中...",
@@ -555,4 +556,9 @@ export const zh = {
   whatsAppDisconnected: "已断开",
   whatsAppReconnectMessage: "连接已断开。请断开并重新连接 WhatsApp 以恢复消息功能。",
   
+  removeAttachment: "移除附件",
+  addDocumentUrl: "添加链接",
+  editDocumentUrl: "编辑链接",
+  documentActions: "操作",
+  workspaceSettingsFor: "{name} 的设置",
 };

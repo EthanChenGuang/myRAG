@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Language, TranslationKeys, translations } from '@/translations';
 import { isLanguage, resolveInitialLanguage } from '@/translations/resolve';
 import { pickBrowserLanguage } from '@/lib/i18n/browser-language';
@@ -34,6 +34,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
     return resolveInitialLanguage(stored, process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE);
   });
+
+  // N6: assistive technology reads the page with the UI language's rules
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   // Function to set language and save to localStorage
   const setLanguage = (lang: Language) => {

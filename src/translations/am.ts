@@ -201,6 +201,7 @@ export const am = {
   sendPrompt: "ፕሮምፕት ላክ",
   searchingStatus: "የእውቀት ማከማቻውን በመፈለግ ላይ…",
   stopGenerating: "መፍጠር አቁም",
+  responseStopped: "ምላሹ ቆሟል።",
   useVoice: "ድምፅ ተጠቀም",
   stopRecording: "መመዝገብ አቁም",
   processing: "በሂደት ላይ...",

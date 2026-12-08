@@ -140,3 +140,10 @@ describe('/shared/[shareId] page', () => {
     await expect(Page({ params: Promise.resolve({ shareId: SHARE_ID }) })).rejects.toThrow('NEXT_NOT_FOUND');
   });
 });
+
+describe('/shared/[shareId] status code', () => {
+  it('has no loading boundary, so an unknown link answers 404 instead of a streamed 200', async () => {
+    const fs = await import('node:fs');
+    expect(fs.existsSync('src/app/shared/[shareId]/loading.tsx')).toBe(false);
+  });
+});

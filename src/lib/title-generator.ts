@@ -110,7 +110,7 @@ export function detectLanguage(text: string): TitleLanguage {
     },
     it: {
       // Italian question words, articles, and common words
-      patterns: /\b(che|cosa|come|quando|dove|perch[eé]|chi|qual|quale|quali|quanto|quanti|il|lo|gli|della|delle|degli|dello|nel|nella|nei|sul|sulla|dal|dalla|dei|del|alla|alle|agli|di|da|si|e|se|ma|per|una|uno|sono|essere|hanno|posso|fare|non|anche|molto|questo|questa|quello|quella|dopo|prima|ancora|oggi|ieri|domani|qui|tutto|niente)\b/gi,
+      patterns: /\b(che|cosa|come|quando|dove|perch[eé]|chi|qual|quale|quali|quanto|quanti|il|lo|la|le|gli|della|delle|degli|dello|nel|nella|nei|sul|sulla|dal|dalla|dei|del|alla|alle|agli|di|da|si|e|se|ma|per|una|uno|sono|essere|hanno|posso|fare|non|anche|molto|questo|questa|quello|quella|dopo|prima|ancora|oggi|ieri|domani|qui|tutto|niente)\b/gi,
       questionMarks: null
     },
     ko: {
@@ -136,6 +136,11 @@ export function detectLanguage(text: string): TitleLanguage {
       if (punctMatches) scores[lang] += punctMatches.length * 3; // Weight punctuation heavily
     }
   }
+
+  // Italian markers a \b pattern cannot see: accented single words (\b is ASCII-only) and elisions (dell', l', c'è).
+  // Short Italian questions otherwise score 1 and fall back to English (legal re-verification).
+  const italianExtra = text.match(/(?:^|[\s(«"])(?:è|c[’']è|cos[’']è|più|può|perché|cioè)(?=[\s?!.,;:»"]|$)|\b(?:dell|dall|nell|sull|all|quest|quell|un|l)[’'](?=\p{L})/giu);
+  if (italianExtra) scores.it += italianExtra.length;
 
   // Check for English patterns
   const englishPatterns = /\b(what|how|when|where|why|who|which|can|could|would|should|is|are|the|a|an|in|on|at|to|for|with|without|from|about|have|has|had|will|shall|may|might|must|very|more|less|all|nothing|something|someone|nobody)\b/gi;
@@ -1123,7 +1128,8 @@ function detectAndGenerateCreativeTitle(messages: DBMessage[]): string | null {
  */
 export function generateTitle(
   messages: DBMessage[],
-  onSmartTitleGenerated?: (smartTitle: string) => void | Promise<void>
+  onSmartTitleGenerated?: (smartTitle: string) => void | Promise<void>,
+  options: { chatId?: string } = {}
 ): string {
   // EARLY DETECTION: Check for creative content (image/video/3D generation)
   // These get immediate, meaningful titles without waiting for async AI
@@ -1164,10 +1170,12 @@ export function generateTitle(
     if (isClientSide) {
       // Client-side: Call API route
       console.log('[Title Gen] Running client-side, calling API route...');
+      // N1: with the chat id the route stores the title itself, and keepalive lets the request outlive a closed tab.
       fetch('/api/title', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages })
+        body: JSON.stringify({ messages: titleRequestMessages(messages), ...(options.chatId ? { chatId: options.chatId } : {}) }),
+        keepalive: true
       })
         .then(res => (res.ok ? res.json() : null))
         .then(data => {
@@ -1195,6 +1203,38 @@ export function generateTitle(
 
   // Return placeholder - AI will update it via callback in ~1 second
   return 'New Chat';
+}
+
+/** A turn with only an attachment: its file name without the extension (N1). */
+function attachmentTitle(content: DBMessage['content']): string | null {
+  if (!Array.isArray(content)) return null;
+  const name = (content as any[]).find((part) => part?.type === 'document' && typeof part.document?.name === 'string')?.document.name as string | undefined;
+  const stem = name?.replace(/\.[^./\\]+$/, '').replace(/[_-]+/g, ' ').trim();
+  return stem ? stem.slice(0, 60) : null;
+}
+
+const TITLE_REQUEST_MESSAGES = 6;
+const TITLE_REQUEST_TEXT_CHARS = 1500;
+
+/** What the title route reads: the first turns' text, attachments by name only (their body can be megabytes). */
+export function titleRequestMessages(messages: DBMessage[]): DBMessage[] {
+  const clip = (text: string) => text.slice(0, TITLE_REQUEST_TEXT_CHARS);
+  return (messages || []).slice(0, TITLE_REQUEST_MESSAGES).map((message) => {
+    if (typeof message.content === 'string') return { ...message, content: clip(message.content) };
+    if (!Array.isArray(message.content)) return message;
+    const parts = (message.content as any[]).flatMap((part): Array<Record<string, unknown>> => {
+      if (part?.type === 'text' && typeof part.text === 'string') return [{ type: 'text', text: clip(part.text) }];
+      if (part?.type === 'document') return [{ type: 'document', document: { name: part.document?.name, type: part.document?.type } }];
+      return [];
+    });
+    return { ...message, content: parts } as DBMessage;
+  });
+}
+
+/** The title a save writes: never the 'New Chat' placeholder over a real title (the pending AI title replaces it). */
+export function titleToStore(generated: string, existing: string | null | undefined): string | undefined {
+  if (generated === 'New Chat' && existing && existing.trim() && existing !== 'New Chat') return undefined;
+  return generated;
 }
 
 /**
@@ -1575,7 +1615,7 @@ export function generateBasicTitle(messages: DBMessage[]): string {
   if (!firstUser) return 'New Chat';
 
   const userContent = extractTextContent(firstUser.content).trim();
-  if (!userContent) return 'New Chat';
+  if (!userContent) return attachmentTitle(firstUser.content) ?? 'New Chat';
 
   // Analyze the user message
   const entities = extractEntities(userContent);

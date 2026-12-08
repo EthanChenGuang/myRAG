@@ -44,6 +44,8 @@ export type AnswerMessageMetadata = AnswerTurnMetadata & {
   /** From the polled record (D-23). */
   checks?: AnswerChecks;
   textsSource?: AnswerTextsSource;
+  /** N5: the user stopped this answer; it has no answer record to poll. */
+  stopped?: true;
 };
 
 export type RefusalVote = RefusalFeedbackRequest['vote'];
@@ -62,6 +64,8 @@ export type StreamAnswerMetadata = AnswerTurnMetadata & {
   invalidCitations?: number;
   /** H4 (04.3 review): ids only, written while access groups are on; the share check reads it from the stored message. */
   usedDocumentIds?: string[];
+  /** The server logs this turn and RAG_SOURCE_OPEN_SIGNAL is on: opening a source may be signalled. */
+  sourceSignal?: true;
 };
 
 const UsedDocumentIdsSchema = z.array(z.string().uuid()).max(200);
@@ -137,6 +141,7 @@ export function pickAnswerMetadata(metadata: unknown): AnswerMessageMetadata {
   if (checks.success) picked.checks = checks.data;
   const textsSource = TextsSourceSchema.safeParse(source.textsSource);
   if (textsSource.success) picked.textsSource = textsSource.data;
+  if (source.stopped === true) picked.stopped = true;
   const groundedness = GroundednessSchema.safeParse(source.groundedness);
   if (groundedness.success) picked.groundedness = groundedness.data;
   const feedback = FeedbackSchema.safeParse(source.feedback);
@@ -151,6 +156,7 @@ export function extractStreamAnswerMetadata(metadata: unknown, previous: StreamA
   const next: StreamAnswerMetadata = { ...previous };
   if (typeof source.ragTraceId === 'string' && source.ragTraceId.length > 0) next.ragTraceId = source.ragTraceId;
   if (source.refusal === true) next.refusal = true;
+  if (source.sourceSignal === true) next.sourceSignal = true;
   const rag = pickRagTurnMetadata(source.rag);
   if (rag) next.rag = rag;
   const usedDocumentIds = UsedDocumentIdsSchema.safeParse(source.usedDocumentIds);

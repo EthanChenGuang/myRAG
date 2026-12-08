@@ -90,7 +90,7 @@ import { GroundednessBadge } from './groundedness-badge'
 import { AnswerFeedback } from './answer-feedback'
 import { RefusalFeedback } from './refusal-feedback'
 import { pickRefusalMetadata, type RefusalFeedbackValue } from '@/lib/chat/answer-metadata'
-import { registerMessageTrace, setSourcesMessage, shouldShowRefusalControl } from '@/lib/chat/refusal-feedback-client'
+import { registerMessageTrace, setSourcesMessage, shouldShowRefusalControl, sourceSignalTrace } from '@/lib/chat/refusal-feedback-client'
 import { useGhostModeStore } from '@/lib/ghost-mode-store'
 import { useChatStore } from '@/lib/chat-store'
 import { imageLinkHref, isAllowedImageUrl } from '@/lib/safe-image-hosts'
@@ -98,6 +98,7 @@ import { separateFollowupLines, splitFollowups } from '@/lib/chat/followups'
 import { answerQualityStrings } from '@/translations/answer-quality'
 import { RelatedQuestions } from './related-questions'
 import { ThinkingIndicator } from './thinking-indicator'
+import { isStoppedAnswer } from '@/lib/chat/blank-message'
 import { isAwaitingAnswerText } from '@/lib/chat/awaiting-answer-text'
 import { SourceFileLink } from './source-file-link'
 import { SOURCE_LINKS_ENABLED } from '@/lib/source-links/flag'
@@ -2821,6 +2822,7 @@ ChatMessage = function ({
   const isGhostChat = useGhostModeStore((s) => s.isGhostMode);
   const metadataRecord = messageMetadata && typeof messageMetadata === 'object' ? (messageMetadata as Record<string, unknown>) : undefined;
   const messageTraceId = isAI && typeof metadataRecord?.ragTraceId === 'string' ? metadataRecord.ragTraceId : undefined;
+  const signalTraceId = isAI ? sourceSignalTrace(metadataRecord) : undefined;
   const refusalFeedback = isAI ? pickRefusalMetadata(metadataRecord).refusalFeedback ?? null : null;
   // D-12: only a message the server marked (RAG_SOURCE_OPEN_SIGNAL on) sends the source-open signal
   const sourceSignalOn = metadataRecord?.sourceSignal === true;
@@ -2828,10 +2830,10 @@ ChatMessage = function ({
 
   useEffect(() => {
     if (!messageTraceId || !sourceSignalOn || isGhostChat) return;
-    registerMessageTrace(message.id, messageTraceId);
+    registerMessageTrace(message.id, signalTraceId);
     if (isLastMessage) setSourcesMessage(message.id);
     return () => registerMessageTrace(message.id, undefined);
-  }, [message.id, messageTraceId, sourceSignalOn, isGhostChat, isLastMessage]);
+  }, [message.id, messageTraceId, signalTraceId, sourceSignalOn, isGhostChat, isLastMessage]);
   const [isContentChanging, setIsContentChanging] = useState(false);
   const prevContentRef = useRef(message.content);
   // Document sources state removed - no longer needed
@@ -5086,6 +5088,10 @@ ChatMessage = function ({
                       />
                     )}
                   </>
+                )}
+
+                {isAI && !isThinking && isStoppedAnswer(message) && (
+                  <p className="mt-2 text-sm italic text-gray-500 dark:text-gray-400">{t('responseStopped')}</p>
                 )}
 
                 {/* Reasoning Section */}

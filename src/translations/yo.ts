@@ -201,6 +201,7 @@ export const yo = {
   sendPrompt: "Firánṣẹ́ ìtọ́nisọ́nà",
   searchingStatus: "Ń ṣàwárí nínú ibi ìpamọ́ ìmọ̀…",
   stopGenerating: "Dá ìpilẹ̀ṣẹ̀ dúró",
+  responseStopped: "A ti dá ìdáhùn dúró.",
   useVoice: "Lo ohùn",
   stopRecording: "Dá gbígbasilẹ̀ dúró",
   processing: "Ìṣiṣẹ́ ń lọ...",

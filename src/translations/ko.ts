@@ -201,6 +201,7 @@ export const ko = {
   sendPrompt: "프롬프트 전송",
   searchingStatus: "지식 베이스 검색 중…",
   stopGenerating: "생성 중지",
+  responseStopped: "응답이 중지되었습니다.",
   useVoice: "받아쓰기",
   stopRecording: "녹음 중지",
   processing: "처리 중...",

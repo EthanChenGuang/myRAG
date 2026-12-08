@@ -1067,6 +1067,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_VERSION_SCOPE_DENSE",
+      "side": "query"
+    },
+    {
       "name": "RAG_VOICE_TOKEN_SECRET",
       "side": "query"
     },

@@ -213,6 +213,7 @@ export const it = {
   thinkingStatus: "Elaborazione",
   searchingStatus: "Ricerca nella base di conoscenza…",
   stopGenerating: "Interrompi",
+  responseStopped: "Risposta interrotta.",
   useVoice: "Detta",
   stopRecording: "Interrompi registrazione",
   processing: "Elaborazione in corso…",
@@ -617,4 +618,9 @@ export const it = {
   authGoogleFailed: "Accesso con Google non riuscito",
   authGithubFailed: "Accesso con GitHub non riuscito",
 
+  removeAttachment: "Rimuovi allegato",
+  addDocumentUrl: "Aggiungi link",
+  editDocumentUrl: "Modifica link",
+  documentActions: "Azioni",
+  workspaceSettingsFor: "Impostazioni di {name}",
 };

@@ -213,6 +213,7 @@ export const en = {
   thinkingStatus: "Thinking",
   searchingStatus: "Searching the knowledge base…",
   stopGenerating: "Stop generating",
+  responseStopped: "Response stopped.",
   useVoice: "Dictate",
   stopRecording: "Stop recording",
   processing: "Processing...",
@@ -617,4 +618,9 @@ export const en = {
   authGoogleFailed: "Failed to sign in with Google",
   authGithubFailed: "Failed to sign in with GitHub",
 
+  removeAttachment: "Remove attachment",
+  addDocumentUrl: "Add link",
+  editDocumentUrl: "Edit link",
+  documentActions: "Actions",
+  workspaceSettingsFor: "Settings for {name}",
 };

@@ -30,6 +30,8 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { usePerformanceMonitor, performanceMonitor, measurePerformance } from '@/lib/performance-monitor';
 import { sanitizeTitleCached } from '@/lib/utils/sanitize-title';
 import { useAuth } from '@/components/providers/auth-provider';
+import { CHATS_CACHE_KEY, readChatsCache, writeChatsCache } from '@/lib/chat/sidebar-chats-cache';
+import { getListWorkspace } from '@/lib/active-organization';
 import { touchSafeMenuTrigger } from '@/lib/touch-safe-menu';
 import { getRelativeTimeCached, groupChatsByTimeCached } from '@/lib/utils/date-grouping';
 import {
@@ -949,7 +951,6 @@ const ScrollingTitle = React.memo(({ title, className, isMenuOpen = false, uniqu
 ScrollingTitle.displayName = 'ScrollingTitle';
 
 // Local storage cache key
-const CHATS_CACHE_KEY = 'myrag_sidebar_chats';
 const CACHE_EXPIRY_KEY = 'myrag_sidebar_cache_expiry';
 const CACHE_EXPIRY_TIME = 5 * 60 * 1000; // 5 minutes
 const MAX_CHATS_TO_CACHE = 10; // Limit to storing only 10 most recent chats
@@ -1144,22 +1145,11 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       return chats;
     }
 
-    // Quick cache check - simplified validation
-    try {
-      const cachedData = sessionStorage.getItem(CHATS_CACHE_KEY);
-      if (cachedData) {
-        const cachedChats = JSON.parse(cachedData);
-        if (Array.isArray(cachedChats) && cachedChats.length > 0) {
-          // Simple validation - just check basic structure
-          if (cachedChats[0].id && cachedChats[0].title) {
-            useChatStore.setState({ chats: cachedChats });
-            return cachedChats;
-          }
-        }
-      }
-    } catch {
-      // Silent fail - just fetch fresh data
-      sessionStorage.removeItem(CHATS_CACHE_KEY);
+    // The cache holds the list of the workspace it was fetched for; another workspace's list is never shown
+    const cachedChats = readChatsCache(sessionStorage, getListWorkspace());
+    if (cachedChats) {
+      useChatStore.setState({ chats: cachedChats as Chat[] });
+      return cachedChats as Chat[];
     }
 
     // Fetch fresh data with workspace context
@@ -1167,26 +1157,9 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
   }, [chats.length, fetchChats, orgId]);
 
   // Simplified cache update - store only metadata, no messages
-  const updateCache = useCallback((chatsToCache: Chat[]) => {
+  const updateCache = useCallback((chatsToCache: Chat[], workspace: string | null | undefined = getListWorkspace()) => {
     if (!chatsToCache || chatsToCache.length === 0) return;
-
-    try {
-      // Store only essential metadata - no messages
-      const metadata = chatsToCache
-        .slice(0, 20) // Limit to 20 most recent
-        .map(chat => ({
-          id: chat.id,
-          title: chat.title,
-          pinned: chat.pinned,
-          updated_at: chat.updated_at,
-          folder_id: chat.folder_id
-        }));
-
-      sessionStorage.setItem(CHATS_CACHE_KEY, JSON.stringify(metadata));
-    } catch {
-      // Silent fail - not critical
-      sessionStorage.removeItem(CHATS_CACHE_KEY);
-    }
+    writeChatsCache(sessionStorage, workspace, chatsToCache);
   }, []);
 
   // IMPORTANT: Refetch chats immediately when workspace/organization changes
@@ -1199,7 +1172,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       // Force immediate refetch
       fetchChats(orgId).then((fetchedChats) => {
         if (fetchedChats && fetchedChats.length > 0) {
-          updateCache(fetchedChats);
+          updateCache(fetchedChats, orgId);
         }
       });
       fetchFolders();
@@ -1289,7 +1262,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
 
       const chats = await fetchChats(orgId);
       if (chats && chats.length > 0) {
-        updateCache(chats);
+        updateCache(chats, orgId);
 
         // Optionally select the newest chat if it's very recent (likely the voice chat)
         const newestChat = chats[0];
@@ -1729,11 +1702,12 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
       lastFetchTimeRef.current = now;
       try {
         // No orgId from this render: the callback outlives workspace switches, fetchChats() reads the selected one
+        const workspace = getListWorkspace();
         const fetchedChats = await fetchChats();
         // Note: fetchChats() already updates the store internally with merged chats
         // that preserve titlePending. We only update the cache here.
         if (fetchedChats && Array.isArray(fetchedChats)) {
-          updateCache(fetchedChats);
+          updateCache(fetchedChats, workspace);
         }
       } catch (err) {
         console.error("Error in debounced fetch:", err);
@@ -1871,7 +1845,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
         // Refresh chats after successful deletion
         fetchChats(orgId).then(fetchedChats => {
           if (fetchedChats && Array.isArray(fetchedChats)) {
-            updateCache(fetchedChats);
+            updateCache(fetchedChats, orgId);
           }
         });
       });

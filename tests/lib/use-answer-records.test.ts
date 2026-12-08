@@ -243,3 +243,15 @@ describe('canSaveMessages', () => {
     expect(canSaveMessages([assistant('a-1'), assistant('thinking')])).toBe(false);
   });
 });
+
+// N5: a stopped turn has no answer record; polling it only produced 404s in the console.
+describe('stopped answers', () => {
+  it('never polls the record of an answer the user stopped', async () => {
+    const fetch = vi.fn(async () => json(404, { error: 'not_found' }));
+    const controller = createAnswerRecordsController({ fetch, sleep: async () => {}, upsert: vi.fn(), upsertMany: vi.fn() });
+    controller.update({ chatId: null, messages: [assistant('a-1', { answerId: ANSWER_ID, stopped: true })], enabled: true });
+    await flush();
+    expect(fetch).not.toHaveBeenCalled();
+    controller.dispose();
+  });
+});
