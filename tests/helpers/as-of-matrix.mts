@@ -142,7 +142,7 @@ function lineageSpecs(mode: DeploymentMode): LineageSpec[] {
     },
     { lineage: 'R', tenant: 'caller', versions: threeVersions('restricted', true) },
   ];
-  void mode;
+  if (mode === 'multi-tenant') specs.push({ lineage: 'F', tenant: 'foreign', versions: threeVersions('foreign', false) });
   return specs;
 }
 
@@ -415,7 +415,8 @@ const ROWS: AsOfMatrixRow[] = [
   {
     id: 'exact_id',
     env: { RAG_EXACT_ID_LOOKUP: 'true' },
-    query: `What does ${IDENT} say?`,
+    // A shared word besides the identifier: while RAG_EFFECTIVE_DATES makes the exact list stand down, the other lists still find the row.
+    query: `What does the ${IDENT} note say?`,
     families: ['exact_id'],
     listIds: ['exact_id'],
     witness: 'all',
@@ -526,6 +527,8 @@ export interface AsOfMatrixHarness {
   scope: TenantScope;
   /** The caller's scope without access keys (the restricted control). */
   bareScope: TenantScope;
+  /** Multi-tenant: the second tenant's own scope (owner control). Single-tenant: a personal scope of a generated user (refusal control). */
+  foreignScope: TenantScope;
   tenantKey: string;
   table: Map<string, FixtureChunk>;
   byLabel: Map<string, FixtureChunk>;
@@ -623,6 +626,11 @@ export async function openAsOfMatrix({ mode }: { mode: DeploymentMode }): Promis
   const bareScope = multi ? scopeModule.mintScope('personal', FIXTURE_USER_ID, null) : scopeModule.mintScope('single', null, null);
   const scope = scopeModule.withAccess(bareScope, accessBrand.mintAccessScope('keys', ['all']));
   const restrictedGroup = `g:${crypto.randomUUID()}`;
+  const foreignUser = crypto.randomUUID();
+  const foreignKey = `u:${foreignUser}`;
+  const foreignScope = multi
+    ? scopeModule.withAccess(scopeModule.mintScope('personal', foreignUser, null), accessBrand.mintAccessScope('keys', ['all']))
+    : scopeModule.mintScope('personal', foreignUser, null);
 
   const versions = buildSeedVersions(mode, () => crypto.randomUUID());
   const table = new Map(versions.map((v) => [v.chunkId, v.chunk]));
@@ -635,6 +643,14 @@ export async function openAsOfMatrix({ mode }: { mode: DeploymentMode }): Promis
     await insertVersion(db, v, tenantKey, multi ? FIXTURE_USER_ID : null, v.restricted ? [restrictedGroup] : ['all']);
   }
   for (const v of versions) if (v.tenant === 'caller') await writeVersionExtras(db, v, tenantKey, scoped.profileId, scoped.model);
+  if (multi) {
+    // The second tenant holds lineage F with the same extras as lineage M.
+    await db.query('INSERT INTO auth.users (id, email) VALUES ($1, $2)', [foreignUser, `asof-${foreignUser.slice(0, 8)}@example.invalid`]);
+    const exists = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM auth.users WHERE id = $1', [foreignUser]);
+    assert.equal(exists.rows[0]?.n, 1, 'the second tenant exists');
+    for (const v of [...versions].reverse()) if (v.tenant === 'foreign') await insertVersion(db, v, foreignKey, foreignUser, ['all']);
+    for (const v of versions) if (v.tenant === 'foreign') await writeVersionExtras(db, v, foreignKey, scoped.profileId, scoped.model);
+  }
   await seedTenantData(db, tenantKey, multi ? FIXTURE_USER_ID : ADMIN_ID, scoped);
   app.providers.setEmbeddingProvidersForTests({
     [`voyage:${scoped.model}`]: {
@@ -660,6 +676,7 @@ export async function openAsOfMatrix({ mode }: { mode: DeploymentMode }): Promis
     app,
     scope,
     bareScope,
+    foreignScope,
     tenantKey,
     table,
     byLabel,
@@ -930,6 +947,11 @@ function purityFailure(harness: AsOfMatrixHarness, ctx: CellContext, list: strin
   });
 }
 
+function standsDownOf(row: AsOfMatrixRow): StandDown[] {
+  if (!row.standsDown) return [];
+  return Array.isArray(row.standsDown) ? row.standsDown : [row.standsDown];
+}
+
 function witnessOf(row: AsOfMatrixRow, listId: string): 'all' | 'current' {
   return typeof row.witness === 'string' ? row.witness : (row.witness[listId] ?? 'all');
 }
@@ -1049,6 +1071,18 @@ export async function runAsOfPurityRows(harness: AsOfMatrixHarness, options: Pur
         );
       }
 
+      // A9: a list that stands down while RAG_EFFECTIVE_DATES is on has its record, and its list id is absent.
+      const stoodDown = options.effectiveDates ? standsDownOf(row) : [];
+      for (const sd of stoodDown) {
+        const record = stage(result.stages, sd.record);
+        assert.equal(record?.status, sd.status, `${where}: A9 ${sd.record} is ${record?.status ?? 'absent'}`);
+        if (sd.detail !== undefined) assert.equal(record?.detail, sd.detail, `${where}: A9 ${sd.record} detail`);
+        for (const candidate of result.candidates) {
+          assert.ok(!(sd.listId in (candidate.legs ?? {})), `${where}: A9 a candidate carries ${sd.listId}`);
+        }
+      }
+      const stoodDownIds = new Set(stoodDown.map((sd) => sd.listId));
+
       // A7: the row's list ran.
       row.evidence({ stages: result.stages, edgeCalls, backendCalls, result, effectiveDates: options.effectiveDates });
       const cellKey = `${row.id}|${options.effectiveDates}|${options.sourceRecheck}|${date}`;
@@ -1068,7 +1102,7 @@ export async function runAsOfPurityRows(harness: AsOfMatrixHarness, options: Pur
         }
       }
       for (const listId of row.listIds) {
-        if (!isWitnessDate(witnessOf(row, listId), date)) continue;
+        if (stoodDownIds.has(listId) || !isWitnessDate(witnessOf(row, listId), date)) continue;
         assert.ok(validLegs.has(listId), `${where}: A7 list ${listId} is not in the legs of a valid chunk (legs: ${[...validLegs].sort().join(',')})`);
       }
 
@@ -1083,10 +1117,53 @@ export async function runAsOfPurityRows(harness: AsOfMatrixHarness, options: Pur
 
       harness.report.crossRuns += 1;
     }
+    const stoodDownFamilies = new Set((options.effectiveDates ? standsDownOf(row) : []).map((sd) => listFamilyOf(sd.listId)));
     for (const family of row.families) {
+      if (stoodDownFamilies.has(family)) continue;
       assert.ok(rowFamilies.has(family), `row ${row.id}: family ${family} never appeared in the legs of a valid chunk`);
     }
     harness.report.rows.add(row.id);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// The fail-safe (D-27).
+
+/**
+ * The row with the check stage disabled (RAG_DISABLED_STAGES=source_recheck): the record reads disabled, no as-of check call is made,
+ * the late chunk a translation list returned is not a candidate and the valid version is; A1, A2 and A4 hold.
+ */
+export async function runAsOfFailSafe(harness: AsOfMatrixHarness, { row, dates }: { row: AsOfMatrixRow; dates?: readonly string[] }): Promise<void> {
+  const lateId = harness.byLabel.get('late')?.id;
+  for (const date of dates ?? AS_OF_MATRIX_DATES.map((entry) => entry.date)) {
+    const ctx: CellContext = { row: `${row.id}+failsafe`, mode: harness.mode, effectiveDates: false, sourceRecheck: false, date };
+    const where = `fail-safe row ${row.id} ${harness.mode} date ${date}`;
+    const parsed = harness.app.rag.parseRetrievalFilters({ asOf: date }, { asOfFilter: true });
+    assert.ok(parsed.ok && parsed.filters, `${where}: the as-of filter did not parse`);
+    const rowEnv = rowEnvOf(row, false, false, { RAG_DISABLED_STAGES: 'source_recheck' });
+    const run = await runOnce(harness, { row, rowEnv, scope: harness.scope, filters: parsed.filters });
+    const { result, edgeCalls, backendCalls } = run;
+    assert.notEqual(result.status, 'error', `${where}: A1 status error (${result.reason})`);
+    assert.equal(run.edgeErrors, 0, `${where}: A1 the edge recorded errors`);
+    for (const candidate of result.candidates) {
+      for (const listId of Object.keys(candidate.legs ?? {})) {
+        if (!AS_OF_LIST_FAMILIES.some((f) => (f.endsWith(':') ? listId.startsWith(f) : listId === f))) {
+          purityFailure(harness, ctx, listId, harness.table.get(candidate.chunk_id)?.label ?? candidate.chunk_id, 'handed', 'unknown_list');
+        }
+      }
+      const verdict = judge(harness, candidate.chunk_id, date);
+      if (verdict) purityFailure(harness, ctx, Object.keys(candidate.legs ?? {}).sort().join(','), verdict.label, 'handed', verdict.kind);
+    }
+    assert.equal(stage(result.stages, 'source_recheck')?.status, 'disabled', `${where}: the source_recheck record is not disabled`);
+    assert.equal(asOfCalls(edgeCalls).length, 0, `${where}: an as-of check call was made`);
+    if (date < '2025-08-01') {
+      const returned = backendCalls.filter((call) => call.kind === 'searchTranslations').some((call) => call.chunkIds.includes(lateId as string));
+      assert.ok(returned, `${where}: no translation list returned late, so the row proves nothing`);
+    }
+    assert.ok(!result.candidates.some((candidate) => candidate.chunk_id === lateId) || date >= '2025-08-01', `${where}: late is a candidate`);
+    const mainId = harness.byLabel.get(AS_OF_MATRIX_DATES.find((entry) => entry.date === date)?.valid ?? '')?.id;
+    assert.ok(result.candidates.some((candidate) => candidate.chunk_id === mainId), `${where}: the valid version is not a candidate`);
+    harness.report.failsafeRuns += 1;
   }
 }
 

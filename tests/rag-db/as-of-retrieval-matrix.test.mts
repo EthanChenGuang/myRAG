@@ -14,6 +14,7 @@ import {
   openAsOfMatrix,
   periodRuleValid,
   runAsOfControl,
+  runAsOfFailSafe,
   runAsOfPurityRows,
   runModeChild,
   runNoDateControl,
@@ -99,10 +100,14 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
       }
     });
 
-    for (const row of AS_OF_MATRIX_ROWS) {
-      test(`row ${row.id}: RAG_EFFECTIVE_DATES off, RAG_SOURCE_RECHECK off, seven dates`, async () => {
-        await runAsOfPurityRows(harness, { rows: [row], effectiveDates: false, sourceRecheck: false });
-      });
+    for (const effectiveDates of [false, true]) {
+      for (const sourceRecheck of [false, true]) {
+        for (const row of AS_OF_MATRIX_ROWS) {
+          test(`row ${row.id}: RAG_EFFECTIVE_DATES ${effectiveDates ? 'on' : 'off'}, RAG_SOURCE_RECHECK ${sourceRecheck ? 'on' : 'off'}, seven dates`, async () => {
+            await runAsOfPurityRows(harness, { rows: [row], effectiveDates, sourceRecheck });
+          });
+        }
+      }
     }
 
     for (const row of AS_OF_MATRIX_ROWS) {
@@ -125,6 +130,41 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
           assert.ok(legs.some((id) => listFamilyOf(id) === family), `row ${row} on ${date}: ${label} lacks ${family} (legs: ${legs.join(',')})`);
         }
       }
+    });
+
+    if (mode === 'multi-tenant') {
+      test('owner control: the second tenant gets its own foreign-v2 on 2025-03-15 under a lexical list', async () => {
+        const row = AS_OF_MATRIX_ROWS.find((entry) => entry.id === 'base')!;
+        const own = await runAsOfControl(harness, { row, scope: harness.foreignScope, asOf: '2025-03-15', oracleDate: '2025-03-15' });
+        assert.ok(
+          own.violations.some((v) => v.label === 'foreign-v2' && v.kind === 'foreign' && v.legs.some((id) => id.startsWith('lexical:'))),
+          `the owner did not get foreign-v2: ${JSON.stringify(own.violations)}`,
+        );
+      });
+    } else {
+      test('refusal control: a personal scope in single-tenant mode gives status error and no candidate', async () => {
+        const row = AS_OF_MATRIX_ROWS.find((entry) => entry.id === 'base')!;
+        const refused = await runAsOfControl(harness, { row, scope: harness.foreignScope, asOf: '2025-03-15', oracleDate: '2025-03-15' });
+        assert.equal(refused.result.status, 'error');
+        assert.equal(refused.result.candidates.length, 0);
+      });
+    }
+
+    test("versions 'all' control: row base returns v2 under a lexical list, the oracle calls it wrong for 2024-06-15, late-draft never comes", async () => {
+      const row = AS_OF_MATRIX_ROWS.find((entry) => entry.id === 'base')!;
+      const parsed = harness.app.rag.parseRetrievalFilters({ versions: 'all' });
+      assert.ok(parsed.ok && parsed.filters, 'versions all parses');
+      const all = await runAsOfControl(harness, { row, retrievalFilters: parsed.filters, oracleDate: '2024-06-15' });
+      assert.ok(
+        all.violations.some((v) => v.label === 'v2' && v.kind === 'wrong_version' && v.legs.some((id) => id.startsWith('lexical:'))),
+        `v2 did not come back: ${JSON.stringify(all.violations)}`,
+      );
+      assert.ok(!all.violations.some((v) => v.label === 'late-draft'), 'late-draft came back');
+      assert.equal(all.asOfCheckCalls, 0, 'no as-of check without an as-of date');
+    });
+
+    test('fail-safe: row translations with the check stage disabled drops the late chunk and keeps the valid version', async () => {
+      await runAsOfFailSafe(harness, { row: AS_OF_MATRIX_ROWS.find((entry) => entry.id === 'translations')! });
     });
 
     test('coverage: all eleven list families were seen in the legs of a valid chunk', () => {
