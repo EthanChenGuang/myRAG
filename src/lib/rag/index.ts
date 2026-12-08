@@ -352,6 +352,12 @@ export {
 export { defaultQueryContext } from './query/temporal-query-detector';
 export { deriveVoiceKeywords } from './voice/keyword-fallback';
 export { createEnhancedRAGPrompt } from './generation/prompt';
+export {
+  extractTemporaryDocuments,
+  withTemporaryDocuments,
+  TEMPORARY_DOCUMENT_MAX_CHARS,
+  type TemporaryDocument,
+} from './generation/temporary-documents';
 export { answerStructureFor, answerStructureStage, decomposedAnswerEffective, decomposedAnswerFor } from './generation/decomposed-turn';
 export { isOutOfScopeResult, scopeGateNoticeFor, type ScopeNotice } from './generation/scope-notice';
 export {

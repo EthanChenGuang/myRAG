@@ -147,6 +147,7 @@ import { formatURLsForContext, type ExtractedURL } from '@/lib/url-extractor';
 import type { JSONValue } from '@ai-sdk/provider';
 import { createDocumentReferenceTool } from '@/lib/chat/document-reference-tool';
 import { REFERENCE_NOTICE, TOOL_RESULT_NOTICE, TOOL_RESULT_SENTENCE, readSecurityConfig, escapeToolOutput, scanToolOutput, type ToolResultGuardMode } from '@/lib/rag';
+import { extractTemporaryDocuments, withTemporaryDocuments, TEMPORARY_DOCUMENT_MAX_CHARS } from '@/lib/rag';
 // Keep custom tool definitions if needed
 
 import { ReadableStream } from 'stream/web';
@@ -1749,6 +1750,9 @@ export async function POST(req: Request) {
     // Check if user message has images before classification
     const hasAttachedImage = Array.isArray(lastUserMessage?.content) &&
       lastUserMessage.content.some(part => part.type === 'image_url');
+    // N2: documents attached to this turn only carry their own text; they are not knowledge-base ids
+    const temporaryDocuments = extractTemporaryDocuments(lastUserMessage?.content);
+    const temporaryDocumentIds = new Set(temporaryDocuments.map((doc) => doc.id));
 
     console.log('🔍 [API ROUTE] About to classify query:', `"${userQuery}"`);
     console.log('🔍 [API ROUTE] Has attached image:', hasAttachedImage);
@@ -2034,7 +2038,7 @@ export async function POST(req: Request) {
       if (!containsImage) {
         console.log('API ROUTE: Converting array content to string for AI compatibility (no images)');
         collapsedDocumentParts = lastUserMessage.content.flatMap(part =>
-          part.type === 'document' && part.document?.id
+          part.type === 'document' && part.document?.id && !temporaryDocumentIds.has(part.document.id)
             ? [{ id: part.document.id, name: part.document.name }]
             : []
         );
@@ -2334,7 +2338,7 @@ IMPORTANT:
       multiStep: isHandlingMultiStep,
       webSearch: webSearchEnabled,
       reasoning: reasoningRequested,
-      attachments: hasAttachedImage,
+      attachments: hasAttachedImage || temporaryDocuments.length > 0,
     };
     const citationRecheck = citationRecheckFor(scope);
     const citationSession = createCitationSession({
@@ -2511,7 +2515,7 @@ Context:
     // CACHE-01: passed only while the semantic cache can run, so with it off the runRetrieval input is today's. A turn with an
     // attached image never reads or writes the cache: the image is not part of the key.
     const cacheContext =
-      !effectiveDisableRAG && !hasAttachedImage && isSemanticCacheActive()
+      !effectiveDisableRAG && !hasAttachedImage && temporaryDocuments.length === 0 && isSemanticCacheActive()
         ? {
             // F-8: a routable Auto turn's key part is the selection and both routing ids; the routed model is unknown at check time
             generatorModel:
@@ -2641,7 +2645,7 @@ Context:
           documentParts.push(
             ...contextUserMessage.content
               .flatMap(part =>
-                part.type === 'document' && part.document?.id
+                part.type === 'document' && part.document?.id && !temporaryDocumentIds.has(part.document.id)
                   ? [{ id: part.document.id, name: part.document.name }]
                   : []
               )
@@ -2997,6 +3001,17 @@ Context:
       context = 'No relevant context found.';
       usedDocuments = [];
       precomputedSourceImages = [];
+    }
+
+    // N2: the turn's attached documents go in front of the context, so strict mode answers from them instead of refusing
+    if (temporaryDocuments.length > 0) {
+      smallTalkTurn = false;
+      context = withTemporaryDocuments(context, temporaryDocuments, {
+        tagging: readSecurityConfig().contextTagging,
+        maxChars: promptBudgetPlan
+          ? Math.min(TEMPORARY_DOCUMENT_MAX_CHARS, Math.max(0, promptBudgetPlan.packingBudget) * 3)
+          : TEMPORARY_DOCUMENT_MAX_CHARS,
+      });
     }
 
     const shouldBlockNoContextResponse =
