@@ -202,6 +202,7 @@ const ChatItem = React.memo(({
       onTouchEnd={handleTouchEnd}
       className={cn(
         "chat-sidebar-row w-full flex items-center justify-between rounded-xl transition-colors group cursor-pointer",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF6417]",
         "px-3 py-2.5 lg:py-2 text-sm",
         "chat-item-hover", // Mobile-safe hover from CSS
         "[&:has([data-state=open])]:bg-[#FFE8DC] dark:[&:has([data-state=open])]:bg-[#2F2F2F]",
