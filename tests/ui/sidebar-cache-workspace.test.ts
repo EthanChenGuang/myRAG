@@ -8,7 +8,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: {}, getSupabase: () => ({}) }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }));
 vi.mock('@supabase/auth-helpers-nextjs', () => ({ createClientComponentClient: () => ({}) }));
 vi.mock('@/lib/deployment-mode', () => ({ isMultiTenant: () => true, isSingleTenant: () => false, getDeploymentMode: () => 'multi-tenant' }));
-vi.mock('@/lib/stores/organization-store', () => ({ useOrganizationStore: { getState: () => org } }));
+vi.mock('@/lib/stores/organization-store', () => ({ useOrganizationStore: { getState: () => org, subscribe: () => () => {} } }));
 
 type Pending = { url: string; resolve: (chats: unknown[]) => void };
 const calls: Pending[] = [];
