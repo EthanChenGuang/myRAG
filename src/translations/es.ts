@@ -201,6 +201,7 @@ export const es = {
   sendPrompt: "Enviar prompt",
   searchingStatus: "Buscando en la base de conocimiento…",
   stopGenerating: "Detener generación",
+  responseStopped: "Respuesta detenida.",
   useVoice: "Dictar",
   stopRecording: "Detener grabación",
   processing: "Procesando...",

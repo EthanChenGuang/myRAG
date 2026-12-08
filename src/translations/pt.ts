@@ -202,6 +202,7 @@ export const pt = {
   sendPrompt: "Enviar prompt",
   searchingStatus: "Pesquisando na base de conhecimento…",
   stopGenerating: "Parar geração",
+  responseStopped: "Resposta interrompida.",
   useVoice: "Ditar",
   stopRecording: "Parar gravação",
   processing: "Processando...",

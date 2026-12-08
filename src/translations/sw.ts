@@ -201,6 +201,7 @@ export const sw = {
   sendPrompt: "Tuma swali",
   searchingStatus: "Inatafuta kwenye hifadhi ya maarifa…",
   stopGenerating: "Acha kutengeneza",
+  responseStopped: "Jibu limesimamishwa.",
   useVoice: "Diktei",
   stopRecording: "Acha kurekodi",
   processing: "Inachakata...",

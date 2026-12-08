@@ -200,6 +200,7 @@ export const hr = {
   sendPrompt: "Pošalji upit",
   searchingStatus: "Pretraživanje baze znanja…",
   stopGenerating: "Zaustavi generiranje",
+  responseStopped: "Odgovor je zaustavljen.",
   useVoice: "Diktiraj",
   stopRecording: "Zaustavi snimanje",
   processing: "Obrada...",

@@ -200,6 +200,7 @@ export const sr = {
   sendPrompt: "Пошаљи упит",
   searchingStatus: "Претрага базе знања…",
   stopGenerating: "Заустави генерисање",
+  responseStopped: "Одговор је заустављен.",
   useVoice: "Диктирај",
   stopRecording: "Заустави снимање",
   processing: "Обрада...",

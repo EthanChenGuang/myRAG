@@ -201,6 +201,7 @@ export const fr = {
   sendPrompt: "Envoyer la demande",
   searchingStatus: "Recherche dans la base de connaissances…",
   stopGenerating: "Arrêter la génération",
+  responseStopped: "Réponse interrompue.",
   useVoice: "Dicter",
   stopRecording: "Arrêter l'enregistrement",
   processing: "Traitement en cours...",

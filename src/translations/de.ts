@@ -208,6 +208,7 @@ export const de = {
   sendPrompt: "Eingabe senden",
   searchingStatus: "Wissensdatenbank wird durchsucht…",
   stopGenerating: "Generierung stoppen",
+  responseStopped: "Antwort gestoppt.",
   useVoice: "Diktieren",
   stopRecording: "Aufnahme stoppen",
   processing: "Wird verarbeitet...",

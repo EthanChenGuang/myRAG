@@ -213,6 +213,7 @@ export const it = {
   thinkingStatus: "Elaborazione",
   searchingStatus: "Ricerca nella base di conoscenza…",
   stopGenerating: "Interrompi",
+  responseStopped: "Risposta interrotta.",
   useVoice: "Detta",
   stopRecording: "Interrompi registrazione",
   processing: "Elaborazione in corso…",

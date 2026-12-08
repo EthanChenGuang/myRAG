@@ -98,6 +98,7 @@ import { separateFollowupLines, splitFollowups } from '@/lib/chat/followups'
 import { answerQualityStrings } from '@/translations/answer-quality'
 import { RelatedQuestions } from './related-questions'
 import { ThinkingIndicator } from './thinking-indicator'
+import { isStoppedAnswer } from '@/lib/chat/blank-message'
 import { isAwaitingAnswerText } from '@/lib/chat/awaiting-answer-text'
 import { SourceFileLink } from './source-file-link'
 import { SOURCE_LINKS_ENABLED } from '@/lib/source-links/flag'
@@ -5085,6 +5086,10 @@ ChatMessage = function ({
                       />
                     )}
                   </>
+                )}
+
+                {isAI && !isThinking && isStoppedAnswer(message) && (
+                  <p className="mt-2 text-sm italic text-gray-500 dark:text-gray-400">{t('responseStopped')}</p>
                 )}
 
                 {/* Reasoning Section */}
