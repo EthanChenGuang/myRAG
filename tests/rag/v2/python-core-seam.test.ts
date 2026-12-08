@@ -344,6 +344,11 @@ const REFUSAL_CASES: RefusalCase[] = [
   },
   {
     code: 'version_scope',
+    name: 'an as-of date the query layer proposed (plan 09-24: as_of_proposed is a TS-only code)',
+    build: (b) => withV2({ ...b, asOfProposal: '2025-03-15' }, { versionScope: true, asOfFilter: true }),
+  },
+  {
+    code: 'version_scope',
     name: 'a variant with its own honoured version scope',
     build: (b) => withV2(withVariant(b, { versionScope: 'all' }), { versionScope: true }),
   },
@@ -744,7 +749,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
 
   it('names every member of SearchStagesInput, and nothing else', () => {
     const members = interfaceMembers();
-    expect(members).toHaveLength(27);
+    expect(members).toHaveLength(28);
     expect(Object.keys(SEARCH_INPUT_DISPOSITION).sort()).toEqual([...members].sort());
   });
 
