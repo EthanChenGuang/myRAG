@@ -16,6 +16,7 @@ const OTHER = '00000000-0000-4000-8000-0000000047b2';
 const PROFILE = 'openai-3-small-1536';
 const DIMS = 1536;
 const FILE = new URL('../../supabase/migrations/1047_halfvec_store.sql', import.meta.url);
+const CONVERT_FILE = new URL('../../supabase/migrations/1050_halfvec_convert.sql', import.meta.url);
 const STATE_FUNCTIONS = ['rag_halfvec_enable(text)', 'rag_halfvec_disable(text)', 'rag_halfvec_status(text)'];
 const TRIGGER_FUNCTIONS = ['rag_chunk_halfvec_guard()', 'rag_halfvec_copy_sync()'];
 
@@ -640,6 +641,8 @@ for (const mode of MODES) {
       const sql = fs.readFileSync(FILE, 'utf8');
       await db.exec(sql);
       await db.exec(sql);
+      // Re-run rule of 1050 (plan 12-06): it redefines rag_halfvec_enable, so after re-running 1047 re-run 1050.
+      if (fs.existsSync(CONVERT_FILE)) await db.exec(fs.readFileSync(CONVERT_FILE, 'utf8'));
       assert.deepEqual(await snapshot(), before);
       assert.equal(await count(db, "SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'rag_chunk_halfvec_sync'"), 1);
     });

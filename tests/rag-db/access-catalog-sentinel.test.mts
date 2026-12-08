@@ -269,6 +269,18 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     functions: ['rag_chunking_retire_check', 'rag_chunking_tenants', 'rag_chunking_usage_page', 'rag_chunking_storage', 'rag_chunking_purge_batch'],
   },
   {
+    reason:
+      'Half-precision copy conversion (1050, plan 12-06): service_role only, operator CLI (npm run rag:halfvec) only, tenant-checked where tenant-scoped; returns counts, byte sizes, states, chunk ids as a paging cursor, index definitions and tenant keys, never chunk text or a vector.',
+    functions: [
+      'rag_halfvec_convert_batch',
+      'rag_halfvec_orphan_batch',
+      'rag_halfvec_check',
+      'rag_halfvec_mark_ready',
+      'rag_halfvec_clear_batch',
+      'rag_halfvec_removal_report',
+    ],
+  },
+  {
     reason: 'Phase 4.3 access or visibility helper: it applies or reports the labels itself (0922, 0921).',
     functions: [
       'rag_chunks_visible',
