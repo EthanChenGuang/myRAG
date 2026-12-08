@@ -275,6 +275,8 @@ export interface V2Config {
   refusalFloor: RefusalFloorPolicy;
   /** Phase 6 D-06 revision 1: effective only with RAG_PIPELINE=v2, the query layer on and a translate transform in some profile. */
   refusalFloorTranslated: boolean;
+  /** Phase 6 D-06 revision 2: effective only with the query layer on and RAG_QUERY_HISTORY_FALLBACK effective; read per request through historyFallbackFloorFor. */
+  refusalFloorHistoryFallback: boolean;
   /** D-34: effective only with RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity. */
   refusalFloorCalibrated: boolean;
   edgeOrder: boolean;
@@ -420,6 +422,7 @@ export interface RagEnvInput {
   RAG_REFUSAL_THRESHOLD?: string;
   RAG_REFUSAL_FLOOR?: string;
   RAG_REFUSAL_FLOOR_TRANSLATED?: string;
+  RAG_REFUSAL_FLOOR_HISTORY_FALLBACK?: string;
   RAG_REFUSAL_FLOOR_CALIBRATED?: string;
   RAG_CONTEXT_EDGE_ORDER?: string;
   RAG_CONTEXT_COMPRESSION?: string;
@@ -1316,6 +1319,22 @@ function parseRefusalFloorTranslated(env: RagEnvInput, queryLayer: QueryLayerCon
   return false;
 }
 
+/** Phase 6 D-06 revision 2: an unmet need resolves to false with one warning that names the need, never a query. */
+function parseRefusalFloorHistoryFallback(env: RagEnvInput, queryLayer: QueryLayerConfig, queryAdditions: QueryAdditionsConfig, warnings: string[]): boolean {
+  if (!parseNamedFlag('RAG_REFUSAL_FLOOR_HISTORY_FALLBACK', env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK, warnings)) return false;
+  let need: 'query_layer' | 'history_fallback' | null = null;
+  if (!queryLayer.enabled) need = 'query_layer';
+  else if (!queryAdditions.effective.historyFallback) need = 'history_fallback';
+  if (need === null) return true;
+  problem(
+    warnings,
+    `refusal-floor-history-fallback:${need}`,
+    'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK needs RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and RAG_QUERY_HISTORY_FALLBACK=true, using false',
+    { need },
+  );
+  return false;
+}
+
 /** D-34: an unmet need resolves to false with one warning that names the need only. */
 function parseRefusalFloorCalibrated(
   env: RagEnvInput,
@@ -1577,6 +1596,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_REFUSAL_THRESHOLD ?? '',
     env.RAG_REFUSAL_FLOOR ?? '',
     env.RAG_REFUSAL_FLOOR_TRANSLATED ?? '',
+    env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK ?? '',
     env.RAG_REFUSAL_FLOOR_CALIBRATED ?? '',
     env.RAG_CONTEXT_EDGE_ORDER ?? '',
     env.RAG_CONTEXT_COMPRESSION ?? '',
@@ -1734,6 +1754,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     refusalThreshold: parseBooleanSwitch(env.RAG_REFUSAL_THRESHOLD, false, 'refusal-threshold', warnings),
     refusalFloor,
     refusalFloorTranslated: parseRefusalFloorTranslated(env, queryLayer, warnings),
+    refusalFloorHistoryFallback: parseRefusalFloorHistoryFallback(env, queryLayer, queryAdditions, warnings),
     refusalFloorCalibrated: parseRefusalFloorCalibrated(env, pipeline, refusalFloor, warnings),
     edgeOrder: parseBooleanSwitch(env.RAG_CONTEXT_EDGE_ORDER, false, 'edge-order', warnings),
     compression: parseBooleanSwitch(env.RAG_CONTEXT_COMPRESSION, false, 'compression', warnings),
@@ -1837,9 +1858,19 @@ export function translatedFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { tran
   return config.v2.refusalFloorTranslated ? { translatedFloor: true } : {};
 }
 
+/** Phase 6 D-06 revision 2: the retrieval-config hash entry, present only while the history-fallback floor is effective, so the off hash keeps its value. */
+export function historyFallbackFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { historyFallbackFloor?: true } {
+  return config.v2.refusalFloorHistoryFallback ? { historyFallbackFloor: true } : {};
+}
+
 /** D-18, D-19: the dense terminology variant never runs in voice and needs the stage switch. */
 export function terminologyDenseFor(config: RagConfig, profile: Profile): boolean {
   return config.v2.terminology && config.v2.terminologyDense && profile !== 'voice';
+}
+
+/** Phase 6 D-06 revision 2: the history-fallback floor covers chat, embed and eval only; voice and media never. */
+export function historyFallbackFloorFor(config: Pick<RagConfig, 'v2'>, profile: Profile): boolean {
+  return config.v2.refusalFloorHistoryFallback && (profile === 'chat' || profile === 'embed' || profile === 'eval');
 }
 
 /** D-26: the scope gate never runs in voice until a voice latency measurement within budget is recorded. */

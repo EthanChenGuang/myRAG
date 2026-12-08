@@ -183,4 +183,12 @@ describe('the semantic_cache stage looks up a new key after a query-addition fli
     }
     expect(new Set(flipped).size).toBe(flipped.length);
   });
+
+  it('RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: unset and false look up the same key; effective looks up its own (Phase 6 D-06 revision 2)', async () => {
+    const base = await lookedUpHash({});
+    expect(await lookedUpHash({ RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'false' })).toBe(base);
+    const effective = await lookedUpHash({ RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'true' });
+    expect(effective).toMatch(/^[a-f0-9]{64}$/);
+    expect(effective).not.toBe(base);
+  });
 });
