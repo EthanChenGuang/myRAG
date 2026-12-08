@@ -86,3 +86,13 @@ The generation ran on 2026-12-08 from 22:17Z: 16 runs of the draft tool (Claude 
 
 XEXP-A step 2 actual: $7.45
 drafted: requested=567 written=435 rejected by the tool=72
+
+Conversion and checks (local, no call; G28-3). The script (private, sha256 1f1eeb79908674fadbf98bd760ba031060b0a7f283591a113a632fc7ed81a2cb) removed the added `.txt` suffix from the 437 evidence document names and changed nothing else (converted file sha256 `5faa413b23c720d50eb8ef36178a71ee134626cfe91ebfed9853b59241e44e78`, private). The source-role count is over evidence spans. The leakage check maps the bundle's 284 training documents to eval files by chunk text, as `leakage_check.py` does, and compares them, the train list and the `VERDICT` list with every evidence document. Near-duplicates: character 3-gram Jaccard at 0.85 over the dev items in file order, against golden v1's 476 questions, the new items kept before, and the bundle's 15588 kept training queries.
+
+new items source roles: select=437 other=0
+leakage (new items): training documents in evidence=0 train list in evidence=0 verdict documents in evidence=0
+tool labels: dev=296 test=139
+reserve (tool label test): items=139 unjudged
+near-duplicates dropped: against v1=0 among new=3 against training queries=0
+
+The reserve shares documents with the dev items (both drafted from the same SELECT documents); it stays unread and unjudged. Kept dev items: 293 (234 answerable, 59 no-answer). With the measured keep rate of plan 08.1-27 (0.934), about 219 new answerable items would be kept: 247 + 219 = 466, below the target in force of 500 by about 34. The plan's top-up round (「补出一轮题，上限 __」) can close the gap after the review; USD 7.55 of the generation limit is left.
