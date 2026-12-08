@@ -1168,6 +1168,7 @@ def _parse_time(value: str) -> datetime:
 
 def write_outputs(result: FollowupGateResult, out: Path, decision: Path, recorded_at: str | None) -> FollowupFloorDecisionRecord:
     text = gates_text(result)
+    result = FollowupGateResult.model_validate_json(text)
     previous = _read_record(decision)
     stamp = _parse_time(recorded_at) if recorded_at else datetime.now(UTC).replace(microsecond=0)
     record = build_record(text, result, stamp)
@@ -1175,7 +1176,9 @@ def write_outputs(result: FollowupGateResult, out: Path, decision: Path, recorde
         record = previous
     _write_text(out / GATES_JSON, text)
     _write_text(out / README, render_readme(result))
-    _write_text(decision, _stable_json(record.model_dump(mode="json")))
+    record_text = _stable_json(record.model_dump(mode="json"))
+    record = FollowupFloorDecisionRecord.model_validate_json(record_text)
+    _write_text(decision, record_text)
     _write_text(record_markdown_path(decision), render_record(record))
     return record
 
