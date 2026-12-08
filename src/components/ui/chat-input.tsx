@@ -53,6 +53,7 @@ import { MobileMCPToolsModal } from './mobile-mcp-tools-modal';
 // Voice Mode imports
 import dynamic from 'next/dynamic';
 import { VoiceEndButton } from './voice-end-button';
+import { useVoiceAvailable } from '@/lib/hooks/use-voice-available';
 
 // Dynamically import VoiceModeOverlay to avoid SSR issues with WebGL/LiveKit
 const VoiceModeOverlay = dynamic(
@@ -626,6 +627,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
   // Use controlled mode if prop is provided, otherwise use internal state
   const isVoiceModeActive = controlledVoiceMode ?? internalVoiceMode;
+  const voiceAvailable = useVoiceAvailable();
+  const showVoiceMode = VOICE_MODE_ENABLED && voiceAvailable;
   const setIsVoiceModeActive = (active: boolean) => {
     if (onVoiceModeChange) {
       onVoiceModeChange(active);
@@ -1533,6 +1536,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       if (result.errors && result.errors.length > 0) {
         console.error('Upload errors:', result.errors);
+        toast({ title: t('attachmentUploadFailed'), variant: 'destructive' });
       }
 
       // Map upload results to SourceImageData format
@@ -1548,6 +1552,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
     } catch (error) {
       console.error('Error uploading images for preview:', error);
+      toast({ title: t('attachmentUploadFailed'), variant: 'destructive' });
       return [];
     }
   };
@@ -3332,7 +3337,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           </button>
 
           {/* Voice Mode Button - Toggles between "Voice Mode" and "End" */}
-          {VOICE_MODE_ENABLED && (
+          {showVoiceMode && (
             <VoiceEndButton
               isActive={isVoiceModeActive}
               onClick={() => setIsVoiceModeActive(!isVoiceModeActive)}
@@ -4403,7 +4408,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       <div className={cn("chat-input-container relative z-50", className)} data-composer={composerState}>
         {/* Voice Mode Overlay moved here to share stacking context with the input form */}
-        {VOICE_MODE_ENABLED && (
+        {showVoiceMode && (
           <VoiceModeOverlay
             isActive={isVoiceModeActive}
             onEnd={() => {
@@ -4490,23 +4495,32 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
             <div className={cn("relative px-2 sm:px-1 flex flex-col z-20", isLongInput && "max-h-[400px]")}>
 
               {/* Document preview - Minimal design */}
-              {(tempDoc || processingDoc || (fileType === 'document' && file)) &&
+              {(tempDoc || processingDoc || (fileType === 'document' && file)) && (() => {
+                const attachedName = tempDoc?.name || processingDoc?.name || file?.name || '';
+                return (
                 <div className="mx-2 sm:mx-3 mt-1.5 mb-0.5">
-                  <div className="relative inline-block w-[64px] h-[64px]">
+                  <div className="relative inline-flex max-w-full items-center gap-2 rounded-lg border border-gray-200/30 dark:border-gray-600/30 bg-gray-100 dark:bg-gray-700 py-1.5 pl-1.5 pr-3">
                     <div className={cn(
-                      "w-full h-full rounded-lg border border-gray-200/30 dark:border-gray-600/30 bg-gray-100 dark:bg-gray-700 flex items-center justify-center",
-                      processingDoc && "animate-pulse relative"
+                      "relative flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md bg-white/60 dark:bg-gray-800/60",
+                      processingDoc && "animate-pulse"
                     )}>
-                      <FileText className={cn(
-                        "h-6 w-6 text-gray-500 dark:text-gray-400",
+                      <FileText aria-hidden="true" className={cn(
+                        "h-5 w-5 text-gray-500 dark:text-gray-400",
                         processingDoc && "opacity-40"
                       )} />
                       {processingDoc && (
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <Loader2 className="h-5 w-5 animate-spin text-[#FF6417] dark:text-[#FF6417]" />
+                          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin text-[#FF6417] dark:text-[#FF6417]" />
                         </div>
                       )}
                     </div>
+                    <span
+                      className="min-w-0 max-w-[14rem] truncate text-sm text-gray-700 dark:text-gray-200"
+                      title={attachedName}
+                      translate="no"
+                    >
+                      {attachedName}
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -4516,7 +4530,9 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                           handleClearFile();
                         }
                       }}
-                      className="absolute w-5 h-5 p-0 rounded-full hover:bg-[#FF6417]/10 transition-all border border-[#D4C0B6]/30 dark:border-gray-600/30 hover:border-[#FF6417] dark:hover:border-[#FF6417] bg-[#EFE1D5]/90 dark:bg-[#2F2F2F]/90 flex items-center justify-center shadow-sm"
+                      aria-label={`${t('removeAttachment')}: ${attachedName}`}
+                      title={t('removeAttachment')}
+                      className="absolute w-5 h-5 p-0 rounded-full hover:bg-[#FF6417]/10 transition-colors border border-[#D4C0B6]/30 dark:border-gray-600/30 hover:border-[#FF6417] dark:hover:border-[#FF6417] bg-[#EFE1D5]/90 dark:bg-[#2F2F2F]/90 flex items-center justify-center shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6417]"
                       style={{
                         position: 'absolute',
                         top: '-8px',
@@ -4524,11 +4540,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                         zIndex: 30
                       }}
                     >
-                      <X className="w-3 h-3 text-[#FF6417] dark:text-[#FF6417]" />
+                      <X aria-hidden="true" className="w-3 h-3 text-[#FF6417] dark:text-[#FF6417]" />
                     </button>
                   </div>
                 </div>
-              }
+                );
+              })()}
 
               {/* Debug logging for multiFileStore */}
               {(() => {

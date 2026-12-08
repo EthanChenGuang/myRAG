@@ -58,7 +58,23 @@ const PATH_ENV = {
   table_rows: { RAG_TABLE_LOOKUP: 'true' },
   identifier: { RAG_IDENTIFIER_INDEX: 'true', RAG_IDENTIFIER_FILTER: 'true' },
   dup_cluster: { RAG_DUP_CLUSTERS: 'true', RAG_RESULT_DIVERSITY: 'collapse' },
+  // Phase 9 (rule G9-X-3, D-27; plan 09-30): the reference leg ref:0, the reference expansion and the as-of path.
+  reference: { RAG_REFERENCE_KEYS: 'true' },
+  reference_expansion: { RAG_REFERENCE_KEYS: 'true', RAG_REFERENCE_EXPANSION: 'on' },
+  as_of: { RAG_VERSION_SCOPE: 'true', RAG_AS_OF_FILTER: 'true' },
 } as const;
+/** Phase 9 canary data: one document key; each language's restricted child holds its own part, the open control chunk cites all three. */
+const REF_DOC_KEY = 'quorvel canary';
+const REF_ATTRIBUTE = 'canary_ref_key';
+const REF_PART: Record<AccessLanguage, number> = { zh: 1, en: 2, it: 3 };
+const REF_RULES = {
+  key_template: '{doc}/{part}',
+  document_key_attribute: REF_ATTRIBUTE,
+  reference_patterns: [{ name: 'part of', pattern: 'part (?<part>[0-9]+) of the (?<doc>Quorvel Canary)', flags: 'iu' }],
+  unit_patterns: [{ name: 'part', pattern: '^Part (?<part>[0-9]+)', flags: 'u' }],
+};
+const AS_OF_DATE = '2025-06-01';
+const referenceQuery = (language: AccessLanguage): string => `${childQuery(language)} part ${REF_PART[language]} of the Quorvel Canary`;
 const ATTRIBUTE_ENV = { RAG_PIPELINE: 'v2', RAG_DOC_ATTRIBUTES: 'true', RAG_ATTRIBUTE_FILTER: 'hard' } as const;
 const ATTRIBUTE_KEY = 'canary_code';
 const OPEN_ATTRIBUTE = 'quorvelopenattr';
@@ -586,6 +602,165 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
           (await vocabulary()).resetTenantVocabularyCacheForTests();
           await setAccessSwitch(true);
         }
+      });
+    });
+
+    describe('Phase 9 reference leg, reference expansion and as-of path (plan 09-30, G9-X-3, D-27)', () => {
+      const asService = async <T,>(run: () => Promise<T>): Promise<T> => {
+        await db.exec('SET ROLE service_role');
+        try {
+          return await run();
+        } finally {
+          await db.exec('RESET ROLE');
+        }
+      };
+      const legRows = (result: RetrievalResult): string[] =>
+        result.candidates.filter((candidate) => candidate.legs && 'ref:0' in candidate.legs).map((candidate) => candidate.chunk_id);
+      const stageOf = (result: RetrievalResult, name: string) => result.stages.find((record) => record.name === name);
+      const asOfFilters = { versionScope: { from: AS_OF_DATE, to: AS_OF_DATE }, asOf: AS_OF_DATE };
+      const rpcRows = async (fn: string, args: Record<string, unknown>): Promise<string[]> => {
+        const { data, error } = await client.rpc(fn, args);
+        assert.equal(error, null, `${fn} failed: ${JSON.stringify(error)}`);
+        return ((data ?? []) as Array<{ chunk_id: string }>).map((row) => row.chunk_id);
+      };
+      const outsiderArgs = async () => accessModule.accessRpcArgs(accessModule.scopeAccessFilter(await scopeFor('outsider')));
+
+      before(async () => {
+        await db.query(
+          `INSERT INTO public.rag_attribute_definitions (tenant_key, key, type, filterable) VALUES ($1, $2, 'code', false) ON CONFLICT (tenant_key, key) DO NOTHING`,
+          [seed.tenantKey, REF_ATTRIBUTE],
+        );
+        await asService(() =>
+          db.query('SELECT * FROM rag_reference_rule_set_upsert(p_actor => $1, p_tenant_key => $2, p_rules => $3::jsonb)', [ACCESS_IDS.admin, seed.tenantKey, JSON.stringify(REF_RULES)]),
+        );
+        await asService(() =>
+          db.query('SELECT * FROM rag_reference_alias_upsert(p_actor => $1, p_tenant_key => $2, p_rows => $3::jsonb, p_dry_run => false)', [
+            ACCESS_IDS.admin,
+            seed.tenantKey,
+            JSON.stringify([{ alias: 'qc canary', doc_key: REF_DOC_KEY }]),
+          ]),
+        );
+        const write = (documentId: string, rows: unknown[]) =>
+          asService(() => db.query('SELECT * FROM public.rag_write_reference_keys($1, $2::uuid, $3, $4::jsonb, true, true, 0)', [seed.tenantKey, documentId, 'test-0930', JSON.stringify(rows)]));
+        for (const language of ACCESS_LANGUAGES) {
+          const { ids } = seed.languages[language];
+          await write(ids.doc, [{ chunk_id: ids.chunk, role: 'holds', ordinal: 0, doc_key: REF_DOC_KEY, unit_path: [`part=${REF_PART[language]}`] }]);
+          const dated = await asService(() =>
+            db.query<{ outcome: string }>('SELECT outcome FROM public.rag_set_document_effective_dates($1::uuid, $2, $3::date, $4::date, $5, NULL::real, NULL::uuid)', [
+              ids.doc,
+              seed.tenantKey,
+              '2024-01-01',
+              '2030-12-31',
+              'import',
+            ]),
+          );
+          assert.ok(dated.rows[0]?.outcome, 'the validity setter wrote the restricted version');
+        }
+        await write(
+          ACCESS_IDS.controlDoc,
+          ACCESS_LANGUAGES.map((language, ordinal) => ({ chunk_id: ACCESS_IDS.controlChunk, role: 'cites', ordinal, doc_key: REF_DOC_KEY, unit_path: [`part=${REF_PART[language]}`] })),
+        );
+      });
+
+      after(async () => {
+        await db.query('DELETE FROM public.rag_reference_keys WHERE tenant_key = $1', [seed.tenantKey]);
+        await db.query('DELETE FROM public.rag_reference_key_state WHERE tenant_key = $1', [seed.tenantKey]);
+        await db.query('DELETE FROM public.rag_reference_aliases WHERE tenant_key = $1', [seed.tenantKey]);
+        await db.query('DELETE FROM public.rag_reference_rule_sets WHERE tenant_key = $1', [seed.tenantKey]);
+        const restricted = ACCESS_LANGUAGES.map((language) => seed.languages[language].ids.doc);
+        await db.query('UPDATE public.documents SET effective_from = NULL, effective_to = NULL, effective_dates_origin = NULL WHERE id = ANY ($1::uuid[])', [restricted]);
+        await db.query('UPDATE public.document_chunks SET effective_from = NULL, effective_to = NULL WHERE document_id = ANY ($1::uuid[])', [restricted]);
+      });
+
+      for (const language of ACCESS_LANGUAGES) {
+        test(`${language} reference: ref:0 gives the outsider no restricted unit, id or marker; member-a and the admin get the unit`, async () => {
+          await withEnv({ RAG_PIPELINE: 'v2', ...PATH_ENV.reference }, async () => {
+            const { ids } = seed.languages[language];
+            const outsider = await retrieve(await scopeFor('outsider'), { query: referenceQuery(language), options: STRICT });
+            assertNoLeak(outsider, `${language} reference strict`);
+            assert.equal(outsider.status, 'empty', `${language} reference: outsider not refused (${outsider.status}/${outsider.reason})`);
+            assert.deepEqual(legRows(outsider), []);
+            const balanced = await retrieve(await scopeFor('outsider'), { query: referenceQuery(language) });
+            assertNoLeak(balanced, `${language} reference balanced`);
+            assert.equal(stageOf(balanced, 'reference_resolve')?.status, 'ok', 'the resolve stage ran for the outsider');
+            for (const who of ['memberA', 'admin'] as const) {
+              const result = await retrieve(await scopeFor(who), { query: referenceQuery(language), options: STRICT });
+              assert.ok(legRows(result).includes(ids.chunk), `${who} lost the ${language} unit on ref:0 (${result.status}, ${JSON.stringify(stageOf(result, 'reference_lookup'))})`);
+            }
+            count('v2 reference');
+          });
+        });
+
+        test(`${language} reference negative control: the lookup with p_access_all forced true returns the restricted unit`, async () => {
+          const { ids } = seed.languages[language];
+          const args = {
+            p_tenant_key: seed.tenantKey,
+            p_refs: [{ names: [REF_DOC_KEY], unit_path: [`part=${REF_PART[language]}`] }],
+            p_limit: 10,
+          };
+          const filtered = await outsiderArgs();
+          assert.deepEqual(await rpcRows('rag_reference_lookup', { ...args, ...filtered }), []);
+          assert.ok((await rpcRows('rag_reference_lookup', { ...args, ...filtered, p_access_all: true })).includes(ids.chunk), 'the control sees the unit');
+          count('negative control reference');
+        });
+
+        test(`${language} as_of: the as-of path gives the outsider nothing restricted; member-a and the admin get the valid version`, async () => {
+          await withEnv({ RAG_PIPELINE: 'v2', ...PATH_ENV.as_of }, async () => {
+            const { ids } = seed.languages[language];
+            const input = { query: childQuery(language), retrievalFilters: asOfFilters } as Partial<import('@/lib/rag').RunRetrievalInput>;
+            const outsider = await retrieve(await scopeFor('outsider'), { ...input, options: STRICT });
+            assertNoLeak(outsider, `${language} as_of strict`);
+            assert.equal(outsider.status, 'empty', `${language} as_of: outsider not refused (${outsider.status}/${outsider.reason})`);
+            assertNoLeak(await retrieve(await scopeFor('outsider'), input), `${language} as_of balanced`);
+            for (const who of ['memberA', 'admin'] as const) {
+              const result = await retrieve(await scopeFor(who), { ...input, options: STRICT });
+              assert.match(stageOf(result, 'source_recheck')?.detail ?? '', new RegExp(`as_of=${AS_OF_DATE}`), `${who}: the as-of check ran`);
+              assert.ok(hasChunk(result, ids.chunk), `${who} lost the ${language} restricted chunk on the as-of path (${result.status})`);
+            }
+            count('v2 as_of');
+          });
+        });
+
+        test(`${language} as_of negative control: the as-of check with p_access_all forced true keeps the restricted chunk`, async () => {
+          const { ids } = seed.languages[language];
+          const args = { p_tenant_key: seed.tenantKey, p_chunk_ids: [ids.chunk], p_as_of: AS_OF_DATE };
+          const filtered = await outsiderArgs();
+          assert.deepEqual(await rpcRows('rag_as_of_valid_chunks', { ...args, ...filtered }), []);
+          assert.deepEqual(await rpcRows('rag_as_of_valid_chunks', { ...args, ...filtered, p_access_all: true }), [ids.chunk], 'the control keeps it');
+          count('negative control as_of');
+        });
+      }
+
+      test('reference_expansion: the open chunk citing the three restricted units appends none of them for the outsider; member-a and the admin get them', async () => {
+        await withEnv({ RAG_PIPELINE: 'v2', ...PATH_ENV.reference_expansion }, async () => {
+          const outsider = await retrieve(await scopeFor('outsider'), { query: CONTROL_TEXT });
+          assert.ok(hasChunk(outsider, ACCESS_IDS.controlChunk), 'the citing open chunk is a candidate');
+          const record = stageOf(outsider, 'reference_expand');
+          assert.ok(record && record.status !== 'disabled', `the expansion ran for the outsider (${JSON.stringify(record)})`);
+          assertNoLeak(outsider, 'reference_expansion');
+          assert.ok(!outsider.context.includes('[Referenced context'), 'no appended block reached the outsider');
+          const strict = await retrieve(await scopeFor('outsider'), { query: CONTROL_TEXT, options: STRICT });
+          assertNoLeak(strict, 'reference_expansion strict');
+          for (const who of ['memberA', 'admin'] as const) {
+            const result = await retrieve(await scopeFor(who), { query: CONTROL_TEXT });
+            for (const language of ACCESS_LANGUAGES) {
+              assert.ok(
+                result.context.toLowerCase().includes(seed.languages[language].markers.child.toLowerCase()),
+                `${who} lost the ${language} cited unit (${JSON.stringify(stageOf(result, 'reference_expand'))})`,
+              );
+            }
+          }
+          count('v2 reference_expansion');
+        });
+      });
+
+      test('reference_expansion negative control: the cited read with p_access_all forced true returns the restricted units', async () => {
+        const args = { p_tenant_key: seed.tenantKey, p_chunk_ids: [ACCESS_IDS.controlChunk], p_limit: 12 };
+        const filtered = await outsiderArgs();
+        assert.deepEqual(await rpcRows('rag_reference_cited', { ...args, ...filtered }), []);
+        const all = await rpcRows('rag_reference_cited', { ...args, ...filtered, p_access_all: true });
+        for (const language of ACCESS_LANGUAGES) assert.ok(all.includes(seed.languages[language].ids.chunk), `the control sees the ${language} unit`);
+        count('negative control reference_expansion');
       });
     });
 

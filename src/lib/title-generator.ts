@@ -110,7 +110,7 @@ export function detectLanguage(text: string): TitleLanguage {
     },
     it: {
       // Italian question words, articles, and common words
-      patterns: /\b(che|cosa|come|quando|dove|perch[eé]|chi|qual|quale|quali|quanto|quanti|il|lo|gli|della|delle|degli|dello|nel|nella|nei|sul|sulla|dal|dalla|dei|del|alla|alle|agli|di|da|si|e|se|ma|per|una|uno|sono|essere|hanno|posso|fare|non|anche|molto|questo|questa|quello|quella|dopo|prima|ancora|oggi|ieri|domani|qui|tutto|niente)\b/gi,
+      patterns: /\b(che|cosa|come|quando|dove|perch[eé]|chi|qual|quale|quali|quanto|quanti|il|lo|la|le|gli|della|delle|degli|dello|nel|nella|nei|sul|sulla|dal|dalla|dei|del|alla|alle|agli|di|da|si|e|se|ma|per|una|uno|sono|essere|hanno|posso|fare|non|anche|molto|questo|questa|quello|quella|dopo|prima|ancora|oggi|ieri|domani|qui|tutto|niente)\b/gi,
       questionMarks: null
     },
     ko: {
@@ -136,6 +136,11 @@ export function detectLanguage(text: string): TitleLanguage {
       if (punctMatches) scores[lang] += punctMatches.length * 3; // Weight punctuation heavily
     }
   }
+
+  // Italian markers a \b pattern cannot see: accented single words (\b is ASCII-only) and elisions (dell', l', c'è).
+  // Short Italian questions otherwise score 1 and fall back to English (legal re-verification).
+  const italianExtra = text.match(/(?:^|[\s(«"])(?:è|c[’']è|cos[’']è|più|può|perché|cioè)(?=[\s?!.,;:»"]|$)|\b(?:dell|dall|nell|sull|all|quest|quell|un|l)[’'](?=\p{L})/giu);
+  if (italianExtra) scores.it += italianExtra.length;
 
   // Check for English patterns
   const englishPatterns = /\b(what|how|when|where|why|who|which|can|could|would|should|is|are|the|a|an|in|on|at|to|for|with|without|from|about|have|has|had|will|shall|may|might|must|very|more|less|all|nothing|something|someone|nobody)\b/gi;
@@ -195,7 +200,7 @@ function getLanguageName(langCode: TitleLanguage): string {
 function getLanguageExamples(langCode: TitleLanguage): string {
   const examples: Partial<Record<TitleLanguage, string>> = {
     en: `User asks: "What are the benefits of TypeScript?"
-You generate: "TypeScript Benefits"
+You generate: "Benefits of TypeScript"
 
 User asks: "How do I deploy to Vercel?"
 You generate: "Deploying to Vercel"`,
@@ -207,7 +212,7 @@ Usuario pregunta: "¿Cómo despliego en Vercel?"
 Generas: "Despliegue en Vercel"
 
 Usuario pregunta: "¿Qué es la inteligencia artificial?"
-Generas: "Inteligencia Artificial Explicada"`,
+Generas: "Inteligencia artificial explicada"`,
 
     fr: `L'utilisateur demande: "Quels sont les avantages de TypeScript?"
 Vous générez: "Avantages de TypeScript"
@@ -228,7 +233,7 @@ Usuário pergunta: "Como faço deploy no Vercel?"
 Você gera: "Deploy no Vercel"`,
 
     lt: `Vartotojas klausia: "Kokie TypeScript privalumai?"
-Jūs sugeneruojate: "TypeScript Privalumai"`,
+Jūs sugeneruojate: "TypeScript privalumai"`,
 
     zh: `用户问: "TypeScript有什么好处？"
 您生成: "TypeScript的优势"`,
@@ -249,7 +254,7 @@ Jūs sugeneruojate: "TypeScript Privalumai"`,
 당신이 생성합니다: "TypeScript 장점"`,
 
     yo: `Olumulo beere: "Kini awọn anfani TypeScript?"
-O ṣẹda: "Awọn Anfani TypeScript"`,
+O ṣẹda: "Awọn anfani TypeScript"`,
 
     am: `ተጠቃሚ ይጠይቃል: "የ TypeScript ጥቅሞች ምንድናቸው?"
 እርስዎ ያመነጫሉ: "የ TypeScript ጥቅሞች"`,
@@ -267,7 +272,7 @@ Vi generirate: "Prednosti TypeScript"`,
 Vi generirate: "Prednosti TypeScripta"`
   };
 
-  return examples[langCode] || examples.en || 'TypeScript Benefits';
+  return examples[langCode] || examples.en || 'Benefits of TypeScript';
 }
 
 /**
@@ -886,92 +891,23 @@ function generateAnalyticalTitle(analysis: ConversationAnalysis, language: Title
 }
 
 /**
- * Format title according to language conventions
+ * Titles keep the casing the user and the model wrote: identifiers ("mxd4"), names ("iPhone") and ordinary words are never re-cased.
  */
-function formatTitleByLanguage(title: string, language: TitleLanguage): string {
-  // For non-Latin scripts, return as-is
-  if (['zh', 'ja', 'ko', 'hi', 'ar'].includes(language)) {
-    return title;
-  }
-
-  // Split into words
-  const words = title.split(/\s+/);
-
-  switch (language) {
-    case 'es':
-    case 'pt':
-    case 'fr':
-    case 'it':
-      // Romance languages: capitalize first word; preserve proper nouns and acronyms
-      return words.map((word, i) => {
-        if (i === 0) return capitalizeWord(word);
-        // Preserve acronyms, hyphenated, dotted terms, and words that appear to be proper nouns (leading capital)
-        if (word.match(/^[A-Z]+$/) || word.includes('.') || word.includes('-') || /^[A-Z][a-z]/.test(word)) return word;
-        return word.toLowerCase();
-      }).join(' ');
-
-    case 'de':
-      // German: capitalize nouns (heuristic) and preserve technical terms
-      return words.map((word, i) => {
-        if (i === 0) return capitalizeWord(word);
-        // Technical terms and longer words likely to be nouns
-        if (word.length > 4 || /^[A-Z]/.test(word) || word.includes('.')) {
-          return capitalizeWord(word);
-        }
-        return word.toLowerCase();
-      }).join(' ');
-
-    case 'ru':
-    case 'lt':
-      // Slavic/Baltic: capitalize first word only; preserve acronyms and proper nouns
-      return words.map((word, i) => {
-        if (i === 0) return capitalizeWord(word);
-        if (word.match(/^[A-Z]+$/) || /^[A-Z][a-z]/.test(word)) return word;
-        return word.toLowerCase();
-      }).join(' ');
-
-    default:
-      // English: title case
-      const smallWords = ['a', 'an', 'the', 'and', 'but', 'or', 'for', 'nor', 'on', 'at', 'to', 'by', 'of', 'in', 'with', 'from', 'as', 'via', 'vs'];
-      return words.map((word, i) => {
-        if (i === 0 || i === words.length - 1) return capitalizeWord(word);
-        if (smallWords.includes(word.toLowerCase()) && !word.match(/^[A-Z]+$/)) {
-          return word.toLowerCase();
-        }
-        return capitalizeWord(word);
-      }).join(' ');
-  }
+function formatTitleByLanguage(title: string, _language: TitleLanguage): string {
+  return title;
 }
 
 /**
- * Capitalize a single word properly
+ * Upper-cases the first letter of a plain lower-case word; identifiers and names ("mxd4", "iPhone", "e-mail2") stay as written.
  */
 function capitalizeWord(word: string): string {
-  if (!word) return word;
-
-  // Preserve acronyms and special formats
-  if (word.match(/^[A-Z]+$/) || word.includes('.')) {
-    return word;
-  }
-
-  // Handle hyphenated words
-  if (word.includes('-')) {
-    return word.split('-').map(part =>
-      part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
-    ).join('-');
-  }
-
-  // Regular capitalization
-  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  if (!word || !/^\p{Ll}+$/u.test(word.split(/[\s-]/)[0] ?? '')) return word;
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
 function capitalizePhrase(str: string): string {
   if (!str) return '';
-  return str
-    .replace(/^[\s'"`]+|[\s'"`]+$/g, '')
-    .split(/\s+/)
-    .map(capitalizeWord)
-    .join(' ');
+  return str.replace(/^[\s'"`]+|[\s'"`]+$/g, '').replace(/\s+/g, ' ');
 }
 
 /**
@@ -1192,7 +1128,8 @@ function detectAndGenerateCreativeTitle(messages: DBMessage[]): string | null {
  */
 export function generateTitle(
   messages: DBMessage[],
-  onSmartTitleGenerated?: (smartTitle: string) => void | Promise<void>
+  onSmartTitleGenerated?: (smartTitle: string) => void | Promise<void>,
+  options: { chatId?: string } = {}
 ): string {
   // EARLY DETECTION: Check for creative content (image/video/3D generation)
   // These get immediate, meaningful titles without waiting for async AI
@@ -1233,10 +1170,12 @@ export function generateTitle(
     if (isClientSide) {
       // Client-side: Call API route
       console.log('[Title Gen] Running client-side, calling API route...');
+      // N1: with the chat id the route stores the title itself, and keepalive lets the request outlive a closed tab.
       fetch('/api/title', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages })
+        body: JSON.stringify({ messages: titleRequestMessages(messages), ...(options.chatId ? { chatId: options.chatId } : {}) }),
+        keepalive: true
       })
         .then(res => (res.ok ? res.json() : null))
         .then(data => {
@@ -1264,6 +1203,38 @@ export function generateTitle(
 
   // Return placeholder - AI will update it via callback in ~1 second
   return 'New Chat';
+}
+
+/** A turn with only an attachment: its file name without the extension (N1). */
+function attachmentTitle(content: DBMessage['content']): string | null {
+  if (!Array.isArray(content)) return null;
+  const name = (content as any[]).find((part) => part?.type === 'document' && typeof part.document?.name === 'string')?.document.name as string | undefined;
+  const stem = name?.replace(/\.[^./\\]+$/, '').replace(/[_-]+/g, ' ').trim();
+  return stem ? stem.slice(0, 60) : null;
+}
+
+const TITLE_REQUEST_MESSAGES = 6;
+const TITLE_REQUEST_TEXT_CHARS = 1500;
+
+/** What the title route reads: the first turns' text, attachments by name only (their body can be megabytes). */
+export function titleRequestMessages(messages: DBMessage[]): DBMessage[] {
+  const clip = (text: string) => text.slice(0, TITLE_REQUEST_TEXT_CHARS);
+  return (messages || []).slice(0, TITLE_REQUEST_MESSAGES).map((message) => {
+    if (typeof message.content === 'string') return { ...message, content: clip(message.content) };
+    if (!Array.isArray(message.content)) return message;
+    const parts = (message.content as any[]).flatMap((part): Array<Record<string, unknown>> => {
+      if (part?.type === 'text' && typeof part.text === 'string') return [{ type: 'text', text: clip(part.text) }];
+      if (part?.type === 'document') return [{ type: 'document', document: { name: part.document?.name, type: part.document?.type } }];
+      return [];
+    });
+    return { ...message, content: parts } as DBMessage;
+  });
+}
+
+/** The title a save writes: never the 'New Chat' placeholder over a real title (the pending AI title replaces it). */
+export function titleToStore(generated: string, existing: string | null | undefined): string | undefined {
+  if (generated === 'New Chat' && existing && existing.trim() && existing !== 'New Chat') return undefined;
+  return generated;
 }
 
 /**
@@ -1620,9 +1591,9 @@ export function cleanMarkdown(text: string): string {
   // Normalize whitespace
   cleanText = cleanText.replace(/\s+/g, ' ').trim();
 
-  // Ensure proper capitalization
+  // Sentence case for a plain first word; an identifier or a name keeps its casing
   if (cleanText) {
-    cleanText = cleanText.charAt(0).toUpperCase() + cleanText.slice(1);
+    cleanText = capitalizeWord(cleanText);
   }
 
   return cleanText;
@@ -1644,7 +1615,7 @@ export function generateBasicTitle(messages: DBMessage[]): string {
   if (!firstUser) return 'New Chat';
 
   const userContent = extractTextContent(firstUser.content).trim();
-  if (!userContent) return 'New Chat';
+  if (!userContent) return attachmentTitle(firstUser.content) ?? 'New Chat';
 
   // Analyze the user message
   const entities = extractEntities(userContent);
@@ -2070,6 +2041,7 @@ RULES:
 4. DO create natural, declarative titles that describe the topic
 5. DO use 3-7 words
 6. DO use proper grammar in ${languageName}
+7. DO use the natural capitalization of ${languageName} (sentence case in English); keep names and identifiers exactly as written in the conversation; never Title Case every word
 
 EXAMPLES for ${languageName}:
 ${languageExamples}
@@ -2170,9 +2142,9 @@ function attemptTitleFix(title: string, analysis: ConversationAnalysis): string 
   // Remove trailing punctuation issues
   fixed = fixed.replace(/[,;:\u2014\u2013-]\s*$/, '');
 
-  // Ensure first letter is capitalized
+  // Sentence case for a plain first word; an identifier or a name keeps its casing
   if (fixed.length > 0) {
-    fixed = fixed.charAt(0).toUpperCase() + fixed.slice(1);
+    fixed = capitalizeWord(fixed);
   }
 
   // If still too short or generic, create a better title from analysis

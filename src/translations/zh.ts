@@ -205,6 +205,7 @@ export const zh = {
   thinkingStatus: "思考中",
   searchingStatus: "正在检索知识库…",
   stopGenerating: "停止生成",
+  responseStopped: "已停止生成。",
   useVoice: "语音输入",
   stopRecording: "停止录音",
   processing: "处理中...",
@@ -215,6 +216,8 @@ export const zh = {
   errorProcessingDocument: "处理文档时出错",
   tempDocNotAttached: "文档未添加到您的消息中。请重试或选择其他文件。",
   tempDocPlainTextOnly: "此处只能将纯文本文件（.txt）作为临时文档附加。文档未添加到您的消息中。",
+  attachmentUploadFailed: "图片未能上传。请重试或选择其他文件。",
+  tempDocPlainTextHint: "仅限纯文本（.txt）",
   imageReady: "图片已准备",
   
   // 3D generation
@@ -311,6 +314,7 @@ export const zh = {
   deleteFolderWithChats: "同时删除此文件夹中的所有聊天",
   deleteFolderKeepChats: "聊天将被移动到根级别",
   chats: "聊天",
+  chatSingular: "聊天",
   
   // Disclaimer
   disclaimer: `${getAppName()} 可能会出错。请考虑检查重要信息。`,
@@ -552,4 +556,9 @@ export const zh = {
   whatsAppDisconnected: "已断开",
   whatsAppReconnectMessage: "连接已断开。请断开并重新连接 WhatsApp 以恢复消息功能。",
   
+  removeAttachment: "移除附件",
+  addDocumentUrl: "添加链接",
+  editDocumentUrl: "编辑链接",
+  documentActions: "操作",
+  workspaceSettingsFor: "{name} 的设置",
 };

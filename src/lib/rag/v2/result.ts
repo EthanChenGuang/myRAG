@@ -60,6 +60,8 @@ import type { SearchIdentifiers } from './stages/search';
 
 /** D-31: the refusal reason of a strict request whose asked identifiers do not exist in the tenant (RagTrace.refusal_reason). */
 export const IDENTIFIER_NOT_FOUND = 'identifier_not_found';
+/** Plan 09-34 (D-28): a refusal decided while the query-time scoring of superseded versions failed or was late; never empty. */
+export const VERSION_DENSE_INCOMPLETE = 'version_dense_incomplete';
 
 export interface BuildV2ResultInput {
   input: RunRetrievalInput;
@@ -115,6 +117,8 @@ export interface BuildV2ResultInput {
   calibratedFloor?: CalibratedFloorState;
   /** D-46: the source_recheck marker from the search stages; absent when the stage did not run or did not complete. */
   sourceRecheck?: { checked: number; dropped: number };
+  /** Plan 09-34: the search output's flag; a refusal then reads degraded with VERSION_DENSE_INCOMPLETE. */
+  versionDenseIncomplete?: boolean;
   /** LANG-11: the candidate chunking profiles of the tenant's rollout arm, for the hash. */
   rolloutChunkingOverride?: Record<string, string>;  /** CAP-08: how the reference_resolve stage ended; absent reads as disabled. */
   reference?: ReferenceHashStage;
@@ -390,8 +394,9 @@ export async function buildV2Result(ctx: BuildV2ResultInput): Promise<RetrievalR
         : injectionReason(records, injectionStalled);
 
   if (refusal?.decision === 'refuse') {
-    status = 'empty';
-    reason = refusedReason(refusal);
+    // Plan 09-34 (D-28): unscored past text could have answered, so an incomplete scoring is an outage, never "information not available".
+    status = ctx.versionDenseIncomplete ? 'degraded' : 'empty';
+    reason = ctx.versionDenseIncomplete ? VERSION_DENSE_INCOMPLETE : refusedReason(refusal);
   }
 
   const identifiers = ctx.identifiers;

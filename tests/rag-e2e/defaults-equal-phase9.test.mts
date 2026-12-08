@@ -52,6 +52,7 @@ const PHASE9_SWITCHES = {
   RAG_AS_OF_FILTER: 'false',
   RAG_AS_OF_PROPOSE: 'false',
   RAG_IMPORT_VALIDITY: 'false',
+  RAG_VERSION_SCOPE_DENSE: 'off', // plan 09-34
 } as const;
 const SWITCH_NAMES = Object.keys(PHASE9_SWITCHES) as Array<keyof typeof PHASE9_SWITCHES>;
 // Eval-pin variables added after the reference commit by other work, each pinned to its default; not Phase 9 switches. Each entry names

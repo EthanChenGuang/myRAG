@@ -2143,6 +2143,24 @@
       "help": "Proposes an as-of date taken from the question. Off by default; needs RAG_AS_OF_FILTER, RAG_QUERY_LAYER and RAG_QUERY_DATE_NORMALIZE."
     },
     {
+      "name": "RAG_VERSION_SCOPE_DENSE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Version scope dense scoring",
+      "type": "enum",
+      "options": [
+        "off",
+        "query_time"
+      ],
+      "requires": [
+        "RAG_VERSION_SCOPE=true"
+      ],
+      "default": "off",
+      "help": "Scores superseded versions the lexical search found with a query-time embedding when a request reads past versions. Off by default; needs RAG_VERSION_SCOPE=true. On sends the text of those versions to the embedding host of the serving profile."
+    },
+    {
       "name": "RAG_TABLE_LOOKUP",
       "status": "managed",
       "knownGaps": [],

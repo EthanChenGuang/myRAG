@@ -47,12 +47,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (!baseConfig.embedEnabled) {
+    if (!baseConfig.embedEnabled && admin.ok) {
       console.warn('[Embed] live config served for preview while NEXT_PUBLIC_EMBED_ENABLED is not "true"');
     }
 
-    // Force enable embed for live preview
-    liveConfig.embedEnabled = true;
+    // Only a verified admin previews the widget while it is turned off; visitors get the unavailable screen.
+    liveConfig.embedEnabled = baseConfig.embedEnabled || admin.ok;
 
     return NextResponse.json({
       success: true,

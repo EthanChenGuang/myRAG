@@ -9,6 +9,7 @@ import { startFakeEdge, type FakeEdge } from '../../eval/harness/fake-edge.mts';
 import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { applyMigrationFiles, migrationFiles } from '../../eval/harness/migrations.mts';
 import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
 
 /**
  * 0856 is the single Phase 4.2 redefinition of hybrid_search_chunks and rag_exact_id_documents (D-43): one function of each name, every
@@ -166,7 +167,7 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
         );
         const row = rows.rows[0];
         assert.equal(row?.definer, false);
-        assert.deepEqual(row?.config, ['search_path=""']);
+        assert.deepEqual(row?.config, searchRpcConfig(name));
         assert.deepEqual({ anon: row?.anon, auth: row?.auth, service: row?.service }, { anon: false, auth: false, service: true });
         assert.ok(!/(^|[{,])=X/.test(row?.acl ?? ''), 'no PUBLIC execute');
       });

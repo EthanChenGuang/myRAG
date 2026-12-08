@@ -147,6 +147,7 @@ import { formatURLsForContext, type ExtractedURL } from '@/lib/url-extractor';
 import type { JSONValue } from '@ai-sdk/provider';
 import { createDocumentReferenceTool } from '@/lib/chat/document-reference-tool';
 import { REFERENCE_NOTICE, TOOL_RESULT_NOTICE, TOOL_RESULT_SENTENCE, readSecurityConfig, escapeToolOutput, scanToolOutput, type ToolResultGuardMode } from '@/lib/rag';
+import { extractTemporaryDocuments, withTemporaryDocuments, TEMPORARY_DOCUMENT_MAX_CHARS } from '@/lib/rag';
 // Keep custom tool definitions if needed
 
 import { ReadableStream } from 'stream/web';
@@ -1749,6 +1750,9 @@ export async function POST(req: Request) {
     // Check if user message has images before classification
     const hasAttachedImage = Array.isArray(lastUserMessage?.content) &&
       lastUserMessage.content.some(part => part.type === 'image_url');
+    // N2: documents attached to this turn only carry their own text; they are not knowledge-base ids
+    const temporaryDocuments = extractTemporaryDocuments(lastUserMessage?.content);
+    const temporaryDocumentIds = new Set(temporaryDocuments.map((doc) => doc.id));
 
     console.log('🔍 [API ROUTE] About to classify query:', `"${userQuery}"`);
     console.log('🔍 [API ROUTE] Has attached image:', hasAttachedImage);
@@ -2034,7 +2038,7 @@ export async function POST(req: Request) {
       if (!containsImage) {
         console.log('API ROUTE: Converting array content to string for AI compatibility (no images)');
         collapsedDocumentParts = lastUserMessage.content.flatMap(part =>
-          part.type === 'document' && part.document?.id
+          part.type === 'document' && part.document?.id && !temporaryDocumentIds.has(part.document.id)
             ? [{ id: part.document.id, name: part.document.name }]
             : []
         );
@@ -2334,7 +2338,7 @@ IMPORTANT:
       multiStep: isHandlingMultiStep,
       webSearch: webSearchEnabled,
       reasoning: reasoningRequested,
-      attachments: hasAttachedImage,
+      attachments: hasAttachedImage || temporaryDocuments.length > 0,
     };
     const citationRecheck = citationRecheckFor(scope);
     const citationSession = createCitationSession({
@@ -2511,7 +2515,7 @@ Context:
     // CACHE-01: passed only while the semantic cache can run, so with it off the runRetrieval input is today's. A turn with an
     // attached image never reads or writes the cache: the image is not part of the key.
     const cacheContext =
-      !effectiveDisableRAG && !hasAttachedImage && isSemanticCacheActive()
+      !effectiveDisableRAG && !hasAttachedImage && temporaryDocuments.length === 0 && isSemanticCacheActive()
         ? {
             // F-8: a routable Auto turn's key part is the selection and both routing ids; the routed model is unknown at check time
             generatorModel:
@@ -2641,7 +2645,7 @@ Context:
           documentParts.push(
             ...contextUserMessage.content
               .flatMap(part =>
-                part.type === 'document' && part.document?.id
+                part.type === 'document' && part.document?.id && !temporaryDocumentIds.has(part.document.id)
                   ? [{ id: part.document.id, name: part.document.name }]
                   : []
               )
@@ -2997,6 +3001,16 @@ Context:
       context = 'No relevant context found.';
       usedDocuments = [];
       precomputedSourceImages = [];
+    }
+
+    // N2: the turn's attached documents go in front of the context, so strict mode answers from them instead of refusing
+    if (temporaryDocuments.length > 0) {
+      smallTalkTurn = false;
+      context = withTemporaryDocuments(context, temporaryDocuments, {
+        maxChars: promptBudgetPlan
+          ? Math.min(TEMPORARY_DOCUMENT_MAX_CHARS, Math.max(0, promptBudgetPlan.packingBudget) * 3)
+          : TEMPORARY_DOCUMENT_MAX_CHARS,
+      });
     }
 
     const shouldBlockNoContextResponse =
@@ -4951,6 +4965,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
 
       const ragTraceId = ragTrace?.collector.traceId;
+      // A source-open signal lands on this turn's log row; announced only when that row will exist and the signal is on
+      const sourceSignalAvailable = Boolean(ragTraceId && ragLogContext && !ragLogContext.skip && readFeedbackLoopConfig().sourceOpenSignal);
       let generationFailed = false;
       let emptyReply: EmptyReplyInfo | null = null;
 
@@ -5028,6 +5044,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             results: webSearchResults
           };
         }
+
+        if (sourceSignalAvailable) metadata.sourceSignal = true;
 
         // The synthetic query_documents result of onStepFinish never reaches the wire, so every model carries its sources here
         if (usedDocuments && usedDocuments.length > 0) {
@@ -5109,10 +5127,12 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 emptyReply = info;
               },
             });
+          // D-12: the browser sends the source-open signal only for a message marked here, so a switch that is off gets no request
+          const sourceSignalField = ragTraceId && readFeedbackLoopConfig().sourceOpenSignal ? { sourceSignal: true as const } : {};
           const messageMetadata = ({ part }: { part: { type: string; providerMetadata?: Record<string, any> } }) => {
             if (part.type === 'start') {
               if (!ragTraceId && !answerId && injectionFlagged === undefined) return undefined;
-              return { ...(ragTraceId ? { ragTraceId } : {}), ...(answerId ? { answerId } : {}), ...injectionFlaggedField };
+              return { ...(ragTraceId ? { ragTraceId } : {}), ...sourceSignalField, ...(answerId ? { answerId } : {}), ...injectionFlaggedField };
             }
             if (part.type === 'finish-step') {
               captureReasoningDetails(part.providerMetadata?.openrouter);
@@ -5121,7 +5141,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             if (part.type !== 'finish') return undefined;
             const finishMetadata = { ...buildFinishMetadata(), ...citationSession.finishMetadata(), ...answerTurn.finishMetadata(), ...ragTurnField() };
             if (!ragTraceId && !answerId && injectionFlagged === undefined && Object.keys(finishMetadata).length === 0) return undefined;
-            return { ...(ragTraceId ? { ragTraceId } : {}), ...(answerId ? { answerId } : {}), ...injectionFlaggedField, ...finishMetadata };
+            return { ...(ragTraceId ? { ragTraceId } : {}), ...sourceSignalField, ...(answerId ? { answerId } : {}), ...injectionFlaggedField, ...finishMetadata };
           };
           // Phase 6.2 D-26: the notice is the first text part; the start chunk (with its metadata) is written before it
           if (scopeNotice) {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
 import { startFakeEdge, type FakeEdge } from '../../eval/harness/fake-edge.mts';
 import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
 
 /**
  * LEX-06 (D-31, D-32): every object of migrations 0900 to 0905 (and the 0938 search signature) is closed to the client roles in both deployment modes. anon goes through
@@ -179,7 +180,9 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       const normalised = rows.rows.map((row) => ({ ...row, sig: row.sig.replace(/\bpublic\./g, '').replace(/\s*,\s*/g, ',') }));
       assert.deepEqual(normalised.map((row) => row.sig).sort(), EXPECTED_FUNCTIONS);
       for (const row of normalised) {
-        const expected = TIMEOUT_FUNCTIONS.includes(row.sig) ? ['search_path=""', 'statement_timeout=120s'] : ['search_path=""'];
+        const expected = TIMEOUT_FUNCTIONS.includes(row.sig)
+          ? ['search_path=""', 'statement_timeout=120s']
+          : searchRpcConfig(row.sig.split('(')[0]!);
         assert.deepEqual([...(row.config ?? [])].sort(), expected, `${row.sig}: proconfig`);
         assert.equal(row.definer, TRIGGER_FUNCTIONS.includes(row.sig), `${row.sig}: prosecdef`);
       }

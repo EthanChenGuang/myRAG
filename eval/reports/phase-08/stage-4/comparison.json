@@ -1,0 +1,5488 @@
+{
+  "noise_floor": 0.02,
+  "noise_k": 3.0,
+  "notes": [
+    "Fixture corpus, fake edge and fake rerank endpoints only (0 USD, no key, no live service). The stage-4 gate is equal_runs and equal_retrieval on every pair and the latency against rule; absolute latency budgets are reported, not gated (D-32).",
+    "Every switch compared here defaults to off in src/lib/env.ts; the on runs set them for the app under test only.",
+    "Phase 8 stage 4 (PYR-04, D-05): the standing parity spec. Each python-* run uses the same base run config (and env overlay) as the run before it with the harness flag --python-retrieval, so the Python core serves search, fuse and dedupe (and the rank stages it supports) through the production /v1/retrieve contract. Each item's result and whole trace must equal the TS reference exactly, scores included; every searched python-* trace carries python_runtime ok and no reference trace carries it.",
+    "Pairs: dense all-off (dense_search), lexical ts_rank_cd (lexical_search), BM25 (lexical_bm25), BM25 with cluster document frequencies (lexical_df_cluster), hosted rerank on the fake Cohere endpoint (rerank_hosted), the refusal threshold, the query layer with several variants (query_variants), sub-question filters (variant_filters), the translated refusal floor (refusal_floor_translated), access groups on; tests/rag/v2/python-capabilities-coverage.test.ts ties every supported code of config/rag/python-runtime-capabilities.json to a pair here.",
+    "python-fallback is the degraded path: with --python-retrieval-fail every retrieve call answers 500, TS serves every item, every trace carries python_runtime skipped (require_stage_status) and the result equals v2-all-off; the harness accounting requires zero served calls and one forced failure per searched trace.",
+    "The cluster-DF pair relabels dup_cluster_id (relabel_fields): each fixture session assigns random cluster uuids, so two TS sessions differ only in those ids (08-21); the comparison keeps which chunks share a cluster.",
+    "Query-layer pairs require python_runtime only where search ran (require_when search): items the gate does not send to retrieval make no call and carry no marker.",
+    "Prechunked only: ingest mode turns RAG_EXACT_ID_LOOKUP on for retrieval (eval/harness/ingest-mode.mts), which the capability file declares unsupported (exact_id_lookup), so no ingest-mode item can be served by Python; an ingest pair is added when exact_id_lookup is supported. CI: the python-parity job of .github/workflows/pr-smoke.yml runs this spec on every pull request.",
+    "min_items 50 is a floor against an accidentally filtered run, far below the fixture golden set's size; the exact counts are in the equal_retrieval measures."
+  ],
+  "passed": true,
+  "phase": "08",
+  "runs": [
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.0,
+            "generation.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 31.0,
+            "search.p95_ms": 26.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-all-off",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "b661b6106ac68fdc5d47156256e43f9d67914460b63460f98e28e5e0435ace31",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-all-off",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-all-off",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.047119140625,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 6.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.1416015625,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 11.15966796875,
+            "refusal.p95_ms": 0.26416015625,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 42.0,
+            "search.p95_ms": 26.7685546875,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-dense",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "e87520a11687cf7a138be9452f980ebc8cad8cbffcc6fc0b16a5855a7c2e36d3",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-all-off",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-all-off",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.0,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 32.0,
+            "search.p95_ms": 25.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval",
+        "--python-retrieval-fail"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-fallback",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "bf40a3b56c352e54d55285f9f770fc339e8c4924fc15dd7a6ea3ef35cfddab8b",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 3.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 7.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 67.0,
+            "search.p95_ms": 62.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-lexical",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.3333333333333333
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.3333333333333333
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7878832972582973
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.789422485057486
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.875
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8595328282828283
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.746031746031746
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.1292493946731235
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "335f19e884fb02ade3d0d09530980f7c85c6e386f2ae272985f86ec22a77afc7",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-lexical",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-lexical",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 3.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.065673828125,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.203125,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 11.748291015625,
+            "refusal.p95_ms": 0.263427734375,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 77.999755859375,
+            "search.p95_ms": 63.081298828125,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-lexical",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.3333333333333333
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.3333333333333333
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7878832972582973
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.789422485057486
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.875
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8595328282828283
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.746031746031746
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.1292493946731235
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "fc34439f24dcedd6c839f12dc62f67fbc5f77a93932c5d28739ea879cb5f4d13",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 2.0,
+            "retrieval_total.p95_ms": 47.0,
+            "search.p95_ms": 43.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-lexical-bm25-on",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.2916666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.20075757575757575
+        },
+        "false_refusal_upper_95": 0.245641734769441,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.5555555555555556
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.6871572871572872
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.68123723454071
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.7424242424242424
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.7219065656565657
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7301587301587301
+        },
+        "topk_redundancy": {
+          "n": 239,
+          "value": 0.12891014146244273
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto"
+      },
+      "run_config_hash": "dccee9230d8df42dfa56697be1227b14c61a12e9c3b45e538bbd69f20ef662ad",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-lexical-bm25-on",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-lexical-bm25-on",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.056884765625,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 6.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.199462890625,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 10.19775390625,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 2.0,
+            "retrieval_total.p95_ms": 64.0,
+            "search.p95_ms": 48.21484375,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-lexical-bm25",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.2916666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.20075757575757575
+        },
+        "false_refusal_upper_95": 0.245641734769441,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.5555555555555556
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.6871572871572872
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.68123723454071
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.7424242424242424
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.7219065656565657
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7301587301587301
+        },
+        "topk_redundancy": {
+          "n": 239,
+          "value": 0.12891014146244273
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "COHERE_API_KEY": "",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto"
+      },
+      "run_config_hash": "dcc964bb4d4f4aca0119134d71da5678cce881b2049fab3c3e6ccfb6c8db081d",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 2.0,
+            "retrieval_total.p95_ms": 50.0,
+            "search.p95_ms": 44.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-lexical-bm25-cluster-df-on",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.375
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.20075757575757575
+        },
+        "false_refusal_upper_95": 0.245641734769441,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.6928391053391054
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.6853146893242342
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.7443181818181818
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.726010101010101
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7619047619047619
+        },
+        "topk_redundancy": {
+          "n": 239,
+          "value": 0.14512353058378163
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "COHERE_API_KEY": "",
+        "RAG_DUP_CLUSTERS": "true",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_DF_MODE": "cluster",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto"
+      },
+      "run_config_hash": "935e3853a511ef61f312453aea56c36d36a349d80e1b8b2ef44d1e7dd145c42f",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-lexical-bm25-cluster-df-on",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-lexical-bm25-cluster-df-on",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.045654296875,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.18017578125,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 9.203369140625,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 3.0,
+            "retrieval_total.p95_ms": 58.0,
+            "search.p95_ms": 43.788330078125,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-lexical-bm25-cluster-df",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.375
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.20075757575757575
+        },
+        "false_refusal_upper_95": 0.245641734769441,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.6666666666666666
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.6928391053391054
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.6853146893242342
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.7443181818181818
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.726010101010101
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7619047619047619
+        },
+        "topk_redundancy": {
+          "n": 239,
+          "value": 0.14512353058378163
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "COHERE_API_KEY": "",
+        "RAG_DUP_CLUSTERS": "true",
+        "RAG_LEXICAL_BM25_B": "0.75",
+        "RAG_LEXICAL_BM25_K1": "1.2",
+        "RAG_LEXICAL_DF_MODE": "cluster",
+        "RAG_LEXICAL_SCORING": "bm25",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto"
+      },
+      "run_config_hash": "5d60b75870c439b48a5e0eb10a334cf417020ed15057e9b0af482d56d6aba144",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.0,
+            "generation.p95_ms": 2.0,
+            "refusal.p95_ms": 0.0,
+            "rerank.p95_ms": 163.0,
+            "retrieval_total.p95_ms": 206.0,
+            "search.p95_ms": 44.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.75
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.8333333333333334
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.8
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.25
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.5
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.75
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.8
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.75
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.75
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.8333333333333334
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.8
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.25
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.5
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.75
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.8
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.75
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-default-hosted-fake",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.8181818181818182
+        },
+        "false_refusal_upper_95": 0.856301485015078,
+        "identifier_precision": {
+          "n": 7,
+          "value": 0.42857142857142855
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.1111111111111111
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 216.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.16224747474747475
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.16195435550491127
+        },
+        "near_miss_leakage": {
+          "n": 7,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.17234848484848486
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.17234848484848486
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.031746031746031744
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.031746031746031744
+        },
+        "topk_redundancy": {
+          "n": 50,
+          "value": 0.12535714285714286
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "COHERE_API_KEY": "fixture",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto"
+      },
+      "run_config_hash": "ae160d36f248e9ad9f92737cdc4742124c0d238e85e414fef40001c4cb25e635",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-default-hosted-fake",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-default-hosted-fake",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.052734375,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 7.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.2236328125,
+            "generation.p95_ms": 2.0,
+            "python_runtime.p95_ms": 11.451904296875,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 179.0,
+            "retrieval_total.p95_ms": 235.000244140625,
+            "search.p95_ms": 54.78662109375,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.75
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.8333333333333334
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.8
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.25
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.5
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.75
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.8
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.75
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 0.75
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 0.8333333333333334
+          },
+          "language:en": {
+            "n": 10,
+            "value": 0.8
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 0.6
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 0.6666666666666666
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 0.25
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 0.8333333333333334
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 0.5
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 0.75
+          },
+          "overall": {
+            "n": 30,
+            "value": 0.8
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 0.75
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-rerank-hosted",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.0
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.0
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.8181818181818182
+        },
+        "false_refusal_upper_95": 0.856301485015078,
+        "identifier_precision": {
+          "n": 7,
+          "value": 0.42857142857142855
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.1111111111111111
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 216.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.16224747474747475
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.16195435550491127
+        },
+        "near_miss_leakage": {
+          "n": 7,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.17234848484848486
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.17234848484848486
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.031746031746031744
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.031746031746031744
+        },
+        "topk_redundancy": {
+          "n": 50,
+          "value": 0.12535714285714286
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "COHERE_API_KEY": "fixture",
+        "RAG_LEXICAL_SEARCH": "true",
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_FLOOR": "legacy_rule",
+        "RAG_REFUSAL_THRESHOLD": "true",
+        "RAG_RERANKER": "auto"
+      },
+      "run_config_hash": "7d9e15456764d2c7114551a764aec22e592020f22bd57508667b28372390fd82",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.0,
+            "generation.p95_ms": 1.0,
+            "refusal.p95_ms": 0.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 25.0,
+            "search.p95_ms": 21.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-refusal-threshold",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_THRESHOLD": "true"
+      },
+      "run_config_hash": "9d3dd8c7896617a9dd8324b1ae2abaa6afc7d475365273490806bc839a416756",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-refusal-threshold",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-refusal-threshold",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.04052734375,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 4.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.139892578125,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 9.39111328125,
+            "refusal.p95_ms": 0.29638671875,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 38.000244140625,
+            "search.p95_ms": 24.890380859375,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-refusal-threshold",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_REFUSAL_THRESHOLD": "true"
+      },
+      "run_config_hash": "314edd133afaffd65c593d5c0141ada9550695e7dec7c0fd4867ed9902e7b58b",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "condense.p95_ms": 2.0,
+            "decompose.p95_ms": 1.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand.p95_ms": 1.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 2.0,
+            "hyde.p95_ms": 0.0,
+            "normalize_dates.p95_ms": 15.0,
+            "query_gate.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 66.0,
+            "search.p95_ms": 60.0,
+            "semantic_cache.p95_ms": 0.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 1.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "query-layer-llamaindex",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 1.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7982774170274171
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.7943274650547931
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8443813131313131
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true"
+      },
+      "run_config_hash": "bbc82d10e2d9f56a883be5bc5465fbf919583a2237bd97b0a2499188049d7dc3",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:query-layer-llamaindex",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_requiring_stage": 565.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:query-layer-llamaindex",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "condense.p95_ms": 1.0,
+            "decompose.p95_ms": 1.0,
+            "dedupe.p95_ms": 0.0546875,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 7.0,
+            "expand.p95_ms": 1.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.42138671875,
+            "generation.p95_ms": 2.0,
+            "hyde.p95_ms": 0.0,
+            "normalize_dates.p95_ms": 5.0,
+            "python_runtime.p95_ms": 12.06787109375,
+            "query_gate.p95_ms": 1.0,
+            "refusal.p95_ms": 0.291259765625,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 59.0,
+            "search.p95_ms": 43.689697265625,
+            "semantic_cache.p95_ms": 0.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-query-variants",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 1.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7982774170274171
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.7943274650547931
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8443813131313131
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true"
+      },
+      "run_config_hash": "162e807047f746acc861d0c92b262bebfc330f1b064aabeb8920cc8bc8fde9dc",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "condense.p95_ms": 1.0,
+            "decompose.p95_ms": 4.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand.p95_ms": 2.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 1.0,
+            "hyde.p95_ms": 0.0,
+            "normalize_dates.p95_ms": 5.0,
+            "query_gate.p95_ms": 1.0,
+            "refusal.p95_ms": 0.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 48.0,
+            "search.p95_ms": 42.0,
+            "semantic_cache.p95_ms": 0.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "q62-subq-filters",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 1.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7982774170274171
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.7943274650547931
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8443813131313131
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_DECOMPOSE": "true",
+        "RAG_QUERY_DECOMPOSE_COMPLETENESS": "true",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_SUBQ_FILTERS": "true"
+      },
+      "run_config_hash": "04a5d7724fc9adc5f0921895c9f84ff06eec4665a95d8ea773b867fbe14a8c98",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:q62-subq-filters",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_requiring_stage": 565.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:q62-subq-filters",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "condense.p95_ms": 1.0,
+            "decompose.p95_ms": 3.0,
+            "dedupe.p95_ms": 0.045166015625,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 4.0,
+            "expand.p95_ms": 1.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.39404296875,
+            "generation.p95_ms": 2.0,
+            "hyde.p95_ms": 0.0,
+            "normalize_dates.p95_ms": 5.0,
+            "python_runtime.p95_ms": 9.06689453125,
+            "query_gate.p95_ms": 1.0,
+            "refusal.p95_ms": 0.239013671875,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 51.0,
+            "search.p95_ms": 35.29541015625,
+            "semantic_cache.p95_ms": 0.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-variant-filters",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 1.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7982774170274171
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.7943274650547931
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8443813131313131
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_DECOMPOSE": "true",
+        "RAG_QUERY_DECOMPOSE_COMPLETENESS": "true",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_QUERY_SUBQ_FILTERS": "true"
+      },
+      "run_config_hash": "6ce10f158e231a947acbb584290f1ec415407d654bec15c0c550fc3c185af393",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "condense.p95_ms": 1.0,
+            "decompose.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 6.0,
+            "expand.p95_ms": 2.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 1.0,
+            "hyde.p95_ms": 0.0,
+            "normalize_dates.p95_ms": 5.0,
+            "query_gate.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 36.0,
+            "search.p95_ms": 30.0,
+            "semantic_cache.p95_ms": 0.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "q62-floor-translated",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 1.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.03787878787878788
+        },
+        "false_refusal_upper_95": 0.06340374343381756,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.800487012987013
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.7982251574981617
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.865530303030303
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8519570707070707
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 301,
+          "value": 0.12871776617623795
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_DECOMPOSE": "false",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_REFUSAL_FLOOR_TRANSLATED": "true"
+      },
+      "run_config_hash": "fb5bdb324e7e15ecce6ec3c4ecf8fb440da8bb44e645f0fbc159dc36b5a2243f",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:q62-floor-translated",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_requiring_stage": 565.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:q62-floor-translated",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "condense.p95_ms": 1.0,
+            "decompose.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.062744140625,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 4.0,
+            "expand.p95_ms": 1.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.3642578125,
+            "generation.p95_ms": 1.0,
+            "hyde.p95_ms": 0.0,
+            "normalize_dates.p95_ms": 6.0,
+            "python_runtime.p95_ms": 10.743896484375,
+            "query_gate.p95_ms": 1.0,
+            "refusal.p95_ms": 0.2919921875,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 47.99951171875,
+            "search.p95_ms": 30.476806640625,
+            "semantic_cache.p95_ms": 0.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-floor-translated",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 1.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.03787878787878788
+        },
+        "false_refusal_upper_95": 0.06340374343381756,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 8.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.800487012987013
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.7982251574981617
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.865530303030303
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8519570707070707
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 301,
+          "value": 0.12871776617623795
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_DECOMPOSE": "false",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_REFUSAL_FLOOR_TRANSLATED": "true"
+      },
+      "run_config_hash": "f4e33488b0774b309483597abf65a23d8a7450f23521704ac0da009cab6c6e0f",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "access_scope.p95_ms": 0.0,
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.0,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 5.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 1.0,
+            "generation.p95_ms": 1.0,
+            "refusal.p95_ms": 1.0,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 43.0,
+            "search.p95_ms": 39.0,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-access-groups-on",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DOC_ACCESS_GROUPS": "on",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "d3361ae87011837cf13f7ee360a1710b7d7c09c8ff42b05accdd7a2fa0897353",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-access-groups-on",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0,
+            "items_missing_trace": 0.0,
+            "items_without_required_stage": 0.0,
+            "reference_items_with_required_stage": 0.0
+          },
+          "name": "equal_retrieval:v2-access-groups-on",
+          "passed": true
+        },
+        {
+          "detail": [],
+          "measures": {
+            "access_scope.p95_ms": 0.0,
+            "analyze.p95_ms": 1.0,
+            "assemble.p95_ms": 2.0,
+            "attribute_resolve.p95_ms": 0.0,
+            "compress.p95_ms": 0.0,
+            "dedupe.p95_ms": 0.040283203125,
+            "diversify.p95_ms": 0.0,
+            "embed.p95_ms": 4.0,
+            "expand_parents.p95_ms": 0.0,
+            "fuse.p95_ms": 0.1435546875,
+            "generation.p95_ms": 1.0,
+            "python_runtime.p95_ms": 8.82568359375,
+            "refusal.p95_ms": 0.249755859375,
+            "rerank.p95_ms": 0.0,
+            "retrieval_total.p95_ms": 49.999755859375,
+            "search.p95_ms": 37.966796875,
+            "terminology.p95_ms": 0.0,
+            "translate.p95_ms": 0.0
+          },
+          "name": "latency_budget",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--python-retrieval"
+      ],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "python-access-groups",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DOC_ACCESS_GROUPS": "on",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "d165c3bd5ceac12e5923ca7eda4b4e0007cbeecff1d3f7a0133b487d0bce5d0d",
+      "switches": {}
+    }
+  ],
+  "schema_version": 2
+}

@@ -274,7 +274,7 @@ for (const mode of MODES) {
       // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 08xx writers it covers.
       const later = migrationFiles(ctx.mode).filter((relpath) => {
         const name = path.basename(relpath);
-        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_', '1032_', '1035_', '1036_', '1038_', '1039_', '1043_'].some((prefix) => name.startsWith(prefix)));
+        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_', '1032_', '1035_', '1036_', '1038_', '1039_', '1043_', '1044_', '1046_'].some((prefix) => name.startsWith(prefix)));
       });
       await applyMigrationFiles(ctx.db, later);
       const second = await catalog(ctx.db);
