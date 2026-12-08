@@ -2479,3 +2479,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T15:55Z self-check: archived 09-30; quick-batch 4 all items committed in worktree (8 fixes), full vitest running before push; finance N1 condense timeout left unchanged in code (needs budget or retrieval-plan change + Python parity + eval gate → follow-up plan); 09-34 GREEN committed, steps remain; next self-check 16:15Z trig_01BKM7vrHmxX9QzfP1vdoXSs
 - 2026-12-08T15:56Z 100e pushed a74c4b55 (#10–#29 + main b99a2755); #27–#29 gates green (vitest 2983/0, rag-db 727: 724/0/3 skip, both modes); phase54 1040 failure absent; refusal-threshold parity 3x isolated reruns in progress
 - 2026-12-08T16:03Z 100e refusal-threshold parity 3x isolated p95 48/46/45 ms (≤50) → noise, no bisect; told builder 开 PR for a74c4b55 → main
+- 2026-12-08T16:04Z PR #234 opened (merge train 100e a74c4b55 → main); builder watching CI, dispatcher merges when all green
