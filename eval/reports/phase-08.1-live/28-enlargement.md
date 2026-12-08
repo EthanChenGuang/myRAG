@@ -116,3 +116,29 @@ reserve (tool label test): items=128 unjudged (repeat)
 near-duplicates dropped: against v1=0 among new=2 against training queries=0 (repeat)
 
 Kept dev items: 307 (244 answerable, 63 no-answer). With the keep rate 0.934 about 228 new answerable items would be kept: 247 + 228 = 475, below the target in force of 500 by about 25. USD 0.10 of the generation limit is left, so no top-up generation fits the registered limit; a top-up needs a new owner limit.
+
+## Candidates (labels XEXP-V, steps 1 and 2)
+
+The owner typed 「开始取新题候选段落，上限 2」 in this executing session on 2026-12-08 (cap XEXP-V USD 2.00, as approved). Inputs restored from the owner's vector archive (7 parts, joined sha256 `60e5cd68…`): `memory/vectors.v1/` (`M10.jsonl` `2a2be4d2…`, `default-q.jsonl.gz` checked against its SHA256SUMS) and `review/inputs/vectors-add/` (`M10.jsonl` `0ecdfc5c…`), each part checked against its SHA256SUMS. Prices read again on the provider's page on 2026-12-08: `rerank-3` USD 0.05 and `voyage-4-large` USD 0.12 a million tokens, unchanged; the router embedding (USD 0.02) is below a cent at this size. Scripts `embed_pass.py`, `pools.py`, `rerank.py`, `mem_common.py` of `ops/orchestrator-briefs`, unchanged. The items are the repeat's 309 dev items (246 answerable, 63 no-answer, the 2 near-duplicates included; `prepare` drops them).
+
+XEXP-V owner start: 2026-12-08
+
+Basis of the step 1 estimate: the local count of `embed_pass.py --mode questions --dry-count` for both item sets: 309 questions, 8063 cl100k tokens for each of the default model (router, rows E4 and E3) and M10 (row E1), USD 0.0011 raw, plus 30 percent, rounded up to the cent per set.
+
+XEXP-V step 1 estimate: $0.02 (model call; e4+e3+e1; items=309; certain; no site change; run=cand-embed)
+
+The step made 4 calls (two a set: router 309 questions, Voyage 309 questions); reported usage times the unit prices USD 0.0011.
+
+XEXP-V step 1 actual: $0.01
+
+The fused pools of the default model and of M10 for the 309 dev items were built locally by `pools.py` unchanged on the export in force (BM25 and one dense ranking, 200 per leg, reciprocal rank fusion k 60, 100 kept; private). Its recall figures read 0 for these items because their evidence names documents by file key and not by id; they are report-only and change no list.
+
+Basis of the step 2 estimate: `pools.py`'s count of the rerank requests, `rerank-3` at depth 50 on both pools for every item: 618 requests, 13342685 cl100k tokens, times USD 0.05 a million, 0.6671, plus 30 percent, rounded up to the cent. With step 1 the label stays at USD 0.88 of its cap of USD 2.00.
+
+XEXP-V step 2 estimate: $0.87 (model call; e1; items=309; certain; no site change; run=cand-rerank)
+
+The step made 618 requests (492 for the answerable items, 126 for the no-answer items), none refused or repeated; reported tokens times USD 0.05 a million, USD 0.6782, inside the estimate and the cap. The reranked lists (private, uploaded): default 309 items sha256 `13fdadbc9f21a85def5b3641f0271579475616aac471691f9678dc0b8f787f9a`, M10 309 items sha256 `3fc96271ace542d788bf0347d90b50d4b9f6b07004ef7fc12c9fcdf0e096199c`. These lists are kept: plan 08.1-29 reads them again and pays nothing for these two arms.
+
+XEXP-V step 2 actual: $0.68
+
+Label XEXP-V actual lines: USD 0.69 of the cap USD 2.00.
