@@ -858,9 +858,17 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   // D-31: with found identifiers every leg is first filtered to documents carrying one (D-59); an empty filtered search reruns once without it.
   const runLegs = async (identifiersNorm: string[] | undefined, legCodes: readonly string[]) => {
     const identifierArg = identifiersNorm ? { identifiersNorm } : {};
+    // D-29: a resolved reference names referenceKeys, which only pgvector declares; every leg of the request is then served by pgvector.
     const route =
-      anyHistoryScope || identifiersNorm
-        ? backendForRequest({ ...(anyHistoryScope ? { versionScope: anyHistoryScope } : {}), ...identifierArg }, resolved.backend)
+      anyHistoryScope || identifiersNorm || referencesResolved
+        ? backendForRequest(
+            {
+              ...(anyHistoryScope ? { versionScope: anyHistoryScope } : {}),
+              ...identifierArg,
+              ...(referencesResolved ? { referenceKeys: true as const } : {}),
+            },
+            resolved.backend,
+          )
         : { backend: resolved.backend };
     const backend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
     const selection = (): RetrievalBackendSelection =>

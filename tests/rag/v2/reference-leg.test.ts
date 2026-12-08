@@ -468,7 +468,7 @@ describe('reference leg reserve, filters, identifier filter and profiles (D-48, 
     );
     const refs = outcome(['z1', 'z2', 'z3', 'z4'].map((id, index) => refRow(id, { chunk_index: index })));
     const cfg = configOf(envOf(true));
-    const params = { ...effectiveRetrievalParams('eval', cfg, null), rerank_input_cap: 6, leg_weights: { dense: 3, lexical: 3 } };
+    const params = { ...effectiveRetrievalParams('eval', cfg, null), rerank_input_cap: 6, leg_weights: { dense: 3, lexical: 3, exact_id: 1 } };
     const on = await search(envOf(true), backendOf(legs), { references: refs, params });
     expect(on.output.fusedHits.map((entry) => entry.hit.chunkId).slice(-2)).toEqual(['z1', 'z2']);
     expect(on.output.dedupeCounts.ref_reserved).toBe(2);

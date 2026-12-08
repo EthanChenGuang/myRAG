@@ -32,6 +32,7 @@ function requiredCapabilities(request: Pick<BackendSearchRequest, 'versionScope'
   const needed: (keyof BackendCapabilities)[] = [];
   if (request.versionScope !== undefined && request.versionScope !== 'current') needed.push('versionScope');
   if (request.identifiersNorm !== undefined) needed.push('identifierFilter');
+  if (request.referenceKeys === true) needed.push('referenceKeys');
   return needed;
 }
 
