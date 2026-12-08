@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "phase": "06.2",
+  "description": "Follow-up refusal floor gate (RAG_REFUSAL_FLOOR_HISTORY_FALLBACK), registered in plan 06.2-62 from .planning/phases/06.2-query-layer-additions/06.2-58-GATES.md (sections B, C and F.1) before any arm run existed. This file is committed once and never edited after the first arm run: a failing or not-measured gate is a result, never a reason to change a value here. Evaluated by python -m rag_eval.followup_gate evaluate over the eight arm run directories, the three default runs of G5 and the G6 inputs. The band is read from the noise file; this file holds no band.",
+  "registration": ".planning/phases/06.2-query-layer-additions/06.2-58-GATES.md",
+  "switch": "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK",
+  "noise": "eval/config/noise.json",
+  "min_gate_n": 10,
+  "gate_split": "dev",
+  "rag_mode": "strict",
+  "fixture_mode": "prechunked",
+  "harness_flags": [
+    "--no-gate"
+  ],
+  "reference_arm": "skip-off",
+  "reported_reference_arm": "condense-ok",
+  "scenario": "followup_condense_error",
+  "arms": [
+    {
+      "name": "condense-ok",
+      "run_config": "eval/config/runs/q62-fu-condense-ok.json"
+    },
+    {
+      "name": "skip-off",
+      "run_config": "eval/config/runs/q62-fu-skip-off.json"
+    },
+    {
+      "name": "skip-on",
+      "run_config": "eval/config/runs/q62-fu-skip-on.json"
+    },
+    {
+      "name": "inert",
+      "run_config": "eval/config/runs/q62-fu-inert.json"
+    }
+  ],
+  "populations": [
+    {
+      "name": "main",
+      "golden": "eval/fixtures/golden.jsonl",
+      "golden_manifest": "eval/fixtures/golden.manifest.json",
+      "split_manifest": "eval/fixtures/split-manifest.json",
+      "golden_sha256_at_registration": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
+      "conversation_items_at_registration": 33
+    },
+    {
+      "name": "followup",
+      "golden": "eval/fixtures/followup/golden.jsonl",
+      "golden_manifest": "eval/fixtures/followup/golden.manifest.json",
+      "split_manifest": "eval/fixtures/followup/split-manifest.json",
+      "item_count": 44
+    }
+  ],
+  "tags": {
+    "follow_up": "follow_up",
+    "near_topic": "near_topic",
+    "far_topic": "far_topic"
+  },
+  "fallback_variant_kind": "history_fallback",
+  "rules": {
+    "validity": [
+      "V1",
+      "V2",
+      "V3",
+      "V4"
+    ],
+    "gates": [
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5",
+      "G6"
+    ]
+  },
+  "slice_a_premeasured": [
+    "en-multi-turn-001",
+    "en-multi-turn-002",
+    "en-multi-turn-003",
+    "zh-multi-turn-001",
+    "en-multi-turn-004",
+    "en-multi-turn-005",
+    "en-multi-turn-006",
+    "en-multi-turn-012",
+    "en-multi-turn-007",
+    "en-multi-turn-013",
+    "it-multi-turn-004",
+    "it-multi-turn-006",
+    "it-multi-turn-005",
+    "it-multi-turn-008",
+    "it-multi-turn-007",
+    "it-multi-turn-009",
+    "zh-multi-turn-007",
+    "zh-multi-turn-004",
+    "zh-multi-turn-011",
+    "zh-multi-turn-005",
+    "zh-multi-turn-012",
+    "zh-multi-turn-006",
+    "en-context-overflow-003"
+  ],
+  "g5_default_runs": [
+    {
+      "name": "smoke-prechunked",
+      "fixture_mode": "prechunked",
+      "run_config": null,
+      "requires": {
+        "passed": true,
+        "paired.all_zero": true
+      }
+    },
+    {
+      "name": "smoke-ingest",
+      "fixture_mode": "ingest",
+      "run_config": null,
+      "requires": {
+        "passed": true,
+        "paired.all_zero": true
+      }
+    },
+    {
+      "name": "voice-baseline",
+      "fixture_mode": "prechunked",
+      "run_config": "eval/config/runs/q62-voice-no-translate.json",
+      "requires": {
+        "paired.all_zero": true
+      }
+    }
+  ],
+  "g6": {
+    "test_files": [
+      "tests/rag/v2/python-core-seam.test.ts",
+      "tests/rag/v2/python-capabilities.test.ts",
+      "tests/rag/v2/python-capabilities-coverage.test.ts",
+      "tests/rag/v2/python-runtime-handoff.test.ts"
+    ],
+    "parity_spec": "eval/config/phase8-stage4-comparison.json"
+  },
+  "report_dir": "eval/reports/q62-followup-fixture",
+  "decision_record": "eval/decisions/06.2-followup-floor.json"
+}
