@@ -25,6 +25,8 @@ import type { SecurityConfig } from '../security/config';
 import { readAnswerConfig } from '../generation/answer-config';
 import {
   attributeFilterHashBlock,
+  referenceHashBlock,
+  type ReferenceHashStage,
   computeRetrievalConfigHash,
   lexicalScoringHashBlock,
   rerankLocalIdfHashBlock,
@@ -44,6 +46,7 @@ import {
 } from './config-hash';
 import { attributeFilterConfig } from '../retrieval/attribute-filter-config';
 import { terminologyParams } from '../terminology/expand';
+import { referenceKeysParamsVersion } from '../references/params';
 import { recordMiss } from '../terminology/miss-log';
 import { effectiveRetrievalParams } from './retrieval-params';
 import { effectiveTuningParams, tuningHashComponent } from './tuning-params';
@@ -113,7 +116,8 @@ export interface BuildV2ResultInput {
   /** D-46: the source_recheck marker from the search stages; absent when the stage did not run or did not complete. */
   sourceRecheck?: { checked: number; dropped: number };
   /** LANG-11: the candidate chunking profiles of the tenant's rollout arm, for the hash. */
-  rolloutChunkingOverride?: Record<string, string>;
+  rolloutChunkingOverride?: Record<string, string>;  /** CAP-08: how the reference_resolve stage ended; absent reads as disabled. */
+  reference?: ReferenceHashStage;
 }
 
 export interface RequestConfigHashInput {
@@ -141,7 +145,8 @@ export interface RequestConfigHashInput {
   /** D-34: the request's one calibrated floor resolution; read only while RAG_REFUSAL_FLOOR_CALIBRATED is effective. */
   calibratedFloor?: CalibratedFloorState;
   /** LANG-11: the candidate chunking profiles of the tenant's rollout arm; absent keeps the hash unchanged. */
-  rolloutChunkingOverride?: Record<string, string>;
+  rolloutChunkingOverride?: Record<string, string>;  /** CAP-08: how the reference_resolve stage ended; absent reads as disabled, so the hash keeps its value. */
+  reference?: ReferenceHashStage;
 }
 
 /** The request's retrieval-config hash; the result and the semantic-cache key both use it, so they never disagree. */
@@ -155,6 +160,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
   const attributeFilter = attributeStage.enabled
     ? attributeFilterHashBlock(attributeStage, config.v2.attributeFilter, attributeFilterConfig())
     : undefined;
+  const reference = ctx.reference?.enabled ? referenceHashBlock(ctx.reference, referenceKeysParamsVersion()) : undefined;
   // D-24: the configured backend of this entry point; pgvector keeps the registry id and no index block, so its hash is unchanged.
   const backendChoice = selectedBackendId(profile, config, input.stageOverrides?.retrievalOverrides);
   const backendIndex = backendIndexParams(backendChoice, ctx.embeddingProfileId);
@@ -208,6 +214,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
     ...rerankLocalIdfHashBlock(config),
     glossary: glossaryHashBlock(ctx.glossary ?? { enabled: false }),
     calibratedFloor: calibratedFloorHashBlock(config.v2.refusalFloorCalibrated, ctx.calibratedFloor),
+    ...(reference ? { reference } : {}),
   });
 }
 
@@ -410,6 +417,7 @@ export async function buildV2Result(ctx: BuildV2ResultInput): Promise<RetrievalR
     ...(ctx.glossary ? { glossary: ctx.glossary } : {}),
     ...(ctx.calibratedFloor ? { calibratedFloor: ctx.calibratedFloor } : {}),
     ...(ctx.rolloutChunkingOverride ? { rolloutChunkingOverride: ctx.rolloutChunkingOverride } : {}),
+    ...(ctx.reference ? { reference: ctx.reference } : {}),
   });
 
   const base = {
