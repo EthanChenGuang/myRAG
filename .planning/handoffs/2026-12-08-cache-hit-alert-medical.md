@@ -49,3 +49,11 @@ Only private bucket with eval data: `eval-artifacts` (public = false), 858 objec
 ### Safe hand-off to the executor session
 - The executor must not get the service role key. The owner creates short-lived signed URLs (Dashboard > Storage > eval-artifacts > object > Get URL, expiry e.g. 1 hour) and passes them to the executor directly, or downloads and attaches the files.
 - The executor saves only under gitignored paths: `eval/golden/private/` or `eval/out/` (both in .gitignore, verified) or its scratchpad; verifies SHA256SUMS where present; reports ids, counts and hashes only; deletes local copies after use.
+
+## Telegram test and keep-warm (2026-12-08 ~11:40-11:55Z)
+
+- Vault telegram_alert_bot_token, telegram_alert_chat_id: present, non-empty (existence check only). Owner said "esegui": `rag_ops.cache_hit_deliver(...)` returned queued; net._http_response id 1: 200, no timeout. Owner received it.
+- rag-med production dpl_8457Z2TNRsXJXBdsoMPA9myW3Hzp READY with RAG_KEEP_WARM and RAG_KEEP_WARM_SECRET (sensitive: not readable via API).
+- Owner ran supabase/optional/keep-warm-schedule.sql (APP_URL https://rag-med.laoxiang.app) in the SQL editor with the secret.
+- Verified: cron jobs 1 myrag-cache-hit-sample */15, 2 rag-keep-warm-chat */4, 3 rag-keep-warm-cleanup 23 4 * * *, all active; Vault rag_keep_warm_url, rag_keep_warm_secret present; first ping net._http_response id 2: 204, no timeout.
+- Rollback: cron.unschedule('rag-keep-warm-chat'), cron.unschedule('rag-keep-warm-cleanup'), delete the two rag_keep_warm_* Vault secrets.
