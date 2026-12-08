@@ -1,6 +1,6 @@
 # PROPOSED requirements: milestone v6.0 Domain sites
 
-**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with four new prefixes, ENV, CAP, SITE and DOM, which are unused today. The DOM block was added on branch `plan/v6-domain-tuning` (owner intent of 2026-11-28, about 21:30Z).
+**Status:** PROPOSED (branch `plan/legal-domain`, 2026-11-28). Every entry below is a proposal awaiting owner approval; none is in `.planning/REQUIREMENTS.md`. Ids continue the existing scheme with four new prefixes, ENV, CAP, SITE and DOM, which are unused today (a fifth, VEC, was added for Phase 12 on 2026-12-08). The DOM block was added on branch `plan/v6-domain-tuning` (owner intent of 2026-11-28, about 21:30Z).
 
 The domain-neutrality rule at the top of `.planning/REQUIREMENTS.md` applies in full. CAP requirements describe generic capabilities; every pattern, name, template and reference style is tenant data stored per tenant, and tests use neutral synthetic text. SITE requirements describe a domain site; they are written once and instantiated per domain phase (Legal is the first instance; where an entry names legal sources it says so).
 
@@ -71,12 +71,25 @@ Source: owner intent relayed 2026-11-28 about 21:30Z and its correction of about
 - [ ] **DOM-14** (PROPOSED): Every experiment has a spend cap approved by the owner before it runs, and a small in-memory experiment comes before a full run.
 - [ ] **DOM-09** (PROPOSED): After go-live the scorecard is re-read on the domain's staging before a change of the site's retrieval settings, embedding profile, rule set or prompt reaches production; the record names the scorecard version in force.
 
+## Vector storage (VEC) — PROPOSED, Phase 12
+
+Source: orchestrator brief of 2026-12-08 (session `session_01X342shLsAZx6PYph2vA7hc`), an orchestrator decision under the owner's standing authority; the owner may overturn it. Domain-neutral: no site, tenant or profile value of a deployment enters `src/`, `scripts/`, `tests/`, `config/` or `supabase/`.
+
+- [ ] **VEC-01** (PROPOSED): Measurement first. A free read on each site records, as numbers only, the vectors by row class (current and ready, not current, other states), the stored size per vector, the heap, TOAST and index sizes of `document_chunks` and of the stores that hold vectors, the share of TOAST that is live vectors and the share that is reclaimable space, the HNSW sizes against the instance's memory, and the pgvector version. The expected saving of halfvec is computed from it before the design is fixed.
+- [ ] **VEC-02** (PROPOSED): Half-precision storage behind a switch. The vectors of the current embedding model (1536 dimensions) can be stored and searched as `halfvec(1536)` with an HNSW `halfvec_cosine_ops` index (m=64, ef_construction=200; pgvector stays in schema `public`). With the switch at its default every write and read is today's: paired differences zero in both fixture modes and both tenancy modes, no halfvec row written, the switch mirrored in every config location.
+- [ ] **VEC-03** (PROPOSED): Conversion without provider calls. Existing vectors are converted by SQL cast, in bounded and resumable batches per tenant that fit the statement timeouts, from a report-first command (counts first, nothing written without the apply flag). New chunks are written in both forms while the switch asks for it, from one provider call.
+- [ ] **VEC-04** (PROPOSED): Index build on a live site. The HNSW index is built `CONCURRENTLY`; because the Management API stops a statement after about two minutes, the build is an owner step from a run sheet with a memory and time estimate before it and a validity check after it; an invalid index is detected, dropped and rebuilt.
+- [ ] **VEC-05** (PROPOSED): Retrieval switch on every dense leg. With the switch on, every function and leg that reads the dense vector searches the halfvec copy with the same filters, tenant guard and access groups as today; a tenant whose copy is not complete is answered from float4 and the trace says so.
+- [ ] **VEC-06** (PROPOSED): Pre-registered recall reading. Before any run, the phase registers recall@k, MRR and nDCG of halfvec against float4, the top-k overlap of each against exact float4 search, the noise band and the verdict words, on the fixture corpus and on each site's golden set; storage and per-leg p50/p95 latency are measured beside it. A default changes only through the ship check and the owner's decision.
+- [ ] **VEC-07** (PROPOSED): Rollback and reclaim per site. Switching back restores float4 search at once while the float4 vectors exist. Removing the float4 copy, which is what frees the space, is a separate report-first owner step per site after the reading passes, with a backup note, the way back (cast up from halfvec, or re-embed) and its precision consequence, and the VACUUM and REINDEX guidance with what each step locks. The order of the sites is the owner's.
+- [ ] **VEC-08** (PROPOSED): Isolation and reach. Every new function is service-role only with the tenant guard; the tests run in the single-tenant and the multi-tenant schema; the purge, the vector sync and every other reader of the dense vector reach the new store or are listed as unaffected; no tenant's vectors are readable through another tenant's search.
+
 ## Traceability (PROPOSED)
 
 Revised by `/gsd-new-milestone` in proposed mode on 2026-11-28 (branch `plan/v6-domain-tuning`). Every status is Proposed; nothing here is in `.planning/REQUIREMENTS.md`.
 
 How the ids map:
-- ENV and CAP ids map to one phase each.
+- ENV, CAP and VEC ids map to one phase each.
 - SITE and DOM ids are written once and instantiated once per domain phase: Phase 8.1 (Medical), Phase 10 (Legal), Phase 11 (Finance). Each instance maps to exactly one phase, and a domain's instance is met only by that domain's own records.
 - The plan-level mapping of a phase is written in its plan index by its `/gsd-plan-phase` run.
 
@@ -103,6 +116,14 @@ How the ids map:
 | CAP-11 | Phase 9 (optional, deferred by default) | Proposed |
 | CAP-12 | Phase 9 (optional, owner decision) | Proposed |
 | CAP-13 | Phase 9 (plan 09-01, planned ahead of the phase by the relayed owner decision C-S7) | Proposed |
+| VEC-01 | Phase 12 | Proposed |
+| VEC-02 | Phase 12 | Proposed |
+| VEC-03 | Phase 12 | Proposed |
+| VEC-04 | Phase 12 | Proposed |
+| VEC-05 | Phase 12 | Proposed |
+| VEC-06 | Phase 12 | Proposed |
+| VEC-07 | Phase 12 | Proposed |
+| VEC-08 | Phase 12 | Proposed |
 | SITE-01 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
 | SITE-02 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
 | SITE-03 | Medical: Phase 8.1 (carried and recorded by the inventory; a gap blocks go-live precondition P6, note 1). Legal: Phase 10, waves 1 to 4. Finance: Phase 11 | Proposed (Finance: slot) |
@@ -145,5 +166,6 @@ Coverage (PROPOSED), checked against the ids defined above:
 | CAP | 13 (CAP-01 to CAP-13) | 13 to Phase 9, CAP-11 and CAP-12 optional; CAP-13 is plan 09-01, planned ahead of the phase |
 | SITE | 12 (SITE-01 to SITE-12) | Legal 12 to Phase 10; Finance 12 to Phase 11; Medical 11 to Phase 8.1, SITE-10 not instantiated |
 | DOM | 14 (DOM-01 to DOM-14) | Medical 14 to Phase 8.1; Legal 14 to Phase 10; Finance 14 to Phase 11 |
+| VEC | 8 (VEC-01 to VEC-08) | 8 to Phase 12 (added 2026-12-08) |
 
-47 ids, each with a phase. No instance is in two phases.
+55 ids, each with a phase. No instance is in two phases.
