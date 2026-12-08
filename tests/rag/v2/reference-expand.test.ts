@@ -282,8 +282,8 @@ describe('reference_expand second budget pass (D-27, D-48)', () => {
   it('skips a unit that does not fit what is left of N9-5 = 800 tokens and still appends a later smaller one', async () => {
     const rows = () => [
       citedRow('q-big', { content: words(900) }),
-      citedRow('q-mid', { content: words(500, 'brask'), cite_ordinal: 1 }),
-      citedRow('q-over', { content: words(400, 'vorn'), cite_ordinal: 2 }),
+      citedRow('q-mid', { content: words(500, 'marble'), cite_ordinal: 1 }),
+      citedRow('q-over', { content: words(400, 'word'), cite_ordinal: 2 }),
       citedRow('q-small', { content: words(20, 'pellet'), cite_ordinal: 3 }),
     ];
     const { out, collector } = await run({ env: EXPANSION_ON, rows });
@@ -335,7 +335,7 @@ describe('reference_expand second budget pass (D-27, D-48)', () => {
   it('does not append a unit whose citing chunk was not selected in the attempt', async () => {
     const specs = RETRIEVED.map((spec, index) => ({ ...spec, content: index >= 2 ? words(200, 'vorn') : `${spec.content} ${words(20, 'quill')}` }));
     const rows = () => [citedRow('q-from-p', { citing_chunk_id: 'p-4' }), citedRow('q-from-f', { citing_chunk_id: 'f-2', cite_ordinal: 1 })];
-    const { out } = await run({ env: { ...EXPANSION_ON, RAG_CONTEXT_TOKEN_BUDGET: '150' }, specs, rows });
+    const { out } = await run({ env: { ...EXPANSION_ON, RAG_CONTEXT_TOKEN_BUDGET: '200' }, specs, rows });
     expect(out.assembly!.kept.map((row) => row.chunk_id)).not.toContain('p-4');
     expect(appendedBlocks(out.assembly!.blocks).map((block) => block.chunkIds[0])).toEqual(['q-from-f']);
   });

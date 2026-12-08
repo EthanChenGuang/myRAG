@@ -167,17 +167,22 @@ export function referencedUnitText(unit: Pick<ReferencedUnit, 'marker' | 'conten
 }
 
 /**
- * The units of one packing attempt, in pool order: a unit already among the candidates (chunk or duplicate cluster) or whose citing
- * chunk was not selected is skipped.
+ * Decisions 2 and 3: the units of one packing attempt, in pool order, within `roomTokens` and `maxUnits`. A unit already among the
+ * candidates (chunk or duplicate cluster), whose citing chunk was not selected, or that does not fit the room left is skipped and the
+ * later ones are still tried (the rule of selectWithinBudget). Pure.
  */
 export function selectReferencedUnits(args: SelectReferencedUnitsArgs): SelectedReferencedUnits {
   const units: ReferencedUnit[] = [];
   let usedTokens = 0;
+  const room = Math.max(0, args.roomTokens);
   for (const unit of args.pool) {
+    if (units.length >= args.maxUnits) break;
     if (args.presentChunkIds.has(unit.chunkId)) continue;
     if (unit.dupClusterId && args.presentClusterIds.has(unit.dupClusterId)) continue;
     if (!args.selectedCitingIds.has(unit.citingChunkId)) continue;
-    usedTokens += args.countTokens(referencedUnitText(unit));
+    const tokens = args.countTokens(referencedUnitText(unit));
+    if (usedTokens + tokens > room) continue;
+    usedTokens += tokens;
     units.push(unit);
   }
   return { units, usedTokens };

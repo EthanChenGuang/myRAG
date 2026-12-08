@@ -607,12 +607,16 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
     const expandedList = expansion.skipped ? null : expansion.value.expanded;
     const parentTextById = new Map<string, string>();
     for (const entry of expandedList ?? []) if (entry.parent) parentTextById.set(entry.chunk_id, entry.parent.content);
-    const checkedTexts = candidates.map((candidate) => {
+    // CAP-09 (D-27): appended units are checked in the same call as the retrieved candidates; with no pool the call is today's.
+    const poolCandidates = referencePool.map(unitCandidate);
+    const poolIds = new Set(poolCandidates.map((candidate) => candidate.chunk_id));
+    const checkedCandidates = poolCandidates.length > 0 ? [...candidates, ...poolCandidates] : candidates;
+    const checkedTexts = checkedCandidates.map((candidate) => {
       const parentText = parentTextById.get(candidate.chunk_id);
       return parentText === undefined ? candidate : { ...candidate, content: `${candidate.content}\n${parentText}` };
     });
     // D-21: the semantic verdict is recorded for the chunk's own content, so the items carry it only while the detector is on.
-    const ownContent = security.semantic ? new Map(candidates.map((candidate) => [candidate.chunk_id, candidate.content])) : null;
+    const ownContent = security.semantic ? new Map(checkedCandidates.map((candidate) => [candidate.chunk_id, candidate.content])) : null;
     const run = await runInjectionStage({
       spec: spec('injection_check', 'skip'),
       signal,
@@ -622,7 +626,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       security,
       mode: security.injectionCheck,
       items: ownContent ? injectionItems(checkedTexts, rows.chunkMetadata, referenced, ownContent) : injectionItems(checkedTexts, rows.chunkMetadata, referenced),
-      candidates,
+      candidates: checkedCandidates,
       referenced,
       // Released rule ids come only from the document rows this request's scoped search returned (D-10).
       released: releasedRulesFromRows(rows.documents),
@@ -634,9 +638,17 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       injection = run.applied.summary;
       const dropped = injectionDropped(run.applied.summary);
       const flaggedChunks = run.applied.marks?.chunkIds ?? null;
+      const appliedRetrieved = poolIds.size > 0 ? run.applied.candidates.filter((candidate) => !poolIds.has(candidate.chunk_id)) : run.applied.candidates;
+      if (poolIds.size > 0) {
+        // Drop removes; downweight and flag move flagged units after the clean ones (they already sit after every retrieved block).
+        const unitById = new Map(referencePool.map((unit) => [unit.chunkId, unit]));
+        const kept = run.applied.candidates.filter((candidate) => poolIds.has(candidate.chunk_id)).map((candidate) => unitById.get(candidate.chunk_id)!);
+        const flaggedUnits = run.applied.marks?.chunkIds;
+        referencePool = flaggedUnits ? [...kept.filter((unit) => !flaggedUnits.has(unit.chunkId)), ...kept.filter((unit) => flaggedUnits.has(unit.chunkId))] : kept;
+      }
       if (dropped || flaggedChunks) {
-        const survivors = new Set(run.applied.candidates.map((candidate) => candidate.chunk_id));
-        candidates = run.applied.candidates;
+        const survivors = new Set(appliedRetrieved.map((candidate) => candidate.chunk_id));
+        candidates = appliedRetrieved;
         referenced = run.applied.referenced;
         injectionMarks = run.applied.marks;
         const keep = <C extends ParentBudgetCandidate>(list: C[]): C[] => {
@@ -749,15 +761,23 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
     }
 
     const output = render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds });
-    // CAP-09 (D-27): the second pass reads only what the retrieved selection left; the retrieved rendering is never changed.
+    // Measured as the request gets it: labelled when a labeler is set, with the suggestion line after the passages.
+    const labeler = input.citationLabeler;
+    const line = ctx.identifierSuggestionLine ?? '';
+    const withLine = (context: string) => (line.length === 0 ? context : context.length > 0 ? `${context}\n\n${line}` : line);
+    const renderedWith = (units: readonly AssembleReferencedUnit[], plain: AssembleOutput<Candidate>) =>
+      withLine(labeler ? render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds, labeler, referenced: units }).context : plain.context);
+    const retrievedRendered = documentBudget === null ? '' : renderedWith([], output);
+    // CAP-09 (D-27, decision 2): the second pass reads only what the retrieved selection left; the retrieved rendering is never changed.
     let referenced: AssembleReferencedUnit[] = [];
     let referencedTokens = 0;
     let withReferenced = output;
     if (referencePool.length > 0) {
       const numbers = referenceKeysParams();
+      const documentRoom = documentBudget === null ? Number.POSITIVE_INFINITY : documentBudget - countContextTokens(retrievedRendered);
       const chosen = selectReferencedUnits({
         pool: referencePool,
-        roomTokens: Math.max(0, Math.min(numbers.expansionTokenBudget, packBudget - selection.usedTokens)),
+        roomTokens: Math.max(0, Math.min(numbers.expansionTokenBudget, packBudget - selection.usedTokens, documentRoom)),
         maxUnits: numbers.expansionMaxUnits,
         countTokens: countContextTokens,
         presentChunkIds: new Set(topHits.map((row) => row.hit.chunkId)),
@@ -773,8 +793,14 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
         marker: unit.marker,
         referencedBy: { chunkId: unit.citingChunkId, documentId: unit.citingDocumentId },
       }));
-      referencedTokens = chosen.usedTokens;
-      if (referenced.length > 0) withReferenced = render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds, referenced });
+      const tokensOf = new Map(chosen.units.map((unit) => [unit.chunkId, countContextTokens(`${unit.marker}\n${unit.content}`)]));
+      while (referenced.length > 0) {
+        withReferenced = render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds, referenced });
+        if (documentBudget === null || countContextTokens(renderedWith(referenced, withReferenced)) <= documentBudget) break;
+        referenced = referenced.slice(0, -1);
+        withReferenced = output;
+      }
+      referencedTokens = referenced.reduce((sum, unit) => sum + (tokensOf.get(unit.chunkId) ?? 0), 0);
     }
     const kept = output.kept.map((row) => {
       const dupClusterId = hitById.get(row.chunk_id)?.dupClusterId;
@@ -805,12 +831,8 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       groups: groupIds.length,
       ...(documentBudget === null ? {} : { packing: packingSummary(budgetInput, selection.selected, tokenBudget) }),
     };
-    if (documentBudget === null) return { value, rendered: '' };
-    // Measured as the request gets it: labelled when a labeler is set, with the suggestion line after the passages.
-    const labeler = input.citationLabeler;
-    const context = labeler ? render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds, labeler }).context : output.context;
-    const line = ctx.identifierSuggestionLine ?? '';
-    return { value, rendered: line.length === 0 ? context : context.length > 0 ? `${context}\n\n${line}` : line };
+    // fitRendered keeps choosing the attempt from the retrieved-only rendering, exactly as with the switch off.
+    return { value, rendered: retrievedRendered };
   };
 
   const assembled = await runStage(
