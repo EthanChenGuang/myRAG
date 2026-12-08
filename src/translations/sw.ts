@@ -211,6 +211,7 @@ export const sw = {
   errorProcessingDocument: "Hitilafu katika uchakataji wa hati",
   tempDocNotAttached: "Hati haikuongezwa kwenye ujumbe wako. Jaribu tena au chagua faili nyingine.",
   tempDocPlainTextOnly: "Hapa ni faili za maandishi matupu (.txt) pekee zinazoweza kuambatishwa kama hati za muda. Hati haikuongezwa kwenye ujumbe wako.",
+  attachmentUploadFailed: "Picha haikupakiwa. Jaribu tena au chagua faili nyingine.",
   imageReady: "Picha iko tayari",
 
   // 3D generation

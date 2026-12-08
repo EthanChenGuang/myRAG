@@ -210,6 +210,7 @@ export const sl = {
   errorProcessingDocument: "Napaka pri obdelavi dokumenta",
   tempDocNotAttached: "Dokument ni bil dodan vašemu sporočilu. Poskusite znova ali izberite drugo datoteko.",
   tempDocPlainTextOnly: "Tukaj lahko kot začasne dokumente priložite samo datoteke z navadnim besedilom (.txt). Dokument ni bil dodan vašemu sporočilu.",
+  attachmentUploadFailed: "Slika ni bila naložena. Poskusite znova ali izberite drugo datoteko.",
   imageReady: "Slika pripravljena",
 
   // 3D generation

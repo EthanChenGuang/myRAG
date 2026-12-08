@@ -1533,6 +1533,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       if (result.errors && result.errors.length > 0) {
         console.error('Upload errors:', result.errors);
+        toast({ title: t('attachmentUploadFailed'), variant: 'destructive' });
       }
 
       // Map upload results to SourceImageData format
@@ -1548,6 +1549,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
     } catch (error) {
       console.error('Error uploading images for preview:', error);
+      toast({ title: t('attachmentUploadFailed'), variant: 'destructive' });
       return [];
     }
   };
