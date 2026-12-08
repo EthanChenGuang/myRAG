@@ -19,7 +19,7 @@ import { HISTORY_MAX_TURNS, terminologyGlossaryEntries, type TerminologyGlossary
 import { terminologyGlossary } from '../terminology/glossary';
 import type { TranslateSkip } from './llamaindex/translate';
 import { buildHistoryFallbackVariant, previousUserTurn } from './history-fallback';
-import { buildQueryPlan, planToVariants, type SkippedTransform } from './plan';
+import { asOfProposal, asOfProposalEnabled, buildQueryPlan, planToVariants, type SkippedTransform } from './plan';
 import { effectiveQueryParams } from './query-params';
 import { needsRewrite, type GateResult, type Lang } from './rewrite-gate';
 import { rewriteReferenceLanguage } from './rewrite-language';
@@ -89,6 +89,8 @@ export interface QueryLayerOutcome {
   searchDelegate?: SearchDelegate;
   /** Phase 6.2 D-21: the original query's speculative embed and search, started after the gate; absent while the switch is off. */
   speculative?: SpeculativeHandle;
+  /** D-37: the as-of date proposed from one explicit date in the question; set only while RAG_AS_OF_PROPOSE made a proposal. */
+  asOfProposal?: string;
 }
 
 /** What the pipeline lends the semantic_cache stage, so its key and vector equal what the retrieval stages use. */
@@ -412,6 +414,8 @@ interface CacheStageInput {
   speculative?: SpeculativeHandle | null;
   /** P-35: the first non-current version scope of the plan's applied sub-question specs. */
   subQuestionVersionScope?: VersionScope;
+  /** D-37: the layer's proposed as-of date; the turn then bypasses the cache as a version_scope turn. */
+  asOfProposal?: string;
 }
 
 interface CacheStageResult {
@@ -494,6 +498,7 @@ async function runSemanticCacheStage(args: CacheStageInput): Promise<CacheStageR
     : 'current';
   if (versionScope !== 'current') facts.versionScope = versionScope;
   else if (subQuestionScope !== 'current') facts.versionScope = subQuestionScope;
+  if (facts.versionScope === undefined && args.asOfProposal) facts.versionScope = { from: args.asOfProposal, to: args.asOfProposal };
   if (input.retrievalFilters) facts.retrievalFilters = input.retrievalFilters;
   const bypass = checkBypassReason(facts);
   if (bypass !== null) {
@@ -1058,6 +1063,17 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
 
   if (ctx.afterTransforms) await ctx.afterTransforms(standalone);
   const subQuestionScope = subQuestionVersionScope(plan.sub_question_specs);
+  // D-37: computed once, before the cache stage; the search stage applies exactly this date (pipeline line, plan 09-24).
+  const proposed = asOfProposal({
+    enabled: asOfProposalEnabled(config, profile, stageOverrides),
+    profile,
+    channel: input.channel,
+    config,
+    standalone,
+    original: input.query,
+    filters: input.retrievalFilters,
+    callerVersionsCurrent: input.callerVersionsCurrent === true,
+  });
 
   const cached = await runSemanticCacheStage({
     ctx,
@@ -1072,6 +1088,7 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
     embedSpec: spec('embed', 'throw'),
     speculative,
     ...(subQuestionScope ? { subQuestionVersionScope: subQuestionScope } : {}),
+    ...(proposed ? { asOfProposal: proposed } : {}),
   });
   // D-21: a hit makes the speculative work pointless; the shared signal stops its embed and search.
   if (cached.hit) speculative?.abort('cache_hit');
@@ -1086,5 +1103,6 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
     ...(cached.precomputed ? { precomputed: cached.precomputed } : {}),
     ...(runtime.searchDelegate ? { searchDelegate: runtime.searchDelegate } : {}),
     ...(speculative ? { speculative } : {}),
+    ...(proposed ? { asOfProposal: proposed } : {}),
   };
 }

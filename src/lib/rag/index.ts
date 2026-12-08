@@ -148,6 +148,7 @@ export type {
 } from './tenant/access';
 export type { ScopeAccessFilter } from './tenant/access';
 export { invalidateReferenceRules, loadReferenceRules } from './references/load';
+export { referenceKeysParams } from './references/params';
 export type { LoadedReferenceRules, LoadReferenceRulesOptions } from './references/load';
 export { getTerminologyAliasMap } from './terminology/aliases';
 export type { TerminologyAliasMap } from './terminology/aliases';
@@ -647,6 +648,7 @@ export type {
   RecordExtractedEffectiveDatesResult,
   StoredEffectiveDateProposal,
 } from './ingest/versions/effective-dates';
+export { checkUploadValidity, uploadValidityOutsideIngest, validateImportValidity, type ImportValidity } from './ingest/versions/import-validity';
 export { getTranslationSettings, languageDocumentCounts, setTranslationSettings, translationCoverage, validateTranslationTargets, MAX_TRANSLATION_TARGETS } from './ingest/translate/settings';
 export type {
   LanguageDocumentCount,

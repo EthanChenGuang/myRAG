@@ -478,6 +478,7 @@ async function runV2PipelineBody(
       variants: query.variants,
       variantEmbeddings,
       ...(query.queryLayer ? { trackStandalone: true } : {}),
+      ...(query.queryLayer?.asOfProposal ? { asOfProposal: query.queryLayer.asOfProposal } : {}),
       // Phase 6 D-06 revision 1: the translated floor value is computed only while the switch is effective under the layer.
       ...(query.queryLayer && config.v2.refusalFloorTranslated ? { trackTranslated: true } : {}),
       ...(speculation.handle ? { speculative: speculation.handle } : {}),
@@ -498,6 +499,7 @@ async function runV2PipelineBody(
       ...(query.terminology ? { terminologyDenseWeight: query.terminology.denseWeight } : {}),
       ...(queryLexical ? { lexical: queryLexical } : {}),
       ...(query.attributes ? { attributes: query.attributes } : {}),
+      ...(query.references ? { references: query.references } : {}),
       access,
       ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
       ...(rolloutSpanDetail ? { rolloutDetail: rolloutSpanDetail } : {}),

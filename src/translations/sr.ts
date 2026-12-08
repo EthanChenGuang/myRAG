@@ -210,6 +210,8 @@ export const sr = {
   errorProcessingDocument: "Грешка при обради документа",
   tempDocNotAttached: "Документ није додат у вашу поруку. Покушајте поново или изаберите другу датотеку.",
   tempDocPlainTextOnly: "Овде се као привремени документи могу приложити само датотеке са обичним текстом (.txt). Документ није додат у вашу поруку.",
+  attachmentUploadFailed: "Слика није отпремљена. Покушајте поново или изаберите другу датотеку.",
+  tempDocPlainTextHint: "Само обичан текст (.txt)",
   imageReady: "Слика спремна",
 
   // 3D generation
@@ -306,6 +308,7 @@ export const sr = {
   deleteFolderWithChats: "Такође обриши све разговоре у овом фолдеру",
   deleteFolderKeepChats: "Разговори ће бити премештени на коренски ниво",
   chats: "разговори",
+  chatSingular: "разговор",
 
   // Disclaimer
   disclaimer: `${getAppName()} може направити грешке. Размотрите проверу важних информација.`,

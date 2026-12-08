@@ -216,6 +216,8 @@ export const ar = {
   errorProcessingDocument: "خطأ في معالجة المستند",
   tempDocNotAttached: "لم تتم إضافة المستند إلى رسالتك. حاول مرة أخرى أو اختر ملفًا آخر.",
   tempDocPlainTextOnly: "يمكن هنا إرفاق ملفات النص العادي (.txt) فقط كمستندات مؤقتة. لم تتم إضافة المستند إلى رسالتك.",
+  attachmentUploadFailed: "لم يتم رفع الصورة. حاول مرة أخرى أو اختر ملفًا آخر.",
+  tempDocPlainTextHint: "نص عادي فقط (.txt)",
   imageReady: "الصورة جاهزة",
   
   // 3D generation
@@ -312,6 +314,7 @@ export const ar = {
   deleteFolderWithChats: "حذف جميع المحادثات في هذا المجلد أيضًا",
   deleteFolderKeepChats: "سيتم نقل المحادثات إلى المستوى الجذر",
   chats: "محادثات",
+  chatSingular: "محادثة",
   
   // Disclaimer
   disclaimer: `قد يرتكب ${getAppName()} أخطاء. فكر في التحقق من المعلومات المهمة.`,

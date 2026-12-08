@@ -211,6 +211,8 @@ export const fr = {
   errorProcessingDocument: "Erreur lors du traitement du document",
   tempDocNotAttached: "Le document n'a pas été ajouté à votre message. Réessayez ou choisissez un autre fichier.",
   tempDocPlainTextOnly: "Seuls les fichiers texte brut (.txt) peuvent être joints ici comme documents temporaires. Le document n'a pas été ajouté à votre message.",
+  attachmentUploadFailed: "L'image n'a pas été téléversée. Réessayez ou choisissez un autre fichier.",
+  tempDocPlainTextHint: "Texte brut (.txt) uniquement",
   imageReady: "Image prête",
   
   // 3D generation
@@ -307,6 +309,7 @@ export const fr = {
   deleteFolderWithChats: "Supprimer également toutes les conversations dans ce dossier",
   deleteFolderKeepChats: "Les conversations seront déplacées au niveau racine",
   chats: "conversations",
+  chatSingular: "conversation",
   
   // Disclaimer
   disclaimer: `${getAppName()} peut faire des erreurs. Pensez à vérifier les informations importantes.`,

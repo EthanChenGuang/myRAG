@@ -1,4 +1,5 @@
 import { cachedSourceDocumentIds } from '../cache/sources';
+import type { PythonRuntimeMarker } from '../feedback-loop/retrieval-log';
 import { readFeedbackLoopConfig } from '../feedback-loop/config';
 import type { LogContext, RetrievalResult } from '../types';
 import { traceLanguagesOf, type TraceCollector } from './collector';
@@ -21,7 +22,17 @@ export interface FinishTraceOptions {
   logQuery?: string;
 }
 
+/** The marker name of v2/python-core (PYTHON_RUNTIME_STAGE), repeated so the trace path does not load the runtime module. */
+const PYTHON_RUNTIME_STAGE = 'python_runtime';
+
 const LOGGED_PROFILES: ReadonlySet<string> = new Set(['chat', 'embed', 'voice']);
+
+/** Plan 08-28: the python_runtime record for the log's derived key; absent unless the Python runtime ran or was refused. */
+function pythonRuntimeMarker(collector: TraceCollector): PythonRuntimeMarker | undefined {
+  const record = collector.stages().find((stage) => stage.name === PYTHON_RUNTIME_STAGE);
+  if (!record) return undefined;
+  return { status: record.status, latencyMs: record.latency_ms, ...(record.detail !== undefined ? { detail: record.detail } : {}) };
+}
 
 function totalLatency(collector: TraceCollector): number {
   const endedAt = collector.stages().reduce((latest, stage) => Math.max(latest, stage.endedAt), collector.startedAt);
@@ -39,8 +50,10 @@ function scheduleRetrievalLog(collector: TraceCollector, result: RetrievalResult
   scheduleAfterResponse(async () => {
     try {
       const { buildRetrievalLogRow, writeRetrievalLog } = await import('../feedback-loop/retrieval-log');
+      const pythonRuntime = pythonRuntimeMarker(collector);
       const row = buildRetrievalLogRow({
         result,
+        ...(pythonRuntime ? { pythonRuntime } : {}),
         tenantKey: collector.tenantKey,
         stageLatency: collector.toStageLatency(),
         latencyMs: totalLatency(collector),

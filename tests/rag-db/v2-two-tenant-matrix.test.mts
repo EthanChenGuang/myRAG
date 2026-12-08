@@ -62,7 +62,9 @@ import type { FakeQueryLlm } from '../../eval/harness/fake-query-llm.mts';
 import type { FakeLangChainChatModel } from '@/lib/rag/query/langchain/fake';
 
 type Profile = 'chat' | 'embed' | 'voice' | 'eval';
-type Path = 'all' | 'exact_id' | 'translated' | 'table_lookup' | 'identifier' | 'versions' | 'dup_cluster';
+type Path = 'all' | 'exact_id' | 'translated' | 'table_lookup' | 'identifier' | 'versions' | 'dup_cluster' | Phase9Path;
+/** Phase 9 (rule G9-X-3, D-26, D-41; plan 09-30): the reference leg ref:0, the reference expansion and the as-of path. */
+type Phase9Path = 'reference' | 'reference_expansion' | 'as_of';
 /** The Phase 4.2 paths: each turns on only its own switches (and their prerequisites) on top of the all-on environment. */
 type LookupPath = Extract<Path, 'table_lookup' | 'identifier' | 'versions' | 'dup_cluster'>;
 type RetrievalResult = import('@/lib/rag').RetrievalResult;
@@ -71,7 +73,18 @@ type TenantScope = import('@/lib/rag/tenant/scope').TenantScope;
 const PROFILES: Profile[] = ['chat', 'embed', 'voice', 'eval'];
 const LABELS: V2TenantLabel[] = ['a', 'b', 'o'];
 const LOOKUP_PATHS: LookupPath[] = ['table_lookup', 'identifier', 'versions', 'dup_cluster'];
-const PATHS: Path[] = ['all', 'exact_id', 'translated', ...LOOKUP_PATHS];
+const PHASE9_PATHS: Phase9Path[] = ['reference', 'reference_expansion', 'as_of'];
+const PATHS: Path[] = ['all', 'exact_id', 'translated', ...LOOKUP_PATHS, ...PHASE9_PATHS];
+/** Every tenant holds the same document key and unit path, so a lookup that ignored the tenant would return another tenant's chunk. */
+const REF_DOC_KEY = 'quorvel matrix';
+const REF_UNIT = ['part=1'];
+const REF_RULES = {
+  key_template: '{doc}/{part}',
+  document_key_attribute: 'matrix_ref_key',
+  reference_patterns: [{ name: 'part of', pattern: 'part (?<part>[0-9]+) of the (?<doc>Quorvel Matrix)', flags: 'iu' }],
+  unit_patterns: [{ name: 'part', pattern: '^Part (?<part>[0-9]+)', flags: 'u' }],
+};
+const AS_OF_DATE = '2025-06-01';
 /** The question of a path asked by (or with the markers of) the given tenant. */
 const QUERY_OF: Record<Path, (tenant: TwoTenantV2Tenant) => string> = {
   all: () => V2_EXACT_QUERY,
@@ -81,6 +94,9 @@ const QUERY_OF: Record<Path, (tenant: TwoTenantV2Tenant) => string> = {
   identifier: (tenant) => identifierQuery(tenant.markers),
   versions: (tenant) => versionQuery(tenant.markers),
   dup_cluster: () => V2_DUP_QUERY,
+  reference: () => `${V2_EXACT_QUERY} part 1 of the Quorvel Matrix`,
+  reference_expansion: () => `${V2_EXACT_CODE} catalogue item`,
+  as_of: () => V2_EXACT_QUERY,
 };
 const PATH_ENV: Record<Path, Record<string, string>> = {
   all: {},
@@ -90,6 +106,9 @@ const PATH_ENV: Record<Path, Record<string, string>> = {
   identifier: { RAG_IDENTIFIER_INDEX: 'true', RAG_IDENTIFIER_FILTER: 'true' },
   versions: { RAG_VERSION_SCOPE: 'true', RAG_EMBED_VERSION_SCOPE: 'true' },
   dup_cluster: { RAG_DUP_CLUSTERS: 'true', RAG_RESULT_DIVERSITY: 'collapse' },
+  reference: { RAG_REFERENCE_KEYS: 'true' },
+  reference_expansion: { RAG_REFERENCE_KEYS: 'true', RAG_REFERENCE_EXPANSION: 'on' },
+  as_of: { RAG_VERSION_SCOPE: 'true', RAG_EMBED_VERSION_SCOPE: 'true', RAG_AS_OF_FILTER: 'true' },
 };
 /** Phase 4.4 (LEX-02): every scenario runs once under the default lexical scoring and once with the BM25 leg serving it. */
 type Scoring = 'ts_rank_cd' | 'bm25';
@@ -124,7 +143,29 @@ function assertBm25Served(scoring: Scoring, calls: readonly { path: string }[], 
   for (const record of result.stages) assert.doesNotMatch(record.detail ?? '', BM25_FALLBACK_CODES, `${where}: stage ${record.name} fell back (${record.detail})`);
 }
 
-const PATH_FILTERS: Partial<Record<Path, import('@/lib/rag').RunRetrievalInput['retrievalFilters']>> = { versions: { versionScope: 'all' } };
+const PATH_FILTERS: Partial<Record<Path, import('@/lib/rag').RunRetrievalInput['retrievalFilters']>> = {
+  versions: { versionScope: 'all' },
+  as_of: { versionScope: { from: AS_OF_DATE, to: AS_OF_DATE }, asOf: AS_OF_DATE },
+};
+
+/**
+ * Phase 9 reference data for every tenant of the fixture, written inside this test (plan 09-30): the same rule set, the same document key
+ * and unit on the canary document's chunks (held) and a citation of that unit from the exact-id chunk, through the 1038 writer.
+ */
+async function seedPhase9References(db: PGlite, tenants: readonly TwoTenantV2Tenant[]): Promise<void> {
+  for (const t of tenants) {
+    await db.query("INSERT INTO public.rag_attribute_definitions (tenant_key, key, type, filterable) VALUES ($1, 'matrix_ref_key', 'code', false) ON CONFLICT DO NOTHING", [t.scopeKey]);
+    await db.query('INSERT INTO public.rag_reference_rule_sets (tenant_key, rules) VALUES ($1, $2::jsonb) ON CONFLICT (tenant_key) DO NOTHING', [t.scopeKey, JSON.stringify(REF_RULES)]);
+    const held = await db.query<{ id: string }>('SELECT id::text AS id FROM public.document_chunks WHERE document_id = $1 ORDER BY id', [t.canaryDocumentId]);
+    const write = (documentId: string, rows: unknown[]) =>
+      asServiceRole(db, 'SELECT * FROM public.rag_write_reference_keys($1, $2::uuid, $3, $4::jsonb, true, true, 0)', [t.scopeKey, documentId, 'test-0930', JSON.stringify(rows)]);
+    await write(
+      t.canaryDocumentId,
+      held.rows.map((row) => ({ chunk_id: row.id, role: 'holds', ordinal: 0, doc_key: REF_DOC_KEY, unit_path: REF_UNIT })),
+    );
+    await write(t.exactDocumentId, [{ chunk_id: t.exactChunkId, role: 'cites', ordinal: 0, doc_key: REF_DOC_KEY, unit_path: REF_UNIT }]);
+  }
+}
 const VOICE_SECRET = crypto.randomBytes(24).toString('hex');
 const OPTIONS = { maxResults: 25, fallbackToLowerThreshold: true };
 const D01_ENV: Record<string, string> = {
@@ -212,6 +253,12 @@ const TENANT_KEY_FUNCTIONS: Array<{ fn: string; sql: string; args?: unknown[]; /
   { fn: 'rag_index_backfill_documents', sql: `SELECT * FROM public.rag_index_backfill_documents($1, 'tables', NULL, 10)` },
   { fn: 'rag_table_lookup', sql: `SELECT * FROM public.rag_table_lookup($1, ARRAY['v2cellk1', 'v2cellk3'], 2, 5, NULL, NULL)` },
   { fn: 'rag_dup_cluster_sources', sql: 'SELECT * FROM public.rag_dup_cluster_sources($1, ARRAY[]::uuid[], 5)' },
+  // Phase 9 (plan 09-30): the reference readers, the key state read and the as-of check.
+  { fn: 'rag_reference_lookup', sql: `SELECT * FROM public.rag_reference_lookup($1, '[{"names":["quorvel matrix"],"unit_path":["part=1"]}]'::jsonb, 5)` },
+  { fn: 'rag_reference_cited', sql: 'SELECT * FROM public.rag_reference_cited($1, ARRAY[$2::uuid], 5)', args: [ZERO_UUID] },
+  { fn: 'rag_as_of_valid_chunks', sql: `SELECT * FROM public.rag_as_of_valid_chunks($1, ARRAY[$2::uuid], '2025-06-01'::date)`, args: [ZERO_UUID] },
+  { fn: 'rag_reference_rules_for', sql: 'SELECT * FROM public.rag_reference_rules_for($1, true)' },
+  { fn: 'rag_reference_key_state_for', sql: 'SELECT * FROM public.rag_reference_key_state_for($1, NULL, 10)' },
 ];
 const WRONG_MODE = /tenant key not valid for this deployment mode/;
 
@@ -282,6 +329,7 @@ describe('every v2 retrieval path stays inside the caller tenant, for every entr
     process.env.RAG_VOICE_TOKEN_SECRET = VOICE_SECRET;
     await seedTwoTenantV2Lookups(fixture);
     await enableLexicalStats(fixture.db, LABELS.map((label) => fixture.seed.tenants[label].scopeKey));
+    await seedPhase9References(fixture.db, LABELS.map((label) => fixture.seed.tenants[label]));
     rag = await import('@/lib/rag');
     scopeModule = await import('@/lib/rag/tenant/scope');
     depsModule = await import('@/lib/rag/deps');
@@ -479,6 +527,46 @@ describe('every v2 retrieval path stays inside the caller tenant, for every entr
 
   const supportsVersions = (profile: Profile) => profile !== 'voice';
 
+  const isPhase9Path = (path: Path): path is Phase9Path => (PHASE9_PATHS as Path[]).includes(path);
+
+  /**
+   * Phase 9 (G9-X-3, D-41): chat, embed and eval run the path's stage on the caller's own rows (the generic checks of the loop already
+   * refuse any other tenant's chunk, document or marker); voice gets neither the leg nor the expansion and its result equals path all.
+   */
+  async function assertPhase9Path(path: Phase9Path, profile: Profile, label: V2TenantLabel, scope: TenantScope, result: RetrievalResult, where: string): Promise<void> {
+    const t = tenant(label);
+    const ownReferenced = new Set(
+      (await db().query<{ id: string }>('SELECT id::text AS id FROM public.document_chunks WHERE document_id = $1', [t.canaryDocumentId])).rows.map((row) => row.id),
+    );
+    if (profile === 'voice') {
+      if (path === 'as_of') return;
+      for (const name of ['reference_lookup', 'reference_expand']) {
+        assert.equal(stage(result, name), undefined, `${where}: voice trace names ${name}`);
+      }
+      depsModule.setRagDepsForTests({ ragEnv: () => ({ ...allOnEnv, ...PATH_ENV.all }) });
+      configModule.resetRagConfigForTests();
+      const { result: plain } = await retrieve(scope, profile, QUERY_OF[path](t));
+      assert.deepEqual(chunkIdsOf(result), chunkIdsOf(plain), `${where}: voice result differs from path all`);
+      return;
+    }
+    if (path === 'reference') {
+      const resolve = stage(result, 'reference_resolve');
+      assert.equal(resolve?.status, 'ok', `${where}: reference_resolve ran (${JSON.stringify(resolve)})`);
+      assert.equal(resolve?.counts?.resolved, 1, `${where}: the shared key resolves once, in the caller's tenant`);
+      const leg = result.candidates.filter((candidate) => candidate.legs && 'ref:0' in candidate.legs).map((candidate) => candidate.chunk_id);
+      assert.ok(leg.length > 0, `${where}: ref:0 holds a row (${JSON.stringify(stage(result, 'reference_lookup'))})`);
+      for (const id of leg) assert.ok(ownReferenced.has(id), `${where}: ref:0 row ${id} is not the caller's referenced chunk`);
+    }
+    if (path === 'reference_expansion') {
+      const record = stage(result, 'reference_expand');
+      assert.ok(record && record.status !== 'disabled', `${where}: reference_expand ran (${JSON.stringify(record)})`);
+    }
+    if (path === 'as_of') {
+      const record = stage(result, 'source_recheck');
+      assert.match(record?.detail ?? '', new RegExp(`as_of=${AS_OF_DATE}`), `${where}: the as-of check ran (${JSON.stringify(record)})`);
+    }
+  }
+
   /** The caller asking with its own markers gets its own result for the path. */
   async function assertLookupPath(path: LookupPath, profile: Profile, label: V2TenantLabel, result: RetrievalResult, where: string): Promise<void> {
     const t = tenant(label);
@@ -633,6 +721,7 @@ describe('every v2 retrieval path stays inside the caller tenant, for every entr
             }
           }
           if (isLookupPath(path)) await assertLookupPath(path, profile, label, result, where);
+          if (isPhase9Path(path)) await assertPhase9Path(path, profile, label, scope, result, where);
           assert.ok(rerank.length >= 1, `${where}: the rerank endpoint was called`);
           for (const body of rerank) {
             const surfaces = { query: body.query, documents: body.documents };

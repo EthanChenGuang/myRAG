@@ -53,6 +53,7 @@ import { MobileMCPToolsModal } from './mobile-mcp-tools-modal';
 // Voice Mode imports
 import dynamic from 'next/dynamic';
 import { VoiceEndButton } from './voice-end-button';
+import { useVoiceAvailable } from '@/lib/hooks/use-voice-available';
 
 // Dynamically import VoiceModeOverlay to avoid SSR issues with WebGL/LiveKit
 const VoiceModeOverlay = dynamic(
@@ -626,6 +627,8 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
   // Use controlled mode if prop is provided, otherwise use internal state
   const isVoiceModeActive = controlledVoiceMode ?? internalVoiceMode;
+  const voiceAvailable = useVoiceAvailable();
+  const showVoiceMode = VOICE_MODE_ENABLED && voiceAvailable;
   const setIsVoiceModeActive = (active: boolean) => {
     if (onVoiceModeChange) {
       onVoiceModeChange(active);
@@ -1533,6 +1536,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       if (result.errors && result.errors.length > 0) {
         console.error('Upload errors:', result.errors);
+        toast({ title: t('attachmentUploadFailed'), variant: 'destructive' });
       }
 
       // Map upload results to SourceImageData format
@@ -1548,6 +1552,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
     } catch (error) {
       console.error('Error uploading images for preview:', error);
+      toast({ title: t('attachmentUploadFailed'), variant: 'destructive' });
       return [];
     }
   };
@@ -3332,7 +3337,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           </button>
 
           {/* Voice Mode Button - Toggles between "Voice Mode" and "End" */}
-          {VOICE_MODE_ENABLED && (
+          {showVoiceMode && (
             <VoiceEndButton
               isActive={isVoiceModeActive}
               onClick={() => setIsVoiceModeActive(!isVoiceModeActive)}
@@ -4403,7 +4408,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       <div className={cn("chat-input-container relative z-50", className)} data-composer={composerState}>
         {/* Voice Mode Overlay moved here to share stacking context with the input form */}
-        {VOICE_MODE_ENABLED && (
+        {showVoiceMode && (
           <VoiceModeOverlay
             isActive={isVoiceModeActive}
             onEnd={() => {

@@ -1,5 +1,7 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { JobSettingsSnapshot } from '@/lib/rag-eval/contracts.generated';
 import type { RpcClient } from '../../backend/supabase-rpc';
+import { getRagDeps } from '../../deps';
 import { scopeKey, type TenantScope } from '../../tenant/scope';
 import { loadIngestConfig, type IngestConfig, type IngestEnvInput } from '../config';
 import { getIngestDeps } from '../deps';
@@ -84,7 +86,7 @@ export function importValidityRequested(env: IngestEnvInput = getIngestDeps().in
 
 /** The extract stage skips the date extraction: the switch is effective and the run carries a date (a label alone does not count). */
 export function importValidityApplies(ctx: StageContext): boolean {
-  return importValidityEffective(ctx.config) && hasDate(ctx.input.importValidity);
+  return importValidityEffective(ctx.config) && (hasDate(ctx.input.importValidity) || ctx.state.traceFacts?.validity === 'import');
 }
 
 /**
@@ -144,7 +146,11 @@ export async function writeImportValidity(
  */
 export async function applyImportValidity(ctx: StageContext): Promise<void> {
   const carried = ctx.input.importValidity;
-  if (carried === undefined || !ctx.document || !ctx.identity) return;
+  if (carried === undefined) {
+    await carryImportValidity(ctx);
+    return;
+  }
+  if (!ctx.document || !ctx.identity) return;
   if (!importValidityEffective(ctx.config)) throw new IngestStageError('file_hash_dedup', 'validity_not_enabled');
   const checked = validateImportValidity(carried);
   if (!checked.ok) throw new IngestStageError('file_hash_dedup', checked.reason);
@@ -153,6 +159,62 @@ export async function applyImportValidity(ctx: StageContext): Promise<void> {
   if (!db) throw new IngestStageError('file_hash_dedup', 'db_unavailable');
   const outcome = await writeImportValidity(db, ctx.identity.tenantKey, ctx.document.id, checked.validity, ctx.signal);
   console.log(`${LOG} import validity applied`, { documentId: ctx.document.id, outcome, label: checked.validity.versionLabel !== undefined });
+}
+
+type CarryRow = Record<string, unknown>;
+
+function carriedDate(value: unknown): string | undefined {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  if (typeof value === 'string' && isIsoDate(value.slice(0, 10))) return value.slice(0, 10);
+  return undefined;
+}
+
+/**
+ * D-48 (09-GATES.md, "A new version of unchanged bytes"): a run that starts a new version of the same lineage (an admin type change or a
+ * re-parse rebuild, both carrying the type-change state) and carries no validity of its own takes the dates and the label of the version it
+ * replaces, when that version's origin is import and its file hash is present and equal to the new version's. Written with origin import
+ * before any chunk; the trace fact it sets makes the extract stage skip the extraction. The switch off, another origin, a missing or
+ * different file hash copy nothing. A read error fails the run as a write error does.
+ */
+export async function carryImportValidity(ctx: StageContext): Promise<void> {
+  if (!importValidityEffective(ctx.config) || !ctx.state.typeChange || !ctx.document || !ctx.identity) return;
+  const document = ctx.document;
+  const identity = ctx.identity;
+  let replaced: CarryRow | undefined;
+  try {
+    ctx.signal.throwIfAborted();
+    const client = getRagDeps().adminClient() as Pick<SupabaseClient, 'from'> | null;
+    if (!client) throw new Error('admin client unavailable');
+    const { data, error } = await client
+      .from('documents')
+      .select('id, file_sha256, effective_from, effective_to, effective_dates_origin, version_label')
+      .eq('tenant_key', identity.tenantKey)
+      .eq('lineage_id', document.lineageId)
+      .eq('is_current', true)
+      .eq('status', 'ready')
+      .abortSignal(ctx.signal);
+    ctx.signal.throwIfAborted();
+    if (error || !Array.isArray(data)) throw new Error('lookup failed');
+    replaced = (data as CarryRow[]).find((row) => row.id !== document.id);
+  } catch (error) {
+    if (ctx.signal.aborted) throw error;
+    console.error(`${LOG} import validity carry lookup failed`, { documentId: document.id });
+    throw new IngestStageError('file_hash_dedup', 'validity_write_failed');
+  }
+  if (!replaced || replaced.effective_dates_origin !== 'import') return;
+  if (typeof replaced.file_sha256 !== 'string' || replaced.file_sha256 !== identity.fileSha256) return;
+  const validity: ImportValidity = {};
+  const from = carriedDate(replaced.effective_from);
+  const to = carriedDate(replaced.effective_to);
+  if (from !== undefined) validity.effectiveFrom = from;
+  if (to !== undefined) validity.effectiveTo = to;
+  if (typeof replaced.version_label === 'string' && replaced.version_label !== '') validity.versionLabel = replaced.version_label;
+  if (!hasDate(validity)) return;
+  const db = ctx.deps.db();
+  if (!db) throw new IngestStageError('file_hash_dedup', 'db_unavailable');
+  await writeImportValidity(db, identity.tenantKey, document.id, validity, ctx.signal);
+  ctx.state.traceFacts = { ...ctx.state.traceFacts, validity: 'import' };
+  console.log(`${LOG} import validity carried`, { documentId: document.id, from: replaced.id });
 }
 
 /** The job settings snapshot field (plan 09-03, written by plan 09-20); undefined when absent or empty. Validated again at begin. */

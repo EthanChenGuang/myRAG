@@ -195,7 +195,7 @@ function getLanguageName(langCode: TitleLanguage): string {
 function getLanguageExamples(langCode: TitleLanguage): string {
   const examples: Partial<Record<TitleLanguage, string>> = {
     en: `User asks: "What are the benefits of TypeScript?"
-You generate: "TypeScript Benefits"
+You generate: "Benefits of TypeScript"
 
 User asks: "How do I deploy to Vercel?"
 You generate: "Deploying to Vercel"`,
@@ -207,7 +207,7 @@ Usuario pregunta: "¿Cómo despliego en Vercel?"
 Generas: "Despliegue en Vercel"
 
 Usuario pregunta: "¿Qué es la inteligencia artificial?"
-Generas: "Inteligencia Artificial Explicada"`,
+Generas: "Inteligencia artificial explicada"`,
 
     fr: `L'utilisateur demande: "Quels sont les avantages de TypeScript?"
 Vous générez: "Avantages de TypeScript"
@@ -228,7 +228,7 @@ Usuário pergunta: "Como faço deploy no Vercel?"
 Você gera: "Deploy no Vercel"`,
 
     lt: `Vartotojas klausia: "Kokie TypeScript privalumai?"
-Jūs sugeneruojate: "TypeScript Privalumai"`,
+Jūs sugeneruojate: "TypeScript privalumai"`,
 
     zh: `用户问: "TypeScript有什么好处？"
 您生成: "TypeScript的优势"`,
@@ -249,7 +249,7 @@ Jūs sugeneruojate: "TypeScript Privalumai"`,
 당신이 생성합니다: "TypeScript 장점"`,
 
     yo: `Olumulo beere: "Kini awọn anfani TypeScript?"
-O ṣẹda: "Awọn Anfani TypeScript"`,
+O ṣẹda: "Awọn anfani TypeScript"`,
 
     am: `ተጠቃሚ ይጠይቃል: "የ TypeScript ጥቅሞች ምንድናቸው?"
 እርስዎ ያመነጫሉ: "የ TypeScript ጥቅሞች"`,
@@ -267,7 +267,7 @@ Vi generirate: "Prednosti TypeScript"`,
 Vi generirate: "Prednosti TypeScripta"`
   };
 
-  return examples[langCode] || examples.en || 'TypeScript Benefits';
+  return examples[langCode] || examples.en || 'Benefits of TypeScript';
 }
 
 /**
@@ -886,92 +886,23 @@ function generateAnalyticalTitle(analysis: ConversationAnalysis, language: Title
 }
 
 /**
- * Format title according to language conventions
+ * Titles keep the casing the user and the model wrote: identifiers ("mxd4"), names ("iPhone") and ordinary words are never re-cased.
  */
-function formatTitleByLanguage(title: string, language: TitleLanguage): string {
-  // For non-Latin scripts, return as-is
-  if (['zh', 'ja', 'ko', 'hi', 'ar'].includes(language)) {
-    return title;
-  }
-
-  // Split into words
-  const words = title.split(/\s+/);
-
-  switch (language) {
-    case 'es':
-    case 'pt':
-    case 'fr':
-    case 'it':
-      // Romance languages: capitalize first word; preserve proper nouns and acronyms
-      return words.map((word, i) => {
-        if (i === 0) return capitalizeWord(word);
-        // Preserve acronyms, hyphenated, dotted terms, and words that appear to be proper nouns (leading capital)
-        if (word.match(/^[A-Z]+$/) || word.includes('.') || word.includes('-') || /^[A-Z][a-z]/.test(word)) return word;
-        return word.toLowerCase();
-      }).join(' ');
-
-    case 'de':
-      // German: capitalize nouns (heuristic) and preserve technical terms
-      return words.map((word, i) => {
-        if (i === 0) return capitalizeWord(word);
-        // Technical terms and longer words likely to be nouns
-        if (word.length > 4 || /^[A-Z]/.test(word) || word.includes('.')) {
-          return capitalizeWord(word);
-        }
-        return word.toLowerCase();
-      }).join(' ');
-
-    case 'ru':
-    case 'lt':
-      // Slavic/Baltic: capitalize first word only; preserve acronyms and proper nouns
-      return words.map((word, i) => {
-        if (i === 0) return capitalizeWord(word);
-        if (word.match(/^[A-Z]+$/) || /^[A-Z][a-z]/.test(word)) return word;
-        return word.toLowerCase();
-      }).join(' ');
-
-    default:
-      // English: title case
-      const smallWords = ['a', 'an', 'the', 'and', 'but', 'or', 'for', 'nor', 'on', 'at', 'to', 'by', 'of', 'in', 'with', 'from', 'as', 'via', 'vs'];
-      return words.map((word, i) => {
-        if (i === 0 || i === words.length - 1) return capitalizeWord(word);
-        if (smallWords.includes(word.toLowerCase()) && !word.match(/^[A-Z]+$/)) {
-          return word.toLowerCase();
-        }
-        return capitalizeWord(word);
-      }).join(' ');
-  }
+function formatTitleByLanguage(title: string, _language: TitleLanguage): string {
+  return title;
 }
 
 /**
- * Capitalize a single word properly
+ * Upper-cases the first letter of a plain lower-case word; identifiers and names ("mxd4", "iPhone", "e-mail2") stay as written.
  */
 function capitalizeWord(word: string): string {
-  if (!word) return word;
-
-  // Preserve acronyms and special formats
-  if (word.match(/^[A-Z]+$/) || word.includes('.')) {
-    return word;
-  }
-
-  // Handle hyphenated words
-  if (word.includes('-')) {
-    return word.split('-').map(part =>
-      part.charAt(0).toUpperCase() + part.slice(1).toLowerCase()
-    ).join('-');
-  }
-
-  // Regular capitalization
-  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  if (!word || !/^\p{Ll}+$/u.test(word.split(/[\s-]/)[0] ?? '')) return word;
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
 function capitalizePhrase(str: string): string {
   if (!str) return '';
-  return str
-    .replace(/^[\s'"`]+|[\s'"`]+$/g, '')
-    .split(/\s+/)
-    .map(capitalizeWord)
-    .join(' ');
+  return str.replace(/^[\s'"`]+|[\s'"`]+$/g, '').replace(/\s+/g, ' ');
 }
 
 /**
@@ -1620,9 +1551,9 @@ export function cleanMarkdown(text: string): string {
   // Normalize whitespace
   cleanText = cleanText.replace(/\s+/g, ' ').trim();
 
-  // Ensure proper capitalization
+  // Sentence case for a plain first word; an identifier or a name keeps its casing
   if (cleanText) {
-    cleanText = cleanText.charAt(0).toUpperCase() + cleanText.slice(1);
+    cleanText = capitalizeWord(cleanText);
   }
 
   return cleanText;
@@ -2070,6 +2001,7 @@ RULES:
 4. DO create natural, declarative titles that describe the topic
 5. DO use 3-7 words
 6. DO use proper grammar in ${languageName}
+7. DO use the natural capitalization of ${languageName} (sentence case in English); keep names and identifiers exactly as written in the conversation; never Title Case every word
 
 EXAMPLES for ${languageName}:
 ${languageExamples}
@@ -2170,9 +2102,9 @@ function attemptTitleFix(title: string, analysis: ConversationAnalysis): string 
   // Remove trailing punctuation issues
   fixed = fixed.replace(/[,;:\u2014\u2013-]\s*$/, '');
 
-  // Ensure first letter is capitalized
+  // Sentence case for a plain first word; an identifier or a name keeps its casing
   if (fixed.length > 0) {
-    fixed = fixed.charAt(0).toUpperCase() + fixed.slice(1);
+    fixed = capitalizeWord(fixed);
   }
 
   // If still too short or generic, create a better title from analysis

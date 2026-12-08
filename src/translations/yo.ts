@@ -211,6 +211,8 @@ export const yo = {
   errorProcessingDocument: "Àṣìṣe ìṣiṣẹ́ ìwé",
   tempDocNotAttached: "A kò fi ìwé náà kún ìfiránṣẹ́ rẹ. Gbìyànjú lẹ́ẹ̀kan sí i tàbí yan fáìlì mìíràn.",
   tempDocPlainTextOnly: "Fáìlì ọ̀rọ̀ lásán (.txt) nìkan ni a lè so mọ́ bí ìwé ìgbà díẹ̀ níbí. A kò fi ìwé náà kún ìfiránṣẹ́ rẹ.",
+  attachmentUploadFailed: "A kò gbé àwòrán náà sókè. Gbìyànjú lẹ́ẹ̀kan sí i tàbí yan fáìlì mìíràn.",
+  tempDocPlainTextHint: "Ọ̀rọ̀ lásán (.txt) nìkan",
   imageReady: "Àwòrán ti ṣetán",
   
   // 3D generation
@@ -307,6 +309,7 @@ export const yo = {
   deleteFolderWithChats: "Pàápàá pa gbogbo àwọn ìfọ̀rọ̀wérọ̀ nínú fóldà yìí rẹ́",
   deleteFolderKeepChats: "A ó gbé àwọn ìfọ̀rọ̀wérọ̀ lọ sí ipele gbòǹgbò",
   chats: "àwọn ìfọ̀rọ̀wérọ̀",
+  chatSingular: "ìfọ̀rọ̀wérọ̀",
   
   // Disclaimer
   disclaimer: `${getAppName()} lè ṣe àṣìṣe. Rò nípa ìyẹ̀wò àlàyé pàtàkì.`,

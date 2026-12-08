@@ -7,6 +7,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge } from '../../eval/harness/fake-edge.mts';
 import { embedText } from '../../eval/harness/fixture-embedder.mts';
 import { createFixtureDatabase, runFixtureRelex, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
 
 // Phase 4.3 tracer (SEC-12, D-02, D-03, D-05, D-11, D-12, A-14): a document labelled only g:<group-a> never reaches an outsider of the
 // same tenant through runRetrieval (v2, chat), the v2 search stage, the pgvector backend and hybrid_search_chunks, while member-a and an
@@ -363,7 +364,7 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       );
       assert.equal(rows.rows.length, 1);
       assert.equal(rows.rows[0]?.definer, false);
-      assert.deepEqual(rows.rows[0]?.config, ['search_path=""']);
+      assert.deepEqual(rows.rows[0]?.config, searchRpcConfig('hybrid_search_chunks'));
       const privileges = await db.query<{ role: string; allowed: boolean }>(
         `SELECT r.role, has_function_privilege(r.role, $1, 'EXECUTE') AS allowed FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) AS r(role)`,
         [rows.rows[0]?.sig],

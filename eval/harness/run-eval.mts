@@ -29,7 +29,20 @@ import {
   type IsolatedFixtureTenant,
   type Q62Tenant,
 } from './q62-fixtures.mts';
-import { CAP_FIXTURE_TAG, CAP_USER_ID, capCorpusParts, isCapItem, loadCapIngestTenant, loadCapPrechunkedTenant, routeCapItems } from './cap-fixtures.mts';
+import {
+  CAP_FIXTURE_TAG,
+  CAP_SEEDING_FILE,
+  CAP_USER_ID,
+  capCorpusParts,
+  isCapItem,
+  loadCapIngestTenant,
+  loadCapPrechunkedTenant,
+  routeCapItems,
+  seedCapPrechunkedTenant,
+  stripAsOfFilters,
+  writeCapSeedingRecord,
+  type CapSeedingCounts,
+} from './cap-fixtures.mts';
 import { createFixtureDatabase, FIXTURE_USER_ID, seedFixtureFeatures, seedIngestDupClusters, seedRunLexicalStats, seedTerminology, type DeploymentMode, type FixtureMode, type TerminologySeedRow } from './pglite-supabase.mts';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge } from './fake-edge.mts';
 import { applyFixtureProcessEnv } from './process-env.mts';
@@ -183,6 +196,8 @@ export interface InProcessEval {
   resetCompareTenantCaches?: () => void;
   /** Plan 09-05 (D-43): set when the session was prepared for cap_fixture items (either fixture mode); switches reset resetCompareTenantCaches. */
   capTenant?: IsolatedFixtureTenant;
+  /** Plan 09-29 (D-43): what the cap tenant was seeded with under the session's run configuration (counts only). */
+  capSeeding?: CapSeedingCounts;
   /** Plan 06.2-26: set when RAG_SCOPE_GATE is effective; loads the served tenant's centroid snapshot before a request. */
   primeScopeGate?: (userId: string | null) => Promise<void>;
   /** Ingest mode only: golden corpus document id to the id of the document the build wrote from the same file. */
@@ -681,14 +696,21 @@ export async function prepareInProcessEval(options: {
   });
 
   // Plan 09-05 (D-43): the cap tenant is loaded after the main build, from the exported builders, in a database of its own.
+  // Plan 09-29 (D-43, D-19): its tenant data is seeded from the run configuration's env, only for the switches that env turns on.
   let capTenant: IsolatedFixtureTenant | undefined;
+  let capSeeding: CapSeedingCounts | undefined;
   if (cap) {
     try {
-      capTenant =
-        fixtureMode === 'ingest'
-          ? await loadCapIngestTenant({ edge: startedEdge, homeDb: fixture.db, deploymentMode })
-          : await loadCapPrechunkedTenant(deploymentMode);
+      if (fixtureMode === 'ingest') {
+        const loaded = await loadCapIngestTenant({ edge: startedEdge, homeDb: fixture.db, deploymentMode, runEnv: envOverrides });
+        capTenant = loaded;
+        capSeeding = loaded.seeding;
+      } else {
+        capTenant = await loadCapPrechunkedTenant(deploymentMode);
+        capSeeding = await seedCapPrechunkedTenant({ edge: startedEdge, homeDb: fixture.db, tenant: capTenant, deploymentMode, runEnv: envOverrides });
+      }
     } catch (error) {
+      await closeIsolatedTenant(capTenant);
       if (ownsEdge) await startedEdge.close().catch(() => undefined);
       if (ownsDb) {
         await closeTableSplitTenants(fixture.tableSplitTenants);
@@ -971,6 +993,7 @@ export async function prepareInProcessEval(options: {
     ...(fixture.dominantLanguageTenant ? { dominantLanguageTenant: fixture.dominantLanguageTenant } : {}),
     ...(fixture.q62CompareTenant ? { q62CompareTenant: fixture.q62CompareTenant } : {}),
     ...(capTenant ? { capTenant } : {}),
+    ...(capSeeding ? { capSeeding } : {}),
     ...(kbLanguages ? { resetTenantCaches: () => kbLanguages.resetKbLanguageCacheForTests() } : {}),
     ...(kbLanguages && tenantVocabulary
       ? {
@@ -1510,6 +1533,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   const stubInjectionAnswers = !includeAnswer && !voiceEntry && !baseUrl && items.some((item) => answersItemForInjectionMetrics(tier, item));
   fs.mkdirSync(outDir, { recursive: true });
   clearStaleRunFiles(outDir);
+  // Plan 09-29: the cap seeding record belongs to the run that writes it; a run without cap items leaves none behind.
+  fs.rmSync(path.join(outDir, CAP_SEEDING_FILE), { force: true });
   const tracesPath = path.join(outDir, 'traces.jsonl');
   const logPath = path.join(outDir, 'harness.log');
   fs.writeFileSync(tracesPath, '');
@@ -1721,6 +1746,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     // Routing by category: the other items first, exactly as before, then each table_split item against its tenant, then the q62 items
     // (scoped_compound, glossary, version_compare, tagged off_domain) against the q62 tenant, then the items tagged dominant_language
     // against the dominant-language tenant (plan 06.2-41), then the items tagged q62_compare against the compare tenant (plan 06.2-57).
+    // Plan 09-29 (R9-CTL, D-28): an in-process run whose configuration leaves RAG_AS_OF_FILTER off sends no as-of key (the eval route
+    // would refuse it, G9-OFF-3); the item itself, its scoring and the report are unchanged, and the count goes to cap-seeding.json.
+    const asOfStrip = inProcess ? stripAsOfFilters(items, { ...(runConfig?.env ?? {}), ...(envOverlay ?? {}) }) : null;
+    const requestItems = new Map<GoldenItem, GoldenItem>(asOfStrip ? items.map((original, index) => [original, asOfStrip.items[index] ?? original]) : []);
     for (const item of cachePairs ? [] : [...routed.main, ...routed.tableSplit, ...routed.q62, ...routed.dominantLanguage, ...routed.q62Compare, ...capRouted.cap]) {
       const routedCap = isCapItem(item);
       const routedCompare = !isTableSplitItem(item) && isQ62CompareItem(item);
@@ -1741,7 +1770,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
                   ? (compareTenant?.documentIds ?? NO_INGEST_DOCUMENT_IDS)
                   : (inProcess?.ingestDocumentIds ?? NO_INGEST_DOCUMENT_IDS)
           : undefined;
-      const options = itemRequestOptions(requestOptions, item, documentIds);
+      const options = itemRequestOptions(requestOptions, requestItems.get(item) ?? item, documentIds);
       if (inProcess && deploymentMode === 'multi-tenant' && !options.user_id) {
         options.user_id = inProcess.fixtureUserId;
       }
@@ -1871,6 +1900,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         fs.writeFileSync(path.join(outDir, python.PYTHON_TRANSFORMS_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
         const problem = python.pythonTransformsAccountingProblem(accounting);
         if (problem) throw new Error(`[Eval Harness] python transforms accounting mismatch: ${problem}`);
+      }
+      // Plan 09-29 (D-43, R9-CTL): what the cap tenant was seeded with, counts only.
+      if (capRouted.cap.length > 0 && inProcess.capSeeding) {
+        writeCapSeedingRecord(outDir, { ...inProcess.capSeeding, as_of_stripped: asOfStrip?.stripped ?? 0 });
       }
       // The overlap and tie files measure the BM25 lexical leg; a ts_rank_cd run with tenant rerank statistics (04.4-22) has none.
       const bm25Stats = inProcess.lexicalStats?.scoring === 'bm25';

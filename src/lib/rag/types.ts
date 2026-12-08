@@ -171,6 +171,8 @@ export interface ContextBlock {
   effectiveFrom?: string;
   /** Phase 6.2 D-11: the sub-questions (QueryPlan indexes) whose variants retrieved this block; absent without decomposition. */
   subQuestionIndexes?: number[];
+  /** CAP-09 (D-27): the chunk and document that cite this appended unit; absent on every retrieved block. */
+  referencedBy?: { chunkId: string; documentId: string };
 }
 
 export interface CitationLabel {

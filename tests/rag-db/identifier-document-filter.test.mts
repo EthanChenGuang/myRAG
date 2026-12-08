@@ -394,6 +394,8 @@ for (const mode of MODES) {
       await db.exec(read('1035_lexical_leg_bounded_rank'));
       await db.exec(read('1036_bm25_first_pass_bounded'));
       await db.exec(read('1043_lexical_gather_bounded'));
+      await db.exec(read('1044_lexical_gather_default'));
+      await db.exec(read('1046_search_rpc_statement_timeout'));
       assert.deepEqual(await src(), before);
       assert.deepEqual(await hybridIds(db, tenantA, { ids: [X] }), ids);
       assert.deepEqual(await bm25Ids(db, tenantA, { ids: [X] }), bm25Before);

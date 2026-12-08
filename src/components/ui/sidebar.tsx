@@ -62,7 +62,7 @@ import { useOrganizationStore } from '@/lib/stores/organization-store';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { syncSidebarButtonConfig, type SidebarButtonConfig } from '@/lib/sidebar-button-config';
 import './sidebar.css';
-import { isImeComposing } from '@/lib/ime-composition';
+import { renameInputHandlers } from '@/lib/rename-commit';
 import { sidebarLoadPlan } from './sidebar-load-plan';
 
 interface SidebarProps {
@@ -139,6 +139,13 @@ const ChatItem = React.memo(({
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const SCROLL_THRESHOLD = 10; // pixels - if finger moves more than this, it's a scroll
 
+  // Rename: Enter and blur commit, Escape cancels; reset each time editing starts
+  const renameSettledRef = useRef(false);
+  useEffect(() => {
+    if (isEditing) renameSettledRef.current = false;
+  }, [isEditing]);
+  const rename = renameInputHandlers(renameSettledRef, editingTitle, onEditSubmit, onEditCancel);
+
   // Track touch start position
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -195,6 +202,7 @@ const ChatItem = React.memo(({
       onTouchEnd={handleTouchEnd}
       className={cn(
         "chat-sidebar-row w-full flex items-center justify-between rounded-xl transition-colors group cursor-pointer",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF6417]",
         "px-3 py-2.5 lg:py-2 text-sm",
         "chat-item-hover", // Mobile-safe hover from CSS
         "[&:has([data-state=open])]:bg-[#FFE8DC] dark:[&:has([data-state=open])]:bg-[#2F2F2F]",
@@ -214,15 +222,8 @@ const ChatItem = React.memo(({
               type="text"
               value={editingTitle}
               onChange={(e) => onEditingTitleChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (isImeComposing(e)) return;
-                if (e.key === 'Escape') {
-                  onEditCancel();
-                } else if (e.key === 'Enter') {
-                  e.preventDefault();
-                  onEditSubmit(e);
-                }
-              }}
+              onKeyDown={rename.onKeyDown}
+              onBlur={rename.onBlur}
               autoFocus
               className={cn(
                 "w-full bg-transparent border-none focus:ring-0 p-0",
@@ -508,6 +509,13 @@ const FolderItem = React.memo(({
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const SCROLL_THRESHOLD = 10; // pixels - if finger moves more than this, it's a scroll
 
+  // Rename: Enter and blur commit, Escape cancels; reset each time editing starts
+  const renameSettledRef = useRef(false);
+  useEffect(() => {
+    if (isEditing) renameSettledRef.current = false;
+  }, [isEditing]);
+  const rename = renameInputHandlers(renameSettledRef, editingName, onEditSubmit, onEditCancel);
+
   // Track touch start position
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -578,15 +586,8 @@ const FolderItem = React.memo(({
                 type="text"
                 value={editingName}
                 onChange={(e) => onEditingNameChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (isImeComposing(e)) return;
-                  if (e.key === 'Escape') {
-                    onEditCancel();
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    onEditSubmit(e);
-                  }
-                }}
+                onKeyDown={rename.onKeyDown}
+                onBlur={rename.onBlur}
                 autoFocus
                 className={cn(
                   "w-full bg-transparent border-none focus:ring-0 p-0",
@@ -600,7 +601,7 @@ const FolderItem = React.memo(({
             <div className="flex-1 min-w-0">
               <div className={cn("truncate", isPinned && "font-medium")}>{folder.name}</div>
               <div className="text-xs text-gray-500 dark:text-gray-400">
-                {chatCount} {t('chats')}
+                {chatCount} {chatCount === 1 ? t('chatSingular') : t('chats')}
               </div>
             </div>
           )}
@@ -2696,6 +2697,9 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
               damping: 25,
               duration: 0.15
             }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-folder-title"
             className={cn(
               "w-full max-w-md rounded-xl shadow-lg border",
               "bg-[#FFF1E5] dark:bg-[#212121]",
@@ -2703,7 +2707,7 @@ export function Sidebar({ isOpen, onClose, onNewChat, onSelectChat, userEmail, o
             )}
           >
             <div className="p-6">
-              <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
+              <h2 id="delete-folder-title" className="text-xl font-semibold mb-4 text-gray-900 dark:text-gray-100">
                 {t('deleteFolder') || 'Delete Folder'}
               </h2>
               <p className="text-gray-700 dark:text-gray-300 mb-4">

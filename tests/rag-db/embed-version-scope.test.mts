@@ -201,10 +201,10 @@ if (MODE === undefined) {
   }
 
   /** The pipeline run the embed route makes, in process, to read the search stage record and the sources. */
-  async function embedRetrieval(retrievalFilters?: Record<string, unknown>) {
+  async function embedRetrieval(retrievalFilters?: Record<string, unknown>, parseOptions?: { asOfFilter?: boolean }) {
     const rag = await import('../../src/lib/rag/index.ts');
     const { mintScope } = await import('../../src/lib/rag/tenant/scope.ts');
-    const parsed = rag.parseRetrievalFilters(retrievalFilters);
+    const parsed = rag.parseRetrievalFilters(retrievalFilters, parseOptions);
     assert.ok(parsed.ok);
     return rag.runRetrieval({
       scope: ownUser ? mintScope('personal', ownUser, null) : mintScope('single', null, null),
@@ -224,6 +224,14 @@ if (MODE === undefined) {
   const EMBED_SWITCH_OFF = { RAG_VERSION_SCOPE: 'true', RAG_EMBED_VERSION_SCOPE: 'false' };
   const BOTH_ON = { RAG_VERSION_SCOPE: 'true', RAG_EMBED_VERSION_SCOPE: 'true' };
   const ALL = { retrievalFilters: { versions: 'all' } };
+  // Plan 09-22: an as-of date inside the superseded version's period (2026-01-01 to 2026-03-31) and the provisional draft's.
+  const AS_OF_DATE = '2026-02-15';
+  const AS_OF = { retrievalFilters: { asOf: AS_OF_DATE } };
+  // The superseded version keeps no vector (D-58): reached through the lexical leg only, it has no similarity, so the refusal floor and
+  // the assembly keep it out of the answer. That holds for a plain one-day versions range too (outside plan 09-22, reported); these
+  // rows assert what an as-of date changes: the scope, the check and that no other version or tenant reaches the model.
+  const AS_OF_BOTH_ON = { RAG_AS_OF_FILTER: 'true', RAG_VERSION_SCOPE: 'true', RAG_EMBED_VERSION_SCOPE: 'true' };
+  const AS_OF_EMBED_OFF = { RAG_AS_OF_FILTER: 'true', RAG_VERSION_SCOPE: 'true', RAG_EMBED_VERSION_SCOPE: 'false' };
 
   before(async () => {
     const fixture = multi
@@ -377,6 +385,37 @@ if (MODE === undefined) {
         assert.equal(named.status, 200);
         assert.ok(!named.prompt?.includes('eleven units') && !named.prompt?.includes('thirteen units'));
       }
+    });
+
+    test('as-of date with RAG_AS_OF_FILTER and both version switches on: the as-of scope and check, no other version, never provisional, own tenant only', async () => {
+      const result = await withEnv(AS_OF_BOTH_ON, () => embedRetrieval({ asOf: AS_OF_DATE }, { asOfFilter: true }));
+      const codes = searchDetail(result).split(/[;,]/);
+      assert.ok(codes.includes('as_of') && codes.includes('superseded_dense_unavailable') && !codes.includes('as_of_ignored'), searchDetail(result));
+      const check = result.stages.find((stage) => stage.name === 'source_recheck');
+      assert.equal(check?.detail, `as_of=${AS_OF_DATE}`);
+      assert.equal(typeof check?.counts?.as_of_drop, 'number');
+      const ids = new Set([...result.candidates, ...result.kept].map((candidate) => candidate.chunk_id));
+      assert.ok(!ids.has(own.newChunk) && !ids.has(own.draftChunk), 'neither the current (not valid on the date) nor the provisional version');
+      if (foreign) for (const id of [foreign.oldChunk, foreign.newChunk, foreign.draftChunk]) assert.ok(!ids.has(id), `foreign chunk ${id}`);
+
+      const asked = await withEnv(AS_OF_BOTH_ON, () => postEmbed(AS_OF));
+      assert.equal(asked.status, 200, asked.body.slice(0, 300));
+      assert.ok(asked.prompt !== null, 'the model was called');
+      assert.ok(!asked.prompt?.includes('nine units'), 'the current version is not valid on the date');
+      assert.ok(!asked.prompt?.includes('Provisional draft wording'));
+      assert.ok(!asked.prompt?.includes('eleven units') && !asked.prompt?.includes('thirteen units'), 'no text of another tenant');
+    });
+
+    test('as-of date with RAG_EMBED_VERSION_SCOPE off: current text only, as_of_ignored beside versions_ignored, no as-of check', async () => {
+      const asked = await withEnv(AS_OF_EMBED_OFF, () => postEmbed(AS_OF));
+      assert.equal(asked.status, 200, asked.body.slice(0, 300));
+      assert.ok(asked.prompt?.includes('nine units'), 'the current version reaches the model');
+      assert.ok(!asked.prompt?.includes('seven units'));
+      const result = await withEnv(AS_OF_EMBED_OFF, () => embedRetrieval({ asOf: AS_OF_DATE }, { asOfFilter: true }));
+      const codes = searchDetail(result).split(/[;,]/);
+      assert.ok(codes.includes('as_of_ignored') && codes.includes('versions_ignored') && !codes.includes('as_of'), searchDetail(result));
+      assert.ok(!result.candidates.some((candidate) => candidate.chunk_id === own.oldChunk));
+      assert.ok(!result.stages.some((stage) => stage.name === 'source_recheck' && stage.detail?.startsWith('as_of=')));
     });
 
     test('a malformed versions value answers 400 on the versions path', async () => {

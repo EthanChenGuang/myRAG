@@ -8,6 +8,7 @@ import type { ProcessingProfile } from '../profiles/load';
 import type { ParseRoutingConfig } from './config';
 import { effectiveIngestSettings, type EffectiveIngestSettingsInput, type EffectiveLanguageInput } from './effective-settings';
 import type { EffectiveTierBounds } from './tier-bounds';
+import { importValidityToSnapshot, type ImportValidity } from '../versions/import-validity';
 
 export interface BuildJobSettingsInput {
   queueConfig: QueueConfig;
@@ -92,4 +93,14 @@ export function buildJobSettings(input: BuildJobSettingsInput): JobSettingsSnaps
   };
 
   return omitDefaultFields(JobSettingsSnapshotSchema.parse(snapshot), JOB_SETTINGS_PHASE32_DEFAULTS);
+}
+
+/**
+ * One backfill row's import validity (CAP-04) laid over its doc type's snapshot, for that job only. No values: the snapshot unchanged, so
+ * every job without them is byte-identical to today's.
+ */
+export function withImportValidity(settings: JobSettingsSnapshotWire, value: ImportValidity | undefined): JobSettingsSnapshotWire {
+  const field = importValidityToSnapshot(value);
+  if (field === null) return settings;
+  return omitDefaultFields(JobSettingsSnapshotSchema.parse({ ...settings, import_validity: field }), JOB_SETTINGS_PHASE32_DEFAULTS);
 }

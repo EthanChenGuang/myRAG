@@ -210,6 +210,8 @@ export const sl = {
   errorProcessingDocument: "Napaka pri obdelavi dokumenta",
   tempDocNotAttached: "Dokument ni bil dodan vašemu sporočilu. Poskusite znova ali izberite drugo datoteko.",
   tempDocPlainTextOnly: "Tukaj lahko kot začasne dokumente priložite samo datoteke z navadnim besedilom (.txt). Dokument ni bil dodan vašemu sporočilu.",
+  attachmentUploadFailed: "Slika ni bila naložena. Poskusite znova ali izberite drugo datoteko.",
+  tempDocPlainTextHint: "Samo navadno besedilo (.txt)",
   imageReady: "Slika pripravljena",
 
   // 3D generation
@@ -306,6 +308,7 @@ export const sl = {
   deleteFolderWithChats: "Izbriši tudi vse pogovore v tej mapi",
   deleteFolderKeepChats: "Pogovori bodo premaknjeni na korensko raven",
   chats: "pogovori",
+  chatSingular: "pogovor",
 
   // Disclaimer
   disclaimer: `${getAppName()} lahko naredi napake. Preverite pomembne informacije.`,

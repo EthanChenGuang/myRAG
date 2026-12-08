@@ -211,6 +211,8 @@ export const ru = {
   errorProcessingDocument: "Ошибка обработки документа",
   tempDocNotAttached: "Документ не был добавлен к вашему сообщению. Попробуйте ещё раз или выберите другой файл.",
   tempDocPlainTextOnly: "Здесь в качестве временных документов можно прикреплять только простые текстовые файлы (.txt). Документ не был добавлен к вашему сообщению.",
+  attachmentUploadFailed: "Изображение не загружено. Попробуйте ещё раз или выберите другой файл.",
+  tempDocPlainTextHint: "Только обычный текст (.txt)",
   imageReady: "Изображение готово",
   
   // 3D generation
@@ -307,6 +309,7 @@ export const ru = {
   deleteFolderWithChats: "Также удалить все чаты в этой папке",
   deleteFolderKeepChats: "Чаты будут перемещены на корневой уровень",
   chats: "чаты",
+  chatSingular: "чат",
   
   // Disclaimer
   disclaimer: `${getAppName()} может делать ошибки. Рекомендуется проверять важную информацию.`,
