@@ -24,8 +24,10 @@ interface TraceBody {
     skipped: Array<{ transform: string; reason: string }>;
   };
   kept: Array<{ content: string }>;
-  candidates: Array<{ legs?: Record<string, number> }>;
+  candidates: Array<{ chunk_id?: string; legs?: Record<string, number>; has_image?: boolean; floor_similarity?: number }>;
   stage_status: Record<string, string>;
+  refused?: boolean;
+  refusal?: { decision: string; basis: string; reason: string; top_score: number | null; threshold: number | null } | null;
 }
 
 const GOLDEN: Map<string, GoldenItem> = new Map(
@@ -55,7 +57,7 @@ function useScenario(name: string): void {
   depsModule.setRagDepsForTests({ queryLlm: () => fake });
 }
 
-async function runItem(id: string): Promise<TraceBody> {
+async function runItem(id: string, mode: 'balanced' | 'strict' = 'balanced'): Promise<TraceBody> {
   const item = GOLDEN.get(id);
   assert.ok(item, `golden item ${id}`);
   const req = new NextRequest(`http://localhost${ROUTE_PATH}`, {
@@ -63,7 +65,7 @@ async function runItem(id: string): Promise<TraceBody> {
     headers: { 'content-type': 'application/json', 'x-rag-eval-secret': prepared.secret },
     body: JSON.stringify({
       schema_version: 1,
-      rag_mode: 'balanced',
+      rag_mode: mode,
       query: item.question,
       conversation: item.conversation,
       item_id: id,
@@ -152,5 +154,84 @@ describe('history_fallback with condense forced to fail (plan 06.2-20, D-23, ROA
       configModule.resetRagConfigForTests();
     }
     console.log('[History Fallback] switch off, gold kept per item:', JSON.stringify(recorded));
+  });
+});
+
+describe('strict mode with the history-fallback refusal floor (plan 06.2-59, Phase 6 D-06 revision 2)', () => {
+  const SWITCH = 'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK';
+  const ids = (trace: TraceBody) => trace.candidates.map((row) => row.chunk_id);
+
+  async function withEnv<T>(values: Record<string, string>, body: () => Promise<T>): Promise<T> {
+    const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
+    Object.assign(process.env, values);
+    configModule.resetRagConfigForTests();
+    try {
+      return await body();
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      configModule.resetRagConfigForTests();
+    }
+  }
+
+  const strictItems = [
+    ...TIMEOUT_ITEMS.map((item) => ({ ...item, scenario: 'condense_timeout' })),
+    { ...PROTECTED_ITEM, scenario: 'condense_protected_token_lost' },
+  ];
+
+  for (const { id, scenario } of strictItems) {
+    test(`${id}: switch off then on, the variants and candidates are equal and no answer turns into a refusal`, async () => {
+      useScenario(scenario);
+      const off = await withEnv({ [SWITCH]: 'false' }, () => runItem(id, 'strict'));
+      useScenario(scenario);
+      const on = await withEnv({ [SWITCH]: 'true' }, () => runItem(id, 'strict'));
+      assert.deepEqual(on.query_plan?.variants, off.query_plan?.variants, 'the variants are equal');
+      assert.ok(on.query_plan?.variants.some((variant) => variant.kind === 'history_fallback'), 'the fallback variant is in the plan');
+      assert.deepEqual(ids(on), ids(off), 'the candidate id lists are equal, in order');
+      assert.ok(off.candidates.every((row) => row.floor_similarity === undefined), 'no floor value is traced while the switch is off');
+      if (on.refusal?.basis !== 'rerank_threshold' && on.refusal?.reason !== 'identifier_match') {
+        const values = on.candidates.filter((row) => row.has_image !== true).map((row) => row.floor_similarity);
+        assert.ok(values.every((value) => typeof value === 'number'), 'each candidate carries the value the floor read');
+        // The trace lists the capped candidate set, the floor read every ranked hit: the top score is at least the largest value
+        // listed, and the switch never lowers it.
+        if (values.length > 0 && typeof on.refusal?.top_score === 'number') {
+          assert.ok(on.refusal.top_score >= Math.max(...(values as number[])) - 1e-9, `top ${on.refusal.top_score}`);
+        }
+        if (typeof on.refusal?.top_score === 'number' && typeof off.refusal?.top_score === 'number') {
+          assert.ok(on.refusal.top_score >= off.refusal.top_score - 1e-9, `on ${on.refusal.top_score} below off ${off.refusal.top_score}`);
+        }
+      }
+      assert.ok(!(off.refused === false && on.refused === true), 'an answer never turns into a refusal');
+      assert.ok(on.refused === off.refused || (off.refused === true && on.refused === false), 'the decision is equal or moves to answer');
+    });
+  }
+
+  test('RAG_QUERY_HISTORY_FALLBACK=false with the switch true: not effective, one [RAG Config] warning, the strict result equals off', async () => {
+    const { id } = TIMEOUT_ITEMS[0]!;
+    useScenario('condense_timeout');
+    const off = await withEnv({ RAG_QUERY_HISTORY_FALLBACK: 'false', [SWITCH]: 'false' }, () => runItem(id, 'strict'));
+    const warnings: string[] = [];
+    const original = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args.map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg))).join(' '));
+    };
+    let on: TraceBody;
+    try {
+      useScenario('condense_timeout');
+      on = await withEnv({ RAG_QUERY_HISTORY_FALLBACK: 'false', [SWITCH]: 'true' }, async () => {
+        assert.equal(configModule.loadRagConfig({ ...process.env } as never).v2.refusalFloorHistoryFallback, false);
+        return runItem(id, 'strict');
+      });
+    } finally {
+      console.warn = original;
+    }
+    const configWarnings = warnings.filter((line) => line.includes('[RAG Config]') && line.includes('RAG_REFUSAL_FLOOR_HISTORY_FALLBACK needs'));
+    assert.equal(configWarnings.length, 1, warnings.join('\n'));
+    assert.deepEqual(on.query_plan, off.query_plan);
+    assert.deepEqual(ids(on), ids(off));
+    assert.deepEqual(on.refusal, off.refusal);
+    assert.equal(on.refused, off.refused);
   });
 });
