@@ -4374,6 +4374,209 @@
           }
         }
       ]
+    },
+    "followup_condense_error": {
+      "description": "06.2-58-GATES.md section B, plan 06.2-62: condense fails with error for every item of the main golden set that has a conversation (06.2-63 adds the follow-up set), so the eval run skips condense with the D-23 reason error and no timer is needed; applied only by a run config that names it in query_llm_scenario.",
+      "entries": [
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-001",
+          "query": "What accuracy does it have?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-002",
+          "query": "And what does it cost for an order below 250 dollars?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-003",
+          "query": "How many days do I have to ask for it?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-001",
+          "query": "Quanto pesa?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-002",
+          "query": "Entro quanti giorni devo chiederlo?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-003",
+          "query": "E chi paga la spedizione di ritorno?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-001",
+          "query": "它的精度是多少？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-002",
+          "query": "那没休完的部分可以顺延到什么时候？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-003",
+          "query": "申请的期限是多久？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-004",
+          "query": "Does that FW-2.8.14 build also support the DL-220?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-005",
+          "query": "What does it cost per unit under LV-77-0193 for 10 to 49 units?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-006",
+          "query": "What about express delivery?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-012",
+          "query": "And the measurement range?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-007",
+          "query": "How long does that quote stay valid if I received it this week?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-multi-turn-013",
+          "query": "It was dispatched last month; after how many business days is it treated as lost?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-004",
+          "query": "Questo VFW-3.6.2 supporta anche il VR-700?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-006",
+          "query": "Quanto costa quello con codice VV-48-0905 da 10 a 49 pezzi?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-005",
+          "query": "E per gli accessori di consumo?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-008",
+          "query": "E il preventivo per gli interventi fuori garanzia?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-007",
+          "query": "Questa richiesta l'ho inviata la settimana scorsa: entro quanti giorni lavorativi ricevo il numero di pratica?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-multi-turn-009",
+          "query": "Lo strumento mi è stato consegnato il mese scorso: entro quanti giorni dalla consegna posso acquistare questa estensione?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-007",
+          "query": "这个 GFW-4.1.7 也支持 HM-90 吗？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-004",
+          "query": "那个 GV-52-0731 买 10 至 49 台时单价是多少？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-011",
+          "query": "那月度方案呢？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-005",
+          "query": "电话申请呢？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-012",
+          "query": "按这个合同，上个月刚做完一次巡检，乙方要在几个工作日内提交书面报告？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-multi-turn-006",
+          "query": "它是今年交付的，保修期从什么时候起算、保几年？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-context-overflow-003",
+          "query": "And phase 10 of the Varnel sequence, opened by the marker Kemmis: how many slots does each of its rounds have?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "en-context-overflow-004",
+          "query": "Last one: at which slot does the first round of phase 7 of the Varnel sequence start?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-context-overflow-003",
+          "query": "那么由标记璟渊开启的璇尔序列第 9 阶段，璟渊每圈有几格？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "zh-context-overflow-004",
+          "query": "最后一个问题：璇尔序列第 3 阶段的第一圈从第几格起步？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-context-overflow-003",
+          "query": "E quante caselle ha ogni giro della fase 8 della sequenza Varnetta, aperta dal segnalino Ivestra?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "it-context-overflow-004",
+          "query": "Ultima domanda: da quale casella parte il primo giro della fase 12 della sequenza Varnetta?",
+          "fail": "error"
+        }
+      ]
     }
   }
 }
