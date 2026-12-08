@@ -188,6 +188,57 @@ class SecSmokeStepTest(unittest.TestCase):
         self.assertTrue(any("after the all-off smoke step" in e for e in self.errors_for(job)))
 
 
+class PythonParityJobTest(unittest.TestCase):
+    """Plan 08-26 (PYR-04, D-05): the stage-4 parity spec on every pull request, fixtures only."""
+
+    def job(self) -> dict:
+        return check_workflows.load(check_workflows.PR)[0]["jobs"][check_workflows.PYTHON_PARITY_JOB]
+
+    def errors_for(self, job: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_python_parity(job, errors)
+        return errors
+
+    def step_with(self, job: dict, needle: str) -> dict:
+        return next(step for step in job["steps"] if needle in str(step.get("run", "")))
+
+    def test_the_repository_workflow_passes_and_lists_the_job(self):
+        self.assertEqual(self.errors_for(self.job()), [])
+        self.assertIn(check_workflows.PYTHON_PARITY_JOB, check_workflows.PR_JOBS)
+        data = check_workflows.load(check_workflows.PR)[0]
+        self.assertIn(check_workflows.PYTHON_PARITY_JOB, data["jobs"]["pr-smoke"]["needs"])
+
+    def test_the_prechunked_step_runs_on_every_event(self):
+        job = copy.deepcopy(self.job())
+        self.step_with(job, "--fixture-mode prechunked")["if"] = "github.event_name == 'workflow_dispatch'"
+        self.assertTrue(any("must run on every event" in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        job["steps"] = [step for step in job["steps"] if "--fixture-mode prechunked" not in str(step.get("run", ""))]
+        self.assertTrue(any("--fixture-mode prechunked" in e for e in self.errors_for(job)))
+
+    def test_no_secret_soft_fail_live_call_or_long_timeout(self):
+        job = copy.deepcopy(self.job())
+        job["env"] = {"KEY": "${{ secrets.COHERE_API_KEY }}"}
+        self.assertTrue(any("secrets." in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        self.step_with(job, "--fixture-mode prechunked")["run"] += " || true"
+        self.assertTrue(any("softens" in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        self.step_with(job, "--fixture-mode prechunked")["run"] += " --base-url https://example.invalid"
+        self.assertTrue(any("fixtures only" in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        job["timeout-minutes"] = 90
+        self.assertTrue(any("timeout-minutes" in e for e in self.errors_for(job)))
+
+    def test_coverage_test_and_upload_are_required(self):
+        job = copy.deepcopy(self.job())
+        job["steps"] = [step for step in job["steps"] if check_workflows.PYTHON_PARITY_COVERAGE not in str(step.get("run", ""))]
+        self.assertTrue(any(check_workflows.PYTHON_PARITY_COVERAGE in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        job["steps"] = [step for step in job["steps"] if not str(step.get("uses", "")).startswith("actions/upload-artifact@")]
+        self.assertTrue(any("must upload" in e for e in self.errors_for(job)))
+
+
 class RedTeamStubGateJobTest(unittest.TestCase):
     """05.4-27 (D-08, R-13): the deterministic red-team gate runs on every pull request, unsoftened, judged only by the gate."""
 

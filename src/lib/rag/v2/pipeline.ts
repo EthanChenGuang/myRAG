@@ -2,7 +2,7 @@ import { logger } from '@/lib/logger';
 import { describeStageCause } from '../stage-error-cause';
 import { RetrievalBackendError } from '../backend/supabase-rpc';
 import { isMissingPhase4Function, markV2Unavailable, resolveEffectivePipeline, V2_UNAVAILABLE } from './readiness';
-import { loadRagConfig } from '../config';
+import { loadRagConfig, retrievalRuntimeFor } from '../config';
 import { getRagDeps } from '../deps';
 import { evalReferenceNow } from '../eval-clock';
 import { LEGACY_PROFILE } from '../embeddings/active-profile';
@@ -33,7 +33,7 @@ import {
   type SearchIdentifiers,
   type SearchStagesInput,
 } from './stages/search';
-import { runPythonRetrievalCore, type PythonRetrievalCoreOutput } from './python-core';
+import { runPythonCoreOrFallback, runPythonRetrievalCore, runPythonRuntime, type PythonRetrievalCoreOutput } from './python-core';
 import { speculativeVariant, type SpeculativeHandle, type SpeculativeSeam } from '../query/speculative';
 import { lexicalOptionsOn, resolveLexicalOptions } from '../lexical/resolve-options';
 import {
@@ -502,9 +502,11 @@ async function runV2PipelineBody(
       : undefined;
     // Phase 8 D-31: the eval-only Python core seam; absent by default, so every other request runs runSearchStages as before.
     const pythonCore = deps.retrievalCore && profile === 'eval' ? deps.retrievalCore : null;
+    // Plan 08-25 (PYR-04): the production hand-off, chat and embed only; ts (the default) never reaches it.
+    const pythonRuntime = !pythonCore && retrievalRuntimeFor(config, profile) === 'python';
     // Plan 08-22: the rank plan is built before the call (Python keeps nothing between requests); withFilterRetries later changes
     // neither the plan's presence, its standalone text nor its sub-question count.
-    const pythonRankDecision = pythonCore
+    const pythonRankDecision = pythonCore || pythonRuntime
       ? pythonRankPlan({
           input,
           config,
@@ -517,8 +519,12 @@ async function runV2PipelineBody(
         })
       : undefined;
     const search: PythonRetrievalCoreOutput = pythonCore
-      ? await runPythonRetrievalCore(searchInput, pythonCore, pythonRankDecision)
-      : await runSearchStages(searchInput);
+      ? deps.retrievalCoreFallback
+        ? ((await runPythonCoreOrFallback(searchInput, pythonCore, pythonRankDecision)) ?? (await runSearchStages(searchInput)))
+        : await runPythonRetrievalCore(searchInput, pythonCore, pythonRankDecision)
+      : ((pythonRuntime
+          ? await runPythonRuntime({ search: searchInput, rank: pythonRankDecision!, env: deps.ragEnv(), fetch: deps.fetch })
+          : null) ?? (await runSearchStages(searchInput)));
     searchesCounted = search.searchesCounted;
     sourceRecheck = search.sourceRecheck;
     if (queryPlan && search.filterRetries) queryPlan = withFilterRetries(queryPlan, search.filterRetries);

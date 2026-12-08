@@ -338,7 +338,6 @@ const REFUSAL_CASES: RefusalCase[] = [
     name: 'a variant with its own honoured version scope',
     build: (b) => withV2(withVariant(b, { versionScope: 'all' }), { versionScope: true }),
   },
-  { code: 'version_scope', name: 'a variant asking for the current versions', build: (b) => withVariant(b, { versionScope: 'current' }) },
   {
     code: 'version_scope',
     name: 'a second variant with its own honoured version scope',
@@ -457,6 +456,12 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     const base = await capturedInput();
     expect(refusalCode(() => assertStage1Supported(base))).toBeNull();
     expect(refusalCode(() => assertStage1Supported({ ...base, terminology: null }))).toBeNull();
+  });
+
+  // Plan 08-26: 'current' reads what no scope reads (scopeForVariant drops it), so a sub-question variant scoped to it is served.
+  it('a variant asking for the current versions passes assertStage1Supported', async () => {
+    const base = await capturedInput();
+    expect(refusalCode(() => assertStage1Supported(withVariant(base, { versionScope: 'current' })))).toBeNull();
   });
 
   it.each(REFUSAL_CASES.map((entry) => [entry.code, entry.name, entry] as const))('refuses %s: %s', async (code, _name, entry) => {

@@ -159,7 +159,14 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     ['filters_missing', (s) => ({ ...s, filters: undefined })],
     ['multiple_variants', (s) => ({ ...s, variants: [] })],
     ['variant_kind', (s) => ({ ...s, variants: [{ text: 'neutral', language: null, kind: 'terminology' }] })],
-    ['version_scope', (s) => ({ ...s, variants: [{ text: 'neutral', language: null, kind: 'original', versionScope: 'current' }] })],
+    [
+      'version_scope',
+      (s) =>
+        withConfig({ ...s, variants: [{ text: 'neutral', language: null, kind: 'original', versionScope: 'all' }] }, {
+          RAG_VERSION_SCOPE: 'true',
+          RAG_LEXICAL_SEARCH: 'true',
+        }),
+    ],
     ['bindings', (s) => ({ ...s, bindings: { plan: { legs: [{} as never], controlLeg: null, failures: [] }, embeds: [] } })],
     ['search_delegate', (s) => ({ ...s, searchDelegate: (async () => ({})) as never })],
     ['translations', (s) => ({ ...s, translations: { languages: ['it'], stale: [], failures: [] } })],
@@ -176,6 +183,12 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     ['source_recheck', (s) => withConfig(s, { RAG_SOURCE_RECHECK: 'true' })],
     ['stage_disabled', (s) => withConfig(s, { RAG_DISABLED_STAGES: 'dedupe' })],
   ];
+
+  it('a variant asking for the current versions is supported (plan 08-26)', async () => {
+    const search = await baseSearch();
+    const scoped = { ...search, variants: [{ text: 'neutral', language: null, kind: 'original' as const, versionScope: 'current' as const }] };
+    expect(pythonRuntimeSupports({ search: scoped, rank: rankOf(search) })).toEqual({ supported: true });
+  });
 
   it.each(SEARCH_CASES)('refuses %s', async (code, build) => {
     const search = build(await baseSearch());

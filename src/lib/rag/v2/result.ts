@@ -236,8 +236,11 @@ const CORE_STAGE_NAMES: ReadonlySet<string> = new Set(CORE_STAGES);
  * transform cannot turn a legitimate empty answer into a degraded one. The records themselves stay in the trace.
  */
 export function statusRecords(records: readonly StageRecord[], survivors: number, layerTranslate = false): StageRecord[] {
-  // Phase 6.2 D-26: like semantic_cache, a scope_gate failure is unsure and never changes the status.
-  const withoutCache = records.filter((record) => record.name !== 'semantic_cache' && record.name !== 'scope_gate');
+  // Phase 6.2 D-26: like semantic_cache, a scope_gate failure is unsure and never changes the status. Plan 08-25 (D-35): neither
+  // does the python_runtime marker; after a fallback TS decides the status, so a strict refusal stays a refusal.
+  const withoutCache = records.filter(
+    (record) => record.name !== 'semantic_cache' && record.name !== 'scope_gate' && record.name !== 'python_runtime',
+  );
   if (survivors > 0) return withoutCache;
   const core = records.filter((record) => CORE_STAGE_NAMES.has(record.name));
   const coreOk = core.length > 0 && core.every((record) => record.status === 'ok');

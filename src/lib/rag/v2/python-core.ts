@@ -6,8 +6,9 @@ import type { z } from 'zod/v3';
 import { RetrieveResultSchema, type RetrieveResult, type RetrieveSearchPayloadSchema } from '../../rag-eval/contracts.generated';
 import type { BackendSearchRequest, RankedHit, RetrievalFilters } from '../backend/types';
 import type { FusedHit } from '../fusion/rrf';
-import { StageError, stageSpec } from '../pipeline';
-import { effectiveVersionScope } from '../query/filters';
+import { bufferedCollector, StageError, stageSpec } from '../pipeline';
+import { callPythonRetrieve, pythonRetrieveSettings, type PythonRetrieveEnv, type PythonRetrieveFailure } from './python-runtime-client';
+import { effectiveVersionScope, isCurrentVersionScope } from '../query/filters';
 import { scopeAccessFilter } from '../tenant/access';
 import type { TenantScope } from '../tenant/scope';
 import { sanitizeStageCounts, type TraceCollector } from '../trace/collector';
@@ -212,7 +213,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
   // An ignored ask (RAG_VERSION_SCOPE off) reads the current versions and only adds versions_ignored; requestVariants drops an
   // ignored variant scope. A scope TS honours reads superseded versions, which the Python core does not perform.
-  if (versions.scope !== 'current' || variants.some((variant) => variant.versionScope !== undefined)) return 'version_scope';
+  // Plan 08-26: a sub-question variant scoped to 'current' reads what no scope reads (runSearchStages' scopeForVariant drops it).
+  if (versions.scope !== 'current' || variants.some((variant) => !isCurrentVersionScope(variant.versionScope))) return 'version_scope';
   if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) return 'bindings';
   if (ctx.searchDelegate !== undefined) return 'search_delegate';
   if (hasTranslationWork(ctx.translations)) return 'translations';
@@ -704,4 +706,108 @@ function rankCount(rank: PythonRankDecision | undefined, unserved: string | unde
 /** The observed(...) rule of applyRefusal: the floor key is named while the translated floor is effective and the floor decided. */
 function floorKeyObserved(rankPlan: PythonRankPlan | null, reply: RetrievalCoreReply): boolean {
   return rankPlan !== null && rankPlan.translatedFloor && reply.rank?.refusal?.gate.decision === 'not_applied';
+}
+
+/** Plan 08-25: the reason codes of a python_runtime record with status skipped (D-35); the record's detail carries one of them. */
+export type PythonRuntimeFallbackReason = PythonRetrieveFailure | 'failed';
+
+/** A failed /v1/retrieve hop; its reason is the python_runtime record's detail. Exported for the eval harness's forced failure. */
+export class PythonRuntimeHopError extends Error {
+  constructor(readonly reason: PythonRetrieveFailure) {
+    super(`[Python Runtime] ${reason}`);
+    this.name = 'PythonRuntimeHopError';
+  }
+}
+
+/** The hop's share of the profile's search timeout: a cold or slow sidecar ends in the TS fallback within the search budget. */
+const HOP_TIMEOUT_SHARE = 0.8;
+
+export function pythonRuntimeHopTimeoutMs(searchTimeoutMs: number): number {
+  return Math.max(1, Math.floor(searchTimeoutMs * HOP_TIMEOUT_SHARE));
+}
+
+export interface PythonRuntimeInput {
+  search: SearchStagesInput;
+  rank: PythonRankDecision;
+  /** The server settings; the sidecar URL and both secrets are read from it through pythonRetrieveSettings, nothing else. */
+  env: PythonRetrieveEnv;
+  fetch?: typeof fetch;
+}
+
+function fallbackReason(error: unknown): PythonRuntimeFallbackReason {
+  if (error instanceof PythonRuntimeHopError) return error.reason;
+  if (error instanceof PythonCoreReplyError) return 'invalid_reply';
+  return 'failed';
+}
+
+/**
+ * PYR-04 (plan 08-25; D-02, D-23, D-35): the production hand-off of chat and embed retrieval to POST /v1/retrieve. Returns the
+ * search output (with Python's rank stages when it served them), or null when TS must serve the request:
+ * - the effective request is not supported: one python_runtime record, status disabled, detail runtime_unsupported:<code>, no call;
+ * - the hop failed (timeout, non-200, capability mismatch, invalid reply, ...): Python's stage records are discarded and one
+ *   python_runtime record, status skipped, detail <reason>, is kept; one [Python Runtime] log line with the trace id and the reason.
+ * The record never enters the status derivation (statusRecords), so a fallback never changes what the user is told.
+ */
+export async function runPythonRuntime(runtime: PythonRuntimeInput): Promise<PythonRetrievalCoreOutput | null> {
+  const ctx = runtime.search;
+  const { collector, config, profile, stageOverrides } = ctx;
+  // Imported here: python-capabilities reads this module's code list at load.
+  const { pythonRuntimeSupports } = await import('./python-capabilities');
+  const verdict = pythonRuntimeSupports({ search: ctx, rank: runtime.rank });
+  if (!verdict.supported) {
+    const at = collector.now();
+    collector.record({
+      name: PYTHON_RUNTIME_STAGE,
+      status: 'disabled',
+      reason: 'disabled',
+      startedAt: at,
+      endedAt: at,
+      detail: `runtime_unsupported:${verdict.code}`,
+    });
+    return null;
+  }
+
+  const timeoutMs = pythonRuntimeHopTimeoutMs(stageSpec(config, profile, 'search', 'throw', stageOverrides).timeoutMs);
+  const tokenProfile = profile === 'embed' ? 'embed' : 'chat';
+  const delegate: RetrievalCoreDelegate = async (request, { signal, scope }) => {
+    const outcome = await callPythonRetrieve({
+      scope,
+      profile: tokenProfile,
+      payload: request,
+      ...pythonRetrieveSettings(runtime.env),
+      signal,
+      timeoutMs,
+      ...(runtime.fetch ? { fetch: runtime.fetch } : {}),
+    });
+    if (!outcome.ok) throw new PythonRuntimeHopError(outcome.reason);
+    return outcome.result;
+  };
+
+  return runPythonCoreOrFallback(ctx, delegate, runtime.rank);
+}
+
+/**
+ * The fallback of runPythonRuntime (plan 08-25), shared with the eval seam's forced-failure arm (plan 08-26): Python's stage records
+ * are buffered and committed only on success; on any failure they are dropped, one python_runtime record with status skipped and
+ * detail <reason> is kept, one [Python Runtime] line is logged, and null tells the caller to run the TS search stages.
+ */
+export async function runPythonCoreOrFallback(
+  ctx: SearchStagesInput,
+  delegate: RetrievalCoreDelegate,
+  rank: PythonRankDecision | undefined,
+): Promise<PythonRetrievalCoreOutput | null> {
+  const { collector, profile } = ctx;
+  const attempt = bufferedCollector(collector);
+  const startedAt = collector.now();
+  try {
+    const output = await runPythonRetrievalCore({ ...ctx, collector: attempt }, delegate, rank);
+    attempt.commit();
+    return output;
+  } catch (error) {
+    const reason = ctx.signal.aborted ? 'aborted' : fallbackReason(error);
+    collector.record({ name: PYTHON_RUNTIME_STAGE, status: 'skipped', startedAt, endedAt: collector.now(), detail: reason });
+    // One line per fallback (the shared logger would fold repeats): ids, the reason code and counts only.
+    console.warn('[Python Runtime] fallback to TS retrieval', { traceId: collector.traceId, profile, reason });
+    return null;
+  }
 }

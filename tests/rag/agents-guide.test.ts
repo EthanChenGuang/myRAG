@@ -896,3 +896,41 @@ describe('AGENTS.md names the chunking profile retire and purge command (plan 09
     expect(section16).toContain('| `npm run rag:chunking` |');
   });
 });
+
+describe('AGENTS.md reflects the Python retrieval runtime (Phase 8)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const start = section6.indexOf('### Python retrieval runtime (Phase 8)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+
+  test('section 6 has one Phase 8 block', () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(AGENTS.split('### Python retrieval runtime (Phase 8)').length - 1).toBe(1);
+  });
+
+  test.each([
+    '`RAG_RETRIEVAL_RUNTIME=ts`',
+    '`RAG_PIPELINE=v2`',
+    '`RAG_RETRIEVE_TOKEN_SECRET`',
+    'one `[RAG Config]` warning and `ts`',
+    'chat and embedded chat only',
+    'valid 60 seconds',
+    '`config/rag/python-runtime-capabilities.json`',
+    '`runtime_unsupported:<code>`',
+    '`python_runtime` record with status `skipped`',
+    '`[Python Runtime]`',
+    'never changes the result status',
+    '`eval/config/phase8-stage4-comparison.json`',
+    '`python-parity` job',
+    '`tests/rag/v2/python-capabilities-coverage.test.ts`',
+    'A retrieval change is made on both sides',
+    "the owner's signature",
+  ])('the Phase 8 block mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 16 lists the parity command', () => {
+    expect(section16).toContain('python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json');
+  });
+});

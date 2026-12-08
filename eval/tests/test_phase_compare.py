@@ -59,11 +59,15 @@ from rag_eval.phase_compare import (
 )
 from rag_eval.phase_compare import (
     EQUAL_RETRIEVAL_EXCLUDED_FIELDS,
+    EXIT_USAGE,
+    ComparisonError,
     EqualRetrievalSpec,
+    check_name,
     equal_retrieval_check,
+    select_fixture_mode,
     with_min_gate_n,
 )
-from rag_sidecar.contracts.eval_run import RagTrace
+from rag_sidecar.contracts.eval_run import RagTrace, TraceKeptChunk
 from rag_eval.profile_compare import baseline_from_report
 from rag_eval.report import build_report
 
@@ -2440,3 +2444,129 @@ def test_run_switch_comparison_dispatches_the_phase8_stage3_checks(tmp_path: Pat
         spec, tmp_path / "ts", runner=_switch_runner({"query-layer-llamaindex": reference, "python-transforms": reference}, {})
     )
     assert served_by_ts.passed is False
+
+
+# ---------- Plan 08-26 (PYR-04, D-05): the stage-4 parity spec, the fallback pair, relabelled cluster ids, the fixture-mode filter
+
+
+def _clustered(output: RunOutput, item_id: str, ids: list[str | None]) -> RunOutput:
+    trace = _trace_of(output, item_id)
+    kept = [
+        TraceKeptChunk(
+            rank=index + 1,
+            chunk_id=cand.chunk_id,
+            document_id=cand.document_id,
+            document_name=cand.document_name or "doc",
+            content="text",
+            similarity=cand.similarity,
+            kept_by="fused",
+            dup_cluster_id=cid,
+        )
+        for index, (cand, cid) in enumerate(zip(trace.candidates, ids, strict=True))
+    ]
+    return _retrace(output, item_id, kept=kept)
+
+
+def test_equal_retrieval_require_stage_status_skipped_proves_the_fallback():
+    base = _staged()
+    check = _er(ignore_stages=[PY_STAGE], require_stages=[PY_STAGE], require_stage_status="skipped")
+    fallback = equal_retrieval_check(_py_arm(base, "skipped"), base, check=check)
+    assert fallback.passed is True, fallback.detail
+    served = equal_retrieval_check(_py_arm(base), base, check=check)
+    assert served.passed is False
+    assert any(f"stage {PY_STAGE} is not skipped" in line for line in served.detail)
+    assert served.measures["items_without_required_stage"] == len(base.traces)
+    default = equal_retrieval_check(_py_arm(base, "skipped"), base, check=_er(ignore_stages=[PY_STAGE], require_stages=[PY_STAGE]))
+    assert default.passed is False and any(f"stage {PY_STAGE} is not ok" in line for line in default.detail)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"require_stage_status": "skipped"},
+        {"require_stage_status": "error", "ignore_stages": [PY_STAGE], "require_stages": [PY_STAGE]},
+        {"relabel_fields": ["dup_cluster_id", "dup_cluster_id"]},
+        {"relabel_fields": ["chunk_id"]},
+    ],
+)
+def test_equal_retrieval_require_stage_status_and_relabel_fields_are_validated(options):
+    with pytest.raises(ValueError):
+        _er(**options)
+
+
+def test_equal_retrieval_relabel_fields_compares_cluster_membership_not_ids():
+    base = _staged()
+    item = "it-xl-001"
+    ours = _clustered(base, item, ["a1", "a1"])
+    relabelled = _er(relabel_fields=["dup_cluster_id"])
+    same_shape = _clustered(base, item, ["b7", "b7"])
+    assert equal_retrieval_check(ours, same_shape, check=relabelled).passed is True
+    assert equal_retrieval_check(ours, same_shape, check=_er()).passed is False
+    split = _clustered(base, item, ["b7", "c9"])
+    assert equal_retrieval_check(ours, split, check=relabelled).passed is False
+    unclustered = _clustered(base, item, ["b7", None])
+    assert equal_retrieval_check(_clustered(base, item, ["a1", None]), unclustered, check=relabelled).passed is True
+    assert equal_retrieval_check(ours, unclustered, check=relabelled).passed is False
+
+
+def test_switch_spec_accepts_the_fallback_flag_only_with_python_retrieval():
+    spec = SwitchComparisonSpec.model_validate(_harness_spec(["--python-retrieval", "--python-retrieval-fail"]))
+    assert spec.runs[0].harness_flags == ["--python-retrieval", "--python-retrieval-fail"]
+    with pytest.raises(ValueError, match="needs --python-retrieval"):
+        SwitchComparisonSpec.model_validate(_harness_spec(["--python-retrieval-fail"]))
+
+
+STAGE4_SPEC = REPO_ROOT / "eval/config/phase8-stage4-comparison.json"
+
+
+def test_committed_phase8_stage4_spec_pairs_every_python_run_with_its_ts_reference():
+    spec = SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8"))
+    runs = {run.name: run for run in spec.runs}
+    python_runs = [run for run in spec.runs if run.name.startswith("python-")]
+    assert len(python_runs) >= 10
+    for run in python_runs:
+        assert "--python-retrieval" in run.harness_flags
+        checks = {check_name(check): check for check in run.checks}
+        retrieval = next(check for check in run.checks if isinstance(check, EqualRetrievalSpec))
+        reference = runs[retrieval.reference]
+        assert f"equal_runs:{reference.name}" in checks
+        assert "latency_budget" in checks and checks["latency_budget"].against == reference.name
+        assert not reference.harness_flags and reference.base == run.base and reference.env == run.env
+        assert reference.fixture_mode == run.fixture_mode
+        assert retrieval.require_stages == [PY_STAGE] and retrieval.ignore_stages == [PY_STAGE]
+        fallback = "--python-retrieval-fail" in run.harness_flags
+        assert retrieval.require_stage_status == ("skipped" if fallback else "ok")
+    assert any("--python-retrieval-fail" in run.harness_flags for run in python_runs)
+    # Ingest mode turns RAG_EXACT_ID_LOOKUP on for retrieval, which the Python runtime declares unsupported (exact_id_lookup).
+    assert {run.fixture_mode for run in spec.runs} == {"prechunked"}
+
+
+def _with_ingest_pair(spec: SwitchComparisonSpec) -> SwitchComparisonSpec:
+    payload = spec.model_dump(mode="json")
+    payload["baselines"]["ingest"] = "eval/baselines/fixture-ingest-baseline.json"
+    for name, flags in (("v2-all-off-ingest", []), ("python-dense-ingest", ["--python-retrieval"])):
+        checks = ["report_only"] if not flags else [{"kind": "equal_runs", "reference": "v2-all-off-ingest"}]
+        payload["runs"].append(
+            {"name": name, "fixture_mode": "ingest", "base": "eval/config/runs/v2-all-off.json", "harness_flags": flags, "checks": checks}
+        )
+    return SwitchComparisonSpec.model_validate(payload)
+
+
+def test_select_fixture_mode_keeps_the_pairs_of_one_mode():
+    spec = _with_ingest_pair(SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8")))
+    ingest = select_fixture_mode(spec, "ingest")
+    assert ingest.runs and {run.fixture_mode for run in ingest.runs} == {"ingest"}
+    assert set(ingest.baselines) == {"ingest"}
+    prechunked = select_fixture_mode(spec, "prechunked")
+    assert len(prechunked.runs) + len(ingest.runs) == len(spec.runs)
+    assert [run.name for run in prechunked.runs] == [run.name for run in spec.runs if run.fixture_mode == "prechunked"]
+    committed = SwitchComparisonSpec.model_validate_json(STAGE4_SPEC.read_text(encoding="utf-8"))
+    with pytest.raises(ComparisonError, match="no run of fixture mode ingest"):
+        select_fixture_mode(committed, "ingest")
+
+
+def test_main_refuses_the_fixture_mode_filter_on_another_schema(tmp_path: Path, capsys):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps({"schema_version": 1}), encoding="utf-8")
+    assert main(["--spec", str(spec), "--out", str(tmp_path / "out"), "--fixture-mode", "ingest"]) == EXIT_USAGE
+    assert "--fixture-mode applies to a schema-2 spec only" in capsys.readouterr().err
