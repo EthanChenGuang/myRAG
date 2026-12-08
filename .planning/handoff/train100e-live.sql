@@ -1,12 +1,32 @@
 -- Merge train 100e: migrations new on main with this train, in number order, each with a read-only check.
 -- Operator action (owner approval per site): apply on each live database, then run the checks.
--- New in this train: 1044 (quick gather-limit-default), 1045 (quick 261208-lpgin), 1046 (quick 261208-srt). 1041 (I-8b) is not merged yet; it is
--- added here, in number order before 1044, when it joins the train.
--- 1044, 1045 and 1046 are independent: 1045 redefines no function; 1044 rewrites two bodies from pg_get_functiondef, which keeps
+-- New in this train: 1044 (quick gather-limit-default), 1045 (quick 261208-lpgin), 1046 (quick 261208-srt), 1041 (plan 09-22).
+-- Order: 1041, 1044, 1045, 1046. 1041 is independent of the others. 1044, 1045 and 1046 are independent: 1045 redefines no function; 1044 rewrites two bodies from pg_get_functiondef, which keeps
 -- any SET clause, so a later re-run of 1044 keeps 1046's statement_timeout; 1046 only ALTERs proconfig. Apply in number order.
 
 -- ---------------------------------------------------------------------------------------------------------------
--- 1041 (I-8b): pending, not in this train yet.
+-- 0. supabase/migrations/1041_as_of_valid_chunks.sql (plan 09-22, CAP-05)
+--    Adds rag_as_of_valid_chunks (SECURITY INVOKER, empty search_path, service_role only). Redefines nothing, no table, column or
+--    index, no re-run rule. Common file (both modes), idempotent, not folded. Inert while RAG_AS_OF_FILTER is off (default).
+--    Needs rag_assert_tenant_key, rag_access_enforced (0922), rag_version_history_ok and rag_version_period_ok (0856) and the
+--    access_groups columns (0920s); its precheck stops with 55000 otherwise.
+--    Sites: general, medical, legal, finance — all four, wherever those prerequisites are present (check below first). Any site
+--    where the precheck reports a missing prerequisite gets 1041 only after that block is applied; it is safe to skip until
+--    RAG_AS_OF_FILTER is turned on there.
+
+-- Pre-check 1041 (read only): expect all true.
+SELECT to_regprocedure('public.rag_assert_tenant_key(text)') IS NOT NULL                  AS has_assert_tenant,
+       to_regprocedure('public.rag_access_enforced()') IS NOT NULL                        AS has_access_enforced,
+       to_regprocedure('public.rag_version_history_ok(uuid,text)') IS NOT NULL            AS has_history_ok,
+       to_regprocedure('public.rag_version_period_ok(uuid,text,date,date)') IS NOT NULL   AS has_period_ok;
+
+-- Check 1041 (read only)
+SELECT p.oid::regprocedure::text AS fn, p.prosecdef, p.proconfig,
+       has_function_privilege('service_role', p.oid, 'EXECUTE')  AS sr_exec,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth_exec,
+       has_function_privilege('anon', p.oid, 'EXECUTE')          AS anon_exec
+FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'rag_as_of_valid_chunks';
+-- Expect: one row; prosecdef = false; proconfig = {search_path=""}; sr_exec = true, auth_exec = false, anon_exec = false.
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 1. supabase/migrations/1044_lexical_gather_default.sql

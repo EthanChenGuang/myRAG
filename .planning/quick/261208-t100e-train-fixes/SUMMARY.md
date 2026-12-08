@@ -35,3 +35,15 @@ suites (348 files), tests/rag-db new files + grants/search-path files (257 tests
    missing (10 failures: ingestion-schema, lexical-cluster-df-search, phase32-columns-checks, phase32-migrations-apply, both modes;
    identifier-document-filter had the same gap). Added 1044 after 1043 (and 1046 where the chain lacked it), following both
    files' re-run rules. `lexical-gather-default` now expects `statement_timeout=15s` next to the empty search_path (1046 applied).
+
+## Third batch (main b99a2755, 09-16, 09-22)
+
+8. `tests/rag-e2e/reference-unresolved.test.mts:218` (09-13's assertion, red in both modes once 09-15 and 09-22 meet): it asserted
+   that turning `RAG_REFERENCE_KEYS` on leaves the candidates unchanged ("no leg yet"). 09-15 added list `ref:0` (CAP-08, D-48),
+   which feeds the resolved rows into RRF, so the named unit's chunk (`chunkIdsA[1]`) now gains the ref:0 share (fused and final
+   0.0328 -> 0.0656 on this fixture). Updated to the post-09-15 behaviour, test only: same ids in the same order, same
+   similarities, every other candidate unchanged, the unit chunk's fused score higher. No src change.
+9. `.planning/handoff/train100e-live.sql`: added 1041 (rag_as_of_valid_chunks) first, with its prerequisite check and the order
+   1041, 1044, 1045, 1046.
+10. `tests/legacy-post-filter-sentinel.test.ts`: 09-16 re-pins the buildContext hash; no other branch in this train re-pins it
+    and the merged tree passes the sentinel as pinned, so no re-pin was needed here.
