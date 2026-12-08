@@ -2528,3 +2528,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T21:47Z | dispatcher | wave 3 phase 12 opened on base fc2e4bef: 12-04 smWEMH8i8V9zEPxCFk (M2 1048), 12-05 skQDR9rRVTWtfPjB9a (M3 1049), 12-06 sk6pQjhyPn61hmEzZ4 (M4 1050)
 - 2026-12-08T21:53Z | dispatcher | PR #237 train 100h merged (33/33 green with ts-vitest timeout 25, head 4de33d94); deploy consent requested from owner
 - 2026-12-08T21:54Z | dispatcher | builder flagged (after merge) ts-vitest 3/3 = 24.8 min on run 48163891901 vs new 25-min limit (unbalanced --shard). Hotfix ci/hotfix-vitest-timeout-40 (revert 4de33d94) assigned to shr3rB1U5CVf7jH7vJ; balanced sharding design note requested
+- 2026-12-08T21:59Z | dispatcher | owner consent (own words, this session): deploy legal + finance (train 100h). Merged main 4f013c94 → legal-site-release a613f911, finance-site-release c6ca5041 (tree == main; prior trees == 4b0a88a3). Hotfix PR #238 (CI-only) pending.
