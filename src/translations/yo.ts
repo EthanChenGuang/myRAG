@@ -307,6 +307,7 @@ export const yo = {
   deleteFolderWithChats: "Pàápàá pa gbogbo àwọn ìfọ̀rọ̀wérọ̀ nínú fóldà yìí rẹ́",
   deleteFolderKeepChats: "A ó gbé àwọn ìfọ̀rọ̀wérọ̀ lọ sí ipele gbòǹgbò",
   chats: "àwọn ìfọ̀rọ̀wérọ̀",
+  chatSingular: "ìfọ̀rọ̀wérọ̀",
   
   // Disclaimer
   disclaimer: `${getAppName()} lè ṣe àṣìṣe. Rò nípa ìyẹ̀wò àlàyé pàtàkì.`,

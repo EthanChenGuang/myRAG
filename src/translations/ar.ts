@@ -312,6 +312,7 @@ export const ar = {
   deleteFolderWithChats: "حذف جميع المحادثات في هذا المجلد أيضًا",
   deleteFolderKeepChats: "سيتم نقل المحادثات إلى المستوى الجذر",
   chats: "محادثات",
+  chatSingular: "محادثة",
   
   // Disclaimer
   disclaimer: `قد يرتكب ${getAppName()} أخطاء. فكر في التحقق من المعلومات المهمة.`,

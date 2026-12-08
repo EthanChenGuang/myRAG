@@ -308,6 +308,7 @@ export const pt = {
   deleteFolderWithChats: "Também excluir todas as conversas nesta pasta",
   deleteFolderKeepChats: "As conversas serão movidas para o nível raiz",
   chats: "conversas",
+  chatSingular: "conversa",
   
   // Disclaimer
   disclaimer: `${getAppName()} pode cometer erros. Considere verificar informações importantes.`,

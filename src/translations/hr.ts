@@ -306,6 +306,7 @@ export const hr = {
   deleteFolderWithChats: "Također obriši sve razgovore u ovoj mapi",
   deleteFolderKeepChats: "Razgovori će biti premješteni na korijensku razinu",
   chats: "razgovori",
+  chatSingular: "razgovor",
 
   // Disclaimer
   disclaimer: `${getAppName()} može napraviti greške. Razmotrite provjeru važnih informacija.`,

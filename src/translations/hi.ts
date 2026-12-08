@@ -311,6 +311,7 @@ export const hi = {
   deleteFolderWithChats: "इस फ़ोल्डर में सभी चैट भी हटाएं",
   deleteFolderKeepChats: "चैट को रूट स्तर पर ले जाया जाएगा",
   chats: "चैट",
+  chatSingular: "चैट",
   
   // Disclaimer
   disclaimer: `${getAppName()} से गलतियां हो सकती हैं। महत्वपूर्ण जानकारी की जांच करने पर विचार करें।`,

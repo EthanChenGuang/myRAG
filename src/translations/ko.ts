@@ -307,6 +307,7 @@ export const ko = {
   deleteFolderWithChats: "이 폴더의 모든 채팅도 삭제",
   deleteFolderKeepChats: "채팅이 루트 레벨로 이동됩니다",
   chats: "채팅",
+  chatSingular: "채팅",
   
   // Disclaimer
   disclaimer: `${getAppName()}은(는) 실수를 할 수 있습니다. 중요한 정보는 확인해 주세요.`,
