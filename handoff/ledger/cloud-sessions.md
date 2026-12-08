@@ -2475,3 +2475,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T15:14Z opened EXEC 09-34 session_01X342sm46UU68BU5V6FqhX3 base b6ed554c (opus)
 - 2026-12-08T15:34Z self-check: archived 09-24 (idle, pushed); running 09-30 (debugging rebuild test), 09-34 (gates), quick-batch 4 (7 RED tests, fixing), 100e builder waiting on parity run before #27/#28; next self-check 15:54Z trig_01Vb6y9Aw3GzJZujsHTYScX5
 - 2026-12-08T15:37Z 09-30 done exec/09-30@70c45bc0 (tests only, both modes green, 5 deviations accepted) → 100e #29 after #28
+- 2026-12-08T15:47Z 100e: parity alone on ab01c9e9 — all equal_* pass; python-refusal-threshold latency p95 52.0>50.0 ms (others pass); #27–#29 merged locally (not pushed), 09-16/09-24 versionScope semantics OK. Decision: finish gates+push, then 3 isolated reruns; ≥2 over → bisect 559ce3e1..ab01c9e9, budget unchanged
