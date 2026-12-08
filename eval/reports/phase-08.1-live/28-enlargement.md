@@ -106,3 +106,13 @@ Basis of the repeat estimate: the first run's reported usage (2935192 input and 
 The repeat ran on 2026-12-08 from 23:18Z to about 23:45Z: 16 runs of the draft tool as in step 2, 100 calls, every answer from `claude-sonnet-5` with stop reason `tool_use`, reported usage 2935192 input and 157628 output tokens, USD 7.4467. The runner held back the last batch at first, because its fixed allowance of USD 0.80 a batch would have crossed USD 7.55 after 15 batches (USD 6.88). The last batch was then started with an allowance of USD 0.62 (its measured cost in the first run, USD 0.57, plus 10 percent) and cost USD 0.57, so the repeat stays inside the owner's limit of USD 7.55. Requested 567; the tool wrote 437 items, rejected 71 proposals or batch replies and skipped 5 duplicate questions. After every batch the outputs and the scripts were uploaded as one tar to slot `slot01.bin` (overwritten; 16 uploads, each answered 200); the last tar, holding all 437 items, has sha256 `62670b2a46ee5ea80f21ceabc055493d3ee23c3371fb3e1d0126f98b733fe71d` (419840 bytes).
 
 Generation spend of label XEXP-A: USD 7.45 (lost run) + USD 7.45 (repeat) = USD 14.90 of the registered generation limit of USD 15.00.
+
+Conversion and checks of the repeat's file (local, no call; the same script, now committed as `eval-medical/phase-08.1/scripts/plan28_convert_check.py`): 438 evidence document names lost the added `.txt` suffix and nothing else changed (converted file sha256 `ad82a425c453d8ffbcfedd2ea0047201c7443c7967c2db9cdfee4146c7e3dff5`, private, uploaded). These lines replace, for the review, the check lines written above for the lost file:
+
+new items source roles: select=438 other=0 (repeat)
+leakage (new items): training documents in evidence=0 train list in evidence=0 verdict documents in evidence=0 (repeat)
+tool labels: dev=309 test=128 (repeat)
+reserve (tool label test): items=128 unjudged (repeat)
+near-duplicates dropped: against v1=0 among new=2 against training queries=0 (repeat)
+
+Kept dev items: 307 (244 answerable, 63 no-answer). With the keep rate 0.934 about 228 new answerable items would be kept: 247 + 228 = 475, below the target in force of 500 by about 25. USD 0.10 of the generation limit is left, so no top-up generation fits the registered limit; a top-up needs a new owner limit.
