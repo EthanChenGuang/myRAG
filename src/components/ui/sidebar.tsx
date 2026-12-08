@@ -62,7 +62,7 @@ import { useOrganizationStore } from '@/lib/stores/organization-store';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { syncSidebarButtonConfig, type SidebarButtonConfig } from '@/lib/sidebar-button-config';
 import './sidebar.css';
-import { isImeComposing } from '@/lib/ime-composition';
+import { renameInputHandlers } from '@/lib/rename-commit';
 import { sidebarLoadPlan } from './sidebar-load-plan';
 
 interface SidebarProps {
@@ -139,6 +139,13 @@ const ChatItem = React.memo(({
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const SCROLL_THRESHOLD = 10; // pixels - if finger moves more than this, it's a scroll
 
+  // Rename: Enter and blur commit, Escape cancels; reset each time editing starts
+  const renameSettledRef = useRef(false);
+  useEffect(() => {
+    if (isEditing) renameSettledRef.current = false;
+  }, [isEditing]);
+  const rename = renameInputHandlers(renameSettledRef, editingTitle, onEditSubmit, onEditCancel);
+
   // Track touch start position
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -214,15 +221,8 @@ const ChatItem = React.memo(({
               type="text"
               value={editingTitle}
               onChange={(e) => onEditingTitleChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (isImeComposing(e)) return;
-                if (e.key === 'Escape') {
-                  onEditCancel();
-                } else if (e.key === 'Enter') {
-                  e.preventDefault();
-                  onEditSubmit(e);
-                }
-              }}
+              onKeyDown={rename.onKeyDown}
+              onBlur={rename.onBlur}
               autoFocus
               className={cn(
                 "w-full bg-transparent border-none focus:ring-0 p-0",
@@ -508,6 +508,13 @@ const FolderItem = React.memo(({
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const SCROLL_THRESHOLD = 10; // pixels - if finger moves more than this, it's a scroll
 
+  // Rename: Enter and blur commit, Escape cancels; reset each time editing starts
+  const renameSettledRef = useRef(false);
+  useEffect(() => {
+    if (isEditing) renameSettledRef.current = false;
+  }, [isEditing]);
+  const rename = renameInputHandlers(renameSettledRef, editingName, onEditSubmit, onEditCancel);
+
   // Track touch start position
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -578,15 +585,8 @@ const FolderItem = React.memo(({
                 type="text"
                 value={editingName}
                 onChange={(e) => onEditingNameChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (isImeComposing(e)) return;
-                  if (e.key === 'Escape') {
-                    onEditCancel();
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    onEditSubmit(e);
-                  }
-                }}
+                onKeyDown={rename.onKeyDown}
+                onBlur={rename.onBlur}
                 autoFocus
                 className={cn(
                   "w-full bg-transparent border-none focus:ring-0 p-0",
