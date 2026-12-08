@@ -2545,3 +2545,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T22:46Z medical 100h READY (dpl_EPHTKogQWbYkjzaBmprrjhbcpAcj, rag-med.laoxiang.app); medical part sent to verify child (+ debug badge, composer accessible name).
 - 2026-12-08T22:47Z 08.1-28 generation done: exec/08.1-28-r @0c2def5a, $7.45 of $15; dev kept 293 (234 answerable/59 not); ~466 of 500 expected. Next paid step XEXP-V needs owner archive (13 files, list 0817v.txt, env FT081_VECTORS_SIGNED_URL) + owner phrase in that session, est. $0.85 cap $2.
 - 2026-12-08T22:48Z 06.2-62 accepted: exec/06.2-62 @22130248 (3 deviations), $0, queued next train. Started 06.2-63 session_01X342skaFfYxT7CWycqNNa7 and 06.2-64 session_01X342si76DsfkdGzJp4czMd, both base 22130248, opus. 08.1: owner phrase already given; waiting on FT081_VECTORS_SIGNED_URL + session restart.
+- 2026-12-08T22:50Z prod 100h verify PASS (verify branch @3399934f; item 4 N/A single workspace); medical verify running.
+- 2026-12-08T22:51Z 08.1 cannot see FT081_VECTORS_SIGNED_URL (needs restart); dispatcher archive/unarchive denied by classifier; owner asked to restart from app or authorize.
+- 2026-12-08T22:52Z PR #238 merged (main a29db75c, ts-vitest timeout 40). Quick task ts-vitest SHARD_PLANNER started from a29db75c.
