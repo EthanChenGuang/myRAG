@@ -87,8 +87,15 @@ SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL, ANTHROPIC_API_KEY, ANTHROPI
 
 ## Gates
 
-See the message to the dispatcher for the final gate line (npm ci, typegen + tsc, typecheck:new, vitest, check-rag-boundary,
-check-config, check-language-literals, check-zod-isolation).
+- npm ci: ok. `npx next typegen && npx tsc --noEmit -p tsconfig.json`: 0 errors. `npm run typecheck:new`: ok.
+- check-rag-boundary, check-config, check-language-literals, check-zod-isolation: ok.
+- Full vitest (batch 1 tree, c6d40cae): 1197 of 1207 files passed, 4 skipped; 12 failures in 6 files. 11 were the Python
+  worker failing to download packages (`regex`, `click`; transient, all pass on re-run) and 1 was mine
+  (`tests/eval-answer-sentinel.test.ts`: the chat route must not read RAG_CONTEXT_TAGGING), fixed in 4ad1f225.
+  Re-run of the 6 files at the tip: 5 pass; `tests/rag/embeddings/finetune-probe-parity.test.ts` fails because the eval
+  uv environment has no numpy (environment; this branch changes nothing under eval/, rag-sidecar/ or that test).
+- Finance/legal shard at 4766e95a (tests/ui, translations, api, lib, chat, voice): 277 files, 4310 tests passed.
+- Not run live: the /shared 404 status and the phone layouts were reasoned from code and source tests, not a browser.
 
 ## Design skills
 
