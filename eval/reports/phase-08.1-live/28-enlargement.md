@@ -142,3 +142,9 @@ The step made 618 requests (492 for the answerable items, 126 for the no-answer 
 XEXP-V step 2 actual: $0.68
 
 Label XEXP-V actual lines: USD 0.69 of the cap USD 2.00.
+
+Packets (local, no call). The export in force carries no file key, and the new items name their evidence documents by file key only, so a keyed copy of the export was written (each row's `document` from the documents table; 7485 rows of the addition documents have no row there and stay unkeyed, none of them a SELECT document; private, sha256 `5551c660…`; script `eval-medical/phase-08.1/scripts/plan28_augment_export.py`). The lexical leg was written by `lexical_list.py` for both item sets (BM25 depth 50). Then `python -m rag_eval.golden_review prepare --only-split dev` ran with the registered configuration, the keyed export, the two reranked lists as pools `default` and `m10`, the lexical list, and `--near-dup-against` golden v1 (the training-query comparison above found no near-duplicate, so it is not repeated here). Run directory `eval/golden/private/medical/review/v2/run/` (git-ignored, uploaded).
+
+packets (new): items=309 answerable=244 no-answer=63 mechanical=2 sha256 3f3d6e0e3bc466c8f1b4f5c834193dbd35982c24d026ee11bef65402ed9609ca
+
+The 2 mechanical rows are the two near-duplicates among the new items; no quote was missing.
