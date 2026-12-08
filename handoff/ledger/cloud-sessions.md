@@ -2404,3 +2404,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T11:19Z 09-21 DONE exec/09-21 @ 0301ec638 (main d3c920bb + exec/09-18; upload routes accept validity fields, tenant-admin only, off = byte-identical; gates green, phase9 17/17). -> train 100e. Archive at self-check.
 - 2026-12-08T11:20Z 09-20 DONE exec/09-20 @ a04fd1b1 (base 90393042; gates green; no migration). -> train 100e. Archive at self-check.
 - 2026-12-08T11:30Z 1044 v2 DONE exec/quick-gather-limit-default @ bf02a9d1 (adds bm25_first_pass_limit table default; 40/40; eval PASS 0/571 + 0/1142; recommended fp=1, gather=50000). -> train 100e.
+- 2026-12-08T11:32Z PR #233 head 1dce92ac0: fixed python job (05.4 layer-2 record rebuilt after 09-26 budgets) + backend-canary (setup-uv for 08-25). ts-db 7/12 failure = SIGILL crash in semantic-cache test (no assertion; 167/167 local) -> one rerun of failed job after run ends.
