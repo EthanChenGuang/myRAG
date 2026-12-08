@@ -2473,3 +2473,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T15:14Z legal re-verify done (verify/legal-reverify-1208@0b8558d1; 15 q ~$0.25; cleanup 43→0 chats, corpus 677); code items (phone dashboard name column, switcher a11y, title language; mcp/tools 401 + global sign-out dup) sent to quick-batch 4; owner items: zh refusal language, decree-by-number retrieval (RAG_EXACT_ID_LOOKUP), NEXT_PUBLIC_DEFAULT_LANGUAGE=it on rag-leg
 - 2026-12-08T15:14Z 09-24 done exec/09-24@b6ed554c (no migration, 3 deviations accepted) → 100e #28 (09-16 search.ts integration at train)
 - 2026-12-08T15:14Z opened EXEC 09-34 session_01X342sm46UU68BU5V6FqhX3 base b6ed554c (opus)
+- 2026-12-08T15:34Z self-check: archived 09-24 (idle, pushed); running 09-30 (debugging rebuild test), 09-34 (gates), quick-batch 4 (7 RED tests, fixing), 100e builder waiting on parity run before #27/#28; next self-check 15:54Z trig_01Vb6y9Aw3GzJZujsHTYScX5
