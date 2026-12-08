@@ -1032,7 +1032,8 @@ describe('the --python-retrieval-fail arm of runEval (plan 08-26)', () => {
       const { [PYTHON_RUNTIME]: _skipped, ...status } = trace.stage_status;
       expect(status).toEqual(other?.stage_status);
     }
-  });
+    // Two full eval runs (TS-only, then the forced-failure arm): 77 s on a quiet runner, past 120 s on a loaded one.
+  }, 300_000);
 });
 
 // WR-02: the worker is a long-lived server in its own process group; a harness that exits, is signalled or is killed must not leave it
