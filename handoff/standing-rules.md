@@ -138,3 +138,7 @@ This account's quota is near its end; another Claude account will take over and 
 - Keep `.planning/progress/<your-branch-with-slashes-as-dashes>.md` on your branch: plan/task id, base sha, what is done (with commit shas), what is in progress, the exact next command or step, gate results so far, blockers, owner items, any paid spend.
 - Update it, commit and push your branch after every task or major step (at least every ~20 minutes of work). Push work in progress as plain commits; never leave unpushed work.
 - If you are stopped by a usage limit, the last push must already describe where to resume.
+
+## 2026-12-08 (new account, owner in orchestrator session_01X342shLsAZx6PYph2vA7hc)
+- "Fatte i compiti in autonomia, non me lo chiedo se riesce a fare da solo. Ricordati queste regole." -> Do every task the orchestrator can do alone without asking: design, technical and UX-defect fixes are decided and dispatched, recorded as "orchestrator decision under standing authority, owner may overturn", and reported in one line. Still ask only for what only the owner can do or approve: production deploys (per site), DB writes (owner says 执行/esegui in the owner desk), money >= $3, secrets/credentials, signatures, Supabase support/tickets, real product direction.
+- Owner decisions 12-08: do NOT enable RAG_MODEL_ROUTING on medical (eval 261208-rte); keep-warm ON for medical; cache-hit Telegram alert to be applied on medical via owner desk; gather limit ticket "approved" (GRANT not landed yet at 10:54Z).
