@@ -53,6 +53,7 @@ import { MobileMCPToolsModal } from './mobile-mcp-tools-modal';
 // Voice Mode imports
 import dynamic from 'next/dynamic';
 import { VoiceEndButton } from './voice-end-button';
+import { useVoiceAvailable } from '@/lib/hooks/use-voice-available';
 
 // Dynamically import VoiceModeOverlay to avoid SSR issues with WebGL/LiveKit
 const VoiceModeOverlay = dynamic(
@@ -623,6 +624,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   const [isMediaLoading, setIsMediaLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false); // Add submitting state
   const [internalVoiceMode, setInternalVoiceMode] = useState(false); // Internal voice mode state
+  const voiceAvailable = useVoiceAvailable(VOICE_MODE_ENABLED);
 
   // Use controlled mode if prop is provided, otherwise use internal state
   const isVoiceModeActive = controlledVoiceMode ?? internalVoiceMode;
@@ -3332,7 +3334,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
           </button>
 
           {/* Voice Mode Button - Toggles between "Voice Mode" and "End" */}
-          {VOICE_MODE_ENABLED && (
+          {voiceAvailable && (
             <VoiceEndButton
               isActive={isVoiceModeActive}
               onClick={() => setIsVoiceModeActive(!isVoiceModeActive)}
@@ -4403,7 +4405,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
       <div className={cn("chat-input-container relative z-50", className)} data-composer={composerState}>
         {/* Voice Mode Overlay moved here to share stacking context with the input form */}
-        {VOICE_MODE_ENABLED && (
+        {voiceAvailable && (
           <VoiceModeOverlay
             isActive={isVoiceModeActive}
             onEnd={() => {
