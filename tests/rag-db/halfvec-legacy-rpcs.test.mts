@@ -275,7 +275,7 @@ for (const mode of MODES) {
       const query = vector(103);
       const float4 = await search(db, multi, A, off, query, 20);
       const half = await search(db, multi, A, off, query, 20, 'halfvec');
-      assert.equal(float4.length, 7, 'six open chunks and the restricted document (seven current chunks)');
+      assert.equal(float4.length, 8, 'six open chunks and two restricted ones (the stale chunk is not current)');
       assert.deepEqual(sortedIds(half), sortedIds(float4));
       assert.equal(idsOf(half)[0], idsOf(float4)[0], 'the nearest chunk is first in both forms');
       for (const r of half) {
@@ -326,7 +326,7 @@ for (const mode of MODES) {
         await makeReady(db, B!.key);
         const off = CALLERS[0]!;
         const half = await search(db, multi, B!, off, vector(103), 50, 'halfvec');
-        assert.equal(half.length, 7);
+        assert.equal(half.length, 8);
         for (const chunk of seededA.ids) assert.ok(!idsOf(half).includes(chunk), `chunk ${chunk} of workspace A leaked`);
         const otherOrg: Workspace = { key: `o:${IDS.otherOrg}`, orgId: IDS.otherOrg, userId: null, docPrefix: '' };
         await makeReady(db, otherOrg.key);
