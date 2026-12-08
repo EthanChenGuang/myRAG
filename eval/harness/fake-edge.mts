@@ -131,6 +131,10 @@ const TABLE_COLUMNS: Record<string, string[]> = {
     // Phase 5.2 D-49, D-50: the version-label reads (fetchAssemblyRows, fetchVersionColumns) while RAG_VERSION_LABELS is on.
     'doc_date',
     'effective_from',
+    // CAP-04 D-48 (plan 09-23): the import validity carry reads the replaced version's file hash and dates.
+    'effective_to',
+    'effective_dates_origin',
+    'file_sha256',
   ],
   document_chunks: [
     'id',

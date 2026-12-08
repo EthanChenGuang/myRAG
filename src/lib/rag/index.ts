@@ -148,6 +148,7 @@ export type {
 } from './tenant/access';
 export type { ScopeAccessFilter } from './tenant/access';
 export { invalidateReferenceRules, loadReferenceRules } from './references/load';
+export { referenceKeysParams } from './references/params';
 export type { LoadedReferenceRules, LoadReferenceRulesOptions } from './references/load';
 export { getTerminologyAliasMap } from './terminology/aliases';
 export type { TerminologyAliasMap } from './terminology/aliases';
@@ -352,6 +353,12 @@ export {
 export { defaultQueryContext } from './query/temporal-query-detector';
 export { deriveVoiceKeywords } from './voice/keyword-fallback';
 export { createEnhancedRAGPrompt } from './generation/prompt';
+export {
+  extractTemporaryDocuments,
+  withTemporaryDocuments,
+  TEMPORARY_DOCUMENT_MAX_CHARS,
+  type TemporaryDocument,
+} from './generation/temporary-documents';
 export { answerStructureFor, answerStructureStage, decomposedAnswerEffective, decomposedAnswerFor } from './generation/decomposed-turn';
 export { isOutOfScopeResult, scopeGateNoticeFor, type ScopeNotice } from './generation/scope-notice';
 export {
@@ -647,6 +654,7 @@ export type {
   RecordExtractedEffectiveDatesResult,
   StoredEffectiveDateProposal,
 } from './ingest/versions/effective-dates';
+export { checkUploadValidity, uploadValidityOutsideIngest, validateImportValidity, type ImportValidity } from './ingest/versions/import-validity';
 export { getTranslationSettings, languageDocumentCounts, setTranslationSettings, translationCoverage, validateTranslationTargets, MAX_TRANSLATION_TARGETS } from './ingest/translate/settings';
 export type {
   LanguageDocumentCount,

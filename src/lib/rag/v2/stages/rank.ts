@@ -62,6 +62,7 @@ import { guardNearMisses } from '../../retrieval/identifiers';
 import { extractChunkIdentifiers } from '../../identifiers/extract';
 import { EXACT_ID_LIMIT, mergeExactCandidates, type ExactIdRow } from '../../retrieval/exact-id';
 import type { ContextRerankInput } from './context';
+import { REFERENCE_LIST_ID } from './search';
 import { fetchAssemblyRows } from '../../context/fetch-rows';
 import type { ScopeAccessFilter } from '../../tenant/access';
 
@@ -277,6 +278,18 @@ function bestDenseSimilarity(hits: FusedHit[]): number | null {
   return best;
 }
 
+/** CAP-08 (G9-C-4): a hit whose fused ranks name list ref:0 alone. */
+function referenceLegOnly(row: FusedHit): boolean {
+  const lists = Object.keys(row.ranks);
+  return lists.length === 1 && lists[0] === REFERENCE_LIST_ID;
+}
+
+/** G9-C-4: the gate judges the reranked candidates without the ref:0-only hits (both arrays are in the rerank order). */
+function gateCandidatesWithoutLegOnly(reranked: GateCandidate[], rows: readonly FusedHit[]): GateCandidate[] {
+  if (reranked.length !== rows.length || !rows.some(referenceLegOnly)) return reranked;
+  return reranked.filter((_, index) => !referenceLegOnly(rows[index]!));
+}
+
 /** D-31: the floors' reason when a candidate of an identifier-filtered search carries an asked identifier the tenant holds. */
 export const IDENTIFIER_MATCH_REASON = 'identifier_match';
 
@@ -284,8 +297,10 @@ export const IDENTIFIER_MATCH_REASON = 'identifier_match';
  * D-31: the similarity floors stand in for relevance evidence. Under an applied identifier filter, a candidate that carries an asked
  * identifier (read with the ingestion extractor, as the guard reads it) is that evidence, as a query-term match is for legacy_rule.
  */
-function identifierMatchRecord(ctx: RankStagesInput, fusedHits: FusedHit[], standalone: boolean, translated: boolean): RefusalRecord | null {
+function identifierMatchRecord(ctx: RankStagesInput, allHits: FusedHit[], standalone: boolean, translated: boolean): RefusalRecord | null {
   const filteredBy = ctx.identifiers?.filteredBy;
+  // G9-C-4: a hit only list ref:0 returned never turns a refusal into an answer; it stays in the context.
+  const fusedHits = allHits.filter((row) => !referenceLegOnly(row));
   if (!filteredBy || filteredBy.norms.length === 0 || fusedHits.length === 0) return null;
   const wanted = new Set(filteredBy.norms);
   const patterns = ctx.identifiers?.patterns ?? [];
@@ -414,7 +429,7 @@ async function applyRefusal(
     profile,
     reranker: rerankGate.reranker,
     rerankStatus: rerankGate.status,
-    reranked: rerankGate.reranked,
+    reranked: gateCandidatesWithoutLegOnly(rerankGate.reranked, fusedHits),
     queryLanguage,
     cells,
     versions: { lexical: config.v2.lexicalVersion, rerankText: RERANK_TEXT_VERSION },

@@ -83,6 +83,19 @@ export interface AssembleInput<C extends AssemblyCandidate = AssemblyCandidate> 
   versionLabels?: ReadonlyMap<string, string>;
   /** D-52: the supersession rows between the request's documents; set (possibly empty) only while RAG_VERSION_LABELS is on. */
   versionPairs?: readonly VersionPairRow[];
+  /** CAP-09 (D-27): units cited by the selected chunks, each rendered as its own marked block after the retrieved blocks. */
+  referencedUnits?: readonly AssembleReferencedUnit[];
+}
+
+/** One appended unit: its own chunk and document, the marker line written first, and the chunk and document that cite it. */
+export interface AssembleReferencedUnit {
+  chunkId: string;
+  documentId: string;
+  documentName: string;
+  content: string;
+  metadata?: Record<string, any> | null;
+  marker: string;
+  referencedBy: { chunkId: string; documentId: string };
 }
 
 /** D-17: a matched table row as the table leg found it; header names key the cells. */
@@ -584,6 +597,27 @@ export function buildContext<C extends AssemblyCandidate>(
         else contextParts.push(...group.map((piece) => piece.rendered));
         start = end;
       }
+    }
+    // CAP-09: appended units follow every retrieved group, one block each, never merged with a retrieved chunk.
+    for (const unit of input.referencedUnits ?? []) {
+      const version = versionOf?.(unit.documentId) ?? null;
+      const documentVersion = input.documents.get(unit.documentId)?.version;
+      const draft: DraftBlock = {
+        documentId: unit.documentId,
+        documentName: unit.documentName,
+        documentVersion: typeof documentVersion === 'number' ? documentVersion : null,
+        chunkIds: [unit.chunkId],
+        page: pageOf(unit.metadata ?? undefined),
+        sectionPath: sectionPathOf(unit.metadata ?? undefined),
+        text: `${unit.marker}\n${sentinel.text(unit.content)}`,
+        isImage: false,
+        ...uploaderOf(input.documents.get(unit.documentId)),
+        ...version?.fields,
+        referencedBy: { ...unit.referencedBy },
+      };
+      entries.push({ block: labeller.blocks.length, reference: false, flagged: marks?.chunkIds.has(unit.chunkId) ?? false });
+      const label = labeller.add(draft, version?.suffix);
+      contextParts.push(label ? `${label.header}\n${label.text}` : draft.text);
     }
     contextParts.push('=== END OF RELEVANT INFORMATION ===\n');
 

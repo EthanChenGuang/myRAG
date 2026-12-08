@@ -57,7 +57,7 @@ const PHASE42_V2_FIELDS = [
 ];
 
 // Plan 09-02: the Phase 9 switch fields; later snapshots leave them out like the Phase 4.2 fields.
-const PHASE9_V2_FIELDS = ['referenceKeys', 'referenceExpansion', 'asOfFilter', 'asOfPropose'];
+const PHASE9_V2_FIELDS = ['referenceKeys', 'referenceExpansion', 'asOfFilter', 'asOfPropose', 'versionScopeDense'];
 
 function withoutPhase42(v2: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(v2).filter(([key]) => !PHASE42_V2_FIELDS.includes(key) && !PHASE9_V2_FIELDS.includes(key)));
@@ -1946,6 +1946,32 @@ describe('Phase 9 prerequisite switches (09-02, D-19, D-37)', () => {
     const warnings = configWarnings();
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('RAG_IMPORT_VALIDITY needs RAG_INGEST_PIPELINE=unified; the switch stays off');
+  });
+
+  test.each([undefined, '', 'off'])('RAG_VERSION_SCOPE_DENSE=%s reads off (09-34)', (raw) => {
+    expect(loadRagConfig(raw === undefined ? VERSION : { ...VERSION, RAG_VERSION_SCOPE_DENSE: raw }).v2.versionScopeDense).toBe('off');
+    expect(named('RAG_VERSION_SCOPE_DENSE')).toHaveLength(0);
+  });
+
+  test('RAG_VERSION_SCOPE_DENSE=query_time reads query_time with an effective version scope (09-34)', () => {
+    expect(loadRagConfig({ ...VERSION, RAG_VERSION_SCOPE_DENSE: 'query_time' }).v2.versionScopeDense).toBe('query_time');
+    expect(configWarnings()).toHaveLength(0);
+  });
+
+  test.each([
+    { ...V2, RAG_VERSION_SCOPE_DENSE: 'query_time' },
+    { ...V2, RAG_VERSION_SCOPE: 'true', RAG_VERSION_SCOPE_DENSE: 'query_time' },
+  ])('RAG_VERSION_SCOPE_DENSE without an effective version scope (%j) reads off with one warning (09-34)', (env) => {
+    expect(loadRagConfig(env).v2.versionScopeDense).toBe('off');
+    const warnings = named('RAG_VERSION_SCOPE_DENSE');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_VERSION_SCOPE');
+    expect(warnings[0]).toContain('RAG_VERSION_SCOPE=');
+  });
+
+  test.each(['on', 'true'])('an unsupported RAG_VERSION_SCOPE_DENSE value (%s) reads off with one warning (09-34)', (value) => {
+    expect(loadRagConfig({ ...VERSION, RAG_VERSION_SCOPE_DENSE: value }).v2.versionScopeDense).toBe('off');
+    expect(named('RAG_VERSION_SCOPE_DENSE')).toHaveLength(1);
   });
 });
 

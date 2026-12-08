@@ -24,6 +24,7 @@
     { "code": "terminology", "description": "The terminology list." },
     { "code": "lexical_options", "description": "Per-request lexical options." },
     { "code": "attributes", "description": "The soft attribute list and attribute filter." },
+    { "code": "reference_keys", "description": "List ref:0 of a resolved tenant reference (plan 09-15)." },
     { "code": "speculative", "description": "Speculative retrieval." },
     { "code": "rollout", "description": "A tenant on a rollout arm: no comparison run has proven it equal to TS v2." },
     { "code": "stage_overrides", "description": "Retrieval overrides other than the rank keys (eval only, never set for chat or embed)." },

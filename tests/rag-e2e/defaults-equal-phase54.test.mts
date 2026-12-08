@@ -66,6 +66,7 @@ const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
   RAG_RETRIEVAL_RUNTIME: 'ts', // plan 08-23 (Python retrieval runtime switch)
   RAG_SECTION_OUTLINES: '', // quick 261127-074 (section outlines)
   RAG_SECTION_PATH_FIT: 'false', // quick section-outlines (section path fit switch)
+  RAG_VERSION_SCOPE_DENSE: 'off', // plan 09-34 (version scope dense scoring)
 };
 const FORBIDDEN_SECURITY_KEYS = ['rule_set', 'matcher_data_version', 'semantic_version'];
 

@@ -207,6 +207,7 @@ export const ja = {
   sendPrompt: "プロンプトを送信",
   searchingStatus: "ナレッジベースを検索中…",
   stopGenerating: "生成を停止",
+  responseStopped: "回答を停止しました。",
   useVoice: "音声入力",
   stopRecording: "録音を停止",
   processing: "処理中...",
@@ -217,6 +218,8 @@ export const ja = {
   errorProcessingDocument: "ドキュメント処理エラー",
   tempDocNotAttached: "ドキュメントはメッセージに追加されませんでした。もう一度お試しいただくか、別のファイルを選択してください。",
   tempDocPlainTextOnly: "ここでは一時ドキュメントとしてプレーンテキスト（.txt）ファイルのみ添付できます。ドキュメントはメッセージに追加されませんでした。",
+  attachmentUploadFailed: "画像をアップロードできませんでした。もう一度お試しいただくか、別のファイルを選択してください。",
+  tempDocPlainTextHint: "プレーンテキスト（.txt）のみ",
   imageReady: "画像準備完了",
   
   // 3D generation
@@ -313,6 +316,7 @@ export const ja = {
   deleteFolderWithChats: "このフォルダー内のすべてのチャットも削除する",
   deleteFolderKeepChats: "チャットはルートレベルに移動されます",
   chats: "チャット",
+  chatSingular: "チャット",
   
   // Disclaimer
   disclaimer: `${getAppName()}は間違いを犯す可能性があります。重要な情報については確認することを検討してください。`,
