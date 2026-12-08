@@ -2380,3 +2380,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 10:59Z SPAWN DEBUG session_01X342sjcVprk4G2xsfL4b2D fix/v2-scoped-compound-011.
 - 10:59Z SPAWN PLAN halfvec session_01X342shETxcEA4RH7AkEbSS plan/halfvec (migrations from 1046).
 - MIGRATION MAP 12-08: 1037-1040,1042,1043 live/taken; 1041 I-8b search RPC timeout; 1044 B-fallback gather default; 1045 I-4 lexical index; 1046+ halfvec plan.
+- 2026-12-08T11:05Z train100d WIP pushed ci/merge-train-100d @ 90393042f (15 merged, fast gates green, 1040 only). as_of compromise accepted (orchestrator decision, owner may overturn). Remaining: D 6e1af0fc, C 410add2b, p521 0d14bec5 (SUMMARY waived), then PR.
+- 2026-12-08T11:00Z 08.1-05 DONE exec/08.1-wave-1208 @ abae3d8c (SUMMARY, no paid rerun; mrev2 kept 406, $23.39/60). Session continues to 08.1-09.
+- 2026-12-08T11:04Z spawned on base ci/merge-train-100d @ 90393042f: EXEC 09-14 session_01X342sjwb2tnhS3tJfuH1jN (exec/09-14); EXEC 09-15 session_01X342skaRb8Q4mECULS6P3n (exec/09-15); EXEC 09-20 session_01X342ske196SuMWeth5Rvi5 (exec/09-20); EXEC 09-28 session_01X342sinSacHErXJU2wGRMf (exec/09-28). 09-16 waits for 09-15.
