@@ -114,8 +114,8 @@ function profileTarget(
 }
 
 /** --dry-run and --apply exclude each other; --apply needs --database-host. Report only unless --apply. */
-function applyMode(
-  parsed: Extract<ParsedFlags, { ok: true }>,
+export function applyMode(
+  parsed: { values: Map<string, string>; flags: Set<string> },
 ): { ok: true; apply: boolean; databaseHost: string | null } | { ok: false; error: string } {
   if (parsed.flags.has('--dry-run') && parsed.flags.has('--apply')) return { ok: false, error: '--dry-run and --apply exclude each other' };
   const databaseHost = parsed.values.get('--database-host') ?? null;

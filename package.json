@@ -29,6 +29,7 @@
     "rag:relex": "tsx src/lib/rag/ingest/relex/cli.ts",
     "rag:source-reconcile": "tsx src/lib/nango/reconcile-cli.ts",
     "rag:lexstats": "tsx src/lib/rag/lexical/stats-cli.ts",
+    "rag:halfvec": "tsx src/lib/rag/halfvec/cli.ts",
     "rag:scope-centroids": "tsx src/lib/rag/scope/rebuild/cli.ts",
     "rag:terms:mine": "tsx src/lib/rag/terminology/mine/cli.ts",
     "rag:dup-clusters": "tsx src/lib/rag/dedupe/cli.ts",
