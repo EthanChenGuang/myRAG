@@ -426,5 +426,62 @@ if (MODE === undefined) {
       const on = await withEnv(DENSE_ON, () => countedRetrieve(CHAT_STRICT, { asOf: AS_OF_DATE }, { asOfFilter: true }));
       assert.equal(on.calls, off.calls + 1, 'one document embedding call for the one superseded text');
     });
+
+    test('G34-3 case 2: a question nothing valid on the date answers is refused, the same with the switch on and off', async () => {
+      const query = 'How many brennik tokens open the solvane gate each season?';
+      const off = await withEnv(DENSE_OFF, () => retrieve(CHAT_STRICT, { asOf: AS_OF_DATE }, { asOfFilter: true }, query));
+      const on = await withEnv(DENSE_ON, () => retrieve(CHAT_STRICT, { asOf: AS_OF_DATE }, { asOfFilter: true }, query));
+      for (const [label, result] of [['off', off], ['on', on]] as const) {
+        assert.equal(result.status, 'empty', `${label}: ${result.status} ${result.reason}`);
+        assert.equal(result.reason, 'below_similarity_floor', label);
+      }
+    });
+
+    test('G34-3 case 4: a failed scoring reads degraded with version_dense_incomplete, never empty', async () => {
+      const deps = await import('../../src/lib/rag/deps.ts');
+      const control = await withEnv(DENSE_ON, () => retrieve(CHAT_STRICT, { asOf: AS_OF_DATE }, { asOfFilter: true }));
+      assert.equal(searchRecord(control)?.status, 'ok', 'control: the search stage is ok with a working embedder');
+      deps.setRagDepsForTests({
+        documentEmbedder: async () => {
+          throw new Error('synthetic document embedder failure');
+        },
+      });
+      try {
+        const result = await withEnv(DENSE_ON, () => retrieve(CHAT_STRICT, { asOf: AS_OF_DATE }, { asOfFilter: true }));
+        assert.equal(result.status, 'degraded', `${result.status} ${result.reason}`);
+        assert.equal(result.reason, 'version_dense_incomplete');
+        assert.equal(result.usedDocuments.length, 0);
+        assert.equal(result.candidates.length, 0);
+        assert.equal(searchRecord(result)?.status, 'degraded');
+        assert.ok(codes(result).includes('version_dense_failed'), searchDetail(result));
+      } finally {
+        deps.resetRagDepsForTests();
+      }
+    });
+
+    test('N34-3: the scored similarity of a superseded text equals the stored similarity of the same text within 1e-5', async () => {
+      const twinDoc = crypto.randomUUID();
+      const twinChunk = crypto.randomUUID();
+      await db.query(
+        `INSERT INTO documents (id, filename, content, lineage_id, version, is_current, status, content_hash${ownUser ? ', user_id' : ''})
+         VALUES ($1, 'synthetic-twin.md', $2, $3, 1, true, 'ready', $4${ownUser ? ', $5' : ''})`,
+        [twinDoc, OLD_TEXT, crypto.randomUUID(), crypto.createHash('sha256').update(`twin ${OLD_TEXT}`).digest('hex'), ...(ownUser ? [ownUser] : [])],
+      );
+      await db.query(
+        `INSERT INTO document_chunks (id, document_id, content, embedding, lexical_text, tenant_key, is_current, status, chunk_index, provisional)
+         VALUES ($1, $2, $3, $4::vector, $3, $5, true, 'ready', 0, false)`,
+        [twinChunk, twinDoc, OLD_TEXT, vec(OLD_TEXT), ownKey],
+      );
+      try {
+        const result = await withEnv(DENSE_ON, () => retrieve(CHAT_STRICT, { versions: 'all' }));
+        const stored = result.candidates.find((candidate) => candidate.chunk_id === twinChunk);
+        const scored = result.candidates.find((candidate) => candidate.chunk_id === own.oldChunk);
+        assert.ok(stored && scored, 'both the stored twin and the scored superseded chunk are candidates');
+        assert.ok(Math.abs(stored.similarity - scored.similarity) <= 1e-5, `${stored.similarity} vs ${scored.similarity}`);
+      } finally {
+        await db.query('DELETE FROM document_chunks WHERE id = $1', [twinChunk]);
+        await db.query('DELETE FROM documents WHERE id = $1', [twinDoc]);
+      }
+    });
   });
 }

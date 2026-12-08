@@ -131,6 +131,7 @@ function eligible(req: BackendSearchRequest, servingProfileId: string): req is B
     req.versionScope !== 'current' &&
     req.denseVector !== null &&
     req.denseLimit > 0 &&
+    req.lexicalLimit > 0 &&
     req.embeddingProfileId === servingProfileId
   );
 }
