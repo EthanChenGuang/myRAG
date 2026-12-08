@@ -273,4 +273,121 @@ describe.each(MODES)('cap tenant seeding (%s)', (deploymentMode) => {
     expect(await scalar(db, 'SELECT count(*)::int AS n FROM public.document_chunks WHERE section_path IS NULL OR cardinality(section_path) = 0')).toBe(0);
     expect(counts).toMatchObject({ rule_sets: 0, aliases: 0, terminology_rows: 0, document_key_values: 0, validity_versions: 0, key_rows_holds: 0, key_rows_cites: 0, key_units: 0 });
   });
+
+  const IMPORT_SKIP_LINE = '[Ingest] effective dates from import; extraction skipped';
+  type Upload = { relpath: string; attributes: boolean; importValidity: boolean };
+
+  test('ingest, cap-all-on: rules before the first upload, key and validity on each upload, keys from the indexer, the rebuild finds nothing', async () => {
+    const order: string[] = [];
+    const uploads: Upload[] = [];
+    const logSpy = vi.spyOn(console, 'log');
+    let tenant: Awaited<ReturnType<CapModule['loadCapIngestTenant']>>;
+    try {
+      tenant = await cap.loadCapIngestTenant({
+        edge,
+        homeDb,
+        deploymentMode,
+        runEnv: runEnv('cap-all-on'),
+        testHooks: { record: (step) => order.push(step), upload: (carried) => uploads.push(carried) },
+      });
+    } finally {
+      logSpy.mockRestore();
+    }
+    open.push(tenant.db);
+    const importSkips = logSpy.mock.calls.filter((call) => call[0] === IMPORT_SKIP_LINE).length;
+
+    expect(order.slice(0, 5)).toEqual(['attribute_definition', 'rule_set', 'aliases', 'terminology', 'upload']);
+    expect(order.filter((step) => step !== 'upload').length, 'the rule data is saved once').toBe(4);
+    const keyed = Object.keys(MANIFEST.document_keys);
+    expect(uploads.length).toBe(keyed.length + 1);
+    for (const upload of uploads) {
+      expect(upload.attributes, upload.relpath).toBe(keyed.includes(upload.relpath));
+      expect(upload.importValidity, upload.relpath).toBe(MANIFEST.validity[upload.relpath] !== undefined);
+    }
+    const handbookOrder = uploads.map((upload) => upload.relpath).filter((relpath) => relpath.startsWith('en/cap-orrin-handbook'));
+    expect(handbookOrder, 'versions are ingested oldest first').toEqual(['en/cap-orrin-handbook.v1.en.md', 'en/cap-orrin-handbook.v2.en.md', 'en/cap-orrin-handbook.v3.en.md']);
+    expect(importSkips, 'no date extraction for a version seeded with validity (G9-B-1)').toBe(Object.keys(MANIFEST.validity).length);
+
+    const db = tenant.db;
+    expect(await scalar(db, "SELECT count(*)::int AS n FROM public.documents WHERE effective_dates_origin = 'import'")).toBe(Object.keys(MANIFEST.validity).length);
+    expect(tenant.seeding).toMatchObject({
+      fixture_mode: 'ingest',
+      rule_sets: 1,
+      aliases: MANIFEST.reference_file.aliases.length,
+      terminology_rows: MANIFEST.terminology.length,
+      document_key_values: keyed.length,
+      validity_versions: Object.keys(MANIFEST.validity).length,
+      key_units_missing: 0,
+      rebuild_stale: 0,
+      rebuild_without_document_key: 0,
+      rebuild_written: 0,
+    });
+    expect(tenant.seeding.key_rows_holds).toBeGreaterThan(0);
+
+    // C-1: the distinct pairs of document key and unit path equal those of the prechunked load of the same corpus and deployment mode.
+    const prechunked = await loadPrechunked('cap-all-on');
+    const ingestUnits = await cap.readCapKeyUnits(db, tenant.tenantKey);
+    expect(ingestUnits.length).toBeGreaterThan(0);
+    expect(ingestUnits).toEqual(await cap.readCapKeyUnits(prechunked.tenant.db, prechunked.tenant.tenantKey));
+    expect(tenant.seeding.key_units).toBe(prechunked.counts.key_units);
+  });
+
+  test('ingest, cap-reference: nothing of the phase is seeded and no upload carries an attribute or validity', async () => {
+    const uploads: Upload[] = [];
+    const tenant = await cap.loadCapIngestTenant({ edge, homeDb, deploymentMode, runEnv: runEnv('cap-reference'), testHooks: { upload: (carried) => uploads.push(carried) } });
+    open.push(tenant.db);
+    expect(uploads.length).toBeGreaterThan(0);
+    expect(uploads.filter((upload) => upload.attributes || upload.importValidity)).toEqual([]);
+    const db = tenant.db;
+    expect(await tableCounts(db)).toEqual(Object.fromEntries(PHASE_TABLES.map((table) => [table, 0])));
+    expect(await scalar(db, 'SELECT count(*)::int AS n FROM public.rag_attribute_definitions')).toBe(0);
+    expect(await scalar(db, "SELECT count(*)::int AS n FROM public.documents WHERE effective_dates_origin = 'import'")).toBe(0);
+    expect(tenant.seeding).toMatchObject({ rule_sets: 0, document_key_values: 0, validity_versions: 0, key_rows_holds: 0, rebuild_written: 0 });
+  });
+
+  test('ingest, cap-keys with the document key withheld: no validity is sent and the load stops with reference_keys_incomplete', async () => {
+    const uploads: Upload[] = [];
+    await expect(
+      cap.loadCapIngestTenant({
+        edge,
+        homeDb,
+        deploymentMode,
+        runEnv: runEnv('cap-keys'),
+        testHooks: { withholdDocumentKey: true, upload: (carried) => uploads.push(carried) },
+      }),
+    ).rejects.toThrow('[Cap Fixtures] ingest: reference_keys_incomplete');
+    expect(uploads.length).toBeGreaterThan(0);
+    expect(uploads.filter((upload) => upload.attributes || upload.importValidity)).toEqual([]);
+  });
+});
+
+describe('cap tenant ingest build env', () => {
+  test('RAG_DOC_ATTRIBUTES is derived for the cap build exactly when the plan seeds reference data', async () => {
+    const { capIngestBuildEnv } = await import('../eval/harness/cap-fixtures.mts');
+    const base = { RAG_INGEST_PIPELINE: 'unified' };
+    for (const [name, expected] of Object.entries(CAP_RUN_CONFIGS)) {
+      const env = runEnv(name);
+      const { ingestEnv, processEnv } = capIngestBuildEnv(env, base);
+      expect(ingestEnv.RAG_INGEST_PIPELINE, name).toBe('unified');
+      expect(ingestEnv.RAG_DOC_ATTRIBUTES, name).toBe(expected.reference ? 'true' : undefined);
+      expect(ingestEnv.RAG_IMPORT_VALIDITY, name).toBe(expected.validity ? 'true' : undefined);
+      expect(processEnv.RAG_REFERENCE_KEYS, name).toBe(expected.reference ? 'true' : undefined);
+      expect(processEnv.RAG_PIPELINE, name).toBe(expected.reference || expected.validity ? 'v2' : undefined);
+      expect(processEnv.RAG_DOC_ATTRIBUTES, name).toBeUndefined();
+      expect(env.RAG_DOC_ATTRIBUTES, `${name}: no run configuration carries RAG_DOC_ATTRIBUTES`).toBeUndefined();
+    }
+    expect(capIngestBuildEnv(undefined, base)).toEqual({ ingestEnv: base, processEnv: {} });
+  });
+
+  test('the main ingest build sees the same env with and without a cap run configuration', async () => {
+    const { ingestBuildFor } = await import('../eval/harness/run-eval.mts');
+    const without = ingestBuildFor({ fixtureMode: 'ingest' });
+    for (const name of Object.keys(CAP_RUN_CONFIGS)) {
+      expect(ingestBuildFor({ runConfigEnv: runEnv(name), fixtureMode: 'ingest' }), name).toEqual(without);
+    }
+    const userBuild = { RAG_INJECTION_SCAN: 'quarantine' };
+    expect(ingestBuildFor({ runConfigEnv: runEnv('cap-all-on'), fixtureMode: 'ingest', ingestBuildEnv: userBuild })).toEqual(
+      ingestBuildFor({ fixtureMode: 'ingest', ingestBuildEnv: userBuild }),
+    );
+  });
 });

@@ -18,6 +18,7 @@ import {
 } from './q62-fixtures.mts';
 import type { PGlite } from '@electric-sql/pglite';
 import type { RpcClient } from '@/lib/rag/backend/supabase-rpc';
+import type { IngestEnvInput } from '@/lib/rag/ingest/config';
 import type { TenantScope } from '@/lib/rag/tenant/scope';
 
 /**
@@ -516,7 +517,17 @@ export async function seedCapPrechunkedTenant(options: {
  * the build's fakes installed again around the load and removed afterwards; the shared loader points the edge back at the home
  * database. A LlamaParse attempt fails the load, as it fails the compare tenant's.
  */
-export async function loadCapIngestTenant(options: { edge: FakeEdge; homeDb: PGlite; deploymentMode: DeploymentMode }): Promise<IsolatedFixtureTenant> {
+export function capIngestBuildEnv(_runEnv: RunEnv, base: IngestEnvInput): { ingestEnv: IngestEnvInput; processEnv: Record<string, string> } {
+  return { ingestEnv: { ...base }, processEnv: {} };
+}
+
+export async function loadCapIngestTenant(options: {
+  edge: FakeEdge;
+  homeDb: PGlite;
+  deploymentMode: DeploymentMode;
+  runEnv?: RunEnv;
+  testHooks?: CapSeedingTestHooks;
+}): Promise<IsolatedFixtureTenant & { seeding: CapSeedingCounts }> {
   const { edge, homeDb, deploymentMode } = options;
   const fixtures = await import('./pglite-supabase.mts');
   const { installDeterministicDocumentIds } = await import('./ingest-mode.mts');
@@ -550,7 +561,10 @@ export async function loadCapIngestTenant(options: { edge: FakeEdge; homeDb: PGl
       await closeIsolatedTenant(tenant);
       throw new Error('[Cap Fixtures] the cap tenant reached LlamaParse');
     }
-    return tenant;
+    const counts = await withIsolatedTenant(edge, homeDb, tenant, () =>
+      readCapSeedingCounts({ db: tenant.db, client: fixtureAdminClient(edge.url), tenantKey: tenant.tenantKey }, tenant, loadCapManifest(), 'ingest'),
+    );
+    return { ...tenant, seeding: { ...counts, rebuild_stale: 0, rebuild_without_document_key: 0, rebuild_written: 0 } };
   } finally {
     edge.useDatabase(homeDb);
     await fakes.uninstall();
