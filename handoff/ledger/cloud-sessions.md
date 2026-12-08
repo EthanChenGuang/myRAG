@@ -2474,3 +2474,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T15:14Z 09-24 done exec/09-24@b6ed554c (no migration, 3 deviations accepted) → 100e #28 (09-16 search.ts integration at train)
 - 2026-12-08T15:14Z opened EXEC 09-34 session_01X342sm46UU68BU5V6FqhX3 base b6ed554c (opus)
 - 2026-12-08T15:34Z self-check: archived 09-24 (idle, pushed); running 09-30 (debugging rebuild test), 09-34 (gates), quick-batch 4 (7 RED tests, fixing), 100e builder waiting on parity run before #27/#28; next self-check 15:54Z trig_01Vb6y9Aw3GzJZujsHTYScX5
+- 2026-12-08T15:37Z 09-30 done exec/09-30@70c45bc0 (tests only, both modes green, 5 deviations accepted) → 100e #29 after #28
