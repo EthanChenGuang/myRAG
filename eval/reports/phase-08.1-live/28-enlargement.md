@@ -34,3 +34,11 @@ Gates paragraph 56 registers the target, the rule, the limits (J-A 37.00, J-B 19
 gates commit: 7c39cd0003adf6a5774fc4034d80b938154852d5
 gates file sha256: 113156a89d4a4823f46268b5cc63f0d9872d0ebb4304618b524d0f6074cd7a98
 SHA256SUMS sha256: 47060533d33fa4684ba42eb0b07671bf0854ff919b892bd9460b19b9b70eaa26
+
+## Task 2: the credential check (XEXP-A step 1, a free read)
+
+XEXP-A step 1 estimate: $0.00 (read; anthropic; items=1; certain; read-only; run=credential-check)
+
+The tool's free credential check (the model list) ran on 2026-12-08 at 12:14:46Z through the variable route of G24-5 as amended by paragraph 37, with no other Anthropic key variable set; it reported an organization id ending f56e72 and 14 models, cost USD 0.00. The owner's confirmation against the console is awaited.
+
+XEXP-A step 1 actual: $0.00
