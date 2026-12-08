@@ -79,7 +79,7 @@ I fetched every origin branch. Numbers in use: 1046 (`ci/merge-train-100e`, also
 | `tests/rag-e2e/phase32-all-off.test.mts` | 14 pass. Needed `fill-tiktoken-cache.py` and `uv sync --frozen` |
 | `npx next typegen && npx tsc --noEmit -p tsconfig.json` | 0 errors |
 | `node scripts/ci/check-rag-boundary.mjs` | ok |
-| `npm run test-rag -- --fixture-mode prechunked` | see the line at the end |
+| `npm run test-rag -- --fixture-mode prechunked` | gate PASS, absolute gate PASS, "All paired differences zero: yes" (571 items) |
 
 These fail **on the base `fc2e4bef` as well**, checked in a worktree of the base. They are not caused by 1048:
 
