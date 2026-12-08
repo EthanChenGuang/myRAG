@@ -212,6 +212,7 @@ export const fr = {
   tempDocNotAttached: "Le document n'a pas été ajouté à votre message. Réessayez ou choisissez un autre fichier.",
   tempDocPlainTextOnly: "Seuls les fichiers texte brut (.txt) peuvent être joints ici comme documents temporaires. Le document n'a pas été ajouté à votre message.",
   attachmentUploadFailed: "L'image n'a pas été téléversée. Réessayez ou choisissez un autre fichier.",
+  tempDocPlainTextHint: "Texte brut (.txt) uniquement",
   imageReady: "Image prête",
   
   // 3D generation

@@ -213,6 +213,7 @@ export const pt = {
   tempDocNotAttached: "O documento não foi adicionado à sua mensagem. Tente novamente ou escolha outro arquivo.",
   tempDocPlainTextOnly: "Aqui só é possível anexar arquivos de texto simples (.txt) como documentos temporários. O documento não foi adicionado à sua mensagem.",
   attachmentUploadFailed: "A imagem não foi enviada. Tente novamente ou escolha outro arquivo.",
+  tempDocPlainTextHint: "Apenas texto simples (.txt)",
   imageReady: "Imagem pronta",
   
   // 3D generation

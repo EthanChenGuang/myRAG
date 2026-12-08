@@ -212,6 +212,7 @@ export const sw = {
   tempDocNotAttached: "Hati haikuongezwa kwenye ujumbe wako. Jaribu tena au chagua faili nyingine.",
   tempDocPlainTextOnly: "Hapa ni faili za maandishi matupu (.txt) pekee zinazoweza kuambatishwa kama hati za muda. Hati haikuongezwa kwenye ujumbe wako.",
   attachmentUploadFailed: "Picha haikupakiwa. Jaribu tena au chagua faili nyingine.",
+  tempDocPlainTextHint: "Maandishi matupu (.txt) pekee",
   imageReady: "Picha iko tayari",
 
   // 3D generation

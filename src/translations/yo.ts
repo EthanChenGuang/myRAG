@@ -212,6 +212,7 @@ export const yo = {
   tempDocNotAttached: "A kò fi ìwé náà kún ìfiránṣẹ́ rẹ. Gbìyànjú lẹ́ẹ̀kan sí i tàbí yan fáìlì mìíràn.",
   tempDocPlainTextOnly: "Fáìlì ọ̀rọ̀ lásán (.txt) nìkan ni a lè so mọ́ bí ìwé ìgbà díẹ̀ níbí. A kò fi ìwé náà kún ìfiránṣẹ́ rẹ.",
   attachmentUploadFailed: "A kò gbé àwòrán náà sókè. Gbìyànjú lẹ́ẹ̀kan sí i tàbí yan fáìlì mìíràn.",
+  tempDocPlainTextHint: "Ọ̀rọ̀ lásán (.txt) nìkan",
   imageReady: "Àwòrán ti ṣetán",
   
   // 3D generation

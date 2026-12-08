@@ -214,6 +214,7 @@ export const lt = {
   tempDocNotAttached: "Dokumentas nebuvo pridėtas prie jūsų žinutės. Bandykite dar kartą arba pasirinkite kitą failą.",
   tempDocPlainTextOnly: "Čia kaip laikinus dokumentus galima pridėti tik paprasto teksto (.txt) failus. Dokumentas nebuvo pridėtas prie jūsų žinutės.",
   attachmentUploadFailed: "Paveikslėlis nebuvo įkeltas. Bandykite dar kartą arba pasirinkite kitą failą.",
+  tempDocPlainTextHint: "Tik paprastas tekstas (.txt)",
   imageReady: "Vaizdas paruoštas",
   
   // 3D generation

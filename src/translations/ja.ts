@@ -218,6 +218,7 @@ export const ja = {
   tempDocNotAttached: "ドキュメントはメッセージに追加されませんでした。もう一度お試しいただくか、別のファイルを選択してください。",
   tempDocPlainTextOnly: "ここでは一時ドキュメントとしてプレーンテキスト（.txt）ファイルのみ添付できます。ドキュメントはメッセージに追加されませんでした。",
   attachmentUploadFailed: "画像をアップロードできませんでした。もう一度お試しいただくか、別のファイルを選択してください。",
+  tempDocPlainTextHint: "プレーンテキスト（.txt）のみ",
   imageReady: "画像準備完了",
   
   // 3D generation

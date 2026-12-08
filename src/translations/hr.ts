@@ -211,6 +211,7 @@ export const hr = {
   tempDocNotAttached: "Dokument nije dodan u vašu poruku. Pokušajte ponovno ili odaberite drugu datoteku.",
   tempDocPlainTextOnly: "Ovdje se kao privremeni dokumenti mogu priložiti samo datoteke s običnim tekstom (.txt). Dokument nije dodan u vašu poruku.",
   attachmentUploadFailed: "Slika nije prenesena. Pokušajte ponovno ili odaberite drugu datoteku.",
+  tempDocPlainTextHint: "Samo običan tekst (.txt)",
   imageReady: "Slika spremna",
 
   // 3D generation
