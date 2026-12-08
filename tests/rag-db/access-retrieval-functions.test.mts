@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { createFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
 
 // Phase 4.3 plan 10 (SEC-12; D-10, D-11, D-12, D-13, A-04, A-09): every other SQL function that returns chunk or document content filters by
 // access group before ranking, or refuses while enforcement is on. Each case seeds a document labelled only g:<group-a> and an open {all}
@@ -449,7 +450,7 @@ for (const mode of MODES) {
         const row = overloads[0]!;
         assert.equal(row.definer, spec.definer, `${name}: security mode`);
         assert.equal(row.nargs, spec.args, `${name}: arguments`);
-        assert.deepEqual(row.config, ['search_path=""'], `${name}: search_path`);
+        assert.deepEqual(row.config, searchRpcConfig(name), `${name}: search_path (and the 1044 timeout on search RPCs)`);
         assert.equal(row.anon, false, `${name}: anon`);
         assert.equal(row.authn, false, `${name}: authenticated`);
         assert.equal(row.service, true, `${name}: service_role`);
@@ -496,7 +497,7 @@ for (const mode of MODES) {
            FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = $1`,
           [call.name],
         );
-        assert.deepEqual(meta[0], { config: ['search_path=""'], anon: false, authn: false, service: true }, call.name);
+        assert.deepEqual(meta[0], { config: searchRpcConfig(call.name), anon: false, authn: false, service: true }, call.name);
       }
     });
   });
