@@ -17,8 +17,8 @@
 -- Security: RLS on with no policy on both tables, every privilege revoked from PUBLIC, anon and authenticated, service_role only. The
 -- three state functions are SECURITY INVOKER with an empty search_path, assert the tenant key first and are granted to service_role
 -- only. The two trigger functions (rag_chunk_halfvec_guard, rag_halfvec_copy_sync) are SECURITY DEFINER with an empty search_path,
--- because the writing role has no grant on the copy table, and are revoked from PUBLIC, anon and authenticated in this file (the 0901
--- pattern). The guard rewrites tenant_key from the chunk on every insert and update of the copy table (the 0308 pattern).
+-- because the writing role has no grant on the copy table, and are revoked from PUBLIC, anon and authenticated and granted to
+-- service_role in this file (the 0901 pattern) and again in 0409, which locks an upgraded database that kept open grants. The guard rewrites tenant_key from the chunk on every insert and update of the copy table (the 0308 pattern).
 -- Purge: copy rows go with their chunk by the foreign key cascade; rag_purge_store_inventory() is redefined from its newest body (1038)
 -- with two rows, rag_chunk_halfvec (cascade) and rag_halfvec_state (exempt).
 -- Re-run rule: after re-running the file that last defined rag_purge_store_inventory (1038), re-run this file. Rollback, once the read
@@ -78,6 +78,7 @@ END
 $fn$;
 
 REVOKE ALL ON FUNCTION public.rag_chunk_halfvec_guard() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_chunk_halfvec_guard() TO service_role;
 
 DROP TRIGGER IF EXISTS rag_chunk_halfvec_guard ON public.rag_chunk_halfvec;
 CREATE TRIGGER rag_chunk_halfvec_guard
@@ -138,6 +139,7 @@ END
 $fn$;
 
 REVOKE ALL ON FUNCTION public.rag_halfvec_copy_sync() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_halfvec_copy_sync() TO service_role;
 
 DROP TRIGGER IF EXISTS rag_chunk_halfvec_sync ON public.document_chunks;
 CREATE TRIGGER rag_chunk_halfvec_sync
