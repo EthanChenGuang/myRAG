@@ -336,6 +336,8 @@ export interface SearchStagesOutput {
   filterRetries?: VariantFilterRetry[];
   /** Set only when the source_recheck stage completed (D-46). */
   sourceRecheck?: SourceRecheckMarker;
+  /** Plan 09-34: set only when a query-time scoring of this request failed or missed its deadline. */
+  versionDenseIncomplete?: true;
 }
 
 
@@ -1690,6 +1692,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     // P-10: plan variants (history fallback included) and filter retries; term:0 and translation legs keep their own caps.
     ...(ctx.maxSearches !== undefined ? { searchesCounted: variants.length + filterRetries.filter((entry) => entry.retried).length } : {}),
     ...(filterRetries.length > 0 ? { filterRetries } : {}),
+    ...(versionDense && versionDenseIncomplete(versionDense) ? { versionDenseIncomplete: true as const } : {}),
   };
 }
 

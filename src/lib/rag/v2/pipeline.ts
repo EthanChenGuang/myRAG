@@ -195,6 +195,7 @@ async function runV2PipelineBody(
       ? { enabled: true, state: REFERENCE_STATE_SKIPPED }
       : { enabled: false };
   let sourceRecheck: RetrievalResult['sourceRecheck'];
+  let versionDenseIncomplete = false;
   const security = deps.securityConfig();
   if (security.injectionCheck !== 'off') warnInjectionCheckDisabled(config, security.injectionCheck);
 
@@ -548,6 +549,7 @@ async function runV2PipelineBody(
           : null) ?? (await runSearchStages(searchInput)));
     searchesCounted = search.searchesCounted;
     sourceRecheck = search.sourceRecheck;
+    versionDenseIncomplete = search.versionDenseIncomplete === true;
     if (queryPlan && search.filterRetries) queryPlan = withFilterRetries(queryPlan, search.filterRetries);
 
     // D-31, D-51: strict with no asked identifier in the tenant answers nothing; rank and context are not run for it.
@@ -768,6 +770,7 @@ async function runV2PipelineBody(
     glossary: glossaryStage,
     ...(calibratedFloor ? { calibratedFloor } : {}),
     ...(sourceRecheck ? { sourceRecheck } : {}),
+    ...(versionDenseIncomplete ? { versionDenseIncomplete } : {}),
     ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
     reference: referenceStage,
   });
