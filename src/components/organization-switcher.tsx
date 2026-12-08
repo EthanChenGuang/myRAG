@@ -11,6 +11,7 @@ import { WorkspaceSettingsModal } from '@/components/ui/workspace-settings-modal
 import { useTheme } from '@/components/theme-provider';
 import { DROPDOWN_STYLES } from '@/components/ui/sidebar-styles';
 import { isImeComposing } from '@/lib/ime-composition';
+import { announceWorkspaceSwitch } from '@/lib/chat/workspace-switch';
 
 /**
  * Smart organization switcher component for 3-tier workspace architecture:
@@ -62,7 +63,9 @@ export function OrganizationSwitcher() {
   const checkColor = isDarkMode ? '#E6E6E6' : '#FF6417';
 
   const handleSwitch = async (orgId: string | null) => {
+    const previous = isPersonalMode ? null : current?.id ?? null;
     await setCurrentOrganization(orgId);
+    announceWorkspaceSwitch(previous, orgId);
     setIsOpen(false);
   };
 
