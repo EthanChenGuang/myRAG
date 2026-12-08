@@ -14,6 +14,7 @@
     "reprocess-docs": "node scripts/rag/reprocess-documents.js",
     "rag:backfill": "tsx src/lib/rag/ingest/backfill/cli.ts",
     "rag:attributes": "tsx src/lib/rag/ingest/attributes/cli.ts",
+    "rag:validity": "tsx src/lib/rag/ingest/versions/validity-cli.ts",
     "rag:rules": "tsx src/lib/rag/ingest/rules/cli.ts",
     "rag:references": "tsx src/lib/rag/references/cli.ts",
     "rag:reference-keys": "tsx src/lib/rag/references/rebuild-cli.ts",
