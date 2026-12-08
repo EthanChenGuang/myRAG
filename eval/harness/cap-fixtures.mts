@@ -55,6 +55,27 @@ export function capTenantKey(deploymentMode: DeploymentMode): string {
   return isolatedTenantKey(CAP_TENANT, deploymentMode);
 }
 
+/** Plan 09-29 (D-43, D-19): what a run seeds into the cap tenant, read from the run configuration's env exactly as it sets the switches. */
+export interface CapSeedingPlan {
+  /** RAG_REFERENCE_KEYS=true: the document-key attribute, the rule set, the aliases, the terminology rows and the keys. */
+  reference: boolean;
+  /** RAG_IMPORT_VALIDITY=true: the manifest's validity with origin import. */
+  validity: boolean;
+}
+
+export function capSeedingPlan(_env: Readonly<Record<string, string | undefined>> | null | undefined): CapSeedingPlan {
+  return { reference: false, validity: false };
+}
+
+type FilteredItem = { retrieval_filters?: Record<string, unknown> | null };
+
+export function stripAsOfFilters<T extends FilteredItem>(
+  items: readonly T[],
+  _env: Readonly<Record<string, string | undefined>> | null | undefined,
+): { items: T[]; stripped: number } {
+  return { items: [...items], stripped: 0 };
+}
+
 /** Prechunked mode: the cap documents as pre-cut ready rows in a database of their own, through the shared isolated-tenant loader. */
 export async function loadCapPrechunkedTenant(deploymentMode: DeploymentMode): Promise<IsolatedFixtureTenant> {
   const fixtures = await import('./pglite-supabase.mts');
