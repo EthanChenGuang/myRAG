@@ -1,6 +1,15 @@
-# 迁移 1044：medical 开启词法 gather 上限（50000）的 owner 操作单
+# 迁移 1044：medical 开启词法 gather 上限（50000）和 BM25 首轮上限（1）的 owner 操作单
 
-背景：1043 的上限 `rag.lexical_gather_limit` 只能用会话/角色参数设置，而 Supabase 上 postgres 不是超级用户，`ALTER ROLE ... SET rag.*` 和 `ALTER FUNCTION ... SET rag.*` 都报 42501。1044 新增配置表 `public.rag_runtime_settings`，两个检索函数在会话参数为空时读表里的 `lexical_gather_limit`。优先级：会话/角色参数（任何非空值，包括 `'0'`）> 配置表 > 无上限。没有行时行为与 1043 未设置时完全一致。
+背景：1043 的 `rag.lexical_gather_limit` 和 1036 的 `rag.bm25_first_pass_limit` 只能用会话/角色参数设置，而 Supabase 上 postgres 不是超级用户，`ALTER ROLE ... SET rag.*` 和 `ALTER FUNCTION ... SET rag.*` 都报 42501。1044 新增配置表 `public.rag_runtime_settings`，检索函数在会话参数为空时读表：
+
+| 表 key | 对应会话参数 | 读它的函数 | 推荐值 | 依据 |
+| --- | --- | --- | --- | --- |
+| `lexical_gather_limit` | `rag.lexical_gather_limit`（1043） | `hybrid_search_chunks`、`rag_bm25_search_chunks` | `50000` | owner 批准；SET LOCAL 实测 13 词冷启动 2730→1037 ms，5 词 1712→324 ms；04-53 bench 的值 |
+| `bm25_first_pass_limit` | `rag.bm25_first_pass_limit`（1036） | `rag_bm25_search_chunks` | `1` | `1` 被钳到候选上限（`p_candidate_limit`，应用默认 min(2000, max(500, 5×limit))），即"首轮最多送候选上限那么多行"；04-53 bench 的变体 e/g 和 04-53-SUMMARY、AGENTS.md 的运维说明都用 `'1'`（`.planning/debug/lexical-gather-bound-bench.md`）。BM25 腿只有首轮有上限时 gather 上限才生效，所以 medical 走 BM25 时两行都要设 |
+
+优先级（每个 key 各自独立）：会话/角色参数（任何非空值，包括 `'0'`）> 配置表 > 无上限。没有行时行为与 1036/1043 未设置时完全一致。只有 medical 用 `RAG_LEXICAL_SCORING=bm25`（且统计已就绪）时 `bm25_first_pass_limit` 才有作用；只用 ts_rank_cd 腿时可以只设第一行。
+
+注意：1036 首轮上限在匹配行数超过上限时可能改变 BM25 结果（与 gather 上限相同），fixture eval 只证明无回归，真实规模的影响以计时和抽查为准。
 
 目标项目：`myrag-medical`（`fsgaeysipkukqoocgzbx`），通过 Management API：`POST https://api.supabase.com/v1/projects/fsgaeysipkukqoocgzbx/database/query`，body `{"query": "...", "read_only": true}`（写入时去掉 `read_only`）。每次写入都需要 owner 在执行会话里批准。
 
@@ -10,7 +19,7 @@
 -- 1043 已应用、1044 尚未应用（期望：两行 has_1043 = true，has_1044 = false）
 SELECT p.proname,
        strpos(p.prosrc, 'lexical-gather-bounded') > 0 AS has_1043,
-       strpos(p.prosrc, 'runtime-settings-fallback') > 0 AS has_1044,
+       strpos(p.prosrc, 'rs-fallback:gather') > 0 AS has_1044,
        p.prosecdef AS definer, p.proconfig
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks');
@@ -29,6 +38,16 @@ WHERE EXISTS (SELECT 1 FROM unnest(s.setconfig) c WHERE c LIKE 'rag.%');
 
 -- 规模参考（tenant 的当前可检索 chunk 数）
 SELECT tenant_key, count(*) FROM public.document_chunks WHERE is_current AND status IN ('ready', 'variant') GROUP BY 1 ORDER BY 2 DESC LIMIT 5;
+
+-- BM25 是否在用：部署环境变量 RAG_PIPELINE=v2、RAG_LEXICAL_SEARCH=true、RAG_LEXICAL_SCORING=bm25，且统计就绪（期望 status = 'ready'）
+SELECT tenant_key, status FROM public.rag_lexical_stats_state ORDER BY 1 LIMIT 10;
+
+-- 1036 的首轮读取存在、1044 两处都还没打补丁
+SELECT p.proname, strpos(p.prosrc, 'rs-fallback:gather') > 0 AS gather_patched, strpos(p.prosrc, 'rs-fallback:first-pass') > 0 AS fp_patched,
+       strpos(p.prosrc, 'v_pre_setting := pg_catalog.current_setting(''rag.bm25_first_pass_limit'', true);') > 0 AS has_1036_read
+FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public' AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks');
+-- 期望：gather_patched = fp_patched = false；rag_bm25_search_chunks 的 has_1036_read = true
 ```
 
 若第一条显示 `has_1043 = false`，先按 AGENTS.md 的顺序应用 1035、1036、1043，再继续。
@@ -40,19 +59,22 @@ SELECT tenant_key, count(*) FROM public.document_chunks WHERE is_current AND sta
 
 ```sql
 INSERT INTO public.rag_runtime_settings (key, value, updated_at)
-VALUES ('lexical_gather_limit', '50000', now())
+VALUES ('lexical_gather_limit', '50000', now()),
+       ('bm25_first_pass_limit', '1', now())
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at;
+-- 只开 ts_rank_cd 腿时可以只插第一行；两行互不依赖，可分别插入、分别删除。
 ```
 
 3. 应用后核对（只读）：
 
 ```sql
-SELECT p.proname, strpos(p.prosrc, 'runtime-settings-fallback') > 0 AS has_1044, p.prosecdef, p.proconfig,
+SELECT p.proname, strpos(p.prosrc, 'rs-fallback:gather') > 0 AS gather_patched, strpos(p.prosrc, 'rs-fallback:first-pass') > 0 AS fp_patched,
+       p.prosecdef, p.proconfig,
        has_function_privilege('anon', p.oid, 'EXECUTE') AS anon_exec,
        has_function_privilege('authenticated', p.oid, 'EXECUTE') AS auth_exec
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks');
--- 期望：has_1044 = true，prosecdef = false，proconfig = {search_path=""}，anon_exec = auth_exec = false
+-- 期望：两个函数 gather_patched = true；rag_bm25_search_chunks 的 fp_patched = true（hybrid 为 false）；prosecdef = false，proconfig = {search_path=""}，anon_exec = auth_exec = false
 
 SELECT c.relrowsecurity, (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) AS policies,
        has_table_privilege('anon', c.oid, 'SELECT') AS anon_sel, has_table_privilege('authenticated', c.oid, 'SELECT') AS auth_sel,
@@ -65,13 +87,11 @@ SELECT * FROM public.rag_runtime_settings;
 
 函数是 VOLATILE，每次调用读当前快照，不需要重连 PostgREST 或重新部署应用。
 
-注意：BM25 腿（`RAG_LEXICAL_SCORING=bm25`）的 gather 上限还要求 `rag.bm25_first_pass_limit` 已设置，而它同样只能用会话参数设置，1044 没有为它提供表默认值。所以在 medical 上这一行只限制 ts_rank_cd 词法腿（`hybrid_search_chunks`）；若 medical 走 BM25，需要另开任务给 `bm25_first_pass_limit` 加同样的表默认值。
-
 ## 3. 回退
 
 ```sql
--- 立即回退（推荐）：删掉行，函数回到无上限（与 1043 未设置一致）
-DELETE FROM public.rag_runtime_settings WHERE key = 'lexical_gather_limit';
+-- 立即回退（推荐）：删掉行，对应上限回到未设置（与 1036/1043 未设置一致）；两行可分别删
+DELETE FROM public.rag_runtime_settings WHERE key IN ('lexical_gather_limit', 'bm25_first_pass_limit');
 ```
 
 完全撤销函数改动：重新执行 `supabase/migrations/1043_lexical_gather_bounded.sql`（函数体回到 1043，不再读表）。表可以保留；如要删除：`DROP TABLE IF EXISTS public.rag_runtime_settings;`（只能在函数已回到 1043 之后执行，否则检索调用会报表不存在）。
@@ -89,6 +109,10 @@ EXPLAIN (ANALYZE, BUFFERS, TIMING)
 SELECT * FROM public.hybrid_search_chunks(p_tenant_key => '<tenant>', p_profile_id => '<profile>', p_query_embedding => NULL,
   p_lexical_tokens => ARRAY['<tok1>', '<tok2>', '...']::text[], p_dense_limit => 0, p_lexical_limit => 20);
 ROLLBACK;
+
+-- BM25 腿的 A：在同一事务里 SET LOCAL rag.bm25_first_pass_limit = '0' 和 rag.lexical_gather_limit = '0'，调用 rag_bm25_search_chunks
+--   (p_tenant_key, p_profile_id, p_query_embedding => NULL, p_lexical_tokens, p_lexical_limit => 20, p_k1 => 1.2, p_b => 0.75,
+--    p_candidate_limit => 500)；B 不设会话参数，直接读两行表值。
 
 -- B：不设会话参数，读表里的 50000
 BEGIN;
