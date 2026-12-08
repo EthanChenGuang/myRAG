@@ -205,6 +205,7 @@ export const zh = {
   thinkingStatus: "思考中",
   searchingStatus: "正在检索知识库…",
   stopGenerating: "停止生成",
+  responseStopped: "已停止生成。",
   useVoice: "语音输入",
   stopRecording: "停止录音",
   processing: "处理中...",

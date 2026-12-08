@@ -203,6 +203,7 @@ export const lt = {
   sendPrompt: "Siųsti užklausą",
   searchingStatus: "Ieškoma žinių bazėje…",
   stopGenerating: "Sustabdyti generavimą",
+  responseStopped: "Atsakymas sustabdytas.",
   useVoice: "Diktuoti",
   stopRecording: "Sustabdyti įrašymą",
   processing: "Apdorojama...",

@@ -207,6 +207,7 @@ export const ja = {
   sendPrompt: "プロンプトを送信",
   searchingStatus: "ナレッジベースを検索中…",
   stopGenerating: "生成を停止",
+  responseStopped: "回答を停止しました。",
   useVoice: "音声入力",
   stopRecording: "録音を停止",
   processing: "処理中...",

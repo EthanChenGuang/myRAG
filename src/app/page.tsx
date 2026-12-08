@@ -11,7 +11,7 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { useModel, AVAILABLE_MODELS } from '@/components/providers/model-provider';
 import { useRouter } from 'next/navigation';
 import { Header } from '@/components/ui/header';
-import { isBlankAssistantMessage, isBlankContent } from '@/lib/chat/blank-message';
+import { isBlankAssistantMessage, isBlankContent, isStoppedAnswer } from '@/lib/chat/blank-message';
 import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler';
 import { isAbortError, messagesAfterFailedSubmit } from '@/lib/chat/submit-failure';
 import { messagesAfterStop } from '@/lib/chat/stop-stream';
@@ -1550,7 +1550,7 @@ export default function Home() {
       setInput('');
 
       // Prepare the messages for the API call; D-22: each user turn carries its stored standalone query back
-      const requestSource = [...messages, initialUserMessage];
+      const requestSource = [...messages.filter(msg => !isBlankAssistantMessage(msg)), initialUserMessage];
       const apiMessages = withStandaloneQueryMetadata(requestSource, requestSource.map(msg => {
         const baseMsg = {
           role: msg.role,
@@ -4236,7 +4236,7 @@ export default function Home() {
 
   // Prepare messages array with thinking state
   const displayMessages = [...messages].filter((msg, index) =>
-    !(isBlankAssistantMessage(msg) && !(isChatLoading && index === messages.length - 1))
+    !(isBlankAssistantMessage(msg) && !isStoppedAnswer(msg) && !(isChatLoading && index === messages.length - 1))
   ).map(msg => {
     // Clean tool call JSON patterns from assistant messages
     if (msg.role === 'assistant' && typeof msg.content === 'string') {

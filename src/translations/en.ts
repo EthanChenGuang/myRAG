@@ -213,6 +213,7 @@ export const en = {
   thinkingStatus: "Thinking",
   searchingStatus: "Searching the knowledge base…",
   stopGenerating: "Stop generating",
+  responseStopped: "Response stopped.",
   useVoice: "Dictate",
   stopRecording: "Stop recording",
   processing: "Processing...",

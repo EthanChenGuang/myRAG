@@ -201,6 +201,7 @@ export const ru = {
   sendPrompt: "Отправить запрос",
   searchingStatus: "Поиск в базе знаний…",
   stopGenerating: "Остановить генерацию",
+  responseStopped: "Ответ остановлен.",
   useVoice: "Диктовать",
   stopRecording: "Остановить запись",
   processing: "Обработка...",
