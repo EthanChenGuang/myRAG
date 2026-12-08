@@ -1,6 +1,8 @@
 -- Merge train 100d: migrations new on main with this train, in apply order, each with a read-only check.
 -- Operator action (owner approval per site): apply on each live database after 1037 and 1038, then run the checks.
 -- Only one migration is new in this train: 1040 (plan 09-10). 1037, 1038 and 1039 were already on main.
+-- Not listed here: supabase/optional/cache-hit-alert.sql (quick 261208-chalrt). It is an optional script the owner applies
+-- separately from the owner desk, not a live migration of this train.
 
 -- 1. supabase/migrations/1040_reference_read_functions.sql
 --    Needs 1037_reference_tenant_data.sql and 1038_reference_key_store.sql (its precheck stops with 55000 otherwise).
