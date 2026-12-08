@@ -663,6 +663,9 @@ RAG_AS_OF_FILTER=false
 # Propose an as-of date taken from the question (needs RAG_AS_OF_FILTER=true, RAG_QUERY_LAYER=true and RAG_QUERY_DATE_NORMALIZE=true): true | false
 # As-of date from the question
 RAG_AS_OF_PROPOSE=false
+# Score superseded versions the lexical search found with a query-time embedding under a non-current version scope (needs RAG_VERSION_SCOPE=true): off | query_time
+# Version scope dense scoring
+RAG_VERSION_SCOPE_DENSE=off
 # Structured table row lookup (needs the table-rows backfill)
 # Table row lookup
 RAG_TABLE_LOOKUP=false

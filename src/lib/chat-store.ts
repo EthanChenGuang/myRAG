@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { supabase, type Chat } from './supabase';
 import { ExtendedMessage, DBMessage, toDBMessages } from '@/types/chat';
 import { StorageError } from '@supabase/storage-js';
-import { generateTitle, generateSmartTitle, generateBasicTitle, hasEnoughContentForTitle, cleanMarkdown } from './title-generator';
+import { generateTitle, generateSmartTitle, generateBasicTitle, hasEnoughContentForTitle, cleanMarkdown, titleToStore } from './title-generator';
 import { generateChatTitleFromToolCall, isToolApprovalRequest, extractToolCallInfo } from './chat-title-utils';
 import { v4 as uuidv4 } from 'uuid';
 import { isMultiTenant } from './deployment-mode';
@@ -11,6 +11,7 @@ import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { isInGhostMode } from './ghost-mode-store';
 import { useOrganizationStore } from '@/lib/stores/organization-store';
 import { getListWorkspace, isSameListWorkspace } from './active-organization';
+import { clearChatsCache } from '@/lib/chat/sidebar-chats-cache';
 
 import type { supabase as SupabaseClient } from './supabase';
 import type { ContentPart } from '@/types/chat';
@@ -202,7 +203,7 @@ function generateTitleWithToolCallSupport(
     : undefined;
 
   // No tool approval request found, use regular title generation with callback
-  return generateTitle(messages, titleCallback);
+  return generateTitle(messages, titleCallback, chatId ? { chatId } : {});
 }
 
 // Optimized state update with single mutation
@@ -288,7 +289,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       }
 
       const { chats, pagination } = await response.json();
-      if (requestSeq !== chatListRequestSeq) return chats;
+      // A newer request owns the list; an older answer is not handed back either, so no caller caches another workspace's list
+      if (requestSeq !== chatListRequestSeq) return undefined;
 
       // A caller holding an earlier workspace, or a switch while the request ran: never show another workspace's list
       if (!isSameListWorkspace(workspace, getListWorkspace())) {
@@ -625,8 +627,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         updated_at: new Date().toISOString(),
       };
 
-      if (!hasPendingTitle) {
-        updateData.title = title;
+      const storedTitle = hasPendingTitle ? undefined : titleToStore(title, existingChat?.title);
+      if (storedTitle !== undefined) {
+        updateData.title = storedTitle;
       }
 
       const { data, error } = await supabase
@@ -1056,6 +1059,23 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     return folders.filter(folder => !folder.pinned);
   }
 }));
+
+type WorkspaceState = { currentOrganization: { id: string } | null; isPersonalMode: boolean };
+const selectedWorkspace = (state: WorkspaceState): string | null =>
+  state.isPersonalMode ? null : state.currentOrganization?.id ?? null;
+
+/** On a workspace switch the previous workspace's chat list leaves memory and the session cache before the next render. */
+export function clearChatListOnWorkspaceSwitch(next: WorkspaceState, previous: WorkspaceState, storage?: Storage): void {
+  if (!isMultiTenant()) return;
+  const workspace = selectedWorkspace(next);
+  if (workspace === selectedWorkspace(previous)) return;
+  chatListRequestSeq++;
+  useChatStore.setState({ chats: [], filteredChats: [] });
+  const target = storage ?? (typeof window !== 'undefined' ? window.sessionStorage : undefined);
+  if (target) clearChatsCache(target, { keep: workspace });
+}
+
+useOrganizationStore.subscribe((state, previous) => clearChatListOnWorkspaceSwitch(state, previous));
 
 // Export standalone functions for compatibility with existing code
 export const createChat = (messages: DBMessage[], folderId?: string, organizationId?: string | null): Promise<string | null> => {

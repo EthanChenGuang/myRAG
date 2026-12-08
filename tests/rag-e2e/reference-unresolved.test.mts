@@ -215,7 +215,21 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
       assert.equal(on.record?.counts?.resolved, 1);
       assert.equal(on.record?.counts?.rows, 1, 'the exact unit holds one chunk of tenant A');
       assert.equal(on.result.status, off.result.status);
-      assert.deepEqual(view(on.result).candidates, view(off.result).candidates, 'no leg yet: candidates unchanged');
+      // Since 09-15 the resolved rows feed list ref:0 (CAP-08): the named unit's chunk gains that list's RRF share; every other
+      // candidate, the order and every similarity stay those of the switch-off run.
+      const offRows = view(off.result).candidates;
+      const onRows = view(on.result).candidates;
+      assert.deepEqual(onRows.map((row) => row[0]), offRows.map((row) => row[0]), 'same candidates in the same order');
+      assert.deepEqual(onRows.map((row) => row[2]), offRows.map((row) => row[2]), 'similarities unchanged');
+      for (const [index, row] of onRows.entries()) {
+        const before = offRows[index]!;
+        if (row[0] === chunkIdsA[1]) {
+          assert.ok(Number(row[1]) > Number(before[1]), `the unit chunk gains the ref:0 share: ${row[1]} > ${before[1]}`);
+        } else {
+          assert.deepEqual(row, before, `${row[0]} is unchanged`);
+        }
+      }
+      assert.ok(onRows.some((row) => row[0] === chunkIdsA[1]), 'the named unit is a candidate');
       assert.notEqual(on.result.retrievalConfigHash, off.result.retrievalConfigHash);
     });
 

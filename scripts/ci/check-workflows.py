@@ -65,7 +65,8 @@ TS_SHARDED = {"ts-vitest": "--shard=", "ts-db": SHARD_PLANNER, "ts-tsx": SHARD_P
 TS_TIMEOUT_MAX = 25
 # ts-db rebuilds the fixture database in many suites; with the train-38 corpus its slowest shard needs up to ~35 minutes.
 # ts-tsx shards ran 12-14.6 min on 2026-12-04 and were cancelled at 15 under concurrent PR load; 30 is about 2x the slowest.
-TS_TIMEOUT_MAX_BY_JOB = {"ts-db": 40, "ts-tsx": 30}
+# ts-vitest: after the eval-python-arm split (train 100g, run 48154131953) the slowest shard job ran 15.3 min; 25 is about 1.6x.
+TS_TIMEOUT_MAX_BY_JOB = {"ts-db": 40, "ts-tsx": 30, "ts-vitest": 25}
 PR_JOBS = [
     *TS_JOB_NEEDLES,
     "sibling-types",

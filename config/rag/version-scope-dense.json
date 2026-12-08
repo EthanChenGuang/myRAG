@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "max_texts_per_request": 150,
+  "deadline_ms": 3000
+}

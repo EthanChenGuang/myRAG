@@ -213,6 +213,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_STAGE_TIMEOUTS` | Stage timeouts | string | (empty) | - | - |
 | `RAG_TABLE_LOOKUP` | Table row lookup | bool | `false` | - | - |
 | `RAG_VERSION_SCOPE` | Version scope filter | bool | `false` | - | `RAG_LEXICAL_SEARCH=true` |
+| `RAG_VERSION_SCOPE_DENSE` | Version scope dense scoring | enum | `off` | `off`, `query_time` | `RAG_VERSION_SCOPE=true` |
 
 ### Reranking and context (`ranking`)
 

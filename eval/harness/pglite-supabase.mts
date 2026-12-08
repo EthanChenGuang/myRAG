@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gin } from '@electric-sql/pglite/contrib/btree_gin';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { vector } from '@electric-sql/pglite-pgvector';
 import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
@@ -182,7 +183,7 @@ export async function createEmptyFixtureDatabase(options: {
   const sqlRelpath = options.setupSqlPath ?? SQL_FILES[deploymentMode];
   const sqlBytes = fs.readFileSync(path.join(REPO_ROOT, sqlRelpath));
 
-  const db = new PGlite({ extensions: { vector, pg_trgm } });
+  const db = new PGlite({ extensions: { vector, pg_trgm, btree_gin } });
   try {
     await db.waitReady;
     await db.exec(SUPABASE_SHIM_SQL);
@@ -341,6 +342,22 @@ export async function supersedeFixtureLineages(db: PGlite, documents: readonly C
       await db.query('DELETE FROM embedding_backfill_gaps g USING document_chunks c WHERE g.chunk_id = c.id AND c.document_id = $1', [previous]);
     }
   }
+}
+
+/**
+ * Plan 09-29 (D-12): the section path of the given chunks, as the ingest chunker stores it (the heading chain). A fixture-database helper
+ * beside supersedeFixtureLineages: it updates only the rows it is given and returns how many it wrote.
+ */
+export async function seedChunkSectionPaths(
+  db: PGlite,
+  entries: ReadonlyArray<{ chunkId: string; sectionPath: readonly string[] }>,
+): Promise<number> {
+  let written = 0;
+  for (const entry of entries) {
+    const result = await db.query('UPDATE public.document_chunks SET section_path = $2::text[] WHERE id = $1', [entry.chunkId, [...entry.sectionPath]]);
+    written += result.affectedRows ?? 0;
+  }
+  return written;
 }
 
 /** D-27: one dictionary row for a fixture database, written as the database owner (the writer RPCs are plan 04's). */

@@ -1,3 +1,4 @@
+import { SEARCH_RPC_TIMEOUT, SEARCH_RPC_TIMEOUT_FUNCTIONS } from './search-rpc-timeout.ts';
 /** The ingest, approval and retry writers that change every chunk of one version; migration 1031 gives each SET statement_timeout = '60s'. */
 export const LARGE_VERSION_WRITER_SIGNATURES = [
   'rag_publish_document_version(uuid,text)',
@@ -56,6 +57,8 @@ const OWN_TIMEOUTS: Record<string, string> = {
   // 1042 (plan 04-53 Task 1): the lexstats rebuild and check run past the role timeout on a large tenant.
   rag_lexstats_check: 'statement_timeout=120s',
   rag_lexstats_rebuild: 'statement_timeout=120s',
+  // 1046 (quick search-rpc-timeout): the search RPCs end at the app's 15 s search budget.
+  ...Object.fromEntries(SEARCH_RPC_TIMEOUT_FUNCTIONS.map((name) => [name, `statement_timeout=${SEARCH_RPC_TIMEOUT}`])),
 };
 
 /** The expected proconfig of a service-role function with an empty search_path: 1031's and 1032's writers and OWN_TIMEOUTS also carry a timeout. */

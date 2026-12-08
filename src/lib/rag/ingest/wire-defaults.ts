@@ -27,6 +27,8 @@ export const JOB_SETTINGS_PHASE32_DEFAULTS = {
   ocr_primary_language: null,
   target_language: null,
   access_keys: null,
+  // Phase 9 CAP-04: written only for a backfill row that carries import validity (plan 09-20); an older sidecar rejects the key.
+  import_validity: null,
 } as const;
 
 export function omitDefaultFields<T extends Record<string, unknown>>(value: T, defaults: Readonly<Record<string, unknown>>): T {

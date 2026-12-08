@@ -130,13 +130,15 @@ export default function EmbedWindow() {
         <div role="alert" className="text-center max-w-md p-6">
           <h1 className="text-xl font-semibold text-gray-900 mb-2">{unavailable.title}</h1>
           <p className="text-gray-600 mb-4">{unavailable.body}</p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 rounded-full border border-gray-300 bg-white text-gray-900 text-sm font-medium hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
-          >
-            {unavailable.retry}
-          </button>
+          {error !== 'embed_disabled' && (
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-full border border-gray-300 bg-white text-gray-900 text-sm font-medium hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
+            >
+              {unavailable.retry}
+            </button>
+          )}
         </div>
       </div>
     );

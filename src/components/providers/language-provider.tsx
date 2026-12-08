@@ -1,8 +1,9 @@
 'use client';
 
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Language, TranslationKeys, translations } from '@/translations';
-import { resolveInitialLanguage } from '@/translations/resolve';
+import { isLanguage, resolveInitialLanguage } from '@/translations/resolve';
+import { pickBrowserLanguage } from '@/lib/i18n/browser-language';
 
 interface LanguageContextType {
   language: Language;
@@ -16,9 +17,28 @@ const LANGUAGE_STORAGE_KEY = 'selectedLanguage';
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
-    const stored = typeof window !== 'undefined' ? localStorage.getItem(LANGUAGE_STORAGE_KEY) : null;
+    // A stored choice first, then the browser's languages, then the operator default, then English
+    let stored: string | null = null;
+    if (typeof window !== 'undefined') {
+      try {
+        stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      } catch {
+        stored = null;
+      }
+      if (isLanguage(stored)) return stored;
+      const browser = pickBrowserLanguage(
+        navigator.languages?.length ? navigator.languages : [navigator.language ?? ''],
+        Object.keys(translations),
+      );
+      if (isLanguage(browser)) return browser;
+    }
     return resolveInitialLanguage(stored, process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE);
   });
+
+  // N6: assistive technology reads the page with the UI language's rules
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   // Function to set language and save to localStorage
   const setLanguage = (lang: Language) => {

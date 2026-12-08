@@ -10,6 +10,9 @@ import { BackfillManifestEntrySchema, type BackfillManifestEntry } from '@/lib/r
 import { ATTRIBUTE_KEY_PATTERN, ATTRIBUTE_LIMITS } from '../attributes/validate';
 import { isTenantScope, scopeKey, type TenantScope } from '@/lib/rag/tenant/scope';
 import { ORIGINALS_BUCKET, ORIGINALS_MAX_BYTES } from '../object-store';
+import { loadIngestConfig } from '../config';
+import { getIngestDeps } from '../deps';
+import { importValidityEffective, validateImportValidity, type ImportValidity } from '../versions/import-validity';
 
 export type SourceKind = 'folder' | 'bucket' | 'manifest';
 
@@ -20,6 +23,8 @@ export interface SourceItem {
   docType?: BackfillManifestEntry['doc_type'];
   /** A manifest row's attribute values (D-23), checked and staged by enqueueRun; never logged. */
   attributes?: NonNullable<BackfillManifestEntry['attributes']>;
+  /** A manifest row's import validity (CAP-04), checked by validateImportValidity while RAG_IMPORT_VALIDITY is effective; never logged. */
+  importValidity?: ImportValidity;
   open(signal?: AbortSignal): Promise<NodeJS.ReadableStream>;
 }
 
@@ -49,6 +54,8 @@ export interface BackfillSourceDeps {
   /** Called with a reason code (never a name or a path) for every refused entry. */
   onReject?: (reason: string) => void;
   storage?: { from: (bucket: string) => BackfillStorageBucket };
+  /** Test seam: whether RAG_IMPORT_VALIDITY is effective; absent, read from the ingest config once per listing. */
+  importValidity?: boolean;
 }
 
 export interface ListSourceInput {
@@ -423,18 +430,37 @@ async function* listBucket(
   }
 }
 
-/** Phase 9 D-19, G9-OFF-3: refused as manifest_schema whatever their values; plan 09-20 makes this conditional on RAG_IMPORT_VALIDITY. */
+/**
+ * Phase 9 D-19, G9-OFF-3: while RAG_IMPORT_VALIDITY is not effective a row with any of these keys is refused as manifest_schema whatever
+ * their values. While it is effective (CAP-04) they are checked by validateImportValidity, refused with its typed reason, and carried on the
+ * source item; the rest of the row is checked by the schema as before.
+ */
 const IMPORT_VALIDITY_KEYS = ['effective_from', 'effective_to', 'version_label'] as const;
 
-function parseManifestLine(line: string): { ok: true; entry: BackfillManifestEntry } | { ok: false; reason: string } {
+type ParsedManifestLine = { ok: true; entry: BackfillManifestEntry; importValidity?: ImportValidity } | { ok: false; reason: string };
+
+function importValidityEnabled(deps: BackfillSourceDeps): boolean {
+  if (deps.importValidity !== undefined) return deps.importValidity;
+  return importValidityEffective(loadIngestConfig(getIngestDeps().ingestEnv()));
+}
+
+function parseManifestLine(line: string, validityEnabled: boolean): ParsedManifestLine {
   let raw: unknown;
   try {
     raw = JSON.parse(line);
   } catch {
     return { ok: false, reason: 'manifest_json' };
   }
+  let importValidity: ImportValidity | undefined;
   if (typeof raw === 'object' && raw !== null && !Array.isArray(raw) && IMPORT_VALIDITY_KEYS.some((key) => Object.hasOwn(raw as object, key))) {
-    return { ok: false, reason: 'manifest_schema' };
+    if (!validityEnabled) return { ok: false, reason: 'manifest_schema' };
+    const row = raw as Record<string, unknown>;
+    const checked = validateImportValidity({ effectiveFrom: row.effective_from, effectiveTo: row.effective_to, versionLabel: row.version_label });
+    if (!checked.ok) return { ok: false, reason: checked.reason };
+    if (checked.validity !== null) importValidity = checked.validity;
+    const rest: Record<string, unknown> = { ...row };
+    for (const key of IMPORT_VALIDITY_KEYS) delete rest[key];
+    raw = rest;
   }
   const parsed = BackfillManifestEntrySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, reason: 'manifest_schema' };
@@ -454,7 +480,7 @@ function parseManifestLine(line: string): { ok: true; entry: BackfillManifestEnt
       return { ok: false, reason: 'manifest_https' };
     }
   }
-  return { ok: true, entry };
+  return { ok: true, entry, ...(importValidity !== undefined ? { importValidity } : {}) };
 }
 
 async function* listManifest(ref: string, explicitRoot: string | undefined, deps: BackfillSourceDeps, signal: AbortSignal): AsyncGenerator<SourceItem> {
@@ -471,12 +497,13 @@ async function* listManifest(ref: string, explicitRoot: string | undefined, deps
   const stream = createReadStream(manifestPath);
   const lines = createInterface({ input: stream, crlfDelay: Infinity });
   const seenKeys = new Set<string>();
+  const validityEnabled = importValidityEnabled(deps);
   try {
     for await (const line of lines) {
       signal.throwIfAborted();
       const trimmed = line.trim();
       if (trimmed === '') continue;
-      const parsed = parseManifestLine(trimmed);
+      const parsed = parseManifestLine(trimmed, validityEnabled);
       if (!parsed.ok) {
         reject(parsed.reason);
         continue;
@@ -488,7 +515,10 @@ async function* listManifest(ref: string, explicitRoot: string | undefined, deps
       }
       seenKeys.add(entry.source_key);
       const docType = entry.doc_type ?? undefined;
-      const attributes = entry.attributes !== undefined ? { attributes: entry.attributes } : {};
+      const attributes = {
+        ...(entry.attributes !== undefined ? { attributes: entry.attributes } : {}),
+        ...(parsed.importValidity !== undefined ? { importValidity: parsed.importValidity } : {}),
+      };
 
       if (entry.path !== null && entry.path.trim() !== '') {
         if (path.isAbsolute(entry.path) || path.win32.isAbsolute(entry.path)) {

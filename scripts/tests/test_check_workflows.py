@@ -724,7 +724,14 @@ class TsJobsTest(unittest.TestCase):
 
     def test_the_ts_db_cap_does_not_raise_the_other_jobs(self):
         jobs = self.jobs()
-        jobs["ts-vitest"]["timeout-minutes"] = 40
+        jobs["ts-checks"]["timeout-minutes"] = 40
+        self.assertTrue(any("ts-checks must set timeout-minutes <= 25" in e for e in self.errors_for(jobs)))
+
+    def test_ts_vitest_may_take_up_to_its_own_cap_but_not_more(self):
+        jobs = self.jobs()
+        jobs["ts-vitest"]["timeout-minutes"] = 25
+        self.assertFalse(any("ts-vitest must set timeout-minutes" in e for e in self.errors_for(jobs)))
+        jobs["ts-vitest"]["timeout-minutes"] = 26
         self.assertTrue(any("ts-vitest must set timeout-minutes <= 25" in e for e in self.errors_for(jobs)))
 
     def test_the_root_ratchet_is_reported(self):

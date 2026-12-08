@@ -31,6 +31,8 @@ export interface IngestSpanDetail {
   uploader_hold?: string | null;
   'translation.translated'?: number | null;
   'translation.gaps'?: number | null;
+  /** D-51 (Phase 3.2) style: set only while RAG_IMPORT_VALIDITY is effective and the run carries a date (Phase 9 CAP-04). */
+  validity?: string | null;
 }
 
 type CleanValue = string | number | Record<string, number>;
@@ -81,6 +83,7 @@ const DETAIL_KEYS = [
   'uploader_hold',
   'translation.translated',
   'translation.gaps',
+  'validity',
 ] as const;
 const CODE = /^[A-Za-z0-9_.:@-]{1,64}$/;
 const LANGUAGE_CODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
@@ -119,6 +122,8 @@ export function phaseSpanDetail(stage: string, facts: IngestTraceFacts | null | 
       return facts.scan
         ? { 'scan.injection': facts.scan.injection, 'scan.hidden_text': facts.scan.hidden_text, 'scan.links': facts.scan.links }
         : {};
+    case 'extract':
+      return facts.validity !== undefined ? { validity: facts.validity } : {};
     case 'publish':
       return {
         ...(facts.ingest_fingerprint !== undefined ? { ingest_fingerprint: facts.ingest_fingerprint } : {}),

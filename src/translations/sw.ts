@@ -201,6 +201,7 @@ export const sw = {
   sendPrompt: "Tuma swali",
   searchingStatus: "Inatafuta kwenye hifadhi ya maarifa…",
   stopGenerating: "Acha kutengeneza",
+  responseStopped: "Jibu limesimamishwa.",
   useVoice: "Diktei",
   stopRecording: "Acha kurekodi",
   processing: "Inachakata...",
@@ -211,6 +212,8 @@ export const sw = {
   errorProcessingDocument: "Hitilafu katika uchakataji wa hati",
   tempDocNotAttached: "Hati haikuongezwa kwenye ujumbe wako. Jaribu tena au chagua faili nyingine.",
   tempDocPlainTextOnly: "Hapa ni faili za maandishi matupu (.txt) pekee zinazoweza kuambatishwa kama hati za muda. Hati haikuongezwa kwenye ujumbe wako.",
+  attachmentUploadFailed: "Picha haikupakiwa. Jaribu tena au chagua faili nyingine.",
+  tempDocPlainTextHint: "Maandishi matupu (.txt) pekee",
   imageReady: "Picha iko tayari",
 
   // 3D generation
@@ -316,6 +319,7 @@ export const sw = {
   deleteFolderWithChats: "Futa pia gumzo zote kwenye folda hii",
   deleteFolderKeepChats: "Gumzo zitahamishwa kwenye mizizi",
   chats: "gumzo",
+  chatSingular: "gumzo",
 
   // Additional Document Dashboard translations
   documentProcessedWithPartialChunkSuccess: "Hati imechakatwa kwa mafanikio ya sehemu",

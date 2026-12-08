@@ -11,10 +11,12 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { useModel, AVAILABLE_MODELS } from '@/components/providers/model-provider';
 import { useRouter } from 'next/navigation';
 import { Header } from '@/components/ui/header';
-import { isBlankAssistantMessage, isBlankContent } from '@/lib/chat/blank-message';
+import { isBlankAssistantMessage, isBlankContent, isStoppedAnswer } from '@/lib/chat/blank-message';
 import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler';
 import { isAbortError, messagesAfterFailedSubmit } from '@/lib/chat/submit-failure';
 import { messagesAfterStop } from '@/lib/chat/stop-stream';
+import { shouldLoadChatFromServer } from '@/lib/chat/chat-load-guard';
+import { WORKSPACE_SWITCHED_EVENT } from '@/lib/chat/workspace-switch';
 import { cn } from '@/lib/utils';
 import { Sidebar } from '@/components/ui/sidebar';
 import { useChatStore } from '@/lib/chat-store';
@@ -654,6 +656,7 @@ export default function Home() {
 
       if (chatId) {
         console.log('[SafeCreateChat] Chat created successfully:', chatId);
+        createdChatIdRef.current = chatId;
         setCurrentChat(chatId);
       }
 
@@ -846,6 +849,7 @@ export default function Home() {
   // Add refs to prevent duplicate chat creation
   const isCreatingChatRef = useRef(false);
   const lastChatCreationTimeRef = useRef(0);
+  const createdChatIdRef = useRef<string | null>(null); // the chat this page created from its own list; never reloaded over it
   const pendingSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -1010,6 +1014,8 @@ export default function Home() {
       resetStreamingState();
     }
   }, [currentChatId, debouncedSave, isStreaming, resetStreamingState]);
+  // "New chat" and the safety timeout stop through the same path as the Stop button: the request is aborted
+  const handleStopRef = useLatestRef(handleStop);
 
   // Add a ref for logging
   const logRef = useRef({
@@ -1548,7 +1554,7 @@ export default function Home() {
       setInput('');
 
       // Prepare the messages for the API call; D-22: each user turn carries its stored standalone query back
-      const requestSource = [...messages, initialUserMessage];
+      const requestSource = [...messages.filter(msg => !isBlankAssistantMessage(msg)), initialUserMessage];
       const apiMessages = withStandaloneQueryMetadata(requestSource, requestSource.map(msg => {
         const baseMsg = {
           role: msg.role,
@@ -2489,8 +2495,9 @@ export default function Home() {
           // Store for database update
           const messagesWithFinal = [...filteredMessages, finalMessage];
 
-          // Save to database using debounced save
-          debouncedSave((isGhostMode || (currentChatId && currentChatId.startsWith('ghost-'))) ? null : currentChatId, messagesWithFinal);
+          // Save to the chat as it is now: the first save may have created it while this turn was in flight
+          const saveChatId = currentChatIdRef.current;
+          debouncedSave((isGhostMode || (saveChatId && saveChatId.startsWith('ghost-'))) ? null : saveChatId, messagesWithFinal);
 
           return messagesWithFinal;
         });
@@ -2571,6 +2578,9 @@ export default function Home() {
   const handleNewChat = useCallback(async (closeSidebar: boolean) => {
     console.log('handleNewChat called with closeSidebar:', closeSidebar);
 
+    // An answer still streaming is stopped first: its request is aborted and its partial text saved to its own chat
+    await handleStopRef.current();
+
     // Reset all states
     setInput('');
     setMessages([]);
@@ -2642,7 +2652,8 @@ export default function Home() {
     setStreamingMessage,
     error,
     setChatResetKey,
-    setSidebarOpen
+    setSidebarOpen,
+    handleStopRef
   ]);
 
   const handleSelectChat = async (chat: Chat) => {
@@ -2778,6 +2789,10 @@ export default function Home() {
         console.log('Skipping database load for incognito chat:', currentChatId);
         return;
       }
+
+      const createdHere = createdChatIdRef.current;
+      if (currentChatId !== createdHere) createdChatIdRef.current = null;
+      if (!shouldLoadChatFromServer(currentChatId, createdHere)) return;
 
       try {
         console.log('Loading chat messages for currentChatId:', currentChatId);
@@ -4097,10 +4112,10 @@ export default function Home() {
       // This is just a safety net - the main stream completion logic should have already handled finalization
       // If we reach here, something went wrong with the normal flow
 
-      // Simply reset the streaming state without duplicating message creation
-      resetStreamingState();
+      // Stop like the Stop button: abort the request, keep the partial answer, reset the streaming state
+      void handleStopRef.current();
 
-      console.log('Global timeout: Reset streaming state as safety measure');
+      console.log('Global timeout: stopped the stream as safety measure');
 
     }, 90000); // 90 seconds absolute maximum for streaming
 
@@ -4108,13 +4123,23 @@ export default function Home() {
     return () => {
       clearTimeout(globalTimeout);
     };
-  }, [isStreaming, resetStreamingState]);
+  }, [isStreaming, handleStopRef]);
 
   // Fetch chats when the component mounts (only when authenticated)
   useEffect(() => {
     if (isAuthEnabled && !user) return;
     fetchChats();
   }, [fetchChats, isAuthEnabled, user]);
+
+  // An explicit workspace switch closes the previous workspace's chat: the next turn starts a chat in the new workspace
+  const handleNewChatRef = useLatestRef(handleNewChat);
+  useEffect(() => {
+    const onWorkspaceSwitched = () => {
+      if (currentChatIdRef.current || messagesRef.current.length > 0) void handleNewChatRef.current(false);
+    };
+    window.addEventListener(WORKSPACE_SWITCHED_EVENT, onWorkspaceSwitched);
+    return () => window.removeEventListener(WORKSPACE_SWITCHED_EVENT, onWorkspaceSwitched);
+  }, [currentChatIdRef, handleNewChatRef, messagesRef]);
 
   // Navigate to new chat when current chat is deleted
   useEffect(() => {
@@ -4230,7 +4255,7 @@ export default function Home() {
 
   // Prepare messages array with thinking state
   const displayMessages = [...messages].filter((msg, index) =>
-    !(isBlankAssistantMessage(msg) && !(isChatLoading && index === messages.length - 1))
+    !(isBlankAssistantMessage(msg) && !isStoppedAnswer(msg) && !(isChatLoading && index === messages.length - 1))
   ).map(msg => {
     // Clean tool call JSON patterns from assistant messages
     if (msg.role === 'assistant' && typeof msg.content === 'string') {

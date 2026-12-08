@@ -213,6 +213,7 @@ export const it = {
   thinkingStatus: "Elaborazione",
   searchingStatus: "Ricerca nella base di conoscenza…",
   stopGenerating: "Interrompi",
+  responseStopped: "Risposta interrotta.",
   useVoice: "Detta",
   stopRecording: "Interrompi registrazione",
   processing: "Elaborazione in corso…",
@@ -231,6 +232,8 @@ export const it = {
   errorProcessingDocument: "Errore durante l'elaborazione del documento",
   tempDocNotAttached: "Il documento non è stato aggiunto al messaggio. Riprovi o scelga un altro file.",
   tempDocPlainTextOnly: "Qui si possono allegare come documenti temporanei solo file di testo semplice (.txt). Il documento non è stato aggiunto al messaggio.",
+  attachmentUploadFailed: "L'immagine non è stata caricata. Riprovi o scelga un altro file.",
+  tempDocPlainTextHint: "Solo testo semplice (.txt)",
   imageReady: "Immagine pronta",
 
   // 3D generation
@@ -327,6 +330,7 @@ export const it = {
   deleteFolderWithChats: "Elimina anche tutte le chat di questa cartella",
   deleteFolderKeepChats: "Le chat verranno spostate al livello principale",
   chats: "chat",
+  chatSingular: "chat",
 
   // Disclaimer
   disclaimer: `${getAppName()} può commettere errori. Verifichi le informazioni importanti.`,
@@ -614,4 +618,9 @@ export const it = {
   authGoogleFailed: "Accesso con Google non riuscito",
   authGithubFailed: "Accesso con GitHub non riuscito",
 
+  removeAttachment: "Rimuovi allegato",
+  addDocumentUrl: "Aggiungi link",
+  editDocumentUrl: "Modifica link",
+  documentActions: "Azioni",
+  workspaceSettingsFor: "Impostazioni di {name}",
 };

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { Hammer, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/components/providers/language-provider';
@@ -143,6 +144,9 @@ export function MCPToolsButton({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
+  // Signed out, /api/mcp/tools answers 401: nothing to load until a user is there
+  const { user, isAuthEnabled } = useAuth();
+  const canLoadTools = !isAuthEnabled || !!user;
 
   // Get API manager instance
   const apiManager = useMemo(() => McpToolsApiManager.getInstance(), []);
@@ -201,8 +205,9 @@ export function MCPToolsButton({
 
   // Fetch tools on mount with debouncing
   useEffect(() => {
+    if (!canLoadTools) return;
     debouncedFetchTools();
-  }, [debouncedFetchTools]);
+  }, [debouncedFetchTools, canLoadTools]);
 
   // Group tools by server with better server name mapping
   const groupedTools = useMemo(() => {
