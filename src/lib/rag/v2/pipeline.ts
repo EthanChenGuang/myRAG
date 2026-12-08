@@ -498,6 +498,7 @@ async function runV2PipelineBody(
       ...(query.terminology ? { terminologyDenseWeight: query.terminology.denseWeight } : {}),
       ...(queryLexical ? { lexical: queryLexical } : {}),
       ...(query.attributes ? { attributes: query.attributes } : {}),
+      ...(query.references ? { references: query.references } : {}),
       access,
       ...(rolloutChunking ? { rolloutChunkingOverride: rolloutChunking } : {}),
       ...(rolloutSpanDetail ? { rolloutDetail: rolloutSpanDetail } : {}),

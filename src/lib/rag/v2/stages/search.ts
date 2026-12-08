@@ -69,6 +69,8 @@ import type { SearchDelegate } from '../../query/port-types';
 import { effectiveVersionScope } from '../../query/filters';
 import type { AttributeSearchInput } from './query';
 import type { SpeculativeHandle, SpeculativeSearchOutcome } from '../../query/speculative';
+import type { ReferenceResolveOutcome } from '../../references/resolve';
+import type { ReferenceLookupRow } from '../../references/lookup';
 
 export interface SearchStagesInput {
   input: RunRetrievalInput;
@@ -115,6 +117,8 @@ export interface SearchStagesInput {
   rolloutChunkingOverride?: Record<string, string>;
   /** LANG-11: `rollout=<id>:<arm>` for the search span; absent while no rollout applies. */
   rolloutDetail?: string;
+  /** CAP-08: what reference_resolve found (plan 09-13); absent while RAG_REFERENCE_KEYS is off or the stage did not finish. */
+  references?: ReferenceResolveOutcome;
 }
 
 /**
@@ -349,6 +353,11 @@ export const BACKEND_FIELD_UNSUPPORTED = 'backend_field_unsupported';
 /** D-45: the table_lookup stage detail when a narrowing filter makes it stand down. */
 export const TABLE_LOOKUP_NARROWED = 'narrowing_filters';
 export const TABLE_LIST_ID = 'table:0';
+/** CAP-08 (D-40, D-48): the reference list id, its row cap and the reference_lookup stage details. */
+export const REFERENCE_LIST_ID = 'ref:0';
+export const REFERENCE_LIST_MAX = 10;
+export const REFERENCE_LEG_ALONE = 'reference_leg_alone';
+export const REFERENCE_LEG_NARROWED = 'reference_leg_narrowed';
 /** Phase 6 D-08: the hard cap of searches when a caller gives variant filters without the layer's max_searches. */
 export const MAX_SEARCHES_FALLBACK = 8;
 /** D-31: fixed codes of the identifier_resolve and search stage details. */
@@ -498,6 +507,10 @@ function hitFromLookupRow(
       contentPreview: typeof doc?.content === 'string' ? doc.content.slice(0, 200) : '',
     },
   };
+}
+
+export function hitFromReferenceRow(row: ReferenceLookupRow, rank: number): RankedHit {
+  return hitFromLookupRow(row, rank, undefined, row.metadata);
 }
 
 async function lookupRankedList(
