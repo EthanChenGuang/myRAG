@@ -483,5 +483,83 @@ if (MODE === undefined) {
         await db.query('DELETE FROM documents WHERE id = $1', [twinDoc]);
       }
     });
+
+    // Words that occur only in the second tenant's lineage (D-26, T-09-271).
+    const FOREIGN_ONLY_WORDS = ['eleven', 'thirteen'];
+
+    async function recording<T>(fn: (texts: string[]) => Promise<T>): Promise<T> {
+      const deps = await import('../../src/lib/rag/deps.ts');
+      const texts: string[] = [];
+      deps.setRagDepsForTests({
+        documentEmbedder: async (batch: string[]) => {
+          texts.push(...batch);
+          return { vectors: batch.map((text) => embedText(text)), model: null };
+        },
+      });
+      try {
+        return await fn(texts);
+      } finally {
+        deps.resetRagDepsForTests();
+      }
+    }
+
+    test('G34-4 two tenants: only the own tenant superseded text is embedded, scored and returned', { skip: !multi }, async () => {
+      assert.ok(foreign, 'the second tenant lineage was seeded');
+      const ownSuperseded = await db.query<{ n: number }>(
+        'SELECT count(*)::int AS n FROM document_chunks WHERE tenant_key = $1 AND is_current = false AND provisional = false',
+        [ownKey],
+      );
+      // The own lineage and the pure lineage each hold one superseded, non-provisional chunk; the question shares words with both.
+      assert.equal(ownSuperseded.rows[0]?.n, 2);
+      for (const [label, filters, expectedScored] of [
+        ['as of the date', { asOf: AS_OF_DATE }, 1],
+        ['versions all', { versions: 'all' }, 2],
+      ] as const) {
+        await recording(async (texts) => {
+          const result = await withEnv(DENSE_ON, () => retrieve(CHAT_STRICT, filters, { asOfFilter: true }));
+          assert.ok(texts.includes(OLD_TEXT), `${label}: the own superseded text is embedded`);
+          for (const text of texts) {
+            for (const word of FOREIGN_ONLY_WORDS) assert.ok(!text.includes(word), `${label}: no text of the second tenant is embedded`);
+            assert.ok(!text.includes('Provisional draft wording'), `${label}: no provisional text is embedded`);
+          }
+          assert.equal(searchRecord(result)?.counts?.version_dense_scored, expectedScored, label);
+          assertNoForeign(result);
+        });
+      }
+    });
+
+    test('G34-6 current scope: the switch on equals the switch off except the configuration hash, with the same embedding calls', async () => {
+      const off = await withEnv(DENSE_OFF, () => countedRetrieve(CHAT_STRICT));
+      const on = await withEnv(DENSE_ON, () => countedRetrieve(CHAT_STRICT));
+      assert.equal(on.calls, off.calls);
+      assert.notEqual(on.result.retrievalConfigHash, off.result.retrievalConfigHash, 'the hash key version_scope_dense tells them apart');
+      // Removed before comparing: retrievalConfigHash (differs by the one key), traceId (per request), and each stage's startedAt,
+      // endedAt and latency_ms (wall-clock times and their difference). Nothing else is removed.
+      const strip = (result: Result) => ({
+        ...result,
+        retrievalConfigHash: undefined,
+        traceId: undefined,
+        stages: result.stages.map((stage) => ({ ...stage, startedAt: undefined, endedAt: undefined, latency_ms: undefined })),
+      });
+      assert.deepEqual(strip(on.result), strip(off.result));
+    });
+
+    test('measurement: texts embedded, their tokens and the search stage duration off and on, numbers only', async (t) => {
+      const { countTokens } = await import('../../src/lib/rag/ingest/text/tokens.ts');
+      const duration = (result: Result) => {
+        const record = searchRecord(result);
+        return record ? record.endedAt - record.startedAt : -1;
+      };
+      const off = await withEnv(DENSE_OFF, () => retrieve(CHAT_STRICT, { asOf: AS_OF_DATE }, { asOfFilter: true }));
+      const measured = await recording(async (texts) => {
+        const on = await withEnv(DENSE_ON, () => retrieve(CHAT_STRICT, { asOf: AS_OF_DATE }, { asOfFilter: true }));
+        return { on, texts: texts.length, tokens: texts.reduce((sum, text) => sum + countTokens(text), 0) };
+      });
+      assert.ok(measured.texts > 0);
+      t.diagnostic(
+        `version-dense measurement mode=${mode} texts=${measured.texts} tokens=${measured.tokens} search_ms_off=${duration(off)} search_ms_on=${duration(measured.on)}`,
+      );
+    });
   });
 }
+
