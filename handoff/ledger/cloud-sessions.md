@@ -2481,3 +2481,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T16:03Z 100e refusal-threshold parity 3x isolated p95 48/46/45 ms (≤50) → noise, no bisect; told builder 开 PR for a74c4b55 → main
 - 2026-12-08T16:04Z PR #234 opened (merge train 100e a74c4b55 → main); builder watching CI, dispatcher merges when all green
 - 2026-12-08T16:16Z self-check: PR #234 CI 9 success / 20 running / 3 queued (32); 09-34 branch at 84802807 (in progress); quick-batch 4 not pushed yet; next self-check 16:36Z
+- 2026-12-08T16:20Z quick-batch 4 done exec/quick-batch-verify-4@126b2eb3 (22 commits on main b99a2755; medical N1/N2/N4/N5/N6 + /auth lang, voice 503, /config-ui 404, signal, /shared 404, twins; finance 4/N3/N4/N5/embed; legal N3/switcher/title; deviations accepted) → train 100f; finance N1 condense not changed
+- 2026-12-08T16:20Z opened PLAN follow-up after condense timeout session_01X342siXoXSXgZkw3GiMphA (fable, base a74c4b55, branch plan/followup-condense-fallback)
