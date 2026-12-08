@@ -1,0 +1,38 @@
+[
+  {
+    "id": "history-persists-after-reload",
+    "status": "pass",
+    "ms": 14515,
+    "note": "chats 7 -> 8; row visible after reload"
+  },
+  {
+    "id": "reopen-chat-and-send",
+    "status": "pass",
+    "ms": 22682,
+    "note": "follow-up carried 3 messages"
+  },
+  {
+    "id": "rename-chat-persists",
+    "status": "pass",
+    "ms": 16789,
+    "note": "stored and shown after reload"
+  },
+  {
+    "id": "rename-escape-cancels",
+    "status": "pass",
+    "ms": 14956,
+    "note": "Escape kept the old title"
+  },
+  {
+    "id": "delete-chat-persists",
+    "status": "pass",
+    "ms": 16937,
+    "note": "chats 12 -> 11"
+  },
+  {
+    "id": "search-chats",
+    "status": "pass",
+    "ms": 14180,
+    "note": "hits 1"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "id": "workspace-switcher-view",
+    "status": "pass",
+    "ms": 5916,
+    "note": "switcher entries 0; closed with Escape (view only, no switch)"
+  }
+]

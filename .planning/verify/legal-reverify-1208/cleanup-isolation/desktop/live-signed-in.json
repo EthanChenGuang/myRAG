@@ -1,0 +1,8 @@
+[
+  {
+    "id": "cleanup-own",
+    "status": "pass",
+    "ms": 206409,
+    "note": "chats 30 -> 0, folders 0 -> 0"
+  }
+]

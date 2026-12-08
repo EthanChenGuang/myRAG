@@ -1,0 +1,38 @@
+[
+  {
+    "id": "share-link-opens-signed-out",
+    "status": "pass",
+    "ms": 19926,
+    "note": "link created; renders read-only signed out (no revoke control in the dialog)"
+  },
+  {
+    "id": "folder-create-rename-move-delete",
+    "status": "pass",
+    "ms": 27928,
+    "note": "create, move in/out, rename ok, delete; folders back to 0"
+  },
+  {
+    "id": "incognito-chat-not-saved",
+    "status": "pass",
+    "ms": 11377,
+    "note": "chats unchanged (21)"
+  },
+  {
+    "id": "settings-languages-and-tabs",
+    "status": "pass",
+    "ms": 5866,
+    "note": "languages offered 19; tabs: General|Admin|Workspace"
+  },
+  {
+    "id": "workspace-switcher-view",
+    "status": "pass",
+    "ms": 4853,
+    "note": "no workspace switcher on screen"
+  },
+  {
+    "id": "keyboard-focus-visible",
+    "status": "pass",
+    "ms": 4246,
+    "note": "11 stops; without visible focus: Upload document|Ask anything"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "wrong-password-shows-error",
+    "status": "pass",
+    "ms": 7709,
+    "note": "stayed on /auth; error elements 2"
+  },
+  {
+    "id": "sign-in",
+    "status": "pass",
+    "ms": 7667,
+    "note": "on / in 4473 ms"
+  },
+  {
+    "id": "session-persists-reload",
+    "status": "pass",
+    "ms": 8297,
+    "note": "still signed in"
+  }
+]

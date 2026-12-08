@@ -1,0 +1,8 @@
+[
+  {
+    "id": "sign-out-and-protected-routes",
+    "status": "pass",
+    "ms": 11241,
+    "note": "/->/auth, /pricing->/pricing, /api/chats 401"
+  }
+]
