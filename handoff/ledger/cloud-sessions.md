@@ -2522,3 +2522,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T21:31Z | dispatcher | wave 2 phase 12 opened: 12-02 skV3dYqrtWvgUvMg13 (exec/12-02, M1 1047), 12-03 skr5vNqdtyDmghjQkW (exec/12-03, switch), base main b7732052 + exec/12-01
 - 2026-12-08T21:37Z | dispatcher | planner siXoXSXgZkw3GiMphA: owner approved D-06 rev2 in person; plan/followup-condense-fallback @2e1bb9ce; 06.2-61 dropped; order 58 → 66,62 → 59,63,64 → 60 → 65
 - 2026-12-08T21:37Z | dispatcher | opened 06.2-58 executor siV26DKvdMo6jtKNbc (exec/06.2-58, base main b7732052 + plan branch)
+- 2026-12-08T21:43Z | dispatcher | 08.1-28 siBAJMhhNbYCwpf9vP: 12 signed URLs downloaded, sha256 ok, export 00a34a5b. Still missing: golden-v1 266-item file; split-record/documents-eval-tenant/train+verdict document lists/ft bundle SHA256SUMS+parts 00..05. Owner finds per-file signed URLs too slow. No paid calls.
