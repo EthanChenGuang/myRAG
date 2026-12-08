@@ -2853,5 +2853,917 @@ class ReviewNoteThen(unittest.TestCase):
         self.assertEqual(self.note(self.TABLE + 'other\n'), 1)
 
 
+# ---------------------------------------------------------------- group G7: embedding candidates, the binding, site settings (Amendment 5, plan 11-24, task 1)
+
+MIB = 1024 * 1024
+ACTIVE_PROFILE = 'openai-3-small-1536'
+REAL_VARIABLES = os.path.join(REAL_CONFIGS, 'site-variables.json')
+HEX64 = re.compile(r'\b[0-9a-f]{64}\b')
+
+
+def identity_run(root, name, lists, kept_lists=None, extra=None, options=None):
+    """A run directory whose traces carry the given candidate lists (and kept lists) per item."""
+    folder = os.path.join(root, name)
+    traces = []
+    for item, chunks in lists.items():
+        one = {'item_id': item, 'candidates': [{'chunk_id': chunk, 'rank': index + 1} for index, chunk in enumerate(chunks)],
+               'kept': [{'chunk_id': chunk} for chunk in (kept_lists or {}).get(item, chunks[:5])], 'stage_status': {'search': 'ok'}}
+        one.update((extra or {}).get(item, {}))
+        traces.append(one)
+    jsonl(os.path.join(folder, 'traces.jsonl'), traces)
+    write(os.path.join(folder, 'run.json'), json.dumps({'item_count': len(traces), 'request_options': dict({'organization_id': ORG}, **(options or {}))}) + '\n')
+    return folder
+
+
+def lists_of(count):
+    return {f'item-{n:02d}': [f'chunk-{n}-{k}' for k in range(10)] for n in range(count)}
+
+
+def changed(lists, *names):
+    return {item: (list(reversed(chunks)) if item in names else list(chunks)) for item, chunks in lists.items()}
+
+
+def sha_text(raw):
+    return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+
+class G7Case(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def path(self, *parts):
+        return os.path.join(self.tmp.name, *parts)
+
+    def rec(self, name, body):
+        path = self.path(name)
+        write(path, body)
+        return path
+
+    def saved(self, stem, name, rows_, **params):
+        query = K.SQL[name]
+        for key, said in params.items():
+            query = query.replace('{' + key + '}', said)
+        request, response = self.path(stem + '.request.json'), self.path(stem + '.response.json')
+        write(request, json.dumps({'query': query}))
+        write(response, json.dumps(rows_))
+        return request, response
+
+    @staticmethod
+    def printed(out):
+        return [line for line in out.splitlines() if ': ' in line and not line.startswith(('FAIL', '  ', 'ok '))]
+
+
+class RunIdentity(G7Case):
+    def setUp(self):
+        super().setUp()
+        self.mode = self.rec('site-ladder.md', 'rank source: candidates\n')
+        self.lists = lists_of(4)
+        self.ref = identity_run(self.path('ladder'), 'f2-v2-dense', self.lists)
+
+    def check(self, body, *extra):
+        return run('run-identity', '--record', self.rec('site-embedding.md', body), *extra)
+
+    def against(self, lists, *extra):
+        folder = identity_run(self.path('before'), 'f2-v2-dense', lists)
+        return ('--run', folder, '--reference', self.ref, '--mode-record', self.mode) + extra
+
+    def test_passes_max_differ(self):
+        args = self.against(changed(self.lists, 'item-00'), '--max-differ', '1', '--label', 'reference run-to-run (before the write)')
+        code, out = self.check('reference run-to-run (before the write): 1 of 4 items differ\n', *args)
+        self.assertEqual(code, 0, out)
+        self.assertIn('reference run-to-run (before the write): 1 of 4 items differ', out)
+
+    def test_max_differ_label_takes_the_larger(self):
+        other = self.rec('other.md', 'reference run-to-run (before the write): 2 of 4 items differ [K run-identity]\n')
+        args = self.against(changed(self.lists, 'item-00', 'item-01'), '--max-differ', '1', '--max-differ-label',
+                            f'{other}::reference run-to-run (before the write)', '--label', 'reference after the write')
+        code, out = self.check('reference after the write: 2 of 4 items equal\n', *args)
+        self.assertEqual(code, 0, out)
+        write(other, 'reference run-to-run (before the write): 0 of 4 items differ\n')
+        self.assertEqual(self.check('reference after the write: 2 of 4 items equal\n', *args)[0], 1)
+        write(other, 'reference run-to-run (before the write): not measured (no second reference run)\n')
+        self.assertEqual(self.check('reference after the write: 2 of 4 items equal\n', *args)[0], 1)
+
+    def test_fails_different_item_sets(self):
+        fewer = dict(list(self.lists.items())[:3])
+        code, out = self.check('x: 0 of 3 items differ\n', *self.against(fewer, '--max-differ', '3', '--label', 'x'))
+        self.assertEqual(code, 1, out)
+        self.assertIn('item sets', out)
+
+    def test_fails_more_differing_than_allowed(self):
+        args = self.against(changed(self.lists, 'item-00', 'item-01'), '--max-differ', '1', '--label', 'x')
+        self.assertEqual(self.check('x: 2 of 4 items differ\n', *args)[0], 1)
+
+    def test_fails_any_difference_under_all(self):
+        args = self.against(changed(self.lists, 'item-00'), '--all', '--label', 'G7-2 switch control')
+        self.assertEqual(self.check('G7-2 switch control: 3 of 4 items equal\n', *args)[0], 1)
+        args = self.against(dict(self.lists), '--all', '--label', 'G7-2 switch control')
+        self.assertEqual(self.check('G7-2 switch control: 4 of 4 items equal\n', *args)[0], 0)
+
+    def test_empty_fails_on_search_error(self):
+        empty = {item: [] for item in self.lists}
+        folder = identity_run(self.path('empty'), 'f6-v2-dense-profiles', empty)
+        body = 'G7-2 empty serve (qwen3-8b-1024): 4 of 4 items empty\n'
+        args = ('--run', folder, '--empty', '--label', 'G7-2 empty serve (qwen3-8b-1024)')
+        self.assertEqual(self.check(body, *args)[0], 0)
+        identity_run(self.path('empty'), 'f6-v2-dense-profiles', empty, extra={'item-01': {'stage_status': {'search': 'error'}}})
+        code, out = self.check(body, *args)
+        self.assertEqual(code, 1, out)
+        self.assertIn('error', out)
+        identity_run(self.path('empty'), 'f6-v2-dense-profiles', dict(empty, **{'item-02': ['chunk-x']}))
+        self.assertEqual(self.check(body, *args)[0], 1)
+
+    def test_fails_wrong_or_missing_line(self):
+        args = self.against(changed(self.lists, 'item-00'), '--max-differ', '1', '--label', 'x')
+        self.assertEqual(self.check('x: 0 of 4 items differ\n', *args)[0], 1)
+        self.assertEqual(self.check('', *args)[0], 1)
+
+    def test_allow_missing_run_reads_not_measured(self):
+        args = ('--run', self.path('ladder', 'f2-v2-dense.repeat'), '--reference', self.ref, '--mode-record', self.mode, '--max-differ', '36',
+                '--label', 'reference run-to-run (ladder)')
+        self.assertEqual(self.check('reference run-to-run (ladder): not measured (no second reference run)\n', *args, '--allow-missing-run')[0], 0)
+        self.assertEqual(self.check('reference run-to-run (ladder): 0 of 4 items differ\n', *args, '--allow-missing-run')[0], 1)
+        self.assertEqual(self.check('reference run-to-run (ladder): not measured (no second reference run)\n', *args)[0], 1)
+
+    def test_reference_under_picks_the_twin_under_twin_kept(self):
+        root = self.path('tracer')
+        identity_run(root, 'f2-v2-dense', changed(self.lists, 'item-00', 'item-01'))
+        identity_run(root, 'f2-v2-dense-twin', {item: [f'other-{k}' for k in range(12)] for item in self.lists}, kept_lists=self.lists)
+        switch = identity_run(self.path('switch'), 'f6-v2-dense-profiles', self.lists)
+        body = 'G7-2 switch control: 4 of 4 items equal\n'
+        args = ('--run', switch, '--reference-under', root, '--reference-arm', 'f2-v2-dense', '--all', '--label', 'G7-2 switch control')
+        twin_mode = self.rec('twin.md', 'rank source: twin-kept\n')
+        code, out = self.check(body, *args, '--mode-record', twin_mode)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check(body, *args, '--mode-record', self.mode)[0], 1)
+
+    def test_fails_without_reference_or_mode_record(self):
+        folder = identity_run(self.path('before'), 'f2-v2-dense', self.lists)
+        self.assertEqual(self.check('x: 0 of 4 items differ\n', '--run', folder, '--max-differ', '1', '--label', 'x', '--mode-record', self.mode)[0], 1)
+        self.assertEqual(self.check('x: 0 of 4 items differ\n', '--run', folder, '--reference', self.ref, '--max-differ', '1', '--label', 'x')[0], 1)
+
+
+class Registry(G7Case):
+    def check(self, row):
+        request, response = self.saved('registry', 'profile-registry', [row])
+        return run('registry', '--request', request, '--response', response)
+
+    def row(self, **change):
+        return dict({'active_profile': ACTIVE_PROFILE, 'backfilling_profiles': 0, 'active_bindings': 0, 'backfilling_bindings': 0}, **change)
+
+    def test_passes(self):
+        code, out = self.check(self.row())
+        self.assertEqual(code, 0, out)
+
+    def test_fails_request_not_registered(self):
+        request, response = self.saved('registry', 'profile-registry', [self.row()])
+        write(request, json.dumps({'query': 'select 1'}))
+        self.assertEqual(run('registry', '--request', request, '--response', response)[0], 1)
+
+    def test_fails_active_profile(self):
+        self.assertEqual(self.check(self.row(active_profile='voyage-4-large-1024'))[0], 1)
+
+    def test_fails_count_not_zero(self):
+        for column in ('backfilling_profiles', 'active_bindings', 'backfilling_bindings'):
+            with self.subTest(column=column):
+                self.assertEqual(self.check(self.row(**{column: 1}))[0], 1)
+
+
+class Storage(G7Case):
+    FIRST, SECOND = 'voyage-4-large-1024', 'qwen3-8b-1024'
+
+    def entry(self, profile, before_bytes, after_bytes=None, missing=100000, written=None):
+        stem = profile.split('-')[0]
+        one = {'profile': profile, 'dims': 1024}
+        one['db_size_request'], one['db_size_response'] = self.saved(stem + '-db-before', 'db-size', [{'bytes': before_bytes}])
+        one['vectors_request'], one['vectors_response'] = self.saved(stem + '-vec-before', 'profile-vectors',
+                                                                    [{'profile_id': profile, 'vectors': 0, 'chunks_current_ready': missing, 'missing': missing}],
+                                                                    tenant=TENANT, profile=profile)
+        if after_bytes is not None:
+            one['db_size_after_request'], one['db_size_after_response'] = self.saved(stem + '-db-after', 'db-size', [{'bytes': after_bytes}])
+            one['vectors_after_request'], one['vectors_after_response'] = self.saved(
+                stem + '-vec-after', 'profile-vectors', [{'profile_id': profile, 'vectors': written or missing, 'chunks_current_ready': missing, 'missing': 0}],
+                tenant=TENANT, profile=profile)
+        return one
+
+    def plan(self, *entries):
+        path = self.path('storage.json')
+        write(path, json.dumps(list(entries)))
+        return path
+
+    def run_twice(self, plan, tenant='R', drop=(), change=None):
+        record = self.rec('site-embedding.md', f'measured tenant: {tenant} [owner]\n')
+        code, out = run('storage', '--plan', plan, '--record', record)
+        lines = [line for line in self.printed(out) if not line.startswith(drop)]
+        if change:
+            lines = [change(line) for line in lines]
+        write(record, f'measured tenant: {tenant} [owner]\n' + ''.join(line + '\n' for line in lines))
+        return run('storage', '--plan', plan, '--record', record)
+
+    def written_first(self):
+        return self.entry(self.FIRST, 1000 * MIB, 1000 * MIB + 100000 * 9000)
+
+    def test_projection_with_reserve_for_r_and_l(self):
+        plan = self.plan(self.entry(self.FIRST, 1000 * MIB))
+        code, out = self.run_twice(plan, 'R', drop=(self.FIRST + ':',))
+        self.assertIn(f'storage projection ({self.FIRST}): 3281 of 4096', out)
+        self.assertEqual(code, 0, out)
+        code, out = self.run_twice(plan, 'L', drop=(self.FIRST + ':',))
+        self.assertIn(f'storage projection ({self.FIRST}): 1781 of 4096', out)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.run_twice(plan, 'T')[0], 1)
+
+    def test_written_profile_lines_and_factor_on_the_second(self):
+        plan = self.plan(self.written_first(), self.entry(self.SECOND, 1000 * MIB + 100000 * 9000))
+        code, out = self.run_twice(plan, 'L')
+        self.assertEqual(code, 0, out)
+        self.assertIn(f'bytes per vector row ({self.FIRST}): 9000', out)
+        self.assertIn(f'vectors written ({self.FIRST}): 100000 of 100000', out)
+        self.assertIn(f'database size after ({self.FIRST}): 1858', out)
+        self.assertIn(f'storage projection ({self.SECOND}): 2931 of 4096', out)
+
+    def test_fails_above_without_its_not_embedded_reading(self):
+        plan = self.plan(self.written_first(), self.entry(self.SECOND, 1000 * MIB + 100000 * 9000))
+        code, out = self.run_twice(plan, 'R')
+        self.assertEqual(code, 0, out)
+        self.assertIn(f'{self.SECOND}: not embedded (storage projection above the ceiling)', out)
+        self.assertEqual(self.run_twice(plan, 'R', drop=(self.SECOND + ':',))[0], 1)
+
+    def test_written_above_ceiling_fails(self):
+        plan = self.plan(self.written_first(), self.entry(self.SECOND, 1000 * MIB + 100000 * 9000, 1000 * MIB + 200000 * 9000))
+        code, out = self.run_twice(plan, 'R')
+        self.assertEqual(code, 1, out)
+        self.assertIn('ceiling', out)
+
+    def test_fails_request_not_registered(self):
+        one = self.entry(self.FIRST, 1000 * MIB)
+        write(one['db_size_request'], json.dumps({'query': 'select 1 as bytes'}))
+        self.assertEqual(self.run_twice(self.plan(one), 'L')[0], 1)
+
+    def test_fails_line_differs(self):
+        plan = self.plan(self.written_first())
+        self.assertEqual(self.run_twice(plan, 'L', change=lambda line: line.replace(': 9000', ': 8192'))[0], 1)
+        self.assertEqual(self.run_twice(plan, 'L', drop=('vectors written',))[0], 1)
+
+
+class ProfileServed(G7Case):
+    def setUp(self):
+        super().setUp()
+        self.lists = lists_of(20)
+        self.control = identity_run(self.path('control'), 'f6-v2-dense-profiles', self.lists,
+                                    extra={item: {'retrieval_config_hash': 'a' * 64} for item in self.lists})
+
+    def served(self, differ=10, hash_='b' * 64, options=None, kind='embedding'):
+        names = list(self.lists)[:differ]
+        name = 'f6-v2-dense-profiles' if kind == 'embedding' else 'f7-v2-dense-bindings'
+        default = {'embedding_profile': 'qwen3-8b-1024'} if kind == 'embedding' else {'embedding_bindings': {'financial_report': 'voyage-finance-2-1024'}}
+        return identity_run(self.path('served'), name, changed(self.lists, *names), extra={item: {'retrieval_config_hash': hash_} for item in self.lists},
+                            options=default if options is None else options)
+
+    def check(self, run_dir_, profile='qwen3-8b-1024', missing=0, body=None, kind='embedding', *extra):
+        request, response = self.saved('vectors', 'profile-vectors', [{'profile_id': profile, 'vectors': 100, 'chunks_current_ready': 100, 'missing': missing}],
+                                       tenant=TENANT, profile=profile)
+        record = self.rec('site-embedding-arms.md', f'profile served ({profile}): proven\n' if body is None else body)
+        return run('profile-served', '--kind', kind, '--run', run_dir_, '--reference', self.control, '--profile', profile,
+                   '--vectors-request', request, '--vectors-response', response, '--record', record, *extra)
+
+    def test_passes_embedding_and_binding(self):
+        code, out = self.check(self.served())
+        self.assertEqual(code, 0, out)
+        code, out = self.check(self.served(kind='binding'), 'voyage-finance-2-1024', 0, None, 'binding', '--doc-type', 'financial_report')
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check(self.served(kind='binding'), 'voyage-finance-2-1024', 0, None, 'binding')[0], 1)
+
+    def test_fails_option_missing_from_run_json(self):
+        self.assertEqual(self.check(self.served(options={}))[0], 1)
+        self.assertEqual(self.check(self.served(options={'embedding_profile': 'voyage-4-large-1024'}))[0], 1)
+
+    def test_fails_config_hash_equal_to_the_control(self):
+        self.assertEqual(self.check(self.served(hash_='a' * 64))[0], 1)
+
+    def test_fails_fewer_differing_items(self):
+        self.assertEqual(self.check(self.served(differ=9))[0], 1)
+        self.assertEqual(self.check(self.served(differ=9), 'qwen3-8b-1024', 0, None, 'embedding', '--min-differ', '9')[0], 0)
+
+    def test_fails_missing_vectors(self):
+        self.assertEqual(self.check(self.served(), missing=3)[0], 1)
+
+    def test_fails_without_the_proven_line(self):
+        self.assertEqual(self.check(self.served(), body='')[0], 1)
+        self.assertEqual(self.check(self.served(), body='profile served (qwen3-8b-1024): not proven (profile serving)\n')[0], 1)
+
+
+class Latency(G7Case):
+    FIXED = "rerank latency: local process through the session proxy; not the site's latency"
+
+    def make(self, root, name, values, statuses=None):
+        traces = [{'item_id': f'item-{n}', 'stage_latency_ms': {'rerank': one}, 'stage_status': {'rerank': (statuses or {}).get(n, 'ok')}} for n, one in enumerate(values)]
+        return run_dir(root, name, traces)
+
+    def check(self, body, *roots):
+        flags = [flag for root in roots for flag in ('--runs-under', root)]
+        return run('latency', *flags, '--stage', 'rerank', '--limit-ms', '600', '--min-share', '0.95', '--record', self.rec('site-settings.md', body))
+
+    def test_passes_with_its_lines(self):
+        root = self.path('ladder')
+        self.make(root, 'f5l-local-rerank', [100] * 20)
+        run_dir(root, 'f2-v2-dense', [{'item_id': 'item-0'}])
+        line = 'rerank latency (f5l-local-rerank): p50 100, p95 100, share at or under 600 ms 1.000, not ok 0 of 20; fits the chat rerank timeout (local)'
+        code, out = self.check(line + '\n' + self.FIXED + '\n', root)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn('(f2-v2-dense)', out)
+
+    def test_nearest_rank_share_and_not_ok(self):
+        root = self.path('hosted')
+        self.make(root, 'f5v-voyage-rerank', [100] * 18 + [700, 900], statuses={19: 'timeout'})
+        code, out = self.check('', root)
+        self.assertEqual(code, 1, out)
+        self.assertIn('rerank latency (f5v-voyage-rerank): p50 100, p95 700, share at or under 600 ms 0.900, not ok 1 of 20; does not fit (local)', out)
+
+    def test_fails_missing_or_differing_line(self):
+        root = self.path('ladder')
+        self.make(root, 'f5l-local-rerank', [100] * 20)
+        self.assertEqual(self.check(self.FIXED + '\n', root)[0], 1)
+        wrong = 'rerank latency (f5l-local-rerank): p50 100, p95 100, share at or under 600 ms 1.000, not ok 0 of 20; does not fit (local)'
+        self.assertEqual(self.check(wrong + '\n' + self.FIXED + '\n', root)[0], 1)
+
+    def test_fails_without_the_fixed_line(self):
+        root = self.path('ladder')
+        self.make(root, 'f5l-local-rerank', [100] * 20)
+        line = 'rerank latency (f5l-local-rerank): p50 100, p95 100, share at or under 600 ms 1.000, not ok 0 of 20; fits the chat rerank timeout (local)'
+        self.assertEqual(self.check(line + '\n', root)[0], 1)
+
+
+def ladder_results(means, words=None):
+    """A results file of rule set g6 holding the means on all and the paired words against the reference."""
+    arms = []
+    for name, mean in means.items():
+        sets = {}
+        for set_name in POOLED + CELLS:
+            sets[set_name] = {'n': 30, 'mean': {'recall_at_10': mean}, 'diff': {'recall_at_10': interval((words or {}).get(name, {}).get(set_name, 'none'))}}
+        arms.append({'name': name, 'status': 'run', 'sets': sets})
+    return {'rules': 'g6', 'reference': 'f2-v2-dense', 'arms': arms, 'sets': {set_name: 40 for set_name in POOLED + CELLS}}
+
+
+class SiteCandidate(G7Case):
+    FIXED = 'embedding on the site: not a setting now (activation waits for the scorecard, D-32)'
+
+    def ladder(self, leader='f3-lexical', extra='', means=None, words=None):
+        lr = self.rec('site-ladder.md', f'rank source: candidates\nleader: {leader} (rule G6-11 step b)\nlexical rung: f3-lexical\n' + extra)
+        results = self.path('ladder-results.json')
+        write(results, json.dumps(ladder_results(means or {'f2-v2-dense': 0.5, 'f3-lexical': 0.6}, words)))
+        return lr, results
+
+    def derive(self, body, ladder, results=None, drop=(), extra_lines=''):
+        record = self.rec('site-settings.md', body)
+        flags = ['--ladder-record', ladder[0], '--ladder-results', ladder[1]] + (['--results', results] if results else [])
+        code, out = run('site-candidate', '--record', record, '--variables', REAL_VARIABLES, *flags)
+        lines = [line for line in self.printed(out) if not line.startswith(drop)]
+        write(record, body + self.FIXED + '\n' + ''.join(line + '\n' for line in lines if line != self.FIXED) + extra_lines)
+        code, out = run('site-candidate', '--record', record, '--variables', REAL_VARIABLES, *flags)
+        return code, out
+
+    def settings_results(self, arms):
+        results = {'rules': 'g7s', 'arms': [], 'sets': {set_name: 40 for set_name in POOLED + CELLS}}
+        for name, words in arms.items():
+            sets = {set_name: {'n': 40, 'mean': {'recall_at_10': 0.6}, 'diff_base': {'recall_at_10': interval(words.get(set_name, 'none'))},
+                               'diff': {'recall_at_10': interval('none')}} for set_name in POOLED + CELLS}
+            results['arms'].append({'name': name, 'kind': 'settings', 'status': 'run', 'sets': sets})
+        path = self.path('results.json')
+        write(path, json.dumps(results))
+        return path
+
+    def test_passes_on_the_leader(self):
+        code, out = self.derive('', self.ladder(), self.settings_results({}))
+        self.assertEqual(code, 0, out)
+        self.assertIn('site setting RAG_LEXICAL_SEARCH: true', out)
+        self.assertIn('site setting RAG_LEXICAL_SCORING: ts_rank_cd', out)
+        self.assertIn('site settings candidate: 2 variables', out)
+
+    def test_bm25_setting_needs_ladder_ready_line(self):
+        code, out = self.derive('', self.ladder('f4-bm25'), self.settings_results({}))
+        self.assertEqual(code, 1, out)
+        self.assertIn('lexstats check (R): ready', out)
+        code, out = self.derive('', self.ladder('f4-bm25', 'lexstats check (R): ready\n'), self.settings_results({}))
+        self.assertEqual(code, 0, out)
+        self.assertIn('site setting RAG_LEXICAL_SCORING: bm25', out)
+
+    def test_without_results_reads_not_measured(self):
+        self.assertEqual(self.derive('', self.ladder())[0], 1)
+        code, out = self.derive('site settings candidate: not measured (cap not approved)\n', self.ladder())
+        self.assertEqual(code, 0, out)
+
+    def test_registry_texts_only_with_g7_13_pass(self):
+        code, out = self.derive('G7-13: PASS\n', self.ladder(), self.settings_results({}))
+        self.assertEqual(code, 0, out)
+        self.assertIn('site setting RAG_REGISTRY_TEXTS: true', out)
+        code, out = self.derive('G7-13: FAIL\n', self.ladder(), self.settings_results({}))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn('RAG_REGISTRY_TEXTS', out)
+
+    def test_bm25_pool_arm_takes_the_place_when_it_fits_and_is_better(self):
+        latency = 'rerank latency (f7s-bm25-voyage-rerank): p50 100, p95 100, share at or under 600 ms 1.000, not ok 0 of 20; fits the chat rerank timeout (local)\n'
+        code, out = self.derive(latency, self.ladder('f3-lexical', 'lexstats check (R): ready\n'), self.settings_results({'f7s-bm25-voyage-rerank': {'all': 'better'}}))
+        self.assertEqual(code, 0, out)
+        self.assertIn('site setting RAG_RERANKER: voyage', out)
+        self.assertIn('site setting VOYAGE_API_KEY: secret, set by the owner', out)
+
+    def test_cap_arm_takes_the_place_of_a_leader_that_does_not_fit(self):
+        latency = ('rerank latency (f5v-voyage-rerank): p50 900, p95 900, share at or under 600 ms 0.100, not ok 0 of 20; does not fit (local)\n'
+                   'rerank latency (f7s-voyage-rerank-cap50): p50 100, p95 100, share at or under 600 ms 1.000, not ok 0 of 20; fits the chat rerank timeout (local)\n')
+        code, out = self.derive(latency, self.ladder('f5v-voyage-rerank'), self.settings_results({'f7s-voyage-rerank-cap50': {}}))
+        self.assertEqual(code, 0, out)
+        self.assertIn('site setting RAG_RETRIEVAL_PARAMS_OVERRIDE: cap=50', out)
+        self.assertIn('site setting RAG_RERANKER: voyage', out)
+
+    def test_reranker_not_proposed_falls_back_to_the_lexical_rung(self):
+        latency = 'rerank latency (f5v-voyage-rerank): p50 900, p95 900, share at or under 600 ms 0.100, not ok 0 of 20; does not fit (local)\n'
+        ladder = self.ladder('f5v-voyage-rerank', means={'f2-v2-dense': 0.5, 'f3-lexical': 0.6}, words={'f3-lexical': {'all': 'better'}})
+        code, out = self.derive(latency, ladder, self.settings_results({}))
+        self.assertEqual(code, 0, out)
+        self.assertIn('reranker as a site setting: not proposed (latency, local)', out)
+        self.assertIn('site setting RAG_LEXICAL_SEARCH: true', out)
+        self.assertNotIn('site setting RAG_RERANKER', out)
+        self.assertEqual(self.derive(latency, ladder, self.settings_results({}), drop=('reranker as a site setting',))[0], 1)
+
+    def test_fails_a_line_not_given_or_missing(self):
+        self.assertEqual(self.derive('', self.ladder(), self.settings_results({}), extra_lines='site setting RAG_RERANK_LOCAL_STATS: pool\n')[0], 1)
+        self.assertEqual(self.derive('', self.ladder(), self.settings_results({}), drop=('site setting RAG_LEXICAL_SCORING',))[0], 1)
+
+    def test_fails_wrong_count(self):
+        self.assertEqual(self.derive('', self.ladder(), self.settings_results({}), drop=('site settings candidate',),
+                                     extra_lines='site settings candidate: 3 variables\n')[0], 1)
+
+    def deployable(self, body):
+        return run('site-candidate', '--record', self.rec('site-settings.md', body), '--variables', REAL_VARIABLES, '--deployable', '--no-hosted-reranker')
+
+    def test_deployable_no_hosted_reranker(self):
+        hosted = ('site setting RAG_LEXICAL_SEARCH: true\nsite setting RAG_RERANKER: voyage\nsite setting RAG_RERANK_TIER_CHAT: quality\n'
+                  'site setting VOYAGE_API_KEY: secret, set by the owner\nsite settings candidate: 4 variables\n')
+        self.assertEqual(self.deployable(hosted + 'decision 21: (c) [owner]\ndecision 22: yes [owner]\n')[0], 1)
+        self.assertEqual(self.deployable(hosted + 'decision 21: (b) [owner]\n')[0], 0)
+        self.assertEqual(self.deployable(hosted + 'decision 21: (c) [owner]\ndecision 22: no [owner]\n')[0], 1)
+        self.assertEqual(self.deployable(hosted + 'decision 21: (c) [owner]\ndecision 22: no [owner]\nreranker on the site: not set (owner decision 22)\n')[0], 0)
+        self.assertEqual(self.deployable('site setting RAG_LEXICAL_SEARCH: true\nsite settings candidate: 1 variables\ndecision 21: (c)\n')[0], 0)
+
+    def test_fails_name_outside_stage_or_value_outside_values(self):
+        self.assertEqual(self.deployable('site setting RAG_RERANKER: cohere\ndecision 21: (b)\n')[0], 1)
+        self.assertEqual(self.deployable('site setting RAG_EMBEDDING_PROFILES: on\ndecision 21: (b)\n')[0], 1)
+        self.assertEqual(self.deployable('site setting RAG_RETRIEVAL_PARAMS_OVERRIDE: cap=40\ndecision 21: (b)\n')[0], 1)
+
+
+class Smoke(G7Case):
+    STRICT = 'information not available (strict refusal in the question language)'
+    ENGLISH = 'information not available (shipped English text)'
+
+    def body(self, **change):
+        answers = {('zh', 'in corpus'): 'answered with a source', ('it', 'in corpus'): 'answered with a source', ('en', 'in corpus'): self.ENGLISH,
+                   ('zh', 'out of domain'): self.STRICT, ('it', 'out of domain'): self.STRICT, ('en', 'out of domain'): self.ENGLISH}
+        for key, said in change.items():
+            code, where = key.split('_', 1)
+            answers[(code, where.replace('_', ' '))] = said
+        return ''.join(f'smoke answer ({code}, {where}): {said} [owner]\n' for (code, where), said in answers.items() if said is not None)
+
+    def check(self, body):
+        return run('smoke', '--rule', 'g7-15', '--record', self.rec('site-settings.md', body))
+
+    def test_passes(self):
+        code, out = self.check(self.body() + 'G7-15: PASS\nanswered questions with a source: 2 of 3\n')
+        self.assertEqual(code, 0, out)
+
+    def test_fails_missing_smoke_line(self):
+        self.assertEqual(self.check(self.body(it_out_of_domain=None) + 'G7-15: PASS\nanswered questions with a source: 2 of 3\n')[0], 1)
+
+    def test_fails_g7_15_differs(self):
+        body = self.body(en_out_of_domain='answered without a source')
+        self.assertEqual(self.check(body + 'G7-15: PASS\nanswered questions with a source: 2 of 3\n')[0], 1)
+        self.assertEqual(self.check(body + 'G7-15: FAIL\nanswered questions with a source: 2 of 3\n')[0], 0)
+        body = self.body(zh_in_corpus='knowledge base temporarily unavailable')
+        self.assertEqual(self.check(body + 'G7-15: FAIL\nanswered questions with a source: 1 of 3\n')[0], 0)
+
+    def test_fails_answered_count_differs(self):
+        self.assertEqual(self.check(self.body() + 'G7-15: PASS\nanswered questions with a source: 3 of 3\n')[0], 1)
+
+
+class FirstState(G7Case):
+    def env(self, entries):
+        path = self.path(f'env-{len(os.listdir(self.tmp.name))}.json')
+        write(path, json.dumps({'envs': entries}))
+        return path
+
+    def entries(self, site='https://invented-site.example', updated=1700000000000):
+        return [{'key': 'NEXT_PUBLIC_SITE_URL', 'target': ['production', 'preview'], 'type': 'plain', 'value': site, 'id': 'env_a', 'updatedAt': updated},
+                {'key': 'SUPABASE_SERVICE_ROLE_KEY', 'target': ['production', 'preview'], 'type': 'sensitive', 'id': 'env_b', 'updatedAt': updated}]
+
+    def lines(self, entries, skip=()):
+        have = {one['key']: one for one in entries}
+        out = []
+        for one in K.site_variables()['variables']:
+            name = one['name']
+            if name in skip:
+                continue
+            found = have.get(name)
+            if found is None:
+                out.append(f'state to restore: {name} absent')
+            elif 'value' in found:
+                out.append(f'state to restore: {name} {sha_text(found["value"])}')
+            else:
+                out.append(f'state to restore: {name} unreadable {sha_text(found["id"] + " " + str(found["updatedAt"]))}')
+        return ''.join(line + '\n' for line in out)
+
+    def plan_check(self, body, names, *extra):
+        return run('first-state', '--plan', '11-14', '--record', self.rec('site-settings.md', body), '--names', names, *extra)
+
+    def test_plan_mode_names_and_equals(self):
+        before = self.env(self.entries())
+        code, out = self.plan_check(self.lines(self.entries()), before)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.plan_check(self.lines(self.entries()), before, '--equals', self.env(self.entries()))[0], 0)
+        self.assertEqual(self.plan_check(self.lines(self.entries()), before, '--equals', self.env(self.entries(site='https://other.example')))[0], 1)
+        extra = self.entries() + [{'key': 'RAG_RERANKER', 'target': ['production'], 'type': 'plain', 'value': 'voyage', 'id': 'env_c', 'updatedAt': 1}]
+        self.assertEqual(self.plan_check(self.lines(self.entries()), before, '--equals', self.env(extra))[0], 1)
+
+    def test_fails_variable_without_its_line_or_line_differs(self):
+        before = self.env(self.entries())
+        self.assertEqual(self.plan_check(self.lines(self.entries(), skip=('RAG_RERANKER',)), before)[0], 1)
+        self.assertEqual(self.plan_check(self.lines(self.entries(site='https://other.example')), before)[0], 1)
+
+    def test_fails_unreadable_identity_changed(self):
+        before = self.env(self.entries())
+        code, out = self.plan_check(self.lines(self.entries()), before, '--equals', self.env(self.entries(updated=1700000099999)))
+        self.assertEqual(code, 1, out)
+        self.assertIn('SUPABASE_SERVICE_ROLE_KEY', out)
+
+    def settings(self, stem, rows_count=1, enabled=True, targets='en,it'):
+        return self.saved(stem, 'translation-settings', [{'rows': rows_count, 'enabled': enabled, 'targets': targets}], tenant=TENANT)
+
+    def test_request_mode_end_label(self):
+        label, end = 'translation setting of L (first state)', 'translation setting of L at the end'
+        request, response = self.settings('ts-first', 0, False, '')
+        body = f'{label}: rows 0, enabled false, targets none [registered query]\n'
+        code, out = run('first-state', '--record', self.rec('doc-translation.md', body), '--label', label, '--request', request, '--response', response)
+        self.assertEqual(code, 0, out)
+        request, response = self.settings('ts-end', 0, False, '')
+        done = body + f'{end}: rows 0, enabled false, targets none\n'
+        code, out = run('first-state', '--record', self.rec('doc-translation.md', done), '--label', label, '--end-label', end, '--request', request, '--response', response)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(run('first-state', '--record', self.rec('doc-translation.md', body), '--label', label, '--end-label', end,
+                             '--request', request, '--response', response)[0], 1)
+        request, response = self.settings('ts-end-2', 1, True, 'en')
+        self.assertEqual(run('first-state', '--record', self.rec('doc-translation.md', done), '--label', label, '--end-label', end,
+                             '--request', request, '--response', response)[0], 1)
+
+    def test_label_twice_fails(self):
+        label = 'translation setting of L (first state)'
+        request, response = self.settings('ts-first', 0, False, '')
+        body = f'{label}: rows 0, enabled false, targets none\n' * 2
+        self.assertEqual(run('first-state', '--record', self.rec('doc-translation.md', body), '--label', label, '--request', request, '--response', response)[0], 1)
+        twice = self.lines(self.entries()) + 'state to restore: RAG_PIPELINE absent\n'
+        self.assertEqual(self.plan_check(twice, self.env(self.entries()))[0], 1)
+
+    def test_modes_exclude_each_other(self):
+        request, response = self.settings('ts-first', 0, False, '')
+        before = self.env(self.entries())
+        code, out = run('first-state', '--plan', '11-14', '--record', self.rec('site-settings.md', self.lines(self.entries())), '--names', before,
+                        '--label', 'x', '--request', request, '--response', response)
+        self.assertNotEqual(code, 0, out)
+        self.assertNotEqual(run('first-state', '--record', self.rec('x.md', ''), '--names', before)[0], 0)
+
+    def test_prints_hashes_never_values(self):
+        before = self.env(self.entries())
+        body = self.lines(self.entries()).replace(sha_text('https://invented-site.example'), sha_text('https://elsewhere.example'))
+        code, out = self.plan_check(body, before)
+        self.assertEqual(code, 1, out)
+        self.assertIn('NEXT_PUBLIC_SITE_URL', out)
+        self.assertRegex(out, HEX64)
+        self.assertNotIn('invented-site', out)
+        self.assertNotIn('elsewhere', out)
+        label = 'translation setting of L (first state)'
+        request, response = self.settings('ts-first', 1, True, 'en,it')
+        code, out = run('first-state', '--record', self.rec('doc-translation.md', f'{label}: rows 1, enabled false, targets en\n'), '--label', label,
+                        '--request', request, '--response', response)
+        self.assertEqual(code, 1, out)
+        self.assertIn(label, out)
+        self.assertRegex(out, HEX64)
+        self.assertNotIn('enabled true', out)
+        self.assertNotIn('enabled false', out)
+
+
+class EnvNamesStage1114(G7Case):
+    def setUp(self):
+        super().setUp()
+        self.readme = self.rec('README.md', 'decision 3: en [owner]\n')
+        self.base = []
+        for one in K.site_variables()['variables']:
+            if one.get('plan') not in ('11-01', '11-04') or one.get('optional'):
+                continue
+            entry = {'key': one['name'], 'target': ['production', 'preview', 'development'], 'id': 'env_' + one['name'], 'updatedAt': 1}
+            if one.get('kind') == 'secret':
+                entry.update(type='sensitive', target=['production', 'preview'])
+            else:
+                entry.update(type='plain', value=one.get('value') or ('en' if one.get('kind') == 'decision' else 'recorded-value'))
+            self.base.append(entry)
+
+    def plain(self, name, said):
+        return {'key': name, 'target': ['production', 'preview'], 'type': 'plain', 'value': said, 'id': 'env_' + name, 'updatedAt': 2}
+
+    def secret(self, name, kind='sensitive'):
+        return {'key': name, 'target': ['production', 'preview'], 'type': kind, 'id': 'env_' + name, 'updatedAt': 2}
+
+    def check(self, stage, entries, *extra):
+        path = self.path('env.json')
+        write(path, json.dumps(entries))
+        return run('env-names', '--stage', stage, '--env', path, '--decision-file', self.readme, *extra)
+
+    def test_base_passes_stage_1104(self):
+        code, out = self.check('11-04', self.base)
+        self.assertEqual(code, 0, out)
+
+    def test_candidate_lines_only(self):
+        record = self.rec('site-settings.md', 'site setting RAG_LEXICAL_SEARCH: true\nsite setting RAG_LEXICAL_SCORING: ts_rank_cd\n')
+        both = self.base + [self.plain('RAG_LEXICAL_SEARCH', 'true'), self.plain('RAG_LEXICAL_SCORING', 'ts_rank_cd')]
+        code, out = self.check('11-14', both, '--candidate-record', record)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check('11-14', self.base + [self.plain('RAG_LEXICAL_SEARCH', 'true')], '--candidate-record', record)[0], 1)
+        self.assertEqual(self.check('11-14', self.base + [self.plain('RAG_LEXICAL_SEARCH', 'true'), self.plain('RAG_LEXICAL_SCORING', 'bm25')], '--candidate-record', record)[0], 1)
+        self.assertEqual(self.check('11-14', both + [self.plain('RAG_REGISTRY_TEXTS', 'true')], '--candidate-record', record)[0], 1)
+        self.assertEqual(self.check('11-14', both)[0], 1)
+
+    def test_hosted_names_only_with_decisions_21_c_and_22_yes(self):
+        lines = 'site setting RAG_RERANKER: voyage\nsite setting RAG_RERANK_TIER_CHAT: quality\nsite setting VOYAGE_API_KEY: secret, set by the owner\n'
+        hosted = self.base + [self.plain('RAG_RERANKER', 'voyage'), self.plain('RAG_RERANK_TIER_CHAT', 'quality'), self.secret('VOYAGE_API_KEY')]
+        record = self.rec('site-settings.md', lines + 'decision 21: (b) [owner]\n')
+        self.assertEqual(self.check('11-14', hosted, '--candidate-record', record)[0], 1)
+        self.assertEqual(self.check('11-14', self.base, '--candidate-record', record)[0], 0)
+        record = self.rec('site-settings.md', lines + 'decision 21: (c) [owner]\ndecision 22: yes [owner]\nowner confirmed voyage opt-out: yes [owner 2026-12-08T10:00]\n')
+        code, out = self.check('11-14', hosted, '--candidate-record', record)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check('11-14', hosted[:-1] + [self.secret('VOYAGE_API_KEY', 'encrypted')], '--candidate-record', record)[0], 1)
+
+    def test_stage_1104_still_fails_on_a_1114_name(self):
+        code, out = self.check('11-04', self.base + [self.plain('RAG_LEXICAL_SEARCH', 'true')])
+        self.assertEqual(code, 1, out)
+        self.assertIn('RAG_LEXICAL_SEARCH', out)
+
+    def test_allow_owner_key(self):
+        keyed = self.base + [self.secret('VOYAGE_API_KEY')]
+        self.assertEqual(self.check('11-04', keyed)[0], 1)
+        code, out = self.check('11-04', keyed, '--allow', 'VOYAGE_API_KEY')
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check('11-04', self.base + [self.plain('RAG_LEXICAL_SEARCH', 'true')], '--allow', 'RAG_LEXICAL_SEARCH')[0], 1)
+        self.assertEqual(self.check('11-04', self.base + [self.secret('VOYAGE_API_KEY', 'encrypted')], '--allow', 'VOYAGE_API_KEY')[0], 1)
+
+    def test_fails_earlier_variable_changed(self):
+        record = self.rec('site-settings.md', 'site setting RAG_LEXICAL_SEARCH: true\n')
+        changed_ = [dict(one, value='legacy') if one['key'] == 'RAG_PIPELINE' else one for one in self.base] + [self.plain('RAG_LEXICAL_SEARCH', 'true')]
+        self.assertEqual(self.check('11-14', changed_, '--candidate-record', record)[0], 1)
+
+
+def ms_of(minute):
+    from datetime import datetime, timezone
+    return int(datetime.strptime(minute, '%Y-%m-%dT%H:%M').replace(tzinfo=timezone.utc).timestamp() * 1000)
+
+
+class VercelStateRedeployed(unittest.TestCase):
+    DEPLOY = '1' * 40
+
+    def setUp(self):
+        self.fx = LaterFixture()
+        self.fx.record('site.md', f'deploy commit: {self.DEPLOY} [git]\nowner started OS-04-1: 2026-12-05T09:00\n')
+        self.record = self.fx.record('site-settings.md', 'owner started OS-14-2: 2026-12-08T10:00\nowner started OS-14-4: 2026-12-08T12:00\n')
+        self.project = os.path.join(self.fx.tmp.name, 'project.json')
+        write(self.project, json.dumps({'name': K.VERCEL_PROJECT, 'previewDeploymentsDisabled': True,
+                                        'link': {'type': 'github', 'repo': 'myRAG', 'productionBranch': K.RELEASE_BRANCH}}))
+
+    def tearDown(self):
+        self.fx.close()
+
+    def deployment(self, uid, minute, state='READY', branch=None, sha=None, target='production'):
+        return {'uid': uid, 'meta': {'githubCommitRef': branch or K.RELEASE_BRANCH, 'githubCommitSha': sha or self.DEPLOY},
+                'target': target, 'readyState': state, 'createdAt': ms_of(minute)}
+
+    def check(self, deployments, *extra):
+        path = os.path.join(self.fx.tmp.name, 'deployments.json')
+        write(path, json.dumps({'deployments': deployments}))
+        return self.fx.run('vercel-state', '--stage', 'redeployed', '--project', self.project, '--deployments', path, '--record', self.record, *extra)
+
+    def old(self):
+        return self.deployment('dpl_old', '2026-12-05T09:10')
+
+    def test_passes(self):
+        code, out = self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05')], '--step', 'OS-14-2')
+        self.assertEqual(code, 0, out)
+        code, out = self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05'), self.deployment('dpl_back', '2026-12-08T12:05')], '--step', 'OS-14-4')
+        self.assertEqual(code, 0, out)
+
+    def test_fails_another_branch_or_commit(self):
+        self.assertEqual(self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05', branch='main')], '--step', 'OS-14-2')[0], 1)
+        self.assertEqual(self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05', sha='2' * 40)], '--step', 'OS-14-2')[0], 1)
+
+    def test_fails_no_new_ready_production_deployment_after_the_word(self):
+        self.assertEqual(self.check([self.old()], '--step', 'OS-14-2')[0], 1)
+        self.assertEqual(self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05', state='BUILDING')], '--step', 'OS-14-2')[0], 1)
+        self.assertEqual(self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05')], '--step', 'OS-14-4')[0], 1)
+
+    def test_fails_without_a_registered_step(self):
+        self.assertNotEqual(self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05')])[0], 0)
+        self.assertNotEqual(self.check([self.old(), self.deployment('dpl_new', '2026-12-08T10:05')], '--step', 'OS-14-3')[0], 0)
+
+
+class ReadingsG7(unittest.TestCase):
+    """Results, per-item rows and records of rule sets g7, g7b and g7s built from one spec; the record carries the lines the
+    command prints, as the plans write them."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dev = readings_dev()
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+        self.answerable = [item for item in self.dev if item['answerable']]
+        self.sizes = K.set_sizes({cell: sum(1 for item in self.answerable if K.item_cell(item) == cell) for cell in CELLS})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def arm(self, name, kind, rate=0.6, ref=None, base=None, status='run', run_path=None, repeat=False, **extra):
+        arm = dict({'name': name, 'kind': kind, 'status': status, 'run': run_path or f'runs/{name}/f6-v2-dense-profiles', 'sets': {}}, **extra)
+        rows_ = []
+        if status == 'run':
+            got = {item['id']: (index % 100) < rate * 100 for index, item in enumerate(self.answerable)}
+            for item in self.dev:
+                rows_.append({'run': arm['run'], 'arm': name, 'item_id': item['id'], 'answerable': item['answerable'], 'hit10': got.get(item['id'], False),
+                              'rr': 0.5 if got.get(item['id']) else 0.0, 'refused': False})
+            for set_name in POOLED + CELLS:
+                chosen = [item for item in self.answerable if K.in_set(item, set_name)]
+                arm['sets'][set_name] = {'n': self.sizes[set_name], 'mean': {'recall_at_10': sum(got[item['id']] for item in chosen) / len(chosen)},
+                                         'diff': {'recall_at_10': interval((ref or {}).get(set_name, 'none'))},
+                                         'diff_base': {'recall_at_10': interval((base or {}).get(set_name, 'none'))}}
+            if repeat:
+                rows_ += [dict(row, run=row['run'] + '.repeat') for row in list(rows_)]
+        return arm, rows_
+
+    def build(self, rules, arms, body, ladder=None, ladder_means=None, top=None, drop=(), extra_lines='', change=None, pairs=None):
+        results = dict({'rules': rules, 'seed': 20261128, 'resamples': 10000, 'metric': 'recall_at_10', 'rank_source': 'candidates',
+                        'reference': 'runs/after/f2-v2-dense', 'sets': self.sizes, 'arms': [one for one, _ in arms], 'pairs': pairs or [], 'ties': {}}, **(top or {}))
+        if change:
+            change(results)
+        paths = {'results': os.path.join(self.tmp.name, 'results.json'), 'per-item': os.path.join(self.tmp.name, 'per-item.jsonl'),
+                 'record': os.path.join(self.tmp.name, 'record.md')}
+        write(paths['results'], json.dumps(results))
+        jsonl(paths['per-item'], [row for _, rows_ in arms for row in rows_])
+        flags = []
+        if ladder is not None:
+            paths['ladder'] = os.path.join(self.tmp.name, 'site-ladder.md')
+            write(paths['ladder'], ladder)
+            flags += ['--ladder-record', paths['ladder']]
+            if rules == 'g7':
+                paths['ladder-results'] = os.path.join(self.tmp.name, 'ladder-results.json')
+                write(paths['ladder-results'], json.dumps(ladder_results(ladder_means or {'f5l-local-rerank': 0.7})))
+                flags += ['--ladder-results', paths['ladder-results']]
+        args = ('readings', '--rules', rules, '--results', paths['results'], '--per-item', paths['per-item'], '--items', self.dev_file, '--record', paths['record'], *flags)
+        write(paths['record'], body)
+        code, out = run(*args)
+        printed = [line for line in out.splitlines() if ': ' in line and not line.startswith(('FAIL', '  ', 'ok '))]
+        write(paths['record'], body + ''.join(line + '\n' for line in printed if not line.startswith(drop)) + extra_lines)
+        self.out_first = out
+        return run(*args)
+
+    LADDER = 'rank source: candidates\nleader: f3-lexical (rule G6-11 step b)\nreranker candidates: f5l-local-rerank\n'
+
+    def g7_arms(self, second_kind='embedding+leader', leader_status='run', combination='run'):
+        e_v, rows_v = self.arm('e-voyage-4-large-1024', 'embedding', 0.7, ref={'all': 'better'}, profile='voyage-4-large-1024', repeat=True)
+        e_vl, rows_vl = self.arm('e-voyage-4-large-1024+leader', second_kind, 0.7, status=leader_status, profile='voyage-4-large-1024', run_path='runs/e-v-l/f6-lexical-profiles')
+        e_q, _ = self.arm('e-qwen3-8b-1024', 'embedding', status='not run (not embedded)', profile='qwen3-8b-1024')
+        e_ql, _ = self.arm('e-qwen3-8b-1024+leader', second_kind, status='not run (not embedded)', profile='qwen3-8b-1024')
+        comb, rows_c = self.arm('combination', 'combination', 0.75, status=combination, run_path='runs/combination/f6-local-rerank-profiles')
+        return [(e_v, rows_v), (e_vl, rows_vl), (e_q, []), (e_ql, []), (comb, rows_c)]
+
+    PAIRS = [{'arm': 'combination', 'other': 'e-voyage-4-large-1024', 'sets': {set_name: {'diff': {'recall_at_10': interval('none')}} for set_name in POOLED + CELLS}}]
+
+    def line(self, out, label):
+        found = [one for one in out.splitlines() if one.startswith(label + ':')]
+        return found[-1] if found else None
+
+    def test_g7_passes_on_its_own_lines(self):
+        code, out = self.build('g7', self.g7_arms(), 'measured tenant: R [owner]\n', self.LADDER, top={'second_reference': 'runs/ladder/f3-lexical'}, pairs=self.PAIRS)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line(out, 'G7-9 kept embedding'), 'G7-9 kept embedding: voyage-4-large-1024')
+        self.assertEqual(self.line(out, 'best reranker of the ladder'), 'best reranker of the ladder: f5l-local-rerank')
+        self.assertEqual(self.line(out, 'kept arm run-to-run'), 'kept arm run-to-run: 0 of 120 items differ')
+        self.assertEqual(self.line(out, 'G7-7 e-voyage-4-large-1024 all'), 'G7-7 e-voyage-4-large-1024 all: shown better')
+        self.assertIsNotNone(self.line(out, 'G7-7 e-voyage-4-large-1024 all (leader)'))
+        self.assertIsNotNone(self.line(out, 'G7-10 combination all (kept embedding)'))
+        self.assertEqual(self.line(out, 'e-qwen3-8b-1024'), 'e-qwen3-8b-1024: not run (not embedded)')
+
+    def test_second_reference_by_measured_tenant_and_leader(self):
+        r_body = 'measured tenant: R [owner]\n'
+        self.assertEqual(self.build('g7', self.g7_arms(), r_body, self.LADDER, top={'second_reference': 'runs/ladder/f3-lexical'}, pairs=self.PAIRS)[0], 0)
+        self.assertEqual(self.build('g7', self.g7_arms(), r_body, self.LADDER, top={'second_reference': 'runs/leader-l/f3-lexical'}, pairs=self.PAIRS)[0], 1)
+        l_body = 'measured tenant: L [owner]\n'
+        self.assertEqual(self.build('g7', self.g7_arms(), l_body, self.LADDER, top={'second_reference': 'runs/leader-l/f3-lexical'}, pairs=self.PAIRS)[0], 0)
+        self.assertEqual(self.build('g7', self.g7_arms(), l_body, self.LADDER, top={'second_reference': 'runs/ladder/f3-lexical'}, pairs=self.PAIRS)[0], 1)
+        hosted = self.LADDER.replace('f3-lexical (rule', 'f5v-voyage-rerank (rule')
+        arms = self.g7_arms(leader_status='not run (hosted leader: read in the combination)')
+        code, out = self.build('g7', arms, l_body, hosted, top={'second_reference': None}, pairs=self.PAIRS)
+        self.assertEqual(code, 0, out)
+        self.assertIn('leader on L: not run (hosted leader)', out)
+        self.assertEqual(self.line(out, 'G7-7 e-voyage-4-large-1024 all (leader)'), 'G7-7 e-voyage-4-large-1024 all (leader): not read (no leader run on L)')
+        self.assertEqual(self.build('g7', arms, l_body, hosted, top={'second_reference': 'runs/leader-l/f5v-voyage-rerank'}, pairs=self.PAIRS)[0], 1)
+        dense = self.LADDER.replace('f3-lexical (rule G6-11 step b)', 'f2-v2-dense (no arm kept)')
+        arms = self.g7_arms(leader_status='not run (leader is f2-v2-dense)')
+        self.assertEqual(self.build('g7', arms, r_body, dense, top={'second_reference': 'runs/after/f2-v2-dense'}, pairs=self.PAIRS)[0], 0)
+        self.assertEqual(self.build('g7', arms, r_body, dense, top={'second_reference': 'runs/ladder/f3-lexical'}, pairs=self.PAIRS)[0], 1)
+
+    def test_g7_fails_a_missing_line_or_a_fixed_line(self):
+        args = ('g7', self.g7_arms(), 'measured tenant: R [owner]\n', self.LADDER)
+        top = {'second_reference': 'runs/ladder/f3-lexical'}
+        for label in ('G7-9 kept embedding', 'best reranker of the ladder', 'kept arm run-to-run', 'G7-10 combination all', 'not read (cell below 30): cross',
+                      'Qwen/Qwen3-Embedding-4B', 'e-qwen3-8b-1024+leader'):
+            with self.subTest(label=label):
+                self.assertEqual(self.build(*args, top=top, pairs=self.PAIRS, drop=(label,))[0], 1)
+
+    def test_g7_kept_embedding_tie_goes_to_the_lower_price(self):
+        e_v, rows_v = self.arm('e-voyage-4-large-1024', 'embedding', 0.7, ref={'all': 'better'}, profile='voyage-4-large-1024', price_per_million=0.18)
+        e_q, rows_q = self.arm('e-qwen3-8b-1024', 'embedding', 0.71, ref={'all': 'better'}, profile='qwen3-8b-1024', price_per_million=0.01,
+                               run_path='runs/e-q/f6-v2-dense-profiles', repeat=True)
+        rest = self.g7_arms(combination='not run (cap)')
+        arms = [(e_v, rows_v), rest[1], (e_q, rows_q), rest[3], rest[4]]
+        top = {'second_reference': 'runs/ladder/f3-lexical', 'ties': {'e-voyage-4-large-1024': {'diff': {'recall_at_10': interval('none')}}}}
+        code, out = self.build('g7', arms, 'measured tenant: R [owner]\n', self.LADDER, top=top)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line(out, 'G7-9 kept embedding'), 'G7-9 kept embedding: qwen3-8b-1024')
+
+    def test_g7_combination_reading_follows_its_cause(self):
+        arms = self.g7_arms(combination='not run (no embedding kept)')
+        self.assertEqual(self.build('g7', arms, 'measured tenant: R [owner]\n', self.LADDER, top={'second_reference': 'runs/ladder/f3-lexical'})[0], 1)
+        ladder = self.LADDER.replace('reranker candidates: f5l-local-rerank', 'reranker candidates: none')
+        arms = self.g7_arms(combination='not run (no reranker candidate of the ladder)')
+        code, out = self.build('g7', arms, 'measured tenant: R [owner]\n', ladder, top={'second_reference': 'runs/ladder/f3-lexical'})
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line(out, 'best reranker of the ladder'), 'best reranker of the ladder: none')
+
+    def test_g7_fails_seed_sizes_or_an_unregistered_arm(self):
+        args = ('g7', self.g7_arms(), 'measured tenant: R [owner]\n', self.LADDER)
+        top = {'second_reference': 'runs/ladder/f3-lexical'}
+        self.assertEqual(self.build(*args, top=dict(top, seed=20261123), pairs=self.PAIRS)[0], 1)
+        self.assertEqual(self.build(*args, top=top, pairs=self.PAIRS, change=lambda results: results['sets'].update({'all': 1}))[0], 1)
+        self.assertEqual(self.build(*args, top=top, pairs=self.PAIRS, change=lambda results: results['arms'].append({'name': 'e-other-1024', 'status': 'run'}))[0], 1)
+        self.assertEqual(self.build(*args, top=top, pairs=self.PAIRS, change=lambda results: results['arms'][2].update({'status': 'not run (because)'}))[0], 1)
+
+    def binding_arms(self, applicable=('en->en',)):
+        control, rows_c = self.arm('b-control', 'control', 0.6, run_path='runs/b/control/f7-v2-dense-bindings')
+        bound, rows_b = self.arm('b-binding', 'binding', 0.65, base={'en->en': 'better'}, run_path='runs/b/bound/f7-v2-dense-bindings', repeat=True,
+                                 applicable=list(applicable), base_arm='b-control')
+        control_k, _ = self.arm('b-control@kept', 'control', status='not run (no embedding kept)')
+        bound_k, _ = self.arm('b-binding@kept', 'binding', status='not run (no embedding kept)', applicable=list(applicable))
+        return [(control, rows_c), (bound, rows_b), (control_k, []), (bound_k, [])]
+
+    def test_g7b_declared_language_only_en_en(self):
+        code, out = self.build('g7b', self.binding_arms(), 'rank source: candidates\n')
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line(out, 'G7-11 b-binding en->en'), 'G7-11 b-binding en->en: shown better')
+        self.assertEqual(self.line(out, 'G7-11 b-binding all'), 'G7-11 b-binding all: outside the declared language: no difference shown')
+        self.assertEqual(self.line(out, 'G7-11 binding candidate'), 'G7-11 binding candidate: kept for a language-scoped binding')
+        self.assertEqual(self.line(out, 'binding run-to-run'), 'binding run-to-run: 0 of 120 items differ')
+        self.assertEqual(self.build('g7b', self.binding_arms(), 'rank source: candidates\n', extra_lines='G7-11 b-binding all: shown better\n')[0], 1)
+        self.assertEqual(self.build('g7b', self.binding_arms(applicable=('en->en', 'it->it')), 'rank source: candidates\n')[0], 1)
+
+    def test_g7b_harm_and_fixed_lines(self):
+        code, out = self.build('g7b', self.binding_arms(), 'rank source: candidates\n')
+        self.assertEqual(self.line(out, 'G7-11 binding harm'), 'G7-11 binding harm: none')
+        for label in ('G7-11 binding harm', 'binding activation', 'binding run-to-run', 'b-binding@kept'):
+            with self.subTest(label=label):
+                self.assertEqual(self.build('g7b', self.binding_arms(), 'rank source: candidates\n', drop=(label,))[0], 1)
+
+    HOSTED_LADDER = 'rank source: candidates\nleader: f5v-voyage-rerank (rule G6-11 step b)\n'
+    SLOW = 'rerank latency (f5v-voyage-rerank): p50 900, p95 900, share at or under 600 ms 0.100, not ok 0 of 20; does not fit (local)\n'
+    FAST50 = 'rerank latency (f7s-voyage-rerank-cap50): p50 100, p95 100, share at or under 600 ms 1.000, not ok 0 of 20; fits the chat rerank timeout (local)\n'
+
+    def test_g7s_conditional_arm_needs_its_reading(self):
+        cap50, rows_50 = self.arm('f7s-voyage-rerank-cap50', 'settings', 0.6, run_path='runs/arms/f7s-voyage-rerank-cap50')
+        code, out = self.build('g7s', [(cap50, rows_50)], self.SLOW + self.FAST50, self.HOSTED_LADDER)
+        self.assertEqual(code, 0, out)
+        self.assertIn('rerank on the BM25 pool: not run (not named by the ladder)', out)
+        self.assertIn('f7s-voyage-rerank-cap25: not run (cap 50 fits)', out)
+        self.assertIsNotNone(self.line(out, 'G7-12 f7s-voyage-rerank-cap50 all (leader)'))
+        for label in ('rerank on the BM25 pool', 'f7s-voyage-rerank-cap25', 'G7-12 f7s-voyage-rerank-cap50 all'):
+            with self.subTest(label=label):
+                self.assertEqual(self.build('g7s', [(cap50, rows_50)], self.SLOW + self.FAST50, self.HOSTED_LADDER, drop=(label,))[0], 1)
+        self.assertEqual(self.build('g7s', [], self.SLOW, self.HOSTED_LADDER, drop=('rerank cap arms',))[0], 1)
+        code, out = self.build('g7s', [], self.SLOW + 'egress E-04: not allowed\nrerank cap arms: not run (owner decision 11)\n', self.HOSTED_LADDER)
+        self.assertEqual(code, 0, out)
+
+    def test_g7s_leader_without_a_hosted_reranker_and_bm25_pool_arm(self):
+        ladder = 'rank source: candidates\nleader: f3-lexical (rule G6-11 step b)\nrerank on the BM25 pool: candidate arm for plan 11-14\n'
+        bm25, rows_b = self.arm('f7s-bm25-voyage-rerank', 'settings', 0.6, run_path='runs/arms/f7s-bm25-voyage-rerank')
+        code, out = self.build('g7s', [(bm25, rows_b)], '', ladder)
+        self.assertEqual(code, 0, out)
+        self.assertIn("rerank cap arms: not run (leader calls no hosted reranker)", out)
+        self.assertEqual(self.build('g7s', [], '', ladder, drop=('rerank on the BM25 pool',))[0], 1)
+        self.assertEqual(self.build('g7s', [(bm25, rows_b)], '', self.HOSTED_LADDER + self.SLOW.replace('does not fit (local)', 'fits the chat rerank timeout (local)'))[0], 1)
+
+
 if __name__ == '__main__':
     unittest.main()

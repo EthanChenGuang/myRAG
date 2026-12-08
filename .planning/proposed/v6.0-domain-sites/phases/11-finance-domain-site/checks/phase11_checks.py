@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Phase 11 (Finance) check commands. Registered with 11-GATES.md (rule V-4); plans call them and never edit them.
 Plans 11-01 to 11-08 never edit this file; plan 11-09 changed it for gate amendment 2 (README, "Amendment 3"); plan 11-10
-changed it and `configs/` for Revision 3 of 11-GATES.md (the later waves) before any of their runs (README, "Amendment 4").
+changed it and `configs/` for Revision 3 of 11-GATES.md (the later waves) before any of their runs (README, "Amendment 4");
+plan 11-24 added group G7 of Revision 3 (README, "Amendment 5").
 
 The finance copy of Legal's `phase10_checks.py` (11-CONTEXT A-12), cut to what plans 11-01 to 11-08 call, with the
 finance constants and the finance commands. Read-only: record files, private run files, saved answers and git. Every
@@ -47,6 +48,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -3020,6 +3022,9 @@ def cmd_vercel_state(args):
         fail('no saved answer carries previewDeploymentsDisabled: neither the project read nor a --settings answer (the saved answer of the call that set it); the field has no dashboard page and is not confirmed by a line (GS-3)')
     elif str(previews).lower() != 'true':
         fail(f'preview deployments are not disabled (the saved answer reads {previews!r}) (GS-3)')
+    if (args.stage == 'redeployed') != bool(args.step):
+        fail('--step OS-14-2|OS-14-4 is given with --stage redeployed, and only there (R-12)')
+        return
     if args.stage == 'created':
         rule, how = fact(project, record, 'ignored build step', ['commandForIgnoringBuildStep'])
         if rule is not None and ' '.join(str(rule).split()) != BUILD_RULE:
@@ -3031,9 +3036,11 @@ def cmd_vercel_state(args):
     deployments = deployments_of(args.deployments)
     if deployments is None:
         return
-    deploy = plain(value(record, 'deploy commit', need=False) or '') if body else ''
-    starts = re.findall(LINE + ATTEMPT + r'owner started OS-04-1: (' + ISO_MINUTE + ')', body, re.M)
-    failed = failed_builds(deployments, body, deploy, starts) if args.stage != 'created' else []
+    site = REC + '/site.md'
+    site_body = text(site) if args.stage == 'redeployed' and os.path.isfile(site) else body
+    deploy = plain(value(site if args.stage == 'redeployed' else record, 'deploy commit', need=False) or '') if site_body else ''
+    starts = re.findall(LINE + ATTEMPT + r'owner started OS-04-1: (' + ISO_MINUTE + ')', site_body, re.M)
+    failed = failed_builds(deployments, site_body, deploy, starts) if args.stage != 'created' else []
     if args.stage in ('created', 'linked'):
         early = [one for one in deployments if one not in failed]
         if early:
@@ -3077,6 +3084,25 @@ def cmd_vercel_state(args):
             fail('no READY production deployment of the release commit (rule GS-8; record the stop "deployment not READY")')
         if any(not isinstance(one['created'], (int, float)) for one in deployments):
             print('note: a deployment carries no creation time; its order against the owner\'s word is not read')
+    if args.stage == 'redeployed':
+        # R-12 (plan 11-24): every deployment comes from the release branch at the deploy commit of REC/site.md, and one
+        # READY production deployment of it was created after the owner's minute of the step (OS-14-2 or OS-14-4).
+        if not re.fullmatch(r'[0-9a-f]{40}', deploy or ''):
+            fail(f'{site}: "deploy commit" is not a full commit hash')
+        word = re.findall(LINE + r'owner started ' + re.escape(args.step) + r': (' + ISO_MINUTE + ')', body, re.M)
+        if not word:
+            fail(f'{record}: no line "owner started {args.step}: <UTC minute>"')
+        fresh = 0
+        for one in deployments:
+            if one in failed:
+                continue
+            if one['branch'] != RELEASE_BRANCH or one['sha'] != deploy:
+                fail(f'a deployment comes from branch {one["branch"]!r} at {str(one["sha"])[:12]} (state {one["state"]}, target {one["target"]}): not the deploy commit of site.md (G7-15; record the stop "deployment from another branch")')
+            elif word and one['target'] == 'production' and one['state'] == 'READY' and isinstance(one['created'], (int, float)) and one['created'] >= minute_ms(word[-1]):
+                fresh += 1
+        if not fresh:
+            fail(f'no READY production deployment of the deploy commit was created after the owner\'s word of {args.step} (G7-15; record the stop "deployment not READY")')
+        print(f'stage redeployed ({args.step}): {fresh} new READY production deployment(s) of the deploy commit')
     print(f'stage {args.stage}: {len(deployments)} deployment(s), {len(failed)} of them recorded failed release build(s)')
 
 
@@ -3138,7 +3164,46 @@ def cmd_env_names(args):
             targets = one.get('target') if isinstance(one.get('target'), list) else [one.get('target')]
             have.setdefault(one['key'], []).append((set(str(t) for t in targets if t), one.get('type'), one.get('value')))
     stages = ('11-01',) if args.stage == '11-01' else ('11-01', '11-04')
-    primary = primary_language(args.decision_file) if args.stage == '11-04' else None
+    primary = primary_language(args.decision_file) if args.stage in ('11-04', '11-14') else None
+    # R-11 (plan 11-24): stage `11-14` is stage `11-04` plus exactly the deployable candidate lines of the record; `--allow`
+    # lets an owner-set secret of stage `11-14` stand on the list of stage `11-04` (the key pasted before the state was read).
+    owner_secrets = {one['name'] for one in site['variables'] if one.get('plan') == '11-14' and one.get('kind') == 'secret' and one.get('set_by') == 'owner'}
+    extra = {}
+    if args.allow and args.stage != '11-04':
+        fail('--allow is given with --stage 11-04 only')
+    for name in args.allow or []:
+        if name not in owner_secrets:
+            fail(f'--allow {name}: only an owner-set secret of stage 11-14 is allowed on the list of stage 11-04')
+        elif name in have:
+            extra[name] = 'secret'
+    if args.stage == '11-14':
+        if not args.candidate_record:
+            fail('--stage 11-14 needs --candidate-record')
+            return
+        entries = {one['name']: one for one in site['variables'] if one.get('plan') == '11-14'}
+        body = text(args.candidate_record)
+        answer21, answer22 = decision_answer(body, '21'), decision_answer(body, '22')
+        hosted_ok = (answer21 is not None and answer_reads(answer21, ['c']) and answer22 is not None and answer_reads(answer22, ['yes'])
+                     and has_line(body, r'owner confirmed voyage opt-out: yes'))
+        for name, said in sorted(setting_lines(body).items()):
+            problem = setting_problem(name, said, entries)
+            if problem:
+                fail(f'{args.candidate_record}: {problem}')
+            elif hosted_ok or not hosted_setting(name, said, entries):
+                extra[name] = 'secret' if entries[name].get('kind') == 'secret' else said
+        for name, said in sorted(extra.items()):
+            found = have.get(name, [])
+            if not found:
+                fail(f'{args.env}: the deployable candidate variable {name} is missing')
+                continue
+            targets = set().union(*(found_targets for found_targets, _, _ in found))
+            if 'production' not in targets or 'preview' not in targets:
+                fail(f'{args.env}: {name} is not on Production and Preview')
+            if said != 'secret' and any(isinstance(shown, str) and shown and shown != said for _, _, shown in found):
+                fail(f'{args.env}: {name} reads another value than its candidate line')
+    for name, said in sorted(extra.items()):
+        if said == 'secret' and not {str(kind) for _, kind, _ in have.get(name, [])} <= {'sensitive'}:
+            fail(f'{args.env}: {name} is a secret and is not stored as Sensitive')
     for one in site['variables']:
         if one.get('plan') not in stages:
             continue
@@ -3164,7 +3229,7 @@ def cmd_env_names(args):
             fail(f'{args.env}: the variable {name} is set; the baseline deployment does not carry it (GS-8)')
     # The set is exact: a name the registered table does not list for this stage is not on the project
     # (a provider key belongs to plan 11-04, not to plan 11-01).
-    known = {one['name'] for one in site['variables'] if one.get('plan') in stages} | set(site['absent'])
+    known = {one['name'] for one in site['variables'] if one.get('plan') in stages} | set(site['absent']) | set(extra)
     for name in sorted(set(have) - known):
         fail(f'{args.env}: the variable {name} is set and configs/site-variables.json does not list it for stage {args.stage} (record "waiting for the owner: Vercel variable {name}" until it is removed)')
     print(f'{len(have)} variable names read')
@@ -3589,9 +3654,12 @@ def cmd_readings(args):
     """Rules G1-4 to G1-8 (`--rules g1`) and G4-2 to G4-5 (`--rules g4`): the reading lines of a record, recomputed from
     the results file of the experiment script and the sizes of its sets. The expected lines are printed. `--rules g6`
     (Revision 3): the readings of rules G6-9 to G6-11, G6-13, G6-14, G6-16 and G6-17 from `results.json`, `per-item.jsonl`
-    and the DEV file."""
+    and the DEV file. `--rules g7|g7b|g7s` (plan 11-24): the readings of rules G7-7 to G7-12 (`readings_g7_family`)."""
     if args.rules == 'g6':
         readings_g6(args)
+        return
+    if args.rules in ('g7', 'g7b', 'g7s'):
+        readings_g7_family(args)
         return
     results = json_file(args.results)
     arms, reference = (results or {}).get('arms'), (results or {}).get('reference')
@@ -4888,11 +4956,941 @@ def readings_g6(args):
             fail(f'{args.record}: "not read (cell below {MIN_CELL}): {stale}" stands, and the set holds {sizes.get(stale)} items')
 
 
+# ---------------------------------------------------------------- group G7: embedding candidates, the binding, site settings (Amendment 5, plan 11-24)
+
+MIB = 1024 * 1024
+G7_PROFILES = REQUEST_OPTIONS['embedding_profile']
+G7_ACTIVE_PROFILE = 'openai-3-small-1536'
+# Rule G7-4: the ceiling, the bytes of a row at 1024 dimensions, the factor from the second profile on, the reserve for L.
+G7_CEILING_MB, G7_ROW_BYTES, G7_ROW_FACTOR = 4096, 8192, 1.25
+G7_RESERVE_MB = {'R': 1500, 'L': 0}
+G7_LATENCY_FIXED = "local process through the session proxy; not the site's latency"
+G7_FITS, G7_SLOW = 'fits the chat rerank timeout (local)', 'does not fit (local)'
+G7_EMBED_FIXED = 'not a setting now (activation waits for the scorecard, D-32)'
+G7_SMOKE_SOURCE = 'answered with a source'
+G7_SMOKE_STRICT = {'zh': 'information not available (strict refusal in the question language)',
+                   'it': 'information not available (strict refusal in the question language)',
+                   'en': 'information not available (shipped English text)'}
+G7_SMOKE_PLACES = ('in corpus', 'out of domain')
+# Rules G7-7, G7-10, G7-11 and G7-12: the arms, their registered readings and the fixed lines.
+G7_ARMS = tuple(one for profile in G7_PROFILES for one in (f'e-{profile}', f'e-{profile}+leader')) + ('combination',)
+G7_EMBED_READINGS = ('not run (not embedded)', 'not run (not proven)', 'not run (owner decision 11)', 'not run (no price line)', 'not run (cap)',
+                     'not run (host not reachable)')
+G7_LEADER_READINGS = G7_EMBED_READINGS + ('not run (leader is f2-v2-dense)', 'not run (hosted leader: read in the combination)')
+G7_COMBINATION_READINGS = ('not run (no embedding kept)', 'not run (no reranker candidate of the ladder)', 'not run (cap)') + tuple(
+    f'not run (equals e-{profile}+leader)' for profile in G7_PROFILES)
+G7_FIXED = {'Qwen/Qwen3-Embedding-4B': 'not run (not in the catalog)', 'voyage-4-large-2048': 'not run (registered dimension 1024)',
+            'qwen3-8b-2048': 'not run (registered dimension 1024)'}
+G7B_ARMS = {'b-control': ('control', None), 'b-binding': ('binding', 'b-control'), 'b-control@kept': ('control', None),
+            'b-binding@kept': ('binding', 'b-control@kept')}
+G7B_READINGS = ('not run (language scope not expressible)', 'not run (not embedded)', 'not run (not proven)', 'not run (owner decision 11)', 'not run (cap)')
+G7B_KEPT_READING = 'not run (no embedding kept)'
+G7B_DECLARED = 'en->en'
+G7B_FIXED = ('binding activation', 'not possible now (no language scope; activation evidence needs real items)')
+G7S_BM25_ARM = 'f7s-bm25-voyage-rerank'
+G7S_CAP_NAME = {'f5v-voyage-rerank': 'voyage-rerank', 'f5vf-voyage-lite': 'voyage-lite', 'f5vd-voyage-rerank-dense': 'voyage-rerank-dense'}
+G7S_BM25_READINGS = ('not proven', 'owner decision 11', 'cap', 'cap not approved')
+G7S_CAP_READINGS = ('owner decision 11', 'cap', 'cap not approved')
+FIRST_STATE_PLANS = ('11-14',)
+FIRST_STATE_LINE = 'state to restore'
+
+
+def rank_list(trace, folder):
+    """Rule G6-6 (c): the first 10 chunk ids of the kept list of a twin run, of the candidate list of any other run."""
+    match = RUN_NAME.match(os.path.basename(os.path.normpath(folder)))
+    listed = trace.get('kept') if match and match.group('twin') else trace.get('candidates')
+    return [one.get('chunk_id') for one in listed or [] if isinstance(one, dict)][:10]
+
+
+def rank_lists(folder):
+    return {str(trace.get('item_id')): rank_list(trace, folder) for trace in traces_of(folder)}
+
+
+def recorded(record, label):
+    return plain(value(record, label, need=False) or '') if os.path.isfile(record) else ''
+
+
+def require_line(record, label, wanted):
+    """The record line `<label>: <wanted>`; a message names the label and the expected value only (counts and words)."""
+    if recorded(record, label) != wanted:
+        fail(f'{record}: no line "{label}: {wanted}" (the recomputed value)')
+
+
+def one_row(name, request, response):
+    found, got = sql_rows(name, request or '', response or '')
+    if len(got) != 1:
+        if found:
+            fail(f'{response}: one row is expected, {len(got)} returned')
+        return found, None
+    return found, got[0]
+
+
+def label_count(spec):
+    """`RECORD::LABEL`: the count d of the line `<label>: <d> of <n> items differ`; None for a line without such a count."""
+    record, _, label = spec.partition('::')
+    match = re.match(r'([0-9]+) of [0-9]+ items differ\b', recorded(record, label))
+    return int(match.group(1)) if match else None
+
+
+def cmd_run_identity(args):
+    """Rules G7-2, G7-5 and G7-13: the rank lists of a run against a reference, item by item (equal when their first 10 chunk
+    ids are the same in the same order). `--reference-under ROOT --reference-arm ARM` reads the reading run of ARM under ROOT
+    (`ARM-twin` under `rank source: twin-kept` when it stands). `--max-differ N` allows N differing items, or the count of
+    the labelled line of `--max-differ-label` when that is larger; `--all` allows none; `--empty` requires every trace empty
+    and none with a search stage `error`. `--allow-missing-run` passes a run that does not exist with the line
+    `<label>: not measured (no second reference run)`."""
+    if not os.path.exists(args.run) and args.allow_missing_run:
+        wanted = 'not measured (no second reference run)'
+        print(f'{args.label}: {wanted}')
+        require_line(args.record, args.label, wanted)
+        return
+    traces = traces_of(args.run)
+    if not traces:
+        fail(f'{args.run}: no run directory with traces')
+        return
+    mine = rank_lists(args.run)
+    total = len(mine)
+    if args.empty:
+        full = sum(1 for trace in traces if trace.get('candidates'))
+        erred = sum(1 for trace in traces if (trace.get('stage_status') or {}).get('search') == 'error')
+        if full:
+            fail(f'{full} of {total} traces carry a candidate; an empty profile serves none (G7-2 iii)')
+        if erred:
+            fail(f'{erred} of {total} traces read the search stage error: an unembedded question is no proof of an empty profile (G7-2 iii)')
+        wanted = f'{total - full} of {total} items empty'
+        print(f'{args.label}: {wanted}')
+        require_line(args.record, args.label, wanted)
+        return
+    if not args.mode_record or not (args.reference or (args.reference_under and args.reference_arm)):
+        fail('a reference (--reference, or --reference-under with --reference-arm) and --mode-record are needed except with --empty')
+        return
+    mode = rank_source(args.mode_record)
+    if mode not in ('twin-kept', 'candidates'):
+        fail(f'{args.mode_record}: no line "rank source: twin-kept|candidates"')
+        return
+    reference = args.reference
+    if not reference:
+        twin = os.path.join(args.reference_under, args.reference_arm + '-twin')
+        reference = twin if mode == 'twin-kept' and os.path.isdir(twin) else os.path.join(args.reference_under, args.reference_arm)
+    other = rank_lists(reference)
+    if not other:
+        fail(f'{reference}: the reference holds no trace')
+        return
+    if set(mine) != set(other):
+        fail(f'the run and the reference hold different item sets ({len(mine)} and {len(other)} items, {len(set(mine) ^ set(other))} not in both)')
+        return
+    differ = sum(1 for item in mine if mine[item] != other[item])
+    if args.all:
+        allowed = 0
+    elif args.max_differ is not None:
+        counted = label_count(args.max_differ_label) if args.max_differ_label else None
+        allowed = max(args.max_differ, counted) if counted is not None else args.max_differ
+    else:
+        fail('one of --all, --max-differ or --empty is needed')
+        return
+    wanted = f'{total - differ} of {total} items equal' if args.all or args.max_differ_label else f'{differ} of {total} items differ'
+    print(f'{args.label}: {wanted}')
+    if differ > allowed:
+        fail(f'{differ} of {total} rank lists differ from the reference; at most {allowed} allowed')
+    require_line(args.record, args.label, wanted)
+
+
+def cmd_registry(args):
+    """Rule G7-16: the saved `profile-registry` answer reads the active profile openai-3-small-1536 and 0 profiles
+    backfilling, 0 bindings active, 0 bindings backfilling."""
+    _, row = one_row('profile-registry', args.request, args.response)
+    if row is None:
+        return
+    if row.get('active_profile') != G7_ACTIVE_PROFILE:
+        fail(f'{args.response}: active_profile is not {G7_ACTIVE_PROFILE} (G7-16)')
+    for column in ('backfilling_profiles', 'active_bindings', 'backfilling_bindings'):
+        if number(row.get(column)) != 0:
+            fail(f'{args.response}: {column} is {row.get(column)!r}, 0 expected (G7-16)')
+    print(f'registry: active {row.get("active_profile")}, {row.get("backfilling_profiles")} backfilling, {row.get("active_bindings")} active bindings, '
+          f'{row.get("backfilling_bindings")} backfilling bindings')
+
+
+def cmd_storage(args):
+    """Rule G7-4: per profile, in write order, the projection = database size before it + its missing rows x the bytes a row
+    (8,192 at 1024 dimensions; from the second profile on the larger of that and 1.25 x the largest measured bytes a row)
+    + the reserve for L (1,500 MB under `measured tenant: R`, 0 under `L`), against the ceiling of 4,096 MB. Recomputes the
+    lines `storage projection`, `database size after`, `bytes per vector row` and `vectors written`; a profile above the
+    ceiling was not written and carries `<profile>: not embedded (storage projection above the ceiling)`."""
+    plan = json_file(args.plan)
+    entries = plan.get('profiles') if isinstance(plan, dict) else plan
+    if not isinstance(entries, list) or not entries:
+        fail(f'{args.plan}: no list of profiles')
+        return
+    tenant = (recorded(args.record, 'measured tenant').split() or [''])[0]
+    if tenant not in G7_RESERVE_MB:
+        fail(f'{args.record}: no line "measured tenant: R|L" (rule G7-1)')
+        return
+    reserve, measured = G7_RESERVE_MB[tenant] * MIB, []
+    for entry in entries:
+        profile = str((entry or {}).get('profile'))
+        dims = number((entry or {}).get('dims'))
+        if not re.fullmatch(PROFILE_ID, profile) or not dims:
+            fail(f'{args.plan}: an entry without a profile id or its dimension')
+            continue
+        _, size = one_row('db-size', entry.get('db_size_request'), entry.get('db_size_response'))
+        found, vectors = one_row('profile-vectors', entry.get('vectors_request'), entry.get('vectors_response'))
+        if size is None or vectors is None:
+            continue
+        if found.get('profile') != profile or vectors.get('profile_id') != profile:
+            fail(f'{entry.get("vectors_response")}: the saved profile-vectors answer is not the one of {profile}')
+            continue
+        before, missing = number(size.get('bytes')), number(vectors.get('missing'))
+        if before is None or missing is None:
+            fail(f'{profile}: the saved answers carry no bytes or no missing count')
+            continue
+        base = G7_ROW_BYTES * dims / 1024
+        per_row = max(base, G7_ROW_FACTOR * max(measured)) if measured else base
+        projection = before + missing * per_row + reserve
+        above = projection > G7_CEILING_MB * MIB
+        lines = [(f'storage projection ({profile})', f'{round(projection / MIB)} of {G7_CEILING_MB}')]
+        written = bool(entry.get('db_size_after_request') or entry.get('vectors_after_request'))
+        if written:
+            _, size_after = one_row('db-size', entry.get('db_size_after_request'), entry.get('db_size_after_response'))
+            found_after, vectors_after = one_row('profile-vectors', entry.get('vectors_after_request'), entry.get('vectors_after_response'))
+            if size_after is None or vectors_after is None or found_after.get('profile') != profile:
+                fail(f'{profile}: the saved answers after the write are not the registered pair of that profile')
+                continue
+            after, added = number(size_after.get('bytes')), (number(vectors_after.get('vectors')) or 0) - (number(vectors.get('vectors')) or 0)
+            if after is None or added <= 0:
+                fail(f'{profile}: written, and the saved answers show no database size or no added vector')
+                continue
+            row_bytes = round((after - before) / added)
+            measured.append(row_bytes)
+            lines += [(f'database size after ({profile})', str(round(after / MIB))), (f'bytes per vector row ({profile})', str(row_bytes)),
+                      (f'vectors written ({profile})', f'{added} of {missing}')]
+            if above:
+                fail(f'{profile}: written though its projection is above the ceiling of {G7_CEILING_MB} MB (G7-4)')
+        elif above:
+            lines.append((profile, 'not embedded (storage projection above the ceiling)'))
+        for label, wanted in lines:
+            print(f'{label}: {wanted}')
+            require_line(args.record, label, wanted)
+
+
+def cmd_profile_served(args):
+    """Rule G7-6: on the 20 tracer items, the option stands in run.json, every trace's retrieval configuration hash differs
+    from the control's, at least --min-differ items differ from the control, the saved profile-vectors answer shows no
+    missing vector, and the record reads `profile served (<profile>): proven`."""
+    options = (json_or_none(os.path.join(args.run, 'run.json')) or {}).get('request_options') or {}
+    if args.kind == 'binding':
+        if not args.doc_type:
+            fail('--kind binding needs --doc-type')
+            return
+        held = options.get('embedding_bindings')
+        holds = (isinstance(held, dict) and held.get(args.doc_type) == args.profile) or held == f'{args.doc_type}:{args.profile}'
+    else:
+        holds = str(options.get('embedding_profile')) == args.profile
+    if not holds:
+        fail(f'{args.run}: run.json.request_options does not hold the {args.kind} option of {args.profile} (G7-6)')
+    traces, control = traces_of(args.run), traces_of(args.reference)
+    if not traces or not control:
+        fail('the tracer and its control both need traces')
+        return
+    control_hash = control[0].get('retrieval_config_hash')
+    same = sum(1 for trace in traces if trace.get('retrieval_config_hash') in (None, control_hash))
+    if same:
+        fail(f'{same} of {len(traces)} traces carry the retrieval configuration hash of the control, or none (G7-6)')
+    mine, other = rank_lists(args.run), rank_lists(args.reference)
+    if set(mine) != set(other):
+        fail('the tracer and its control hold different item sets')
+        return
+    differ = sum(1 for item in mine if mine[item] != other[item])
+    if differ < args.min_differ:
+        fail(f'{differ} of {len(mine)} items differ from the control, at least {args.min_differ} needed (G7-6)')
+    found, row = one_row('profile-vectors', args.vectors_request, args.vectors_response)
+    if row is not None and (found.get('profile') != args.profile or number(row.get('missing')) != 0):
+        fail(f'{args.vectors_response}: not the answer of {args.profile}, or {row.get("missing")!r} vectors missing (G7-6)')
+    print(f'profile served ({args.profile}): {differ} of {len(mine)} items differ from the control')
+    require_line(args.record, f'profile served ({args.profile})', 'proven')
+
+
+def nearest_rank(values, share):
+    ordered = sorted(values)
+    return ordered[max(0, math.ceil(share * len(ordered)) - 1)]
+
+
+def latency_word(body, arm):
+    """`fits` or `does not fit` from the record line `rerank latency (<arm>)` (or of its twin run); None without one."""
+    for name in (arm, arm + '-twin'):
+        said = plain(value_in(body, f'rerank latency ({name})') or '')
+        if said:
+            return 'fits' if said.endswith(G7_FITS) else ('does not fit' if said.endswith(G7_SLOW) else None)
+    return None
+
+
+def cmd_latency(args):
+    """Rule G7-12: per run that carries the stage, p50 and p95 of `stage_latency_ms.<stage>` (nearest rank), the share at or
+    under --limit-ms, the count of statuses other than `ok`; `fits the chat rerank timeout (local)` when the share is at
+    least --min-share. With --record every line and the fixed line stand in the record."""
+    lines, seen = [], set()
+    for folder in find_runs([], args.runs_under):
+        carriers = [trace for trace in traces_of(folder) if args.stage in (trace.get('stage_latency_ms') or {}) or args.stage in (trace.get('stage_status') or {})]
+        if not carriers:
+            continue
+        name = os.path.basename(folder)
+        if name in seen:
+            fail(f'two runs named {name} under the roots carry the stage; each line names one run')
+            continue
+        seen.add(name)
+        times = [(trace.get('stage_latency_ms') or {}).get(args.stage) for trace in carriers]
+        numbers = [float(one) for one in times if isinstance(one, (int, float)) and not isinstance(one, bool)]
+        if not numbers:
+            fail(f'{name}: no trace carries a number for stage_latency_ms.{args.stage}')
+            continue
+        share = sum(1 for one in numbers if one <= args.limit_ms) / len(carriers)
+        not_ok = sum(1 for trace in carriers if (trace.get('stage_status') or {}).get(args.stage) != 'ok')
+        said = (f'p50 {nearest_rank(numbers, 0.5):.0f}, p95 {nearest_rank(numbers, 0.95):.0f}, share at or under {args.limit_ms:g} ms {share:.3f}, '
+                f'not ok {not_ok} of {len(carriers)}; ' + (G7_FITS if share >= args.min_share else G7_SLOW))
+        lines.append((f'{args.stage} latency ({name})', said))
+    lines.append((f'{args.stage} latency', G7_LATENCY_FIXED))
+    for label, said in lines:
+        print(f'{label}: {said}')
+        if args.record:
+            require_line(args.record, label, said)
+
+
+def site_entries(path):
+    found = json_file(path) or {}
+    return {one['name']: one for one in found.get('variables') or [] if isinstance(one, dict) and one.get('plan') == '11-14'}
+
+
+def setting_problem(name, said, entries):
+    """Why a `site setting <NAME>: <value>` line is not a stage `11-14` entry, or None. Names the variable only."""
+    entry = entries.get(name)
+    if entry is None:
+        return f'site setting {name}: not a variable of stage 11-14 of configs/site-variables.json'
+    if entry.get('kind') == 'secret':
+        return None if said == 'secret, set by the owner' else f'site setting {name}: a secret reads "secret, set by the owner"'
+    if 'values' in entry and said not in entry['values']:
+        return f'site setting {name}: the value is none of the registered values'
+    if 'pattern' in entry and not re.fullmatch(entry['pattern'], said):
+        return f'site setting {name}: the value does not match the registered pattern'
+    return None
+
+
+def hosted_setting(name, said, entries):
+    entry = entries.get(name) or {}
+    return bool(entry.get('hosted_only')) or said in (entry.get('hosted') or [])
+
+
+def setting_lines(body):
+    return {name: plain(said) for name, said in re.findall(LINE + r'site setting ([A-Z0-9_]+): (.*?)`?\s*$', body, re.M)}
+
+
+def arm_word(results, arm, set_name, field):
+    found = next((one for one in (results or {}).get('arms') or [] if one.get('name') == arm and one.get('status') == 'run'), None)
+    return g6_word(((found or {}).get('sets') or {}).get(set_name), field) if found else None
+
+
+def read_sets(sizes):
+    return [set_name for set_name in POOLED + CELLS if (sizes or {}).get(set_name, 0) >= MIN_CELL]
+
+
+def better_none_worse(results, arm, field):
+    sets = read_sets((results or {}).get('sets'))
+    return arm_word(results, arm, 'all', field) == 'shown better' and not any(arm_word(results, arm, one, field) == 'shown worse' for one in sets)
+
+
+def cmd_site_candidate(args):
+    """Rule G7-14: the site settings candidate. With the ladder's record and results (and this plan's results when the cap
+    `site-settings` was approved) the `site setting <NAME>: <value>` lines are recomputed: the leader, or the BM25-pool
+    arm when it fits and is shown better, a hosted reranker only when it fits the chat timeout (else its first cap arm that
+    fits and is shown worse on no read set, else the lexical rung or none), `RAG_REGISTRY_TEXTS` only with `G7-13: PASS`,
+    `VOYAGE_API_KEY` with a Voyage reranker, `bm25` only with the ladder's `lexstats check (R): ready`; every name a stage
+    `11-14` entry. `--deployable --no-hosted-reranker` passes when what the owner's answers allow to deploy holds no
+    hosted name."""
+    entries = site_entries(args.variables)
+    body = text(args.record)
+    lines = setting_lines(body)
+    for name, said in sorted(lines.items()):
+        problem = setting_problem(name, said, entries)
+        if problem:
+            fail(problem)
+    if args.deployable or args.no_hosted_reranker:
+        if not (args.deployable and args.no_hosted_reranker):
+            fail('--deployable and --no-hosted-reranker are given together')
+            return
+        hosted = sorted(name for name, said in lines.items() if hosted_setting(name, said, entries))
+        answer21, answer22 = decision_answer(body, '21'), decision_answer(body, '22')
+        allowed = (not hosted or (answer21 is not None and answer_reads(answer21, ['b']))
+                   or (answer22 is not None and answer_reads(answer22, ['no']) and has_line(body, re.escape('reranker on the site: not set (owner decision 22)'))))
+        print(f'deployable candidate: {len(lines)} variables, {len(hosted)} hosted name(s)' + (', left out by the owner\'s answers' if hosted and allowed else ''))
+        if not allowed:
+            fail(f'the deployable candidate holds hosted names ({", ".join(hosted)}) and neither decision 21 (b) nor decision 22 no with its line stands')
+        return
+    if not args.ladder_record or not args.ladder_results:
+        fail('--ladder-record and --ladder-results are needed without --deployable')
+        return
+    ladder, ladder_results = text(args.ladder_record), json_file(args.ladder_results)
+    results = json_file(args.results) if args.results else None
+    if not args.results and not has_line(body, re.escape('site settings candidate: not measured (cap not approved)')):
+        fail(f'{args.record}: without --results the record reads "site settings candidate: not measured (cap not approved)" (G7-14)')
+    leader = (plain(value(args.ladder_record, 'leader', need=False) or '').split() or [''])[0]
+    if config_file(leader) is None:
+        fail(f'{args.ladder_record}: the line "leader" names no registered arm file')
+        return
+    arm, cap, notes = leader, None, []
+    hosted_values = (entries.get('RAG_RERANKER') or {}).get('hosted') or []
+    is_hosted = lambda name: ((config_file(name) or {}).get('env') or {}).get('RAG_RERANKER') in hosted_values
+    if results and latency_word(body, G7S_BM25_ARM) == 'fits' and better_none_worse(results, G7S_BM25_ARM, 'diff_base'):
+        arm = G7S_BM25_ARM
+    if is_hosted(arm) and latency_word(body, arm) != 'fits':
+        arm = None
+        for size in (50, 25):
+            name = f'f7s-{G7S_CAP_NAME.get(leader, "")}-cap{size}'
+            if results and latency_word(body, name) == 'fits' and arm_word(results, name, 'all', 'diff_base') is not None and not any(
+                    arm_word(results, name, one, 'diff_base') == 'shown worse' for one in read_sets(results.get('sets'))):
+                arm, cap = leader, size
+                break
+        if arm is None:
+            notes.append(('reranker as a site setting', 'not proposed (latency, local)'))
+            rung = (plain(value(args.ladder_record, 'lexical rung', need=False) or '').split() or [''])[0]
+            arm = rung if config_file(rung) and better_none_worse(ladder_results, rung, 'diff') else G6_REFERENCE
+    env = (config_file(arm) or {}).get('env') or {}
+    reference = (config_file(G6_REFERENCE) or {}).get('env') or {}
+    wanted = {name: env[name] for name in sorted(env) if env.get(name) != reference.get(name)}
+    if cap:
+        wanted['RAG_RETRIEVAL_PARAMS_OVERRIDE'] = f'cap={cap}'
+    if recorded(args.record, 'G7-13') == 'PASS':
+        wanted['RAG_REGISTRY_TEXTS'] = 'true'
+    if wanted.get('RAG_RERANKER') == 'voyage':
+        wanted['VOYAGE_API_KEY'] = 'secret, set by the owner'
+    if wanted.get('RAG_LEXICAL_SCORING') == 'bm25' and not has_line(ladder, r'lexstats check \(R\): ready'):
+        fail(f'{args.ladder_record}: a candidate with RAG_LEXICAL_SCORING bm25 needs the ladder\'s line "lexstats check (R): ready" (G7-14 (6))')
+    for name, said in wanted.items():
+        problem = setting_problem(name, said, entries)
+        if problem:
+            fail(problem)
+        print(f'site setting {name}: {said}')
+    for name in sorted(set(lines) - set(wanted)):
+        fail(f'{args.record}: "site setting {name}" is a line rule G7-14 does not give')
+    for name in sorted(set(wanted) - set(lines)):
+        fail(f'{args.record}: the line "site setting {name}" is missing')
+    for name in sorted(set(wanted) & set(lines)):
+        if wanted[name] != lines[name]:
+            fail(f'{args.record}: "site setting {name}" differs from the value rule G7-14 gives')
+    for label, said in notes + [('embedding on the site', G7_EMBED_FIXED)]:
+        print(f'{label}: {said}')
+        require_line(args.record, label, said)
+    if not notes and has_line(body, re.escape('reranker as a site setting: not proposed')):
+        fail(f'{args.record}: "reranker as a site setting: not proposed" stands, and a measured arm qualifies')
+    count = f'{len(wanted)} variables'
+    print(f'site settings candidate: {count}')
+    said = re.findall(LINE + r'site settings candidate: ([0-9]+ variables)', body, re.M)
+    if said != [count]:
+        fail(f'{args.record}: the count line "site settings candidate: <n> variables" stands {len(said)} time(s) or differs from {count}')
+
+
+def cmd_smoke(args):
+    """Rule G7-15: the six lines `smoke answer (<zh|it|en>, <in corpus|out of domain>)`; `G7-15: PASS` when the three out of
+    domain lines read the strict refusal (the question language for zh and it, the shipped English text for en) and every
+    in corpus line reads `answered with a source` or that strict refusal; `answered questions with a source: <n> of 3`."""
+    passed, sourced = True, 0
+    for code in ('zh', 'it', 'en'):
+        for place in G7_SMOKE_PLACES:
+            label = f'smoke answer ({code}, {place})'
+            said = recorded(args.record, label)
+            if not said:
+                fail(f'{args.record}: no line "{label}"')
+                passed = False
+                continue
+            if place == 'in corpus':
+                sourced += said == G7_SMOKE_SOURCE
+                passed &= said in (G7_SMOKE_SOURCE, G7_SMOKE_STRICT[code])
+            else:
+                passed &= said == G7_SMOKE_STRICT[code]
+    for label, wanted in (('G7-15', 'PASS' if passed else 'FAIL'), ('answered questions with a source', f'{sourced} of 3')):
+        print(f'{label}: {wanted}')
+        require_line(args.record, label, wanted)
+
+
+def env_list(path):
+    found = json_file(path)
+    listed = found if isinstance(found, list) else next((node[key] for node in walk(found) for key in ('envs', 'env', 'variables') if isinstance(node.get(key), list)), None)
+    if listed is None:
+        fail(f'{path}: the saved answer holds no variable list')
+        return None
+    have = {}
+    for one in listed:
+        if isinstance(one, dict) and one.get('key'):
+            targets = one.get('target') if isinstance(one.get('target'), list) else [one.get('target')]
+            keep = have.get(one['key'])
+            if keep is None or ('production' in targets and 'production' not in (keep.get('target') or [])):
+                have[one['key']] = dict(one, target=targets)
+    return have
+
+
+def state_of(entry):
+    """`(kind, sha256)` of one variable in a saved list: `value` with the SHA-256 of a readable value, `unreadable` with
+    the SHA-256 of its identity (`<id> <updatedAt>`), or `absent`."""
+    if entry is None:
+        return ('absent', None)
+    said = entry.get('value')
+    if isinstance(said, str) and said and str(entry.get('type')) != 'sensitive':
+        return ('value', hashlib.sha256(said.encode('utf-8')).hexdigest())
+    return ('unreadable', hashlib.sha256(f'{entry.get("id")} {entry.get("updatedAt")}'.encode('utf-8')).hexdigest())
+
+
+def state_word(state):
+    kind, digest = state
+    return 'absent' if kind == 'absent' else (digest if kind == 'value' else f'unreadable {digest}')
+
+
+def settings_state(row):
+    targets = str(row.get('targets') or '')
+    return f'rows {row.get("rows")}, enabled {str(row.get("enabled")).lower()}, targets {targets or "none"}'
+
+
+def cmd_first_state(args):
+    """R-3, two modes. `--plan 11-14 --record R --names F [--equals F2]` (rule G7-15): one line `state to restore: <NAME>
+    <SHA-256 of its value | unreadable SHA-256 of its identity | absent>` per variable of configs/site-variables.json, each
+    equal to the saved list; with --equals the list after the restore holds the same state. `--record R --label L --request
+    F --response F [--end-label L2]` (rule G9-11): the label stands once and reads the saved `translation-settings` answer
+    (`rows <n>, enabled <true|false>, targets <codes|none>`); with --end-label the answer read at the end equals the first
+    state and the end line reads it. A message names variables, labels and SHA-256 digests, never a value."""
+    plan_mode = args.plan is not None or args.names is not None or args.equals is not None
+    read_mode = any(one is not None for one in (args.label, args.request, args.response, args.end_label))
+    if plan_mode == read_mode:
+        fail('first-state takes either --plan with --names [--equals] or --label with --request and --response [--end-label], never both')
+        return
+    body = text(args.record)
+    if read_mode:
+        if not (args.label and args.request and args.response):
+            fail('--label, --request and --response are given together')
+            return
+        _, row = one_row('translation-settings', args.request, args.response)
+        if row is None:
+            return
+        state = settings_state(row)
+        digest = hashlib.sha256(state.encode('utf-8')).hexdigest()
+        said = [plain(one) for one in re.findall(LINE + re.escape(args.label) + r': (.*?)`?\s*$', body, re.M)]
+        if len(said) != 1:
+            fail(f'{args.record}: {len(said)} lines "{args.label}: ..."; the first state is recorded once')
+            return
+        if args.end_label:
+            if said[0] != state:
+                fail(f'"{args.label}": the setting read at the end (sha256 {digest}) differs from the first state (sha256 {hashlib.sha256(said[0].encode()).hexdigest()})')
+            if recorded(args.record, args.end_label) != state:
+                fail(f'{args.record}: "{args.end_label}" is missing or does not read the end answer (sha256 {digest})')
+        elif said[0] != state:
+            fail(f'{args.record}: "{args.label}" does not read the saved answer (sha256 of its state {digest})')
+        print(f'{args.end_label or args.label}: sha256 {digest}')
+        return
+    if args.plan not in FIRST_STATE_PLANS or not args.names:
+        fail(f'--plan names a plan with a registered first state ({", ".join(FIRST_STATE_PLANS)}) and --names a saved list')
+        return
+    first = env_list(args.names)
+    if first is None:
+        return
+    lines = re.findall(LINE + re.escape(FIRST_STATE_LINE) + r': (\S+) ?(.*?)`?\s*$', body, re.M)
+    names = [name for name, _ in lines]
+    for name in sorted({one for one in names if names.count(one) > 1}):
+        fail(f'{args.record}: "{FIRST_STATE_LINE}: {name}" stands more than once; the state is written once')
+    said = {name: plain(rest) for name, rest in lines}
+    table = [one['name'] for one in site_variables()['variables']]
+    for name in table:
+        if name not in said:
+            fail(f'{args.record}: the variable {name} of the table has no line "{FIRST_STATE_LINE}: {name} ..."')
+    for name in sorted(set(said) | (set(first) & set(table))):
+        wanted = state_word(state_of(first.get(name)))
+        if name not in said:
+            fail(f'{args.record}: the variable {name} of the saved list has no line "{FIRST_STATE_LINE}"')
+        elif said[name] != wanted:
+            fail(f'{args.record}: "{FIRST_STATE_LINE}: {name}" differs from the saved list, which gives {state_of(first.get(name))[0]} {state_of(first.get(name))[1] or ""}'.rstrip())
+    print(f'{FIRST_STATE_LINE}: {len(said)} variables, {sum(1 for one in said.values() if one.startswith("unreadable"))} unreadable')
+    if args.equals:
+        after = env_list(args.equals)
+        if after is None:
+            return
+        for name in sorted(set(said) | set(after)):
+            was, now = state_of(first.get(name)), state_of(after.get(name))
+            if name not in said:
+                fail(f'{args.equals}: the variable {name} stands after the restore and not in the state recorded first')
+            elif was != now:
+                fail(f'{args.equals}: {name} after the restore reads {now[0]} {now[1] or ""}, the state recorded first {was[0]} {was[1] or ""}'.rstrip())
+
+
+def compare_lines(record_path, lines):
+    """Prints the recomputed lines and requires each in the record (a bare line, or `<label>: <value>`)."""
+    record = text(record_path)
+    for label, said, bare in lines:
+        print(f'{label}: {said}' if said is not None else label)
+        if bare and said is None:
+            if not has_line(record, re.escape(label) + r'`?\s*(?:\[[^\n]*)?$'):
+                fail(f'{record_path}: no line "{label}"')
+        elif bare:
+            if not has_line(record, re.escape(label) + ': ' + re.escape(said) + r'`?\s*$'):
+                fail(f'{record_path}: no line "{label}: {said}"')
+        else:
+            found = value(record_path, label, need=False)
+            if found is None or not (found == said or found.startswith(said + ' ') or found.startswith(said + ';')):
+                fail(f'{record_path}: "{label}" does not follow the results, which give "{said}"')
+
+
+def arm_rows(per_item, name, repeat=False):
+    def is_repeat(row):
+        return os.path.basename(str(row.get('run', '')).rstrip('/')).endswith('.repeat')
+    return [row for row in per_item if row.get('arm') in (name, name + '.repeat') and is_repeat(row) == repeat
+            and not os.path.basename(str(row.get('run', '')).rstrip('/')).endswith('.served')]
+
+
+def run_to_run(per_item, name, total):
+    one = {str(row.get('item_id')): row for row in arm_rows(per_item, name)}
+    two = {str(row.get('item_id')): row for row in arm_rows(per_item, name, repeat=True)}
+    if not two or set(one) != set(two):
+        return None
+    key = lambda row: (row.get('top10'), bool(row.get('hit10')), float(row.get('rr') or 0)) if 'top10' in row else (bool(row.get('hit10')), float(row.get('rr') or 0))
+    differ = sum(1 for item in one if key(one[item]) != key(two[item]))
+    answerable = [item for item in one if one[item].get('answerable') is True]
+    mean = lambda field: sum(float(two[k].get(field) or 0) - float(one[k].get(field) or 0) for k in answerable) / len(answerable) if answerable else 0.0
+    return f'{differ} of {total} items differ', mean('hit10'), mean('rr')
+
+
+def g7_common(args, results):
+    """The checks every rule set of group G7 shares with item 1's: set sizes, seed, resamples, metric, rank source, rows."""
+    dev = rows(args.items)
+    counted = {}
+    for item in dev:
+        if item.get('answerable') is True:
+            counted[item_cell(item)] = counted.get(item_cell(item), 0) + 1
+    sizes = set_sizes(counted)
+    if (results.get('sets') or {}) != sizes:
+        fail(f'{args.results}: the sizes of its sets differ from the answerable items of the DEV file')
+    for key, wanted in (('seed', G6_SEED), ('resamples', G6_RESAMPLES), ('metric', G6_METRIC)):
+        if results.get(key) != wanted:
+            fail(f'{args.results}: {key} is {results.get(key)!r}; rule G6-9 registers {wanted!r}')
+    source = args.ladder_record if args.ladder_record else args.record
+    mode = rank_source(source) if os.path.isfile(source) and value(source, 'rank source', need=False) else None
+    if results.get('rank_source') not in ('twin-kept', 'candidates') or (mode and results.get('rank_source') != mode):
+        fail(f'{args.results}: rank_source {results.get("rank_source")!r}; the record reads {mode!r}')
+    if not os.path.basename(str(results.get('reference') or '')).startswith(G6_REFERENCE):
+        fail(f'{args.results}: the reference is not a run of {G6_REFERENCE}')
+    per_item = rows(args.per_item)
+    items = {str(item.get('id')): item for item in dev}
+    return dev, sizes, per_item, items
+
+
+def g7_arm_checks(args, arm, per_item, items):
+    name = str(arm.get('name'))
+    mine = arm_rows(per_item, name)
+    if sorted(str(row.get('item_id')) for row in mine) != sorted(items):
+        fail(f'{args.per_item}: the rows of arm {name} are not the DEV items')
+        return
+    for set_name in POOLED + CELLS:
+        chosen = [row for row in mine if row.get('answerable') is True and in_set(items.get(str(row.get('item_id'))) or {}, set_name)]
+        found = (((arm.get('sets') or {}).get(set_name) or {}).get('mean') or {}).get(G6_METRIC)
+        if chosen and (not isinstance(found, (int, float)) or abs(sum(1 for row in chosen if row.get('hit10')) / len(chosen) - found) > 1e-6):
+            fail(f'{args.results}: arm {name}, set {set_name}: the mean differs from the per-item rows')
+
+
+def set_word(arm, set_name, field, sizes):
+    if sizes.get(set_name, 0) < MIN_CELL:
+        return f'not read (cell below {MIN_CELL})'
+    return g6_word((arm.get('sets') or {}).get(set_name), field)
+
+
+def g7_word_lines(args, lines, label, arm, sets, field, sizes, suffix='', prefix=''):
+    for set_name in sets:
+        word = set_word(arm, set_name, field, sizes)
+        if word is None:
+            fail(f'{args.results}: arm {arm.get("name")}, set {set_name}: no interval for {field}')
+            continue
+        lines.append((f'{label} {set_name}{suffix}', prefix + word, False))
+
+
+def first_word(record, label):
+    return (plain(value(record, label, need=False) or '').split() or [''])[0] if record and os.path.isfile(record) else ''
+
+
+def best_reranker(args):
+    said = plain(value(args.ladder_record, 'reranker candidates', need=False) or '')
+    names = [] if said in ('', 'none') else [one.strip() for one in said.split(',') if one.strip()]
+    found = json_file(args.ladder_results) or {}
+    means = {str(arm.get('name')): (((arm.get('sets') or {}).get('all') or {}).get('mean') or {}).get(G6_METRIC) for arm in found.get('arms') or []}
+    usable = [name for name in names if isinstance(means.get(name), (int, float))]
+    if len(usable) != len(names):
+        fail(f'{args.ladder_results}: a reranker candidate of the ladder has no mean on all')
+    order = list(G6_ARMS)
+    return max(usable, key=lambda name: (means[name], -order.index(name) if name in order else 0)) if usable else 'none'
+
+
+def readings_g7(args, results):
+    dev, sizes, per_item, items = g7_common(args, results)
+    lines, body = [], text(args.record)
+    if not args.ladder_record or not args.ladder_results:
+        fail('--rules g7 needs --ladder-record and --ladder-results')
+        return lines
+    leader = first_word(args.ladder_record, 'leader')
+    tenant = first_word(args.record, 'measured tenant')
+    mode = rank_source(args.ladder_record)
+    if leader not in G6_ARMS or tenant not in ('R', 'L'):
+        fail(f'the ladder\'s "leader" ({leader or "missing"}) or the record\'s "measured tenant" ({tenant or "missing"}) is not registered')
+        return lines
+    stem = leader + ('-twin' if mode == 'twin-kept' else '')
+    second = results.get('second_reference')
+    hosted_on_l = tenant == 'L' and leader in G6_HOSTED
+    parts = os.path.normpath(str(second)).split(os.sep) if isinstance(second, str) else []
+    if leader == G6_REFERENCE:
+        right = second == results.get('reference')
+    elif hosted_on_l:
+        right = second is None
+    elif tenant == 'R':
+        right = parts[-1:] == [stem] and 'leader-l' not in parts
+    else:
+        right = parts[-2:] == ['leader-l', stem]
+    if not right:
+        fail(f'{args.results}: second_reference is not the one the measured tenant ({tenant}) and the leader ({leader}) give (G7-7)')
+    if hosted_on_l:
+        lines.append(('leader on L', 'not run (hosted leader)', False))
+    arms = {}
+    for arm in results.get('arms') or []:
+        name, status = str(arm.get('name')), str(arm.get('status'))
+        if name not in G7_ARMS or name in arms:
+            fail(f'{args.results}: arm {name} is no arm of rules G7-7 and G7-10, or stands twice')
+            continue
+        allowed = G7_COMBINATION_READINGS if name == 'combination' else (G7_LEADER_READINGS if name.endswith('+leader') else G7_EMBED_READINGS)
+        if status != 'run' and status not in allowed:
+            fail(f'{args.results}: arm {name} reads "{status}", which is no registered reading')
+            continue
+        arms[name] = arm
+    for name in G7_ARMS:
+        if name not in arms:
+            fail(f'{args.results}: arm {name} stands neither as a run nor with a registered reading')
+    for name in [one for one in G7_ARMS if one.endswith('+leader') and one in arms]:
+        status = str(arms[name].get('status'))
+        if (leader == G6_REFERENCE or leader in G6_HOSTED) and status == 'run':
+            fail(f'{name}: it ran, and rule G7-7 runs it only for a leader of f3-lexical, f4-bm25 or f5l-local-rerank')
+        if status == 'not run (leader is f2-v2-dense)' and leader != G6_REFERENCE:
+            fail(f'{name}: "not run (leader is f2-v2-dense)" and the leader is {leader}')
+        if status == 'not run (hosted leader: read in the combination)' and leader not in G6_HOSTED:
+            fail(f'{name}: "not run (hosted leader: read in the combination)" and the leader calls no hosted reranker')
+    for set_name in sorted(one for one in sizes if sizes[one] < MIN_CELL):
+        lines.append((f'not read (cell below {MIN_CELL})', set_name, True))
+    for name in G7_ARMS[:-1]:
+        arm = arms.get(name)
+        if arm is None:
+            continue
+        if arm.get('status') != 'run':
+            lines.append((name, arm.get('status'), False))
+            continue
+        g7_arm_checks(args, arm, per_item, items)
+        g7_word_lines(args, lines, f'G7-7 {name}', arm, POOLED, 'diff', sizes)
+        if hosted_on_l:
+            lines += [(f'G7-7 {name} {set_name} (leader)', 'not read (no leader run on L)', False) for set_name in POOLED]
+        else:
+            g7_word_lines(args, lines, f'G7-7 {name}', arm, POOLED, 'diff_base', sizes, ' (leader)')
+    big = read_sets(sizes)
+    kept = []
+    for profile in G7_PROFILES:
+        arm = arms.get(f'e-{profile}')
+        if arm and arm.get('status') == 'run' and set_word(arm, 'all', 'diff', sizes) == 'shown better' and not any(
+                set_word(arm, one, 'diff', sizes) == 'shown worse' for one in big):
+            kept.append(profile)
+    mean = lambda profile: ((((arms[f'e-{profile}'].get('sets') or {}).get('all') or {}).get('mean') or {}).get(G6_METRIC) or 0)
+    choice = 'none'
+    if kept:
+        top = max(kept, key=lambda profile: (mean(profile), -G7_PROFILES.index(profile)))
+        ties = results.get('ties') or {}
+        tied = [top] + [one for one in kept if one != top and g6_word(ties.get(f'e-{one}') or {}, 'diff') == 'no difference shown']
+        price = lambda profile: arms[f'e-{profile}'].get('price_per_million')
+        choice = sorted(tied, key=lambda one: (price(one) if isinstance(price(one), (int, float)) else float('inf'), G7_PROFILES.index(one)))[0]
+    lines.append(('G7-9 kept embedding', choice, False))
+    if choice == 'none':
+        lines.append(('kept arm run-to-run', 'not measured (no embedding kept)', False))
+    else:
+        noise = run_to_run(per_item, f'e-{choice}', len(dev))
+        if noise is None:
+            fail(f'{args.per_item}: no rows of the second run (.repeat) of the kept arm e-{choice} over the same items (G7-9)')
+        else:
+            lines += [('kept arm run-to-run', noise[0], False), ('kept arm run-to-run difference (recall_at_10, all)', f'{noise[1]:.4f}', False),
+                      ('kept arm run-to-run difference (mrr, all)', f'{noise[2]:.4f}', False)]
+    best = best_reranker(args)
+    lines.append(('best reranker of the ladder', best, False))
+    combination = arms.get('combination')
+    if combination is not None:
+        status = str(combination.get('status'))
+        if status == 'run':
+            if choice == 'none' or best == 'none':
+                fail('combination: it ran without a kept embedding or without a reranker candidate of the ladder (G7-10)')
+            g7_arm_checks(args, combination, per_item, items)
+            g7_word_lines(args, lines, 'G7-10 combination', combination, POOLED, 'diff_base', sizes)
+            pair = next((one for one in results.get('pairs') or [] if one.get('arm') == 'combination' and one.get('other') == f'e-{choice}'), None)
+            if pair is None:
+                fail(f'{args.results}: no extra pair of the combination against e-{choice} (G7-10)')
+            else:
+                g7_word_lines(args, lines, 'G7-10 combination', pair, POOLED, 'diff', sizes, ' (kept embedding)')
+        else:
+            if status == 'not run (no embedding kept)' and choice != 'none':
+                fail('combination: "not run (no embedding kept)" and an embedding is kept')
+            if status == 'not run (no reranker candidate of the ladder)' and best != 'none':
+                fail('combination: "not run (no reranker candidate of the ladder)" and the ladder names one')
+            lines.append(('combination', status, False))
+    lines += [(label, said, False) for label, said in G7_FIXED.items()]
+    return lines
+
+
+def readings_g7b(args, results):
+    dev, sizes, per_item, items = g7_common(args, results)
+    lines, arms = [], {}
+    for arm in results.get('arms') or []:
+        name, status = str(arm.get('name')), str(arm.get('status'))
+        if name not in G7B_ARMS or name in arms:
+            fail(f'{args.results}: arm {name} is no arm of rule G7-11, or stands twice')
+            continue
+        allowed = G7B_READINGS + ((G7B_KEPT_READING,) if name.endswith('@kept') else ())
+        if status != 'run' and status not in allowed:
+            fail(f'{args.results}: arm {name} reads "{status}", which is no registered reading')
+            continue
+        if G7B_ARMS[name][0] == 'binding' and arm.get('applicable') != [G7B_DECLARED]:
+            fail(f'{args.results}: binding arm {name} carries applicable {arm.get("applicable")!r}; ["{G7B_DECLARED}"] is registered (G7-11)')
+        arms[name] = arm
+    for name in G7B_ARMS:
+        if name not in arms:
+            fail(f'{args.results}: arm {name} stands neither as a run nor with a registered reading')
+    for set_name in sorted(one for one in sizes if sizes[one] < MIN_CELL):
+        lines.append((f'not read (cell below {MIN_CELL})', set_name, True))
+    outside = [one for one in read_sets(sizes) if one != G7B_DECLARED]
+    harm, ran = [], []
+    for name in ('b-control', 'b-binding', 'b-control@kept', 'b-binding@kept'):
+        arm = arms.get(name)
+        if arm is None:
+            continue
+        status = str(arm.get('status'))
+        if status != 'run':
+            if name == 'b-binding':
+                lines.append(('binding arm', status, False))
+            elif name.endswith('@kept') and G7B_ARMS[name][0] == 'binding':
+                lines.append((name, status, False))
+            continue
+        g7_arm_checks(args, arm, per_item, items)
+        if G7B_ARMS[name][0] != 'binding':
+            continue
+        ran.append(name)
+        g7_word_lines(args, lines, f'G7-11 {name}', arm, [G7B_DECLARED], 'diff_base', sizes)
+        g7_word_lines(args, lines, f'G7-11 {name}', arm, outside, 'diff_base', sizes, prefix='outside the declared language: ')
+        harm += [one for one in read_sets(sizes) if set_word(arm, one, 'diff_base', sizes) == 'shown worse' and one not in harm]
+    if 'b-binding' in ran:
+        lines.append(('G7-11 binding harm', ', '.join(one for one in POOLED + CELLS if one in harm) or 'none', False))
+        best = arms['b-binding@kept'] if 'b-binding@kept' in ran else arms['b-binding']
+        kept = set_word(best, G7B_DECLARED, 'diff_base', sizes) == 'shown better'
+        lines.append(('G7-11 binding candidate', 'kept for a language-scoped binding' if kept else 'not kept', False))
+        noise = run_to_run(per_item, 'b-binding', len(dev))
+        if noise is None:
+            fail(f'{args.per_item}: no rows of the second run (.repeat) of b-binding over the same items (G7-11)')
+        else:
+            lines.append(('binding run-to-run', noise[0], False))
+    lines.append(G7B_FIXED + (False,))
+    for name, set_name, said in re.findall(LINE + r'G7-11 (b-binding(?:@kept)?) (\S+): (.*?)`?\s*$', text(args.record), re.M):
+        if set_name != G7B_DECLARED and not said.startswith('outside the declared language: '):
+            fail(f'{args.record}: a declared-language line of {name} for {set_name}; the binding declares {G7B_DECLARED} only (G7-11)')
+    return lines
+
+
+def g7s_reason(body, prefix, allowed, record):
+    reason = reading_reason(body, prefix)
+    if reason not in allowed:
+        fail(f'{record}: no line "{prefix} (<{" | ".join(allowed)}>)" with a registered reason')
+        return None
+    if reason == 'owner decision 11' and not has_line(body, r'egress E-04: not allowed'):
+        fail(f'{record}: "{prefix} (owner decision 11)" without the line "egress E-04: not allowed"')
+    if reason == 'cap not approved':
+        answer = decision_answer(body, '4', 'site-settings')
+        if answer is None or UNANSWERED.match(answer) or answer_reads(answer, ['approved']):
+            fail(f'{record}: "{prefix} (cap not approved)" without the refused decision 4 (site-settings)')
+    return reason
+
+
+def readings_g7s(args, results):
+    dev, sizes, per_item, items = g7_common(args, results)
+    lines, body = [], text(args.record)
+    if not args.ladder_record:
+        fail('--rules g7s needs --ladder-record')
+        return lines
+    ladder = text(args.ladder_record)
+    leader = first_word(args.ladder_record, 'leader')
+    caps = [f'f7s-{G7S_CAP_NAME[leader]}-cap{size}' for size in (50, 25)] if leader in G7S_CAP_NAME else []
+    arms = {}
+    for arm in results.get('arms') or []:
+        name = str(arm.get('name'))
+        if name not in [G7S_BM25_ARM] + caps or name in arms:
+            fail(f'{args.results}: arm {name} is no conditional arm of rule G7-12 for the leader {leader or "missing"}, or stands twice')
+            continue
+        arms[name] = arm
+    ran = lambda name: name in arms and arms[name].get('status') == 'run'
+    named = has_line(ladder, r'rerank on the BM25 pool: candidate arm for plan 11-14')
+    if not named:
+        if ran(G7S_BM25_ARM):
+            fail(f'{G7S_BM25_ARM} ran, and the ladder does not name the BM25-pool arm (G7-12)')
+        lines.append(('rerank on the BM25 pool', 'not run (not named by the ladder)', False))
+    elif not ran(G7S_BM25_ARM):
+        reason = g7s_reason(body, 'rerank on the BM25 pool: not run', G7S_BM25_READINGS, args.record)
+        if reason:
+            lines.append(('rerank on the BM25 pool', f'not run ({reason})', False))
+    if leader not in G6_HOSTED:
+        if any(ran(one) for one in caps):
+            fail('a cap arm ran, and the leader calls no hosted reranker (G7-12)')
+        lines.append(('rerank cap arms', 'not run (leader calls no hosted reranker)', False))
+    else:
+        fit = latency_word(body, leader)
+        if fit is None:
+            fail(f'{args.record}: no line "rerank latency ({leader})" for the leader\'s ladder run (G7-12)')
+        elif fit == 'fits':
+            if any(ran(one) for one in caps):
+                fail('a cap arm ran, and the leader\'s reranker fits the chat timeout (G7-12)')
+            lines.append(('rerank cap arms', "not run (the leader's reranker fits the chat timeout)", False))
+        elif not ran(caps[0]):
+            if ran(caps[1]):
+                fail(f'{caps[1]} ran without {caps[0]} (G7-12)')
+            reason = g7s_reason(body, 'rerank cap arms: not run', G7S_CAP_READINGS, args.record)
+            if reason:
+                lines.append(('rerank cap arms', f'not run ({reason})', False))
+        else:
+            fifty = latency_word(body, caps[0])
+            if fifty is None:
+                fail(f'{args.record}: no line "rerank latency ({caps[0]})" (G7-12)')
+            elif fifty == 'fits':
+                if ran(caps[1]):
+                    fail(f'{caps[1]} ran, and {caps[0]} fits the chat timeout (G7-12)')
+                lines.append((caps[1], 'not run (cap 50 fits)', False))
+            elif not ran(caps[1]):
+                lines.append((caps[1], 'not run (cap)', False))
+    for name in [G7S_BM25_ARM] + caps:
+        if ran(name):
+            g7_arm_checks(args, arms[name], per_item, items)
+            g7_word_lines(args, lines, f'G7-12 {name}', arms[name], POOLED, 'diff_base', sizes, ' (leader)')
+        elif name in arms:
+            want = [said for label, said, _ in lines if label in (name, 'rerank cap arms' if name in caps else 'rerank on the BM25 pool')]
+            if want and arms[name].get('status') not in want:
+                fail(f'{args.results}: arm {name} reads "{arms[name].get("status")}", the record "{want[0]}"')
+    return lines
+
+
+def readings_g7_family(args):
+    """Rule sets g7, g7b and g7s (R-9): the reading lines of rules G7-7 to G7-12 recomputed from results.json, per-item.jsonl,
+    the DEV file, the record and (g7, g7s) the ladder's record and results; the expected lines are printed."""
+    results = json_file(args.results)
+    if not isinstance(results, dict) or results.get('rules') != args.rules:
+        fail(f'{args.results}: not a results file of rule set {args.rules}')
+        return
+    lines = {'g7': readings_g7, 'g7b': readings_g7b, 'g7s': readings_g7s}[args.rules](args, results)
+    compare_lines(args.record, lines)
+    body = text(args.record)
+    for stale in re.findall(LINE + rf'not read \(cell below {MIN_CELL}\): (\S+)`?\s*$', body, re.M):
+        sizes = results.get('sets') or {}
+        if sizes.get(stale, MIN_CELL) >= MIN_CELL and not stale.startswith('no-answer'):
+            fail(f'{args.record}: "not read (cell below {MIN_CELL}): {stale}" stands, and the set holds {sizes.get(stale)} items')
+
+
 def build_parser():
     """The command-line parser: one sub-command per check. Also used to check the verify lines of the plans for syntax."""
     parser = argparse.ArgumentParser(description='Phase 11 (Finance) check commands: read-only, no network, standard library. '
                                      'Each command prints `ok <command>` and exits 0, or prints `FAIL <command>` with the failed checks and exits 1.',
-                                     epilog='Rules: 11-GATES.md (Revision 3 for the later waves). Arguments, inputs and callers of each command: checks/README.md (Amendment 4: plan 11-10).')
+                                     epilog='Rules: 11-GATES.md (Revision 3 for the later waves). Arguments, inputs and callers of each command: checks/README.md (Amendment 4: plan 11-10; Amendment 5: plan 11-24).')
     sub = parser.add_subparsers(dest='command', required=True, metavar='<command>')
 
     def command(name, function, about, *options):
@@ -4921,13 +5919,15 @@ def build_parser():
     command('target', cmd_target, 'target check: the finance reference by value and by hash, never one of the three forbidden projects (V-1, GS-2)',
             path('--ref'), path('--ref-file', default=PRIV + '/site/project-ref.txt'), path('--record', default=readme), path('--first', action='store_true'),
             path('--projects'), path('--operations', action='append'))
-    command('vercel-state', cmd_vercel_state, 'build control of rag-fin from saved connector answers: stage created, linked or released (GS-3, GS-8)',
-            path('--stage', required=True, choices=('created', 'linked', 'released')), path('--project', required=True),
-            path('--deployments', required=True), path('--record', required=True), path('--settings', action='append'))
+    command('vercel-state', cmd_vercel_state, 'build control of rag-fin from saved connector answers: stage created, linked or released (GS-3, GS-8); redeployed with --step (G7-15, R-12)',
+            path('--stage', required=True, choices=('created', 'linked', 'released', 'redeployed')), path('--project', required=True),
+            path('--deployments', required=True), path('--record', required=True), path('--settings', action='append'),
+            path('--step', choices=('OS-14-2', 'OS-14-4')))
     command('ignore-command', cmd_ignore_command, 'the form of ignoreCommand in vercel.json at the deploy commit against its record line (GS-8, A-15)',
             path('--record', default=REC + '/site.md'))
-    command('env-names', cmd_env_names, 'variables of rag-fin against configs/site-variables.json, from a saved names-only answer (GS-3, GS-8)',
-            path('--stage', required=True, choices=('11-01', '11-04')), path('--env', required=True), path('--decision-file', default=readme))
+    command('env-names', cmd_env_names, 'variables of rag-fin against configs/site-variables.json, from a saved names-only answer (GS-3, GS-8); stage 11-14 with --candidate-record, --allow for stage 11-04 (G7-15, R-11)',
+            path('--stage', required=True, choices=('11-01', '11-04', '11-14')), path('--env', required=True), path('--decision-file', default=readme),
+            path('--candidate-record'), path('--allow', action='append'))
     command('legal-finished', cmd_legal_finished, 'the condition of 11-CONTEXT A-02 before the release push (GS-7)', path('--record', default=REC + '/site.md'))
     command('schema-pair', cmd_schema_pair, 'applied-migration counts at the schema commit, and the D-13 pair of schema and deploy commit (GS-4, GS-6)',
             path('--stage', required=True, choices=('applied', 'before-push', 'after-push')), path('--record', default=REC + '/site.md'),
@@ -4994,8 +5994,8 @@ def build_parser():
             path('--overlap', required=True), path('--record', required=True))
     command('exp1-cells', cmd_exp1_cells, 'questions asked and kept per cell, with the floor readings (G1-1)', path('--questions', required=True), path('--record', required=True))
     command('readings', cmd_readings, 'reading lines recomputed from a results file and the sizes of its sets (G1-4 to G1-8, G4-2 to G4-5)',
-            path('--rules', required=True, choices=('g1', 'g4', 'g6')), path('--results', required=True), path('--questions'), path('--items'),
-            path('--record', required=True), path('--exp1'), path('--per-item'), path('--ranks'))
+            path('--rules', required=True, choices=('g1', 'g4', 'g6', 'g7', 'g7b', 'g7s')), path('--results', required=True), path('--questions'), path('--items'),
+            path('--record', required=True), path('--exp1'), path('--per-item'), path('--ranks'), path('--ladder-record'), path('--ladder-results'))
     command('sql', cmd_sql, 'prints the exact text of a registered read query; sends nothing (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'),
             path('--org-r'), path('--org-l'), path('--org-e'), path('--profile'), path('--run'))
@@ -5075,6 +6075,30 @@ def build_parser():
             path('--exit', action='append', type=int))
     command('miss-causes', cmd_miss_causes, 'failure causes in the registered order, per cell, and the priorities (G4-7, G4-8)',
             path('--ranks', required=True), path('--misses', required=True), path('--record', required=True))
+    # Group G7 (Amendment 5, plan 11-24).
+    command('run-identity', cmd_run_identity, 'rank lists of a run against a reference, item by item: at most N differing, all equal, or all empty (G7-2, G7-5, G7-13)',
+            path('--run', required=True), path('--reference'), path('--reference-under'), path('--reference-arm'), path('--mode-record'),
+            path('--record', required=True), path('--label', required=True), path('--all', action='store_true'), path('--max-differ', type=int),
+            path('--max-differ-label'), path('--empty', action='store_true'), path('--allow-missing-run', action='store_true'))
+    command('registry', cmd_registry, 'the saved profile-registry answer: active openai-3-small-1536, nothing backfilling, no binding active (G7-16)',
+            path('--request', required=True), path('--response', required=True))
+    command('storage', cmd_storage, 'storage projection per profile against the ceiling of 4,096 MB, recomputed from the saved db-size and profile-vectors answers (G7-4)',
+            path('--plan', required=True), path('--record', required=True))
+    command('profile-served', cmd_profile_served, 'an embedding profile or the binding served on the tracer: option, configuration hash, differing items, no missing vector (G7-6)',
+            path('--kind', required=True, choices=('embedding', 'binding')), path('--run', required=True), path('--reference', required=True),
+            path('--profile', required=True), path('--doc-type'), path('--vectors-request', required=True), path('--vectors-response', required=True),
+            path('--record', required=True), path('--min-differ', type=int, default=10))
+    command('latency', cmd_latency, 'rerank latency per run: p50, p95 (nearest rank), share at or under the limit, statuses not ok (G7-12)',
+            path('--runs-under', action='append', required=True), path('--stage', required=True, choices=('rerank',)),
+            path('--limit-ms', type=float, default=600.0), path('--min-share', type=float, default=0.95), path('--record'))
+    command('site-candidate', cmd_site_candidate, 'the site settings candidate recomputed from the ladder and this plan\'s results; what may be deployed holds no hosted name (G7-14)',
+            path('--record', required=True), path('--variables', required=True), path('--ladder-record'), path('--ladder-results'), path('--results'),
+            path('--deployable', action='store_true'), path('--no-hosted-reranker', action='store_true'))
+    command('smoke', cmd_smoke, 'the six smoke lines of the changed site and the G7-15 reading recomputed from them (G7-15)',
+            path('--rule', required=True, choices=('g7-15',)), path('--record', required=True))
+    command('first-state', cmd_first_state, 'the state recorded once before the first change: deployment variables (--plan 11-14 --names [--equals]) or a saved setting (--label --request --response [--end-label]) (R-3)',
+            path('--plan'), path('--record', required=True), path('--names'), path('--equals'), path('--label'), path('--request'), path('--response'),
+            path('--end-label'))
     return parser
 
 
