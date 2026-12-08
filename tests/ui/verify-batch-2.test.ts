@@ -29,7 +29,7 @@ describe('embed window when the embed is turned off', () => {
   it('shows the unavailable screen without a retry button for embed_disabled', () => {
     const page = read('src/app/embed/window/page.tsx');
     const errorScreen = page.slice(page.indexOf('// Error state'), page.indexOf('// Main chat interface'));
-    expect(errorScreen).toMatch(/error === 'embed_disabled'/);
+    expect(errorScreen).toContain("{error !== 'embed_disabled' && (");
   });
 });
 
