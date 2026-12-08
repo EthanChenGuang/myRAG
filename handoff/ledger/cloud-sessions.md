@@ -2480,3 +2480,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T15:56Z 100e pushed a74c4b55 (#10–#29 + main b99a2755); #27–#29 gates green (vitest 2983/0, rag-db 727: 724/0/3 skip, both modes); phase54 1040 failure absent; refusal-threshold parity 3x isolated reruns in progress
 - 2026-12-08T16:03Z 100e refusal-threshold parity 3x isolated p95 48/46/45 ms (≤50) → noise, no bisect; told builder 开 PR for a74c4b55 → main
 - 2026-12-08T16:04Z PR #234 opened (merge train 100e a74c4b55 → main); builder watching CI, dispatcher merges when all green
+- 2026-12-08T16:16Z self-check: PR #234 CI 9 success / 20 running / 3 queued (32); 09-34 branch at 84802807 (in progress); quick-batch 4 not pushed yet; next self-check 16:36Z
