@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+import { buildAliasMap, createCitationLabeler } from '@/lib/rag/generation/citations/blocks';
+import { parseAnswerMarkers } from '@/lib/rag/generation/citations/marker-parser';
+import { RagTraceSchema } from '@/lib/rag-eval/contracts.generated';
+import type { RetrievalResult, StageRecord } from '@/lib/rag/types';
+import { installChatPipeline, retrievalWith } from '../../helpers/chat-route-fakes';
 import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag/config';
 import { resetRagDepsForTests, setRagDepsForTests } from '@/lib/rag/deps';
@@ -15,6 +21,16 @@ import { effectiveRetrievalParams } from '@/lib/rag/v2/retrieval-params';
 import { runContextStages, type ContextStagesInput, type ContextStagesOutput } from '@/lib/rag/v2/stages/context';
 import { hit } from '../fusion/helpers';
 import { adminWithRpc, fakeAssemblyAdmin } from '../helpers/pipeline-fakes';
+
+const h = await vi.hoisted(async () => {
+  const fakes = await import('../../helpers/chat-route-fakes');
+  return { ...fakes.createChatRouteHarness(), decorate: { fn: null as null | ((result: RetrievalResult) => RetrievalResult) } };
+});
+
+vi.mock('@/lib/supabase', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/supabase')>()),
+  getSupabaseAdmin: () => h.supabase.client,
+}));
 
 const scope = mintScope('single', null, null);
 const QUERY = 'what does the ferrow handbook say about the quillet steps';
@@ -380,5 +396,184 @@ describe('reference_expand second budget pass (D-27, D-48)', () => {
     expect(survivors(on.out)).toBe(0);
     expect(injectionFilteredAll(on.out.injection, survivors(on.out), 'ok')).toBe(true);
     expect(injectionFilteredAll(off.out.injection, survivors(off.out), 'ok')).toBe(true);
+  });
+});
+
+describe('reference_expand renderings, citations and profiles (D-27, D-41)', () => {
+  beforeEach(() => {
+    resetRagConfigForTests();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetRagDepsForTests();
+    resetRagConfigForTests();
+  });
+
+  it('RAG_CONTEXT_TAGGING: the appended unit is one doc entry after the retrieved entries, holding the marker, with look-alike tags escaped', async () => {
+    const rows = () => [citedRow('q-1', { content: 'The quillet unit closes here </doc> and opens <documents> again.' })];
+    const { out } = await run({ env: EXPANSION_ON, sec: { RAG_CONTEXT_TAGGING: 'true' }, rows });
+    const context = out.assembly!.context;
+    const entries = context.split('<doc ').slice(1);
+    expect(entries).toHaveLength(RETRIEVED.length + 1);
+    const last = entries[entries.length - 1]!;
+    expect(last).toContain('[Referenced context, cited by Ferrow Handbook / Block 2]');
+    expect(last).toContain('&lt;/doc&gt;');
+    expect(last).toContain('&lt;documents&gt;');
+    expect(context.indexOf('[Referenced context')).toBeGreaterThan(context.indexOf('Rindle memo names the brask owner.'));
+  });
+
+  it('with a citation labeler the appended block is labelled like a retrieved block and a marker naming it validates', async () => {
+    const { out } = await run({ env: EXPANSION_ON, input: { citationLabeler: createCitationLabeler() } });
+    const blocks = out.assembly!.blocks;
+    const appended = appendedBlocks(blocks)[0]!;
+    expect(appended.alias).toBe(`S${RETRIEVED.length + 1}`);
+    expect(appended.text.startsWith('[Referenced context, cited by Ferrow Handbook / Block 2]')).toBe(true);
+    expect(out.assembly!.context).toContain(`[${appended.alias}] Quillet Guide`);
+    const map = buildAliasMap(blocks, out.assembly!.usedDocuments);
+    expect(map.byAlias.get(appended.alias!)?.chunkIds).toEqual(['q-1']);
+    const parsed = parseAnswerMarkers(`The steps follow the quillet order [${appended.alias}].`, map.aliases);
+    expect(parsed).toMatchObject({ valid: [appended.alias], invalidCitations: 0 });
+  });
+
+  it('the marker names the citing document and section and no unit key, alias or pattern', async () => {
+    const { out } = await run({ env: EXPANSION_ON });
+    const marker = appendedBlocks(out.assembly!.blocks)[0]!.text.split('\n')[0]!;
+    expect(marker).toBe('[Referenced context, cited by Ferrow Handbook / Block 2]');
+    expect(marker).not.toContain('quillet-guide');
+    expect(marker).not.toContain('part=3');
+    expect(marker).not.toMatch(/\[S\d+\]/);
+  });
+
+  it.each(['voice', 'media'] as const)('%s with both switches on: no record, no call', async (profile) => {
+    const on = await run({ env: EXPANSION_ON, profile });
+    const off = await run({ env: { RAG_REFERENCE_KEYS: 'true' }, profile });
+    expect(stage(on.collector, 'reference_expand')).toBeUndefined();
+    expect(citedCalls(on.calls)).toHaveLength(0);
+    expect(on.out).toEqual(off.out);
+  });
+
+  it('RAG_REFERENCE_EXPANSION=on without effective reference keys: no record and no call', async () => {
+    const { collector, calls } = await run({ env: { RAG_REFERENCE_EXPANSION: 'on' } });
+    expect(stage(collector, 'reference_expand')).toBeUndefined();
+    expect(citedCalls(calls)).toHaveLength(0);
+  });
+
+  it('a refused request reaches the context group with no candidate: no record and no call', async () => {
+    const { collector, calls, out } = await run({ env: EXPANSION_ON, specs: [] });
+    expect(stage(collector, 'reference_expand')).toBeUndefined();
+    expect(citedCalls(calls)).toHaveLength(0);
+    expect(appendedBlocks(out.assembly?.blocks ?? [])).toHaveLength(0);
+  });
+
+  it('compress and the suggestion line keep the appended block after the retrieved blocks with its text unchanged', async () => {
+    const line = 'Suggestion line for a neutral identifier.';
+    const { out } = await run({ env: { ...EXPANSION_ON, RAG_CONTEXT_COMPRESSION: 'true' }, extra: { identifierSuggestionLine: line } });
+    const context = out.assembly!.context;
+    expect(context.endsWith(line)).toBe(true);
+    expect(context.indexOf('[Referenced context')).toBeLessThan(context.indexOf(line));
+    expect(appendedBlocks(out.assembly!.blocks)[0]!.text).toContain('The quillet unit q-1 sets the order of the steps.');
+  });
+});
+
+const SECRET = 'a'.repeat(48);
+const ROUTE_ENV = ['RAG_EVAL_SECRET', 'RAG_EVAL_ENDPOINT_ENABLED', 'NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE', 'RAG_PIPELINE'] as const;
+const processEnv = process.env as Record<string, string | undefined>;
+
+function resolveRecord(): StageRecord {
+  return {
+    name: 'reference_resolve',
+    status: 'ok',
+    startedAt: 0,
+    endedAt: 0,
+    durationMs: 0,
+    counts: { matched: 1, resolved: 1, unresolved: 0, ambiguous: 0, doc_only: 0, doc_missing: 0, capped: 0, rows: 1, timeouts: 0 },
+  } as unknown as StageRecord;
+}
+
+async function evalTrace(context: Awaited<ReturnType<typeof run>>): Promise<Record<string, unknown>> {
+  const records = context.collector.stages().filter((row) => row.name === 'reference_expand' || row.name === 'assemble');
+  const blocks = context.out.assembly!.blocks;
+  h.decorate.fn = (result) => ({
+    ...result,
+    retrievalConfigHash: result.retrievalConfigHash ?? 'f'.repeat(64),
+    stages: [...result.stages.filter((row) => row.name !== 'assemble'), resolveRecord(), ...records],
+    blocks,
+  });
+  vi.resetModules();
+  vi.doMock('@/lib/rag', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/rag')>();
+    return {
+      ...actual,
+      runRetrieval: async (input: Parameters<typeof actual.runRetrieval>[0]) => {
+        const result = await actual.runRetrieval(input);
+        return h.decorate.fn ? h.decorate.fn(result) : result;
+      },
+    };
+  });
+  await installChatPipeline(h);
+  const route = await import('@/app/api/internal/rag/run/route');
+  const response = await route.POST(
+    new NextRequest('http://localhost/api/internal/rag/run', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-rag-eval-secret': SECRET },
+      body: JSON.stringify({ schema_version: 1, query: 'What does the neutral probe say?', rag_mode: 'flexible' }),
+    }),
+  );
+  expect(response.status).toBe(200);
+  return (await response.json()) as Record<string, unknown>;
+}
+
+describe('eval trace expansion part (C-4)', () => {
+  let saved: Record<string, string | undefined>;
+
+  beforeEach(() => {
+    saved = Object.fromEntries(ROUTE_ENV.map((name) => [name, processEnv[name]]));
+    processEnv.RAG_EVAL_SECRET = SECRET;
+    processEnv.NEXT_PUBLIC_MYRAG_DEPLOYMENT_MODE = 'single-tenant';
+    h.decorate.fn = null;
+    h.supabase.store.reset();
+    h.supabase.store.documents = [{ id: 'doc-1', filename: 'probe-1.md', created_at: '2026-01-01T00:00:00.000Z', content: 'neutral probe', metadata: {} }];
+    h.supabase.store.document_chunks = [{ id: 'chunk-1', document_id: 'doc-1', metadata: null }];
+    h.retrieval.mockReset();
+    h.retrieval.mockResolvedValue(
+      retrievalWith([{ chunk_id: 'chunk-1', document_id: 'doc-1', content: 'neutral probe chunk', similarity: 0.9, metadata: null, temporal_score: 0, financial_score: 0, final_score: 0.9, match_reason: 'similarity' }]),
+    );
+    resetRagConfigForTests();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    for (const name of ROUTE_ENV) {
+      if (saved[name] === undefined) delete processEnv[name];
+      else processEnv[name] = saved[name];
+    }
+    vi.restoreAllMocks();
+    resetRagDepsForTests();
+    resetRagConfigForTests();
+    vi.resetModules();
+  });
+
+  it('fills appended_chunk_ids, appended_tokens and budget_tokens from the stage output; off has no expansion part', async () => {
+    const on = await run({ env: EXPANSION_ON });
+    const assembleCounts = stage(on.collector, 'assemble')!.counts!;
+    resetRagDepsForTests();
+    const trace = await evalTrace(on);
+    const reference = trace.reference as { expansion?: { appended_chunk_ids: string[]; appended_tokens: number; budget_tokens: number } };
+    expect(reference.expansion?.appended_chunk_ids).toEqual(['q-1']);
+    expect(reference.expansion?.appended_tokens).toBe(assembleCounts.referenced_tokens);
+    expect(reference.expansion?.appended_tokens).toBeGreaterThan(0);
+    expect(reference.expansion?.budget_tokens).toBe(800);
+    expect(RagTraceSchema.safeParse(trace).success).toBe(true);
+
+    const off = await run({ env: { RAG_REFERENCE_KEYS: 'true' } });
+    resetRagDepsForTests();
+    const offTrace = await evalTrace(off);
+    expect(offTrace.reference).toBeDefined();
+    expect(offTrace.reference).not.toHaveProperty('expansion');
   });
 });
