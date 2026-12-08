@@ -173,6 +173,7 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     ['terminology', (s) => ({ ...s, terminology: { tokens: ['sample'], expansionWeight: 0.5 } })],
     ['lexical_options', (s) => ({ ...s, lexical: {} as never })],
     ['attributes', (s) => ({ ...s, attributes: {} as never })],
+    ['reference_keys', (s) => withConfig({ ...s, references: { rows: [{}] } as never }, { RAG_REFERENCE_KEYS: 'true' })],
     ['speculative', (s) => ({ ...s, speculative: {} as never })],
     ['rollout', (s) => ({ ...s, rolloutDetail: 'rollout=r1:candidate' })],
     ['stage_overrides', (s) => ({ ...s, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } })],
