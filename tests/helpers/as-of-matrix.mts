@@ -6,7 +6,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge, type FakeEdgeCall } from '../../eval/harness/fake-edge.mts';
 import { embedText } from '../../eval/harness/fixture-embedder.mts';
-import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import { FIXTURE_USER_ID, createEmptyFixtureDatabase, seedTerminology, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import type { BackendLegs, BackendSearchRequest, BackendTranslationSearchRequest, RetrievalBackend, TranslationHit } from '../../src/lib/rag/backend/types.ts';
 import type { RetrievalFilterInput } from '../../src/lib/rag/backend/types.ts';
 import type { TenantScope } from '../../src/lib/rag/tenant/scope.ts';
@@ -78,6 +78,29 @@ export function periodRuleValid(chunk: Pick<FixtureChunk, 'from' | 'to' | 'succe
 // Fixture: seed specifications, written as data before any insert.
 
 const WORDS = 'quillet harbor lantern';
+/** The identifier every version carries (exact id lookup), and its normalized form. */
+const IDENT = 'QZ-40417';
+const IDENT_NORM = IDENT.toLowerCase().replace(/[-_./]/g, '');
+/** The two cells of every version's table row; a question that names both reaches the table list. */
+const TABLE_WORD = 'quilletcell';
+const TABLE_VALUE = 'seven';
+/** A dictionary variant that occurs in no chunk; its canonical's tokens occur in every chunk. */
+const TERM_VARIANT = 'vorplex';
+/** The filterable attribute every document carries, and its value. */
+const ATTRIBUTE_KEY = 'shelf_code';
+const ATTRIBUTE_VALUE = 'brimvale';
+/** The reference rule set: the attribute it names, the shared document key and the unit path of every version. */
+const DOC_KEY_ATTRIBUTE = 'unit_code';
+const DOC_KEY = 'velmor quillet';
+const UNIT_PATH = ['part=3'];
+const REFERENCE_RULES = {
+  key_template: '{doc}/{part}',
+  document_key_attribute: DOC_KEY_ATTRIBUTE,
+  reference_patterns: [{ name: 'forward', pattern: 'part (?<part>[0-9]+) of (?:the )?(?<doc>[A-Z][a-z]+ [A-Z][a-z]+)', flags: 'u' }],
+  unit_patterns: [{ name: 'part', pattern: '^Part (?<part>[0-9]+)', flags: 'u' }],
+};
+const LEGACY_PROFILE_ID = 'openai-3-small-1536';
+const SCOPED_DIMS = 1024;
 const PRIMARY = fixtureProcessEnv('http://127.0.0.1:9').RAG_PRIMARY_LANGUAGE as string;
 
 interface VersionSpec {
@@ -168,7 +191,7 @@ function buildSeedVersions(mode: DeploymentMode, idOf: () => string): SeedVersio
         chunkId: ids[index]!.chunkId,
         version: index + 1,
         successorDocId: next ? ids[index + 1]!.docId : null,
-        text: `${WORDS} ${v.marker} periodic note`,
+        text: `${WORDS} ${IDENT} ${TABLE_WORD} ${TABLE_VALUE} ${v.marker} periodic note`,
         chunk,
       });
     });
@@ -190,6 +213,7 @@ export interface RunEvidence {
   edgeCalls: readonly FakeEdgeCall[];
   backendCalls: readonly RecordedBackendCall[];
   result: RetrievalResult;
+  effectiveDates: boolean;
 }
 
 export interface AsOfMatrixRow {
@@ -209,7 +233,14 @@ export interface AsOfMatrixRow {
   /** Throws when the row's list did not run, on every date. */
   evidence: (run: RunEvidence) => void;
   /** Rows that stand down while RAG_EFFECTIVE_DATES is on: the record, its status and detail, and the list id that must be absent. */
-  standsDown?: { record: string; status: string; detail?: string; listId: string };
+  standsDown?: StandDown | StandDown[];
+}
+
+export interface StandDown {
+  record: string;
+  status: string;
+  detail?: string;
+  listId: string;
 }
 
 function stage(stages: readonly StageRecord[], name: string): StageRecord | undefined {
@@ -220,25 +251,234 @@ function calledRpc(calls: readonly FakeEdgeCall[], fn: string): boolean {
   return calls.some((call) => call.path.endsWith(`/rpc/${fn}`));
 }
 
-const BM25_ROW: AsOfMatrixRow = {
-  id: 'bm25',
-  env: { RAG_LEXICAL_SCORING: 'bm25' },
-  query: `What does the ${WORDS} note say?`,
-  families: ['lexical:'],
-  listIds: ['lexical:0'],
-  witness: 'all',
-  evidence: ({ stages, edgeCalls }) => {
-    const search = stage(stages, 'search');
-    const detail = search?.detail ?? '';
-    assert.ok(detail.split(';').includes('lexical_scoring_bm25'), `row bm25: the search detail lacks lexical_scoring_bm25 (detail: ${detail})`);
-    for (const code of ['lexical_stats_unavailable', 'lexical_bm25_failed']) {
-      assert.ok(!detail.split(';').includes(code), `row bm25: the search detail holds ${code}`);
-    }
-    assert.ok(calledRpc(edgeCalls, 'rag_bm25_search_chunks'), 'row bm25: the edge saw no rag_bm25_search_chunks call');
+function searchRecord(stages: readonly StageRecord[], row: string): StageRecord {
+  const record = stage(stages, 'search');
+  assert.ok(record && (record.status === 'ok' || record.status === 'degraded'), `row ${row}: the search stage did not run (${record?.status})`);
+  return record;
+}
+
+function detailCodes(record: StageRecord | undefined): string[] {
+  return (record?.detail ?? '').split(';');
+}
+
+function countAbove(record: StageRecord | undefined, key: string, row: string): void {
+  const value = record?.counts?.[key];
+  assert.ok(typeof value === 'number' && value > 0, `row ${row}: count ${key} of ${record?.name} is ${value} (counts: ${JSON.stringify(record?.counts)})`);
+}
+
+function hasCount(record: StageRecord | undefined, key: string, row: string): void {
+  assert.ok(record?.counts && key in record.counts, `row ${row}: ${record?.name} counts lack ${key} (counts: ${JSON.stringify(record?.counts)})`);
+}
+
+function stageOk(stages: readonly StageRecord[], name: string, row: string): StageRecord {
+  const record = stage(stages, name);
+  assert.equal(record?.status, 'ok', `row ${row}: stage ${name} is ${record?.status ?? 'absent'} (detail: ${record?.detail ?? ''})`);
+  return record!;
+}
+
+const BINDING_ENV = { RAG_EMBEDDING_PROFILES: 'on', RAG_DOMAIN_EMBEDDINGS: 'on' };
+const DOC_TYPE = 'general';
+const VARIANT_TEXT = `${WORDS} periodic`;
+
+const evidence = {
+  base(run: RunEvidence, row = 'base'): void {
+    countAbove(searchRecord(run.stages, row), 'lexical', row);
+  },
+  bm25({ stages, edgeCalls }: RunEvidence, row = 'bm25'): void {
+    const codes = detailCodes(searchRecord(stages, row));
+    assert.ok(codes.includes('lexical_scoring_bm25'), `row ${row}: the search detail lacks lexical_scoring_bm25 (detail: ${codes.join(';')})`);
+    for (const code of ['lexical_stats_unavailable', 'lexical_bm25_failed']) assert.ok(!codes.includes(code), `row ${row}: the search detail holds ${code}`);
+    assert.ok(calledRpc(edgeCalls, 'rag_bm25_search_chunks'), `row ${row}: the edge saw no rag_bm25_search_chunks call`);
+  },
+  variant({ stages }: RunEvidence, row = 'variant'): void {
+    searchRecord(stages, row);
+  },
+  term({ stages }: RunEvidence, row = 'term'): void {
+    const record = stageOk(stages, 'terminology', row);
+    assert.ok((record.counts?.matches ?? 0) >= 1, `row ${row}: terminology matches ${record.counts?.matches}`);
+    countAbove(searchRecord(stages, row), 'term', row);
+  },
+  attr({ stages }: RunEvidence, row = 'attr'): void {
+    countAbove(stageOk(stages, 'attribute_resolve', row), 'soft_ids', row);
+    hasCount(searchRecord(stages, row), 'attribute_soft', row);
+  },
+  binding({ stages, edgeCalls }: RunEvidence, row = 'binding'): void {
+    assert.ok(calledRpc(edgeCalls, 'rag_list_embedding_bindings'), `row ${row}: the edge saw no rag_list_embedding_bindings call`);
+    hasCount(searchRecord(stages, row), 'domain', row);
+  },
+  control({ stages }: RunEvidence, row = 'control'): void {
+    hasCount(searchRecord(stages, row), 'domain_control', row);
+  },
+  translations({ stages, edgeCalls }: RunEvidence, row = 'translations'): void {
+    assert.ok(calledRpc(edgeCalls, 'hybrid_search_translations'), `row ${row}: the edge saw no hybrid_search_translations call`);
+    hasCount(searchRecord(stages, row), 'translation', row);
+  },
+  exactId({ stages }: RunEvidence, row = 'exact_id', effectiveDates = false): void {
+    const record = stage(stages, 'exact_id_lookup');
+    if (effectiveDates) return;
+    assert.equal(record?.status, 'ok', `row ${row}: exact_id_lookup is ${record?.status ?? 'absent'}`);
+    assert.ok((record?.candidates_out ?? 0) > 0, `row ${row}: exact_id_lookup found nothing`);
+  },
+  table({ stages }: RunEvidence, row = 'table', effectiveDates = false): void {
+    const record = stage(stages, 'table_lookup');
+    if (effectiveDates) return;
+    assert.equal(record?.status, 'ok', `row ${row}: table_lookup is ${record?.status ?? 'absent'} (detail: ${record?.detail ?? ''})`);
+    assert.ok((record?.candidates_out ?? 0) > 0, `row ${row}: table_lookup found nothing`);
+  },
+  ref({ stages }: RunEvidence, row = 'ref'): void {
+    const resolve = stageOk(stages, 'reference_resolve', row);
+    assert.equal(resolve.counts?.resolved, 1, `row ${row}: reference_resolve resolved ${resolve.counts?.resolved}`);
+    stageOk(stages, 'reference_lookup', row);
   },
 };
 
-export const AS_OF_MATRIX_ROWS: readonly AsOfMatrixRow[] = [BM25_ROW];
+const EXACT_STANDS_DOWN = { record: 'exact_id_lookup', status: 'disabled', listId: 'exact_id' };
+const TABLE_STANDS_DOWN = { record: 'table_lookup', status: 'disabled', detail: 'narrowing_filters', listId: 'table:0' };
+
+const ROWS: AsOfMatrixRow[] = [
+  {
+    id: 'base',
+    env: {},
+    query: `What does the ${WORDS} note say?`,
+    families: ['lexical:', 'dense:'],
+    listIds: ['lexical:0', 'dense:0'],
+    witness: { 'lexical:0': 'all', 'dense:0': 'current' },
+    evidence: (run) => evidence.base(run),
+  },
+  {
+    id: 'bm25',
+    env: { RAG_LEXICAL_SCORING: 'bm25' },
+    query: `What does the ${WORDS} note say?`,
+    families: ['lexical:'],
+    listIds: ['lexical:0'],
+    witness: 'all',
+    evidence: (run) => evidence.bm25(run),
+  },
+  {
+    id: 'variant',
+    env: {},
+    query: `What does the ${WORDS} note say?`,
+    queryVariants: [{ text: VARIANT_TEXT, language: null, kind: 'expanded' }],
+    families: ['lexical:'],
+    listIds: ['lexical:1'],
+    witness: 'all',
+    evidence: (run) => evidence.variant(run),
+  },
+  {
+    id: 'term',
+    env: { RAG_TERMINOLOGY: 'true' },
+    query: `What does the ${TERM_VARIANT} say?`,
+    families: ['term:0'],
+    listIds: ['term:0'],
+    witness: 'all',
+    evidence: (run) => evidence.term(run),
+  },
+  {
+    id: 'attr',
+    env: { RAG_DOC_ATTRIBUTES: 'true', RAG_ATTRIBUTE_FILTER: 'soft' },
+    query: `What does the ${ATTRIBUTE_VALUE} ${WORDS} note say?`,
+    families: ['attr:0'],
+    listIds: ['attr:0'],
+    witness: 'current',
+    evidence: (run) => evidence.attr(run),
+  },
+  {
+    id: 'binding',
+    env: BINDING_ENV,
+    ingestEnv: BINDING_ENV,
+    query: `What does the ${WORDS} note say?`,
+    families: ['dense_domain:'],
+    listIds: [`dense_domain:${DOC_TYPE}`],
+    witness: 'current',
+    evidence: (run) => evidence.binding(run),
+  },
+  {
+    id: 'control',
+    env: BINDING_ENV,
+    ingestEnv: BINDING_ENV,
+    query: `What does the ${WORDS} note say?`,
+    options: { domainControlLeg: DOC_TYPE },
+    families: ['dense_domain_control:'],
+    listIds: [`dense_domain_control:${DOC_TYPE}`],
+    witness: 'current',
+    evidence: (run) => evidence.control(run),
+  },
+  {
+    id: 'translations',
+    env: { RAG_DOC_TRANSLATION: 'on' },
+    query: `What does the ${WORDS} note say about the periodic shelf?`,
+    families: ['dense_tr:', 'lexical_tr:'],
+    listIds: [`dense_tr:${PRIMARY}`, `lexical_tr:${PRIMARY}`],
+    witness: 'current',
+    evidence: (run) => evidence.translations(run),
+  },
+  {
+    id: 'exact_id',
+    env: { RAG_EXACT_ID_LOOKUP: 'true' },
+    query: `What does ${IDENT} say?`,
+    families: ['exact_id'],
+    listIds: ['exact_id'],
+    witness: 'all',
+    evidence: (run) => evidence.exactId(run, 'exact_id', run.effectiveDates),
+    standsDown: EXACT_STANDS_DOWN,
+  },
+  {
+    id: 'table',
+    env: { RAG_TABLE_LOOKUP: 'true' },
+    query: `What is the ${TABLE_WORD} ${TABLE_VALUE} value?`,
+    families: ['table:0'],
+    listIds: ['table:0'],
+    witness: 'all',
+    evidence: (run) => evidence.table(run, 'table', run.effectiveDates),
+    standsDown: TABLE_STANDS_DOWN,
+  },
+  {
+    id: 'ref',
+    env: { RAG_REFERENCE_KEYS: 'true' },
+    query: `What does part 3 of the Velmor Quillet say about the harbor lantern?`,
+    families: ['ref:0'],
+    listIds: ['ref:0'],
+    witness: 'all',
+    evidence: (run) => evidence.ref(run),
+  },
+];
+
+const ALL_ON_LIST_IDS: Record<string, 'all' | 'current'> = {
+  'lexical:0': 'all',
+  'dense:0': 'current',
+  'lexical:1': 'all',
+  'term:0': 'all',
+  'attr:0': 'current',
+  [`dense_domain:${DOC_TYPE}`]: 'current',
+  [`dense_domain_control:${DOC_TYPE}`]: 'current',
+  [`dense_tr:${PRIMARY}`]: 'current',
+  [`lexical_tr:${PRIMARY}`]: 'current',
+  exact_id: 'all',
+  'table:0': 'all',
+  'ref:0': 'all',
+};
+
+const ALL_ON_ROW: AsOfMatrixRow = {
+  id: 'all_on',
+  env: Object.assign({}, ...ROWS.map((row) => row.env)) as Record<string, string>,
+  ingestEnv: BINDING_ENV,
+  // Without the shared words: a question that already holds the canonical's tokens gets no expansion tokens and no term:0 list.
+  query: `What does part 3 of the Velmor Quillet say about the ${TERM_VARIANT} ${ATTRIBUTE_VALUE} ${IDENT} ${TABLE_WORD} ${TABLE_VALUE} note?`,
+  queryVariants: [{ text: VARIANT_TEXT, language: null, kind: 'expanded' }],
+  options: { domainControlLeg: DOC_TYPE },
+  families: [...AS_OF_LIST_FAMILIES],
+  listIds: Object.keys(ALL_ON_LIST_IDS),
+  witness: ALL_ON_LIST_IDS,
+  evidence: (run) => {
+    for (const [name, check] of Object.entries(evidence)) {
+      if (name === 'exactId' || name === 'table') (check as (r: RunEvidence, row: string, on: boolean) => void)(run, 'all_on', run.effectiveDates);
+      else (check as (r: RunEvidence, row: string) => void)(run, 'all_on');
+    }
+  },
+  standsDown: [EXACT_STANDS_DOWN, TABLE_STANDS_DOWN],
+};
+
+export const AS_OF_MATRIX_ROWS: readonly AsOfMatrixRow[] = [...ROWS, ALL_ON_ROW];
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Harness.
@@ -269,6 +509,11 @@ interface AppModules {
   config: typeof import('../../src/lib/rag/config.ts');
   registry: typeof import('../../src/lib/rag/backend/registry.ts');
   languages: typeof import('../../src/lib/rag/lang/settings.ts');
+  ingestDeps: typeof import('../../src/lib/rag/ingest/deps.ts');
+  ingestConfig: typeof import('../../src/lib/rag/ingest/config.ts');
+  bindings: typeof import('../../src/lib/rag/embeddings/bindings.ts');
+  activeProfile: typeof import('../../src/lib/rag/embeddings/active-profile.ts');
+  providers: typeof import('../../src/lib/rag/embeddings/registry.ts');
 }
 
 export interface AsOfMatrixHarness {
@@ -287,6 +532,8 @@ export interface AsOfMatrixHarness {
   report: AsOfPurityReport;
   startedAt: number;
   backendCalls: RecordedBackendCall[];
+  /** Per cell `${row}|${effectiveDates}|${sourceRecheck}|${date}`: candidate label to its legs keys. */
+  legsByCell: Map<string, Map<string, string[]>>;
 }
 
 const BASE_ENV: Record<string, string> = {
@@ -361,6 +608,11 @@ export async function openAsOfMatrix({ mode }: { mode: DeploymentMode }): Promis
     config: await import('../../src/lib/rag/config.ts'),
     registry: await import('../../src/lib/rag/backend/registry.ts'),
     languages: await import('../../src/lib/rag/lang/settings.ts'),
+    ingestDeps: await import('../../src/lib/rag/ingest/deps.ts'),
+    ingestConfig: await import('../../src/lib/rag/ingest/config.ts'),
+    bindings: await import('../../src/lib/rag/embeddings/bindings.ts'),
+    activeProfile: await import('../../src/lib/rag/embeddings/active-profile.ts'),
+    providers: await import('../../src/lib/rag/embeddings/registry.ts'),
   };
   const scopeModule = await import('../../src/lib/rag/tenant/scope.ts');
   const accessBrand = await import('../../src/lib/rag/tenant/access-brand.ts');
@@ -375,14 +627,30 @@ export async function openAsOfMatrix({ mode }: { mode: DeploymentMode }): Promis
   const versions = buildSeedVersions(mode, () => crypto.randomUUID());
   const table = new Map(versions.map((v) => [v.chunkId, v.chunk]));
   const byLabel = new Map(versions.map((v) => [v.label, v.chunk]));
+  const scoped = { profileId: `asof-scope-${crypto.randomUUID().slice(0, 8)}`, model: `asof-model-${crypto.randomUUID().slice(0, 8)}` };
+  await seedScopedProfile(db, scoped);
   // Newest version first: every superseded row points at an existing successor.
   for (const v of [...versions].reverse()) {
     if (v.tenant !== 'caller') continue;
     await insertVersion(db, v, tenantKey, multi ? FIXTURE_USER_ID : null, v.restricted ? [restrictedGroup] : ['all']);
   }
-  await db.query("UPDATE document_chunks SET language = $2 WHERE tenant_key = $1", [tenantKey, sourceLanguage()]);
-  await asService(db, 'SELECT public.rag_lexstats_enable($1)', [tenantKey]);
-  await asService(db, 'SELECT * FROM public.rag_lexstats_rebuild($1)', [tenantKey]);
+  for (const v of versions) if (v.tenant === 'caller') await writeVersionExtras(db, v, tenantKey, scoped.profileId, scoped.model);
+  await seedTenantData(db, tenantKey, multi ? FIXTURE_USER_ID : ADMIN_ID, scoped);
+  app.providers.setEmbeddingProvidersForTests({
+    [`voyage:${scoped.model}`]: {
+      id: 'voyage',
+      model: scoped.model,
+      maxInputTokens: 16000,
+      supportedDims: [SCOPED_DIMS],
+      normalize: true,
+      async embedQuery(text: string) {
+        return { vectors: [scopedVector(text)], model: scoped.model, host: 'fixture', usage: { tokens: 1 } };
+      },
+      async embedDocuments() {
+        throw new Error('[As-of matrix] the scoped provider embeds queries only');
+      },
+    },
+  } as Parameters<typeof app.providers.setEmbeddingProvidersForTests>[0]);
 
   return {
     mode,
@@ -397,6 +665,7 @@ export async function openAsOfMatrix({ mode }: { mode: DeploymentMode }): Promis
     byLabel,
     startedAt,
     backendCalls: [],
+    legsByCell: new Map(),
     report: {
       rows: new Set(),
       crossRuns: 0,
@@ -419,7 +688,96 @@ function sourceLanguage(): string {
   return other[other.length - 1] as string;
 }
 
+const ADMIN_ID = crypto.randomUUID();
+
+/** The scoped test profile's vector of a text: the first 1024 values of the fixture embedding. */
+function scopedVector(text: string): number[] {
+  return embedText(text).slice(0, SCOPED_DIMS);
+}
+
+async function seedScopedProfile(db: PGlite, scoped: { profileId: string; model: string }): Promise<void> {
+  await db.query(
+    `INSERT INTO embedding_profiles (id, provider, model, dims, storage, status, query_instruction, score_calibration, doc_types)
+     VALUES ($1, 'voyage', $2, $3, 'halfvec', 'available', NULL, '{}'::jsonb, ARRAY['general']::text[])`,
+    [scoped.profileId, scoped.model, SCOPED_DIMS],
+  );
+}
+
+/** The extras of one version: identifier, table row, translation with its vector, reference key row, attribute value, scoped vector. */
+async function writeVersionExtras(db: PGlite, v: SeedVersion, tenantKey: string, scopedProfile: string, scopedModel: string): Promise<void> {
+  await db.query('UPDATE document_chunks SET identifiers_norm = $2::text[], language = $3 WHERE id = $1', [v.chunkId, [IDENT_NORM], sourceLanguage()]);
+  await db.query('UPDATE documents SET attributes = jsonb_build_object($2::text, $3::text) WHERE id = $1', [v.docId, ATTRIBUTE_KEY, ATTRIBUTE_VALUE]);
+  await db.query(
+    `INSERT INTO rag_table_rows (tenant_key, document_id, version, is_current, status, table_key, row_index, header, cells, cell_norm, cell_tokens, chunk_ids)
+     VALUES ($1, $2, $3, $4, 'ready', 't0', 0, '{label,value}', $5::jsonb, $6::text[], $7::jsonb, $8::uuid[])`,
+    [
+      tenantKey,
+      v.docId,
+      v.version,
+      v.current,
+      JSON.stringify({ label: TABLE_WORD, value: TABLE_VALUE }),
+      [TABLE_WORD, TABLE_VALUE],
+      JSON.stringify([[TABLE_WORD], [TABLE_VALUE]]),
+      [v.chunkId],
+    ],
+  );
+  await db.query('SELECT rag_write_chunk_translations($1, $2::jsonb)', [
+    tenantKey,
+    JSON.stringify([
+      {
+        chunk_id: v.chunkId,
+        language: PRIMARY,
+        content: v.text,
+        lexical_text: v.text.toLowerCase(),
+        source_content_hash: `asof-${v.chunkId.slice(0, 8)}`,
+        model: 'fixture-translator',
+        profile_id: LEGACY_PROFILE_ID,
+        embedding: embedText(v.text),
+        embedding_model: 'text-embedding-3-small',
+      },
+    ]),
+  ]);
+  await asService(db, 'SELECT * FROM public.rag_write_reference_keys($1, $2::uuid, $3, $4::jsonb, true, true, 0)', [
+    tenantKey,
+    v.docId,
+    `asof-${v.docId.slice(0, 8)}`,
+    JSON.stringify([{ chunk_id: v.chunkId, role: 'holds', ordinal: 0, doc_key: DOC_KEY, unit_path: UNIT_PATH }]),
+  ]);
+  if (v.current) {
+    await db.query(
+      `INSERT INTO chunk_embeddings (chunk_id, profile_id, tenant_key, embedding, embedding_model, dims) VALUES ($1, $2, $3, $4::halfvec, $5, $6)`,
+      [v.chunkId, scopedProfile, tenantKey, `[${scopedVector(v.text).join(',')}]`, scopedModel, SCOPED_DIMS],
+    );
+  }
+}
+
+/** Tenant data: the dictionary row, the attribute definitions, the translation settings, the rule set, the binding and the statistics. */
+async function seedTenantData(db: PGlite, tenantKey: string, actor: string, scoped: { profileId: string }): Promise<void> {
+  await db.query('INSERT INTO auth.users (id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING', [actor, `asof-${actor.slice(0, 8)}@example.invalid`]);
+  await db.query('INSERT INTO admin_users (id) VALUES ($1) ON CONFLICT DO NOTHING', [actor]);
+  await seedTerminology(db, [{ layer: tenantKey, canonical: WORDS, variants: [TERM_VARIANT], language: PRIMARY, kind: 'synonym', mode: 'one_way' }]);
+  await db.query(
+    `INSERT INTO public.rag_attribute_definitions (tenant_key, key, type, filterable, soft) VALUES ($1, $2, 'code', true, false), ($1, $3, 'code', false, false)`,
+    [tenantKey, ATTRIBUTE_KEY, DOC_KEY_ATTRIBUTE],
+  );
+  await db.query('INSERT INTO rag_translation_settings (tenant_key, target_languages, enabled) VALUES ($1, ARRAY[$2]::text[], true)', [tenantKey, PRIMARY]);
+  await asService(db, 'SELECT * FROM rag_reference_rule_set_upsert(p_actor => $1, p_tenant_key => $2, p_rules => $3::jsonb)', [
+    actor,
+    tenantKey,
+    JSON.stringify(REFERENCE_RULES),
+  ]);
+  await db.query(
+    `INSERT INTO embedding_profile_bindings (doc_type, tenant_key, profile_id, status, eval_evidence, activated_at, activated_by, created_by)
+     VALUES ('general', $1, $2, 'active', $3::jsonb, now(), 'asof-matrix', 'asof-matrix')`,
+    [tenantKey, scoped.profileId, JSON.stringify({ baseline_global_profile: LEGACY_PROFILE_ID })],
+  );
+  await asService(db, 'SELECT public.rag_lexstats_enable($1)', [tenantKey]);
+  await asService(db, 'SELECT * FROM public.rag_lexstats_rebuild($1)', [tenantKey]);
+}
+
 export async function closeAsOfMatrix(harness: AsOfMatrixHarness): Promise<void> {
+  harness.app.providers.resetEmbeddingProvidersForTests();
+  harness.app.ingestDeps.resetIngestDepsForTests();
   harness.app.deps.resetRagDepsForTests();
   harness.app.registry.resetRetrievalBackendForTests();
   await harness.edge.close();
@@ -437,8 +795,22 @@ interface RunOutcome {
   config: ReturnType<AppModules['config']['loadRagConfig']>;
 }
 
-function installRun(harness: AsOfMatrixHarness, rowEnv: Record<string, string>, extraDeps: Record<string, unknown>): void {
+/** The ingest env of a row (pitfall 2: the binding switches are also read through the ingest deps), and the caches that read it. */
+function installIngestEnv(harness: AsOfMatrixHarness, ingestEnv: Record<string, string> | undefined): void {
+  const { ingestDeps, ingestConfig, bindings, activeProfile } = harness.app;
+  ingestDeps.resetIngestDepsForTests();
+  if (ingestEnv) {
+    const base = ingestDeps.getIngestDeps().ingestEnv();
+    ingestDeps.setIngestDepsForTests({ ingestEnv: () => ({ ...base, ...ingestEnv }) });
+  }
+  ingestConfig.resetIngestConfigForTests();
+  bindings.resetBindingsForTests();
+  activeProfile.resetActiveProfileForTests();
+}
+
+function installRun(harness: AsOfMatrixHarness, rowEnv: Record<string, string>, extraDeps: Record<string, unknown>, ingestEnv?: Record<string, string>): void {
   const { deps, config, registry, languages } = harness.app;
+  installIngestEnv(harness, ingestEnv);
   deps.resetRagDepsForTests();
   deps.setRagDepsForTests({
     ragEnv: () => rowEnv,
@@ -481,7 +853,7 @@ async function runOnce(
     extraDeps?: Record<string, unknown>;
   },
 ): Promise<RunOutcome> {
-  installRun(harness, input.rowEnv, input.extraDeps ?? {});
+  installRun(harness, input.rowEnv, input.extraDeps ?? {}, input.row.ingestEnv);
   const callsBefore = harness.edge.calls.length;
   const errorsBefore = harness.edge.errors.length;
   harness.backendCalls.length = 0;
@@ -494,6 +866,7 @@ async function runOnce(
     ...(input.filters ? { retrievalFilters: input.filters } : {}),
     ...(input.row.queryVariants ? { queryVariants: input.row.queryVariants } : {}),
   });
+  if (input.row.ingestEnv) installIngestEnv(harness, undefined);
   return {
     result,
     edgeCalls: harness.edge.calls.slice(callsBefore),
@@ -677,7 +1050,12 @@ export async function runAsOfPurityRows(harness: AsOfMatrixHarness, options: Pur
       }
 
       // A7: the row's list ran.
-      row.evidence({ stages: result.stages, edgeCalls, backendCalls, result });
+      row.evidence({ stages: result.stages, edgeCalls, backendCalls, result, effectiveDates: options.effectiveDates });
+      const cellKey = `${row.id}|${options.effectiveDates}|${options.sourceRecheck}|${date}`;
+      harness.legsByCell.set(
+        cellKey,
+        new Map(result.candidates.map((candidate) => [harness.table.get(candidate.chunk_id)?.label ?? candidate.chunk_id, Object.keys(candidate.legs ?? {})])),
+      );
       const validLegs = new Set<string>();
       for (const candidate of result.candidates) {
         const chunk = harness.table.get(candidate.chunk_id);

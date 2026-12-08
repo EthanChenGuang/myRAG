@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import type { DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import {
+  AS_OF_LIST_FAMILIES,
   AS_OF_MATRIX_DATES,
   AS_OF_MATRIX_MODE_ENV,
   AS_OF_MATRIX_ROWS,
   asOfFixtureChunks,
   closeAsOfMatrix,
   formatAsOfMatrixSummary,
+  listFamilyOf,
   openAsOfMatrix,
   periodRuleValid,
   runAsOfControl,
@@ -50,6 +52,12 @@ if (CHILD_MODE === undefined) {
       }
       assert.equal(chunks.get('late-draft')!.never, 'provisional');
       for (const label of ['restricted-v1', 'restricted-v2', 'restricted-v3']) assert.equal(chunks.get(label)!.never, 'restricted');
+    });
+
+    test('classifier self-test: an unknown id and delegate fail; one real id of each family is classified', () => {
+      for (const id of ['made_up:0', 'delegate']) assert.throws(() => listFamilyOf(id), new RegExp(`unknown list id ${id}`));
+      const real = ['dense:0', 'lexical:1', 'term:0', 'attr:0', 'dense_domain:general', 'dense_domain_control:general', 'dense_tr:en', 'lexical_tr:en', 'exact_id', 'table:0', 'ref:0'];
+      assert.deepEqual(real.map(listFamilyOf), [...AS_OF_LIST_FAMILIES]);
     });
 
     for (const mode of ['single-tenant', 'multi-tenant'] as const) {
@@ -102,6 +110,26 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
         await runNoDateControl(harness, row);
       });
     }
+
+    test('superseded reach: lexical:, term:0, exact_id, table:0 and ref:0 hold v1 on 2024-06-15 and v2 on 2025-03-15', () => {
+      const reach: Array<[string, string]> = [
+        ['base', 'lexical:'],
+        ['term', 'term:0'],
+        ['exact_id', 'exact_id'],
+        ['table', 'table:0'],
+        ['ref', 'ref:0'],
+      ];
+      for (const [row, family] of reach) {
+        for (const [date, label] of [['2024-06-15', 'v1'], ['2025-03-15', 'v2']] as const) {
+          const legs = harness.legsByCell.get(`${row}|false|false|${date}`)?.get(label) ?? [];
+          assert.ok(legs.some((id) => listFamilyOf(id) === family), `row ${row} on ${date}: ${label} lacks ${family} (legs: ${legs.join(',')})`);
+        }
+      }
+    });
+
+    test('coverage: all eleven list families were seen in the legs of a valid chunk', () => {
+      for (const family of AS_OF_LIST_FAMILIES) assert.ok(harness.report.familiesSeen.has(family), `family ${family} never seen`);
+    });
 
     test('restricted control: a scope without access keys gets restricted-v2 on 2025-03-15; the keyed scope never does', async () => {
       const row = AS_OF_MATRIX_ROWS.find((entry) => entry.id === 'bm25')!;
