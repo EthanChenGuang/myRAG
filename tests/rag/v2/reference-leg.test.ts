@@ -3,6 +3,8 @@ import type { BackendLegs, RetrievalBackend, RetrievalFilters } from '@/lib/rag/
 import type { DedupeResult } from '@/lib/rag/fusion/dedupe';
 import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import { resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
+import { resetBackendFactoryForTests, setExternalBackendForTests } from '@/lib/rag/backend/factory';
+import { resetReadinessCacheForTests } from '@/lib/rag/backend/readiness';
 import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag/config';
 import type { FusedHit } from '@/lib/rag/fusion/rrf';
 import { buildQueryPlan } from '@/lib/rag/query/plan';
@@ -97,7 +99,37 @@ function threeRows(): ReferenceLookupRow[] {
   ];
 }
 
-function recordingRpc(rows: () => ReferenceLookupRow[] = () => []): { client: RpcClient; calls: RpcCall[] } {
+const READINESS_RPC = 'rag_backend_readiness';
+const HYBRID_RPC = 'hybrid_search_chunks';
+
+function hybridRow(chunkId: string, similarity: number): Record<string, unknown> {
+  return {
+    leg: 'dense',
+    rank: 1,
+    chunk_id: chunkId,
+    document_id: `doc-${chunkId}`,
+    content: `pgvector body ${chunkId}`,
+    metadata: null,
+    chunk_index: 0,
+    similarity,
+    lexical_score: null,
+    doc_type: null,
+    language: 'en',
+    parent_id: null,
+    section_path: null,
+    chunk_kind: null,
+    document_filename: `${chunkId}.md`,
+    document_created_at: null,
+    document_metadata: null,
+    document_content_preview: null,
+    dense_mode: 'ann',
+  };
+}
+
+function recordingRpc(
+  rows: () => ReferenceLookupRow[] = () => [],
+  hybrid: Record<string, unknown>[] = [],
+): { client: RpcClient; calls: RpcCall[] } {
   const calls: RpcCall[] = [];
   const client: RpcClient = {
     rpc(fn: string, args?: Record<string, unknown>): RpcRequest {
@@ -107,7 +139,14 @@ function recordingRpc(rows: () => ReferenceLookupRow[] = () => []): { client: Rp
         },
         then(onFulfilled, onRejected) {
           calls.push({ fn, args: args ?? {} });
-          const data = fn === LOOKUP_RPC ? rows() : [];
+          const data =
+            fn === LOOKUP_RPC
+              ? rows()
+              : fn === HYBRID_RPC
+                ? hybrid
+                : fn === READINESS_RPC
+                  ? [{ state: 'ready', lag_seconds: 0, outbox_lag_seconds: 0 }]
+                  : [];
           return Promise.resolve({ data, error: null } as RpcResponse).then(onFulfilled, onRejected);
         },
       };
@@ -124,12 +163,17 @@ function legsOf(dense: Array<[string, number]>, lexical: string[] = []): Backend
   };
 }
 
-function backendOf(legs: BackendLegs | ((call: number) => BackendLegs), id: RetrievalBackend['id'] = 'pgvector'): RetrievalBackend {
+function backendOf(
+  legs: BackendLegs | ((call: number) => BackendLegs),
+  id: RetrievalBackend['id'] = 'pgvector',
+): RetrievalBackend & { calls: () => number } {
   let call = 0;
   return {
     id,
-    ...(id === 'pgvector' ? { capabilities: { versionScope: true, identifierFilter: true, accessFilter: true } } : {}),
-    search: async () => (typeof legs === 'function' ? legs(call++) : legs),
+    capabilities:
+      id === 'pgvector' ? { versionScope: true, identifierFilter: true, accessFilter: true, referenceKeys: true } : { accessFilter: true },
+    calls: () => call,
+    search: async () => (typeof legs === 'function' ? legs(call++) : (call++, legs)),
     health: async () => ({ ok: true }),
     isReady: async () => true,
   };
@@ -199,6 +243,8 @@ function plain(fused: FusedHit[]): unknown {
 
 function reset(): void {
   uninstallDeps();
+  resetBackendFactoryForTests();
+  resetReadinessCacheForTests();
   resetRagConfigForTests();
   resetRetrievalBackendForTests();
   resetV2StartupForTests();
@@ -510,5 +556,47 @@ describe('reference leg reserve, filters, identifier filter and profiles (D-48, 
     const { output, collector } = await search(envOf(true), backendOf(legsOf([['d1', 0.8]])), { references: outcome(threeRows()), profile: 'voice' });
     expect(output.fusedHits.some((entry) => entry.ranks[REFERENCE_LIST_ID] !== undefined)).toBe(false);
     expect(record(collector, 'reference_lookup')).toBeUndefined();
+  });
+});
+
+describe('external backends hand a resolved reference to pgvector (D-29)', () => {
+  beforeEach(() => {
+    reset();
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    reset();
+    vi.restoreAllMocks();
+  });
+
+  for (const target of ['weaviate', 'qdrant'] as const) {
+    it(`${target} selected and a resolved reference: pgvector serves every leg, the search record is degraded, ref:0 is fused`, async () => {
+      const external = backendOf(legsOf([['ex1', 0.9]]), target);
+      setExternalBackendForTests(target, external);
+      const env = envOf(true, { RAG_RETRIEVAL_BACKEND: target });
+      const { output, collector } = await search(env, backendOf(legsOf([])), { references: outcome(threeRows()) }, recordingRpc(() => [], [hybridRow('pg1', 0.8)]));
+      expect(external.calls()).toBe(0);
+      const searched = record(collector, 'search');
+      expect(searched?.status).toBe('degraded');
+      expect(searched?.detail).toContain('backend_field_unsupported');
+      const ids = output.fusedHits.map((entry) => entry.hit.chunkId);
+      expect(ids).toContain('pg1');
+      expect(row(output.fusedHits, 'c1')?.ranks[REFERENCE_LIST_ID]).toBe(1);
+    });
+  }
+
+  it('an external backend and a matched but unresolved reference: routed as today, the search record ok', async () => {
+    const external = backendOf(legsOf([['ex1', 0.9]]), 'qdrant');
+    setExternalBackendForTests('qdrant', external);
+    const env = envOf(true, { RAG_RETRIEVAL_BACKEND: 'qdrant' });
+    const { output, collector } = await search(env, backendOf(legsOf([])), { references: outcome([]) }, recordingRpc(() => [], [hybridRow('pg1', 0.8)]));
+    expect(external.calls()).toBe(1);
+    expect(record(collector, 'search')?.status).toBe('ok');
+    // The external hits are re-validated against Supabase (the fake validates none); pgvector served nothing.
+    expect(output.fusedHits.map((entry) => entry.hit.chunkId)).not.toContain('pg1');
+    expect(record(collector, 'search')?.detail ?? '').not.toContain('backend_field_unsupported');
   });
 });
