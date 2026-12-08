@@ -16,7 +16,8 @@ NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
 FINETUNE = "finetune.medical.json"  # the fine-tune tool configuration of G15-0; absent until an amendment adds it
 REVIEW = "golden-review.medical.json"  # the review configuration of G27-1; absent until amendment paragraph 38 adds it
-arm_files = sorted(p for p in d.glob("*.json") if p.name not in {"gate-population.medical.json", "noise.medical.json", FINETUNE, REVIEW})
+DRAFT = "draft.medical.json"  # the draft configuration of plan 08.1-28; absent until amendment paragraph 56 adds it
+arm_files = sorted(p for p in d.glob("*.json") if p.name not in {"gate-population.medical.json", "noise.medical.json", FINETUNE, REVIEW, DRAFT})
 for p in arm_files:
     cfg = RegressionRunConfig.model_validate_json(p.read_text())
     assert cfg.name == p.stem, p.name
@@ -162,17 +163,22 @@ if (d / REVIEW).exists():
     judges = {j.key: j for j in review.judges}
     assert [j.key for j in review.judges] == ["J-A", "J-B", "J-G"], REVIEW
     priced = lambda price: all(type(v) in (int, float) and v > 0 for v in (price.input_usd_per_mtok, price.output_usd_per_mtok))
+    # Amendment paragraph 56 (plan 08.1-28, owner's answer of 2026-12-08, target 500): the same judges and translator with
+    # the limits inside the caps XEXP-A 78.00 and XEXP-R 22.00, cumulative over plan 08.1-28's run directory. Either the
+    # limits of plan 08.1-27 (caps 45.00 and 15.00) or these stand, all four together.
+    XEXP = {"J-A": ("claude-fable-5-2", 37.0), "J-B": ("claude-opus-5-5", 19.0), "J-G": ("google/gemini-3.1-pro-preview", 22.0), "translator": 6.0}
+    xexp = all((judges[k].model, judges[k].budget_usd) == XEXP[k] for k in ("J-A", "J-B", "J-G")) and review.translator.budget_usd == XEXP["translator"]
     for key, offered in (("J-A", J_A), ("J-B", J_B)):
         j = judges[key]
         assert j.vendor == "anthropic" and j.route == "anthropic_direct" and j.batch is True, key
-        assert j.model in offered and j.budget_usd == offered[j.model], key
+        assert j.model in offered and (xexp or j.budget_usd == offered[j.model]), key
         assert j.reasoning_effort == "high" and j.temperature is None and j.seed is None, key
         assert j.max_output_tokens == CEILING and priced(j.price), key
     assert judges["J-A"].model != judges["J-B"].model, REVIEW
     g = judges["J-G"]
     assert g.model in J_G and g.route == "openrouter" and g.batch is False, "J-G"
     vendor, limit, upstreams = J_G[g.model]
-    assert g.vendor == vendor != "anthropic" and g.budget_usd == limit and priced(g.price), "J-G"
+    assert g.vendor == vendor != "anthropic" and (xexp or g.budget_usd == limit) and priced(g.price), "J-G"
     assert len(g.provider_order) == 1 and g.provider_order[0] in upstreams, "J-G"
     assert (g.data_collection, g.allow_fallbacks, g.require_parameters, g.zdr) == ("deny", False, True, False), "J-G"
     assert g.reasoning_effort == "medium", "J-G"
@@ -180,9 +186,10 @@ if (d / REVIEW).exists():
     assert g.max_output_tokens == repo["judges"][2]["max_output_tokens"], "J-G"
     assert sum(1 for j in review.judges if j.vendor == "anthropic") == 2, REVIEW
     t = review.translator
-    assert (t.route, t.model, t.target_languages, t.budget_usd) == ("anthropic_direct", "claude-opus-5-5", ["zh", "en"], 5.0), "translator"
+    assert (t.route, t.model, t.target_languages) == ("anthropic_direct", "claude-opus-5-5", ["zh", "en"]) and (xexp or t.budget_usd == 5.0), "translator"
     assert t.max_output_tokens == repo["translator"]["max_output_tokens"] and priced(t.price), "translator"
-    assert judges["J-A"].budget_usd + judges["J-B"].budget_usd + t.budget_usd <= 45.0 and g.budget_usd <= 15.0, REVIEW
+    caps = (78.0, 22.0) if xexp else (45.0, 15.0)
+    assert judges["J-A"].budget_usd + judges["J-B"].budget_usd + t.budget_usd <= caps[0] and g.budget_usd <= caps[1], REVIEW
     prompts_dir = pathlib.Path("src/rag_eval/golden_review/prompts")
     for field, name in (("judge_system_sha256", "judge_system.txt"), ("rubric_sha256", "rubric.txt"), ("translate_system_sha256", "translate_system.txt")):
         assert getattr(review.prompts, field) == hashlib.sha256((prompts_dir / name).read_bytes()).hexdigest(), field
@@ -209,6 +216,28 @@ if (d / REVIEW).exists():
         "min_independent_accepts": 1,
         "correlation_kappa_margin": 0.2,
     }, REVIEW
+
+# The draft configuration of plan 08.1-28 (amendment paragraph 56): the repository's eval/config/draft.json with exactly
+# the differences below; the model is the id the fine-tune configuration registered under D-47 (it accepts the tool's
+# forced tool call), read again on the provider's page on 2026-12-08.
+if (d / DRAFT).exists():
+    from rag_eval.draft.config import DraftConfig
+
+    mine = json.loads((d / DRAFT).read_text())
+    repo = json.loads(pathlib.Path("config/draft.json").read_text())
+    DraftConfig.model_validate(mine)
+    CHANGED = {
+        "languages": ["it"],
+        "claude_share": 1.0,
+        "claude_model": "claude-sonnet-5",
+        "max_tokens": 16000,
+        "min_items": 8,
+        "max_items": 200,
+        "claude_categories": ["general", "exact_term", "compound", "table", "no_answer"],
+    }
+    assert set(mine) == set(repo) | set(CHANGED), DRAFT
+    assert {k: v for k, v in mine.items() if k not in CHANGED} == {k: v for k, v in repo.items() if k not in CHANGED}, DRAFT
+    assert {k: mine[k] for k in CHANGED} == CHANGED, DRAFT
 
 harness = sorted((d / "harness").glob("*.json"))
 for p in harness:
