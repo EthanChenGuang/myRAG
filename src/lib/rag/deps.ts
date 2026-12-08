@@ -394,3 +394,8 @@ export function currentModelRoutingConfig(): ModelRoutingConfig {
 export function currentAttributeFilterMode(): 'off' | 'hard' | 'soft' {
   return loadRagConfig(getRagDeps().ragEnv()).v2.attributeFilter;
 }
+
+/** D-35: true only while RAG_AS_OF_FILTER is effective (an effective RAG_VERSION_SCOPE under v2). */
+export function currentAsOfFilter(): boolean {
+  return loadRagConfig(getRagDeps().ragEnv()).v2.asOfFilter;
+}

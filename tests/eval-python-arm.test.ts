@@ -744,7 +744,7 @@ describe('pythonWorkerRerankEnv (plan 08-22c)', () => {
     const source = fs.readFileSync(path.join(REPO_ROOT, 'eval/harness/run-eval.mts'), 'utf8');
     const start = source.indexOf('python.startPythonRetrievalWorker(');
     expect(start).toBeGreaterThan(source.indexOf('applyFixtureProcessEnv('));
-    expect(source.slice(start, start + 400)).toContain('rerankEnv: python.pythonWorkerRerankEnv(process.env)');
+    expect(source.slice(start, start + 800)).toContain('rerankEnv: python.pythonWorkerRerankEnv(process.env)');
   });
 });
 

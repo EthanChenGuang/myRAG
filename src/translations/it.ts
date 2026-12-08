@@ -229,6 +229,8 @@ export const it = {
   documentReady: "Documento pronto",
   processingDocument: "Elaborazione del documento…",
   errorProcessingDocument: "Errore durante l'elaborazione del documento",
+  tempDocNotAttached: "Il documento non è stato aggiunto al messaggio. Riprovi o scelga un altro file.",
+  tempDocPlainTextOnly: "Qui si possono allegare come documenti temporanei solo file di testo semplice (.txt). Il documento non è stato aggiunto al messaggio.",
   imageReady: "Immagine pronta",
 
   // 3D generation
@@ -349,6 +351,7 @@ export const it = {
   docStatus: "Stato",
   docSize: "Dimensione",
   errorPrefix: "Errore:",
+  chatSendFailed: "Non è stato possibile inviare il messaggio. Controlli la connessione e riprovi.",
   uploadButton: "Carica",
 
   // Document Connectors
@@ -521,6 +524,7 @@ export const it = {
 
   // Relative time
   justNow: "Proprio ora",
+  oneMinuteAgo: "1 minuto fa",
   minutesAgo: "minuti fa",
   oneHourAgo: "1 ora fa",
   hoursAgo: "ore fa",
