@@ -30,7 +30,7 @@ import { queueConfigFromProcessEnv, type QueueConfig } from '../queue-config';
 import { loadRoutingConfig } from '../routing/config';
 import { inventory, type BackfillBatchRef } from './inventory';
 import { buildReport, embeddingLowerBoundUsd, formatReport, projectionKnown, sampleJobFromRow, type ProjectionProfile, type ProjectionSnapshot, type SampleJob } from './report';
-import { deferredJobs, endReport, enqueueRun, monitor, openJobs, releaseStagedOriginals, type BackfillEndReport, type BatchBudgetState, type BatchProgress, type RunEntry } from './run';
+import { countValidityOverlaps, deferredJobs, endReport, enqueueRun, monitor, openJobs, releaseStagedOriginals, type BackfillEndReport, type BatchBudgetState, type BatchProgress, type RunEntry } from './run';
 import { startRunner as defaultStartRunner, type RunnerHandle, type RunnerIo, type RunnerName } from './runners';
 import { selectSample } from './sample';
 import { listSource, type BackfillSourceDeps, type BackfillStorageBucket, type SourceItem, type SourceKind } from './sources';
@@ -744,6 +744,14 @@ export async function runBackfill(request: BackfillRequest, deps: OrchestrateDep
   io.out(
     `[Backfill] inventory: ${inv.totals.total} files, ${inv.totals.uniqueNew} new, ${inv.totals.inInventoryDuplicates} duplicates inside the source, ${inv.totals.existingDuplicates} already in the knowledge base, ${inv.totals.unreadable} unreadable${rejected > 0 ? `, ${rejected} refused` : ''}`,
   );
+  // CAP-04: shown only when a row carries import validity; the counts only, never a value.
+  const validityRows = entries.flatMap((entry) => (entry.importValidity !== undefined ? [{ sourceKey: entry.sourceKey, importValidity: entry.importValidity }] : []));
+  if (validityRows.length > 0) {
+    const counted = await countValidityOverlaps(request.scope, validityRows, { signal });
+    io.out(
+      `[Backfill] validity: ${counted.rows} rows with validity, ${counted.overlapping === null ? 'overlapping periods: not read' : `${counted.overlapping} overlapping periods`}`,
+    );
+  }
 
   const config = (deps.snapshot ?? queueConfigFromProcessEnv)();
   if (row.status !== 'running') {

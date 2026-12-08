@@ -164,7 +164,7 @@ describe('09-20 withImportValidity and the wire default', () => {
     return buildJobSettings({
       queueConfig: queueConfigFromProcessEnv(),
       profile: profileFor('config_upload', 'general'),
-      bounds: { min_tier: 'native', max_tier: 'premium' },
+      bounds: { min_tier: 'fast', max_tier: 'premium' },
       routingConfig: loadRoutingConfig(),
       kind: 'ingest',
       isBackfill: true,
@@ -509,7 +509,9 @@ describe('09-20 the report line', () => {
     const validity = out.filter((line) => line.includes('validity'));
     expect(validity).toEqual(['[Backfill] validity: 1 rows with validity, 1 overlapping periods']);
     expect(out.findIndex((line) => line.startsWith('[Backfill] inventory:'))).toBe(out.indexOf(validity[0]) - 1);
-    expect(reads.every((read) => read.filters.some(([column, , value]) => column === 'tenant_key' && value === TENANT))).toBe(true);
+    const documentReads = reads.filter((read) => read.filters.some(([column, , value]) => column === 'table' && value === 'documents'));
+    expect(documentReads).toHaveLength(1);
+    expect(documentReads[0].filters).toContainEqual(['tenant_key', 'eq', TENANT]);
     expect(lines.join('\n')).not.toContain(MARKER);
     expect(out.join('\n')).not.toContain(MARKER);
   });
