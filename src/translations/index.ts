@@ -16,8 +16,7 @@ import { sw } from './sw';
 import { sr } from './sr';
 import { sl } from './sl';
 import { hr } from './hr';
-
-export type Language = 'en' | 'es' | 'pt' | 'lt' | 'zh' | 'hi' | 'ar' | 'ja' | 'de' | 'ru' | 'fr' | 'ko' | 'yo' | 'am' | 'sw' | 'sr' | 'sl' | 'hr';
+import { it } from './it';
 
 export type TranslationKeys = keyof typeof en;
 
@@ -40,7 +39,12 @@ export const translations = {
   sr,
   sl,
   hr,
+  it,
 };
+
+export type Language = keyof typeof translations;
+
+export const supportedLanguages = Object.keys(translations) as Language[];
 
 export const languageNames: Record<Language, string> = {
   en: 'English (US)',
@@ -60,5 +64,6 @@ export const languageNames: Record<Language, string> = {
   sw: 'Kiswahili',
   sr: 'Српски',
   sl: 'Slovenščina',
-  hr: 'Hrvatski'
+  hr: 'Hrvatski',
+  it: 'Italiano'
 };

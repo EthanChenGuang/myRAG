@@ -215,6 +215,8 @@ export const ja = {
   documentReady: "ドキュメント準備完了",
   processingDocument: "ドキュメント処理中...",
   errorProcessingDocument: "ドキュメント処理エラー",
+  tempDocNotAttached: "ドキュメントはメッセージに追加されませんでした。もう一度お試しいただくか、別のファイルを選択してください。",
+  tempDocPlainTextOnly: "ここでは一時ドキュメントとしてプレーンテキスト（.txt）ファイルのみ添付できます。ドキュメントはメッセージに追加されませんでした。",
   imageReady: "画像準備完了",
   
   // 3D generation
@@ -476,6 +478,7 @@ export const ja = {
   
   // Relative time
   justNow: "たった今",
+  oneMinuteAgo: "1分前",
   minutesAgo: "分前",
   oneHourAgo: "1時間前",
   hoursAgo: "時間前",

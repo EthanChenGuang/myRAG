@@ -81,7 +81,13 @@ export function runTypecheck() {
   const result = spawnSync(
     'npx',
     ['tsc', '-p', 'tsconfig.typecheck-new.json', '--pretty', 'false'],
-    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      // The program needs about 4.7 GB; the CI runner's default heap (about 4.1 GB) aborts tsc with an OOM.
+      env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --max-old-space-size=8192`.trim() },
+    },
   );
   if (result.error) {
     return { ok: false, message: `typecheck:new could not run tsc: ${result.error.message}` };

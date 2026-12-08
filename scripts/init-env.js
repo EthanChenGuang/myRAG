@@ -496,6 +496,9 @@ RAG_PAGE_BOILERPLATE=off
 # Store schema-checked attributes with documents and chunks (needs the unified ingest pipeline): true | false
 # Document attributes
 RAG_DOC_ATTRIBUTES=false
+# Store validity dates supplied with an import alongside each document version (needs the unified ingest pipeline): true | false
+# Import-supplied validity
+RAG_IMPORT_VALIDITY=false
 # Add the rendered attribute header line to embedding and keyword text (needs RAG_DOC_ATTRIBUTES=true): true | false
 # Attribute header in search text
 RAG_ATTRIBUTE_HEADER=false
@@ -593,6 +596,9 @@ RAG_SEMANTIC_CACHE_EMBED_STORE=false
 # legacy keeps today's retrieval path; unified switches to the staged pipeline
 # Retrieval pipeline
 RAG_PIPELINE=legacy
+# Where v2 retrieval runs: ts in the app (default); python in the sidecar retrieval service for chat and embedded chat only, which needs RAG_PIPELINE=v2, RAG_SIDECAR_URL, RAG_SIDECAR_SECRET and RAG_RETRIEVE_TOKEN_SECRET, otherwise ts
+# Retrieval runtime
+RAG_RETRIEVAL_RUNTIME=ts
 # Stages to skip, comma-separated (empty runs every stage)
 # Disabled stages
 RAG_DISABLED_STAGES=
@@ -645,6 +651,18 @@ RAG_VERSION_SCOPE=false
 # Embedded chat may request earlier versions only while this and RAG_VERSION_SCOPE are on
 # Version scope in embedded chat
 RAG_EMBED_VERSION_SCOPE=false
+# Resolve references in questions to stored units through tenant reference rules (needs RAG_PIPELINE=v2): true | false
+# Reference keys
+RAG_REFERENCE_KEYS=false
+# Add the units a resolved reference points to as one more retrieval list (needs RAG_REFERENCE_KEYS=true): off | on
+# Reference expansion
+RAG_REFERENCE_EXPANSION=off
+# Requests may ask for the document versions valid on a given date (needs RAG_VERSION_SCOPE=true): true | false
+# As-of version filter
+RAG_AS_OF_FILTER=false
+# Propose an as-of date taken from the question (needs RAG_AS_OF_FILTER=true, RAG_QUERY_LAYER=true and RAG_QUERY_DATE_NORMALIZE=true): true | false
+# As-of date from the question
+RAG_AS_OF_PROPOSE=false
 # Structured table row lookup (needs the table-rows backfill)
 # Table row lookup
 RAG_TABLE_LOOKUP=false
@@ -879,6 +897,9 @@ RAG_VOICE_TOKEN_SECRET=
 # Lifetime of a voice retrieval token in seconds
 # Voice token lifetime (seconds)
 RAG_VOICE_TOKEN_TTL_SECONDS=3600
+# Signing secret for the tenant tokens sent to the Python retrieval service; at least 32 characters, the same value is set on the sidecar
+# Retrieve token secret
+RAG_RETRIEVE_TOKEN_SECRET=
 # Wrap retrieved chunks in tagged <doc> blocks with an untrusted-content notice
 # Context tagging
 RAG_CONTEXT_TAGGING=false

@@ -51,7 +51,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | Provider | Name | Variables |
 | --- | --- | --- |
 | `anthropic` | Anthropic | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` |
-| `app` | app | `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_KEEP_WARM_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
+| `app` | app | `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_KEEP_WARM_SECRET`, `RAG_RETRIEVE_TOKEN_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
 | `cohere` | Cohere | `COHERE_API_KEY`, `COHERE_BASE_URL` |
 | `deepinfra` | DeepInfra | `DEEPINFRA_API_KEY`, `DEEPINFRA_BASE_URL` |
 | `ft_endpoint` | ft_endpoint | `RAG_FT_EMBED_API_KEY`, `RAG_FT_SLOT_A_BASE_URL`, `RAG_FT_SLOT_B_BASE_URL` |
@@ -99,6 +99,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_FT_SLOT_B_MODEL` | Slot B model version | string | (empty) | - | `RAG_FINETUNE=on` |
 | `RAG_FT_SLOT_B_QUERY_PROMPT` | Slot B query prompt | string | (empty) | - | `RAG_FINETUNE=on` |
 | `RAG_IDENTIFIER_INDEX` | Identifier index | bool | `false` | - | - |
+| `RAG_IMPORT_VALIDITY` | Import-supplied validity | bool | `false` | - | `RAG_INGEST_PIPELINE=unified` |
 | `RAG_INGEST_ASYNC` | Queued ingestion | enum | `off` | `off`, `on` | `RAG_INGEST_PIPELINE=unified` |
 | `RAG_INGEST_EMBED_CHECKPOINT` | Embedding checkpoint | bool | `false` | - | - |
 | `RAG_INGEST_PIPELINE` | Ingest pipeline | enum | `legacy` | `legacy`, `unified` | - |
@@ -177,6 +178,8 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 
 | Variable | Label | Type | Default | Options | Requires |
 | --- | --- | --- | --- | --- | --- |
+| `RAG_AS_OF_FILTER` | As-of version filter | bool | `false` | - | `RAG_VERSION_SCOPE=true` |
+| `RAG_AS_OF_PROPOSE` | As-of date from the question | bool | `false` | - | `RAG_AS_OF_FILTER=true`, `RAG_QUERY_LAYER=true`, `RAG_QUERY_DATE_NORMALIZE=true` |
 | `RAG_ATTRIBUTE_FILTER` | Attribute filter | enum | `off` | `off`, `hard`, `soft` | `RAG_DOC_ATTRIBUTES=true`, `RAG_PIPELINE=v2` |
 | `RAG_DISABLED_STAGES` | Disabled stages | string | (empty) | - | - |
 | `RAG_DOC_ACCESS_GROUPS` | Document access groups | enum | `off` | `off`, `on` | - |
@@ -199,9 +202,12 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_LEXICAL_TRANSLATION` | Lexical query translation | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_PARENT_CHILD` | Parent-child expansion | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_PIPELINE` | Retrieval pipeline | enum | `legacy` | `legacy`, `v2` | - |
+| `RAG_REFERENCE_EXPANSION` | Reference expansion | enum | `off` | `off`, `on` | `RAG_REFERENCE_KEYS=true` |
+| `RAG_REFERENCE_KEYS` | Reference keys | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_RERANK_LOCAL_IDF` | Local reranker idf | enum | `classic` | `classic`, `lucene` | `RAG_PIPELINE=v2` |
 | `RAG_RERANK_LOCAL_STATS` | Local reranker statistics | enum | `pool` | `pool`, `tenant` | `RAG_PIPELINE=v2` |
 | `RAG_RETRIEVAL_PARAMS_OVERRIDE` | Retrieval params override (emergency) | string | (empty) | - | - |
+| `RAG_RETRIEVAL_RUNTIME` | Retrieval runtime | enum | `ts` | `ts`, `python` | `RAG_PIPELINE=v2` |
 | `RAG_SCOPE_TAGS` | Scope tags | bool | `false` | - | - |
 | `RAG_SOURCE_RECHECK` | Source recheck before rerank | bool | `false` | - | - |
 | `RAG_STAGE_TIMEOUTS` | Stage timeouts | string | (empty) | - | - |
@@ -307,6 +313,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_INJECTION_SEMANTIC_MULTI_TENANT_ACK` | Multi-tenant semantic detector acknowledgement | bool | `false` | - | `RAG_INJECTION_SEMANTIC=true` |
 | `RAG_OUTPUT_GUARD` | Answer guard | enum | `off` | `off`, `flag`, `enforce` | - |
 | `RAG_OUTPUT_LINK_ALLOWLIST` | Allowed link domains | string | (empty) | - | - |
+| `RAG_RETRIEVE_TOKEN_SECRET` | Retrieve token secret | secret | (secret) | - | - |
 | `RAG_SECURITY_EVENTS` | Security events | bool | `false` | - | - |
 | `RAG_TOOL_RESULT_GUARD` | Tool result guard | enum | `off` | `off`, `tag`, `tag_and_flag` | - |
 | `RAG_UPLOADER_ALERT_THRESHOLD` | Uploader alert threshold | number | `0` | - | - |

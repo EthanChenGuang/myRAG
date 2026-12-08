@@ -1,0 +1,16 @@
+{
+  "name": "cap-all-on",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_VERSION_SCOPE": "true",
+    "RAG_RERANKER": "none",
+    "RAG_QUERY_LAYER": "false",
+    "RAG_REFERENCE_KEYS": "true",
+    "RAG_REFERENCE_EXPANSION": "on",
+    "RAG_AS_OF_FILTER": "true",
+    "RAG_AS_OF_PROPOSE": "false",
+    "RAG_IMPORT_VALIDITY": "true"
+  },
+  "overrides": null
+}

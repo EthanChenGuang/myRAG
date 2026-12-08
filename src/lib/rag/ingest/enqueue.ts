@@ -53,6 +53,7 @@ export function queuedInputRecordOf(input: IngestInput, ctx: StageContext): Queu
     ...(input.docType ? { docType: input.docType } : {}),
     ...(input.scopes && input.scopes.length > 0 ? { scopes: [...input.scopes] } : {}),
     ...(input.attributes !== undefined ? { attributes: input.attributes } : {}),
+    ...(input.importValidity !== undefined ? { importValidity: { ...input.importValidity } } : {}),
     ...(input.replacesDocumentId ? { replacesDocumentId: input.replacesDocumentId } : {}),
     ...(input.accessKeys && input.accessKeys.length > 0 ? { accessKeys: [...input.accessKeys] } : {}),
     ...(input.options !== undefined ? { options: input.options } : {}),

@@ -49,6 +49,31 @@ export function computeKeyboardInset({ innerHeight, visualHeight, visualOffsetTo
   return gap >= KEYBOARD_MIN_INSET_PX ? gap : 0;
 }
 
+export interface KeyboardSample extends ViewportSample {
+  /** Tallest window height seen at the current width: the layout viewport without a keyboard. */
+  baselineHeight: number;
+  editableFocused: boolean;
+}
+
+export interface KeyboardState {
+  open: boolean;
+  inset: number;
+}
+
+/**
+ * A keyboard is open when it shrinks the visual viewport (iOS, browsers that resize only the visual viewport), or,
+ * with a field focused, the layout viewport itself (Android Chrome with `interactive-widget=resizes-content`). While
+ * open, the dock drops the bottom safe-area padding (Android edge-to-edge keeps reporting the nav bar there, iOS the
+ * home indicator) and rises by whatever part of the keyboard the browser has not panned away, without a threshold.
+ */
+export function resolveKeyboardState(sample: KeyboardSample): KeyboardState {
+  const { innerHeight, visualHeight, visualOffsetTop, baselineHeight, editableFocused } = sample;
+  const visualShrink = innerHeight - visualHeight >= KEYBOARD_MIN_INSET_PX;
+  const layoutShrink = editableFocused && baselineHeight - innerHeight >= KEYBOARD_MIN_INSET_PX;
+  if (!visualShrink && !layoutShrink) return { open: false, inset: 0 };
+  return { open: true, inset: Math.max(0, Math.round(innerHeight - visualHeight - visualOffsetTop)) };
+}
+
 /**
  * Keeps `--chat-kb-inset`, `--chat-vv-top` and `data-chat-keyboard` on <html> in step with the on-screen keyboard, and
  * `--chat-dock-h` with the composer dock's height, so the dock rides on the keyboard and the message list
@@ -61,15 +86,28 @@ export function useChatViewport(dockRef: RefObject<HTMLElement | null>, dockKey?
     let frame = 0;
     let settleTimers: number[] = [];
 
+    let baselineHeight = window.innerHeight;
+    let baselineWidth = window.innerWidth;
+
     const apply = () => {
       frame = 0;
-      const inset = vv
-        ? computeKeyboardInset({ innerHeight: window.innerHeight, visualHeight: vv.height, visualOffsetTop: vv.offsetTop })
-        : 0;
-      root.style.setProperty('--chat-kb-inset', `${inset}px`);
-      root.style.setProperty('--chat-vv-top', `${inset > 0 && vv ? Math.max(0, Math.round(vv.offsetTop)) : 0}px`);
-      root.dataset.chatKeyboard = inset > 0 ? 'open' : 'closed';
-      root.style.setProperty('--chat-kb-chrome', `${keyboardChromeClearance(navigator.userAgent, isEditable(document.activeElement))}px`);
+      if (window.innerWidth !== baselineWidth) {
+        baselineWidth = window.innerWidth;
+        baselineHeight = window.innerHeight;
+      }
+      const editableFocused = isEditable(document.activeElement);
+      if (!editableFocused) baselineHeight = Math.max(baselineHeight, window.innerHeight);
+      const state = resolveKeyboardState({
+        innerHeight: window.innerHeight,
+        visualHeight: vv ? vv.height : window.innerHeight,
+        visualOffsetTop: vv ? vv.offsetTop : 0,
+        baselineHeight,
+        editableFocused,
+      });
+      root.style.setProperty('--chat-kb-inset', `${state.inset}px`);
+      root.style.setProperty('--chat-vv-top', `${state.inset > 0 && vv ? Math.max(0, Math.round(vv.offsetTop)) : 0}px`);
+      root.dataset.chatKeyboard = state.open ? 'open' : 'closed';
+      root.style.setProperty('--chat-kb-chrome', `${keyboardChromeClearance(navigator.userAgent, editableFocused)}px`);
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(apply);

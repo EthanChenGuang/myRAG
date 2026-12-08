@@ -229,6 +229,8 @@ export const en = {
   documentReady: "Document ready",
   processingDocument: "Processing document...",
   errorProcessingDocument: "Error processing document",
+  tempDocNotAttached: "The document was not added to your message. Try again or choose another file.",
+  tempDocPlainTextOnly: "Only plain-text files (.txt) can be attached as temporary documents here. The document was not added to your message.",
   imageReady: "Image ready",
 
   // 3D generation
@@ -349,6 +351,7 @@ export const en = {
   docStatus: "Status",
   docSize: "Size",
   errorPrefix: "Error:",
+  chatSendFailed: "Your message could not be sent. Check your connection and try again.",
   uploadButton: "Upload",
 
   // Document Connectors
@@ -521,6 +524,7 @@ export const en = {
 
   // Relative time
   justNow: "Just now",
+  oneMinuteAgo: "1 minute ago",
   minutesAgo: "minutes ago",
   oneHourAgo: "1 hour ago",
   hoursAgo: "hours ago",
@@ -590,5 +594,24 @@ export const en = {
   whatsAppRefreshStatus: "Refresh Status",
   whatsAppDisconnected: "Disconnected",
   whatsAppReconnectMessage: "Connection lost. Please disconnect and reconnect WhatsApp to resume messaging.",
+
+  // Sign-in page
+  authWelcomeBack: "Welcome back",
+  authCreateAccount: "Create an account",
+  authSignInSubtitle: "Sign in to continue to",
+  authSignUpSubtitle: "Sign up to get started with",
+  authEmailLabel: "Email address",
+  authPasswordLabel: "Password",
+  authRememberMe: "Remember me for 14 days",
+  authSigningIn: "Signing in…",
+  authSigningUp: "Signing up…",
+  authSignIn: "Sign in",
+  authSignUp: "Sign up",
+  authOrContinueWith: "OR CONTINUE WITH",
+  authNoAccount: "Don't have an account? Sign up",
+  authHaveAccount: "Already have an account? Sign in",
+  authGenericError: "An error occurred",
+  authGoogleFailed: "Failed to sign in with Google",
+  authGithubFailed: "Failed to sign in with GitHub",
 
 };

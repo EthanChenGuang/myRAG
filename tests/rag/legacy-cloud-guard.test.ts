@@ -77,12 +77,14 @@ async function loadPost(pipeline: string): Promise<(req: Request) => Promise<Res
   return POST;
 }
 
-function upload(options: { temporary?: boolean; name?: string } = {}): Request {
+function upload(options: { temporary?: boolean; name?: string; type?: string; body?: BlobPart } = {}): Request {
   const form = new FormData();
-  form.append('file', new File([BODY], options.name ?? 'report.pdf', { type: 'application/pdf' }));
+  form.append('file', new File([options.body ?? BODY], options.name ?? 'report.pdf', { type: options.type ?? 'application/pdf' }));
   form.append('isTemporary', String(options.temporary ?? false));
   return new Request('http://localhost/api/process-document', { method: 'POST', body: form });
 }
+
+const TEXT_BODY = 'Placeholder line one.\nPlaceholder line two — 5 µg.\n';
 
 beforeEach(() => {
   state.session = null;
@@ -143,6 +145,106 @@ describe('process-document route: cloud switch off', () => {
     const lines = [...vi.mocked(console.warn).mock.calls, ...vi.mocked(console.error).mock.calls, ...vi.mocked(console.log).mock.calls].map((call) => JSON.stringify(call));
     expect(lines.some((line) => line.includes('[Ingest] cloud parsing disabled'))).toBe(true);
     expect(lines.filter((line) => line.includes('[Ingest] cloud parsing disabled')).every((line) => !line.includes('confidential-name-placeholder'))).toBe(true);
+  });
+});
+
+describe('process-document route: temporary plain text is read locally (verify-medical-temp-txt-attachment)', () => {
+  const textFiles: Array<[string, string]> = [
+    ['notes.txt', 'text/plain'],
+    ['notes.md', 'text/markdown'],
+    ['notes.csv', 'text/csv'],
+    ['NOTES.TXT', ''],
+    ['notes', 'text/plain'],
+  ];
+
+  it.each(['legacy', 'unified'].flatMap((pipeline) => textFiles.map(([name, type]) => [pipeline, name, type] as const)))(
+    'cloud off, pipeline %s: temporary %s (%s) returns 200 with the file text, sends nothing to LlamaParse and stores nothing',
+    async (pipeline, name, type) => {
+      stubCloud('false');
+      state.session = { id: USER };
+      const POST = await loadPost(pipeline);
+      const response = await POST(upload({ temporary: true, name, type, body: TEXT_BODY }));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ name, text: TEXT_BODY, type: 'txt', pages: 1 });
+      expect(state.llamaCalls).toBe(0);
+      expect(state.inserts).toEqual([]);
+    },
+  );
+
+  it('cloud off: a byte order mark is dropped from the text', async () => {
+    stubCloud('false');
+    state.session = { id: USER };
+    const POST = await loadPost('legacy');
+    const response = await POST(upload({ temporary: true, name: 'notes.txt', type: 'text/plain', body: `\uFEFF${TEXT_BODY}` }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).text).toBe(TEXT_BODY);
+  });
+
+  it.each([undefined, 'true'])('RAG_PARSER_ALLOW_CLOUD=%s: a temporary .txt is read locally and never sent to LlamaParse', async (value) => {
+    stubCloud(value);
+    state.session = { id: USER };
+    const POST = await loadPost('legacy');
+    const response = await POST(upload({ temporary: true, name: 'notes.txt', type: 'text/plain', body: TEXT_BODY }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).text).toBe(TEXT_BODY);
+    expect(state.llamaCalls).toBe(0);
+  });
+
+  it.each([
+    ['a NUL byte', new Uint8Array([0x61, 0x00, 0x62, 0x0a])],
+    ['invalid UTF-8', new Uint8Array([0x61, 0xff, 0xfe, 0x62])],
+  ])('cloud off: a .txt with %s is not decoded locally and keeps the cloud refusal', async (_label, bytes) => {
+    stubCloud('false');
+    state.session = { id: USER };
+    const POST = await loadPost('legacy');
+    const response = await POST(upload({ temporary: true, name: 'notes.txt', type: 'text/plain', body: bytes }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'cloud_parsing_disabled' });
+    expect(state.llamaCalls).toBe(0);
+  });
+
+  it('cloud off: a whitespace-only .txt answers 422 empty_document and attaches nothing', async () => {
+    stubCloud('false');
+    state.session = { id: USER };
+    const POST = await loadPost('legacy');
+    const response = await POST(upload({ temporary: true, name: 'notes.txt', type: 'text/plain', body: ' \n\t\n' }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ error: 'empty_document' });
+    expect(state.llamaCalls).toBe(0);
+  });
+
+  it.each([
+    ['report.pdf', 'application/pdf'],
+    ['report.pdf', 'text/plain'],
+    ['report.docx', 'text/plain'],
+  ])('cloud off: temporary %s declared %s still answers 503 cloud_parsing_disabled', async (name, type) => {
+    stubCloud('false');
+    state.session = { id: USER };
+    const POST = await loadPost('legacy');
+    const response = await POST(upload({ temporary: true, name, type, body: TEXT_BODY }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'cloud_parsing_disabled' });
+    expect(state.llamaCalls).toBe(0);
+  });
+
+  it('cloud off: a knowledge-base .txt upload on the legacy pipeline keeps the refusal (temporary attachments only)', async () => {
+    stubCloud('false');
+    state.session = { id: USER };
+    const POST = await loadPost('legacy');
+    const response = await POST(upload({ temporary: false, name: 'notes.txt', type: 'text/plain', body: TEXT_BODY }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'cloud_parsing_disabled' });
+    expect(state.inserts).toEqual([]);
+  });
+
+  it('the local read logs no file name and no text', async () => {
+    stubCloud('false');
+    state.session = { id: USER };
+    const POST = await loadPost('legacy');
+    await POST(upload({ temporary: true, name: 'confidential-name-placeholder.txt', type: 'text/plain', body: TEXT_BODY }));
+    const lines = [...vi.mocked(console.warn).mock.calls, ...vi.mocked(console.error).mock.calls, ...vi.mocked(console.log).mock.calls].map((call) => JSON.stringify(call));
+    expect(lines.some((line) => line.includes('confidential-name-placeholder'))).toBe(false);
+    expect(lines.some((line) => line.includes('Placeholder line one'))).toBe(false);
   });
 });
 

@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import json
 from datetime import date, datetime, timezone
 from typing import Any
 
@@ -239,6 +240,7 @@ from rag_sidecar.contracts.eval_run import (
     TraceInjection,
     TraceInjectionChecked,
     TraceInjectionFlagged,
+    TraceReference,
     TraceRetrievalBackend,
     TraceSecurityVersions,
 )
@@ -343,6 +345,7 @@ from rag_sidecar.contracts.release_gate import (
     ReleaseGateResult,
     default_release_gate,
 )
+from rag_sidecar.contracts.retrieve import RetrieveRequest, RetrieveResult, RetrieveSearchPayload, RetrieveTenantToken
 from rag_sidecar.contracts.config_change import (
     ConfigChangeRecord,
     ConfigGateCheck,
@@ -6036,6 +6039,421 @@ def _golden_review_variants() -> dict[str, dict[str, Any]]:
     }
 
 
+# Phase 8 stage 2 (PYR-02): the retrieve contracts. UUIDs of zeros and ones only; the token signature is a placeholder, not
+# an HMAC of any secret.
+_P8_ZERO = "00000000-0000-0000-0000-000000000000"
+_P8_ONE = "11111111-1111-1111-1111-111111111111"
+_P8_REQUEST_ID = "0" * 31 + "1"
+
+
+def _p8_variant(*, nulls: bool = False) -> dict[str, Any]:
+    if nulls:
+        return {
+            "index": 0,
+            "embedding_profile_id": "openai-3-small-1536",
+            "dense_vector": None,
+            "lexical_tokens": [],
+            "lexical_languages": None,
+            "dense_limit": 0,
+            "lexical_limit": 75,
+            "dense_factor": 1.0,
+            "filters": {"current_only": True},
+            "chunking_profile_override": None,
+            "version_scope": None,
+            "identifiers_norm": None,
+        }
+    return {
+        "index": 0,
+        "embedding_profile_id": "openai-3-small-1536",
+        "dense_vector": [0.25, -0.5, 1e-07, 0.03125],
+        "lexical_tokens": ["leave", "policy"],
+        "lexical_languages": ["en"],
+        "dense_limit": 75,
+        "lexical_limit": 75,
+        "dense_factor": 1.0,
+        "filters": {
+            "current_only": True,
+            "date_range": {"from": "2026-01-01", "to": "2026-12-31", "include_undated": True},
+            "sources": ["upload"],
+            "document_ids": [_P8_ONE],
+            "doc_types": ["general"],
+            "languages": ["en"],
+            "invoice": {"supplier": "Sample Supplier", "amount_min": 10, "amount_max": 99.5, "currency": "EUR"},
+            "scopes": ["region:north"],
+            "scopes_include_untagged": True,
+            "effective_on": "2026-06-01",
+        },
+        "chunking_profile_override": {"general": "legacy"},
+        "version_scope": "current",
+        "identifiers_norm": ["inv-0001"],
+        "retry": {"sub_question_index": 2, "filters": {"current_only": True, "doc_types": ["general", "notice"]}},
+    }
+
+
+def _p8_search_payload(*, nulls: bool = False) -> RetrieveSearchPayload:
+    return RetrieveSearchPayload.model_validate(
+        {
+            "request_id": _P8_REQUEST_ID,
+            "scan": (
+                {"iterative_scan": "off", "exact_scan_cutoff": 0, "forced": None}
+                if nulls
+                else {
+                    "iterative_scan": "relaxed_order",
+                    "exact_scan_cutoff": 200,
+                    "forced": {"access_exact_cutoff": 1000, "access_iterative_scan": "strict_order"},
+                }
+            ),
+            "params": {
+                "rrf_k": 60,
+                "leg_weight_dense": 1.0,
+                "leg_weight_lexical": 0.5,
+                "rerank_input_cap": 75,
+                "dedupe_by_parent": not nulls,
+            },
+            "timeouts_ms": {"search": 15000, "fuse": 1000, "dedupe": 1000},
+            "variants": [_p8_variant(nulls=nulls)],
+            **(
+                {}
+                if nulls
+                else {
+                    "filter_retry_budget": 3,
+                    "tracking": {"standalone_index": 0, "translated_indexes": [0]},
+                    "lexical_scoring": {"k1": 1.2, "b": 0.75, "df_mode": "cluster"},
+                    "rank": _p8_rank_plan(),
+                }
+            ),
+        }
+    )
+
+
+def _p8_rank_plan() -> dict[str, Any]:
+    return {
+        "rerank": {
+            "action": "record",
+            "status": "skipped",
+            "reason": "failed",
+            "detail": "missing_key",
+            "reranker": {"id": "cohere", "model": "rerank-v5.0-pro"},
+        },
+        "refusal": {
+            "timeout_ms": 1000,
+            "threshold_enabled": True,
+            "fixture_cells_allowed": False,
+            "query_language": "en",
+            "gate_languages": ["en"],
+            "rag_mode": "strict",
+            "lexical_version": 2,
+            "rerank_text_version": 1,
+            "cells": [
+                {
+                    "key": "cohere|rerank-v5.0-pro|en|same|strict",
+                    "status": "calibrated",
+                    "threshold": 0.012502406394363397,
+                    "source": "live",
+                    "tokenizer_version": 2,
+                    "rerank_text_version": 1,
+                }
+            ],
+            "floor_text": 0.16227339146238678,
+            "floor_image": 0.5,
+            "floor_standalone": True,
+            "floor_translated": True,
+        },
+    }
+
+
+def _p8_payload_text(*, nulls: bool = False) -> str:
+    return json.dumps(_p8_search_payload(nulls=nulls).model_dump(mode="json"), separators=(",", ":"), ensure_ascii=False)
+
+
+def _p8_tenant_token(*, nulls: bool = False) -> RetrieveTenantToken:
+    claims: dict[str, Any] = {
+        "v": 1,
+        "aud": "rag-retrieve",
+        "iat": 1_800_000_000,
+        "exp": 1_800_000_060,
+        "jti": "0" * 16 + "1" * 16,
+        "tk": f"o:{_P8_ONE}",
+        "uid": _P8_ZERO,
+        "oid": _P8_ONE,
+        "pf": "chat",
+        "am": "keys",
+        "ak": ["all", f"g:{_P8_ONE}"],
+        "ash": hashlib.sha256(f"all\ng:{_P8_ONE}".encode("utf-8")).hexdigest(),
+        "bh": hashlib.sha256(_p8_payload_text(nulls=nulls).encode("utf-8")).hexdigest(),
+    }
+    if nulls:
+        claims.update(tk="s:default", uid=None, oid=None, pf="embed", am="off", ak=[], ash=None)
+    return RetrieveTenantToken.model_validate(claims)
+
+
+def _p8_token_text(*, nulls: bool = False) -> str:
+    claims = _p8_tenant_token(nulls=nulls).model_dump(mode="json")
+    encoded = base64.urlsafe_b64encode(json.dumps(claims, separators=(",", ":")).encode("utf-8")).rstrip(b"=").decode("ascii")
+    return f"{encoded}.{'A' * 43}"
+
+
+def _p8_retrieve_request(*, nulls: bool = False) -> RetrieveRequest:
+    return RetrieveRequest(contract_version=1, token=_p8_token_text(nulls=nulls), payload=_p8_payload_text(nulls=nulls))
+
+
+def _p8_hit(chunk: str, rank: int, *, optional: bool) -> dict[str, Any]:
+    hit: dict[str, Any] = {
+        "rank": rank,
+        "chunk_id": chunk,
+        "document_id": _P8_ONE,
+        "parent_id": _P8_ZERO if optional else None,
+        "content": "Employees get twenty days of leave.",
+        "metadata": {"page": 1} if optional else {},
+        "chunk_index": rank - 1,
+        "section_path": ["Leave policy"] if optional else [],
+        "chunk_kind": "text" if optional else None,
+        "similarity": 0.8125 if optional else None,
+        "lexical_score": 0.03125 if optional else None,
+        "doc_type": "general" if optional else None,
+        "language": "en" if optional else None,
+        "document": {
+            "filename": "handbook.md",
+            "created_at": "2026-01-01T00:00:00+00:00" if optional else None,
+            "metadata": {},
+            "content_preview": "Employees get" if optional else "",
+        },
+    }
+    if optional:
+        hit.update(dup_cluster_id="cluster-0", is_current=True, document_version=3)
+    return hit
+
+
+def _p8_retrieve_result(*, nulls: bool = False) -> RetrieveResult:
+    if nulls:
+        return RetrieveResult.model_validate(
+            {
+                "contract_version": 1,
+                "request_id": _P8_REQUEST_ID,
+                "fused_hits": [{"hit": _p8_hit(_P8_ZERO, 1, optional=False), "score": 1 / 61, "ranks": {"lexical:0": 1}}],
+                "dedupe_counts": {"candidates_in": 1, "deduped": 0, "rerank_input": 1, "capped_from": 1},
+                "dense_modes": [None],
+                "stages": [
+                    {"name": "search", "status": "ok", "started_ms": 0.0, "ended_ms": 1.0, "candidates_in": None, "candidates_out": None},
+                    {"name": "fuse", "status": "ok", "started_ms": 1.0, "ended_ms": 1.0, "candidates_in": None, "candidates_out": 1},
+                    {
+                        "name": "dedupe",
+                        "status": "skipped",
+                        "reason": "failed",
+                        "started_ms": 1.0,
+                        "ended_ms": 2.0,
+                        "candidates_in": 1,
+                        "candidates_out": None,
+                        "detail": "dedupe_failed",
+                    },
+                ],
+                "rpc_calls": 1,
+            }
+        )
+    return RetrieveResult.model_validate(
+        {
+            "contract_version": 1,
+            "request_id": _P8_REQUEST_ID,
+            "fused_hits": [
+                {
+                    "hit": _p8_hit(_P8_ZERO, 1, optional=True),
+                    "score": 1 / 61 + 1 / 61,
+                    "ranks": {"dense:0": 1, "lexical:0": 1},
+                    "standalone_similarity": 0.8125,
+                    "translated_similarity": 0.75,
+                },
+                {"hit": _p8_hit(_P8_ONE, 2, optional=False), "score": 1 / 62, "ranks": {"dense:0": 2}},
+            ],
+            "dedupe_counts": {"candidates_in": 3, "deduped": 1, "rerank_input": 2, "capped_from": 2},
+            "dense_modes": ["exact"],
+            "stages": [
+                {
+                    "name": "search",
+                    "status": "ok",
+                    "started_ms": 0.0,
+                    "ended_ms": 12.5,
+                    "candidates_in": None,
+                    "candidates_out": 3,
+                    "counts": {"dense": 2, "lexical": 1},
+                },
+                {"name": "fuse", "status": "ok", "started_ms": 12.5, "ended_ms": 12.75, "candidates_in": None, "candidates_out": 2},
+                {
+                    "name": "dedupe",
+                    "status": "ok",
+                    "started_ms": 12.75,
+                    "ended_ms": 13.0,
+                    "candidates_in": 2,
+                    "candidates_out": 2,
+                    "counts": {"candidates_in": 3, "deduped": 1, "rerank_input": 2, "capped_from": 2},
+                },
+                {
+                    "name": "rerank",
+                    "status": "skipped",
+                    "reason": "failed",
+                    "started_ms": 13.0,
+                    "ended_ms": 13.0,
+                    "candidates_in": 2,
+                    "candidates_out": None,
+                    "detail": "missing_key",
+                },
+                {
+                    "name": "refusal",
+                    "status": "ok",
+                    "started_ms": 13.0,
+                    "ended_ms": 13.25,
+                    "candidates_in": 2,
+                    "candidates_out": None,
+                    "counts": {"answered": 1, "floor_translated_candidates": 0},
+                    "detail": "above_similarity_floor",
+                },
+            ],
+            "rpc_calls": 1,
+            "filter_retries": [{"sub_question_index": 2, "retried": True, "retry_skipped_cap": False}],
+            "rank": {
+                "rerank": {
+                    "status": "ok",
+                    "scores": [0.25, 0.875],
+                    "order": [1, 0],
+                    "spans": [None, [{"start": 0, "end": 13, "score": 0.5}]],
+                    "usage": {"search_units": 1},
+                },
+                "refusal": {
+                    "decision": {
+                        "decision": "answer",
+                        "basis": "none",
+                        "reason": "above_similarity_floor",
+                        "top_score": 0.8125,
+                        "threshold": 0.16227339146238678,
+                        "cell_key": None,
+                    },
+                    "gate": {
+                        "decision": "not_applied",
+                        "basis": "none",
+                        "reason": "reranker_unavailable",
+                        "top_score": None,
+                        "threshold": None,
+                        "cell_key": None,
+                    },
+                },
+            },
+        }
+    )
+
+
+def _phase8_retrieve_models() -> dict[str, Any]:
+    return {
+        "RetrieveRequest": _p8_retrieve_request(),
+        "RetrieveSearchPayload": _p8_search_payload(),
+        "RetrieveResult": _p8_retrieve_result(),
+        "RetrieveTenantToken": _p8_tenant_token(),
+    }
+
+
+def _phase8_retrieve_variants() -> dict[str, dict[str, Any]]:
+    variants: dict[str, dict[str, Any]] = {}
+    for name, build in (
+        ("RetrieveRequest", _p8_retrieve_request),
+        ("RetrieveSearchPayload", _p8_search_payload),
+        ("RetrieveResult", _p8_retrieve_result),
+        ("RetrieveTenantToken", _p8_tenant_token),
+    ):
+        variants[f"{name}:nulls"] = {"model": name, "value": build(nulls=True).model_dump(mode="json")}
+    admin = RetrieveTenantToken.model_validate(
+        {**_p8_tenant_token().model_dump(mode="json"), "tk": f"u:{_P8_ZERO}", "oid": None, "pf": "embed", "am": "admin_all", "ak": [], "ash": None}
+    )
+    variants["RetrieveTenantToken:admin_all"] = {"model": "RetrieveTenantToken", "value": admin.model_dump(mode="json")}
+    return variants
+
+
+_P9_MINIMAL_RULE_SET: dict[str, Any] = {
+    "key_template": "{doc}/{part}",
+    "document_key_attribute": "alpha_code",
+    "reference_patterns": [{"name": "part", "pattern": r"(?<doc>[a-z]+-[a-z]+)\s+part\s+(?<part>\d+)"}],
+    "unit_patterns": [{"name": "part heading", "pattern": r"^part\s+(?<part>\d+)"}],
+}
+_P9_FULL_RULE_SET: dict[str, Any] = {
+    "key_template": "{doc}/{part}/{item}",
+    "document_key_attribute": "alpha_code",
+    "reference_patterns": [
+        {
+            "name": "part item",
+            "pattern": r"(?<doc>[a-z]+-[a-z]+)\s+part\s+(?<part>\d+)(?:\s+item\s+(?<item>\d+))?",
+            "flags": "iu",
+        },
+        {"name": "item of part", "pattern": r"item\s+(?<item>\d+)\s+of\s+part\s+(?<part>\d+)", "flags": "iu"},
+    ],
+    "unit_patterns": [
+        {"name": "part heading", "pattern": r"^part\s+(?<part>\d+)", "flags": "iu"},
+        {"name": "item heading", "pattern": r"^item\s+(?<item>\d+)", "flags": "iu"},
+    ],
+}
+
+
+def _p9_trace_reference() -> TraceReference:
+    return TraceReference.model_validate(
+        {
+            "resolve": {"matched": 2, "resolved": 1, "unresolved": 1, "ambiguous": 0, "doc_only": 0, "capped": 0, "timed_out": True},
+            "leg": {"chunk_ids": ["chunk-1", "chunk-2"], "leg_only": 1, "reserved": 1, "stood_down": "narrowing_filter"},
+            "expansion": {"appended_chunk_ids": ["chunk-3"], "appended_tokens": 120, "budget_tokens": 600},
+        }
+    )
+
+
+def _phase9_variants() -> dict[str, dict[str, Any]]:
+    """Phase 9 (plan 09-03): neutral variants of the contracts this run changes (D-25)."""
+
+    from rag_sidecar.contracts.parse_eval import BackfillManifestEntry, ImportValidity
+    from rag_sidecar.contracts.references import ReferenceAlias, ReferenceRuleSet, TenantReferenceFile
+
+    validity = {"effective_from": "2024-01-01", "effective_to": "2024-12-31", "version_label": "edition two"}
+    snapshot = _models()["JobSettingsSnapshot"].model_dump(mode="json")
+    snapshot["import_validity"] = validity
+    aliases = [
+        {"alias": "the ledger", "document_key": "alpha-ledger"},
+        {"alias": "ledger one", "document_key": "alpha-ledger"},
+    ]
+    checked = {
+        "ImportValidity:full": ImportValidity.model_validate(validity),
+        "ImportValidity:label_only": ImportValidity.model_validate({"version_label": "edition two"}),
+        "ReferenceRuleSet:full": ReferenceRuleSet.model_validate(_P9_FULL_RULE_SET),
+        "ReferenceAlias:second": ReferenceAlias(alias="ledger one", document_key="alpha-ledger"),
+        "TenantReferenceFile:full": TenantReferenceFile.model_validate(
+            {"schema_version": 1, "rule_set": _P9_FULL_RULE_SET, "aliases": aliases}
+        ),
+        "RagTrace:reference": RagTrace.model_validate(
+            {**_trace(None).model_dump(mode="json"), "reference": _p9_trace_reference().model_dump(mode="json")}
+        ),
+        "JobSettingsSnapshot:import_validity": JobSettingsSnapshot.model_validate(snapshot),
+        "BackfillManifestEntry:validity": BackfillManifestEntry.model_validate(
+            {"source_key": "kb/doc-1", "path": "/data/doc-1.pdf", **validity}
+        ),
+    }
+    variants: dict[str, dict[str, Any]] = {
+        "RetrievalFilters:as_of": {
+            "model": "RetrievalFilters",
+            "value": RetrievalFilters.model_validate({"as_of": "2025-06-30"}).model_dump(mode="json"),
+        },
+    }
+    for key, model in checked.items():
+        variants[key] = {"model": key.split(":", 1)[0], "value": model.model_dump(mode="json")}
+    return variants
+
+
+def _phase9_models() -> dict[str, Any]:
+    """Phase 9 (plan 09-03): the minimal sample of every model this run exports (D-25, neutral values)."""
+
+    from rag_sidecar.contracts.parse_eval import ImportValidity
+
+    from rag_sidecar.contracts.references import ReferenceAlias, ReferenceRuleSet, TenantReferenceFile
+
+    return {
+        "ImportValidity": ImportValidity.model_validate({"effective_from": "2024-01-01"}),
+        "ReferenceRuleSet": ReferenceRuleSet.model_validate(_P9_MINIMAL_RULE_SET),
+        "ReferenceAlias": ReferenceAlias(alias="the ledger", document_key="alpha-ledger"),
+        "TenantReferenceFile": TenantReferenceFile(),
+    }
+
+
 def build_samples() -> dict[str, dict[str, Any]]:
     models = {
         **_models(),
@@ -6053,6 +6471,8 @@ def build_samples() -> dict[str, dict[str, Any]]:
         **_phase54_layer2_models(),
         **_phase54_records_models(),
         **_golden_review_models(),
+        **_phase8_retrieve_models(),
+        **_phase9_models(),
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {
@@ -6201,6 +6621,8 @@ def build_samples() -> dict[str, dict[str, Any]]:
         "value": _p7_rollout_promote_result(refused=True).model_dump(mode="json"),
     }
     variants.update(_golden_review_variants())
+    variants.update(_phase8_retrieve_variants())
+    variants.update(_phase9_variants())
     variants["RedTeamReport:review_off"] = {
         "model": "RedTeamReport",
         "value": _p7_red_team_report(review_off=True).model_dump(mode="json"),

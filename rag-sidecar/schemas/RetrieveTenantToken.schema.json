@@ -1,0 +1,243 @@
+{
+  "additionalProperties": false,
+  "description": "The claims Next.js signs (D-10, D-11). The tenant key, access mode, access keys and profile come from here only.",
+  "if": {
+    "required": [
+      "am",
+      "ak",
+      "ash",
+      "tk",
+      "uid",
+      "oid"
+    ],
+    "type": "object"
+  },
+  "properties": {
+    "ak": {
+      "items": {
+        "pattern": "^(all|[gu]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+        "type": "string"
+      },
+      "maxItems": 512,
+      "title": "Ak",
+      "type": "array"
+    },
+    "am": {
+      "enum": [
+        "off",
+        "admin_all",
+        "keys"
+      ],
+      "title": "Am",
+      "type": "string"
+    },
+    "ash": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Ash"
+    },
+    "aud": {
+      "const": "rag-retrieve",
+      "title": "Aud",
+      "type": "string"
+    },
+    "bh": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Bh",
+      "type": "string"
+    },
+    "exp": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Exp",
+      "type": "integer"
+    },
+    "iat": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Iat",
+      "type": "integer"
+    },
+    "jti": {
+      "pattern": "^[A-Za-z0-9_-]{16,128}$",
+      "title": "Jti",
+      "type": "string"
+    },
+    "oid": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Oid"
+    },
+    "pf": {
+      "enum": [
+        "chat",
+        "embed"
+      ],
+      "title": "Pf",
+      "type": "string"
+    },
+    "tk": {
+      "pattern": "^(s:default|[uo]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+      "title": "Tk",
+      "type": "string"
+    },
+    "uid": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Uid"
+    },
+    "v": {
+      "const": 1,
+      "title": "V",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "v",
+    "aud",
+    "iat",
+    "exp",
+    "jti",
+    "tk",
+    "uid",
+    "oid",
+    "pf",
+    "am",
+    "ak",
+    "ash",
+    "bh"
+  ],
+  "then": {
+    "allOf": [
+      {
+        "anyOf": [
+          {
+            "properties": {
+              "ak": {
+                "minItems": 1,
+                "type": "array"
+              },
+              "am": {
+                "const": "keys"
+              },
+              "ash": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "am",
+              "ak",
+              "ash"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "ak": {
+                "maxItems": 0,
+                "type": "array"
+              },
+              "am": {
+                "enum": [
+                  "off",
+                  "admin_all"
+                ]
+              },
+              "ash": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "am",
+              "ak",
+              "ash"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      {
+        "anyOf": [
+          {
+            "properties": {
+              "oid": {
+                "type": "null"
+              },
+              "tk": {
+                "const": "s:default"
+              },
+              "uid": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "tk",
+              "uid",
+              "oid"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "oid": {
+                "type": "null"
+              },
+              "tk": {
+                "pattern": "^u:",
+                "type": "string"
+              },
+              "uid": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tk",
+              "uid",
+              "oid"
+            ],
+            "type": "object"
+          },
+          {
+            "properties": {
+              "oid": {
+                "type": "string"
+              },
+              "tk": {
+                "pattern": "^o:",
+                "type": "string"
+              }
+            },
+            "required": [
+              "tk",
+              "oid"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    ]
+  },
+  "title": "RetrieveTenantToken",
+  "type": "object"
+}

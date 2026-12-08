@@ -18,7 +18,7 @@ import { ExtendedFormEvent } from '@/types/events';
 import type { ProcessedDocument } from './permanent-doc-upload-button';
 import { UnifiedUploadButton } from './unified-upload-button';
 import { ComposerModelPill } from './composer-model-pill';
-import { getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isDuplicateSubmit, isRefusedComposerValue } from '@/lib/chat-composer-state';
+import { detectTouchKeyboard, getComposerEnterAction, getComposerState, hasPendingAssistantMedia, isComposerTextareaDisabled, isDuplicateSubmit, isRefusedComposerValue } from '@/lib/chat-composer-state';
 import { isImeComposing } from '@/lib/ime-composition';
 import { useChatStore } from '@/lib/chat-store';
 import { useShallow } from 'zustand/react/shallow';
@@ -602,7 +602,6 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
   const [processingDoc, setProcessingDoc] = useState<ProcessingDocument | null>(null);
   const [tempDoc, setTempDoc] = useState<ProcessedDocument | null>(null); // Restore this line
   const [isProcessingDoc, setIsProcessingDoc] = useState<boolean>(false);
-  const [docProcessingError, setDocProcessingError] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -724,6 +723,10 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
 
   // Mobile tools integration
   const { isMobile, isTablet, isSmallMobile } = useMobileDetection();
+  const [isTouchKeyboard, setIsTouchKeyboard] = useState(false);
+  useEffect(() => {
+    setIsTouchKeyboard(detectTouchKeyboard());
+  }, [isMobile, isTablet]);
   const {
     isPrimaryModalOpen,
     isSecondaryModalOpen,
@@ -1474,14 +1477,12 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
     // Make sure to clear the processing states when document is ready
     setProcessingDoc(null);
     setIsProcessingDoc(false);
-    setDocProcessingError(null);
   };
 
   const clearTempDoc = () => {
     setTempDoc(null);
     setProcessingDoc(null);
     setIsProcessingDoc(false);
-    setDocProcessingError(null);
     if (tempDocInputRef.current) {
       tempDocInputRef.current.value = '';
     }
@@ -4245,22 +4246,20 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
       setIsDocumentSelectorOpen(true);
     }
 
-    // The field stays editable while a response streams, but Enter must not queue a send or add a newline then.
-    if (e.key === "Enter" && !e.shiftKey && parentIsLoading) {
+    // Touch keyboards: Enter is a newline (send button only). Desktop: Enter sends, Shift+Enter is a newline, and
+    // Enter while a response streams neither queues a send nor adds a newline.
+    const enterAction = getComposerEnterAction({
+      key: e.key,
+      shiftKey: e.shiftKey,
+      composing: isImeComposing(e),
+      touchKeyboard: isTouchKeyboard,
+      isResponding: parentIsLoading,
+    });
+    if (enterAction === 'block') {
       e.preventDefault();
       return;
     }
-
-    // Add default enter key behavior
-    if (e.key === "Enter" && !e.shiftKey && !parentIsLoading && !isProcessingDoc) {
-      // Check if 3D generation is active with an image
-      if (isGenerating3D && threeDGenSettings?.imageFile) {
-        e.preventDefault();
-        formRef.current?.requestSubmit();
-        return;
-      }
-
-      // Normal submit for regular messages
+    if (enterAction === 'send' && !isProcessingDoc) {
       e.preventDefault();
       formRef.current?.requestSubmit();
     }
@@ -4496,15 +4495,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                   <div className="relative inline-block w-[64px] h-[64px]">
                     <div className={cn(
                       "w-full h-full rounded-lg border border-gray-200/30 dark:border-gray-600/30 bg-gray-100 dark:bg-gray-700 flex items-center justify-center",
-                      processingDoc && "animate-pulse relative",
-                      docProcessingError && "border-red-500 dark:border-red-500"
+                      processingDoc && "animate-pulse relative"
                     )}>
                       <FileText className={cn(
                         "h-6 w-6 text-gray-500 dark:text-gray-400",
-                        processingDoc && "opacity-40",
-                        docProcessingError && "text-red-500 dark:text-red-500"
+                        processingDoc && "opacity-40"
                       )} />
-                      {processingDoc && !docProcessingError && (
+                      {processingDoc && (
                         <div className="absolute inset-0 flex items-center justify-center">
                           <Loader2 className="h-5 w-5 animate-spin text-[#FF6417] dark:text-[#FF6417]" />
                         </div>
@@ -4642,6 +4639,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                       onChange={optimizedHandleInputChange}
                       placeholder={isGenerating3D ? t('generate3DModel') : t('messagePlaceholder')}
                       aria-label={t('messagePlaceholder')}
+                      enterKeyHint={isTouchKeyboard ? 'enter' : 'send'}
                       spellCheck={false}
                       disabled={isComposerTextareaDisabled({ isResponding: parentIsLoading, isProcessingDoc, isRecording, isTranscribing, isMediaLoading })}
                       className="w-full resize-none bg-transparent px-3 focus:outline-none placeholder-gray-500 dark:placeholder-gray-400 max-h-[250px] overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent py-2 sm:py-3 leading-6 sm:leading-relaxed min-h-[42px] mobile-textarea relative z-10 text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words"
@@ -4694,13 +4692,13 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(function Ch
                             isProcessing: true
                           });
                           setIsProcessingDoc(true);
-                          setDocProcessingError(null);
                         } else {
+                          // A failed document is not sent, so its thumbnail goes; the upload button shows why in a toast
                           if (state.error) {
-                            setDocProcessingError(state.error);
+                            setProcessingDoc(null);
                           }
                           setIsProcessingDoc(false);
-                          // Don't clear processingDoc here - let it stay until tempDoc is set
+                          // Otherwise processingDoc stays until tempDoc is set
                         }
                       }}
                     />
