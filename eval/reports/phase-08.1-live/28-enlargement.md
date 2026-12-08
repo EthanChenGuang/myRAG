@@ -81,3 +81,8 @@ source: groups=16 documents=127 sha256 bebfdf347bf1adb5c50ffa6cd2a30269246dd8422
 Basis of the step 2 estimate: the local cl100k count of the 127 source files (1861507 tokens) plus about 0.13 million tokens of prompt overhead in about 128 calls, and about 500 output tokens for each of the 567 requested items, at USD 2.00 and 10.00 a million (`claude-sonnet-5`, plain requests, no batch discount), 6.84, plus 30 percent. It is uncertain: the draft tool has no spending limit, so the session sums the provider's reported usage after each batch and starts no batch that would bring the generation above USD 15.00.
 
 XEXP-A step 2 estimate: $8.89 (model call; anthropic; items=567; uncertain; no site change; run=generate)
+
+The generation ran on 2026-12-08 from 22:17Z: 16 runs of the draft tool (Claude drafter only, the registered configuration, the client from the route of `--eval-anthropic-key`, wrapped only to sum the usage each answer reports), 100 calls, every answer from `claude-sonnet-5` with stop reason `tool_use`. Reported usage 2935192 input and 157632 output tokens, USD 7.4467 at USD 2.00 and 10.00 a million, inside the estimate and the limit of USD 15.00. Requested 567 (36 or 35 a batch); the tool wrote 435 items, rejected 72 proposals or batch replies (a category not requested 43, an item failing the schema 14, a batch reply without an items list 12, a quote not found verbatim 3; counts from the tool's own summary lines) and skipped 2 duplicate questions.
+
+XEXP-A step 2 actual: $7.45
+drafted: requested=567 written=435 rejected by the tool=72
