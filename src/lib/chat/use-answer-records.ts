@@ -165,6 +165,7 @@ export interface AnswerRecordsController {
 
 function needsRecord(message: ExtendedMessage): string | null {
   if (message.role !== 'assistant' || message.id === 'streaming') return null;
+  if (message.metadata?.stopped === true) return null;
   const answerId = message.metadata?.answerId;
   if (!isUuid(answerId)) return null;
   const groundedness = message.metadata?.groundedness as { status?: unknown } | undefined;

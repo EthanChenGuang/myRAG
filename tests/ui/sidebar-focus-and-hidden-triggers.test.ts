@@ -17,6 +17,6 @@ describe('keyboard focus and hidden toolbar triggers', () => {
 
   it('the off-screen trigger container of the phone toolbar is inert', () => {
     const toolbar = read('src/components/ui/mobile-toolbar-fixed.tsx');
-    expect(toolbar).toMatch(/<div inert style=\{\{ position: 'fixed', top: '-9999px', left: '-9999px' \}\}>\s*<div data-mobile-share-trigger>/);
+    expect(toolbar).toMatch(/<div inert aria-hidden="true" style=\{\{ position: 'fixed', top: '-9999px', left: '-9999px', visibility: 'hidden' \}\}>\s*<div data-mobile-share-trigger>/);
   });
 });

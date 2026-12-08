@@ -1,4 +1,4 @@
-type StopMessage = { id?: string; role?: string; content?: unknown };
+type StopMessage = { id?: string; role?: string; content?: unknown; metadata?: unknown };
 
 const hasContent = (content: unknown): boolean =>
   typeof content === 'string' ? content.length > 0 : Array.isArray(content) ? content.length > 0 : Boolean(content);
@@ -14,5 +14,7 @@ export function messagesAfterStop<T extends StopMessage>(messages: T[], streamed
   const content = streaming && hasContent(streaming.content) ? streaming.content : streamedText;
   if (!hasContent(content)) return kept;
   const base = (streaming ?? { role: 'assistant' }) as T;
-  return [...kept, { ...base, id: finalId, role: 'assistant', content } as T];
+  // N5: a stopped turn gets no answer record, so the page must not poll for one
+  const metadata = { ...((base.metadata as Record<string, unknown> | undefined) ?? {}), stopped: true };
+  return [...kept, { ...base, id: finalId, role: 'assistant', content, metadata } as T];
 }

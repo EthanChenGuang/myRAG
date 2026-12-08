@@ -1798,18 +1798,24 @@ export function DocumentDashboard({
                                   />
                                 </TableHead>
                               )}
-                              <TableHead className="pl-4 pr-3" style={{ maxWidth: '450px' }}>
+                              <TableHead className="pl-3 pr-2 sm:pl-4 sm:pr-3" style={{ maxWidth: '450px' }}>
                                 {t('docName')}
                               </TableHead>
                               <TableHead className="hidden sm:table-cell pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.uploadDate}px` : '110px' }}>
                                 {t('uploadDate')}
                               </TableHead>
-                              <TableHead className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.status}px` : '80px' }}>
-                                {t('docStatus')}
+                              <TableHead
+                                className="w-8 sm:w-[var(--doc-status-w)] px-1 sm:pl-2 sm:pr-2 whitespace-nowrap"
+                                style={{ ['--doc-status-w' as string]: accessAdmin ? `${columnWidths.status}px` : '80px' }}
+                              >
+                                <span className="sr-only sm:not-sr-only">{t('docStatus')}</span>
                               </TableHead>
                               {!readOnly && (
-                                <TableHead className="text-center px-1" style={{ width: accessAdmin ? '104px' : '90px' }}>
-                                  <span className="sr-only">Actions</span>
+                                <TableHead
+                                  className="w-11 sm:w-[var(--doc-actions-w)] text-center px-1"
+                                  style={{ ['--doc-actions-w' as string]: accessAdmin ? '104px' : '90px' }}
+                                >
+                                  <span className="sr-only">{t('documentActions')}</span>
                                 </TableHead>
                               )}
                             </TableRow>
@@ -1858,7 +1864,7 @@ export function DocumentDashboard({
                                       />
                                     </TableCell>
                                   )}
-                                  <TableCell className="pl-4 pr-3" style={{ maxWidth: '450px' }}>
+                                  <TableCell className="pl-3 pr-2 sm:pl-4 sm:pr-3" style={{ maxWidth: '450px' }}>
                                     <div className="flex items-center gap-2">
                                       <div className="flex-1 min-w-0">
                                         <div
@@ -1902,7 +1908,10 @@ export function DocumentDashboard({
                                       {doc.uploadedAt ? format(new Date(doc.uploadedAt), 'MMM dd') : ''}
                                     </div>
                                   </TableCell>
-                                  <TableCell className="pl-2 pr-2 whitespace-nowrap" style={{ width: accessAdmin ? `${columnWidths.status}px` : '80px' }}>
+                                  <TableCell
+                                    className="w-8 sm:w-[var(--doc-status-w)] px-1 sm:pl-2 sm:pr-2 whitespace-nowrap"
+                                    style={{ ['--doc-status-w' as string]: accessAdmin ? `${columnWidths.status}px` : '80px' }}
+                                  >
                                     {doc.jobId || doc.ingest ? (
                                       <div className="flex items-center overflow-hidden">
                                         {doc.ingest ? (
@@ -1934,7 +1943,7 @@ export function DocumentDashboard({
                                             </>
                                           )}
                                         </div>
-                                        <span className="text-xs font-medium capitalize text-gray-600 dark:text-gray-400 truncate">
+                                        <span className="sr-only sm:not-sr-only text-xs font-medium capitalize text-gray-600 dark:text-gray-400 truncate">
                                           {doc.status === "ready"
                                             ? t('readyStatus')
                                             : doc.status === "processing"
@@ -1950,21 +1959,26 @@ export function DocumentDashboard({
                                     )}
                                   </TableCell>
                                   {!readOnly && (
-                                    <TableCell className="text-center px-1" style={{ width: accessAdmin ? '104px' : '90px' }}>
-                                      <div className="flex items-center justify-center gap-1">
+                                    <TableCell
+                                      className="w-11 sm:w-[var(--doc-actions-w)] text-center px-1"
+                                      style={{ ['--doc-actions-w' as string]: accessAdmin ? '104px' : '90px' }}
+                                    >
+                                      <div className="flex flex-col sm:flex-row items-center justify-center gap-1">
                                         {/* Globe icon for URL management */}
                                         <Button
                                           variant="ghost"
                                           size="icon"
                                           className="h-7 w-7 flex-shrink-0 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10"
                                           onClick={() => handleAddUrl(doc)}
-                                          title={doc.external_url ? "Edit URL" : "Add URL"}
+                                          title={doc.external_url ? t('editDocumentUrl') : t('addDocumentUrl')}
+                                          aria-label={`${doc.external_url ? t('editDocumentUrl') : t('addDocumentUrl')}: ${doc.name}`}
                                           disabled={updatingUrlDocId === doc.id}
                                         >
                                           {updatingUrlDocId === doc.id ? (
                                             <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-700 dark:text-gray-300" />
                                           ) : (
                                             <Globe
+                                              aria-hidden="true"
                                               className={cn(
                                                 "h-3.5 w-3.5 transition-colors",
                                                 doc.external_url
@@ -1973,7 +1987,6 @@ export function DocumentDashboard({
                                               )}
                                             />
                                           )}
-                                          <span className="sr-only">{doc.external_url ? 'Edit URL' : 'Add URL'}</span>
                                         </Button>
                                         {accessAdmin && (
                                           // A disabled button takes no pointer events, so the connector reason sits on the wrapper.
@@ -2008,13 +2021,14 @@ export function DocumentDashboard({
                                             }
                                           }}
                                           disabled={isDeleteInProgress}
+                                          title={t('deleteDocument')}
+                                          aria-label={`${t('deleteDocument')}: ${doc.name}`}
                                         >
                                           {isDeleteInProgress ? (
                                             <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-700 dark:text-gray-300" />
                                           ) : (
-                                            <Trash2 className="h-3.5 w-3.5 text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors" />
+                                            <Trash2 aria-hidden="true" className="h-3.5 w-3.5 text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors" />
                                           )}
-                                          <span className="sr-only">{t('deleteDocument')}</span>
                                         </Button>
                                       </div>
                                     </TableCell>

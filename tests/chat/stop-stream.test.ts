@@ -32,3 +32,11 @@ describe('Stop while streaming (verify-prod D1)', () => {
     expect(page).toMatch(/if \(userStoppedRef\.current\) return;\s*\n\s*textCommits\.flush\(\);/);
   });
 });
+
+describe('Stop marks the kept answer (N5)', () => {
+  it('flags the stopped answer so its answer record is not polled', () => {
+    const streaming = { id: 'streaming', role: 'assistant', content: 'Partial', metadata: { answerId: 'x' } };
+    const out = messagesAfterStop([user, streaming], '', 'final-3');
+    expect(out.at(-1)).toMatchObject({ id: 'final-3', metadata: { answerId: 'x', stopped: true } });
+  });
+});
