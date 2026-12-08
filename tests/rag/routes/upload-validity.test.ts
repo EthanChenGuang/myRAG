@@ -247,9 +247,8 @@ describe('/api/upload: an admin image upload with the three fields', () => {
     fakes.installIngestDeps({ db, env: { RAG_INGEST_PIPELINE: 'unified', RAG_IMPORT_VALIDITY: 'true' } });
     try {
       const { ingest } = await import('@/lib/rag/ingest');
-      const { mintScope, scopeKey } = await import('@/lib/rag/tenant/scope');
-      // Scopes are minted per module instance; the route's single-tenant scope is minted again in the fresh one.
-      expect(scopeKey(captured.scope)).toBe('s:default');
+      const { mintScope } = await import('@/lib/rag/tenant/scope');
+      // Scopes are minted per module instance; the route's single-tenant scope (s:default, asserted above) is minted again in the fresh one.
       // The image bytes need the captioning model; the text body stands in for them, with the route's scope and value unchanged.
       const result = await ingest({
         scope: mintScope('single', null, null),

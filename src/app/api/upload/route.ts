@@ -5,7 +5,7 @@ import { processImageDocument } from '@/lib/document-processor';
 import { logger } from '@/lib/logger';
 import { isSingleTenant } from '@/lib/deployment-mode';
 import { checkSingleTenantKbWrite } from '@/lib/kb-write-access';
-import type { EnqueueResult, RagAdminDb, TenantScope } from '@/lib/rag';
+import type { EnqueueResult, ImportValidity, RagAdminDb, TenantScope } from '@/lib/rag';
 
 /**
  * Dedicated file upload endpoint for MCP tool compatibility
@@ -214,6 +214,7 @@ export async function POST(request: NextRequest) {
     let uploadAttributes: Record<string, string | string[]> | undefined;
     let uploadReplaces: string | undefined;
     let uploadAccessKeys: string[] | undefined;
+    let uploadValidity: ImportValidity | undefined;
     if (pipeline === 'unified') {
       const resolved = await resolveUploadScope(request, formData, sessionUser);
       if ('response' in resolved) return resolved.response;
@@ -256,6 +257,11 @@ export async function POST(request: NextRequest) {
       const accessResult = await checkUploadAccessField(ingestScope, formData, sessionUser.id, request.signal);
       if ('response' in accessResult) return accessResult.response;
       uploadAccessKeys = accessResult.keys;
+      // D-38: validity fields are honoured for an admin of the upload's own tenant only, checked before any file is stored.
+      const { checkUploadValidity } = await import('@/lib/rag');
+      const validityCheck = await checkUploadValidity({ scope: ingestScope, read: (name) => formData.get(name), uploaderId: sessionUser.id, signal: request.signal });
+      if (!validityCheck.ok) return NextResponse.json({ success: false, error: validityCheck.error }, { status: validityCheck.status });
+      uploadValidity = validityCheck.validity;
     } else if (processRag && formData.get('access') !== null) {
       // D-16: the legacy image writer puts the checked label in its document insert (RESEARCH Pitfall 7).
       const resolved = await resolveUploadScope(request, formData, sessionUser);
@@ -268,6 +274,12 @@ export async function POST(request: NextRequest) {
       // D-22a: attributes count only where the unified pipeline ingests; elsewhere they are refused, never dropped.
       console.warn('[Ingest] upload attributes refused', { reason: 'attributes_not_enabled' });
       return NextResponse.json({ success: false, error: 'attributes_not_enabled' }, { status: 400 });
+    }
+    if (pipeline !== 'unified') {
+      // D-22a: validity fields are refused outside the unified ingest while the switch is requested; off, nothing is read.
+      const { uploadValidityOutsideIngest } = await import('@/lib/rag');
+      const outside = uploadValidityOutsideIngest((name) => formData.get(name));
+      if (outside) return NextResponse.json({ success: false, error: outside.error }, { status: outside.status });
     }
     if (pipeline !== 'unified' && requestedScopes.length > 0) {
       // Tags count only where the unified pipeline ingests; the legacy path loads nothing new for them.
@@ -366,7 +378,7 @@ export async function POST(request: NextRequest) {
 
     let queuedIngest: EnqueueResult[] | null = null;
     if (ingestScope && pendingImages.length > 0) {
-      queuedIngest = await scheduleImageIngest(ingestScope, sessionUser.id, pendingImages, imageContext || undefined, startedAt, uploadScopes, uploadReplaces, uploadAttributes, uploadAccessKeys);
+      queuedIngest = await scheduleImageIngest(ingestScope, sessionUser.id, pendingImages, imageContext || undefined, startedAt, uploadScopes, uploadReplaces, uploadAttributes, uploadAccessKeys, uploadValidity);
     }
 
     (async () => {
@@ -468,6 +480,7 @@ async function scheduleImageIngest(
   replacesDocumentId?: string,
   attributes?: Record<string, string | string[]>,
   accessKeys?: string[],
+  importValidity?: ImportValidity,
 ): Promise<EnqueueResult[] | null> {
   const deadlineAt = startedAt + INGEST_BUDGET_MS;
 
@@ -480,6 +493,7 @@ async function scheduleImageIngest(
     ...(attributes !== undefined ? { attributes } : {}),
     ...(replacesDocumentId ? { replacesDocumentId } : {}),
     ...(accessKeys ? { accessKeys } : {}),
+    ...(importValidity ? { importValidity } : {}),
     file: image.bytes,
     filename: image.name,
     mimeType: image.type,

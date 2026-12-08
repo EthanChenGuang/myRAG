@@ -620,6 +620,7 @@ export type {
   RecordExtractedEffectiveDatesResult,
   StoredEffectiveDateProposal,
 } from './ingest/versions/effective-dates';
+export { checkUploadValidity, uploadValidityOutsideIngest, validateImportValidity, type ImportValidity } from './ingest/versions/import-validity';
 export { getTranslationSettings, languageDocumentCounts, setTranslationSettings, translationCoverage, validateTranslationTargets, MAX_TRANSLATION_TARGETS } from './ingest/translate/settings';
 export type {
   LanguageDocumentCount,
