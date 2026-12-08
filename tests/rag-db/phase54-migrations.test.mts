@@ -190,11 +190,15 @@ for (const mode of MODES) {
       const { db: without } = await createEmptyFixtureDatabase({ deploymentMode: mode, migrations: false });
       try {
         const later = laterInventoryFiles(mode, own);
-        await applyMigrationFiles(without, migrationFiles(mode).filter((file) => file !== own && !later.includes(file)));
+        // Every file from the first later inventory file on waits too: a later file may need it (1040 needs 1038).
+        const files = migrationFiles(mode);
+        const deferredFrom = later.length > 0 ? files.indexOf(later[0]) : files.length;
+        const deferred = files.slice(deferredFrom);
+        await applyMigrationFiles(without, files.slice(0, deferredFrom).filter((file) => file !== own));
         const missing = await without.query<{ t: string | null }>(`SELECT to_regclass('public.${TABLE}')::text AS t`);
         assert.equal(missing.rows[0]?.t, null);
         assert.deepEqual(await purgeWiring(without), { inventory: false, call: false, line: false });
-        await applyMigrationFiles(without, [own, ...later]);
+        await applyMigrationFiles(without, [own, ...deferred]);
         assert.deepEqual(await purgeWiring(without), { inventory: true, call: true, line: true });
         const full = await inventory(db);
         assert.deepEqual(await inventory(without), full, 'applied last, the file yields the same catalog as the ordered build');

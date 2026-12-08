@@ -1,0 +1,3 @@
+# Phase 11 later waves: planning status
+
+2026-12-07, branch `plan/11-later-waves`: planning complete. Drafts finished (item 2 on Opus: Fable at limit), integrated as gates revision 3 (`11-REVISION-3-LEDGER.md`), helper split into 11-10, 11-24, 11-25, stubs 11-19 to 11-23 written (not executable). Plan check (gsd-plan-checker, Opus) iterations 1 to 3 on the later waves: `11-PLAN-CHECK-LATER-ITER{1,2,3}.md`; final verdict 0 blockers; every warning fixed (R3-50 to R3-61). No migration needed; no number claimed. Nothing executed; paid spend $0. Execution starts with 11-10 (wave 5) once the orchestrator releases the phase; owner decisions 17 to 29 and the caps are in `11-OWNER-STEPS.md`.

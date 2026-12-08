@@ -621,6 +621,14 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: '0.11.32'
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: '**/uv.lock'
+      # Plan 08-25's Python runtime route canaries start the sidecar retrieval worker (uvicorn) through uv run --project rag-sidecar.
+      - run: uv sync --directory rag-sidecar --locked
       - name: Node runtime check
         run: node scripts/ci/check-node-runtime.mjs
       - name: Generate per-run backend keys
@@ -743,9 +751,45 @@ jobs:
             eval/out/red-team-stub/*/*/run-detail.json
           if-no-files-found: warn
 
+  python-parity:
+    runs-on: ubuntu-latest
+    # Phase 8 stage 4 (PYR-04, D-05): the Python retrieval runtime stays equal to TS v2 on every supported configuration. The
+    # spec's 21 prechunked runs took 25.5 min locally; 45 leaves headroom. Fixtures, the fake edge and fake rerank only.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: '0.11.32'
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: '**/uv.lock'
+      - run: npm ci --ignore-scripts
+      - run: uv sync --directory rag-sidecar --locked
+      - run: uv sync --directory eval --locked --all-extras
+      - name: Fill the tiktoken encoding cache (tests never download it)
+        run: python3 scripts/ci/fill-tiktoken-cache.py
+      - name: Capability coverage (every supported capability has a parity pair)
+        run: npx vitest run tests/rag/v2/python-capabilities-coverage.test.ts
+      - name: Python and TS retrieval parity (prechunked; ingest mode forces exact-id lookup, which Python does not serve)
+        run: uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json --out eval/out/phase-08-parity --fixture-mode prechunked
+      - name: Upload the parity comparison
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: python-parity
+          path: |
+            eval/out/phase-08-parity/comparison.md
+            eval/out/phase-08-parity/comparison.json
+          if-no-files-found: warn
+
   pr-smoke:
     if: always()
-    needs: [ts-vitest, ts-db, ts-tsx, ts-checks, next-build, sibling-types, voice-agent, schema-parity, python, eval-smoke, eval-smoke-p52, eval-smoke-p521, gate-negative-control, docker-build, backend-canary, red-team-stub-gate]
+    needs: [ts-vitest, ts-db, ts-tsx, ts-checks, next-build, sibling-types, voice-agent, schema-parity, python, eval-smoke, eval-smoke-p52, eval-smoke-p521, gate-negative-control, docker-build, backend-canary, red-team-stub-gate, python-parity]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

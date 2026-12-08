@@ -8,6 +8,7 @@ import type { DocType, ProcessingProfile } from './profiles/load';
 import type { StateStore } from './state-store';
 import type { IngestWriter } from './writer';
 import type { SectionOutlineReport } from './outline/schema';
+import type { ImportValidity } from './versions/import-validity';
 
 export type { DocType, ProcessingProfile };
 
@@ -95,6 +96,12 @@ interface IngestInputBase {
    * Absent means untouched: the default, or the label a new version inherits from its lineage (D-19).
    */
   accessKeys?: readonly string[];
+  /**
+   * Validity supplied by an import (CAP-04): effective dates and a version label, already checked by the caller. Written on the version
+   * right after it begins and before any chunk (origin import); with a date the extraction is skipped. Never in logs, traces or stage
+   * details. Absent: nothing is written, as today.
+   */
+  importValidity?: ImportValidity;
   options?: IngestOptions;
   signal: AbortSignal;
   trace?: TraceCollector;
@@ -187,6 +194,8 @@ export interface IngestTraceFacts {
   approval_state?: 'not_required' | 'pending_review' | 'required';
   /** D-46 (Phase 5.2): set only while RAG_UPLOADER_HOLD is on and the uploader is held, or the lookup failed. */
   uploader_hold?: 'held' | 'check_failed';
+  /** CAP-04 (Phase 9): set only while RAG_IMPORT_VALIDITY is effective and the run carries an imported date; the extraction was skipped. */
+  validity?: 'import';
 }
 
 export interface EmbedProgress {

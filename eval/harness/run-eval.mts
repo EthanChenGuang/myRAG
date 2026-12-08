@@ -196,7 +196,7 @@ export interface InProcessEval {
   /** A-14: set when the session answers its query-LLM calls through the app's createQueryLlm instead of the fake. */
   liveQueryLlm?: LiveQueryLlm;
   /** Phase 8 stage 1: set when the session serves retrieval through the loopback Python worker (prepareInProcessEval.pythonRetrieval). */
-  pythonRetrieval?: { calls(): number };
+  pythonRetrieval?: { calls(): number; forcedFailures(): number; failRetrieve: boolean };
   /** Phase 8 stage 3: set when the session rewrites queries through the loopback Python worker (prepareInProcessEval.pythonTransforms). */
   pythonTransforms?: { counts(): import('./python-retrieval.mts').PythonTransformsWorkerCounts };
   /** D-36: set when the run's effective lexical scoring is bm25 and the fixture tenants' statistics were rebuilt. */
@@ -277,6 +277,11 @@ export interface RunEvalOptions {
    * fails unless the worker served every trace that searched (python-retrieval.json beside traces.jsonl).
    */
   pythonRetrieval?: boolean;
+  /**
+   * Plan 08-26 (the fallback pair; needs pythonRetrieval): every retrieve call answers 500, the eval seam falls back to TS as the
+   * production hand-off does, and the run fails unless every searched trace carries python_runtime skipped and the worker served none.
+   */
+  pythonRetrievalFail?: boolean;
   /**
    * Phase 8 stage 3 (PYR-03): the query transforms of every eval request are served by the loopback Python worker behind the TS
    * QueryTransformer contract (fake query LLM only); in-process runs only. The run fails unless the worker served a transform call
@@ -531,6 +536,8 @@ export async function prepareInProcessEval(options: {
   liveQueryLlm?: { callCap: number; apiKey: string; callsPath: string; languageModelForTests?: CreateQueryLlmOptions['languageModel'] };
   /** Phase 8 stage 1: start one Python retrieval worker on this session's edge and install it as RagDeps.retrievalCore. */
   pythonRetrieval?: boolean;
+  /** Plan 08-26: the worker's retrieve calls answer 500 and the eval seam falls back to TS (needs pythonRetrieval). */
+  pythonRetrievalFail?: boolean;
   /** Phase 8 stage 3: install the same worker (started if needed) as RagDeps.queryTransformerOverride (fake query LLM only). */
   pythonTransforms?: boolean;
   /** Eval tests only: the edge keeps the parsed RPC argument bodies in memory (FakeEdgeOptions.recordRpcArgs). */
@@ -1013,6 +1020,7 @@ export async function prepareInProcessEval(options: {
     try {
       const python = await import('./python-retrieval.mts');
       const worker = await python.startPythonRetrievalWorker({
+        ...(options.pythonRetrievalFail ? { failRetrieve: true } : {}),
         edgeUrl: startedEdge.url,
         serviceKey: fixtureProcessEnv(startedEdge.url).SUPABASE_SERVICE_ROLE_KEY as string,
         // Plan 08-22c: read after applyFixtureProcessEnv, so the run config's rerank keys and the edge's base URLs reach the worker.
@@ -1021,7 +1029,7 @@ export async function prepareInProcessEval(options: {
       pythonWorker = worker;
       if (options.pythonRetrieval) {
         restorePythonRetrieval = await python.installPythonRetrieval(worker);
-        session.pythonRetrieval = { calls: () => worker.calls() };
+        session.pythonRetrieval = { calls: () => worker.calls(), forcedFailures: () => worker.forcedFailures(), failRetrieve: worker.failRetrieve };
       }
       if (options.pythonTransforms) {
         restorePythonTransforms = await python.installPythonTransforms(worker);
@@ -1387,6 +1395,14 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   if (pythonRetrieval && retainInProcess && !retainInProcess.pythonRetrieval) {
     throw new Error('[Eval Harness] --python-retrieval needs a session prepared with pythonRetrieval');
   }
+  const pythonRetrievalFail = options.pythonRetrievalFail === true;
+  if (pythonRetrievalFail && !pythonRetrieval) throw new Error('[Eval Harness] --python-retrieval-fail needs --python-retrieval');
+  if (pythonRetrievalFail && retainInProcess && !retainInProcess.pythonRetrieval?.failRetrieve) {
+    throw new Error('[Eval Harness] --python-retrieval-fail needs a session prepared with pythonRetrievalFail');
+  }
+  if (!pythonRetrievalFail && pythonRetrieval && retainInProcess?.pythonRetrieval?.failRetrieve) {
+    throw new Error('[Eval Harness] a session prepared with pythonRetrievalFail serves --python-retrieval-fail runs only');
+  }
   const pythonTransforms = options.pythonTransforms === true;
   if (pythonTransforms && baseUrl) throw new Error('[Eval Harness] --python-transforms applies to in-process runs only; omit --base-url');
   if (pythonTransforms && cachePairs) throw new Error('[Eval Harness] --python-transforms measures the item run; it cannot be combined with cache pairs');
@@ -1598,6 +1614,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(externalBackend ? { externalBackends: [externalBackend] } : {}),
           ...(externalBackend && options.externalBackendTestHooks ? { externalBackendTestHooks: options.externalBackendTestHooks } : {}),
           ...(pythonRetrieval ? { pythonRetrieval: true } : {}),
+          ...(pythonRetrievalFail ? { pythonRetrievalFail: true } : {}),
           ...(pythonTransforms ? { pythonTransforms: true } : {}),
         });
         inProcess = prepared;
@@ -1697,6 +1714,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     const capTenant = capRouted.cap.length > 0 ? inProcess?.capTenant : undefined;
     if (capRouted.cap.length > 0 && !capTenant) throw new Error(`[Eval Harness] ${CAP_FIXTURE_TAG} items need a session prepared with the cap tenant`);
     const pythonCallsBefore = inProcess?.pythonRetrieval?.calls() ?? 0;
+    const pythonForcedBefore = inProcess?.pythonRetrieval?.forcedFailures() ?? 0;
     const pythonStageStatus: Array<{ stage_status?: Record<string, string> }> = [];
     const pythonTransformCountsBefore = inProcess?.pythonTransforms?.counts();
     const pythonTransformStatus: Array<{ stage_status?: Record<string, string> }> = [];
@@ -1825,7 +1843,16 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
       }
       // Phase 8 stage 1: no vacuous pass; the worker must have served exactly the traces that carry python_runtime, and no trace
       // may have searched without it.
-      if (pythonRetrieval) {
+      if (pythonRetrieval && pythonRetrievalFail) {
+        // Plan 08-26: the fallback pair; no vacuous pass either: every searched trace went through one forced failure to TS.
+        const python = await import('./python-retrieval.mts');
+        const workerCalls = (inProcess.pythonRetrieval?.calls() ?? 0) - pythonCallsBefore;
+        const forced = (inProcess.pythonRetrieval?.forcedFailures() ?? 0) - pythonForcedBefore;
+        const accounting = python.pythonRetrievalFallbackAccounting(workerCalls, forced, pythonStageStatus);
+        fs.writeFileSync(path.join(outDir, python.PYTHON_RETRIEVAL_ACCOUNTING_FILE), `${JSON.stringify(accounting, null, 2)}\n`);
+        const problem = python.pythonRetrievalFallbackAccountingProblem(accounting);
+        if (problem) throw new Error(`[Eval Harness] python retrieval fallback accounting mismatch: ${problem}`);
+      } else if (pythonRetrieval) {
         const python = await import('./python-retrieval.mts');
         const workerCalls = (inProcess.pythonRetrieval?.calls() ?? 0) - pythonCallsBefore;
         const accounting = python.pythonRetrievalAccounting(workerCalls, pythonStageStatus);

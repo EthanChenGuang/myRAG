@@ -1,7 +1,7 @@
 import type { RetrievalFilters } from '../../backend/types';
 import { terminologyDenseFor, type RagConfig, type StageName } from '../../config';
 import { legacyAnalyze } from '../../legacy/enhanced-retrieval';
-import { buildRetrievalFilters, effectiveOnFor } from '../../query/filters';
+import { buildRetrievalFilters, effectiveAsOf, effectiveOnFor, effectiveVersionScope } from '../../query/filters';
 import { getRagDeps } from '../../deps';
 import { mergeLayerDateRange } from '../../query/layer-filters';
 import { queryLanguage } from '../../query/language';
@@ -25,10 +25,21 @@ import { terminologyMatcherFor } from '../../terminology/load';
 import { normalizeLexical } from '../../lexical/tokenize';
 import { getV2StartupVerdict } from '../startup';
 import type { TraceCollector as Collector } from '../../trace/collector';
-import { ATTRIBUTE_STATE_NONE, ATTRIBUTE_STATE_SKIPPED, type AttributeFilterHashStage, type GlossaryHashStage, type TerminologyHashStage } from '../config-hash';
+import {
+  ATTRIBUTE_STATE_NONE,
+  ATTRIBUTE_STATE_SKIPPED,
+  REFERENCE_STATE_NONE,
+  REFERENCE_STATE_SKIPPED,
+  type AttributeFilterHashStage,
+  type GlossaryHashStage,
+  type ReferenceHashStage,
+  type TerminologyHashStage,
+} from '../config-hash';
 import { effectiveQueryParams } from '../../query/query-params';
 import { AttributeFilterError, resolveAttributeFilter, type AttributeResolution } from '../../retrieval/attributes';
 import { attributeFilterConfig } from '../../retrieval/attribute-filter-config';
+import { requestChunkingOverride } from '../overrides';
+import { runReferenceResolveStage, type ReferenceResolveOutcome } from '../../references/resolve';
 
 export interface QueryStagesInput {
   input: RunRetrievalInput;
@@ -51,7 +62,10 @@ export interface QueryStagesInput {
   /** Phase 6.2 D-21: lent to the query layer only while speculative retrieval can apply. */
   speculative?: SpeculativeSeam;
   /** QRY-01, QRY-03: told when a condense or HyDE prompt carried the terminology glossary. */
-  onTerminologyPrompt?: () => void;
+  onTerminologyPrompt?: () => void;  /** CAP-08 (D-40): told how the reference_resolve stage ended, before semantic_cache builds its key; never called while the switch is off. */
+  onReference?: (stage: ReferenceHashStage) => void;
+  /** LANG-11: the tenant's rollout chunking profiles, for the reference lookup's chunking override. */
+  rolloutChunkingOverride?: Record<string, string>;
 }
 
 export interface QueryStagesOutput {
@@ -66,6 +80,8 @@ export interface QueryStagesOutput {
   terminology: TerminologyOutcome | null;
   /** D-29: what the attribute stage hands the search stage; absent when it was disabled, skipped, not reached or resolved nothing. */
   attributes?: AttributeSearchInput;
+  /** CAP-08: what reference_resolve found; absent while the switch is off, the stage disabled or skipped, or not reached. */
+  references?: ReferenceResolveOutcome;
 }
 
 /** D-29: the search stage's attribute input: the soft list and the filters the one fallback round uses. */
@@ -137,6 +153,13 @@ function attributeDetail(value: AttributeStageOutcome): string | undefined {
     resolution.aliasUnavailable ? ATTRIBUTE_ALIAS_UNAVAILABLE : undefined,
   ].filter((code): code is string => code !== undefined);
   return codes.length > 0 ? codes.join(';') : undefined;
+}
+
+/** D-29: the document ids the attribute stage applied; undefined when it applied none. */
+function attributeIdsOf(applied: AttributeStageOutcome | null): string[] | undefined {
+  if (applied === null) return undefined;
+  if (applied.kind === 'rejected') return [];
+  return intersectIds(applied.explicitIds, applied.automaticIds) ?? undefined;
 }
 
 function intersectIds(a: readonly string[] | null, b: readonly string[] | null): string[] | null {
@@ -327,6 +350,16 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
   // D-29: the attribute stage runs right after the terminology stage, in the same closure, so semantic_cache keys on its state.
   let attributeOutcome: AttributeStageOutcome | null = null;
   const attributeMode = config.v2.attributeFilter;
+  // CAP-08: what reference_resolve found, kept for the search group (plan 09-15).
+  let referenceOutcome: ReferenceResolveOutcome | null = null;
+  // The filters before the query layer's date range; the reference lookup and the search stage read the same document ids.
+  const baseFilters = (attributeDocumentIds: string[] | undefined): RetrievalFilters =>
+    buildRetrievalFilters({
+      explicit: input.retrievalFilters,
+      referencedDocumentIds: referencedDocumentIds(referenced),
+      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now), effectiveAsOf(config, profile, input.retrievalFilters, input.channel).asOf) } : {}),
+      ...(attributeDocumentIds !== undefined ? { attributeDocumentIds } : {}),
+    });
   const terminologyStage = async (standalone: string): Promise<void> => {
     terminologyRan = true;
     terminologyStandalone = standalone;
@@ -339,25 +372,55 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
     if (!attrSpec.enabled || attributeMode === 'off') {
       await runStage({ ...attrSpec, enabled: false }, signal, () => undefined, collector);
       ctx.onAttributeFilter?.({ enabled: false });
-      return;
+    } else {
+      attributeOutcome = await runAttributeResolveStage({
+        standalone,
+        scope,
+        access: ctx.access ?? scopeAccessFilter(scope),
+        explicit: input.retrievalFilters?.attributes,
+        mode: attributeMode,
+        spec: attrSpec,
+        signal,
+        collector,
+      });
+      const state =
+        attributeOutcome === null
+          ? ATTRIBUTE_STATE_SKIPPED
+          : attributeOutcome.kind === 'rejected'
+            ? ATTRIBUTE_EXPLICIT_REJECTED
+            : (attributeOutcome.resolution.stateDigest ?? ATTRIBUTE_STATE_NONE);
+      ctx.onAttributeFilter?.({ enabled: true, state });
     }
-    attributeOutcome = await runAttributeResolveStage({
-      standalone,
-      scope,
-      access: ctx.access ?? scopeAccessFilter(scope),
-      explicit: input.retrievalFilters?.attributes,
-      mode: attributeMode,
-      spec: attrSpec,
-      signal,
-      collector,
-    });
-    const state =
-      attributeOutcome === null
-        ? ATTRIBUTE_STATE_SKIPPED
-        : attributeOutcome.kind === 'rejected'
-          ? ATTRIBUTE_EXPLICIT_REJECTED
-          : (attributeOutcome.resolution.stateDigest ?? ATTRIBUTE_STATE_NONE);
-    ctx.onAttributeFilter?.({ enabled: true, state });
+
+    // D-40, D-41, D-48: after the attribute stage and before semantic_cache; only here, so the switch off writes no record.
+    if (config.v2.referenceKeys && (profile === 'chat' || profile === 'embed' || profile === 'eval')) {
+      const refSpec = spec('reference_resolve', 'skip');
+      if (!refSpec.enabled) {
+        await runStage(refSpec, signal, () => undefined, collector);
+        ctx.onReference?.({ enabled: false });
+        return;
+      }
+      const lookupFilters = baseFilters(attributeIdsOf(attributeOutcome as AttributeStageOutcome | null));
+      const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
+      const chunkingOverride = requestChunkingOverride(profile, stageOverrides?.retrievalOverrides, ctx.rolloutChunkingOverride);
+      const outcome = await runReferenceResolveStage({
+        standalone,
+        original: input.query,
+        scope,
+        access: ctx.access ?? scopeAccessFilter(scope),
+        ...(versions.scope !== 'current' ? { versionScope: versions.scope } : {}),
+        ...(lookupFilters.effectiveOn ? { effectiveOn: lookupFilters.effectiveOn } : {}),
+        ...(lookupFilters.documentIds ? { documentIds: lookupFilters.documentIds } : {}),
+        ...(chunkingOverride ? { chunkingOverride } : {}),
+        spec: refSpec,
+        signal,
+        collector,
+      });
+      referenceOutcome = outcome !== null && outcome.kind !== 'timeout' ? outcome : null;
+      const state =
+        outcome === null || outcome.kind === 'timeout' ? REFERENCE_STATE_SKIPPED : (outcome.stateDigest ?? REFERENCE_STATE_NONE);
+      ctx.onReference?.({ enabled: true, state });
+    }
   };
 
   let queryLayer: QueryLayerOutcome | undefined;
@@ -384,7 +447,7 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
                 const built = buildRetrievalFilters({
                   explicit: input.retrievalFilters,
                   referencedDocumentIds: referencedDocumentIds(referenced),
-                  ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
+                  ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now), effectiveAsOf(config, profile, input.retrievalFilters, input.channel).asOf) } : {}),
                 });
                 return range ? mergeLayerDateRange(built, range) : built;
               },
@@ -418,15 +481,9 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
   if (!terminologyRan && queryLayer?.shortCircuit?.kind !== 'small_talk') await terminologyStage(input.query);
 
   const applied = attributeOutcome as AttributeStageOutcome | null;
-  const attributeIds =
-    applied === null ? undefined : applied.kind === 'rejected' ? [] : (intersectIds(applied.explicitIds, applied.automaticIds) ?? undefined);
+  const attributeIds = attributeIdsOf(applied);
   const filtersWith = (attributeDocumentIds: string[] | undefined): RetrievalFilters => {
-    const built = buildRetrievalFilters({
-      explicit: input.retrievalFilters,
-      referencedDocumentIds: referencedDocumentIds(referenced),
-      ...(config.effectiveDates ? { effectiveOn: effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now)) } : {}),
-      ...(attributeDocumentIds !== undefined ? { attributeDocumentIds } : {}),
-    });
+    const built = baseFilters(attributeDocumentIds);
     return queryLayer?.dateRange ? mergeLayerDateRange(built, queryLayer.dateRange) : built;
   };
   const filters = filtersWith(attributeIds);
@@ -494,5 +551,6 @@ export async function runQueryStages(ctx: QueryStagesInput): Promise<QueryStages
     ...(queryLayer ? { queryLayer } : {}),
     terminology,
     ...(attributes ? { attributes } : {}),
+    ...(referenceOutcome ? { references: referenceOutcome as ReferenceResolveOutcome } : {}),
   };
 }

@@ -292,6 +292,10 @@ def cmd_ops_rows(args):
 # ---------------------------------------------------------------- G9A-1, G9A-2: inputs and patterns
 
 
+# Plan 10-07 names each entry by its storage key; the part after this prefix is the path under the export dir.
+EXPORT_KEY_PREFIX = 'legal-eval/10-07/'
+
+
 def manifest_entries(path):
     try:
         body = json.loads(text(path) or 'null')
@@ -303,10 +307,11 @@ def manifest_entries(path):
         files = [dict(one if isinstance(one, dict) else {'sha256': one}, name=name) for name, one in files.items()]
     entries = {}
     for one in files if isinstance(files, list) else []:
-        name = isinstance(one, dict) and (one.get('name') or one.get('path') or one.get('file'))
+        name = isinstance(one, dict) and (one.get('name') or one.get('path') or one.get('file') or one.get('key'))
         digest = isinstance(one, dict) and one.get('sha256')
         if isinstance(name, str) and isinstance(digest, str) and re.fullmatch(HEX64, digest):
-            entries[name.replace(os.sep, '/')] = digest
+            name = name.replace(os.sep, '/')
+            entries[name[len(EXPORT_KEY_PREFIX):] if name.startswith(EXPORT_KEY_PREFIX) else name] = digest
     if not entries:
         fail(path + ': no entry with a file name and a SHA-256')
     return entries

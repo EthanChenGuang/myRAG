@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { FileToDownload, FileType, SupportedLanguage } from '../types/artifact.types';
 import { FileText, FileCode, FileJson, Image, File } from 'lucide-react';
+import { getAppName } from '@/lib/env';
 
 function getFileIcon(type: FileType): ReactNode {
   const iconSize = 16;
@@ -197,7 +198,7 @@ export function generateProjectFiles(
     const packageJson = {
       name: projectName,
       version: '1.0.0',
-      description: 'Generated from myRAG artifact',
+      description: `Generated from ${getAppName()} artifact`,
       main: 'index.js',
       scripts: {
         start: 'node index.js',
@@ -220,7 +221,7 @@ export function generateProjectFiles(
   if (includeReadme) {
     const readmeContent = `# ${projectName}
 
-Generated from myRAG artifact.
+Generated from ${getAppName()} artifact.
 
 ## Language
 ${language.toUpperCase()}
