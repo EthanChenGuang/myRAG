@@ -53,3 +53,5 @@ suites (348 files), tests/rag-db new files + grants/search-path files (257 tests
 11. `.github/workflows/pr-smoke.yml` ts-vitest `timeout-minutes` 25 -> 40: shard 2/3 was cancelled at the 25-minute limit with no
     failing test (run 48101141461; `tests/eval-python-arm.test.ts` alone 958 s). On main the same shard already took 23.5 min
     (run 48059801195, the file 854 s), so the limit, sized for a 14-minute shard, no longer held. No test was skipped or changed.
+    The workflow guard `scripts/ci/check-workflows.py` caps it: ts-vitest joins `TS_TIMEOUT_MAX_BY_JOB` at 40 (like ts-db 40,
+    ts-tsx 30), with a test for the new cap; the "other jobs stay at 25" test now uses ts-checks.
