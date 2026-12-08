@@ -76,6 +76,9 @@
         "semantic_cache": 150,
         "table_lookup": 60,
         "source_recheck": 150,
+        "reference_resolve": 60,
+        "reference_lookup": 60,
+        "reference_expand": 100,
         "terminology": 5,
         "translate": 600
       },
@@ -117,6 +120,9 @@
         "semantic_cache": 150,
         "table_lookup": 60,
         "source_recheck": 150,
+        "reference_resolve": 60,
+        "reference_lookup": 60,
+        "reference_expand": 100,
         "terminology": 5,
         "translate": 600
       },
