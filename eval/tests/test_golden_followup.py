@@ -180,3 +180,27 @@ def test_main_set_files_hold_none_of_the_follow_up_ids(items):
     assert ids.isdisjoint({entry["id"] for entry in manifest["items"]})
     split_manifest = json.loads(MAIN_SPLIT_MANIFEST_PATH.read_text(encoding="utf-8"))
     assert ids.isdisjoint(split_manifest["assignments"])
+
+
+FOLLOWUP_MANIFEST_PATH = REPO_ROOT / "eval/fixtures/followup/golden.manifest.json"
+FOLLOWUP_SPLIT_MANIFEST_PATH = REPO_ROOT / "eval/fixtures/followup/split-manifest.json"
+MAIN_MANIFEST_VERSION = 14
+
+
+def test_split_manifest_holds_the_registered_assignments_under_the_item_rule():
+    manifest = json.loads(FOLLOWUP_SPLIT_MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert manifest["rule"] == "sha256-first8hex-mod100-lt70-dev"
+    assert manifest["assignments"] == REGISTERED_SPLITS
+
+
+def test_set_manifest_is_version_one_with_44_active_items(items):
+    manifest = json.loads(FOLLOWUP_MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert manifest["set_id"] == "followup-fixture" and manifest["version"] == 1
+    assert {entry["id"] for entry in manifest["items"]} == {item.id for item in items}
+    assert len(manifest["items"]) == 44
+    assert all(entry["status"] == "active" for entry in manifest["items"])
+
+
+def test_main_manifest_version_is_unchanged():
+    manifest = json.loads(MAIN_MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert manifest["version"] == MAIN_MANIFEST_VERSION
