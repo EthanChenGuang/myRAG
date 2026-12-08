@@ -2520,3 +2520,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T21:31Z | dispatcher | 11-17 shnw5gvDDPRkHqRtgS: owner consent typed in-session 21:30Z (exec/11-17 @65f2f765); still waiting secret FINANCE_XLING_SIGNED_URLS; $0 spent
 - 2026-12-08T21:31Z | dispatcher | 12-01 shuvGc681yGwKU9We5 done: owner typed Q1-iii, Q2-A, Q3-A (exec/12-01 @7862bf13); D-21 lifted. Owner step pending: medical document_chunks space reclaim (VACUUM FULL/pg_repack ~6.6–6.9 GB) before copy migration on medical
 - 2026-12-08T21:31Z | dispatcher | wave 2 phase 12 opened: 12-02 skV3dYqrtWvgUvMg13 (exec/12-02, M1 1047), 12-03 skr5vNqdtyDmghjQkW (exec/12-03, switch), base main b7732052 + exec/12-01
+- 2026-12-08T21:37Z | dispatcher | planner siXoXSXgZkw3GiMphA: owner approved D-06 rev2 in person; plan/followup-condense-fallback @2e1bb9ce; 06.2-61 dropped; order 58 → 66,62 → 59,63,64 → 60 → 65
+- 2026-12-08T21:37Z | dispatcher | opened 06.2-58 executor siV26DKvdMo6jtKNbc (exec/06.2-58, base main b7732052 + plan branch)
