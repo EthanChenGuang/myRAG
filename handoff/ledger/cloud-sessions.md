@@ -2504,3 +2504,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T18:52Z 100f #2 qb5 (d37cf5df) + #3 09-34 (d4bc0f30) merged clean, gates green; tip c5c51f37; told builder 开 PR
 - 2026-12-08T18:53Z PR #235 opened (train 100f c5c51f37 → main); builder watching CI
 - 2026-12-08T19:26Z | dispatcher | PR #235 train 100f merged → main 4b0a88a3 (33/33 green, head c5c51f37); builder sksBu3pJThreCAw2X4 told to stand by; per-site deploy consent requested from owner
+- 2026-12-08T19:47Z | dispatcher | archived 100f builder sksBu3pJThreCAw2X4 (idle, unpushed_work=false)
+- 2026-12-08T19:47Z | dispatcher | opened siZvkoHurX3aHqBZY1 quick-batch 6 (livekit route dedupe + 09-31 tenant cache) and siHCBzcmPREw4CWMpZ CI split eval-python-arm, base 4b0a88a3
