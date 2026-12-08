@@ -6,7 +6,7 @@ train: ci/merge-train-100e
 
 # Train 100e fixes
 
-Merges of the nine branches had no textual conflicts. One semantic conflict:
+First batch (nine branches): no textual conflicts, one semantic conflict:
 
 1. `src/translations/it.ts`: the Italian locale (on 100d) had no `chatSingular` key, which exec/quick-batch-verify-2 adds to every
    other language. `tests/translations/it-locale.test.ts` and `tests/ui/verify-batch-2.test.ts` failed. Added
@@ -15,3 +15,15 @@ Merges of the nine branches had no textual conflicts. One semantic conflict:
 Gates run locally after the fix: next typegen + tsc, typecheck:new, check-rag-boundary, check-language-literals,
 check-settings-classification, check-zod-isolation, check-migration-numbers, gen:schemas (no diff), vitest on the affected
 suites (348 files), tests/rag-db new files + grants/search-path files (257 tests, 0 fail), defaults-equal-phase8/phase9 (19 pass).
+
+## Second batch (100d 786f49e3 and 588f67c5, 11-10, 09-23, 09-15, 08.1-stopwords, g9c4, zh-followup, halfvec, search-rpc-timeout, batch-verify-3, 08-27)
+
+2. `AGENTS.md` (search-rpc-timeout): the 1044 and 1046 lines were added at the same place; both kept, 1044 first. No rule change:
+   1044 rebuilds bodies from pg_get_functiondef, which keeps 1046's SET clause.
+3. `src/components/providers/language-provider.tsx` (batch-verify-3 vs the Italian-locale change on 100d): 100d validated the
+   stored and deployment languages through `resolveInitialLanguage`; batch-verify-3 added the browser language step. Combined
+   order: stored choice (validated, localStorage in try/catch) > browser language > `resolveInitialLanguage(stored, NEXT_PUBLIC_DEFAULT_LANGUAGE)`
+   (validated default, else en). Both `tests/i18n/browser-language.test.ts` and `tests/translations/it-locale.test.ts` hold.
+4. `tests/eval-python-arm.test.ts` (08-27 vs 100d): 100d widened the source window to 800 chars, 08-27 bounds it by the closing
+   `});`; kept 08-27's bound (it supersedes the window size). 100d's 300 s per-test timeout is untouched.
+5. `.planning/handoff/train100e-live.sql`: added 1046 and its check; 1044's proconfig expectation now covers the 1046 timeout.

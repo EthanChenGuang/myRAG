@@ -1,8 +1,9 @@
 -- Merge train 100e: migrations new on main with this train, in number order, each with a read-only check.
 -- Operator action (owner approval per site): apply on each live database, then run the checks.
--- New in this train: 1044 (quick gather-limit-default), 1045 (quick 261208-lpgin). 1041 (I-8b) is not merged yet; it is
+-- New in this train: 1044 (quick gather-limit-default), 1045 (quick 261208-lpgin), 1046 (quick 261208-srt). 1041 (I-8b) is not merged yet; it is
 -- added here, in number order before 1044, when it joins the train.
--- 1044 and 1045 are independent of each other (1045 redefines no function; 1044 patches function bodies only).
+-- 1044, 1045 and 1046 are independent: 1045 redefines no function; 1044 rewrites two bodies from pg_get_functiondef, which keeps
+-- any SET clause, so a later re-run of 1044 keeps 1046's statement_timeout; 1046 only ALTERs proconfig. Apply in number order.
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- 1041 (I-8b): pending, not in this train yet.
@@ -24,7 +25,7 @@ SELECT p.proname,
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks');
 -- Expect: gather_patched = true on both; fp_patched = true on rag_bm25_search_chunks only; prosecdef = false;
--- proconfig = {search_path=""}; anon_exec = auth_exec = false.
+-- proconfig = {search_path=""} before 1046, {search_path="",statement_timeout=15s} after it; anon_exec = auth_exec = false.
 
 SELECT c.relrowsecurity,
        (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid)  AS policies,
@@ -57,3 +58,20 @@ WHERE i.indrelid = 'public.document_chunks'::regclass
 
 SELECT extname, n.nspname AS schema FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE extname = 'btree_gin';
 -- Expect: one row (schema extensions on Supabase).
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 3. supabase/migrations/1046_search_rpc_statement_timeout.sql
+--    ALTER FUNCTION ... SET statement_timeout = '15s' on every overload of hybrid_search_chunks, rag_bm25_search_chunks,
+--    hybrid_search_translations, match_chunks_by_profile, match_document_chunks, match_documents_by_workspace.
+--    Common file, idempotent, not folded; bodies and grants unchanged. Short ALTERs (brief ACCESS EXCLUSIVE on pg_proc rows only).
+--    Re-run rule: after re-running any file that CREATE OR REPLACEs one of these functions (list in the file header, incl. 1043),
+--    re-run 1046. Pre-checks and rollback: .planning/quick/261208-srt-search-rpc-timeout/OWNER-APPLY.md.
+
+-- Check 1046 (read only)
+SELECT p.oid::regprocedure::text AS fn, p.proconfig
+FROM pg_proc p
+WHERE p.pronamespace = 'public'::regnamespace
+  AND p.proname IN ('hybrid_search_chunks','rag_bm25_search_chunks','hybrid_search_translations',
+                    'match_chunks_by_profile','match_document_chunks','match_documents_by_workspace')
+ORDER BY 1;
+-- Expect: every row's proconfig holds search_path="" and statement_timeout=15s (any order).
