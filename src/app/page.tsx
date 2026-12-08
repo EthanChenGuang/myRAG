@@ -16,6 +16,7 @@ import { createStreamCommitScheduler } from '@/lib/chat/stream-commit-scheduler'
 import { isAbortError, messagesAfterFailedSubmit } from '@/lib/chat/submit-failure';
 import { messagesAfterStop } from '@/lib/chat/stop-stream';
 import { shouldLoadChatFromServer } from '@/lib/chat/chat-load-guard';
+import { WORKSPACE_SWITCHED_EVENT } from '@/lib/chat/workspace-switch';
 import { cn } from '@/lib/utils';
 import { Sidebar } from '@/components/ui/sidebar';
 import { useChatStore } from '@/lib/chat-store';
@@ -4129,6 +4130,16 @@ export default function Home() {
     if (isAuthEnabled && !user) return;
     fetchChats();
   }, [fetchChats, isAuthEnabled, user]);
+
+  // An explicit workspace switch closes the previous workspace's chat: the next turn starts a chat in the new workspace
+  const handleNewChatRef = useLatestRef(handleNewChat);
+  useEffect(() => {
+    const onWorkspaceSwitched = () => {
+      if (currentChatIdRef.current || messagesRef.current.length > 0) void handleNewChatRef.current(false);
+    };
+    window.addEventListener(WORKSPACE_SWITCHED_EVENT, onWorkspaceSwitched);
+    return () => window.removeEventListener(WORKSPACE_SWITCHED_EVENT, onWorkspaceSwitched);
+  }, [currentChatIdRef, handleNewChatRef, messagesRef]);
 
   // Navigate to new chat when current chat is deleted
   useEffect(() => {
