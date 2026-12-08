@@ -237,6 +237,8 @@ export interface RetrievalConfigHashTuning {
   as_of_propose?: true;
   reference_expansion?: 'on';
   import_validity?: true;
+  /** Plan 09-34: present only while RAG_VERSION_SCOPE_DENSE=query_time is effective. */
+  version_scope_dense?: 'query_time';
 }
 
 export const LEXICAL_DICTIONARY_UNAVAILABLE = 'lexical_dictionary:unavailable';

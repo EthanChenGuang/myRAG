@@ -242,5 +242,6 @@
   "RAG_VECTOR_SYNC_SECRET": "",
   "RAG_VERSION_LABELS": "false",
   "RAG_VERSION_SCOPE": "false",
+  "RAG_VERSION_SCOPE_DENSE": "off",
   "RAG_WHATSAPP_HISTORY": "false"
 }
