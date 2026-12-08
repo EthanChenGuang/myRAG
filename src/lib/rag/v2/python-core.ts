@@ -61,7 +61,7 @@ export type RetrievalCoreDelegate = (
 ) => Promise<RetrievalCoreReply>;
 
 /**
- * The closed refusal list (plan 08-04): the 13 conditions a member of SearchStagesInput drives, then the 7 the configuration drives,
+ * The closed refusal list (plan 08-04): the 14 conditions a member of SearchStagesInput drives, then the 7 the configuration drives,
  * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it
  * (plan 08-21: lexical search, several variants, variant filters with their retries, standalone and translated tracking, the BM25
  * ladder).
@@ -77,6 +77,7 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'terminology',
   'lexical_options',
   'attributes',
+  'reference_keys',
   'speculative',
   'rollout',
   'stage_overrides',
@@ -125,6 +126,7 @@ export const SEARCH_INPUT_DISPOSITION = {
   speculative: ['speculative'],
   rolloutChunkingOverride: ['rollout'],
   rolloutDetail: ['rollout'],
+  references: ['reference_keys'],
 } as const satisfies Record<keyof SearchStagesInput, SearchInputDisposition>;
 
 /** The request needs a branch of runSearchStages the stage-1 Python core does not perform; nothing was sent. */
@@ -221,6 +223,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   if (ctx.terminology !== undefined && ctx.terminology !== null) return 'terminology';
   if (ctx.lexical !== undefined) return 'lexical_options';
   if (ctx.attributes !== undefined) return 'attributes';
+  // CAP-08: TS builds list ref:0 from resolved rows (chat, embed, eval); the Python core does not, so such a request stays on TS.
+  if (ctx.config.v2.referenceKeys && ctx.references !== undefined && ctx.references.rows.length > 0) return 'reference_keys';
   if (ctx.speculative !== undefined) return 'speculative';
   if (ctx.rolloutChunkingOverride !== undefined || ctx.rolloutDetail !== undefined) return 'rollout';
   // Plan 08-22c: the eval seam admits retrieval overrides whose defined keys are only the rank keys (they reach pythonRankPlan, never

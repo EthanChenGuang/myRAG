@@ -48,6 +48,8 @@ export interface BackendCapabilities {
   identifierFilter?: boolean;
   /** D-05: the backend applies BackendSearchRequest.access before ranking. */
   accessFilter?: boolean;
+  /** D-29: the backend serves list ref:0 of a resolved reference; only pgvector declares it. */
+  referenceKeys?: boolean;
 }
 
 export interface RankedHitDocument {
@@ -93,6 +95,8 @@ export interface BackendSearchRequest {
   versionScope?: VersionScope;
   /** D-31, D-45: normalized identifiers; every leg keeps only chunks that carry one of them. */
   identifiersNorm?: string[];
+  /** CAP-08 (D-29): a reference resolved for this request; used for routing only, never sent by a backend's search. */
+  referenceKeys?: true;
   /** D-05, A-14: scopeAccessFilter(scope); the backend checks it against the scope and filters every leg by it. */
   access: ScopeAccessFilter;
   /** D-28: set by the search stage on every lexical call while RAG_LEXICAL_SCORING=bm25 is in effect; absent means ts_rank_cd. */

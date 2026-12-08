@@ -363,6 +363,11 @@ const REFUSAL_CASES: RefusalCase[] = [
   { code: 'terminology', name: 'a terminology expansion', build: (b) => ({ ...b, terminology: { tokens: ['sample'], expansionWeight: 0.5 } }) },
   { code: 'lexical_options', name: 'lexical options', build: (b) => ({ ...b, lexical: {} as never }) },
   { code: 'attributes', name: 'an attribute search input', build: (b) => ({ ...b, attributes: {} as never }) },
+  {
+    code: 'reference_keys',
+    name: 'a resolved reference with rows under RAG_REFERENCE_KEYS',
+    build: (b) => withConfig({ ...b, references: { rows: [{}] } as never }, { RAG_REFERENCE_KEYS: 'true' }),
+  },
   { code: 'speculative', name: 'a speculative handle', build: (b) => ({ ...b, speculative: {} as never }) },
   { code: 'rollout', name: 'a rollout chunking override', build: (b) => ({ ...b, rolloutChunkingOverride: { general: 'candidate-1' } }) },
   { code: 'rollout', name: 'a rollout span detail', build: (b) => ({ ...b, rolloutDetail: 'rollout=r1:candidate' }) },
@@ -417,6 +422,7 @@ const EXPECTED_CODES = [
   'terminology',
   'lexical_options',
   'attributes',
+  'reference_keys',
   'speculative',
   'rollout',
   'stage_overrides',
@@ -428,8 +434,8 @@ const EXPECTED_CODES = [
   'source_recheck',
   'stage_disabled',
 ];
-/** The codes a member of SearchStagesInput drives (the first 13); the other seven come from the configuration. */
-const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 13);
+/** The codes a member of SearchStagesInput drives (the first 14); the other seven come from the configuration. */
+const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 14);
 
 function refusalCode(run: () => void): string | null {
   try {
@@ -442,7 +448,7 @@ function refusalCode(run: () => void): string | null {
 }
 
 describe('Python core refusals (plan 08-04, closed list)', () => {
-  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 20 codes, in order', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 21 codes, in order', () => {
     expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
   });
 
@@ -711,6 +717,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
     'config.v2.lexicalDictionary': 'acts with lexical only; refused: lexical_options',
     'config.v2.lexicalSearch': 'tokens sent per variant; the ICU-unavailable branch is refused: lexical_icu_unavailable',
     'config.v2.parentChild': 'sent as params.dedupe_by_parent',
+    'config.v2.referenceKeys': 'refused with resolved rows: reference_keys',
     'config.v2.refusalFloorTranslated': 'acts with trackTranslated only; sent as tracking.translated_indexes',
     'config.v2.tableLookup': 'refused: table_lookup',
   };
@@ -721,12 +728,13 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
     dedupe: 'performed by the Python core; disabled: stage_disabled',
     exact_id_lookup: 'refused: exact_id_lookup',
     table_lookup: 'refused: table_lookup',
+    reference_lookup: 'refused: reference_keys',
     source_recheck: 'refused: source_recheck',
   };
 
   it('names every member of SearchStagesInput, and nothing else', () => {
     const members = interfaceMembers();
-    expect(members).toHaveLength(26);
+    expect(members).toHaveLength(27);
     expect(Object.keys(SEARCH_INPUT_DISPOSITION).sort()).toEqual([...members].sort());
   });
 

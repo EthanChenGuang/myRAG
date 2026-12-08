@@ -155,9 +155,9 @@ describe('pgvector request fields (D-12, D-31, D-45)', () => {
     expect(third).not.toHaveProperty('documentVersion');
   });
 
-  it('the pgvector backend declares both capabilities', () => {
+  it('the pgvector backend declares every capability, the reference keys included', () => {
     const { backend } = backendWith();
-    expect(backend.capabilities).toEqual({ versionScope: true, identifierFilter: true, accessFilter: true });
+    expect(backend.capabilities).toEqual({ versionScope: true, identifierFilter: true, accessFilter: true, referenceKeys: true });
   });
 });
 
@@ -208,11 +208,26 @@ describe('backendForRequest (research pitfall 13)', () => {
     const routed = backendForRequest(request({ identifiersNorm: ['x1'] }));
     expect(routed.backend.id).toBe('pgvector');
     expect(routed.backend).not.toBe(external);
-    expect(routed.backend.capabilities).toEqual({ versionScope: true, identifierFilter: true, accessFilter: true });
+    expect(routed.backend.capabilities).toEqual({ versionScope: true, identifierFilter: true, accessFilter: true, referenceKeys: true });
     expect(routed.reason).toBe('backend_field_unsupported');
     const scoped = backendForRequest(request({ versionScope: { from: '2024-01-01' } }));
     expect(scoped).toEqual({ backend: external });
     setRetrievalBackendForTests(bare('weaviate'));
     expect(backendForRequest(request({ versionScope: 'all' })).reason).toBe('backend_field_unsupported');
+  });
+
+  it('D-29: a resolved reference names referenceKeys, which only pgvector declares; Weaviate and Qdrant hand it to pgvector', () => {
+    for (const id of ['weaviate', 'qdrant'] as const) {
+      const external = bare(id, { accessFilter: true });
+      setRetrievalBackendForTests(external);
+      const routed = backendForRequest({ referenceKeys: true });
+      expect(routed.backend.id).toBe('pgvector');
+      expect(routed.backend).not.toBe(external);
+      expect(routed.reason).toBe('backend_field_unsupported');
+      expect(backendForRequest(request())).toEqual({ backend: external });
+    }
+    const pg = bare('pgvector', { versionScope: true, identifierFilter: true, accessFilter: true, referenceKeys: true });
+    setRetrievalBackendForTests(pg);
+    expect(backendForRequest({ referenceKeys: true })).toEqual({ backend: pg });
   });
 });
