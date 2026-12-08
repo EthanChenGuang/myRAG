@@ -32,6 +32,8 @@ import {
   attributesFormField,
   uploadAttributesRefusal,
   validateUploadAttributes,
+  checkUploadValidity,
+  uploadValidityOutsideIngest,
   type EnqueueResult,
   type IngestResult,
   type RagAdminDb,
@@ -667,6 +669,16 @@ function scopeRefusal(status: 401 | 403 | 503): NextResponse {
   return NextResponse.json({ error }, { status });
 }
 
+/** A validity switch that cannot be read counts as off here, as an unreadable ingest switch keeps the legacy path. */
+function validityOutsideIngest(formData: { get(name: string): FormDataEntryValue | null }): ReturnType<typeof uploadValidityOutsideIngest> {
+  try {
+    return uploadValidityOutsideIngest((name) => formData.get(name));
+  } catch {
+    console.warn('[ProcessDocument] validity switch unavailable, treated as off');
+    return null;
+  }
+}
+
 async function uploadThroughIngest(input: {
   req: Request;
   formData: { get(name: string): FormDataEntryValue | null; getAll(name: string): FormDataEntryValue[] };
@@ -771,6 +783,13 @@ async function uploadThroughIngest(input: {
   const accessCheck = await checkUploadAccess({ scope, raw: input.formData.get('access'), uploaderId: userId, signal: req.signal });
   if (!accessCheck.ok) return NextResponse.json({ error: accessCheck.error }, { status: accessCheck.status });
 
+  // D-38: validity fields are honoured for an admin of the upload's own tenant only, checked before anything is stored.
+  const validityCheck = await checkUploadValidity({ scope, read: (name) => input.formData.get(name), uploaderId: userId, signal: req.signal });
+  if (!validityCheck.ok) {
+    console.warn('[ProcessDocument] upload validity refused', { reason: validityCheck.error });
+    return NextResponse.json({ success: false, error: validityCheck.error }, { status: validityCheck.status });
+  }
+
   const bytes = new Uint8Array(await file.arrayBuffer());
   const deadlineMs = Math.max(MIN_INGEST_BUDGET_MS, UPLOAD_BUDGET_MS - (Date.now() - input.startedAt));
 
@@ -787,6 +806,7 @@ async function uploadThroughIngest(input: {
     ...(attributeCheck.attributes !== undefined ? { attributes: attributeCheck.attributes } : {}),
     ...(replacesCheck.replacesDocumentId ? { replacesDocumentId: replacesCheck.replacesDocumentId } : {}),
     ...(accessCheck.keys ? { accessKeys: accessCheck.keys } : {}),
+    ...(validityCheck.validity ? { importValidity: validityCheck.validity } : {}),
     signal: req.signal,
     deadlineMs,
   };
@@ -1013,6 +1033,12 @@ export async function POST(req: Request) {
     if (formData.get('attributes') !== null) {
       console.warn('[ProcessDocument] upload attributes refused', { reason: 'attributes_not_enabled' });
       return NextResponse.json({ success: false, error: 'attributes_not_enabled' }, { status: 400 });
+    }
+    // D-22a: validity fields are refused here while the switch is requested, never dropped; off, nothing is read.
+    const validityOutside = validityOutsideIngest(formData);
+    if (validityOutside) {
+      console.warn('[ProcessDocument] upload validity refused', { reason: validityOutside.error });
+      return NextResponse.json({ success: false, error: validityOutside.error }, { status: validityOutside.status });
     }
     // Tags count only where the unified pipeline ingests (D-40); the legacy path loads nothing new for them.
     const ignoredScopes = formData.getAll('scopes').length;
