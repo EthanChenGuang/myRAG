@@ -135,18 +135,17 @@ async function copyOf(db: PGlite, chunkId: string): Promise<CopyState> {
   return { present: true, equal: r[0]!.equal === true, tenant: String(r[0]!.tenant_key) };
 }
 
-/** G12-FIX-1 for one tenant: a copy row exists exactly when the chunk has a float4 value, and equals its cast. */
-async function assertInvariant(db: PGlite, tenantKey: string, label: string): Promise<void> {
+/** G12-FIX-1 over the given documents: a copy row exists exactly when the chunk has a float4 value, and equals its cast. */
+async function assertInvariant(db: PGlite, documentIds: string[], label: string): Promise<void> {
   const r = await one(
     db,
-    `SELECT
-       (SELECT count(*) FROM public.document_chunks c WHERE c.tenant_key = $1 AND c.embedding IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM public.rag_chunk_halfvec h WHERE h.chunk_id = c.id))::int AS missing,
-       (SELECT count(*) FROM public.rag_chunk_halfvec h WHERE h.tenant_key = $1
-          AND NOT EXISTS (SELECT 1 FROM public.document_chunks c WHERE c.id = h.chunk_id AND c.embedding IS NOT NULL AND c.tenant_key = $1))::int AS orphans,
-       (SELECT count(*) FROM public.rag_chunk_halfvec h JOIN public.document_chunks c ON c.id = h.chunk_id
-          WHERE h.tenant_key = $1 AND h.embedding::text <> (c.embedding::public.halfvec(1536))::text)::int AS mismatches`,
-    [tenantKey],
+    `WITH c AS (SELECT id, tenant_key, embedding FROM public.document_chunks WHERE document_id = ANY($1::uuid[]))
+     SELECT
+       (SELECT count(*) FROM c WHERE c.embedding IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.rag_chunk_halfvec h WHERE h.chunk_id = c.id))::int AS missing,
+       (SELECT count(*) FROM c JOIN public.rag_chunk_halfvec h ON h.chunk_id = c.id WHERE c.embedding IS NULL OR h.tenant_key <> c.tenant_key)::int AS orphans,
+       (SELECT count(*) FROM c JOIN public.rag_chunk_halfvec h ON h.chunk_id = c.id
+          WHERE c.embedding IS NOT NULL AND h.embedding::text <> (c.embedding::public.halfvec(1536))::text)::int AS mismatches`,
+    [documentIds],
   );
   assert.deepEqual(r, { missing: 0, orphans: 0, mismatches: 0 }, `copy invariant (${label})`);
 }
@@ -266,7 +265,7 @@ for (const mode of MODES) {
       await writeChunks(db, documentId, A, chunks, [unitVector(411), unitVector(412), unitVector(413)]);
       for (const id of ids) assert.deepEqual(await copyOf(db, id), { present: true, equal: true, tenant: A.key });
       assert.equal(await count(db, 'SELECT count(*)::int AS n FROM public.rag_chunk_halfvec WHERE chunk_id = ANY($1::uuid[])', [ids]), 3);
-      await assertInvariant(db, A.key, 'rag_write_chunks');
+      await assertInvariant(db, [documentId], 'rag_write_chunks');
     });
 
     test(`identical rewrite: the rag_write_chunks upsert with the same vector does not update the copy row [${mode}]`, async () => {
@@ -309,7 +308,7 @@ for (const mode of MODES) {
       ]);
       assert.equal(Number(written.written), 2, JSON.stringify(written));
       for (const id of ids) assert.deepEqual(await copyOf(db, id), { present: true, equal: true, tenant: A.key });
-      await assertInvariant(db, A.key, 'rag_write_deferred_vectors');
+      await assertInvariant(db, [documentId], 'rag_write_deferred_vectors');
     });
 
     test(`writer rag_reembed_write_batch: never writes the float4 column (legacy storage refused), the copy is unchanged [${mode}]`, async () => {
@@ -349,7 +348,7 @@ for (const mode of MODES) {
       assert.equal(value, (await one(db, 'SELECT $1::text::vector::text AS e', [vectorText(unitVector(811))])).e, 'the recaption wrote the float4 value');
       assert.deepEqual(await copyOf(db, chunkId!), { present: true, equal: true, tenant: A.key });
       await db.query("UPDATE rag_recaption_runs SET status = 'completed' WHERE id = $1", [run.run_id]);
-      await assertInvariant(db, A.key, 'rag_recaption_write_chunk');
+      await assertInvariant(db, [documentId], 'rag_recaption_write_chunk');
     });
 
     test(`writer direct INSERT into document_chunks (legacy TypeScript path) and direct UPDATE of embedding [${mode}]`, async () => {
@@ -365,7 +364,7 @@ for (const mode of MODES) {
       assert.deepEqual(await copyOf(db, id), { present: true, equal: true, tenant: A.key });
       await db.query('UPDATE public.document_chunks SET embedding = NULL WHERE id = $1', [id]);
       assert.equal((await copyOf(db, id)).present, false, 'a NULL value removes the copy');
-      await assertInvariant(db, A.key, 'direct writes');
+      await assertInvariant(db, [documentId], 'direct writes');
     });
 
     test(`demotion: a publish that supersedes a version removes the old copies; soft delete leaves no copy of a cleared chunk [${mode}]`, async () => {
@@ -379,14 +378,14 @@ for (const mode of MODES) {
       assert.equal(await count(db, 'SELECT count(embedding)::int AS n FROM document_chunks WHERE id = ANY($1::uuid[])', [first.ids]), 0, 'D-58');
       for (const id of first.ids) assert.equal((await copyOf(db, id)).present, false, 'demoted chunk lost its copy');
       for (const id of second.ids) assert.deepEqual(await copyOf(db, id), { present: true, equal: true, tenant: A.key });
-      await assertInvariant(db, A.key, 'after publish');
+      await assertInvariant(db, [first.documentId, second.documentId], 'after publish');
 
       const lineage = String((await one(db, 'SELECT lineage_id FROM documents WHERE id = $1', [second.documentId])).lineage_id);
       await rows(db, 'SELECT * FROM rag_soft_delete_document($1, $2::uuid, $3)', [A.key, lineage, 'config_upload']);
       const cleared = (await rows(db, 'SELECT id FROM document_chunks WHERE id = ANY($1::uuid[]) AND embedding IS NULL', [second.ids])).map((r) => String(r.id));
       console.log(`[halfvec-store] ${mode} soft delete cleared ${cleared.length} of ${second.ids.length} float4 values`);
       for (const id of cleared) assert.equal((await copyOf(db, id)).present, false);
-      await assertInvariant(db, A.key, 'after soft delete');
+      await assertInvariant(db, [first.documentId, second.documentId], 'after soft delete');
     });
 
     test(`the publish flip stays a HOT update with the trigger present and the tenant enabled [${mode}]`, async () => {
@@ -394,16 +393,16 @@ for (const mode of MODES) {
       const n = 20;
       const sourceKey = `halfvec/hot-${++sequence}.md`;
       const flip = async (documentId: string): Promise<{ updated: number; hot: number }> => {
+        const stats = `SELECT pg_stat_get_xact_tuples_updated('public.document_chunks'::regclass)::int AS updated,
+                              pg_stat_get_xact_tuples_hot_updated('public.document_chunks'::regclass)::int AS hot`;
         await db.exec('BEGIN');
         try {
+          // Pending counters of earlier transactions not yet flushed are still visible here, so the flip is the delta.
+          const before = await one(db, stats);
           assert.equal(await publish(db, documentId, A), 'published');
-          const c = await one(
-            db,
-            `SELECT pg_stat_get_xact_tuples_updated('public.document_chunks'::regclass)::int AS updated,
-                    pg_stat_get_xact_tuples_hot_updated('public.document_chunks'::regclass)::int AS hot`,
-          );
+          const c = await one(db, stats);
           await db.exec('COMMIT');
-          return { updated: Number(c.updated), hot: Number(c.hot) };
+          return { updated: Number(c.updated) - Number(before.updated), hot: Number(c.hot) - Number(before.hot) };
         } catch (error) {
           await db.exec('ROLLBACK');
           throw error;
@@ -416,20 +415,36 @@ for (const mode of MODES) {
       const b = await flip(second.documentId);
       assert.equal(b.updated, 2 * n, JSON.stringify(b));
       assert.ok(b.hot >= n, `the new version's rows flip in place: ${JSON.stringify(b)}`);
-      await assertInvariant(db, A.key, 'after HOT flips');
+      await assertInvariant(db, [first.documentId, second.documentId], 'after HOT flips');
     });
 
     test(`a chunk moved to a tenant key that is not enabled loses its copy row [${mode}]`, async () => {
       await enable(db, A.key);
-      const { ids } = await version(db, A, 'move', 1, 1401);
+      const { documentId, ids } = await version(db, A, 'move', 1, 1401);
       assert.equal((await copyOf(db, ids[0]!)).present, true);
       const target = B ? B.key : 's:moved';
       const moved = await errorOf(db, 'UPDATE public.document_chunks SET tenant_key = $1 WHERE id = $2', [target, ids[0]]);
       const now = String((await one(db, 'SELECT tenant_key FROM document_chunks WHERE id = $1', [ids[0]])).tenant_key);
       console.log(`[halfvec-store] ${mode} tenant move to ${target}: ${moved ? `refused (${moved.code})` : `applied, chunk key ${now}`}`);
-      if (moved === null && now !== A.key) assert.equal((await copyOf(db, ids[0]!)).present, false, 'moved chunk lost its copy');
-      else assert.deepEqual(await copyOf(db, ids[0]!), { present: true, equal: true, tenant: A.key }, 'a refused move keeps the copy');
-      await assertInvariant(db, A.key, 'after the move');
+      if (moved === null && now !== A.key) {
+        assert.equal((await copyOf(db, ids[0]!)).present, false, 'moved chunk lost its copy');
+      } else {
+        assert.deepEqual(await copyOf(db, ids[0]!), { present: true, equal: true, tenant: A.key }, 'a refused move keeps the copy');
+        await assertInvariant(db, [documentId], 'after a refused move');
+      }
+    });
+
+    test(`a chunk moved to an enabled tenant key carries its copy row under the new key [${mode}]`, async (t) => {
+      if (!B) {
+        t.skip('single-tenant has one valid tenant key; the move to another key is covered above');
+        return;
+      }
+      await enable(db, A.key);
+      await enable(db, B.key);
+      const { documentId, ids } = await version(db, A, 'move-enabled', 1, 1451);
+      await db.query('UPDATE public.document_chunks SET tenant_key = $1 WHERE id = $2', [B.key, ids[0]]);
+      assert.deepEqual(await copyOf(db, ids[0]!), { present: true, equal: true, tenant: B.key });
+      await assertInvariant(db, [documentId], 'after the move to an enabled tenant');
     });
 
     test(`disable stops the writes and keeps the copies; disable of an absent tenant writes nothing [${mode}]`, async () => {
@@ -598,7 +613,7 @@ for (const mode of MODES) {
       const verify = await rows(db, 'SELECT store, remaining FROM public.rag_purge_verify($1, $2)', [A.key, lineage]);
       const left = verify.filter((r) => Number(r.remaining) !== 0);
       assert.deepEqual(left, [], JSON.stringify(verify));
-      await assertInvariant(db, A.key, 'after the purge');
+      await assertInvariant(db, [doomed.documentId, kept.documentId], 'after the purge');
     });
 
     test(`1047 applies twice with an equal catalog [${mode}]`, async () => {
