@@ -2502,3 +2502,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T18:01Z self-check: archived 09-34 (idle, pushed); 100f builder running tests/rag shards (not pushed yet); next self-check 18:21Z trig_012coCtWeaetqqCMbZcfaC1C
 - 2026-12-08T18:21Z 100f #1 qb4 merged (0bcdadcc), pushed 9c1ad3c4; 7 conflicts with parallel main fixes resolved (logged); gates green (vitest ui 3035, rag 4 shards 0 fail). Follow-up: duplicate livekit routes /availability + /status → drop one
 - 2026-12-08T18:52Z 100f #2 qb5 (d37cf5df) + #3 09-34 (d4bc0f30) merged clean, gates green; tip c5c51f37; told builder 开 PR
+- 2026-12-08T18:53Z PR #235 opened (train 100f c5c51f37 → main); builder watching CI
