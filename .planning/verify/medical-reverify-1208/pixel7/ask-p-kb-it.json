@@ -1,0 +1,67 @@
+{
+  "tag": "p-kb-it",
+  "device": "pixel7",
+  "ws": "keep",
+  "at": "2026-12-08T14:25:07.473Z",
+  "question": 13,
+  "answerMs": 10013,
+  "titleStatus": 200,
+  "len": 1649,
+  "refusalIt": false,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": true,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 5,
+  "msgImgs": 0,
+  "storageImgs": 0,
+  "sourcesButtons": [],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "itWords": 43,
+  "enWords": 5,
+  "lang": "it",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "start": 1,
+        "start-step": 1,
+        "text-start": 1,
+        "text-delta": 160,
+        "text-end": 1,
+        "finish-step": 1,
+        "finish": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    }
+  ],
+  "consoleErrors": 0,
+  "failed": [],
+  "sourcesPanel": {
+    "visible": true,
+    "width": 398,
+    "vw": 412,
+    "fits": true,
+    "pdfNames": 1,
+    "pageRefs": 1,
+    "links": 0,
+    "overflow": 0
+  },
+  "newestChat": {
+    "id": "e30fe559-d6e9-415b-89d1-54fb9af80803",
+    "isNewChat": false,
+    "titleIt": false,
+    "titleEs": false,
+    "titleWords": 3
+  },
+  "url": "/"
+}

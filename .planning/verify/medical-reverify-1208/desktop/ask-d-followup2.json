@@ -1,0 +1,75 @@
+{
+  "tag": "d-followup2",
+  "device": "desktop",
+  "ws": "team",
+  "at": "2026-12-08T14:22:43.417Z",
+  "workspace": "Medical Team 1",
+  "question": 7,
+  "answerMs": 2326,
+  "titleStatus": 200,
+  "firstAnswerMs": 9273,
+  "firstChips": 6,
+  "question2": 8,
+  "followupSameChat": true,
+  "copyBlocks": 4,
+  "len": 346,
+  "refusalIt": true,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": false,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 0,
+  "msgImgs": 0,
+  "storageImgs": 0,
+  "sourcesButtons": [],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "itWords": 11,
+  "enWords": 0,
+  "lang": "it",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "start": 1,
+        "start-step": 1,
+        "text-start": 1,
+        "text-delta": 154,
+        "text-end": 1,
+        "finish-step": 1,
+        "finish": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    },
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "text-start": 1,
+        "text-delta": 1,
+        "text-end": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    }
+  ],
+  "consoleErrors": 0,
+  "failed": [],
+  "newestChat": {
+    "id": "74c02156-ba36-4394-aeb1-c7cd2afcbcea",
+    "isNewChat": false,
+    "titleIt": true,
+    "titleEs": true,
+    "titleWords": 5
+  },
+  "url": "/"
+}

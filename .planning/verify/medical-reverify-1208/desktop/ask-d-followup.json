@@ -1,0 +1,57 @@
+{
+  "tag": "d-followup",
+  "device": "desktop",
+  "ws": "keep",
+  "at": "2026-12-08T14:21:51.627Z",
+  "question": 6,
+  "answerMs": 15288,
+  "titleStatus": 200,
+  "len": 2639,
+  "refusalIt": false,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": true,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 6,
+  "msgImgs": 0,
+  "storageImgs": 0,
+  "sourcesButtons": [],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "itWords": 68,
+  "enWords": 6,
+  "lang": "it",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "start": 1,
+        "start-step": 1,
+        "text-start": 1,
+        "text-delta": 270,
+        "text-end": 1,
+        "finish-step": 1,
+        "finish": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    }
+  ],
+  "consoleErrors": 0,
+  "failed": [],
+  "newestChat": {
+    "id": "30a9b3a8-3eea-436f-9bc7-d320ba9db053",
+    "isNewChat": false,
+    "titleIt": true,
+    "titleEs": false,
+    "titleWords": 7
+  },
+  "url": "/"
+}

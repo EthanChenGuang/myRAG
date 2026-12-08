@@ -1,0 +1,28 @@
+{
+  "step": "delete",
+  "device": "iphone15",
+  "at": "2026-12-08T14:38:56.326Z",
+  "workspace": "Default Workspace",
+  "docsBefore": 1,
+  "toolbarItems": [
+    "Theme",
+    "Ghost Mode",
+    "Documents"
+  ],
+  "list": {
+    "rows": 1,
+    "nameShown": 44,
+    "nameFull": 44,
+    "nameTruncated": false,
+    "nameWidth": 54,
+    "checkboxes": [],
+    "dialogOverflow": 0
+  },
+  "targets": 1,
+  "deleteButtons": 1,
+  "deleteStatus": 200,
+  "rowGoneWithoutReload": true,
+  "dialogClosedOnEsc": true,
+  "docsAfter": 0,
+  "failed": []
+}

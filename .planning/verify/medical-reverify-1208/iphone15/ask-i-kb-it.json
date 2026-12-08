@@ -1,0 +1,59 @@
+{
+  "tag": "i-kb-it",
+  "device": "iphone15",
+  "ws": "keep",
+  "at": "2026-12-08T14:23:26.522Z",
+  "question": 9,
+  "answerMs": 13768,
+  "titleStatus": 200,
+  "len": 2651,
+  "refusalIt": false,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": true,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 15,
+  "msgImgs": 0,
+  "storageImgs": 0,
+  "sourcesButtons": [
+    "Show sources"
+  ],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "itWords": 56,
+  "enWords": 4,
+  "lang": "it",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "start": 1,
+        "start-step": 1,
+        "text-start": 1,
+        "text-delta": 274,
+        "text-end": 1,
+        "finish-step": 1,
+        "finish": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    }
+  ],
+  "consoleErrors": 0,
+  "failed": [],
+  "newestChat": {
+    "id": "b01a82b9-203b-4189-8843-9b4803f2b56f",
+    "isNewChat": false,
+    "titleIt": false,
+    "titleEs": false,
+    "titleWords": 3
+  },
+  "url": "/"
+}

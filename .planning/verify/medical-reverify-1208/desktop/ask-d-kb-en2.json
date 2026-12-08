@@ -1,0 +1,58 @@
+{
+  "tag": "d-kb-en2",
+  "device": "desktop",
+  "ws": "team",
+  "at": "2026-12-08T14:19:09.973Z",
+  "workspace": "Medical Team 1",
+  "question": 3,
+  "answerMs": 9779,
+  "titleStatus": 200,
+  "len": 1719,
+  "refusalIt": false,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": false,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 9,
+  "msgImgs": 0,
+  "storageImgs": 0,
+  "sourcesButtons": [],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "itWords": 0,
+  "enWords": 40,
+  "lang": "en",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "start": 1,
+        "start-step": 1,
+        "text-start": 1,
+        "text-delta": 164,
+        "text-end": 1,
+        "finish-step": 1,
+        "finish": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    }
+  ],
+  "consoleErrors": 0,
+  "failed": [],
+  "newestChat": {
+    "id": "bea0849f-8cd7-4c12-bba3-7daa397d6798",
+    "isNewChat": false,
+    "titleIt": false,
+    "titleEs": false,
+    "titleWords": 5
+  },
+  "url": "/"
+}

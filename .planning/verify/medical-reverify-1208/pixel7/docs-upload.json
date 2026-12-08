@@ -1,0 +1,51 @@
+{
+  "step": "upload",
+  "device": "pixel7",
+  "at": "2026-12-08T14:37:38.605Z",
+  "workspace": "Default Workspace",
+  "docsBefore": 0,
+  "toolbarItems": [
+    "Theme",
+    "Ghost Mode",
+    "Documents"
+  ],
+  "dialogButtons": [
+    "|Close sidebar",
+    "|Upload New",
+    "|Stored Documents",
+    "|General",
+    "|Remove file",
+    "|Upload"
+  ],
+  "uploadButton": "Upload",
+  "processStatus": 200,
+  "processKeys": [
+    "id",
+    "documentId",
+    "name",
+    "filename",
+    "type",
+    "successfulChunks",
+    "totalChunks",
+    "status",
+    "version",
+    "parserUsed"
+  ],
+  "processError": null,
+  "apiStatus": "ready",
+  "listedWithoutReload": true,
+  "readyMs": 6679,
+  "ready": true,
+  "list": {
+    "rows": 1,
+    "nameShown": 44,
+    "nameFull": 44,
+    "nameTruncated": false,
+    "nameWidth": 60,
+    "checkboxes": [],
+    "dialogOverflow": 0
+  },
+  "dialogClosedOnEsc": true,
+  "docsAfter": 1,
+  "failed": []
+}

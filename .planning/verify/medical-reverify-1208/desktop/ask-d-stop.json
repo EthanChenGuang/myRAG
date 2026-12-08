@@ -1,0 +1,51 @@
+{
+  "tag": "d-stop",
+  "device": "desktop",
+  "ws": "team",
+  "at": "2026-12-08T14:21:11.563Z",
+  "workspace": "Medical Team 1",
+  "question": 5,
+  "stopVisibleAtPress": true,
+  "stopRestoredMs": 25,
+  "answerMs": 4220,
+  "titleStatus": "none",
+  "len": 206,
+  "refusalIt": false,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": false,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 0,
+  "msgImgs": 1,
+  "storageImgs": 0,
+  "sourcesButtons": [],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "itWords": 3,
+  "enWords": 0,
+  "lang": "it",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "bodyErr": "Error: response.text: Protocol error (Network.getResponseBody): No data found fo"
+    }
+  ],
+  "consoleErrors": 3,
+  "failed": [
+    "404 GET /api/rag/answers/0efe9662-289e-424b-ae0d-b9681f45801d"
+  ],
+  "newestChat": {
+    "id": "88731c06-5a2a-4779-b8e9-615172acddd7",
+    "isNewChat": false,
+    "titleIt": false,
+    "titleEs": false,
+    "titleWords": 4
+  },
+  "url": "/"
+}

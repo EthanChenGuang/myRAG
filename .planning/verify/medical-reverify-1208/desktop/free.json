@@ -1,0 +1,20 @@
+{
+  "device": "desktop",
+  "failedAfterLoad": [],
+  "searchVisible": true,
+  "beforeSearch": "12 match / 52 rows / 9 other",
+  "afterSearch": "12 match / 8 rows / 0 other",
+  "noMatchText": true,
+  "shareButton": 1,
+  "shareDialogOpen": 1,
+  "shareDialogHasClose": 0,
+  "shareDialogClosedOnEsc": true,
+  "voice": {
+    "st": 500,
+    "error": "LiveKit API key or secret is missing on server"
+  },
+  "voiceButton": 1,
+  "failedAll": [
+    "500 GET /api/livekit/token"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "tag": "d-temp-txt",
+  "device": "desktop",
+  "ws": "private",
+  "at": "2026-12-08T14:40:26.905Z",
+  "workspace": "Default Workspace",
+  "attach": {
+    "requests": [
+      "200 POST /api/process-document"
+    ],
+    "toasts": [],
+    "nameShown": 0
+  },
+  "question": 16,
+  "answerMs": 1301,
+  "titleStatus": 200,
+  "len": 346,
+  "refusalIt": true,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": false,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 0,
+  "msgImgs": 0,
+  "storageImgs": 0,
+  "sourcesButtons": [],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "answerHasExpected": false,
+  "itWords": 11,
+  "enWords": 0,
+  "lang": "it",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "text-start": 1,
+        "text-delta": 1,
+        "text-end": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    }
+  ],
+  "consoleErrors": 0,
+  "failed": [],
+  "newestChat": {
+    "id": "36dcea09-cb4c-408c-b0f6-8092878da8cb",
+    "isNewChat": false,
+    "titleIt": true,
+    "titleEs": false,
+    "titleWords": 6
+  },
+  "url": "/"
+}

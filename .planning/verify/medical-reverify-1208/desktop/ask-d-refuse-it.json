@@ -1,0 +1,54 @@
+{
+  "tag": "d-refuse-it",
+  "device": "desktop",
+  "ws": "team",
+  "at": "2026-12-08T14:19:57.152Z",
+  "workspace": "Medical Team 1",
+  "question": 4,
+  "answerMs": 2602,
+  "titleStatus": 200,
+  "len": 346,
+  "refusalIt": true,
+  "refusalEn": false,
+  "kbDownIt": false,
+  "kbDownEn": false,
+  "fonte": false,
+  "source": false,
+  "originalLinks": 0,
+  "unavailableLinks": 0,
+  "citationChips": 0,
+  "msgImgs": 0,
+  "storageImgs": 0,
+  "sourcesButtons": [],
+  "toolbar": [
+    "Share chat",
+    "Copy"
+  ],
+  "itWords": 11,
+  "enWords": 0,
+  "lang": "it",
+  "chat": [
+    {
+      "status": 200,
+      "trace": null,
+      "partTypes": {
+        "text-start": 1,
+        "text-delta": 1,
+        "text-end": 1
+      },
+      "hasSourceImages": false,
+      "kbUnavailable": false,
+      "errorPart": false
+    }
+  ],
+  "consoleErrors": 0,
+  "failed": [],
+  "newestChat": {
+    "id": "4c342610-b492-412d-8d05-0ba8ae9412b6",
+    "isNewChat": false,
+    "titleIt": true,
+    "titleEs": false,
+    "titleWords": 5
+  },
+  "url": "/"
+}

@@ -1,0 +1,90 @@
+{
+  "questions": 17,
+  "log": [
+    {
+      "at": "2026-12-08T14:15:59.662Z",
+      "device": "desktop",
+      "tag": "d-kb-it"
+    },
+    {
+      "at": "2026-12-08T14:18:49.665Z",
+      "device": "desktop",
+      "tag": "d-kb-en"
+    },
+    {
+      "at": "2026-12-08T14:19:16.474Z",
+      "device": "desktop",
+      "tag": "d-kb-en2"
+    },
+    {
+      "at": "2026-12-08T14:20:04.079Z",
+      "device": "desktop",
+      "tag": "d-refuse-it"
+    },
+    {
+      "at": "2026-12-08T14:21:19.072Z",
+      "device": "desktop",
+      "tag": "d-stop"
+    },
+    {
+      "at": "2026-12-08T14:21:52.844Z",
+      "device": "desktop",
+      "tag": "d-followup"
+    },
+    {
+      "at": "2026-12-08T14:22:50.329Z",
+      "device": "desktop",
+      "tag": "d-followup2"
+    },
+    {
+      "at": "2026-12-08T14:23:06.206Z",
+      "device": "desktop",
+      "tag": "d-followup2-q2"
+    },
+    {
+      "at": "2026-12-08T14:23:30.449Z",
+      "device": "iphone15",
+      "tag": "i-kb-it"
+    },
+    {
+      "at": "2026-12-08T14:23:58.802Z",
+      "device": "iphone15",
+      "tag": "i-refuse-it"
+    },
+    {
+      "at": "2026-12-08T14:24:15.871Z",
+      "device": "pixel7",
+      "tag": "p-kb-en"
+    },
+    {
+      "at": "2026-12-08T14:24:42.091Z",
+      "device": "pixel7",
+      "tag": "p-kb-en2"
+    },
+    {
+      "at": "2026-12-08T14:25:11.357Z",
+      "device": "pixel7",
+      "tag": "p-kb-it"
+    },
+    {
+      "at": "2026-12-08T14:38:30.250Z",
+      "device": "desktop",
+      "tag": "d-upload-ask"
+    },
+    {
+      "at": "2026-12-08T14:39:37.349Z",
+      "device": "desktop",
+      "tag": "d-after-delete"
+    },
+    {
+      "at": "2026-12-08T14:40:43.869Z",
+      "device": "desktop",
+      "tag": "d-temp-txt"
+    },
+    {
+      "at": "2026-12-08T14:46:30.795Z",
+      "device": "iphone15",
+      "tag": "i-kb-en"
+    }
+  ]
+}
