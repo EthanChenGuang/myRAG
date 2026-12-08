@@ -28,6 +28,7 @@
     { "code": "speculative", "description": "Speculative retrieval." },
     { "code": "rollout", "description": "A tenant on a rollout arm: no comparison run has proven it equal to TS v2." },
     { "code": "stage_overrides", "description": "Retrieval overrides other than the rank keys (eval only, never set for chat or embed)." },
+    { "code": "refusal_floor_history_fallback", "description": "The history-fallback refusal floor value (RAG_REFUSAL_FLOOR_HISTORY_FALLBACK) on a request with a history_fallback variant." },
     { "code": "backend_not_pgvector", "description": "External backends (Weaviate, Qdrant)." },
     { "code": "lexical_icu_unavailable", "description": "Lexical search while ICU cannot segment Chinese." },
     { "code": "identifier_filter", "description": "The identifier index and filter." },

@@ -391,6 +391,19 @@ const REFUSAL_CASES: RefusalCase[] = [
     name: 'retrieval overrides on the input',
     build: (b) => ({ ...b, input: { ...b.input, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } } }),
   },
+  {
+    code: 'refusal_floor_history_fallback',
+    name: 'trackHistoryFallback with a history_fallback variant (plan 06.2-59)',
+    build: (b) => ({
+      ...b,
+      trackStandalone: true,
+      trackHistoryFallback: true,
+      variants: [
+        { text: 'neutral sample follow-up', language: null, kind: 'original' as const },
+        { text: 'neutral earlier question neutral sample follow-up', language: null, kind: 'history_fallback' as const },
+      ],
+    }),
+  },
   { code: 'backend_not_pgvector', name: 'RAG_RETRIEVAL_BACKEND=weaviate', build: (b) => withConfig(b, { RAG_RETRIEVAL_BACKEND: 'weaviate' }) },
   {
     code: 'backend_not_pgvector',
@@ -440,6 +453,7 @@ const EXPECTED_CODES = [
   'speculative',
   'rollout',
   'stage_overrides',
+  'refusal_floor_history_fallback',
   'backend_not_pgvector',
   'lexical_icu_unavailable',
   'identifier_filter',
@@ -448,8 +462,8 @@ const EXPECTED_CODES = [
   'source_recheck',
   'stage_disabled',
 ];
-/** The codes a member of SearchStagesInput drives (the first 14); the other seven come from the configuration. */
-const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 14);
+/** The codes a member of SearchStagesInput drives (the first 15); the other seven come from the configuration. */
+const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 15);
 
 function refusalCode(run: () => void): string | null {
   try {
@@ -462,8 +476,10 @@ function refusalCode(run: () => void): string | null {
 }
 
 describe('Python core refusals (plan 08-04, closed list)', () => {
-  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 21 codes, in order', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 22 codes, in order', () => {
     expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
+    expect(PYTHON_CORE_UNSUPPORTED_CODES).toHaveLength(22);
+    expect(PYTHON_CORE_UNSUPPORTED_CODES.indexOf('refusal_floor_history_fallback')).toBe(14);
   });
 
   it('every code has at least one refusal case', () => {
@@ -504,6 +520,18 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     ['a variant with applied filters', (b) => withVariant(b, { filters: { currentOnly: true, docTypes: ['general'] }, filterApplied: true })],
     ['trackStandalone', (b) => ({ ...b, trackStandalone: true })],
     ['trackTranslated', (b) => ({ ...b, trackTranslated: true })],
+    ['trackHistoryFallback without a history_fallback variant', (b) => ({ ...b, trackStandalone: true, trackHistoryFallback: true })],
+    [
+      'a history_fallback variant without trackHistoryFallback',
+      (b) => ({
+        ...b,
+        trackStandalone: true,
+        variants: [
+        { text: 'neutral sample follow-up', language: null, kind: 'original' as const },
+        { text: 'neutral earlier question neutral sample follow-up', language: null, kind: 'history_fallback' as const },
+      ],
+      }),
+    ],
     ['maxSearches', (b) => ({ ...b, maxSearches: 4 })],
     ['bm25 lexical scoring', (b) => withConfig(b, BM25_ENV)],
     ['bm25 lexical scoring with cluster document frequencies', (b) => withConfig(b, BM25_CLUSTER_ENV)],
@@ -525,6 +553,22 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     const base = await capturedInput();
     const calls = delegateCalls.length;
     await expect(runPythonRetrievalCore({ ...base, speculative: {} as never }, fakeDelegate)).rejects.toBeInstanceOf(PythonCoreUnsupportedError);
+    expect(delegateCalls).toHaveLength(calls);
+  });
+
+  it('a request tracking the history-fallback floor sends nothing to the delegate (plan 06.2-59)', async () => {
+    const base = await capturedInput();
+    const calls = delegateCalls.length;
+    const input: SearchStagesInput = {
+      ...base,
+      trackStandalone: true,
+      trackHistoryFallback: true,
+      variants: [
+        { text: 'neutral sample follow-up', language: null, kind: 'original' as const },
+        { text: 'neutral earlier question neutral sample follow-up', language: null, kind: 'history_fallback' as const },
+      ],
+    };
+    await expect(runPythonRetrievalCore(input, fakeDelegate)).rejects.toMatchObject({ code: 'refusal_floor_history_fallback' });
     expect(delegateCalls).toHaveLength(calls);
   });
 
@@ -750,7 +794,8 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
 
   it('names every member of SearchStagesInput, and nothing else', () => {
     const members = interfaceMembers();
-    expect(members).toHaveLength(28);
+    expect(members).toHaveLength(29);
+    expect(SEARCH_INPUT_DISPOSITION.trackHistoryFallback).toEqual(['refusal_floor_history_fallback']);
     expect(Object.keys(SEARCH_INPUT_DISPOSITION).sort()).toEqual([...members].sort());
   });
 

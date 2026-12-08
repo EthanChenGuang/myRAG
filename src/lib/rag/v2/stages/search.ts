@@ -104,6 +104,11 @@ export interface SearchStagesInput {
    * similarity under a translated variant. Absent computes nothing.
    */
   trackTranslated?: boolean;
+  /**
+   * Phase 6 D-06 revision 2: the query layer ran and historyFallbackFloorFor(config, profile) is true; record each hit's best dense
+   * similarity under the history_fallback variant. Absent computes nothing.
+   */
+  trackHistoryFallback?: boolean;
   /** Planned binding legs and their embeds, started before the global embed stage (D-18). */
   bindings?: { plan: BindingLegsPlan; embeds: readonly Promise<BindingEmbed>[] };
   /** A query framework fusing the variant lists through a scope-bound port (D-18); absent means native RRF. */
@@ -810,6 +815,32 @@ export function withTranslatedSimilarity(fused: FusedHit[], variants: readonly Q
   return fused.map((row) => {
     const translatedSimilarity = best.get(row.hit.chunkId);
     return translatedSimilarity === undefined ? row : { ...row, translatedSimilarity };
+  });
+}
+
+/**
+ * Phase 6 D-06 revision 2: each fused hit's largest dense similarity under the variants of kind history_fallback, from those
+ * variants' own dense legs only; no other variant or list feeds it. Without such a value the input array itself is returned.
+ */
+export function withHistoryFallbackSimilarity(
+  fused: FusedHit[],
+  variants: readonly QueryVariant[],
+  legsByVariant: BackendLegs[],
+): FusedHit[] {
+  const best = new Map<string, number>();
+  variants.forEach((variant, index) => {
+    if (variant.kind !== 'history_fallback') return;
+    for (const hit of legsByVariant[index]?.dense ?? []) {
+      const similarity = hit.similarity;
+      if (typeof similarity !== 'number' || !Number.isFinite(similarity)) continue;
+      const known = best.get(hit.chunkId);
+      if (known === undefined || similarity > known) best.set(hit.chunkId, similarity);
+    }
+  });
+  if (best.size === 0) return fused;
+  return fused.map((row) => {
+    const historyFallbackSimilarity = best.get(row.hit.chunkId);
+    return historyFallbackSimilarity === undefined ? row : { ...row, historyFallbackSimilarity };
   });
 }
 
@@ -1598,9 +1629,11 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         const anchorOrder = standaloneAnchorOrder(variants, searchValue, params);
         const anchored = anchorOrder ? anchorToStandalone(fusedHits, anchorOrder) : fusedHits;
         const standaloneRows = withStandaloneSimilarity(anchored, variants, searchValue, softLegs?.dense ?? []);
-        return ctx.trackTranslated && config.v2.refusalFloorTranslated
-          ? withTranslatedSimilarity(standaloneRows, variants, searchValue)
-          : standaloneRows;
+        const translatedRows =
+          ctx.trackTranslated && config.v2.refusalFloorTranslated
+            ? withTranslatedSimilarity(standaloneRows, variants, searchValue)
+            : standaloneRows;
+        return ctx.trackHistoryFallback ? withHistoryFallbackSimilarity(translatedRows, variants, searchValue) : translatedRows;
       },
       collector,
       // A framework delegate's fusion is marked in the trace; the native fuse record is unchanged.

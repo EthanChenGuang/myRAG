@@ -1,6 +1,6 @@
 import { env } from '@/lib/env';
 import type { RawChunk } from '../../backend/supabase-rpc';
-import { resolveFinalResultCount, validResultCount, type RagConfig, type RerankerKind, type StageName } from '../../config';
+import { historyFallbackFloorFor, resolveFinalResultCount, validResultCount, type RagConfig, type RerankerKind, type StageName } from '../../config';
 import { getRagDeps } from '../../deps';
 import { LEGACY_PROFILE } from '../../embeddings/active-profile';
 import type { QueryEmbedding } from '../../embeddings/query-embedding';
@@ -172,6 +172,11 @@ interface RefusalOutcome {
    * identifier match, which compares with none).
    */
   floorTranslated?: { candidates: number; key?: string };
+  /**
+   * Phase 6 D-06 revision 2, present only on a request that tracks the history-fallback floor and a floor (not the rerank gate)
+   * decided: how many candidates the floor read at their history_fallback-variant value.
+   */
+  floorHistoryFallback?: { candidates: number };
   /** D-34, present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective and the similarity floor decided: its code and compared key. */
   floorCalibrated?: { code: FloorCalibrationCode; key: string };
 }
@@ -326,12 +331,36 @@ function withoutSpellings(text: string, spellings: readonly string[]): string {
 /**
  * D-06: under the query layer the floor reads the standalone variant's similarity, never a HyDE or expanded list. Phase 6 D-06
  * revision 1: while translated is set (RAG_REFUSAL_FLOOR_TRANSLATED effective under the layer) it reads the larger of that and the
- * chunk's best translated-variant similarity, which only a variant of kind translated sets.
+ * chunk's best translated-variant similarity, which only a variant of kind translated sets. Phase 6 D-06 revision 2: while
+ * historyFallback is set (the request tracks RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: chat, embed or eval with a history_fallback variant)
+ * it also reads the chunk's similarity under the history_fallback variant, which only that variant sets; the largest value wins.
  */
-export function floorSimilarity(row: FusedHit, standalone: boolean, translated: boolean): number | null {
+export function floorSimilarity(row: FusedHit, standalone: boolean, translated: boolean, historyFallback = false): number | null {
   if (!standalone) return row.hit.similarity;
   const base = row.standaloneSimilarity ?? 0;
-  return translated && fromTranslatedVariant(row, base) ? (row.translatedSimilarity as number) : base;
+  const read = translated && fromTranslatedVariant(row, base) ? (row.translatedSimilarity as number) : base;
+  return historyFallback && fromHistoryFallbackVariant(row, read) ? (row.historyFallbackSimilarity as number) : read;
+}
+
+function fromHistoryFallbackVariant(row: FusedHit, read: number): boolean {
+  return row.historyFallbackSimilarity !== undefined && row.historyFallbackSimilarity > read;
+}
+
+/** Phase 6 D-06 revision 2: how many rows the floor reads at their history_fallback-variant value. */
+export function historyFallbackFloorCount(rows: readonly FusedHit[], translated: boolean): number {
+  return rows.filter((row) => fromHistoryFallbackVariant(row, floorSimilarity(row, true, translated) ?? 0)).length;
+}
+
+/**
+ * Phase 6 D-06 revision 2: the request tracks the history-fallback floor only when the plan ran, historyFallbackFloorFor holds for
+ * the profile (never voice or media) and the variants hold one of kind history_fallback (condense was asked for and skipped).
+ */
+function tracksHistoryFallback(ctx: Pick<RankStagesInput, 'config' | 'profile' | 'queryPlan' | 'variants'>): boolean {
+  return (
+    Boolean(ctx.queryPlan) &&
+    historyFallbackFloorFor(ctx.config, ctx.profile) &&
+    (ctx.variants ?? []).some((variant) => variant.kind === 'history_fallback')
+  );
 }
 
 function fromTranslatedVariant(row: FusedHit, base: number): boolean {
@@ -441,6 +470,10 @@ async function applyRefusal(
   const translatedFloor = standalone && config.v2.refusalFloorTranslated;
   const observed = (rows: readonly FusedHit[], key?: string): Pick<RefusalOutcome, 'floorTranslated'> =>
     translatedFloor ? { floorTranslated: { candidates: translatedFloorCount(rows), ...(key ? { key } : {}) } } : {};
+  // Phase 6 D-06 revision 2: computed once; voice and media never track it (historyFallbackFloorFor).
+  const historyFallback = tracksHistoryFallback(ctx);
+  const observedFallback = (rows: readonly FusedHit[]): Pick<RefusalOutcome, 'floorHistoryFallback'> =>
+    historyFallback ? { floorHistoryFallback: { candidates: historyFallbackFloorCount(rows, translatedFloor) } } : {};
 
   const identifierMatch = identifierMatchRecord(ctx, fusedHits, standalone, translatedFloor);
   if (identifierMatch) return { record: identifierMatch, gate, ...observed(fusedHits) };
@@ -520,11 +553,11 @@ async function applyRefusal(
   const record = similarityFloor({
     floors,
     candidates: fusedHits.map((row) => ({
-      similarity: floorSimilarity(row, standalone, translatedFloor),
+      similarity: floorSimilarity(row, standalone, translatedFloor, historyFallback),
       hasImage: hitHasImage(row.hit),
     })),
   });
-  return { record, gate, ...observed(fusedHits, key), ...floorCalibrated };
+  return { record, gate, ...observed(fusedHits, key), ...observedFallback(fusedHits), ...floorCalibrated };
 }
 
 function descriptorFor(provider: RerankerKind, model: string | null): GateInput['reranker'] {
@@ -1078,11 +1111,12 @@ export async function runRankStages(ctx: RankStagesInput): Promise<RankStagesOut
       collector,
       {
         candidatesIn: rankedHits.length,
-        counts: ({ record, reserved, evidenceRead, floorTranslated }): Record<string, number> => {
+        counts: ({ record, reserved, evidenceRead, floorTranslated, floorHistoryFallback }): Record<string, number> => {
           const extra: Record<string, number> = {
             ...(coverageActive && !diversityOn ? { subq_reserved: reserved } : {}),
             ...(evidenceRead !== undefined ? { evidence_documents: evidenceRead } : {}),
             ...(floorTranslated ? { floor_translated_candidates: floorTranslated.candidates } : {}),
+            ...(floorHistoryFallback ? { floor_history_fallback_candidates: floorHistoryFallback.candidates } : {}),
           };
           if (record.decision === 'refuse') return { refused: 1, ...extra };
           if (record.decision === 'answer') return { answered: 1, ...extra };

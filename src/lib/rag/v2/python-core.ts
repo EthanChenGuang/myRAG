@@ -61,8 +61,9 @@ export type RetrievalCoreDelegate = (
 ) => Promise<RetrievalCoreReply>;
 
 /**
- * The closed refusal list (plan 08-04): the 14 conditions a member of SearchStagesInput drives, then the 7 the configuration drives,
- * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it
+ * The closed refusal list (plan 08-04): the 15 conditions a member of SearchStagesInput drives, then the 7 the configuration drives,
+ * in the order assertStage1Supported checks them (plan 06.2-59 added refusal_floor_history_fallback: Python's fuse stage does not
+ * compute the history-fallback floor value). Stage 4 gives every code a disposition; a code leaves only when Python performs it
  * (plan 08-21: lexical search, several variants, variant filters with their retries, standalone and translated tracking, the BM25
  * ladder).
  */
@@ -81,6 +82,7 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'speculative',
   'rollout',
   'stage_overrides',
+  'refusal_floor_history_fallback',
   'backend_not_pgvector',
   'lexical_icu_unavailable',
   'identifier_filter',
@@ -114,6 +116,7 @@ export const SEARCH_INPUT_DISPOSITION = {
   filters: ['filters_missing'],
   trackStandalone: 'sent',
   trackTranslated: 'sent',
+  trackHistoryFallback: ['refusal_floor_history_fallback'],
   bindings: ['bindings'],
   searchDelegate: ['search_delegate'],
   translations: ['translations'],
@@ -237,6 +240,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   if (!rankOverridesOnly(stageOverrides?.retrievalOverrides) || !rankOverridesOnly(input.stageOverrides?.retrievalOverrides)) {
     return 'stage_overrides';
   }
+  // Plan 06.2-59 (Phase 6 D-06 revision 2): TS computes the history-fallback floor value in its fuse stage; Python does not.
+  if (ctx.trackHistoryFallback && variants.some((variant) => variant.kind === 'history_fallback')) return 'refusal_floor_history_fallback';
 
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
   if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') return 'backend_not_pgvector';
