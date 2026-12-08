@@ -259,6 +259,15 @@ export interface TableRowWrite {
   chunk_ids: string[];
 }
 
+/** One rag_reference_keys row as rag_write_reference_keys takes it (plan 09-07). */
+export interface ReferenceKeyWrite {
+  chunk_id: string;
+  role: 'holds' | 'cites';
+  ordinal: number;
+  doc_key: string;
+  unit_path: string[];
+}
+
 export interface IngestWriter {
   begin(args: BeginArgs): Promise<BeginResult>;
   findContentDuplicate(contentHash: string, documentId: string | null): Promise<string | null>;
@@ -305,6 +314,14 @@ export interface IngestWriter {
   writeChunkIdentifiers?(documentId: string, rows: ChunkIdentifierWrite[]): Promise<{ chunksWritten: number; documentChanged: boolean }>;
   /** RET-12: replaces the table rows of this version and one chunking profile. */
   writeTableRows?(documentId: string, chunkingProfileId: string, rows: TableRowWrite[]): Promise<{ rowsWritten: number; rowsDeleted: number }>;
+  /**
+   * CAP-07 (D-39): one page (at most 1,000 rows) of this version's reference keys. `first` replaces every key row of the document, `last`
+   * writes the state row with the stamp; one call with no rows and both flags records a document with no keys.
+   */
+  writeReferenceKeys?(
+    documentId: string,
+    args: { stamp: string; rows: ReferenceKeyWrite[]; first: boolean; last: boolean; truncated: number },
+  ): Promise<{ keysWritten: number; keysRemoved: number; stateWritten: boolean }>;
 }
 
 export interface CreateIngestWriterInput {
@@ -779,6 +796,23 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
         p_rows: stripNulDeep(rows),
       });
       return { rowsWritten: integer(row, 'rows_written') ?? 0, rowsDeleted: integer(row, 'rows_deleted') ?? 0 };
+    },
+
+    async writeReferenceKeys(documentId, args) {
+      const row = await callOne('rag_write_reference_keys', {
+        p_tenant_key: identity().tenantKey,
+        p_document_id: documentId,
+        p_stamp: args.stamp,
+        p_rows: stripNulDeep(args.rows),
+        p_first: args.first,
+        p_last: args.last,
+        p_truncated: args.truncated,
+      });
+      return {
+        keysWritten: integer(row, 'keys_written') ?? 0,
+        keysRemoved: integer(row, 'keys_removed') ?? 0,
+        stateWritten: row.state_written === true,
+      };
     },
   };
 }
