@@ -2500,3 +2500,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-08T17:40Z self-check: archived quick-batch 5 (idle, pushed); next self-check 18:00Z trig_01MD6TxNzqmZrBhqTXayQk3q
 - 2026-12-08T17:44Z 09-34 final exec/09-34@61deac8c (phase9 defaults-equal 17/0) → train 100f #3
 - 2026-12-08T18:01Z self-check: archived 09-34 (idle, pushed); 100f builder running tests/rag shards (not pushed yet); next self-check 18:21Z trig_012coCtWeaetqqCMbZcfaC1C
+- 2026-12-08T18:21Z 100f #1 qb4 merged (0bcdadcc), pushed 9c1ad3c4; 7 conflicts with parallel main fixes resolved (logged); gates green (vitest ui 3035, rag 4 shards 0 fail). Follow-up: duplicate livekit routes /availability + /status → drop one
