@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BackendLegs, RetrievalBackend } from '@/lib/rag/backend/types';
+import type { BackendLegs, RetrievalBackend, RetrievalFilters } from '@/lib/rag/backend/types';
+import type { DedupeResult } from '@/lib/rag/fusion/dedupe';
 import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import { resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
 import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag/config';
@@ -7,7 +8,7 @@ import type { FusedHit } from '@/lib/rag/fusion/rrf';
 import { buildQueryPlan } from '@/lib/rag/query/plan';
 import type { GateResult } from '@/lib/rag/query/rewrite-gate';
 import type { ReferenceLookupRow } from '@/lib/rag/references/lookup';
-import { referenceKeysParams } from '@/lib/rag/references/params';
+import { referenceKeysParams, setReferenceKeysParamsForTests } from '@/lib/rag/references/params';
 import type { ReferenceResolveOutcome } from '@/lib/rag/references/resolve';
 import { mintScope } from '@/lib/rag/tenant/scope';
 import { createTraceCollector, type TraceCollector } from '@/lib/rag/trace/collector';
@@ -17,13 +18,27 @@ import { runRankStages } from '@/lib/rag/v2/stages/rank';
 import {
   hitFromReferenceRow,
   REFERENCE_LEG_ALONE,
+  REFERENCE_LEG_NARROWED,
   REFERENCE_LIST_ID,
+  reserveReferenceHits,
   runSearchStages,
   type SearchStagesInput,
 } from '@/lib/rag/v2/stages/search';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
 import { hit } from '../fusion/helpers';
 import { adminWithRpc, fakeAssemblyAdmin, fakeEmbedder, installDeps, uninstallDeps } from '../helpers/pipeline-fakes';
+
+const ids = vi.hoisted(() => ({ found: [] as string[] }));
+
+vi.mock('@/lib/rag/identifiers/patterns', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rag/identifiers/patterns')>()),
+  loadTenantIdentifierPatterns: async () => ({ expressions: [/ID-\d+/gu] }),
+}));
+
+vi.mock('@/lib/rag/retrieval/identifiers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rag/retrieval/identifiers')>()),
+  resolveQueryIdentifiers: async () => ({ asked: ids.found.map((norm) => ({ norm, raw: norm.toUpperCase() })), found: [...ids.found], missing: [] }),
+}));
 
 const scope = mintScope('single', null, null);
 const QUERY = 'what does the second item of part one say';
@@ -341,4 +356,158 @@ describe('reference leg never decides a refusal (G9-C-4, D-28, D-40)', () => {
       expect(on.decision).toBe(entry.expected);
     });
   }
+});
+
+describe('reference leg reserve, filters, identifier filter and profiles (D-48, D-41)', () => {
+  beforeEach(() => {
+    reset();
+    ids.found = [];
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    reset();
+    setReferenceKeysParamsForTests(null);
+    vi.restoreAllMocks();
+  });
+
+  function fusedRow(chunkId: string, ranks: Record<string, number>, score: number, parentId: string | null = null): FusedHit {
+    return { hit: hit(chunkId, { parentId }), score, ranks };
+  }
+
+  function dedupeOf(rows: FusedHit[], termReserved?: number): DedupeResult {
+    return {
+      hits: rows,
+      counts: { candidates_in: rows.length, deduped: 0, rerank_input: rows.length, capped_from: rows.length, ...(termReserved !== undefined ? { term_reserved: termReserved } : {}) },
+    };
+  }
+
+  it('reserves up to N9-2 places for leg-only hits outside the input, last and in ref:0 order', () => {
+    const input = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, index) => fusedRow(id, { 'dense:0': index + 1 }, 1 - index * 0.01));
+    const legOnly = ['r1', 'r2', 'r3', 'r4'].map((id, index) => fusedRow(id, { [REFERENCE_LIST_ID]: index + 1 }, 0.001));
+    const shared = fusedRow('s1', { 'dense:0': 9, [REFERENCE_LIST_ID]: 5 }, 0.002);
+    const fused = [...input, shared, ...legOnly];
+    const refHits = [...legOnly.map((entry) => ({ ...entry.hit, rank: entry.ranks[REFERENCE_LIST_ID]! })), { ...shared.hit, rank: 5 }];
+    const out = reserveReferenceHits(dedupeOf(input), fused, refHits, { reserveSlots: 2, byParent: false, alreadyReserved: 0 });
+    expect(out.hits.map((entry) => entry.hit.chunkId)).toEqual(['a', 'b', 'c', 'd', 'r1', 'r2']);
+    expect(out.counts.ref_reserved).toBe(2);
+  });
+
+  it('with the terminology reserve the two together never exceed half the input; its tail is kept', () => {
+    const input = ['a', 'b', 'c', 'd', 't1', 't2'].map((id, index) => fusedRow(id, { 'dense:0': index + 1 }, 1 - index * 0.01));
+    const legOnly = ['r1', 'r2'].map((id, index) => fusedRow(id, { [REFERENCE_LIST_ID]: index + 1 }, 0.001));
+    const refHits = legOnly.map((entry) => ({ ...entry.hit, rank: entry.ranks[REFERENCE_LIST_ID]! }));
+    const out = reserveReferenceHits(dedupeOf(input, 2), [...input, ...legOnly], refHits, { reserveSlots: 2, byParent: false, alreadyReserved: 2 });
+    expect(out.hits.map((entry) => entry.hit.chunkId)).toEqual(['a', 'b', 'c', 't1', 't2', 'r1']);
+    expect(out.counts.ref_reserved).toBe(1);
+  });
+
+  it('reserves nothing with N9-2 = 0 and returns the input unchanged without a list', () => {
+    const input = ['a', 'b'].map((id, index) => fusedRow(id, { 'dense:0': index + 1 }, 1));
+    const legOnly = fusedRow('r1', { [REFERENCE_LIST_ID]: 1 }, 0.001);
+    const zero = reserveReferenceHits(dedupeOf(input), [...input, legOnly], [{ ...legOnly.hit, rank: 1 }], { reserveSlots: 0, byParent: false, alreadyReserved: 0 });
+    expect(zero.hits.map((entry) => entry.hit.chunkId)).toEqual(['a', 'b']);
+    expect(zero.counts.ref_reserved).toBe(0);
+    const none = dedupeOf(input);
+    expect(reserveReferenceHits(none, input, null, { reserveSlots: 2, byParent: false, alreadyReserved: 0 })).toBe(none);
+  });
+
+  it('runs in the dedupe stage: ref_reserved is recorded while the list exists, read from the numbers file', async () => {
+    const legs = legsOf(
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id, index): [string, number] => [id, 0.9 - index * 0.01]),
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+    );
+    const refs = outcome(['z1', 'z2', 'z3', 'z4'].map((id, index) => refRow(id, { chunk_index: index })));
+    const cfg = configOf(envOf(true));
+    const params = { ...effectiveRetrievalParams('eval', cfg, null), rerank_input_cap: 6, leg_weights: { dense: 3, lexical: 3 } };
+    const on = await search(envOf(true), backendOf(legs), { references: refs, params });
+    expect(on.output.fusedHits.map((entry) => entry.hit.chunkId).slice(-2)).toEqual(['z1', 'z2']);
+    expect(on.output.dedupeCounts.ref_reserved).toBe(2);
+
+    reset();
+    setReferenceKeysParamsForTests({ ...(await import('../../../config/rag/reference-keys.json')).default, ref_reserve_slots: 0 });
+    const zero = await search(envOf(true), backendOf(legs), { references: refs, params });
+    expect(zero.output.dedupeCounts.ref_reserved).toBe(0);
+    expect(zero.output.fusedHits.map((entry) => entry.hit.chunkId)).not.toContain('z1');
+
+    reset();
+    const off = await search(envOf(false), backendOf(legs), { references: refs, params });
+    expect(off.output.dedupeCounts).not.toHaveProperty('ref_reserved');
+  });
+
+  const narrowing: Array<[string, Partial<RetrievalFilters>]> = [
+    ['a date range', { dateRange: { from: '2026-01-01' } }],
+    ['sources', { sources: ['upload'] }],
+    ['document types', { docTypes: ['note'] }],
+    ['languages', { languages: ['en'] }],
+    ['scopes', { scopes: ['area:north'] }],
+    ['an invoice filter', { invoice: { currency: 'EUR' } }],
+  ];
+
+  for (const [name, filter] of narrowing) {
+    it(`stands down for ${name} (reference_leg_narrowed)`, async () => {
+      const { output, collector } = await search(envOf(true), backendOf(legsOf([['d1', 0.8]])), {
+        references: outcome(threeRows()),
+        filters: { currentOnly: true, ...filter } as RetrievalFilters,
+      });
+      expect(output.fusedHits.some((entry) => entry.ranks[REFERENCE_LIST_ID] !== undefined)).toBe(false);
+      const lookup = record(collector, 'reference_lookup');
+      expect(lookup?.status).toBe('disabled');
+      expect(lookup?.detail).toBe(REFERENCE_LEG_NARROWED);
+    });
+  }
+
+  it('keeps its list under an effective-on date alone, and under document ids alone keeps only rows of those documents', async () => {
+    const dated = await search(envOf(true), backendOf(legsOf([['d1', 0.8]])), {
+      references: outcome(threeRows()),
+      filters: { currentOnly: true, effectiveOn: '2026-06-01' },
+    });
+    expect(dated.output.fusedHits.filter((entry) => entry.ranks[REFERENCE_LIST_ID] !== undefined)).toHaveLength(3);
+
+    reset();
+    const byDoc = await search(envOf(true), backendOf(legsOf([['d1', 0.8]])), {
+      references: outcome(threeRows()),
+      filters: { currentOnly: true, documentIds: ['doc-c1', 'doc-d1'] },
+    });
+    const listed = byDoc.output.fusedHits.filter((entry) => entry.ranks[REFERENCE_LIST_ID] !== undefined).map((entry) => entry.hit.chunkId);
+    expect(listed).toEqual(['c1']);
+  });
+
+  it('identifier filter in force: one repeated lookup with the found identifiers and resolve arguments; the list is built from it', async () => {
+    ids.found = ['id-1'];
+    const rpc = recordingRpc(() => [refRow('c2', { chunk_index: 5 })]);
+    const refs = outcome(threeRows());
+    const { output } = await search(
+      envOf(true, { RAG_IDENTIFIER_INDEX: 'true', RAG_IDENTIFIER_FILTER: 'true' }),
+      backendOf(legsOf([['d1', 0.8]])),
+      { references: refs },
+      rpc,
+    );
+    const lookups = rpc.calls.filter((call) => call.fn === LOOKUP_RPC);
+    expect(lookups).toHaveLength(1);
+    expect(lookups[0]!.args).toMatchObject({ p_identifiers_norm: ['id-1'], p_refs: refs.lookup!.refs, p_limit: refs.lookup!.limit });
+    expect(output.fusedHits.filter((entry) => entry.ranks[REFERENCE_LIST_ID] !== undefined).map((entry) => entry.hit.chunkId)).toEqual(['c2']);
+  });
+
+  it('after the identifier fallback the list is built from the resolve rows and no lookup is made', async () => {
+    ids.found = ['id-1'];
+    const rpc = recordingRpc(() => [refRow('c2')]);
+    const { output, collector } = await search(
+      envOf(true, { RAG_IDENTIFIER_INDEX: 'true', RAG_IDENTIFIER_FILTER: 'true' }),
+      backendOf((call) => (call === 0 ? legsOf([]) : legsOf([['d1', 0.8]]))),
+      { references: outcome(threeRows()) },
+      rpc,
+    );
+    expect(rpc.calls.filter((call) => call.fn === LOOKUP_RPC)).toHaveLength(0);
+    expect(output.fusedHits.filter((entry) => entry.ranks[REFERENCE_LIST_ID] !== undefined)).toHaveLength(3);
+    expect(collector.stages().filter((stage) => stage.name === 'reference_lookup')).toHaveLength(1);
+  });
+
+  it('a voice request with a planted outcome gets no list and no record', async () => {
+    const { output, collector } = await search(envOf(true), backendOf(legsOf([['d1', 0.8]])), { references: outcome(threeRows()), profile: 'voice' });
+    expect(output.fusedHits.some((entry) => entry.ranks[REFERENCE_LIST_ID] !== undefined)).toBe(false);
+    expect(record(collector, 'reference_lookup')).toBeUndefined();
+  });
 });

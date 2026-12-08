@@ -545,6 +545,26 @@ export function hitFromReferenceRow(row: ReferenceLookupRow, rank: number): Rank
   };
 }
 
+/** D-48 question 5: the filters list ref:0 does not honour in SQL; the effective-on date and document ids are honoured. */
+export function referenceLegStandsDown(_filters: RetrievalFilters): boolean {
+  return false;
+}
+
+export interface ReferenceReserveOptions {
+  reserveSlots: number;
+  byParent: boolean;
+  alreadyReserved: number;
+}
+
+export function reserveReferenceHits(
+  result: DedupeResult,
+  _fused: readonly FusedHit[],
+  _refHits: readonly RankedHit[] | null | undefined,
+  _options: ReferenceReserveOptions,
+): DedupeResult {
+  return result;
+}
+
 const MATCH_KIND_ORDER: Record<ReferenceLookupRow['match_kind'], number> = { exact: 0, ancestor: 1, descendant: 2 };
 
 /** Plan decisions 2 and 3: reference, match kind, chunk index, chunk id; a chunk once (its first row); at most REFERENCE_LIST_MAX. */
