@@ -127,6 +127,7 @@ export const SEARCH_INPUT_DISPOSITION = {
   rolloutChunkingOverride: ['rollout'],
   rolloutDetail: ['rollout'],
   references: ['reference_keys'],
+  asOfProposal: ['version_scope'],
 } as const satisfies Record<keyof SearchStagesInput, SearchInputDisposition>;
 
 /** The request needs a branch of runSearchStages the stage-1 Python core does not perform; nothing was sent. */
@@ -219,6 +220,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   if (versions.scope !== 'current' || variants.some((variant) => !isCurrentVersionScope(variant.versionScope))) return 'version_scope';
   // Plan 09-22: an as-of ask, honoured or not, adds TS-only trace codes (as_of, as_of_ignored) and the as-of check.
   if (config.v2.asOfFilter && input.retrievalFilters?.asOf !== undefined) return 'version_scope';
+  // Plan 09-24: a proposed as-of date (D-37) runs the same TS-only as-of state and check.
+  if (ctx.asOfProposal !== undefined) return 'version_scope';
   if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) return 'bindings';
   if (ctx.searchDelegate !== undefined) return 'search_delegate';
   if (hasTranslationWork(ctx.translations)) return 'translations';
