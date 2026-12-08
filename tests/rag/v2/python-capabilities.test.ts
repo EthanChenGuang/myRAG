@@ -218,6 +218,35 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     });
   });
 
+  // Plan 06.2-60 (Phase 6 D-06 revision 2): the history-fallback floor is declared unsupported, narrowly, at capability version 1.
+  describe('refusal_floor_history_fallback (plan 06.2-60)', () => {
+    const FALLBACK_VARIANTS: NonNullable<SearchStagesInput['variants']> = [
+      { text: 'neutral', language: null, kind: 'original' },
+      { text: 'neutral earlier neutral', language: null, kind: 'history_fallback' },
+    ];
+
+    it('the file lists refusal_floor_history_fallback under unsupported and not under supported, at version 1', () => {
+      const raw = JSON.parse(fs.readFileSync(CAPABILITY_FILE, 'utf8'));
+      const parsed = parsePythonRuntimeCapabilities(raw);
+      expect(parsed.unsupported).toContain('refusal_floor_history_fallback');
+      expect(parsed.supported).not.toContain('refusal_floor_history_fallback');
+      expect(parsed.version).toBe(1);
+      expect(PYTHON_RUNTIME_CAPABILITY_VERSION).toBe(1);
+      expect(PYTHON_RUNTIME_UNSUPPORTED_CODES).toContain('refusal_floor_history_fallback');
+    });
+
+    it('refuses the flag with the variant; supports the flag without it and the variant without the flag', async () => {
+      const base = await baseSearch();
+      const rank = rankOf(base);
+      const both: SearchStagesInput = { ...base, trackStandalone: true, trackHistoryFallback: true, variants: FALLBACK_VARIANTS };
+      expect(pythonRuntimeSupports({ search: both, rank })).toEqual({ supported: false, code: 'refusal_floor_history_fallback' });
+      const flagOnly: SearchStagesInput = { ...base, trackStandalone: true, trackHistoryFallback: true };
+      expect(pythonRuntimeSupports({ search: flagOnly, rank })).toEqual({ supported: true });
+      const variantOnly: SearchStagesInput = { ...base, trackStandalone: true, variants: FALLBACK_VARIANTS };
+      expect(pythonRuntimeSupports({ search: variantOnly, rank })).toEqual({ supported: true });
+    });
+  });
+
   it('every search code has a case', () => {
     const covered = new Set([...SEARCH_CASES.map(([code]) => code), 'lexical_icu_unavailable']);
     expect(PYTHON_CORE_UNSUPPORTED_CODES.filter((code) => !covered.has(code))).toEqual([]);
