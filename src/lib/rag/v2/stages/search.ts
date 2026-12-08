@@ -121,6 +121,8 @@ export interface SearchStagesInput {
   rolloutDetail?: string;
   /** CAP-08: what reference_resolve found (plan 09-13); absent while RAG_REFERENCE_KEYS is off or the stage did not finish. */
   references?: ReferenceResolveOutcome;
+  /** D-37: the query layer's proposed as-of date (plan 09-24); absent when the layer made no proposal. */
+  asOfProposal?: string;
 }
 
 /**
@@ -375,6 +377,16 @@ export function isAsOfUnfilteredList(listId: string): boolean {
 export function asOfUnfilteredHit(row: FusedHit): boolean {
   return Object.keys(row.ranks).every(isAsOfUnfilteredList);
 }
+
+/** D-37: under a proposed date list ref:0 holds units looked up for the request's own scope, so it applies no date either. */
+function asOfUnfilteredOrReferenceHit(row: FusedHit): boolean {
+  return Object.keys(row.ranks).every((listId) => isAsOfUnfilteredList(listId) || listId === REFERENCE_LIST_ID);
+}
+
+/** G9-B-5: hits of the lists whose SQL applies the as-of date (every list but the translation legs and ref:0). */
+function datedHits(legs: { found: number; translationLists: readonly RankedList[]; referenceList: RankedList | null }): number {
+  return legs.found - legs.translationLists.reduce((total, list) => total + list.hits.length, 0) - (legs.referenceList?.hits.length ?? 0);
+}
 export const SUPERSEDED_DENSE_UNAVAILABLE = 'superseded_dense_unavailable';
 export const BACKEND_FIELD_UNSUPPORTED = 'backend_field_unsupported';
 /** D-45: the table_lookup stage detail when a narrowing filter makes it stand down. */
@@ -390,6 +402,9 @@ export const MAX_SEARCHES_FALLBACK = 8;
 /** D-31: fixed codes of the identifier_resolve and search stage details. */
 export const IDENTIFIER_FILTER_FALLBACK = 'identifier_filter_fallback';
 export const IDENTIFIER_RESOLVE_FAILED = 'identifier_resolve_failed';
+/** D-37, G9-B-5: the legs ran under the layer's proposed as-of date; the one rerun without it after an empty dated search. */
+export const AS_OF_PROPOSED = 'as_of_proposed';
+export const AS_OF_PROPOSAL_FALLBACK = 'as_of_proposal_fallback';
 
 function buildFilters(input: RunRetrievalInput): RetrievalFilters {
   const { versionScope: _versionScope, ...extra } = input.retrievalFilters ?? {};
@@ -837,9 +852,14 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   });
   const spec = (name: StageName, onFail: StageSpec['onFail']) => stageSpec(config, profile, name, onFail, stageOverrides);
   const pool = params.candidate_pool_size;
-  const filters = ctx.filters ?? buildFilters(input);
+  const requestFilters = ctx.filters ?? buildFilters(input);
   // D-35: the as-of date honoured for this profile and channel (null otherwise); the ignored code only while RAG_AS_OF_FILTER is effective.
   const asOfDecision = effectiveAsOf(config, profile, input.retrievalFilters, input.channel);
+  // D-37: the layer's proposal applies only when the caller asked no as-of date; its legs search effective on D, never today.
+  const proposed = ctx.asOfProposal !== undefined && input.retrievalFilters?.asOf === undefined ? ctx.asOfProposal : null;
+  const withProposedDate = (base: RetrievalFilters): RetrievalFilters =>
+    proposed !== null && base.effectiveOn !== undefined ? { ...base, effectiveOn: proposed } : base;
+  const proposedFilters = withProposedDate(requestFilters);
   const asOfIgnored = config.v2.asOfFilter && asOfDecision.code === AS_OF_IGNORED;
   const versionStateFor = (asOf: string | null): LegVersionState => {
     // D-58: the embed channel (set server-side by the embed route) also needs config.v2.embedVersionScope; the rule lives in effectiveVersionScope.
@@ -863,7 +883,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       },
     };
   };
-  const versionState = versionStateFor(asOfDecision.asOf ?? null);
+  const versionState = versionStateFor(asOfDecision.asOf ?? proposed);
   const access = ctx.access ?? scopeAccessFilter(scope);
   // D-18, D-34: the terminology variant's dense list weighs dense_weight × the dense leg weight in force, read at run time.
   const terminologyDenseWeight = ctx.terminologyDenseWeight ?? terminologyParams().dense_weight;
@@ -880,8 +900,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const filterIdentifiers = identifiers && identifiers.found.length > 0 ? identifiers.found : undefined;
   const attributes = ctx.attributes ?? null;
   const softVariantIndex = standaloneVariantIndex(variants);
-  const fallbackFilters = attributes?.fallbackFilters ?? null;
-  const attributeActive = attributes !== null && (attributes.softIds.length > 0 || fallbackFilters !== null);
+  const proposedFallbackFilters = attributes?.fallbackFilters ? withProposedDate(attributes.fallbackFilters) : null;
+  const attributeActive = attributes !== null && (attributes.softIds.length > 0 || proposedFallbackFilters !== null);
   const scoring = lexicalScoringArg(config).lexicalScoring;
   const scoringOutcomes: LexicalScoringOutcome[] = [];
   const dfOutcomes: LexicalDfOutcome[] = [];
@@ -897,6 +917,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   // D-31: with found identifiers every leg is first filtered to documents carrying one (D-59); an empty filtered search reruns once without it.
   const runLegs = async (identifiersNorm: string[] | undefined, legCodes: readonly string[], state: LegVersionState) => {
     const { versions, historyScope, versionScopeArg, anyHistoryScope, scopeForVariant } = state;
+    // D-37: a run under the proposed date reads its effective-on date; the rerun without it reads the request's own filters.
+    const underProposal = proposed !== null && state.asOf === proposed;
+    const filters = underProposal ? proposedFilters : requestFilters;
+    const fallbackFilters = underProposal ? proposedFallbackFilters : (attributes?.fallbackFilters ?? null);
     const identifierArg = identifiersNorm ? { identifiersNorm } : {};
     // D-29: a resolved reference names referenceKeys, which only pgvector declares; every leg of the request is then served by pgvector.
     const route =
@@ -920,6 +944,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       versions.ignored ? VERSIONS_IGNORED : undefined,
       asOfIgnored ? AS_OF_IGNORED : undefined,
       state.asOf !== null ? AS_OF_APPLIED : undefined,
+      underProposal ? AS_OF_PROPOSED : undefined,
       anyHistoryScope ? SUPERSEDED_DENSE_UNAVAILABLE : undefined,
       route.reason === 'backend_field_unsupported' ? BACKEND_FIELD_UNSUPPORTED : undefined,
       ...legCodes,
@@ -1485,6 +1510,12 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     fallback = true;
     legs = await runLegs(undefined, [IDENTIFIER_FILTER_FALLBACK], versionState);
   }
+  // G9-B-5: a proposed date whose dated lists found nothing reruns the legs once without it; a caller's own as-of date never does.
+  let appliedState = versionState;
+  if (proposed !== null && versionState.asOf === proposed && datedHits(legs) === 0) {
+    appliedState = versionStateFor(null);
+    legs = await runLegs(fallback ? undefined : filterIdentifiers, [...(fallback ? [IDENTIFIER_FILTER_FALLBACK] : []), AS_OF_PROPOSAL_FALLBACK], appliedState);
+  }
   const { searchValue, domainLists, translationLists, delegated, termHits, exactList, tableList, tableRows, softLegs, referenceList, filterRetries } = legs;
   const served = legs.selection();
 
@@ -1590,7 +1621,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
 
   // D-27, D-47: under an as-of date the as-of check replaces the source recheck, whatever RAG_SOURCE_RECHECK and the backend say.
   const asOfChecked =
-    versionState.asOf !== null
+    appliedState.asOf !== null
       ? await runAsOfCheckStage({
           spec: spec('source_recheck', 'skip'),
           signal,
@@ -1599,8 +1630,9 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           client: () => requireAdminSearchClient(getRagDeps()),
           items: capped.hits,
           chunkIdOf: (row) => row.hit.chunkId,
-          asOf: versionState.asOf,
-          unfiltered: asOfUnfilteredHit,
+          asOf: appliedState.asOf,
+          // Under a proposal ref:0 rows were looked up for the request's own scope, so they count as undated too.
+          unfiltered: proposed !== null ? asOfUnfilteredOrReferenceHit : asOfUnfilteredHit,
         })
       : null;
 
@@ -1621,7 +1653,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     fusedHits: asOfChecked ?? (recheck ? recheck.items : capped.hits),
     dedupeCounts: capped.counts,
     ...(asOfChecked ? {} : externalRecheck ? { sourceRecheck: externalRecheck } : recheck?.marker ? { sourceRecheck: recheck.marker } : {}),
-    versionScope: versionState.anyHistoryScope ?? versionState.versions.scope,
+    versionScope: appliedState.anyHistoryScope ?? appliedState.versions.scope,
     ...(tableRows ? { tableRows } : {}),
     ...(identifiers ? { identifiers: { ...identifiers, filtered: filterIdentifiers !== undefined && !fallback, fallback } } : {}),
     // P-10: plan variants (history fallback included) and filter retries; term:0 and translation legs keep their own caps.
