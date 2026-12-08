@@ -22,3 +22,12 @@ Resolutions, recorded in the merge commit:
 Train-only code fixes: none.
 
 Environment note: `tests/rag/embeddings/finetune-probe-parity.test.ts` failed until `uv sync --directory eval --locked --all-extras` (numpy missing locally); passes after, no code change.
+
+## #2 exec/quick-batch-verify-5 @ c2a1f9af (merge d37cf5df)
+
+Clean merge, no conflicts. Train fixes: none.
+
+## #3 exec/09-34 @ 61deac8c (merge d4bc0f30)
+
+Clean merge, no conflicts. Train fixes: none. `tests/rag-db/eval-v2-overlay.test.mts` runs single-tenant only by design (its fixture
+runs pin `deploymentMode: 'single-tenant'`); the three version-dense files run both modes in child processes.
