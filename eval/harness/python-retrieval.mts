@@ -227,14 +227,16 @@ export async function startPythonRetrievalWorker(options: {
   serviceKey: string;
   requestTimeoutMs?: number;
   rerankEnv?: Record<string, string>;
+  /** Plan 08-25: the shared secret and the token secret, for a test that calls the worker through the production hand-off. */
+  secrets?: { sidecar: string; token: string };
 }): Promise<PythonRetrievalWorker> {
   assertLoopback(options.edgeUrl);
   const requestTimeoutMs = options.requestTimeoutMs ?? 120_000;
   const port = await freePort();
   // Imported here, not at module load: the app modules read the env once, at first import, after the session applied its own.
   const { callPythonRetrieve, RETRIEVE_TOKEN_SECRET_ENV } = await import('../../src/lib/rag/v2/python-runtime-client.ts');
-  const secret = crypto.randomBytes(32).toString('hex');
-  const tokenSecret = crypto.randomBytes(32).toString('hex');
+  const secret = options.secrets?.sidecar ?? crypto.randomBytes(32).toString('hex');
+  const tokenSecret = options.secrets?.token ?? crypto.randomBytes(32).toString('hex');
   const childEnv = buildChildEnv({
     // Plan 08-22c: only the four rerank names, whatever the caller passed; the worker's own variables below cannot be overridden.
     ...pythonWorkerRerankEnv(options.rerankEnv ?? {}),
