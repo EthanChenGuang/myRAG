@@ -19,3 +19,18 @@ SHA256SUMS sha256: 80a4c8b649e9da08688572ca718145763121c030eb1420a5d58a9da31dae5
 reviewed selection population v1r: items=299 answerable=247 no-answer=52
 go/no-go inputs: keep rate=0.934 mixed rate=0.091 owner accept rate on mixed=0.571 two-accept accepted=15 of 22
 measured cost per judged item: J-A=$0.0342 J-B=$0.0153 J-G=$0.0189 translation per queue item=$0.0345
+
+## The owner's answer and the enlargement paragraph
+
+The owner answered in the orchestrator's session `session_01X342shLsAZx6PYph2vA7hc` on 2026-12-08 at about 11:16Z with the word "B" (relayed verbatim by the orchestrator): target 500, rule U, caps XEXP-A 78.00 (Anthropic credit), XEXP-R 22.00 (router cash, J-G), XEXP-V 2.00 (Voyage). It replaces the answer of about 11:10Z ("700, tetti approvati"). The answer came before the design effect below was measured; the measured value can only raise the target in force (gates paragraph 56). Together with the last XREV-A cap (45.00) the Anthropic caps add up to 123.00 of at most 180.00.
+
+enlargement decided: target 500 rule unanimous (2026-12-08)
+XEXP-A cap approved: $78.00 (2026-12-08)
+XEXP-R cap approved: $22.00 (2026-12-08)
+XEXP-V cap approved: $2.00 (2026-12-08)
+
+Gates paragraph 56 registers the target, the rule, the limits (J-A 37.00, J-B 19.00, translator 6.00, generation 15.00, 1.00 unassigned; J-G 22.00) and `configs/draft.medical.json`; the validator prints `ok`.
+
+gates commit: 7c39cd0003adf6a5774fc4034d80b938154852d5
+gates file sha256: 113156a89d4a4823f46268b5cc63f0d9872d0ebb4304618b524d0f6074cd7a98
+SHA256SUMS sha256: 47060533d33fa4684ba42eb0b07671bf0854ff919b892bd9460b19b9b70eaa26
