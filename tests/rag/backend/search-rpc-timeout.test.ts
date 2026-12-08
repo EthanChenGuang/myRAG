@@ -8,7 +8,7 @@ import { createTraceCollector } from '@/lib/rag/trace/collector';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
 import { fakeEmbedder, installDeps, uninstallDeps } from '../helpers/pipeline-fakes';
 
-// Migration 1041: the search RPCs carry statement_timeout = '15s', so a search the app has abandoned is cancelled in Postgres with
+// Migration 1044: the search RPCs carry statement_timeout = '15s', so a search the app has abandoned is cancelled in Postgres with
 // SQLSTATE 57014. The app must read that as a knowledge-base failure (status error), never as "no documents" (status empty), so strict
 // mode streams "knowledge base temporarily unavailable" and not "information not available" (AGENTS.md section 14).
 
