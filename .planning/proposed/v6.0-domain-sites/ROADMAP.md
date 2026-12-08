@@ -220,7 +220,7 @@ Plans:
   7. Switching back restores float4 search at once while the float4 vectors exist; removing the float4 copy is a separate report-first owner step per site, with a backup note, the way back (cast up from halfvec, or re-embed) and the VACUUM and REINDEX guidance with what each step locks (VEC-07).
   8. Every new function is service-role only with the tenant guard, tests run in both tenancy modes, the purge and the vector sync reach the new store, and no tenant's vectors are readable through another tenant's search (VEC-08).
 **Live verification**: The backfill, the index build and the recall reading on each site's golden set, medical first if the owner so decides; every write to a site's database (migration, backfill, index build, switch, removal of the float4 copy) is an owner-started step from a run sheet. Never general production before the owner says so.
-**Plans**: written by `/gsd-plan-phase 12` (see `phases/12-halfvec-vector-storage/12-PLAN-INDEX.md`).
+**Plans**: 13 plans in 8 waves written by `/gsd-plan-phase 12` (12-01 to 12-13, see `phases/12-halfvec-vector-storage/12-PLAN-INDEX.md`); gates `12-GATES.md` registered before any run. 12-01 (free read on medical, then one blocking owner decision: storage option, lexical-hit similarity source, VEC-04 wording) gates the code plans; 12-13 (live steps, one site at a time) is (human). Migration candidates 1047 to 1050 (1046 is taken by `exec/quick-search-rpc-timeout`); redefined search functions keep `statement_timeout = '15s'`.
 
 ## Progress
 
@@ -231,4 +231,4 @@ Plans:
 | 9. Structure, Time & Reference Capabilities | 1/33 | Planned (32 plans in 9 waves; 09-01 done) | - |
 | 10. Legal Domain Site | 0/7 (first four waves) | Proposed, plans written and checked; Brief 2 resources to be planned by `/gsd-plan-phase 10` | - |
 | 11. Finance Domain Site | 0/0 | Slot | - |
-| 12. Half-Precision Vector Storage | 0/0 | Proposed, planning (`/gsd-plan-phase 12`) | - |
+| 12. Half-Precision Vector Storage | 0/13 (8 waves) | Proposed, plans written by `/gsd-plan-phase 12` | - |
