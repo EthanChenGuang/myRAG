@@ -2007,7 +2007,7 @@ describe('Phase 12 dense storage read switch (12-03, VEC-02, D-05)', () => {
     expect(configWarnings()).toEqual([]);
   });
 
-  test.each([['HALFVEC'], ['half'], ['float16'], ['on']])('RAG_DENSE_STORAGE=%j reads float4 with one warning naming the variable, not the value', (value) => {
+  test.each([['HALFVEC'], ['half'], ['float16'], ['zz-bad-value']])('RAG_DENSE_STORAGE=%j reads float4 with one warning naming the variable, not the value', (value) => {
     expect(loadRagConfig({ RAG_DENSE_STORAGE: value }).denseStorage).toBe('float4');
     const warnings = configWarnings();
     expect(warnings).toHaveLength(1);

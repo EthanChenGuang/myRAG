@@ -239,6 +239,8 @@ export interface RetrievalConfigHashTuning {
   import_validity?: true;
   /** Plan 09-34: present only while RAG_VERSION_SCOPE_DENSE=query_time is effective. */
   version_scope_dense?: 'query_time';
+  /** Phase 12 (12-03, D-05): present only while RAG_DENSE_STORAGE reads halfvec, so the float4 hash keeps its value. */
+  dense_storage?: 'halfvec';
 }
 
 export const LEXICAL_DICTIONARY_UNAVAILABLE = 'lexical_dictionary:unavailable';
