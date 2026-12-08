@@ -366,9 +366,14 @@ for (const mode of MODES) {
       }
       // 0938 (04.4-17) rebuilds rag_bm25_search_chunks on this body and appends p_df_mode as the last argument.
       const args = (await db.query<{ a: string }>("SELECT pg_get_function_arguments(oid) AS a FROM pg_proc WHERE proname = 'rag_bm25_search_chunks'")).rows[0]?.a;
-      assert.equal(args, `${bm25ArgsBefore}, p_df_mode text DEFAULT 'raw'::text`, 'bm25 argument list: the 0932 one, then the 0938 DF mode');
+      // 1048 (12-04) appends p_dense_storage after it.
+      assert.equal(
+        args,
+        `${bm25ArgsBefore}, p_df_mode text DEFAULT 'raw'::text, p_dense_storage text DEFAULT 'float4'::text`,
+        'bm25 argument list: the 0932 one, then the 0938 DF mode and the 1048 dense storage',
+      );
       const names = args!.split(/,\s*(?=p_)/).map((p) => p.split(' ')[0]);
-      assert.deepEqual(names, [...BM25_ARGS_0932, 'p_df_mode'], 'no argument outside the 0932 signature and p_df_mode');
+      assert.deepEqual(names, [...BM25_ARGS_0932, 'p_df_mode', 'p_dense_storage'], 'no argument outside the 0932 signature, p_df_mode and p_dense_storage');
       const src = (await db.query<{ s: string }>("SELECT prosrc AS s FROM pg_proc WHERE proname = 'rag_bm25_search_chunks'")).rows[0]?.s ?? '';
       assert.equal(fragments(src).length, 1, 'the 0938 body keeps the 0936 identifier fragment');
     });
@@ -385,7 +390,7 @@ for (const mode of MODES) {
       await assert.rejects(db.exec(sql), (error: unknown) => (error as { code?: string }).code === '55000');
       await db.exec('ROLLBACK').catch(() => undefined);
       assert.deepEqual(await src(), before, 'a stopped run leaves the functions as they were');
-      // The documented re-run order: 0932, then 0936 (twice: idempotent), then 0938, then 1026 (the live-profile test on both), then 1035 (the capped lexical leg), then 1036 (the bounded BM25 first pass), then 1043 (the bounded gather on both).
+      // The documented re-run order: 0932, then 0936 (twice: idempotent), then 0938, then 1026 (the live-profile test on both), then 1035 (the capped lexical leg), then 1036 (the bounded BM25 first pass), then 1043 (the bounded gather on both), 1044, 1046 and 1048 (halfvec search).
       await db.exec(read('0932_access_bm25_search'));
       await db.exec(sql);
       await db.exec(sql);
@@ -396,6 +401,7 @@ for (const mode of MODES) {
       await db.exec(read('1043_lexical_gather_bounded'));
       await db.exec(read('1044_lexical_gather_default'));
       await db.exec(read('1046_search_rpc_statement_timeout'));
+      await db.exec(read('1048_halfvec_search'));
       assert.deepEqual(await src(), before);
       assert.deepEqual(await hybridIds(db, tenantA, { ids: [X] }), ids);
       assert.deepEqual(await bm25Ids(db, tenantA, { ids: [X] }), bm25Before);
