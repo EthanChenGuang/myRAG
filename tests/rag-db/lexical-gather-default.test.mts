@@ -270,9 +270,10 @@ for (const mode of MODES) {
       test('both rows: the gather row takes effect on the BM25 leg only with the first pass bounded', async () => {
         const viaGuc = await withSettings(db, { [FIRST_PASS]: '1', [GATHER]: String(H_TEST) }, () => call(BROAD));
         assert.deepEqual(await withRows(db, { [FP_KEY]: '1', [KEY]: String(H_TEST) }, () => call(BROAD)), viaGuc);
-        const gatherOnly = await withRows(db, { [KEY]: String(H_TEST) }, () => fetchesDuring(db, () => call(BROAD)));
-        const both = await withRows(db, { [FP_KEY]: '1', [KEY]: String(H_TEST) }, () => fetchesDuring(db, () => call(BROAD)));
-        assert.ok(both <= gatherOnly / 2, `both rows ${both} heap rows not below half of gather-only ${gatherOnly}`);
+        const unbounded = await call(BROAD);
+        assert.deepEqual(await withRows(db, { [KEY]: String(H_TEST) }, () => call(BROAD)), unbounded, 'gather row alone: first pass unbounded');
+        const fpOnly = await withSettings(db, { [FIRST_PASS]: '1' }, () => call(BROAD));
+        assert.notDeepEqual(viaGuc, fpOnly, 'the gather bound changes the BM25 result on this fixture (the probe has teeth)');
       });
 
       test('as service_role the first-pass row is read', async () => {
