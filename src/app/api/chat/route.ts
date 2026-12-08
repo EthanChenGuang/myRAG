@@ -4966,6 +4966,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
       if (ragTrace?.result.logOutcome?.value === 'unknown') setRagLogOutcome('answered');
 
       const ragTraceId = ragTrace?.collector.traceId;
+      // A source-open signal lands on this turn's log row; announced only when that row will exist and the signal is on
+      const sourceSignalAvailable = Boolean(ragTraceId && ragLogContext && !ragLogContext.skip && readFeedbackLoopConfig().sourceOpenSignal);
       let generationFailed = false;
       let emptyReply: EmptyReplyInfo | null = null;
 
@@ -5043,6 +5045,8 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             results: webSearchResults
           };
         }
+
+        if (sourceSignalAvailable) metadata.sourceSignal = true;
 
         // The synthetic query_documents result of onStepFinish never reaches the wire, so every model carries its sources here
         if (usedDocuments && usedDocuments.length > 0) {
