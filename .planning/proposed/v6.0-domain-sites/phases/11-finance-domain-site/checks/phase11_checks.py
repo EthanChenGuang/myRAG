@@ -2,7 +2,7 @@
 """Phase 11 (Finance) check commands. Registered with 11-GATES.md (rule V-4); plans call them and never edit them.
 Plans 11-01 to 11-08 never edit this file; plan 11-09 changed it for gate amendment 2 (README, "Amendment 3"); plan 11-10
 changed it and `configs/` for Revision 3 of 11-GATES.md (the later waves) before any of their runs (README, "Amendment 4");
-plan 11-24 added group G7 of Revision 3 (README, "Amendment 5").
+plan 11-24 added group G7 of Revision 3 (README, "Amendment 5"); plan 11-25 added group G8 (README, "Amendment 6").
 
 The finance copy of Legal's `phase10_checks.py` (11-CONTEXT A-12), cut to what plans 11-01 to 11-08 call, with the
 finance constants and the finance commands. Read-only: record files, private run files, saved answers and git. Every
@@ -3654,7 +3654,11 @@ def cmd_readings(args):
     """Rules G1-4 to G1-8 (`--rules g1`) and G4-2 to G4-5 (`--rules g4`): the reading lines of a record, recomputed from
     the results file of the experiment script and the sizes of its sets. The expected lines are printed. `--rules g6`
     (Revision 3): the readings of rules G6-9 to G6-11, G6-13, G6-14, G6-16 and G6-17 from `results.json`, `per-item.jsonl`
-    and the DEV file. `--rules g7|g7b|g7s` (plan 11-24): the readings of rules G7-7 to G7-12 (`readings_g7_family`)."""
+    and the DEV file. `--rules g7|g7b|g7s` (plan 11-24): the readings of rules G7-7 to G7-12 (`readings_g7_family`).
+    Plan 11-25 (R-9): `--rules g8` the readings of rules G8-13 to G8-16 (`readings_g8`)."""
+    if args.rules == 'g8':
+        readings_g8(args)
+        return
     if args.rules == 'g6':
         readings_g6(args)
         return
@@ -5886,11 +5890,818 @@ def readings_g7_family(args):
             fail(f'{args.record}: "not read (cell below {MIN_CELL}): {stale}" stands, and the set holds {sizes.get(stale)} items')
 
 
+# ---------------------------------------------------------------- group G8: terminology (Amendment 6, plan 11-25)
+
+TERM_HEADER = 'canonical,variants,language,kind,mode,enabled,note,source_language,target_language'.split(',')
+# Rule G8-4: the build files and the build each one is.
+TERM_FILES = {'s1-iate.csv': 's1', 's2-drafted.csv': 's2', 'union.csv': 'union'}
+TERM_BUILDS = ('s1', 's2', 'union')
+TERM_PAIRS = (('zh', 'en'), ('zh', 'it'), ('en', 'it'))
+TERM_MAX_ROWS, TERM_MAX_BYTES, TERM_MAX_VARIANTS, TERM_MAX_ANCHORS = 5000, 1_000_000, 16, 1000
+TERM_BRACKETS = re.compile(r'[()\[\]{}（）【】［］｛｝]')
+HAN = re.compile(r'[㐀-䶿一-鿿豈-﫿]')
+# Rule G8-6: the reader decision 25 names, and the fixed line `terminology review` per used source.
+TERM_REVIEW = {('s1', 's2'): 'official entries by source marks only; drafted entries machine read by {model}; no human review',
+               ('s2',): 'drafted entries machine read by {model}; no human review',
+               ('s1',): 'official entries by source marks only; no human review'}
+TERM_ANCHOR_ROWS = ('T-03', 'T-08')
+G8_NOT_RUN = ('not run (source not importable)', 'not run (import wrote nothing)', 'not run (fewer than two kept sources)', 'not run (cap)')
+G8_KINDS = ('expansion', 'dense', 'dictionary')
+G8_METRICS = ('recall_at_10', 'mrr')
+CHAT_STAGE_TIMEOUT_MS = 50
+
+
+def dig(body, dotted):
+    for part in dotted.split('.'):
+        if not isinstance(body, dict) or part not in body:
+            return None
+        body = body[part]
+    return body
+
+
+def term_cell(raw):
+    """A cell of the nine-column import file without the one leading quote rule G8-4 adds before `=`, `+`, `-` or `@`."""
+    raw = raw.strip()
+    return raw[1:] if raw[:2] in ("'=", "'+", "'-", "'@") else raw
+
+
+def term_norm(raw):
+    """Normalised form of rules G8-3 (4) and G8-7: width folding, lower-casing and accent folding, white space collapsed."""
+    import unicodedata
+    folded = unicodedata.normalize('NFKC', raw).casefold()
+    folded = ''.join(char for char in unicodedata.normalize('NFD', folded) if not unicodedata.combining(char))
+    return ' '.join(unicodedata.normalize('NFC', folded).split())
+
+
+def term_key(raw):
+    """The key of a term in the drafted, machine-read and request files: the first 16 hex of the SHA-256 of its normalised form."""
+    return hashlib.sha256(term_norm(raw).encode('utf-8')).hexdigest()[:16]
+
+
+def term_row_key(canonical, note):
+    """Rule G8-4: the first 16 hex characters of the SHA-256 of the canonical cell, a vertical bar and the note cell."""
+    return hashlib.sha256((canonical + '|' + note).encode('utf-8')).hexdigest()[:16]
+
+
+def is_han(term):
+    return HAN.search(term) is not None
+
+
+def qualifying(term):
+    """Rule G8-7 (1): two or more Han characters, or a Latin form with white space or an apostrophe."""
+    return len(HAN.findall(term)) >= 2 if is_han(term) else bool(re.search(r"\s|'|’", term.strip()))
+
+
+def term_matches(question, term):
+    """Rule G8-7 (2): a Latin term as a whole-word sequence, a Han term as a substring, both after normalisation."""
+    said, form = term_norm(question), term_norm(term)
+    if not form:
+        return False
+    if is_han(form):
+        return form in said
+    return re.search(r'(?<!\w)' + re.escape(form) + r'(?!\w)', said) is not None
+
+
+def term_files(folder):
+    """The build files of rule G8-4 that stand in a folder, as {build: path}."""
+    found = {}
+    for name, build in TERM_FILES.items():
+        path = os.path.join(folder, name)
+        if os.path.isfile(path):
+            found[build] = path
+    return found
+
+
+def term_file_rows(path):
+    try:
+        with open(path, encoding='utf-8-sig', newline='') as handle:
+            return list(csv.reader(handle))
+    except (OSError, csv.Error, UnicodeDecodeError):
+        fail(f'{path}: not a readable CSV file')
+        return []
+
+
+def term_sets_file(path):
+    """`sets.jsonl` (rule G8-4): per row `build`, `row_key`, `canonical_language` and `variant_languages`, no text."""
+    return {(str(line.get('build')), str(line.get('row_key'))): line for line in rows(path) if isinstance(line, dict)}
+
+
+def term_build(build_dir, sets_path, check=True):
+    """The rows of every build with the language of each term from `sets.jsonl`: {build: [(row_key, [(term, language)], note)]}.
+    With `check` the file limits and row forms of rules G8-2 to G8-4 are checked."""
+    sets = term_sets_file(sets_path)
+    built, described = {}, set()
+    for build, path in term_files(build_dir).items():
+        name = os.path.basename(path)
+        content = term_file_rows(path)
+        if check and (not content or content[0] != TERM_HEADER):
+            fail(f'{name}: the header is not the nine-column import header (G8-4)')
+        if check and (len(content) - 1 > TERM_MAX_ROWS or os.path.getsize(path) > TERM_MAX_BYTES):
+            fail(f'{name}: more than {TERM_MAX_ROWS} rows or more than 1 MB (G8-3 (9))')
+        seen, canonicals, variants_of = {}, set(), set()
+        out = []
+        for number, row in enumerate(content[1:], 2):
+            where = f'{name}: row {number}'
+            if len(row) != 9:
+                fail(f'{where} does not hold nine columns (G8-4)')
+                continue
+            canonical, variants = term_cell(row[0]), [term_cell(one) for one in row[1].split('|') if one.strip()]
+            if check and (row[3].strip(), row[2].strip(), row[4].strip(), row[5].strip().lower()) != ('synonym', 'any', 'equivalent', 'true'):
+                fail(f'{where}: not kind `synonym`, language `any`, mode `equivalent`, enabled (G8-2)')
+            if check and (row[7].strip() or row[8].strip()):
+                fail(f'{where}: a translation column is not empty (G8-2)')
+            if check and len(variants) > TERM_MAX_VARIANTS:
+                fail(f'{where}: more than {TERM_MAX_VARIANTS} variants (G8-3 (9))')
+            for term in [canonical] + variants:
+                if not check:
+                    break
+                if not 2 <= len(term) <= 64:
+                    fail(f'{where}: a term outside 2 to 64 characters (G8-3 (1))')
+                elif TERM_BRACKETS.search(term):
+                    fail(f'{where}: a term holds a parenthesis or bracket (G8-3 (1))')
+                elif is_han(term) and (len(HAN.findall(term)) < 2 or HAN.sub('', term).strip()):
+                    fail(f'{where}: a Chinese term that is not Han characters only, at least two (G8-3 (1))')
+                normal = term_norm(term)
+                if normal in seen and seen[normal] != number:
+                    fail(f'{where}: a term stands in two rows of the file (G8-3 (6))')
+                seen.setdefault(normal, number)
+            canonicals.add(term_norm(canonical))
+            variants_of.update(term_norm(one) for one in variants)
+            key = term_row_key(row[0].strip(), row[6].strip())
+            described.add((build, key))
+            line = sets.get((build, key))
+            if line is None:
+                if check:
+                    fail(f'{where}: `sets.jsonl` holds no line for row key {key} of build {build} (G8-4)')
+                languages = ['zh' if is_han(term) else 'en' for term in [canonical] + variants]
+            else:
+                langs = line.get('variant_languages')
+                if not isinstance(langs, list) or len(langs) != len(variants):
+                    fail(f'{where}: `sets.jsonl` does not give one language per variant (G8-4)')
+                    langs = ['zh' if is_han(term) else 'en' for term in variants]
+                languages = [str(line.get('canonical_language'))] + [str(one) for one in langs]
+                if check and languages[0] != 'en':
+                    fail(f'{where}: `sets.jsonl` marks the canonical as another language than `en` (G8-2)')
+                if check and any(is_han(term) and code != 'zh' for term, code in zip([canonical] + variants, languages)):
+                    fail(f'{where}: `sets.jsonl` marks a Han term as another language than `zh` (G8-4)')
+            out.append((key, list(zip([canonical] + variants, languages)), row[6]))
+        if check and canonicals & variants_of:
+            fail(f'{name}: {len(canonicals & variants_of)} canonical(s) stand as a variant of another row (G8-3 (7))')
+        built[build] = out
+    if check:
+        extra = sorted(set(sets) - described)
+        if extra:
+            fail(f'{sets_path}: {len(extra)} line(s) describe no row of the build files (G8-4)')
+    return built
+
+
+def term_composition(built):
+    """Rule G8-7 (1): the composition lines per build and the `cannot act` lines per arm kind, build and cell."""
+    lines, can = [], {}
+    for build in TERM_BUILDS:
+        if build not in built:
+            continue
+        sets = [[code for _, code in terms] for _, terms, _ in built[build]]
+        forms = [[(term, code) for term, code in terms if qualifying(term)] for _, terms, _ in built[build]]
+        lines.append((f'sets {build}', str(len(sets))))
+        for code in LANGS:
+            lines.append((f'terms {build} {code}', str(sum(langs.count(code) for langs in sets))))
+        both = {}
+        for a, b in TERM_PAIRS:
+            both[(a, b)] = both[(b, a)] = sum(1 for langs in sets if a in langs and b in langs)
+            lines.append((f'sets {build} with {a}-{b}', str(both[(a, b)])))
+        two = {code: sum(1 for langs in sets if langs.count(code) >= 2) for code in LANGS}
+        for code in LANGS:
+            lines.append((f'sets {build} with two {code} terms', str(two[code])))
+        for code in LANGS:
+            lines.append((f'qualifying forms {build} {code}', str(sum(1 for found in forms for _, one in found if one == code))))
+        for cell in CELLS:
+            question, evidence = cell.split('->')
+            if question == evidence:
+                expansion = None if two[question] else 'no set with two terms of the language'
+                dictionary = None if any(sum(1 for _, one in found if one == question) >= 1 for found in forms) else 'no set with a qualifying form in both languages'
+            else:
+                expansion = None if both[(question, evidence)] else 'no set with terms in both languages'
+                dictionary = None if any({question, evidence} <= {one for _, one in found} for found in forms) else 'no set with a qualifying form in both languages'
+            if evidence != 'en':
+                dense = 'every canonical is English'
+            elif question == 'en' and not two['en']:
+                dense = "the question language is the canonical's"
+            else:
+                dense = None
+            for kind, reason in (('expansion', expansion), ('dense', dense), ('dictionary', dictionary)):
+                if reason:
+                    can[(kind, build, cell)] = reason
+                    lines.append((f'{kind} {build} {cell}', f'cannot act ({reason})'))
+    if built and not any(code == 'zh' for rows_ in built.values() for _, terms, _ in rows_ for _, code in terms):
+        lines.append(('Chinese', 'no admitted source (rows T-01 and T-04); no build holds a Chinese term'))
+    return lines, can
+
+
+def require_lines(record_path, lines):
+    """Each recomputed line must stand in the record with exactly that value; printed first."""
+    for label, said in lines:
+        print(f'{label}: {said}')
+        found = value(record_path, label, need=False)
+        if found is None or plain(found) != said:
+            fail(f'{record_path}: "{label}" differs from the recomputed "{said}"' if found is not None else f'{record_path}: no line "{label}: {said}"')
+
+
+def stale_cannot_act(record_path, can, builds):
+    """A `<kind> <build> <cell>: cannot act (...)` line the composition does not give."""
+    for kind, build, cell in re.findall(LINE + r'(expansion|dense|dictionary) (s1|s2|union) (\S+): cannot act \(', text(record_path), re.M):
+        if build in builds and (kind, build, cell) not in can:
+            fail(f'{record_path}: "{kind} {build} {cell}: cannot act" stands, and the composition of the build gives the arm a means on that cell (G8-7)')
+
+
+def reader_model(record_path):
+    answer = decision_answer(text(record_path), '25')
+    number, by = STEP_READER_BY_DECISION['OS-15-1']
+    return next((by[one] for one in by if answer and answer_reads(answer, [one])), None)
+
+
+def cmd_terms(args):
+    """Rules G8-1 to G8-7. `--stage sources`: the source lines of the build record against their decisions (23, 24),
+    register rows (use `serve`), file hashes and causes; the anchors and the leakage lines (G8-5). `--stage build`: the
+    file limits and row forms (G8-2 to G8-4), `sets.jsonl`, the drafted terms judged `ok` (G8-6), the hash, composition
+    and `cannot act` lines (G8-7 (1)), the `reviewed` lines and the fixed line `terminology review`. Prints the lines."""
+    if args.stage == 'sources':
+        terms_sources(args)
+    else:
+        terms_build(args)
+
+
+def terms_sources(args):
+    record, body = args.record, text(args.record)
+    d23, d24 = decision_answer(body, '23'), decision_answer(body, '24')
+    register = register_rows(os.path.join(REC, 'resources.md'))
+
+    def admitted(row):
+        cells = register.get(row) or []
+        return len(cells) == 1 and str(cells[0].get('serve', '')).startswith('admitted')
+    src = os.path.join(args.dir, 'src')
+    hashes = {sha(os.path.join(src, name)) for name in (os.listdir(src) if os.path.isdir(src) else []) if os.path.isfile(os.path.join(src, name))}
+    built = plain(value(record, 'terminology build', need=False) or '')
+    if d23 and answer_reads(d23, ['c']):
+        if built != 'not built (owner decision 23 (c))':
+            fail(f'{record}: decision 23 reads (c) and the line "terminology build: not built (owner decision 23 (c))" does not stand (G8-1)')
+        print('terminology build: not built (owner decision 23 (c))')
+        return
+    if d23 is None or UNANSWERED.match(d23):
+        fail(f'{record}: decision 23 is not answered (G8-1)')
+    iate = plain(value(record, 'IATE', need=False) or '')
+    if iate.startswith('file sha256: '):
+        if (d24 and answer_reads(d24, ['b'])) or not admitted('T-07'):
+            fail(f'{record}: the IATE file was taken although decision 24 reads (b) or row T-07 is not admitted for serve (G8-1)')
+        if iate[len('file sha256: '):].split()[0:1] and iate[len('file sha256: '):].split()[0] not in hashes:
+            fail(f'{record}: the line "IATE: file sha256: ..." names the hash of no file under {src} (G8-1)')
+    elif iate.startswith('not used ('):
+        reason = iate[len('not used ('):-1] if iate.endswith(')') else ''
+        asked, closed = value(record, 'IATE export asked', need=False), value(record, 'IATE closed', need=False)
+        holds = {'owner decision 24 (b)': bool(d24 and answer_reads(d24, ['b'])),
+                 "owner's reply no export": closed is not None,
+                 'export not received within 48 hours': bool(asked and re.match(ISO_MINUTE, plain(asked)) and closed and re.match(ISO_MINUTE, plain(closed))
+                                                             and minute_ms(plain(closed)[:16]) - minute_ms(plain(asked)[:16]) >= 48 * 3600 * 1000),
+                 'resource not admitted': not admitted('T-07')}
+        if reason not in holds:
+            fail(f'{record}: "IATE: not used ({reason})" is no registered reason (G8-1)')
+        elif not holds[reason]:
+            fail(f'{record}: "IATE: not used ({reason})" does not hold by its cause (decision 24, the IATE minutes, register row T-07) (G8-1)')
+    else:
+        fail(f'{record}: the line "IATE: ..." reads neither "file sha256: <hash>" nor "not used (<reason>)" (G8-1)')
+    source2 = plain(value(record, 'source 2', need=False) or '')
+    anchors = rows(os.path.join(args.dir, 'build', 'anchors.jsonl')) if os.path.isfile(os.path.join(args.dir, 'build', 'anchors.jsonl')) else []
+    if source2.startswith('not built ('):
+        reason = source2[len('not built ('):-1] if source2.endswith(')') else ''
+        egress = re.search(LINE + r'egress E-06: (allowed|not allowed)', body, re.M)
+        caps = [decision_answer(body, '4', cap) for cap in ('terminology-build', 'terminology-build-fable')]
+        holds = {'owner decision 23 (b)': bool(d23 and answer_reads(d23, ['b'])),
+                 'resource not admitted': not (admitted('T-03') and admitted('T-08')),
+                 'cap not approved': not any(answer and answer.startswith('approved') for answer in caps),
+                 'owner decision 11': bool(egress and egress.group(1) == 'not allowed'),
+                 'no anchor kept': not anchors, 'no term judged ok': bool(anchors)}
+        if reason not in holds:
+            fail(f'{record}: "source 2: not built ({reason})" is no registered reason (G8-1)')
+        elif not holds[reason]:
+            fail(f'{record}: "source 2: not built ({reason})" does not hold by its cause (decision 23, the register rows, the cap line, the egress line, the anchors file) (G8-1)')
+    elif d23 and answer_reads(d23, ['b']):
+        fail(f'{record}: decision 23 reads (b) and the line "source 2: not built (owner decision 23 (b))" does not stand (G8-1)')
+    else:
+        for row, label in (('T-03', 'T-03 file sha256'), ('T-08', 'T-08 pages sha256')):
+            if not admitted(row):
+                fail(f'{record}: source 2 is built and register row {row} is not admitted for serve (G8-1)')
+            said = plain(value(record, label, need=False) or '')
+            if said not in hashes:
+                fail(f'{record}: "{label}" names the hash of no file under {src} (G8-1)')
+        kept = integer(record, 'anchors kept')
+        if kept is not None and (kept != len(anchors) or kept > TERM_MAX_ANCHORS):
+            fail(f'{record}: "anchors kept: {kept}" differs from the {len(anchors)} lines of the anchors file, or is above {TERM_MAX_ANCHORS} (G8-3 (9))')
+        if any(str(anchor.get('row')) not in TERM_ANCHOR_ROWS for anchor in anchors):
+            fail(f'{args.dir}/build/anchors.jsonl: an anchor of another row than T-03 or T-08 (G8-1)')
+        print(f'anchors kept: {len(anchors)}')
+    train = {}
+    for row in manifest_rows(args.manifest):
+        if row.get('split') == 'train':
+            train[row.get('language')] = train.get(row.get('language'), 0) + 1
+    read = re.findall(LINE + r'TRAIN documents read (zh|en|it): ([0-9]+)', body, re.M)
+    if not read:
+        fail(f'{record}: no line "TRAIN documents read <code>: <n>" (G8-5)')
+    for code, count in read:
+        if int(count) == 0 or int(count) > train.get(code, 0):
+            fail(f'{record}: "TRAIN documents read {code}: {count}" is zero or above the {train.get(code, 0)} TRAIN documents of the manifest (G8-5)')
+    for label in ('documents outside TRAIN read', 'golden or result files read'):
+        if plain(value(record, label, need=False) or '') != '0':
+            fail(f'{record}: "{label}" is not 0 (G8-5)')
+
+
+def terms_build(args):
+    record = args.record
+    built = term_build(args.dir, args.sets)
+    verdicts = {}
+    for line in rows(args.verdicts) if os.path.isfile(args.verdicts) else []:
+        verdicts.setdefault(str(line.get('term_key')), set()).add(line.get('verdict'))
+    for build, rows_ in built.items():
+        for key, terms, note in rows_:
+            if build == 's2' or (build == 'union' and 'drafted' in note.split()):
+                if any(verdicts.get(term_key(term)) != {'ok'} for term, _ in terms[1:]):
+                    fail(f'{os.path.basename(term_files(args.dir)[build])}: row key {key} holds a drafted term without the verdict `ok` (G8-6)')
+    body = text(record)
+    for path in term_files(args.dir).values():
+        name, digest = os.path.basename(path), sha(path)
+        print(f'build file sha256: {name} {digest}')
+        said = re.findall(LINE + r'build file sha256: ' + re.escape(name) + r' (\S+?)`?\s*$', body, re.M)
+        if said[-1:] != [digest]:
+            fail(f'{record}: "build file sha256: {name}" differs from the hash of the file, or is missing (G8-4)')
+    composition, can = term_composition(built)
+    lines = list(composition)
+    used = tuple(build for build in ('s1', 's2') if built.get(build))
+    model = reader_model(record) or '<model>'
+    lines.append(('source 1 reviewed', 'importable (source marks only)') if 's1' in used else None)
+    lines.append(('source 2 reviewed', 'importable (machine read)') if 's2' in used else None)
+    lines = [one for one in lines if one]
+    if used:
+        lines.append(('terminology review', TERM_REVIEW[used].format(model=model)))
+    require_lines(record, lines)
+    for number in ('1', '2'):
+        said = plain(value(record, f'source {number} reviewed', need=False) or '')
+        if f's{number}' not in used and not said.startswith('not used ('):
+            fail(f'{record}: source {number} has no build file and "source {number} reviewed" does not read "not used (<reason>)" (G8-6)')
+    none_line = has_line(text(record), re.escape('terminology build: not built (no source)'))
+    if none_line == bool(used):
+        fail(f'{record}: the reading "terminology build: not built (no source)" ' + ('stands beside a build row' if used else 'is missing, and no build holds a row') + ' (G8-1)')
+    stale_cannot_act(record, can, built)
+
+
+def kept_drafted(path):
+    return [line for line in rows(path) if isinstance(line, dict) and line.get('kept') is not False]
+
+
+def cmd_term_read(args):
+    """Rule G8-6 (with G8-5): the machine-read file holds one well-formed line per kept drafted term; every request of step
+    OS-15-1 is built from the anchors file and the kept drafted terms (compared by hash); the count lines, the file hash and
+    `G8-6 rejection` are recomputed. The counterpart of Legal's `term-review`, in the pattern of `golden-review`."""
+    anchors = {str(line.get('anchor_key')): line for line in rows(args.anchors) if isinstance(line, dict)}
+    drafted = kept_drafted(args.drafted)
+    wanted = {}
+    for line in drafted:
+        key = (str(line.get('anchor_key')), str(line.get('term_key')))
+        wanted[key] = line
+        if key[0] not in anchors:
+            fail(f'{args.drafted}: a drafted term of anchor {key[0]}, which is not in the anchors file (G8-6)')
+    read, counts = {}, {}
+    for number, line in enumerate(rows(args.verdicts), 1):
+        name = f'{args.verdicts}: line {number}'
+        if not isinstance(line, dict) or not all(isinstance(line.get(field), str) and line.get(field) for field in ('anchor_key', 'term_key', 'language', 'verdict')):
+            fail(f'{name}: not a well-formed line (`anchor_key`, `term_key`, `language`, `verdict`, `basis`) (G8-6)')
+            continue
+        key = (line['anchor_key'], line['term_key'])
+        if key in read:
+            fail(f'{name}: the key stands twice; one line per kept drafted term (G8-6)')
+            continue
+        verdict, basis = line['verdict'], line.get('basis')
+        if verdict not in VERDICTS:
+            fail(f'{name}: the verdict is not `ok`, `error` or `none` (G8-6)')
+        elif verdict in ('ok', 'error') and basis != 'read':
+            fail(f'{name}: a verdict `{verdict}` carries the basis `read` (G8-6)')
+        elif verdict == 'none' and basis not in NONE_BASES:
+            fail(f'{name}: a verdict `none` without a registered reason kind ({", ".join(NONE_BASES)}) (G8-6)')
+        if key not in wanted:
+            fail(f'{name}: the key is that of no kept drafted term (G8-6)')
+        elif str(wanted[key].get('language')) != line['language']:
+            fail(f'{name}: the language is not that of its drafted term (G8-6)')
+        read[key] = line
+        if verdict in VERDICTS:
+            counts.setdefault(line['language'], dict.fromkeys(VERDICTS, 0))[verdict] += 1
+    if set(wanted) - set(read):
+        fail(f'{len(set(wanted) - set(read))} kept drafted term(s) have no line in {args.verdicts}: one line per kept drafted term (G8-6)')
+    allowed = {}
+    for key, anchor in anchors.items():
+        allowed[key] = {hashlib.sha256(str(one).encode('utf-8')).hexdigest() for one in anchor.values() if isinstance(one, (str, int))}
+    for line in drafted:
+        allowed.setdefault(str(line.get('anchor_key')), set()).update(hashlib.sha256(str(one).encode('utf-8')).hexdigest() for one in line.values() if isinstance(one, (str, int)))
+    for path in args.requests:
+        for number, line in enumerate(rows(path), 1):
+            fields = line.get('variables') if isinstance(line, dict) else None
+            mine = allowed.get(str(line.get('anchor_key'))) if isinstance(line, dict) else None
+            if not isinstance(fields, dict) or mine is None or any(digest not in mine for digest in fields.values()):
+                fail(f'{path}: request line {number} carries a variable field that is no field of the anchors file or of the kept drafted terms (compared by hash) (G8-5)')
+    totals = {verdict: sum(found[verdict] for found in counts.values()) for verdict in VERDICTS}
+    lines = [('drafted anchors', str(len({key for key, _ in wanted})))]
+    for code in LANGS:
+        lines.append((f'terms kept by occurrence {code}', str(sum(1 for line in drafted if line.get('language') == code))))
+    lines += [('machine-read terms', str(len(read))), ('machine-read ok', str(totals['ok'])), ('machine-read error', str(totals['error'])),
+              ('machine-read none', str(totals['none'])), ('machine-read file sha256', sha(args.verdicts))]
+    judged = {code: found['ok'] + found['error'] for code, found in counts.items()}
+    high = [code for code in LANGS if code in counts and judged[code] >= REJECT_MIN and counts[code]['error'] / judged[code] > REJECT_SHARE]
+    lines.append(('G8-6 rejection', 'high (' + ', '.join(high) + ')' if high else 'none above 10%'))
+    require_lines(args.record, lines)
+
+
+def term_set_members(dev, set_name):
+    return [item for item in dev if item.get('answerable') is True and in_set(item, set_name)]
+
+
+def cmd_term_can_act(args):
+    """Rule G8-7 (2): per build and per cell and pooled set, the DEV items whose question holds a term of the build and those
+    that hold a qualifying form, by the helper's own normalised match. Prints the expected lines."""
+    dev = rows(args.items)
+    if any(item.get('split') != 'dev' for item in dev):
+        fail(f'{args.items}: an item is not of split dev (G8-7)')
+    built = term_build(args.build_dir, args.sets, check=False)
+    lines = []
+    for build in TERM_BUILDS:
+        if build not in built:
+            continue
+        terms = sorted({term for _, found, _ in built[build] for term, _ in found})
+        forms = [term for term in terms if qualifying(term)]
+        hit = {str(item.get('id')): any(term_matches(str(item.get('question', '')), term) for term in terms) for item in dev}
+        hit_form = {str(item.get('id')): any(term_matches(str(item.get('question', '')), term) for term in forms) for item in dev}
+        for set_name in POOLED + CELLS:
+            chosen = term_set_members(dev, set_name)
+            lines.append((f'expected matches {build} {set_name}', f'{sum(hit[str(item.get("id"))] for item in chosen)} of {len(chosen)}'))
+            lines.append((f'expected qualifying forms {build} {set_name}', f'{sum(hit_form[str(item.get("id"))] for item in chosen)} of {len(chosen)}'))
+    if not lines:
+        fail(f'{args.build_dir}: no build file (G8-7)')
+    require_lines(args.record, lines)
+
+
+def organisations(path):
+    """`PRIV/site/organisations.json`: the ids of R, L and E, as {"R": <uuid>, "L": <uuid>, "E": <uuid>}."""
+    body = json_file(path)
+    if isinstance(body, dict) and isinstance(body.get('organisations'), dict):
+        body = body['organisations']
+    if not isinstance(body, dict) or not all(re.fullmatch(UUID, str(body.get(name, ''))) for name in ('R', 'L', 'E')):
+        fail(f'{path}: not the organisations file (ids of R, L and E)')
+        return {}
+    return {name: str(body[name]) for name in ('R', 'L', 'E')}
+
+
+def report_of(body):
+    """The import report of a saved answer; an HTTP 422 body is read as a report with its issues and nothing applied."""
+    if isinstance(body, dict) and isinstance(body.get('report'), dict):
+        return body['report']
+    if isinstance(body, dict) and (body.get('status') == 422 or 'issues' in body):
+        return {'applied': False, 'issues': body.get('issues') or [], 'http_422': True}
+    return None
+
+
+def cmd_term_dry_runs(args):
+    """Rule G8-8: every file of an importable source and the union has its saved dry-run request and answer under its name
+    (`<file stem>.dry-run.request.json`, `.response.json`); each request sends that build file to layer `workspace` of L with
+    `dry_run` true; no answer is applied or carries an issue of severity `error`; the count lines follow the answers."""
+    orgs = organisations(args.tenants)
+    files, answers, issues, written = term_files(args.build_dir), 0, 0, 0
+    if not files:
+        fail(f'{args.build_dir}: no build file (G8-8)')
+    for build, path in sorted(files.items()):
+        stem = os.path.basename(path)[:-len('.csv')]
+        request_path, response_path = os.path.join(args.dir, stem + '.dry-run.request.json'), os.path.join(args.dir, stem + '.dry-run.response.json')
+        if not os.path.isfile(request_path) or not os.path.isfile(response_path):
+            fail(f'{args.dir}: no saved dry-run request and answer for {os.path.basename(path)} (G8-8)')
+            continue
+        sent = json_file(request_path) or {}
+        with open(path, encoding='utf-8-sig') as handle:
+            same = isinstance(sent, dict) and sent.get('csv') == handle.read()
+        if not same:
+            fail(f'{request_path}: the `csv` sent is not the build file {os.path.basename(path)} (G8-8)')
+        if not isinstance(sent, dict) or sent.get('layer') != 'workspace' or sent.get('organization_id') != orgs.get('L') or sent.get('dry_run') is not True:
+            fail(f'{request_path}: the request names another layer than `workspace`, another organisation than L, or `dry_run` other than true (G8-8)')
+        report = report_of(json_file(response_path))
+        if report is None:
+            fail(f'{response_path}: not a saved answer of the import route (G8-8)')
+            continue
+        answers += 1
+        found = [one for one in report.get('issues') or [] if isinstance(one, dict)]
+        issues += len(found)
+        if report.get('applied') is not False:
+            fail(f'{response_path}: the answer is applied (G8-8)')
+            written += sum(number(report.get(key)) or 0 for key in ('create', 'update'))
+        if any(one.get('severity') == 'error' for one in found):
+            fail(f'{response_path}: the answer carries an issue of severity `error` (G8-8)')
+    require_lines(args.record, [('dry run files', str(answers)), ('dry run issues', str(issues)), ('entries written to the store', str(written))])
+
+
+def cmd_term_layers(args):
+    """Rules G8-8 and G8-10: the saved answer of the registered query `term-layers`. `--expect-empty`: no layer holds an
+    entry. `--only-l`: only the layer of L may hold entries (never the shared layer, R or E). Never prints an id."""
+    orgs = organisations(args.tenants)
+    _, got = sql_rows('term-layers', args.request, args.response)
+    outside = 0
+    for row in got:
+        entries = number(row.get('entries'))
+        if entries is None:
+            fail(f'{args.response}: a row without a whole number of entries')
+            continue
+        mine = str(row.get('layer_key')) == 'o:' + orgs.get('L', '-')
+        if entries > 0 and (args.expect_empty or not mine):
+            outside += 1
+    print(f'term layers: {len(got)} row(s); layers with entries ' + ('(any): ' if args.expect_empty else 'outside L: ') + str(outside))
+    if outside:
+        fail(f'{args.response}: {outside} layer(s) ' + ('hold an entry, and no layer may (G8-8)' if args.expect_empty else 'other than the layer of L hold an entry: the shared layer, R or E was written (G8-10)'))
+
+
+def cmd_term_applies(args):
+    """Rule G8-10: each apply of plan 11-16 follows its saved dry run with the same counts, is applied, names layer
+    `workspace` of L, sends the version its dry run saw as `expected_version`, and within one build comes after one
+    `replace` by `merge`; the lines `entries after import (<build>)` and `layer version (<build>)` follow the answers."""
+    orgs = organisations(args.tenants)
+    names = sorted(os.listdir(args.dir)) if os.path.isdir(args.dir) else []
+    applies = [name for name in names if name.endswith('.apply.response.json')]
+    if not applies:
+        fail(f'{args.dir}: no saved apply answer (`<build>.<file>.apply.response.json`) (G8-10)')
+    builds = {}
+    counts = lambda report: [number(report.get(key)) for key in ('create', 'update', 'unchanged', 'delete')]
+    for name in applies:
+        label = name[:-len('.apply.response.json')]
+        applied = json_file(os.path.join(args.dir, name))
+        dry_path = os.path.join(args.dir, label + '.dry-run.response.json')
+        if not os.path.isfile(dry_path):
+            fail(f'{args.dir}/{label}: an apply without its saved dry run (G8-10)')
+            continue
+        dry = json_file(dry_path)
+        a, b = report_of(applied), report_of(dry)
+        if not isinstance(a, dict) or not isinstance(b, dict):
+            fail(f'{args.dir}/{label}: the apply answer or its dry-run answer holds no report (G8-10)')
+            continue
+        if a.get('applied') is not True or number(dig(applied, 'layer_version')) is None or not dig(applied, 'entries_sha256'):
+            fail(f'{args.dir}/{label}: the apply is not marked applied with its layer version and entries hash (G8-10)')
+        if counts(a) != counts(b) or None in counts(a):
+            fail(f'{args.dir}/{label}: the apply reports other create, update, unchanged, delete than its dry run (G8-10)')
+        requests = [json_file(os.path.join(args.dir, label + suffix)) for suffix in ('.dry-run.request.json', '.apply.request.json')
+                    if os.path.isfile(os.path.join(args.dir, label + suffix))]
+        if len(requests) != 2 or any(not isinstance(one, dict) or one.get('layer') != 'workspace' or one.get('organization_id') != orgs.get('L') for one in requests):
+            fail(f'{args.dir}/{label}: a saved request is missing or names another layer than `workspace` or another organisation than L (G8-10)')
+            continue
+        seen = number(b.get('layer_version_seen'))
+        if number(requests[1].get('expected_version')) is None or number(requests[1].get('expected_version')) != seen:
+            fail(f'{args.dir}/{label}: the apply sent an `expected_version` that is not the version its dry run saw (G8-10)')
+        builds.setdefault(label.split('.')[0], []).append((number(a.get('layer_version_seen')) if number(a.get('layer_version_seen')) is not None else seen,
+                                                         str(requests[1].get('mode')), label, a, applied))
+    for build, seen in sorted(builds.items()):
+        ordered = sorted(seen, key=lambda one: (one[0] if one[0] is not None else -1))
+        modes = [mode for _, mode, _, _, _ in ordered]
+        if modes and modes[0] != 'replace':
+            fail(f'build `{build}`: a `merge` comes before its `replace`, or the first file is not applied by `replace` (G8-10)')
+        if modes.count('replace') > 1:
+            fail(f'build `{build}`: a second `replace` (G8-10)')
+        entries = sum(sum(number(report.get(key)) or 0 for key in ('create', 'update', 'unchanged')) for _, _, _, report, _ in ordered)
+        version = number(dig(ordered[-1][4], 'layer_version'))
+        if entries <= 0:
+            fail(f'build `{build}`: the imports wrote no entry (G8-10)')
+        require_lines(args.record, [(f'entries after import ({build})', str(entries)), (f'layer version ({build})', str(version))])
+    print(f'{len(applies)} apply answer(s) over {len(builds)} build(s)')
+
+
+def cmd_term_iso(args):
+    """Rule G8-11: L shows a terminology match; E and R show none, each with the stage `ok`; the cold load is the largest
+    of the five cold requests' `stage_latency_ms.terminology` and the lines `terminology cold load`, `G8-11` and
+    `G8-11 isolation` follow. Legal's `term-iso`, with R added."""
+    matches = lambda trace: ((trace.get('stage_counts') or {}).get('terminology') or {}).get('matches')
+    if not any((number(matches(trace)) or 0) >= 1 for trace in traces_of(args.l)):
+        fail('no request from organisation L shows a terminology match: the empty readings of E and R prove nothing (G8-11)')
+    for name, folder in (('E', args.e), ('R', args.r)):
+        found = traces_of(folder)
+        if not found or any(matches(trace) != 0 or (trace.get('stage_status') or {}).get('terminology') != 'ok' for trace in found):
+            fail(f'a request from organisation {name} shows a terminology match, or its terminology stage is not `ok` (G8-11 isolation)')
+    times = []
+    for index in range(1, 6):
+        found = traces_of(os.path.join(args.cold, str(index)))
+        took = ((found[0].get('stage_latency_ms') or {}).get('terminology')) if found else None
+        if not found or isinstance(took, bool) or not isinstance(took, (int, float)) or (found[0].get('stage_status') or {}).get('terminology') != 'ok':
+            fail(f'{args.cold}/{index}: no trace with a terminology stage `ok` and its duration (G8-11)')
+        else:
+            times.append(float(took))
+    lines = [('G8-11 isolation', 'PASS')]
+    if len(times) == 5:
+        worst = max(times)
+        lines = [('terminology cold load', f'{worst:g} ms (p95 of 5)'), ('G8-11', 'PASS' if worst < CHAT_STAGE_TIMEOUT_MS else 'above the chat timeout')] + lines
+    require_lines(args.record, lines)
+
+
+def cmd_layer_state(args):
+    """Rules G8-8, G8-10 and G8-17: a layer line of the record against the saved answer of the versions route (layer
+    `workspace`; a layer never written reads version 0 and the SHA-256 of the empty string). `--equals-label`: the same
+    entries hash as that line. `--first-before W-NN`: the label stands once, before the first `owner go W-NN-<n>`.
+    `--build-label`: the final layer is the build the keep line selects (`union`, `s1`, `s2`), with the hash the last apply
+    of that build returned, or `restored`, with the hash of `--before-label`. Legal's `layer-state`."""
+    body = json_file(args.versions)
+    layer = dig(body, 'workspace')
+    if isinstance(layer, dict) and layer.get('entries_sha256') is None and number(layer.get('version')) == 0:
+        layer = dict(layer, entries_sha256=EMPTY_SHA)
+    if not isinstance(layer, dict) or number(layer.get('version')) is None or not re.fullmatch(r'[0-9a-f]{64}', str(layer.get('entries_sha256') or '')):
+        fail(f'{args.versions}: not a saved answer of the versions route with the layer `workspace` (version and entries hash)')
+        return
+    wanted = f'version {number(layer["version"])}, entries sha256 {layer["entries_sha256"]}'
+    said = plain(value(args.record, args.label) or '')
+    print(f'{args.label}: {wanted}')
+    if not (said == wanted or said.startswith(wanted + ' ') or said.startswith(wanted + ',')):
+        fail(f'{args.record}: "{args.label}" differs from the saved answer of the versions route, which gives "{wanted}"')
+    if args.equals_label:
+        other = re.search(r'entries sha256 ([0-9a-f]{64})', value(args.record, args.equals_label) or '')
+        if not other or other.group(1) != layer['entries_sha256']:
+            fail(f'{args.record}: "{args.label}" does not carry the entries hash of "{args.equals_label}" (G8-8)')
+    record = text(args.record)
+    if args.first_before:
+        at = [found.start() for found in re.finditer(LINE + re.escape(args.label) + ': ', record, re.M)]
+        go = re.search(LINE + r'owner go ' + re.escape(args.first_before) + r'-[0-9]+: (' + ISO_MINUTE + ')', record, re.M)
+        when = re.search(r'recorded (' + ISO_MINUTE + ')', said)
+        if len(at) != 1:
+            fail(f'{args.record}: "{args.label}" stands {len(at)} times; the first state is recorded once (G8-10)')
+        elif go and (at[0] > go.start() or (when and when.group(1) > go.group(1))):
+            fail(f'{args.record}: "{args.label}" is recorded after the first "owner go {args.first_before}-<n>" (G8-10)')
+    if args.build_label:
+        build = (plain(value(args.record, args.build_label) or '').split() or [''])[0]
+        expansion = plain(value(args.record, 'terminology expansion', need=False) or '')
+        if build not in ('union', 's1', 's2', 'restored'):
+            fail(f'{args.record}: "{args.build_label}" names none of union, s1, s2 or restored (G8-17)')
+        elif build == 'restored':
+            before = re.search(r'entries sha256 ([0-9a-f]{64})', value(args.record, args.before_label or 'layer before') or '')
+            if expansion != 'not kept':
+                fail(f'{args.record}: the layer is recorded as restored although "terminology expansion" does not read "not kept" (G8-17)')
+            if not before or before.group(1) != layer['entries_sha256']:
+                fail(f'{args.record}: the restored layer does not carry the entries hash of "{args.before_label or "layer before"}" (G8-17)')
+        else:
+            if expansion != f'kept ({build})':
+                fail(f'{args.record}: the final layer is build {build}, which the line "terminology expansion" does not select (G8-17)')
+            applied = []
+            for name in sorted(os.listdir(args.imports)) if args.imports and os.path.isdir(args.imports) else []:
+                if name.startswith(build + '.') and name.endswith('.apply.response.json'):
+                    answer = json_file(os.path.join(args.imports, name))
+                    if isinstance(answer, dict) and number(answer.get('layer_version')) is not None:
+                        applied.append((number(answer['layer_version']), str(answer.get('entries_sha256'))))
+            if not applied:
+                fail(f'{args.imports}: no saved apply answer of build `{build}` (G8-17)')
+            elif max(applied)[1] != layer['entries_sha256']:
+                fail(f'the final layer does not carry the entries hash the last apply of build `{build}` returned (G8-17)')
+
+
+def g8_fired(trace, kind):
+    counts = (trace.get('stage_counts') or {}).get('terminology') or {}
+    if kind == 'dense':
+        found = counts.get('dense_variants', counts.get('dense_variant'))
+        return bool(found) and found is not False
+    return (number(counts.get('matches')) or 0) >= 1
+
+
+def g8_expected(records, build, set_name):
+    """The expected count of rule G8-7 (2) for a dictionary arm, from the arms record or the build record."""
+    for record in records:
+        found = re.match(r'^([0-9]+) of [0-9]+$', plain(value(record, f'expected qualifying forms {build} {set_name}', need=False) or '')) if record and os.path.isfile(record) else None
+        if found:
+            return int(found.group(1))
+    return None
+
+
+def readings_g8(args):
+    """Rules G8-13 to G8-16 (R-9): per arm and set the readings of `recall_at_10` and `mrr` with the fired counts from the
+    traces under `--runs` (`stage_counts.terminology.matches`; the dense variant for a dense arm; the expected count of the
+    record for a dictionary arm), the keep lines of rule G8-14 and the lines `terminology expansion`, `terminology dense`,
+    `lexical dictionary`. `cannot act (<reason>)` and `not exercised (<n> items)` join the registered readings."""
+    results = json_file(args.results)
+    if not isinstance(results, dict) or results.get('rules') != 'g8' or not isinstance(results.get('arms'), list):
+        fail(f'{args.results}: not a results file of rule set g8')
+        return
+    if not args.build_record or not args.runs:
+        fail('--rules g8 needs --build-record and --runs')
+        return
+    dev = rows(args.items)
+    counted = {}
+    for item in dev:
+        if item.get('answerable') is True:
+            counted[item_cell(item)] = counted.get(item_cell(item), 0) + 1
+    sizes = set_sizes(counted)
+    if (results.get('sets') or {}) != sizes:
+        fail(f'{args.results}: a set size differs from the answerable items of the DEV file')
+    for key, wanted in (('seed', G6_SEED), ('resamples', G6_RESAMPLES)):
+        if results.get(key) != wanted:
+            fail(f'{args.results}: {key} is {results.get(key)!r}; the paired difference registers {wanted!r}')
+    record, build_record = args.record, args.build_record
+    body, build_body = text(record), text(build_record)
+    lines, keep, means = [], {}, {}
+    for set_name in POOLED + CELLS:
+        if sizes.get(set_name, 0) < MIN_CELL:
+            lines.append((f'not read (cell below {MIN_CELL})', set_name, True))
+    for arm in results['arms']:
+        name, kind, status = str(arm.get('name')), str(arm.get('kind')), str(arm.get('status'))
+        if name == results.get('reference') or kind == 'base':
+            lines.append((f'G8-13 {name}', 'reference', False))
+            continue
+        if kind not in G8_KINDS or '@' not in name:
+            fail(f'{args.results}: arm {name} is not `<arm>@<build>` of a registered kind (expansion, dense, dictionary)')
+            continue
+        build = name.split('@', 1)[1]
+        if status != 'run':
+            reason = status[len('not run ('):-1] if status.startswith('not run (') else None
+            if status not in G8_NOT_RUN:
+                fail(f'{args.results}: arm {name} reads "{status}", which is no registered reading (G8-13)')
+            elif reason == 'source not importable':
+                sources = ['1', '2'] if build == 'union' else [build[1:]]
+                if not any(plain(value(build_record, f'source {one} reviewed', need=False) or '').startswith('not used') for one in sources):
+                    fail(f'{build_record}: arm {name} reads "{status}", and the build record does not read its source as not used (G8-13)')
+            elif reason == 'fewer than two kept sources':
+                if build != 'union' or sum(1 for one in ('s1', 's2') if keep.get(f'{name.split("@")[0]}@{one}') == 'kept') >= 2:
+                    fail(f'{args.results}: arm {name} reads "{status}", and the keep lines do not support it (G8-14)')
+            elif reason == 'import wrote nothing':
+                if (integer(record, f'entries after import ({build})') if value(record, f'entries after import ({build})', need=False) else 0):
+                    fail(f'{record}: arm {name} reads "{status}", and "entries after import ({build})" is above zero (G8-10)')
+            lines.append((f'{name}', status, False))
+            continue
+        run_dir = os.path.join(args.runs, os.path.basename(str(arm.get('run') or '').rstrip('/')) or (build if kind == 'expansion' else kind))
+        traces = {str(trace.get('item_id')): trace for trace in traces_of(run_dir)}
+        if not traces:
+            fail(f'{run_dir}: no traces for arm {name} (G8-7 (3))')
+        fired, words, ranks_only = {}, {}, False
+        for set_name in POOLED + CELLS:
+            chosen = term_set_members(dev, set_name)
+            if kind == 'dictionary':
+                found = g8_expected([record, build_record], build, set_name)
+                if found is None:
+                    fail(f'{record}: no line "expected qualifying forms {build} {set_name}" for the dictionary arm {name} (G8-7 (2))')
+                    found = 0
+            else:
+                found = sum(1 for item in chosen if g8_fired(traces.get(str(item.get('id'))) or {}, kind))
+                label = f'items with a dense variant {set_name}' if kind == 'dense' else f'items with a match {name} {set_name}'
+                lines.append((label, f'{found} of {len(chosen)}', False))
+            fired[set_name] = found
+            if sizes.get(set_name, 0) < MIN_CELL:
+                continue
+            found_set = (arm.get('sets') or {}).get(set_name) or {}
+            metric_words = {metric: reading_word(found_set, metric) for metric in G8_METRICS}
+            if None in metric_words.values() or found_set.get('n') != sizes[set_name]:
+                fail(f'{args.results}: arm {name}, set {set_name}: no interval for recall_at_10 and mrr, or its n is not the size of the set')
+                continue
+            words[set_name] = metric_words
+            pair = f'recall_at_10 {metric_words["recall_at_10"]}; mrr {metric_words["mrr"]}'
+            ruled = re.search(LINE + re.escape(f'{kind} {build} {set_name}') + r': cannot act \(([^)]*)\)', build_body, re.M) if set_name in CELLS else None
+            if found == 0:
+                lines.append((f'G8-13 {name} {set_name}', 'cannot act (no item with a match)', False))
+                words.pop(set_name)
+            elif ruled:
+                lines.append((f'G8-13 {name} {set_name}', f'cannot act ({ruled.group(1)}); ranks only: {pair}', False))
+                ranks_only = True
+            elif found < MIN_CELL:
+                lines.append((f'G8-13 {name} {set_name}', f'{pair}; not exercised ({found} items)', False))
+            else:
+                lines.append((f'G8-13 {name} {set_name}', pair, False))
+        better = any(words.get(set_name, {}).get(metric) == 'shown better' for set_name in ('all', 'cross') for metric in G8_METRICS)
+        worse = any(word == 'shown worse' for found in words.values() for word in found.values())
+        if better and not worse:
+            word = 'kept'
+        elif not worse and fired.get('all', 0) < MIN_CELL:
+            word = 'not kept (not exercised)'
+        else:
+            word = 'not kept'
+        keep[name] = word
+        means[name] = (((arm.get('sets') or {}).get('all') or {}).get('diff') or {}).get('recall_at_10', {}).get('mean')
+        lines.append((f'G8-14 {name}', word, False))
+    kinds = {str(arm.get('kind')) for arm in results['arms']}
+    if 'expansion' in kinds:
+        kept = [name.split('@')[1] for name, word in keep.items() if word == 'kept' and name.startswith('f8t-terms@')]
+        if 'union' in kept:
+            said = 'kept (union)'
+        elif len(kept) == 1:
+            said = f'kept ({kept[0]})'
+        elif len(kept) >= 2:
+            said = 'kept (' + max(kept, key=lambda build: (means.get('f8t-terms@' + build) or 0, -TERM_BUILDS.index(build))) + ')'
+        else:
+            said = 'not kept'
+        lines.append(('terminology expansion', said, False))
+    for kind, label in (('dense', 'terminology dense'), ('dictionary', 'lexical dictionary')):
+        ran = [word for name, word in keep.items() if any(str(arm.get('name')) == name and arm.get('kind') == kind for arm in results['arms'])]
+        if ran:
+            lines.append((label, 'kept' if 'kept' in ran else 'not kept', False))
+    lines.append(('refusal as served', 'not read by plan 11-16 (rule G8-13)', False))
+    compare_lines(record, lines)
+    for stale in re.findall(LINE + rf'not read \(cell below {MIN_CELL}\): (\S+)`?\s*$', body, re.M):
+        if sizes.get(stale, MIN_CELL) >= MIN_CELL and not stale.startswith('no-answer'):
+            fail(f'{record}: "not read (cell below {MIN_CELL}): {stale}" stands, and the set holds {sizes.get(stale)} items')
+
+
 def build_parser():
     """The command-line parser: one sub-command per check. Also used to check the verify lines of the plans for syntax."""
     parser = argparse.ArgumentParser(description='Phase 11 (Finance) check commands: read-only, no network, standard library. '
                                      'Each command prints `ok <command>` and exits 0, or prints `FAIL <command>` with the failed checks and exits 1.',
-                                     epilog='Rules: 11-GATES.md (Revision 3 for the later waves). Arguments, inputs and callers of each command: checks/README.md (Amendment 4: plan 11-10; Amendment 5: plan 11-24).')
+                                     epilog='Rules: 11-GATES.md (Revision 3 for the later waves). Arguments, inputs and callers of each command: checks/README.md (Amendment 4: plan 11-10; Amendment 5: plan 11-24; Amendment 6: plan 11-25).')
     sub = parser.add_subparsers(dest='command', required=True, metavar='<command>')
 
     def command(name, function, about, *options):
@@ -5898,6 +6709,7 @@ def build_parser():
         one.set_defaults(function=function)
         for flags, extra in options:
             one.add_argument(*flags, **extra)
+        return one
 
     path = lambda *flags, **extra: (flags, extra)
     readme = REC + '/README.md'
@@ -5994,8 +6806,9 @@ def build_parser():
             path('--overlap', required=True), path('--record', required=True))
     command('exp1-cells', cmd_exp1_cells, 'questions asked and kept per cell, with the floor readings (G1-1)', path('--questions', required=True), path('--record', required=True))
     command('readings', cmd_readings, 'reading lines recomputed from a results file and the sizes of its sets (G1-4 to G1-8, G4-2 to G4-5)',
-            path('--rules', required=True, choices=('g1', 'g4', 'g6', 'g7', 'g7b', 'g7s')), path('--results', required=True), path('--questions'), path('--items'),
-            path('--record', required=True), path('--exp1'), path('--per-item'), path('--ranks'), path('--ladder-record'), path('--ladder-results'))
+            path('--rules', required=True, choices=('g1', 'g4', 'g6', 'g7', 'g7b', 'g7s', 'g8')), path('--results', required=True), path('--questions'), path('--items'),
+            path('--record', required=True), path('--exp1'), path('--per-item'), path('--ranks'), path('--ladder-record'), path('--ladder-results'),
+            path('--build-record'), path('--runs'))
     command('sql', cmd_sql, 'prints the exact text of a registered read query; sends nothing (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'),
             path('--org-r'), path('--org-l'), path('--org-e'), path('--profile'), path('--run'))
@@ -6099,6 +6912,29 @@ def build_parser():
     command('first-state', cmd_first_state, 'the state recorded once before the first change: deployment variables (--plan 11-14 --names [--equals]) or a saved setting (--label --request --response [--end-label]) (R-3)',
             path('--plan'), path('--record', required=True), path('--names'), path('--equals'), path('--label'), path('--request'), path('--response'),
             path('--end-label'))
+    # Groups G8 and G9 (Amendment 6, plan 11-25).
+    command('terms', cmd_terms, 'terminology sources (decisions, register rows, hashes, causes) or build files, sets, verdicts and the composition lines (G8-1 to G8-7)',
+            path('--stage', required=True, choices=('sources', 'build')), path('--dir', required=True), path('--manifest'), path('--sets'),
+            path('--verdicts'), path('--record', required=True))
+    command('term-read', cmd_term_read, 'the machine-read file: one line per kept drafted term, requests from the anchors and drafted terms, counts and G8-6 rejection (G8-5, G8-6)',
+            path('--verdicts', required=True), path('--drafted', required=True), path('--anchors', required=True), path('--requests', action='append', required=True),
+            path('--record', required=True))
+    command('term-can-act', cmd_term_can_act, 'expected matches and qualifying forms per build, cell and pooled set by the normalised match (G8-7 (2))',
+            path('--build-dir', required=True), path('--sets', required=True), path('--items', required=True), path('--record', required=True))
+    command('term-dry-runs', cmd_term_dry_runs, 'the saved dry runs of every build file: layer workspace of L, nothing applied, no error issue, the count lines (G8-8)',
+            path('--dir', required=True), path('--build-dir', required=True), path('--tenants', required=True), path('--record', required=True))
+    one = command('term-layers', cmd_term_layers, 'the saved term-layers answer: no entry (--expect-empty) or entries in the layer of L only (--only-l); prints no id (G8-8, G8-10)',
+                  path('--request', required=True), path('--response', required=True), path('--tenants', required=True))
+    only = one.add_mutually_exclusive_group(required=True)
+    only.add_argument('--expect-empty', action='store_true')
+    only.add_argument('--only-l', action='store_true')
+    command('term-applies', cmd_term_applies, 'each apply after its dry run, layer workspace of L, expected_version, replace then merge; entries and version lines (G8-10)',
+            path('--dir', required=True), path('--tenants', required=True), path('--record', required=True))
+    command('term-iso', cmd_term_iso, 'L matches, E and R none with the stage ok; the cold load the largest of five (G8-11)',
+            path('--l', required=True), path('--e', required=True), path('--r', required=True), path('--cold', required=True), path('--record', required=True))
+    command('layer-state', cmd_layer_state, 'a layer line against the saved versions answer; equal hash, first state before the go, final layer build (G8-8, G8-10, G8-17)',
+            path('--versions', required=True), path('--record', required=True), path('--label', required=True), path('--equals-label'),
+            path('--first-before'), path('--build-label'), path('--imports'), path('--before-label'))
     return parser
 
 
