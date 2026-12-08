@@ -3,8 +3,8 @@ import { getOpenRouterClient } from '@/lib/openrouter';
 import { env } from '@/lib/env';
 import type { Language } from '@/translations';
 
-// Title languages: the UI languages plus Italian, which has no UI translation but is a corpus language.
-type TitleLanguage = Language | 'it';
+// Title languages: the UI languages (Italian is one of them since the Italian UI translation).
+type TitleLanguage = Language;
 import {
   generateMultimodalTitle,
   hasMultimodalContent,
@@ -184,8 +184,7 @@ function getLanguageName(langCode: TitleLanguage): string {
     sw: 'Swahili',
     sr: 'Serbian',
     sl: 'Slovenian',
-    hr: 'Croatian',
-    it: 'Italian'
+    hr: 'Croatian'
   };
   return languageNames[langCode] || 'English';
 }
