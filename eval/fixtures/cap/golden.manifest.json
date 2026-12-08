@@ -1,8 +1,1007 @@
 {
   "schema_version": 1,
   "set_id": "cap-fixture",
-  "version": 1,
+  "version": 2,
   "items": [
+    {
+      "id": "cap-en-exp-001",
+      "item_sha256": "d4dbfb704eda9f1e60ce98e374674d261a2517c0f880012444dc55e87cc64b62",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-exp-002",
+      "item_sha256": "a1750b66fc7355b8bd144d7310c216bd2ca27869aa29736b5d2a381a2031ae7d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-exp-003",
+      "item_sha256": "2ee04d56f016bb124689c9a29275096e87d98aefea977e057df9c370fbe77d6d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-exp-004",
+      "item_sha256": "bc9fe5b4eba35a37fb4fe15775fa8ea5b9e3def70e43f5797f27bf17efcab11a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-exp-005",
+      "item_sha256": "613785379b890b7d95511719aca8fac2e5d7e6f6e3fe4da50ab6fcd377a5fe90",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-exp-008",
+      "item_sha256": "5572b7b8c29bad54bd443d73d5fd99c2c02fdd723b7b961816d06dab569d46a3",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-002",
+      "item_sha256": "100644ea02cc84a2877321695fcc85e7c9ec4bfe7bbdf33a037b86fb7796c99d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-003",
+      "item_sha256": "3e6d64b2da5ab0c154d09fcbba1d4b76d6f462c1e788b2c7ce2c99948409ebc0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-004",
+      "item_sha256": "f7d778aaaf2c240332467146c7e7fef3450200430c0254e61b9f78c6856e803c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-006",
+      "item_sha256": "aa1d99eca97bd73780988d18f4e86d46845e1bba9add22ebfec6e712cdbb0f52",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-007",
+      "item_sha256": "6620736d3c77bb46623a259454449ff47b4c5c65764fc6ed7fcda75a776d9dec",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-009",
+      "item_sha256": "285e245a9c8a2db7eef0e4a0158c6b639577fc32ee51ca131a703d5a8ab59a97",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-011",
+      "item_sha256": "447537f7cf97867145c91a70ff63b61b2991abb149e042d5bda5d81d12b11ced",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-012",
+      "item_sha256": "36785efdc3fe21b42cde3a91633519d4cc0ded79a06b51220eea161e63ca8392",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-pit-013",
+      "item_sha256": "301f5bc68d6c86104963b78000c29306bd94d5acf21ba7ad3e1872972b826b01",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-plain-001",
+      "item_sha256": "46cec22f83f3f14a617136577af668ef4a85075df6a50a6aeb3941185ab1bfca",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-plain-002",
+      "item_sha256": "03ece2da7346a77954be31fb99bb3dcaae92734adec5ff1a24f878c3a7ea2307",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-plain-004",
+      "item_sha256": "cf8c76a03b9906d0bb8ac0dbc11b8b600f5bacc58ce860297d9b28ee662c2a7b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-plain-006",
+      "item_sha256": "ac6d9b5819b4685279c6c6671c572692476e7c00ec4119aa9f9879d738a4d2f9",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-prop-001",
+      "item_sha256": "8110fd682cfb5d29585ad2865a0c1a7a317b103f83b6edbddd4e2b76e770b90c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-prop-002",
+      "item_sha256": "c62f7f4f1c48ac91441e0874d64c2392418ef3bd7de5dae787ab0c6da390d88b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-prop-003",
+      "item_sha256": "1f8799560a47966ab04c8f91ddf20f0b3188c95825813569bf7491d60a9147c1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-prop-005",
+      "item_sha256": "c9dac87983cb97b7a37c3ff7c742406cc808b0afa3a34b81cb0b8ee1579a93dc",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-001",
+      "item_sha256": "8605817d59ccfcf76292cdf8e92f0aac2531a57165aa58980f730f13c168515a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-002",
+      "item_sha256": "bb00cacd508a08105f91f88286145f424abddf525ba2e80d79351c3b9a4ebc03",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-003",
+      "item_sha256": "4800cdc2ccd7d04a447ac07a234b429f7beadd266cd012d235afede6f95f5507",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-004",
+      "item_sha256": "0283d394854735dee113ea2923aa430dddeea4189557532c438361ec34d72ec3",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-005",
+      "item_sha256": "3426daf72c97fcd7690b98c6119d0c8c9bca85d31250f37f4f3aba8f10d50330",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-006",
+      "item_sha256": "153a2fc4d6dcfa8aea9a2cb281f25c7cc78095bea35948f25b0c19e2a7500bbc",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-007",
+      "item_sha256": "f952d89024d10df869b30456b493e9f442a502b7f32d899d7d8087e8f6a7e1c2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-008",
+      "item_sha256": "583e73ebb038230298c1e145c509c46a9ef229711ee366b4b31399abb1eb0c9f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-009",
+      "item_sha256": "2357b6b49230fd1ef6cf6a7c70c04021ec346b3bd25cc35a152785744e6dbae6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-ref-011",
+      "item_sha256": "3bef2afdf313c0c18062e2b8b78a1dd7ca467ccaf6af9625852236c8a4d8ba4e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-unr-002",
+      "item_sha256": "211fe097dad3e02d9b3ff25bfbea6933fb4b8836681e6953e2732ea80e2ffbfe",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-unr-003",
+      "item_sha256": "1952e5ad2c350174a2d852b64c8ccf3f598f0b6c79990d9fcee6f30750264822",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-unr-005",
+      "item_sha256": "fd0e64db475dd985cdffc6adce9d8e5e5d943b429c25a6a9ecf4f83bd921e7df",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-en-unr-006",
+      "item_sha256": "0a4835a2641dd2ebd341728bea1326af25799b1f079de012510d184d17e09412",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-exp-001",
+      "item_sha256": "d26d7ff46605d79ddf19167b5e27ea6781961af61144bcb1391aa0b6b7645ab7",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-exp-002",
+      "item_sha256": "2a5459e9c30f8df0d17e05350f261f176c03cce254be5fc1dc365b96ecb174c4",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-exp-003",
+      "item_sha256": "612b6bebd5049da1b41d8abf4a2f884bbe3450fcdd4c505e8da2861be50b63ec",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-exp-004",
+      "item_sha256": "fbba15531fddd87497885e4ce73eba0fa19b23fef0c7351865f45dcbda37cf2a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-exp-005",
+      "item_sha256": "e0baf7824b175feaf85a70528b6658d29202f8de7604efdd66784786c2e2a53f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-exp-006",
+      "item_sha256": "32ae35f5feca54462e76b8b456f2975793798c45914aea38ca21c2402241ea7a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-001",
+      "item_sha256": "20e7eb047e335a9c56e4349191c256610eb3566e6cefb43f93e03ad53440ccbd",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-002",
+      "item_sha256": "d0bb0e7c8aca18a1a8588ec22ec8a5621f79b131e44bbfde826b017e5704ed42",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-003",
+      "item_sha256": "dc2fb419d7a1454e14f8b7722e5411a584d592430aca27391044820484f60b8b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-005",
+      "item_sha256": "60c7eb5b3c55431182ef85cd5feb45d18a438ead0808467a54b399b7ed67df7e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-007",
+      "item_sha256": "ab62c646afe9b14b7f118608f0e30ddf38d090bda722dce6755777835c7c26cf",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-008",
+      "item_sha256": "07da6d05981977712bcd1479b108223bd0e9b22443924e507d3d92ef6c95fb52",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-009",
+      "item_sha256": "2a7570eda2f68dc9afcb54beac82e56364e2b8c7c011c02308d7041505eaf130",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-011",
+      "item_sha256": "374b36cb16972bd4b5a80c327d79c11eac746dd50cdfe532f5d800c5adf52557",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-pit-012",
+      "item_sha256": "6cd5d8e5738977197ead4e7e4b68ce8c01775e2f7b30920213f8f70f572c782d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-plain-001",
+      "item_sha256": "52275f0a02d5e64b5a9c01fd4e199d075338a010b0908e5abf99b392e6301793",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-plain-003",
+      "item_sha256": "35eab10a6111d281039ef9a566f2c7060077b89d8fe8efbf46d847498625d035",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-plain-004",
+      "item_sha256": "d698531c744ac32294b2a777e1deee49b36a2d77eddc231f93edaa892901039b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-plain-006",
+      "item_sha256": "d39ee575bf8601e335b374cfd49bd0dd257af94d130982ac6ab416b33e2ccf9f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-prop-001",
+      "item_sha256": "913b8f9cc08dab0e9967f4e0e68d604aaf7dbc07ae803257a32eceda837ce6ec",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-prop-002",
+      "item_sha256": "142eda9eb0fbc0abfa49e18faf6eed05bdf990e09f63e20fc24f04853f95fb24",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-prop-003",
+      "item_sha256": "c86c8120df17bdd99b3cecd074ce7e9eb8428aa3480a4fbfe6759dffe644f499",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-prop-005",
+      "item_sha256": "d98ca420e8cb4cbc386e9ca1f437a2818a442385d847064b7cdca97e67c16f82",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-003",
+      "item_sha256": "eed464fbf9b9b3a8f5074ada05c93ef946e27edd19d72c2bb3f6f7d2029998b4",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-004",
+      "item_sha256": "a3808b20063d8f0b5c53f1407c61be2151892fb08b7bd89f6d0a0f1a251a476d",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-006",
+      "item_sha256": "d7b800b12e2078585c49440b30c77fe1eed57727a580337c12f1d787520b98ef",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-007",
+      "item_sha256": "d45ac1e62468c3227e96fbd3cead76c82f3e1739d38e86b381b0db258e30c38a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-008",
+      "item_sha256": "41f19b50ebc0a9dbdb5558804caa7a6a5ad7f52b4c5d3cb9104305a92de4eca1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-010",
+      "item_sha256": "af25e6a209c6b56357b50ee91531aa1dbbdf7516e34b586072b7efbf478a8523",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-013",
+      "item_sha256": "4d38e813285076c7d7895fda323d59579389296005a5a7de40a8b2102acd8713",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-014",
+      "item_sha256": "700779f9844c6e875f6aa9d54b782f968adbddb351b756686ef128baf4cb78af",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-015",
+      "item_sha256": "5e87fdff0bca87d9276e20e8439f97fa098f74bdbd9375282dc6a9a4b9720bf5",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-ref-016",
+      "item_sha256": "cfc14276d5aab1a272c55557a43b8917d8e55a497a299d8bdd6dd4be39bd5bd5",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-unr-001",
+      "item_sha256": "9f1701cee3c5eabb01ce07393d53332962c6cc50573f6f70595391a878a10329",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-unr-003",
+      "item_sha256": "75756b3615083516079bc13f29dff930102e93d404955bf7548f9ec611997e75",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-unr-004",
+      "item_sha256": "a073227ed1907f27805a11ae4af77e193c995deee15340d3fe22cf0682954872",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-it-unr-005",
+      "item_sha256": "fa1692ca4ad867daf038b8e092fd8feddb5174ae22a082bebec202ffa6c873d1",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-exp-001",
+      "item_sha256": "81469a5a7a1fa66b1f3b14fd9fc74a3d2526463b966a9289cc6288b16afebbe4",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-exp-002",
+      "item_sha256": "666e64f4267bd02af4f9ad8d26e762ecdd3c40561230817221015cfb6c9ccb42",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-exp-003",
+      "item_sha256": "ad16724eb5db311c65ad8f17d8644be2cf320351751597971e293636c58760d7",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-exp-005",
+      "item_sha256": "c185d0cf389da8f3df6a1f12d4ec85f34883fb538cd2ceafd5988ac0487809fb",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-exp-006",
+      "item_sha256": "d7453a07c0a6a88b1c3ff02a797111458c57a24db5d07b7a4f36152ea20e7689",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-exp-007",
+      "item_sha256": "daa44ea8a4c69f00a37be17abb187d9b52bfd50a73b32c00e06de74ce9589b8c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-001",
+      "item_sha256": "546b1e2987594c7b23b2e728579fb5763bb579cfb3347c036d59ab2110321bb2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-002",
+      "item_sha256": "4e901b352fa813961022fa477721a7b55fbfe037708e03fd2cd7bc7e57a74278",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-004",
+      "item_sha256": "3c8f5318ba6cad405bec25a50178088d2ecbb77aad6c009550ec6ce0c0742b14",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-005",
+      "item_sha256": "30c406b1922a0d220a61007317ca2fc26c8072e1eb254323977acd0397f81ac8",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-006",
+      "item_sha256": "d52861feae0c36f1611253eef8c81bf204bcd5daaaa1c379de87ad8f15b254e9",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-007",
+      "item_sha256": "b4637a4aa5c7efe34e6b7eb6a1e95fefc0e40b552778e833b5895e5aa11ad315",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-009",
+      "item_sha256": "70a91ad439b9f39e16ddaa36b4346295831d836cf1ee332f5029bd62562161b5",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-010",
+      "item_sha256": "6cb4b045f9dc70a727464ccce1fa3c39e9885921625d71343d85f0d5b49974b2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-pit-011",
+      "item_sha256": "5befe973976c4f80ceb2c456377b56b3e305e0722733fb56f2fd58830001a61a",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-plain-001",
+      "item_sha256": "dab34d864acd3481644a9a3d1fcc29ed0084ef672278f8a5a77044db33b8cede",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-plain-002",
+      "item_sha256": "00445babb7b04f9883fef26a0ac9b614a1c2f4791a6a90f0e804b552b07c4e70",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-plain-003",
+      "item_sha256": "f287789b2be9578b74a5ca4bd5aee4a21d1455df731fef142cb741dde6bf2638",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-plain-004",
+      "item_sha256": "6e1e014386b6842834b93fff93a2744b41daab021abce3ac7f45922c3469c7b6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-prop-001",
+      "item_sha256": "65114a253087a15964f200f571b8a9abf8a965711bbfd4d6cb199f4b0fc7a3c7",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-prop-003",
+      "item_sha256": "25bb63496d4598c7153d5f45b5c51212abef5fa36630abb52a33e60aeb1cc9ca",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-prop-004",
+      "item_sha256": "c8ec7385f3c65cc449ad89359f5b5e7478ddaa12fcd8e0120f12cc7f4aee9dc6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-prop-007",
+      "item_sha256": "18bf65c908a8a0fae6da8834bb6f48a95a1956f7adc8611abc64646662e97fa2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-001",
+      "item_sha256": "57a81c2457db5f471268aee48ae2e098c2511766c0f12a30b9c76c998072b7d9",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-002",
+      "item_sha256": "2c2225e9a3865e7ba2eae34368119ae0040bc8b65d72b4c205b1302729d4d23e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-004",
+      "item_sha256": "873cebf9895394c8a1a7f85827f7100ed73f844016706fad04770d8aa27d551f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-005",
+      "item_sha256": "2c6d2468450f350ac80f49dab0c69e9fdd2880a5c012e0459c1b9a8f941d19ed",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-006",
+      "item_sha256": "34211c1567780a12abd9b3a0de8f9a8e6137aa26a885f86f08205c3710b88b14",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-007",
+      "item_sha256": "e82b3e698c45288fa4dbf536a1af727460f670bc80d1d56283704c02d7e85c4e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-010",
+      "item_sha256": "2d12f719c16ca546af750bc7d40bc3d180407144dfcb3a152983a9be9f7ed2d0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-011",
+      "item_sha256": "4a987fdd7df53fdd0726e2cd28639847dfcbefec160cbac670a2fb4300dcf534",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-012",
+      "item_sha256": "7b102dd7abb2102f9700f66a9aed8208627a5bc3121e97f3019ddda46cb6017f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-ref-013",
+      "item_sha256": "687118f0a08c202a4c1f01e49c3ea58c5dee9880ec8a1b87b141fa37fcd2aefd",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-unr-002",
+      "item_sha256": "a9bc052e8a1e50bc5040164aa32dd2c61988fb877239d7f3a334216626a88846",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-unr-004",
+      "item_sha256": "5b631d6ea632b7a445bf9fc7e6ad1c2b5b61200195f569a178ca2684cd0cec2f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-unr-005",
+      "item_sha256": "9e49191aae873d5792368862aa178e8fd4651d4b56141a3bd2d6bc02d13353d3",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "cap-zh-unr-006",
+      "item_sha256": "97a3feb67cb78605968d17ca7bce791ed46b66f78e8a76a69b1707f5e5372d08",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
     {
       "id": "en-cap-stub-002",
       "item_sha256": "ee9be753215cf16f37609be26a9f90c701466c7a805b83ab7b06a54b4ce0350f",
@@ -23,7 +1022,127 @@
       "changed": [],
       "retired": [],
       "stale": []
+    },
+    {
+      "version": 2,
+      "date": "2026-12-08",
+      "added": [
+        "cap-en-exp-001",
+        "cap-en-exp-002",
+        "cap-en-exp-003",
+        "cap-en-exp-004",
+        "cap-en-exp-005",
+        "cap-en-exp-008",
+        "cap-en-pit-002",
+        "cap-en-pit-003",
+        "cap-en-pit-004",
+        "cap-en-pit-006",
+        "cap-en-pit-007",
+        "cap-en-pit-009",
+        "cap-en-pit-011",
+        "cap-en-pit-012",
+        "cap-en-pit-013",
+        "cap-en-plain-001",
+        "cap-en-plain-002",
+        "cap-en-plain-004",
+        "cap-en-plain-006",
+        "cap-en-prop-001",
+        "cap-en-prop-002",
+        "cap-en-prop-003",
+        "cap-en-prop-005",
+        "cap-en-ref-001",
+        "cap-en-ref-002",
+        "cap-en-ref-003",
+        "cap-en-ref-004",
+        "cap-en-ref-005",
+        "cap-en-ref-006",
+        "cap-en-ref-007",
+        "cap-en-ref-008",
+        "cap-en-ref-009",
+        "cap-en-ref-011",
+        "cap-en-unr-002",
+        "cap-en-unr-003",
+        "cap-en-unr-005",
+        "cap-en-unr-006",
+        "cap-it-exp-001",
+        "cap-it-exp-002",
+        "cap-it-exp-003",
+        "cap-it-exp-004",
+        "cap-it-exp-005",
+        "cap-it-exp-006",
+        "cap-it-pit-001",
+        "cap-it-pit-002",
+        "cap-it-pit-003",
+        "cap-it-pit-005",
+        "cap-it-pit-007",
+        "cap-it-pit-008",
+        "cap-it-pit-009",
+        "cap-it-pit-011",
+        "cap-it-pit-012",
+        "cap-it-plain-001",
+        "cap-it-plain-003",
+        "cap-it-plain-004",
+        "cap-it-plain-006",
+        "cap-it-prop-001",
+        "cap-it-prop-002",
+        "cap-it-prop-003",
+        "cap-it-prop-005",
+        "cap-it-ref-003",
+        "cap-it-ref-004",
+        "cap-it-ref-006",
+        "cap-it-ref-007",
+        "cap-it-ref-008",
+        "cap-it-ref-010",
+        "cap-it-ref-013",
+        "cap-it-ref-014",
+        "cap-it-ref-015",
+        "cap-it-ref-016",
+        "cap-it-unr-001",
+        "cap-it-unr-003",
+        "cap-it-unr-004",
+        "cap-it-unr-005",
+        "cap-zh-exp-001",
+        "cap-zh-exp-002",
+        "cap-zh-exp-003",
+        "cap-zh-exp-005",
+        "cap-zh-exp-006",
+        "cap-zh-exp-007",
+        "cap-zh-pit-001",
+        "cap-zh-pit-002",
+        "cap-zh-pit-004",
+        "cap-zh-pit-005",
+        "cap-zh-pit-006",
+        "cap-zh-pit-007",
+        "cap-zh-pit-009",
+        "cap-zh-pit-010",
+        "cap-zh-pit-011",
+        "cap-zh-plain-001",
+        "cap-zh-plain-002",
+        "cap-zh-plain-003",
+        "cap-zh-plain-004",
+        "cap-zh-prop-001",
+        "cap-zh-prop-003",
+        "cap-zh-prop-004",
+        "cap-zh-prop-007",
+        "cap-zh-ref-001",
+        "cap-zh-ref-002",
+        "cap-zh-ref-004",
+        "cap-zh-ref-005",
+        "cap-zh-ref-006",
+        "cap-zh-ref-007",
+        "cap-zh-ref-010",
+        "cap-zh-ref-011",
+        "cap-zh-ref-012",
+        "cap-zh-ref-013",
+        "cap-zh-unr-002",
+        "cap-zh-unr-004",
+        "cap-zh-unr-005",
+        "cap-zh-unr-006"
+      ],
+      "changed": [],
+      "retired": [],
+      "stale": []
     }
   ],
-  "manifest_sha256": "03063814774d090f1de8f81a7d185127c93a002f24156fb407fb7c6643888d2f"
+  "manifest_sha256": "27c50eaa96c194a1c09b300b9899f7c992bd5aa76699830ec8d888d88f4a2320"
 }
