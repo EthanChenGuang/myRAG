@@ -5108,10 +5108,12 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
                 emptyReply = info;
               },
             });
+          // D-12: the browser sends the source-open signal only for a message marked here, so a switch that is off gets no request
+          const sourceSignalField = ragTraceId && readFeedbackLoopConfig().sourceOpenSignal ? { sourceSignal: true as const } : {};
           const messageMetadata = ({ part }: { part: { type: string; providerMetadata?: Record<string, any> } }) => {
             if (part.type === 'start') {
               if (!ragTraceId && !answerId && injectionFlagged === undefined) return undefined;
-              return { ...(ragTraceId ? { ragTraceId } : {}), ...(answerId ? { answerId } : {}), ...injectionFlaggedField };
+              return { ...(ragTraceId ? { ragTraceId } : {}), ...sourceSignalField, ...(answerId ? { answerId } : {}), ...injectionFlaggedField };
             }
             if (part.type === 'finish-step') {
               captureReasoningDetails(part.providerMetadata?.openrouter);
@@ -5120,7 +5122,7 @@ DO NOT jump straight to "I'll create a draft" without first presenting the data!
             if (part.type !== 'finish') return undefined;
             const finishMetadata = { ...buildFinishMetadata(), ...citationSession.finishMetadata(), ...answerTurn.finishMetadata(), ...ragTurnField() };
             if (!ragTraceId && !answerId && injectionFlagged === undefined && Object.keys(finishMetadata).length === 0) return undefined;
-            return { ...(ragTraceId ? { ragTraceId } : {}), ...(answerId ? { answerId } : {}), ...injectionFlaggedField, ...finishMetadata };
+            return { ...(ragTraceId ? { ragTraceId } : {}), ...sourceSignalField, ...(answerId ? { answerId } : {}), ...injectionFlaggedField, ...finishMetadata };
           };
           // Phase 6.2 D-26: the notice is the first text part; the start chunk (with its metadata) is written before it
           if (scopeNotice) {

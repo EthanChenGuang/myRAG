@@ -2822,14 +2822,16 @@ ChatMessage = function ({
   const metadataRecord = messageMetadata && typeof messageMetadata === 'object' ? (messageMetadata as Record<string, unknown>) : undefined;
   const messageTraceId = isAI && typeof metadataRecord?.ragTraceId === 'string' ? metadataRecord.ragTraceId : undefined;
   const refusalFeedback = isAI ? pickRefusalMetadata(metadataRecord).refusalFeedback ?? null : null;
+  // D-12: only a message the server marked (RAG_SOURCE_OPEN_SIGNAL on) sends the source-open signal
+  const sourceSignalOn = metadataRecord?.sourceSignal === true;
   const actionRowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!messageTraceId || isGhostChat) return;
+    if (!messageTraceId || !sourceSignalOn || isGhostChat) return;
     registerMessageTrace(message.id, messageTraceId);
     if (isLastMessage) setSourcesMessage(message.id);
     return () => registerMessageTrace(message.id, undefined);
-  }, [message.id, messageTraceId, isGhostChat, isLastMessage]);
+  }, [message.id, messageTraceId, sourceSignalOn, isGhostChat, isLastMessage]);
   const [isContentChanging, setIsContentChanging] = useState(false);
   const prevContentRef = useRef(message.content);
   // Document sources state removed - no longer needed
