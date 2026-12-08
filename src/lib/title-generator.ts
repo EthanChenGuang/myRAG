@@ -184,7 +184,8 @@ function getLanguageName(langCode: TitleLanguage): string {
     sw: 'Swahili',
     sr: 'Serbian',
     sl: 'Slovenian',
-    hr: 'Croatian'
+    hr: 'Croatian',
+    it: 'Italian'
   };
   return languageNames[langCode] || 'English';
 }
