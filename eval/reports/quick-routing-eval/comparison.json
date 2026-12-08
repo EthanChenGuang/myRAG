@@ -1,0 +1,58 @@
+{
+  "schema": "quick-routing-eval/1",
+  "quick_id": "261208-rte",
+  "trunk_sha": "d3c920bb6a0bb248720251ba139dfb1715f7c7d9",
+  "tier": "fixture corpus, live generator (OpenRouter), live Voyage rerank, in-process (eval/harness/run-nightly.mts --generator live)",
+  "sample": {
+    "file": "eval/reports/quick-routing-eval/sample.jsonl",
+    "sha256": "8912548715cfc94ee8f27428bcd32bf0366cde27a8242809881acef617c35a80",
+    "selector": "eval/reports/quick-routing-eval/select_sample.py",
+    "seed": 20261208,
+    "size": 100
+  },
+  "arms": [
+    {
+      "name": "base",
+      "run_config": "eval/config/runs/routing-eval-base.json",
+      "sha256": "c99645123e639646bb356bab0214cdccd24875fb860340b8cd966b5b4a7fb0c1"
+    },
+    {
+      "name": "routing",
+      "run_config": "eval/config/runs/routing-eval-routing.json",
+      "sha256": "5e0255df453318dcf5b360aa0dd1457aa710ab0fa55f570ad33f78455047cffe"
+    },
+    {
+      "name": "routing-small",
+      "run_config": "eval/config/runs/routing-eval-routing-small.json",
+      "sha256": "dcc8c6dbd78a54da57905783052ecc05d7a036ccc7c499473a9d829f180afb83"
+    }
+  ],
+  "reference_arm": "base",
+  "judge": {
+    "model": "openai/gpt-5-mini",
+    "provider_pin": "OpenAI",
+    "reasoning_effort": "low",
+    "blind_to_arm": true
+  },
+  "analysis": {
+    "script": "eval/reports/quick-routing-eval/analyze.py",
+    "sha256": "33f1fee6e3d7b2a6a60de44b2a069147ea174c5f518278a4ff6dccc8f5466bea",
+    "runner": "eval/reports/quick-routing-eval/run.sh",
+    "runner_sha256": "d82ec08da331ef0ad334e77b84df033a97ca7bba18b358ce5d99b62080b888f4"
+  },
+  "primary_metric": "answer score over all 100 items (answerable: correct 1, partial 0.5, otherwise 0; unanswerable: declined or pipeline refusal 1, otherwise 0)",
+  "rules": {
+    "non_inferiority_margin": 0.05,
+    "bootstrap_resamples": 10000,
+    "false_answer_extra_items": 1,
+    "false_refusal_extra_items": 2,
+    "invalid_citation_extra": 0.02,
+    "min_cost_reduction": 0.3,
+    "p95_total_latency_growth_flag": 0.2
+  },
+  "budget": {
+    "estimate_usd": 1.8,
+    "stop_rule_cumulative_usd": 2.7,
+    "hard_ceiling_usd": 3.0
+  }
+}

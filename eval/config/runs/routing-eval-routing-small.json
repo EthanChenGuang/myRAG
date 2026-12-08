@@ -1,0 +1,19 @@
+{
+  "name": "routing-eval-routing-small",
+  "env": {
+    "COHERE_API_KEY": "",
+    "RAG_CITATIONS": "true",
+    "RAG_CONTEXT_TAGGING": "true",
+    "RAG_CONTEXT_TOKEN_BUDGET": "3000",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_MODEL_ROUTING": "auto",
+    "RAG_PIPELINE": "v2",
+    "RAG_PROMPT_BUDGET": "true",
+    "RAG_QUERY_LAYER": "true",
+    "RAG_RERANKER": "voyage",
+    "VOYAGE_BASE_URL": "https://api.voyageai.com/v1"
+  },
+  "overrides": null,
+  "selected_model": "auto"
+}
