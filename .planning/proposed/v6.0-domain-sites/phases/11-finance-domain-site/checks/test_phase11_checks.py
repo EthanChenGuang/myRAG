@@ -1712,8 +1712,8 @@ def action_calls(plan):
 
 class VerifyLinesParse(unittest.TestCase):
     PLANS = ('11-06-PLAN.md', '11-07-PLAN.md')
-    LATER_PLANS = ('11-11-PLAN.md',)
-    MIN_CALLS = 50
+    LATER_PLANS = ('11-11-PLAN.md', '11-12-PLAN.md', '11-13-PLAN.md', '11-14-PLAN.md')
+    MIN_CALLS = 250
 
     def parse(self, calls):
         import contextlib
