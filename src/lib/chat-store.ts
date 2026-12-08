@@ -11,6 +11,7 @@ import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { isInGhostMode } from './ghost-mode-store';
 import { useOrganizationStore } from '@/lib/stores/organization-store';
 import { getListWorkspace, isSameListWorkspace } from './active-organization';
+import { clearChatsCache } from '@/lib/chat/sidebar-chats-cache';
 
 import type { supabase as SupabaseClient } from './supabase';
 import type { ContentPart } from '@/types/chat';
@@ -1058,6 +1059,23 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     return folders.filter(folder => !folder.pinned);
   }
 }));
+
+type WorkspaceState = { currentOrganization: { id: string } | null; isPersonalMode: boolean };
+const selectedWorkspace = (state: WorkspaceState): string | null =>
+  state.isPersonalMode ? null : state.currentOrganization?.id ?? null;
+
+/** On a workspace switch the previous workspace's chat list leaves memory and the session cache before the next render. */
+export function clearChatListOnWorkspaceSwitch(next: WorkspaceState, previous: WorkspaceState, storage?: Storage): void {
+  if (!isMultiTenant()) return;
+  const workspace = selectedWorkspace(next);
+  if (workspace === selectedWorkspace(previous)) return;
+  chatListRequestSeq++;
+  useChatStore.setState({ chats: [], filteredChats: [] });
+  const target = storage ?? (typeof window !== 'undefined' ? window.sessionStorage : undefined);
+  if (target) clearChatsCache(target, { keep: workspace });
+}
+
+useOrganizationStore.subscribe((state, previous) => clearChatListOnWorkspaceSwitch(state, previous));
 
 // Export standalone functions for compatibility with existing code
 export const createChat = (messages: DBMessage[], folderId?: string, organizationId?: string | null): Promise<string | null> => {
