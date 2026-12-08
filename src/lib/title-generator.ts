@@ -110,7 +110,7 @@ export function detectLanguage(text: string): TitleLanguage {
     },
     it: {
       // Italian question words, articles, and common words
-      patterns: /\b(che|cosa|come|quando|dove|perch[eé]|chi|qual|quale|quali|quanto|quanti|il|lo|gli|della|delle|degli|dello|nel|nella|nei|sul|sulla|dal|dalla|dei|del|alla|alle|agli|di|da|si|e|se|ma|per|una|uno|sono|essere|hanno|posso|fare|non|anche|molto|questo|questa|quello|quella|dopo|prima|ancora|oggi|ieri|domani|qui|tutto|niente)\b/gi,
+      patterns: /\b(che|cosa|come|quando|dove|perch[eé]|chi|qual|quale|quali|quanto|quanti|il|lo|la|le|gli|della|delle|degli|dello|nel|nella|nei|sul|sulla|dal|dalla|dei|del|alla|alle|agli|di|da|si|e|se|ma|per|una|uno|sono|essere|hanno|posso|fare|non|anche|molto|questo|questa|quello|quella|dopo|prima|ancora|oggi|ieri|domani|qui|tutto|niente)\b/gi,
       questionMarks: null
     },
     ko: {
@@ -136,6 +136,11 @@ export function detectLanguage(text: string): TitleLanguage {
       if (punctMatches) scores[lang] += punctMatches.length * 3; // Weight punctuation heavily
     }
   }
+
+  // Italian markers a \b pattern cannot see: accented single words (\b is ASCII-only) and elisions (dell', l', c'è).
+  // Short Italian questions otherwise score 1 and fall back to English (legal re-verification).
+  const italianExtra = text.match(/(?:^|[\s(«"])(?:è|c[’']è|cos[’']è|più|può|perché|cioè)(?=[\s?!.,;:»"]|$)|\b(?:dell|dall|nell|sull|all|quest|quell|un|l)[’'](?=\p{L})/giu);
+  if (italianExtra) scores.it += italianExtra.length;
 
   // Check for English patterns
   const englishPatterns = /\b(what|how|when|where|why|who|which|can|could|would|should|is|are|the|a|an|in|on|at|to|for|with|without|from|about|have|has|had|will|shall|may|might|must|very|more|less|all|nothing|something|someone|nobody)\b/gi;
