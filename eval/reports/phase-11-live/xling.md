@@ -150,3 +150,8 @@ Index B, the registered DEV index embedded again with `voyage-4-large`:
 No rerank arm (no saved per-item reference of plan 11-07). Deviation, accepted by the orchestrator (owner may overturn): the finance bucket is read only for this plan, so the voyage vectors and the small result files are not uploaded to `exp/11-17/`; they stay in the private directory.
 
 inputs recorded
+
+## Step OS-17-1
+
+anthropic route (OS-17-1): direct API, claude-haiku-5-5
+step OS-17-1 started by the session: 2026-12-08T22:28
