@@ -109,10 +109,10 @@ import {
   PromptOrderError,
   type BudgetMessage,
   type PromptBudgetPlan,
+  referenceKeysParams,
   toStageRetrievalOverrides,
 } from '@/lib/rag';
 import { RagRunRequestSchema, RagTraceSchema, type RagRunRequest, type RagTrace } from '@/lib/rag-eval/contracts.generated';
-import { referenceKeysParams } from '@/lib/rag/references/params';
 import { checkEvalAccess } from '@/lib/rag-eval/auth';
 import {
   answerRulesTraceFields,

@@ -148,6 +148,7 @@ export type {
 } from './tenant/access';
 export type { ScopeAccessFilter } from './tenant/access';
 export { invalidateReferenceRules, loadReferenceRules } from './references/load';
+export { referenceKeysParams } from './references/params';
 export type { LoadedReferenceRules, LoadReferenceRulesOptions } from './references/load';
 export { getTerminologyAliasMap } from './terminology/aliases';
 export type { TerminologyAliasMap } from './terminology/aliases';
