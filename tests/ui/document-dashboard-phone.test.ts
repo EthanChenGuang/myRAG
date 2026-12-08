@@ -8,7 +8,7 @@ const dashboard = readFileSync(path.join(root, 'src/components/ui/document-dashb
 // On a phone the name column is about 100px wide: names were cut to ~8 characters in JavaScript and the full name
 // lived only in a hover tooltip, so a touch user could not tell stored documents apart.
 describe('document dashboard on phones', () => {
-  const start = dashboard.indexOf('<TableCell className="pl-4 pr-3" style={{ maxWidth: \'450px\' }}>');
+  const start = dashboard.indexOf('<TableCell className="pl-3 pr-2 sm:pl-4 sm:pr-3" style={{ maxWidth: \'450px\' }}>');
   const cell = dashboard.slice(start, dashboard.indexOf('</TableCell>', start));
 
   it('renders the full stored document name, wrapped instead of cut', () => {
