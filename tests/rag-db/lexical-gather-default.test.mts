@@ -1,5 +1,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 
@@ -275,6 +277,28 @@ for (const mode of MODES) {
       );
       assert.equal(ex.rows.length, 6);
       for (const row of ex.rows) assert.equal(row.ok, row.role === 'service_role', `${row.name} for ${row.role}`);
+    });
+
+    test('re-run: 1044 is idempotent, keeps the row, and restores the fallback after 1043 is re-run', async () => {
+      const file = (name: string) => fs.readFileSync(path.join(process.cwd(), 'supabase', 'migrations', name), 'utf8');
+      const marked = async () =>
+        (await db.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public'
+             AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks') AND strpos(p.prosrc, 'runtime-settings-fallback') > 0`,
+        )).rows[0]!.n;
+      await db.query('INSERT INTO public.rag_runtime_settings (key, value) VALUES ($1, $2)', [KEY, String(H_TEST)]);
+      try {
+        await db.exec(file('1044_lexical_gather_default.sql'));
+        assert.equal(await marked(), 2);
+        const row = await db.query<{ value: string }>('SELECT value FROM public.rag_runtime_settings WHERE key = $1', [KEY]);
+        assert.equal(row.rows[0]?.value, String(H_TEST), 'the row survives a re-run');
+        await db.exec(file('1043_lexical_gather_bounded.sql'));
+        assert.equal(await marked(), 0, 're-running 1043 drops the fallback');
+        await db.exec(file('1044_lexical_gather_default.sql'));
+        assert.equal(await marked(), 2, 're-running 1044 after 1043 restores it');
+      } finally {
+        await db.query('DELETE FROM public.rag_runtime_settings WHERE key = $1', [KEY]);
+      }
     });
   });
 }
