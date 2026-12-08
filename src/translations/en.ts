@@ -231,6 +231,8 @@ export const en = {
   errorProcessingDocument: "Error processing document",
   tempDocNotAttached: "The document was not added to your message. Try again or choose another file.",
   tempDocPlainTextOnly: "Only plain-text files (.txt) can be attached as temporary documents here. The document was not added to your message.",
+  attachmentUploadFailed: "The image was not uploaded. Try again or choose another file.",
+  tempDocPlainTextHint: "Plain text (.txt) only",
   imageReady: "Image ready",
 
   // 3D generation

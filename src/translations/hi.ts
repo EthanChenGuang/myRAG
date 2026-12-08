@@ -215,6 +215,8 @@ export const hi = {
   errorProcessingDocument: "दस्तावेज़ प्रोसेसिंग में त्रुटि",
   tempDocNotAttached: "दस्तावेज़ आपके संदेश में नहीं जोड़ा गया। फिर से कोशिश करें या कोई दूसरी फ़ाइल चुनें।",
   tempDocPlainTextOnly: "यहाँ अस्थायी दस्तावेज़ के रूप में केवल सादा टेक्स्ट (.txt) फ़ाइलें जोड़ी जा सकती हैं। दस्तावेज़ आपके संदेश में नहीं जोड़ा गया।",
+  attachmentUploadFailed: "छवि अपलोड नहीं हुई। फिर से कोशिश करें या कोई दूसरी फ़ाइल चुनें।",
+  tempDocPlainTextHint: "केवल सादा टेक्स्ट (.txt)",
   imageReady: "छवि तैयार",
   
   // 3D generation

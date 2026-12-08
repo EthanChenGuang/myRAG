@@ -211,6 +211,8 @@ export const am = {
   errorProcessingDocument: "ሰነድ ሲሰራ ስህተት ተፈጥሯል",
   tempDocNotAttached: "ሰነዱ ወደ መልዕክትዎ አልታከለም። እንደገና ይሞክሩ ወይም ሌላ ፋይል ይምረጡ።",
   tempDocPlainTextOnly: "እዚህ እንደ ጊዜያዊ ሰነድ ማያያዝ የሚቻለው ግልጽ ጽሑፍ (.txt) ፋይሎችን ብቻ ነው። ሰነዱ ወደ መልዕክትዎ አልታከለም።",
+  attachmentUploadFailed: "ምስሉ አልተሰቀለም። እንደገና ይሞክሩ ወይም ሌላ ፋይል ይምረጡ።",
+  tempDocPlainTextHint: "ግልጽ ጽሑፍ (.txt) ብቻ",
   imageReady: "ምስል ዝግጁ ነው",
   
   // 3D generation

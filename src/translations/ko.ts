@@ -211,6 +211,8 @@ export const ko = {
   errorProcessingDocument: "문서 처리 오류",
   tempDocNotAttached: "문서가 메시지에 추가되지 않았습니다. 다시 시도하거나 다른 파일을 선택하세요.",
   tempDocPlainTextOnly: "여기서는 일반 텍스트(.txt) 파일만 임시 문서로 첨부할 수 있습니다. 문서가 메시지에 추가되지 않았습니다.",
+  attachmentUploadFailed: "이미지를 업로드하지 못했습니다. 다시 시도하거나 다른 파일을 선택하세요.",
+  tempDocPlainTextHint: "일반 텍스트(.txt)만",
   imageReady: "이미지 준비됨",
   
   // 3D generation

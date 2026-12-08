@@ -215,6 +215,8 @@ export const zh = {
   errorProcessingDocument: "处理文档时出错",
   tempDocNotAttached: "文档未添加到您的消息中。请重试或选择其他文件。",
   tempDocPlainTextOnly: "此处只能将纯文本文件（.txt）作为临时文档附加。文档未添加到您的消息中。",
+  attachmentUploadFailed: "图片未能上传。请重试或选择其他文件。",
+  tempDocPlainTextHint: "仅限纯文本（.txt）",
   imageReady: "图片已准备",
   
   // 3D generation

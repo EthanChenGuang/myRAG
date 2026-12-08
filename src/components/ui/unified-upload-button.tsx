@@ -27,6 +27,8 @@ export interface UnifiedUploadButtonProps {
 
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const SUPPORTED_DOC_TYPES = ['.pdf', '.doc', '.docx', '.txt'];
+// With cloud parsing off the server reads only plain text locally (RAG_PARSER_ALLOW_CLOUD=false)
+const PLAIN_TEXT_DOC_TYPES = ['.txt'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingStateChange }: UnifiedUploadButtonProps) {
@@ -40,6 +42,28 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
   const isDarkMode = theme === 'dark' || resolvedTheme === 'dark';
   const { t, language } = useLanguage();
   const [queuedUpload, setQueuedUpload] = useState<{ jobId: string; name: string; organizationId: string | null } | null>(null);
+  // null until known: the menu then offers every type, as before
+  const [cloudParsing, setCloudParsing] = useState<boolean | null>(null);
+  const capabilityRequested = useRef(false);
+
+  const loadCapabilities = () => {
+    if (capabilityRequested.current) return;
+    capabilityRequested.current = true;
+    fetch('/api/process-document/capabilities', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { cloudParsing?: unknown } | null) => {
+        if (typeof data?.cloudParsing === 'boolean') setCloudParsing(data.cloudParsing);
+        else capabilityRequested.current = false;
+      })
+      .catch(() => {
+        capabilityRequested.current = false;
+      });
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (open) loadCapabilities();
+    setIsOpen(open);
+  };
 
   // Get current workspace context for multi-tenant document uploads
   const { currentOrganization, isPersonalMode } = useOrganizationStore(
@@ -139,10 +163,10 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
         ref={docInputRef}
         onChange={handleTempDocUpload}
         className="hidden"
-        accept={SUPPORTED_DOC_TYPES.join(',')}
+        accept={cloudParsing === false ? PLAIN_TEXT_DOC_TYPES.join(',') : SUPPORTED_DOC_TYPES.join(',')}
         disabled={disabled}
       />
-      <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+      <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -211,8 +235,13 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
                 color: textColor
               }}
             >
-              <FileText className="h-[18px] w-[18px] flex-shrink-0" style={{ color: iconColor }} />
-              <span>{t('uploadTemporaryDocument')}</span>
+              <FileText className="h-[18px] w-[18px] flex-shrink-0" style={{ color: iconColor }} aria-hidden="true" />
+              <span className="flex min-w-0 flex-col">
+                <span>{t('uploadTemporaryDocument')}</span>
+                {cloudParsing === false && (
+                  <span className="text-xs opacity-75">{t('tempDocPlainTextHint')}</span>
+                )}
+              </span>
             </div>
           </div>
         </DropdownMenuContent>
