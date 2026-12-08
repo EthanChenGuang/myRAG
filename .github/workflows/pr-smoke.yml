@@ -21,7 +21,8 @@ env:
 jobs:
   ts-vitest:
     runs-on: ubuntu-latest
-    # The slowest shard ran 14 min of tests on recent runs, plus about 1 min of setup; 25 leaves 1.6x.
+    # After tests/eval-python-arm.test.ts was split (train 100g, run 48154131953) the slowest vitest step ran 13.8 min
+    # (job 15.3 min with setup); 25 leaves about 1.6x of the slowest job.
     timeout-minutes: 25
     strategy:
       fail-fast: false

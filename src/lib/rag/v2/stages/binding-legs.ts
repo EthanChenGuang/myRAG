@@ -1,6 +1,6 @@
 import type { RetrievalParams } from '@/lib/rag-eval/contracts.generated';
 import { EmbeddingProfileMismatchError } from '../../backend/supabase-rpc';
-import type { RankedHit, RetrievalBackend, RetrievalFilters } from '../../backend/types';
+import type { RankedHit, RetrievalBackend, RetrievalFilters, VersionScope } from '../../backend/types';
 import type { RagConfig } from '../../config';
 import { getEmbeddingProfileById, LEGACY_PROFILE, type EmbeddingProfile } from '../../embeddings/active-profile';
 import { getEffectiveBindings, type EffectiveBinding } from '../../embeddings/bindings';
@@ -227,6 +227,8 @@ export interface RunBindingLegsInput {
   identifiersNorm?: string[];
   /** D-05: the request's access filter; absent reads it from the scope. */
   access?: ScopeAccessFilter;
+  /** D-35: the as-of version scope; set only under an effective as-of date, absent sends none. */
+  versionScope?: VersionScope;
 }
 
 export interface BindingLegsOutput {
@@ -265,6 +267,7 @@ export async function runBindingLegs(input: RunBindingLegsInput): Promise<Bindin
           signal: legSignal,
           ...(input.chunkingProfileOverride ? { chunkingProfileOverride: input.chunkingProfileOverride } : {}),
           ...(input.identifiersNorm ? { identifiersNorm: [...input.identifiersNorm] } : {}),
+          ...(input.versionScope ? { versionScope: input.versionScope } : {}),
         }),
       signal,
       timeoutMs,

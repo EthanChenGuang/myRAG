@@ -23,8 +23,8 @@ describe('IME composition guard', () => {
 
   const guarded: Array<[string, string]> = [
     ['src/components/ui/chat-input.tsx', 'const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {'],
-    ['src/components/ui/sidebar.tsx', "onChange={(e) => onEditingTitleChange(e.target.value)}"],
-    ['src/components/ui/sidebar.tsx', "onChange={(e) => onEditingNameChange(e.target.value)}"],
+    // The sidebar chat and folder rename fields share these handlers (tests/ui/rename-commit-on-blur.test.ts)
+    ['src/lib/rename-commit.ts', 'onKeyDown: (e: PreventableKey) => {'],
     ['src/components/ui/settings/tabs/WorkspaceTab.tsx', 'onChange={(e) => setEditedName(e.target.value)}'],
     ['src/components/ui/workspace-settings-modal.tsx', 'onChange={(e) => setEditedName(e.target.value)}'],
     ['src/components/organization-switcher.tsx', 'onChange={(e) => setNewPersonalName(e.target.value)}'],

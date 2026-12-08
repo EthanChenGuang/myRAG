@@ -125,6 +125,7 @@ export function tuningHashComponent(
     ...(v2.asOfFilter ? { as_of_filter: true as const } : {}),
     ...(v2.asOfPropose ? { as_of_propose: true as const } : {}),
     ...(v2.referenceExpansion === 'on' ? { reference_expansion: 'on' as const } : {}),
+    ...(v2.versionScopeDense === 'query_time' ? { version_scope_dense: 'query_time' as const } : {}),
     ...(config.importValidity ? { import_validity: true as const } : {}),
   };
   return Object.keys(tuning).length > 0 ? tuning : null;

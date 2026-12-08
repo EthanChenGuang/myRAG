@@ -1,14 +1,14 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useOrganizationStore } from '@/lib/stores/organization-store';
 import { syncOrganizationsWithAuth } from '@/lib/organization-auth-sync';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import type { AuthUser } from '@/lib/supabase-auth';
 import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js'
-import { needsSignInRedirect } from '@/lib/public-routes';
+import { isPublicPath, needsSignInRedirect } from '@/lib/public-routes';
 
 type AuthContextType = {
   user: AuthUser | null;
@@ -26,6 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     // Debug: Initializing auth state
@@ -122,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       
       // Proceed with normal user logout
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'local' });
       useOrganizationStore.getState().bindUser(null);
       setUser(null);
       // Debug: Signed out successfully
@@ -143,7 +144,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  if (loading) {
+  // Public pages render while the session loads, so their server tree runs in the first HTML and notFound() answers 404
+  if (loading && !isPublicPath(pathname ?? '')) {
     // Return a minimal loading indicator with theme-aware styling
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FFF1E5] dark:bg-[#1A1A1A]">

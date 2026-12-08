@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import { NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/env';
+import { livekitConfigured } from '@/lib/voice/livekit-config';
 import { defaultVoiceTtlSeconds, mintVoiceToken, repairOwnerMembership, resolveTenantScope } from '@/lib/rag';
 
 const VOICE_ROOM_PREFIX = 'myrag-voice-';
@@ -38,14 +39,8 @@ function unavailable(error: string) {
 
 export async function GET(req: NextRequest) {
     try {
-        if (!env.LIVEKIT_API_KEY || !env.LIVEKIT_API_SECRET) {
-            return NextResponse.json(
-                { error: 'LiveKit API key or secret is missing on server' },
-                { status: 500 }
-            );
-        }
-        if (!env.LIVEKIT_URL) {
-            return NextResponse.json({ error: 'LiveKit URL is missing on server' }, { status: 500 });
+        if (!livekitConfigured()) {
+            return NextResponse.json({ error: 'voice_unavailable', reason: 'livekit_not_configured' }, { status: 503 });
         }
 
         const { searchParams } = new URL(req.url);

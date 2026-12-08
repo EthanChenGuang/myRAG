@@ -175,13 +175,14 @@ const PHASE54_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
   RAG_INJECTION_SEMANTIC: BOOLEAN_VALUES,
 };
 
-/** Phase 9 (09-02, D-42): the five structure, time and reference switches take only the values their readers accept. */
+/** Phase 9 (09-02, 09-34, D-42): the six structure, time and reference switches take only the values their readers accept. */
 const PHASE9_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
   RAG_REFERENCE_KEYS: BOOLEAN_VALUES,
   RAG_REFERENCE_EXPANSION: ['off', 'on'],
   RAG_AS_OF_FILTER: BOOLEAN_VALUES,
   RAG_AS_OF_PROPOSE: BOOLEAN_VALUES,
   RAG_IMPORT_VALIDITY: BOOLEAN_VALUES,
+  RAG_VERSION_SCOPE_DENSE: ['off', 'query_time'],
 };
 
 /**

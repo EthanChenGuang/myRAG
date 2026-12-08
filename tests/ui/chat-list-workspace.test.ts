@@ -77,7 +77,8 @@ describe('sidebar chat list stays in the selected workspace', () => {
     release(answer(teamChats));
     const returned = await pending;
 
-    expect(useChatStore.getState().chats.map((c) => c.id)).toEqual(['p-1']);
+    // The switch clears the team list; the late team answer must not bring it back
+    expect(useChatStore.getState().chats).toEqual([]);
     expect(returned).toBeUndefined();
   });
 

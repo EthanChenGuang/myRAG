@@ -147,6 +147,32 @@ const initialState = {
 
 const STORAGE_KEY = 'organization-storage';
 
+const LAST_WORKSPACE_PREFIX = 'myrag:last-workspace:';
+
+/** Remembers the user's last workspace choice on this browser; it survives sign-out. Storage errors are ignored. */
+function rememberWorkspace(userId: string | null, orgId: string | null): void {
+  if (!userId) return;
+  try {
+    globalThis.localStorage?.setItem(LAST_WORKSPACE_PREFIX + userId, JSON.stringify({ orgId }));
+  } catch {
+    // storage unavailable
+  }
+}
+
+/** The remembered choice: an organization id, null for the personal workspace, undefined when none or unreadable. */
+function rememberedWorkspace(userId: string | null): string | null | undefined {
+  if (!userId) return undefined;
+  try {
+    const raw = globalThis.localStorage?.getItem(LAST_WORKSPACE_PREFIX + userId);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as { orgId?: unknown };
+    if (parsed.orgId === null) return null;
+    return typeof parsed.orgId === 'string' ? parsed.orgId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 let inflightFetch: { userId: string | null; promise: Promise<void> } | null = null;
 
 type DefaultWorkspace = { kind: 'personal'; explicit: boolean } | { kind: 'organization'; org: Organization; explicit: boolean };
@@ -286,7 +312,18 @@ export const useOrganizationStore = create<OrganizationState>()(
             const isCurrentOrgValid = allOrgs.find((o: Organization) => o.id === currentOrg?.id);
 
             let defaultWorkspace: DefaultWorkspace = { kind: 'personal', explicit: false };
-            if (
+            const remembered =
+              wasInPersonalMode && !isCurrentOrgValid && !get().workspaceChoiceExplicit
+                ? rememberedWorkspace(requestedFor)
+                : undefined;
+            const rememberedOrg = typeof remembered === 'string'
+              ? allOrgs.find((o: Organization) => o.id === remembered)
+              : undefined;
+            if (remembered === null) {
+              defaultWorkspace = { kind: 'personal', explicit: true };
+            } else if (rememberedOrg) {
+              defaultWorkspace = { kind: 'organization', org: rememberedOrg, explicit: true };
+            } else if (
               wasInPersonalMode &&
               !isCurrentOrgValid &&
               !get().workspaceChoiceExplicit &&
@@ -351,6 +388,7 @@ export const useOrganizationStore = create<OrganizationState>()(
             workspaceChoiceExplicit: true,
             error: null
           });
+          rememberWorkspace(get().ownerUserId, null);
           console.log('Switched to personal workspace');
           try {
             await fetch('/api/user/preferences', {
@@ -378,6 +416,7 @@ export const useOrganizationStore = create<OrganizationState>()(
           workspaceChoiceExplicit: true,
           error: null
         });
+        rememberWorkspace(get().ownerUserId, orgId);
 
         // Persist preference to server
         try {

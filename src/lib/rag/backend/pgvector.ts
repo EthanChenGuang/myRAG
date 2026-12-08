@@ -62,6 +62,7 @@ export const PGVECTOR_CAPABILITIES: Readonly<Required<BackendCapabilities>> = Ob
   versionScope: true,
   identifierFilter: true,
   accessFilter: true,
+  referenceKeys: true,
 });
 
 /** The p_version_scope argument for a scope, or null when the request reads current versions only (the argument is then left out). */

@@ -201,6 +201,7 @@ export const ko = {
   sendPrompt: "프롬프트 전송",
   searchingStatus: "지식 베이스 검색 중…",
   stopGenerating: "생성 중지",
+  responseStopped: "응답이 중지되었습니다.",
   useVoice: "받아쓰기",
   stopRecording: "녹음 중지",
   processing: "처리 중...",
@@ -211,6 +212,8 @@ export const ko = {
   errorProcessingDocument: "문서 처리 오류",
   tempDocNotAttached: "문서가 메시지에 추가되지 않았습니다. 다시 시도하거나 다른 파일을 선택하세요.",
   tempDocPlainTextOnly: "여기서는 일반 텍스트(.txt) 파일만 임시 문서로 첨부할 수 있습니다. 문서가 메시지에 추가되지 않았습니다.",
+  attachmentUploadFailed: "이미지를 업로드하지 못했습니다. 다시 시도하거나 다른 파일을 선택하세요.",
+  tempDocPlainTextHint: "일반 텍스트(.txt)만",
   imageReady: "이미지 준비됨",
   
   // 3D generation
@@ -307,6 +310,7 @@ export const ko = {
   deleteFolderWithChats: "이 폴더의 모든 채팅도 삭제",
   deleteFolderKeepChats: "채팅이 루트 레벨로 이동됩니다",
   chats: "채팅",
+  chatSingular: "채팅",
   
   // Disclaimer
   disclaimer: `${getAppName()}은(는) 실수를 할 수 있습니다. 중요한 정보는 확인해 주세요.`,
