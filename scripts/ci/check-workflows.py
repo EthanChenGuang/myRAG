@@ -30,9 +30,18 @@ TSX_GLOB = "tests/*.test.mts"
 # The shard planner takes the globs and hands its share of the files to node --import tsx --test, so its arguments count too.
 TSX_COMMAND_RE = re.compile(r"(?:node\s+--import\s+tsx\s+--test|node\s+scripts/ci/test-shards\.mjs)\b(?P<args>[^\n)]*)")
 SHARD_PLANNER = "scripts/ci/test-shards.mjs --shard="
+# vitest.config.ts include; ts-vitest hands this glob to the shard planner.
+VITEST_GLOB = "tests/**/*.test.ts"
 
 TS_JOB_NEEDLES = {
-    "ts-vitest": ("npx vitest run",),
+    "ts-vitest": (
+        "npx vitest run $files",
+        "--vitest",
+        "--file-overhead=",
+        "--durations=scripts/ci/vitest-durations.json",
+        VITEST_GLOB,
+        "globstar",
+    ),
     "ts-db": ("node --import tsx --test", "tests/rag-db/*.test.mts"),
     "ts-tsx": ("node --import tsx --test", TSX_GLOB, "tests/rag-e2e/*.test.mts", "nullglob"),
     "ts-checks": (
@@ -60,8 +69,9 @@ TS_JOB_NEEDLES = {
     ),
 }
 # job -> the shard flag its test command must take from matrix.shard
-# ts-db and ts-tsx split by recorded file durations (scripts/ci/test-durations.json); Node's --test-shard splits by file index.
-TS_SHARDED = {"ts-vitest": "--shard=", "ts-db": SHARD_PLANNER, "ts-tsx": SHARD_PLANNER}
+# Every sharded job splits by recorded file durations (scripts/ci/test-durations.json, scripts/ci/vitest-durations.json);
+# Node's --test-shard and vitest's --shard split by file index or hash and left one ts-vitest shard at 22.5 min.
+TS_SHARDED = {"ts-vitest": SHARD_PLANNER, "ts-db": SHARD_PLANNER, "ts-tsx": SHARD_PLANNER}
 TS_TIMEOUT_MAX = 25
 # ts-db rebuilds the fixture database in many suites; with the train-38 corpus its slowest shard needs up to ~35 minutes.
 # ts-tsx shards ran 12-14.6 min on 2026-12-04 and were cancelled at 15 under concurrent PR load; 30 is about 2x the slowest.
@@ -667,6 +677,8 @@ def check_ts_jobs(jobs: dict, errors: list[str]) -> None:
             errors.append(f"pr-smoke: job {jname} must set timeout-minutes <= {cap}, got {timeout!r}")
         if jname in TS_SHARDED:
             check_shards(jname, job, TS_SHARDED[jname], errors)
+            if re.search(r"vitest\s+run[^\n]*--shard", body) or "--test-shard" in body:
+                errors.append(f"pr-smoke: job {jname} must split with {SHARD_PLANNER}, not the runner's own shard flag")
         elif (job.get("strategy") or {}).get("matrix"):
             errors.append(f"pr-smoke: job {jname} is not a sharded job and must not use a matrix")
 

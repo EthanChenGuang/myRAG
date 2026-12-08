@@ -27,6 +27,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Balanced by scripts/ci/vitest-durations.json (refresh: test-shards.mjs --vitest-logs <job logs>); vitest's own --shard split
+        # by file and ran 9.6, 13.9 and 22.5 min on main (run 48170202640).
         shard: ['1/3', '2/3', '3/3']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -50,7 +52,13 @@ jobs:
       - name: Fill the tiktoken encoding cache (tests never download it)
         run: python3 scripts/ci/fill-tiktoken-cache.py
       - name: Vitest suite (shard ${{ matrix.shard }})
-        run: npx vitest run --shard=${{ matrix.shard }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s globstar
+          # The glob is vitest.config.ts include; --vitest refuses a path contained in another (vitest filters by substring).
+          files=$(node scripts/ci/test-shards.mjs --shard=${{ matrix.shard }} --vitest --file-overhead=0.5 --durations=scripts/ci/vitest-durations.json tests/**/*.test.ts)
+          npx vitest run $files
 
   ts-db:
     runs-on: ubuntu-latest
