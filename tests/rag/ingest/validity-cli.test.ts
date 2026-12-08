@@ -292,3 +292,13 @@ describe('the default lookup over the admin client', () => {
     expect(chunks.ops).toContainEqual(['eq', ['document_id', 'd1']]);
   });
 });
+
+describe('stated limit of the carry-forward (D-48)', () => {
+  it('the progressive final begin writes only the run own validity and never runs the carry', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const source = await readFile(path.join(process.cwd(), 'src/lib/rag/ingest/callbacks/advance.ts'), 'utf8');
+    expect(source).toContain('writeImportValidity(');
+    expect(source).not.toContain('carryImportValidity');
+    expect(source).not.toContain('applyImportValidity');
+  });
+});
