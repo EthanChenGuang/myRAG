@@ -1,0 +1,111 @@
+# Plan 08.1-30: the sequence, step 1, keyword search (medical site)
+
+Executor session: session_01X342sisPyvkxYHEjd5Pw7U, branch `exec/08.1-30` from main `7bba6c78`. Target: the medical site's database (Supabase `fsgaeysipkukqoocgzbx`, shown as `e9539992`) and Vercel project `rag-med`. Counts, ids, hashes and dollars only.
+
+## Registration
+
+registered before run
+gates commit: f694c327aa750b1f118217f548e5732d0b9e2dd0
+gates file sha256: f96b50908ce02c54874590f9a74c36216be3d352e42e625ff6b08c5fb363ceee
+SHA256SUMS sha256: 80a4c8b649e9da08688572ca718145763121c030eb1420a5d58a9da31dae5837
+results: provisional (no reviewer)
+search health rule: registered after three relayed observations
+E3 evaluation use: allowed (2026-11-30)
+E4 evaluation use: allowed (2026-11-30)
+test-split ledger lines added: 0
+
+## Free reads (label LIVE-30)
+
+The four free reads, each estimated before it ran and with its actual after it; their lines follow.
+
+LIVE-30 step 1 estimate: $0.00 (read; ledger; items=0; certain; read-only; run=ledger-read)
+LIVE-30 step 1 actual: $0.00
+LIVE-30 step 2 estimate: $0.00 (read; vercel; items=0; certain; read-only; run=values-read)
+LIVE-30 step 2 actual: $0.00
+LIVE-30 step 3 estimate: $0.00 (read; supabase; items=0; certain; read-only; run=site-reads)
+LIVE-30 step 3 actual: $0.00
+LIVE-30 step 4 estimate: $0.00 (read; supabase; items=476; certain; read-only; run=private-restore)
+LIVE-30 step 4 actual: $0.00
+
+transition check: clear (2026-12-09T19:05Z)
+
+Ledger `ops/orchestrator-briefs` @69bb1f38: the feature comparison of 2026-12-04 (session 2v58y) ended 18:47Z that day; no live check, red-team run or measured run on the medical deployment is open. Plan 08.1-28 is idle at an owner step and runs nothing against the site.
+
+production deployment: id=dpl_EPHTKogQWbYkjzaBmprrjhbcpAcj commit=c5650a2e591f0af9aa6b612a058882aadb59115e
+preview deployment: id=dpl_AB3GkKdkmd7Bf6EHW8VFsKRhDXqx commit=f694c327aa750b1f118217f548e5732d0b9e2dd0
+retrieval code equal: no
+production values read: 42 names sha256 5c60c29ec9e5de453068668ec7b577f226739ad6a8fd2adf39424585f81a710e
+eval route: production=on preview=on
+reference file matches production: no
+
+- Retrieval code: between the two commits files differ under `supabase/migrations/` (among them 1045, 1046) and under `src/lib/rag/` (146 files in the compared paths). By the definition "Sequence vehicle" the preview must first be redeployed from production's commit (an owner step).
+- The reference file: five keys of `configs/s1-ref-site.json` differ from production as it stands (unset keys read at their `src/lib/env.ts` default, all of which match):
+
+| key | s1-ref-site.json | production today |
+|-----|------------------|------------------|
+| RAG_LEXICAL_SEARCH | false | true (comment: on again 2026-12-07, owner) |
+| RAG_RERANKER | none | voyage |
+| RAG_CONTEXT_TAGGING | false | true |
+| RAG_INJECTION_CHECK | off | drop |
+| RAG_SUPPORTED_LANGUAGES | it | it,en (owner 2026-12-08) |
+
+  `RAG_CITATIONS` is stored as a sensitive variable on production, so its value cannot be read; its comment says it is on, as the file has it. Production today is the state of `s1-kw.json` plus the Voyage reranker plus English: keyword search, the subject of step 1, and a reranker, the subject of step 2, are both already on in production. By G30-3 the reference file is corrected by an amendment before any run and the three arm files follow it keeping their registered differences; with keyword search already in the reference, `s1-kw` and `s1-kw-only` keep no difference to read. That is a planning question for the owner (see "What follows"), not something this session decides.
+
+eval tenant documents: current ready=1015
+rows by profile: serving current=34436 variant current=0 not current=541 total=50604
+pgvector version: 0.8.2
+stale lexical rows: 0
+ingestion jobs queued or running: 0
+
+- Eval tenant `o:83d6f698-…` (the organisation in `RAG_EVAL_ALLOWED_SCOPES`). Serving profile `legacy`; the variant chunks counted by the debug record on 2026-12-04 (about 385k rows) are gone: 0 rows with status `variant` in any tenant. Total chunk rows, all tenants: 50,604 (461k on 2026-12-04).
+- Stale count: `rag_lexical_stale_count` is service-role only (42501 on the read-only route), so its body's predicate was read directly with the dictionary off (`lexical_dict_version IS DISTINCT FROM NULL` on current, ready rows of the eval tenant): 0. Current ready rows without `lexical_tsv`: 0; without a vector: 0; lexical version 2 on all.
+
+
+- Golden v1's runner file restored from the owner's archive of the private bucket (`FT081_ARCHIVE_SIGNED_URL`, part 1 of 6): `golden-v1.goldenitem.jsonl` sha256 `a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0`, the `golden_sha256` of every run of the tracer record `07-tracer.md`; 476 items (dev 320, test 156). Local only (git-ignored).
+- The comparison pair of 2026-12-04: the orchestrator named no restorable run directories; the pair's files lived in session 2v58y's container and are not in the bucket listing. Nothing restored.
+
+## The lexical latency fix (G30-11)
+
+lexical latency record: status=resolved fix commit=d5feb515e
+lexical latency fix on the preview's commit: yes
+lexical latency fix on production's commit: yes
+lexical latency migration: applied
+
+- The debug record (`.planning/debug/medical-lexical-latency.md`, on trunk) names files and no commit; the fix commit is the one that added its first product file, `supabase/migrations/1026_medical_lexical_latency.sql` (`git log --diff-filter=A`: `d5feb515`). The later fix `98c6400d` (fix/medical-lexical-latency, 2026-12-04) is on trunk too. Test used: `git merge-base --is-ancestor` for both commits against both deployed commits (all four: ancestor).
+- Migration, from read statements (yes/no, no body copied): index `idx_document_chunks_live_profile` exists and is valid (its predicate is now the one migration 1033 gave it); `hybrid_search_chunks` and `rag_bm25_search_chunks` both carry the plain live-profile test the migration adds. No hand-off is needed for the precondition.
+
+## Population and sample
+
+sequence population: items=320 answerable=266 no-answer=54 sha256 70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca
+health sample: items=20 sha256 c69a7adbd3aafa75015fd210f11dcfb4f81cc41943e68b813d4785578b8753ab
+scripts commit: a3da9c83bf13
+
+Both files are git-ignored, each alone in `eval/golden/private/medical/seq/dev320/` and `…/sample20/`; the counts equal the selection population of `02-inventory.md`. The builder is `eval-medical/phase-08.1/scripts/s30_build_population.py` (committed on this branch, not on `ops/orchestrator-briefs`: the dispatcher's rule keeps this session on `exec/08.1-30`).
+
+## Consume check (G30-2)
+
+consume check 1: fails
+consume check 2: fails
+consume check 3: fails
+consume check 4: fails
+consume check 5: fails
+consume check 6: fails
+consume check 7: fails
+S1 source: re-run
+S1 readings: post-hoc
+
+- 1, 2, 4, 5: the pair's `run.json`, `traces.jsonl` and `report.json` are not on disk and cannot be restored, so none of these can be shown.
+- 3, 7: the ledger records search timeouts on the preview side (BM25 145 of 320, `ts_rank_cd` 10 of 87).
+- 6: the preview side ran on `036062be`, which does not hold the fix (`d5feb515` is not its ancestor); and production's values then (keyword search off) differ from today's.
+- Readings post-hoc: the ledger shows retrieval figures of the pair relayed on 2026-12-04 from 18:04Z (dense counts, later hit@10 0.902 to 0.489), while the planning of paragraphs 44 to 47 was still being committed (paragraph 47 at 19:10Z). Taken as post-hoc on that evidence; the dispatcher is asked to confirm.
+
+## Owner checkpoint
+
+Task 1 is done; task 2 (C-S1 to C-S4) waits for the owner's own words in this session. No run, no preview change and no redeploy has been made. Spend so far: $0.00.
+
+## Open points before any paid step
+
+1. Registration (R0-9): the check `registration` fails on this record because product paths differ between the gates commit `f694c327` and main `7bba6c78` (merge trains after 2026-12-05). A gates paragraph that names that product change, as paragraph 51 did for plan 08.1-27, is needed before any run; then this record's gates commit line follows it. Paragraph numbers 55 to 57 are already used on branch `exec/08.1-28-r` (plan 08.1-28, not merged), so the number is the dispatcher's to assign. Every other check of task 1 passes.
+2. The reference no longer matches production (five keys above). Production already serves keyword search, the Voyage reranker, context tagging with injection drop, and English. By G30-3 the reference file is corrected by an amendment before any run, but the arms `s1-kw` and `s1-kw-only` would then keep no difference: step 1 as registered has nothing left to measure, and step 2 (rerankers) starts from a production that already reranks. The owner decides whether the sequence is re-planned on today's production before C-S1 is answered.
+3. `retrieval code equal: no`: the preview (`f694c327`) must be redeployed from production's commit `c5650a2e` before any run (owner step, $0.00).
+4. The dense leg was not read: no reference run exists yet (G30-5 reads it from `S1-REF.1`). The debug record's 2026-12-04 figures were taken on a table that has since lost about 410k rows.
