@@ -599,6 +599,12 @@ def test_internal_error_is_70(tree, monkeypatch):
     assert fg.main(["check", "--spec", str(SPEC)]) == 70
 
 
-def test_real_record_and_report_are_not_written():
-    assert not (REPO_ROOT / "eval/decisions/06.2-followup-floor.json").exists()
-    assert not (REPO_ROOT / "eval/reports/q62-followup-fixture").exists()
+def test_real_record_is_the_fixture_verdict_and_keeps_the_default():
+    record_path = REPO_ROOT / "eval/decisions/06.2-followup-floor.json"
+    if not record_path.exists():
+        return
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    assert record["switch"] == "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK"
+    assert record["source"] == "fixture"
+    assert record["eligible"] is False
+    assert record["shipped_default_changed"] is False

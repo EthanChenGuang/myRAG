@@ -181,7 +181,7 @@ describe('halfvec read switch through the v2 pipeline (VEC-05, D-19)', () => {
   test('halfvec with the tenant converted and marked ready: the dense legs read the copy (dense_storage_halfvec)', async () => {
     let after: string | null = null;
     for (;;) {
-      const batch = (await fixture.db.query<{ has_more: boolean; next_after: string | null }>(
+      const batch: { has_more: boolean; next_after: string | null } | undefined = (await fixture.db.query<{ has_more: boolean; next_after: string | null }>(
         'SELECT * FROM public.rag_halfvec_convert_batch($1, $2::uuid, 500, true)',
         [TENANT_A, after],
       )).rows[0];
