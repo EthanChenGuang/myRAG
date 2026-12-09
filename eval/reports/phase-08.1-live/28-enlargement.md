@@ -215,3 +215,14 @@ Basis: J-A plus J-B at this plan's measured USD 0.0530 a judged item (16.2785 / 
 XEXP-R step 2 estimate: $0.29 (model call; e4+e13; items=14; certain; no site change; run=fix-r)
 
 Basis: J-G at this plan's measured USD 0.0202 a judged item (6.20 / 307), 14 fixed items, 0.283, rounded up 0.29. Label XEXP-R so far 6.20 of 22.00.
+
+## Free check of the shortfall (owner request, 2026-12-09; local arithmetic, no call, no rule changed)
+
+On G28-6's own basis (standard deviation of an item's paired difference 0.166, two-sided 5 percent, power 80 percent; the formula reproduces the note's figure of 0.020 at 700 items with design effect 1.25), the smallest true difference shown and the half-width of the 95 percent interval:
+
+- 500 items at the planning design effect 1.25 (the precision the target was set for): 0.0233, half-width 0.0163
+- 500 items at the measured 0.92: 0.0199, half-width 0.0140
+- 431 items at the measured 0.92: 0.0215, half-width 0.0150
+- 445 items at the measured 0.92: 0.0211, half-width 0.0148
+
+With the measured design effect, 431 answerable items are more precise than the 500 at 1.25 that G28-6 planned for; they match it as long as the true design effect is at most 1.08 (431 x 1.25 / 500), or 1.11 for 445 items. Limits of this check: 0.166 comes from the 266 items of step 11 and 0.92 from their 92 documents, not from the new items, and the measured design effect carries its own sampling error. G28-7 lets a measured value only raise the target, so stopping below 500 needs a gates paragraph and the owner's word; this check decides nothing.
