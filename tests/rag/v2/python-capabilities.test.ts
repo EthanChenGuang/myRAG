@@ -177,6 +177,18 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     ['speculative', (s) => ({ ...s, speculative: {} as never })],
     ['rollout', (s) => ({ ...s, rolloutDetail: 'rollout=r1:candidate' })],
     ['stage_overrides', (s) => ({ ...s, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } })],
+    [
+      'refusal_floor_history_fallback',
+      (s) => ({
+        ...s,
+        trackStandalone: true,
+        trackHistoryFallback: true,
+        variants: [
+          { text: 'neutral', language: null, kind: 'original' },
+          { text: 'neutral earlier neutral', language: null, kind: 'history_fallback' },
+        ],
+      }),
+    ],
     ['backend_not_pgvector', (s) => withConfig(s, { RAG_RETRIEVAL_BACKEND: 'weaviate' })],
     ['identifier_filter', (s) => withConfig(s, { RAG_LEXICAL_SEARCH: 'true', RAG_IDENTIFIER_INDEX: 'true', RAG_IDENTIFIER_FILTER: 'true' })],
     ['table_lookup', (s) => withConfig(s, { RAG_TABLE_LOOKUP: 'true' })],
