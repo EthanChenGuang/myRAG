@@ -625,6 +625,446 @@
       "fail": "error"
     },
     {
+      "transform": "condense",
+      "item_id": "fu-en-near-001",
+      "query": "What colour is its housing?",
+      "output": {
+        "standalone": "What colour is the housing of the XR-4410 thermal probe?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-002",
+      "query": "Who is the manufacturer of those batteries?",
+      "output": {
+        "standalone": "Who is the manufacturer of the AA batteries that power the XR-4420 thermal probe?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-003",
+      "query": "Does it also apply to gift vouchers?",
+      "output": {
+        "standalone": "Does the annual plans refund window also apply to gift vouchers?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-004",
+      "query": "What about requests sent by fax?",
+      "output": {
+        "standalone": "Can a refund request be sent to Lumen Valley Instruments by fax?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-005",
+      "query": "Does it change during public holidays?",
+      "output": {
+        "standalone": "Does the express carrier cut-off for same-day dispatch change during public holidays?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-006",
+      "query": "What wood are those pallets made of?",
+      "output": {
+        "standalone": "What wood are the pallets for packages over 20 kilograms made of?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-007",
+      "query": "Is it tracked by satellite?",
+      "output": {
+        "standalone": "Is standard delivery within the home country tracked by satellite?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-008",
+      "query": "What is its maximum operating altitude?",
+      "output": {
+        "standalone": "What is the maximum operating altitude of the flow meter QF-410?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-009",
+      "query": "Is that steel magnetic?",
+      "output": {
+        "standalone": "Is the stainless steel housing of the pressure gauge QP-220 magnetic?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-010",
+      "query": "Does it export them as spreadsheets?",
+      "output": {
+        "standalone": "Does the sound level meter QS-90 export its stored readings as spreadsheets?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-011",
+      "query": "Who holds the padlock for it?",
+      "output": {
+        "standalone": "Who holds the padlock for the fenced lithium battery cage in Aisle C?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-012",
+      "query": "How tall are they?",
+      "output": {
+        "standalone": "How tall are the packing tables in the dispatch zone?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-013",
+      "query": "Can they extend that by telephone?",
+      "output": {
+        "standalone": "Can a certified operator extend the loan period by telephone?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-014",
+      "query": "Is it charged on weekends too?",
+      "output": {
+        "standalone": "Is the late return fee also charged on weekends?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-015",
+      "query": "What about a replacement if it gets stolen?",
+      "output": {
+        "standalone": "Is a replacement night key card issued if the card gets stolen?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-016",
+      "query": "How fast do they sail?",
+      "output": {
+        "standalone": "How fast do the hemlark ferries sail across the moor?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-017",
+      "query": "How deep is it?",
+      "output": {
+        "standalone": "How deep is the plumbine weir?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-near-018",
+      "query": "What does it taste like?",
+      "output": {
+        "standalone": "What does the marbled zurpfruit of the hemlark orchards taste like?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-001",
+      "query": "And the brindlewick logger, how much does it weigh?",
+      "output": {
+        "standalone": "How much does the brindlewick logger weigh?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-002",
+      "query": "What about the tolvane probe, how long is its cable?",
+      "output": {
+        "standalone": "How long is the cable of the tolvane probe?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-003",
+      "query": "And the quessle plan, how long is its refund window?",
+      "output": {
+        "standalone": "How long is the refund window of the quessle plan?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-004",
+      "query": "What about the zephrin plan, how is that refund paid?",
+      "output": {
+        "standalone": "How is a refund for the zephrin plan paid?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-005",
+      "query": "And the corbalt courier, what does it charge?",
+      "output": {
+        "standalone": "What does the corbalt courier charge?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-006",
+      "query": "How about parcels sent through the fennistock depot, when are those reported?",
+      "output": {
+        "standalone": "When must a damaged parcel sent through the fennistock depot be reported?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-007",
+      "query": "And the glimmerjack free zone, what duties apply there?",
+      "output": {
+        "standalone": "What import duties apply in the glimmerjack free zone?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-008",
+      "query": "What about the orvane meter, what range does it cover?",
+      "output": {
+        "standalone": "What measurement range does the orvane meter cover?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-009",
+      "query": "And the plaskett meter, how heavy is it?",
+      "output": {
+        "standalone": "How heavy is the plaskett meter?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-010",
+      "query": "What about the sabrevine aisle, what does it hold?",
+      "output": {
+        "standalone": "What does the sabrevine aisle hold?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-011",
+      "query": "And the trellick zone, where is that one?",
+      "output": {
+        "standalone": "Where is the trellick zone in the warehouse?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-012",
+      "query": "What about ulbrand orders, how fast are those shipped?",
+      "output": {
+        "standalone": "How fast are ulbrand orders shipped?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-013",
+      "query": "And the vossner room, when can it be entered?",
+      "output": {
+        "standalone": "When can the vossner room be entered?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-014",
+      "query": "What about the wendrel lanterns, how do they burn?",
+      "output": {
+        "standalone": "How do the wendrel lanterns burn?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-015",
+      "query": "And the yarrowby spire, how tall is it?",
+      "output": {
+        "standalone": "How tall is the yarrowby spire?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-016",
+      "query": "And the kestrine rule, what does it cap?",
+      "output": {
+        "standalone": "What does the kestrine rule cap?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-017",
+      "query": "What about a dornell request, how quickly is that acknowledged?",
+      "output": {
+        "standalone": "How quickly is a dornell request acknowledged?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-en-far-018",
+      "query": "And the lissomere logger, which firmware does it use?",
+      "output": {
+        "standalone": "Which firmware does the lissomere logger use?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-zh-near-001",
+      "query": "它的外壳是什么颜色？",
+      "output": {
+        "standalone": "GT-300 温度记录仪的外壳是什么颜色？",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-zh-near-002",
+      "query": "那礼品卡呢？",
+      "output": {
+        "standalone": "年度方案的退款期限适用于礼品卡吗？",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-zh-far-001",
+      "query": "那琮澜方案的退款期限呢？",
+      "output": {
+        "standalone": "琮澜方案的退款期限是多久？",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-zh-far-002",
+      "query": "那璎汀分部的住宿标准呢？",
+      "output": {
+        "standalone": "璎汀分部的出差住宿标准是多少？",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-it-near-001",
+      "query": "Di che colore è il suo cavo?",
+      "output": {
+        "standalone": "Di che colore è il cavo della sonda del VS-210?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-it-near-002",
+      "query": "E per i buoni regalo vale lo stesso?",
+      "output": {
+        "standalone": "Il termine di rimborso dei piani annuali vale anche per i buoni regalo?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-it-far-001",
+      "query": "E il piano trevalce, che termine ha?",
+      "output": {
+        "standalone": "Che termine di rimborso ha il piano trevalce?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
+      "transform": "condense",
+      "item_id": "fu-it-far-002",
+      "query": "E la sonda ombrisca, che tempo di risposta ha?",
+      "output": {
+        "standalone": "Che tempo di risposta ha la sonda ombrisca?",
+        "unchanged": false,
+        "language": null
+      }
+    },
+    {
       "transform": "expand",
       "query": "synthetic expand delay probe",
       "delay_ms": 2000,
@@ -4574,6 +5014,270 @@
           "transform": "condense",
           "item_id": "it-context-overflow-004",
           "query": "Ultima domanda: da quale casella parte il primo giro della fase 12 della sequenza Varnetta?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-001",
+          "query": "What colour is its housing?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-002",
+          "query": "Who is the manufacturer of those batteries?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-003",
+          "query": "Does it also apply to gift vouchers?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-004",
+          "query": "What about requests sent by fax?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-005",
+          "query": "Does it change during public holidays?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-006",
+          "query": "What wood are those pallets made of?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-007",
+          "query": "Is it tracked by satellite?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-008",
+          "query": "What is its maximum operating altitude?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-009",
+          "query": "Is that steel magnetic?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-010",
+          "query": "Does it export them as spreadsheets?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-011",
+          "query": "Who holds the padlock for it?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-012",
+          "query": "How tall are they?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-013",
+          "query": "Can they extend that by telephone?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-014",
+          "query": "Is it charged on weekends too?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-015",
+          "query": "What about a replacement if it gets stolen?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-016",
+          "query": "How fast do they sail?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-017",
+          "query": "How deep is it?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-near-018",
+          "query": "What does it taste like?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-001",
+          "query": "And the brindlewick logger, how much does it weigh?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-002",
+          "query": "What about the tolvane probe, how long is its cable?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-003",
+          "query": "And the quessle plan, how long is its refund window?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-004",
+          "query": "What about the zephrin plan, how is that refund paid?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-005",
+          "query": "And the corbalt courier, what does it charge?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-006",
+          "query": "How about parcels sent through the fennistock depot, when are those reported?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-007",
+          "query": "And the glimmerjack free zone, what duties apply there?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-008",
+          "query": "What about the orvane meter, what range does it cover?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-009",
+          "query": "And the plaskett meter, how heavy is it?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-010",
+          "query": "What about the sabrevine aisle, what does it hold?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-011",
+          "query": "And the trellick zone, where is that one?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-012",
+          "query": "What about ulbrand orders, how fast are those shipped?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-013",
+          "query": "And the vossner room, when can it be entered?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-014",
+          "query": "What about the wendrel lanterns, how do they burn?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-015",
+          "query": "And the yarrowby spire, how tall is it?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-016",
+          "query": "And the kestrine rule, what does it cap?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-017",
+          "query": "What about a dornell request, how quickly is that acknowledged?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-en-far-018",
+          "query": "And the lissomere logger, which firmware does it use?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-zh-near-001",
+          "query": "它的外壳是什么颜色？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-zh-near-002",
+          "query": "那礼品卡呢？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-zh-far-001",
+          "query": "那琮澜方案的退款期限呢？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-zh-far-002",
+          "query": "那璎汀分部的住宿标准呢？",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-it-near-001",
+          "query": "Di che colore è il suo cavo?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-it-near-002",
+          "query": "E per i buoni regalo vale lo stesso?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-it-far-001",
+          "query": "E il piano trevalce, che termine ha?",
+          "fail": "error"
+        },
+        {
+          "transform": "condense",
+          "item_id": "fu-it-far-002",
+          "query": "E la sonda ombrisca, che tempo di risposta ha?",
           "fail": "error"
         }
       ]

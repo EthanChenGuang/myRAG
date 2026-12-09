@@ -166,7 +166,10 @@ describe('main-set scenario, base table and registered spec (plan 06.2-62 Task 2
     const entries = table.scenarios?.[SCENARIO]?.entries ?? [];
     const items = goldenConversationItems();
     expect(items).toHaveLength(33);
-    expect(entries).toEqual(items.map((item) => ({ transform: 'condense', item_id: item.id, query: item.question, fail: 'error' })));
+    // Plan 06.2-63 appends one entry per follow-up set item after the main-set entries; those are checked in tests/eval-followup-items.test.ts.
+    const mainEntries = entries.filter((entry) => !String(entry.item_id ?? '').startsWith('fu-'));
+    expect(entries.slice(0, mainEntries.length)).toEqual(mainEntries);
+    expect(mainEntries).toEqual(items.map((item) => ({ transform: 'condense', item_id: item.id, query: item.question, fail: 'error' })));
     expect(table.scenarios?.[SCENARIO]?.description).toEqual(expect.any(String));
   });
 
@@ -174,7 +177,8 @@ describe('main-set scenario, base table and registered spec (plan 06.2-62 Task 2
     const shown = spawnSync('git', ['show', `${GAP_BASE}:eval/fixtures/query-llm/transforms.json`], { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     if (shown.status !== 0) throw new Error(`git show failed: ${shown.stderr}`);
     const base = JSON.parse(shown.stdout) as FakeQueryLlmTable;
-    expect(JSON.stringify(table.entries)).toBe(JSON.stringify(base.entries));
+    // Plan 06.2-63 adds base condense entries for the follow-up set (item ids fu-*); every other entry stays byte-equal.
+    expect(JSON.stringify(table.entries.filter((entry) => !String(entry.item_id ?? '').startsWith('fu-')))).toBe(JSON.stringify(base.entries));
     const { [SCENARIO]: added, ...others } = table.scenarios ?? {};
     expect(added).toBeDefined();
     expect(JSON.stringify(others)).toBe(JSON.stringify(base.scenarios));
