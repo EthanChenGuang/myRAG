@@ -155,6 +155,8 @@ class RetrieveScanArgs(_Contract):
     iterative_scan: IterativeScan
     exact_scan_cutoff: Count
     forced: RetrieveScanForced | None = None
+    # VEC-05 (D-20): set only for a tenant whose halfvec copy is ready; build_hybrid_args then sends p_dense_storage last.
+    dense_storage: Literal["halfvec"] | None = None
 
 
 class RetrieveCoreParams(_Contract):

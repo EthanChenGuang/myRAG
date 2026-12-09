@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import { createPgvectorBackend, denseScanArgs } from '@/lib/rag/backend/pgvector';
 import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag/config';
+import { resetHalfvecReadyForTests } from '@/lib/rag/halfvec/readiness';
 import { mintScope, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
 import { mintAccessScope, scopeAccessFilter } from '@/lib/rag/tenant/access';
 import type { BackendSearchRequest, RetrievalFilters, VersionScope } from '@/lib/rag/backend/types';
@@ -50,7 +51,7 @@ interface ArgsCase {
   input: {
     tenant: string;
     access: { mode: 'off' | 'admin_all' | 'keys'; keys: string[] };
-    scan: { iterative_scan: IterativeScan; exact_scan_cutoff: number };
+    scan: { iterative_scan: IterativeScan; exact_scan_cutoff: number; dense_storage?: 'halfvec' };
     variant: WireVariant;
   };
   expected: { keys: string[]; args: Record<string, unknown> } | null;
@@ -126,7 +127,9 @@ function recordingClient() {
         },
         then(onFulfilled, onRejected) {
           calls.push({ fn, args });
-          return Promise.resolve<RpcResponse>({ data: [], error: null }).then(onFulfilled, onRejected);
+          // VEC-05: a dense_storage case reads a ready tenant, so the backend resolves the scan's denseStorage as the case names it.
+          const data = fn === 'rag_halfvec_status' ? [{ status: 'ready', index_valid: true }] : [];
+          return Promise.resolve<RpcResponse>({ data, error: null }).then(onFulfilled, onRejected);
         },
       };
       return request;
@@ -141,6 +144,7 @@ function configFor(scan: ArgsCase['input']['scan']): RagConfig {
     RAG_PIPELINE: 'v2',
     RAG_HNSW_ITERATIVE_SCAN: scan.iterative_scan,
     RAG_EXACT_SCAN_CUTOFF: String(scan.exact_scan_cutoff),
+    ...(scan.dense_storage ? { RAG_DENSE_STORAGE: scan.dense_storage } : {}),
   });
 }
 
@@ -153,7 +157,10 @@ async function tsArgs(testCase: ArgsCase): Promise<Record<string, unknown>> {
   const config = configFor(scan);
   // The case's scan pair must be what denseScanArgs resolves; Python forwards it as received.
   const resolved = denseScanArgs(filter, config, null);
-  expect({ iterative_scan: resolved.iterativeScan, exact_scan_cutoff: resolved.exactScanCutoff }).toEqual(scan);
+  expect({ iterative_scan: resolved.iterativeScan, exact_scan_cutoff: resolved.exactScanCutoff }).toEqual({
+    iterative_scan: scan.iterative_scan,
+    exact_scan_cutoff: scan.exact_scan_cutoff,
+  });
   const versionScope = versionScopeOf(variant.version_scope);
   const request: BackendSearchRequest = {
     scope,
@@ -171,10 +178,13 @@ async function tsArgs(testCase: ArgsCase): Promise<Record<string, unknown>> {
     signal: new AbortController().signal,
   };
   const { client, calls } = recordingClient();
+  resetHalfvecReadyForTests();
   await createPgvectorBackend({ adminClient: () => client, getConfig: () => config, pgvectorVersion: () => null }).search(request);
-  expect(calls).toHaveLength(1);
-  expect(calls[0]!.fn).toBe('hybrid_search_chunks');
-  return calls[0]!.args;
+  const searches = calls.filter((call) => call.fn !== 'rag_halfvec_status');
+  expect(calls.length - searches.length).toBe(scan.dense_storage ? 1 : 0);
+  expect(searches).toHaveLength(1);
+  expect(searches[0]!.fn).toBe('hybrid_search_chunks');
+  return searches[0]!.args;
 }
 
 /** The parsed wire value: what JSON.stringify puts on the request body (Python compares the same parsed form). */

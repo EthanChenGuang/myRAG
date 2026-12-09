@@ -34,6 +34,7 @@
     { "code": "table_lookup", "description": "Table lookup." },
     { "code": "exact_id_lookup", "description": "Exact-id lookup." },
     { "code": "source_recheck", "description": "The source-of-truth recheck (RAG_SOURCE_RECHECK)." },
+    { "code": "dense_storage_halfvec", "description": "RAG_DENSE_STORAGE=halfvec: the core has no halfvec readiness ladder (plan 12-07, D-20)." },
     { "code": "stage_disabled", "description": "search, fuse or dedupe disabled (RAG_DISABLED_STAGES or the eval request)." },
     { "code": "eval_degrade", "description": "The eval-only forced degrade of the rank stages." },
     { "code": "refusal_legacy_rule", "description": "The legacy_rule refusal floor." },
