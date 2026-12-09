@@ -674,3 +674,12 @@ XEXP-V step 2 (run cand-rerank), started by the owner on 2026-12-08 (「开始�
 - 2026-12-08 supabase storage PUT eval-artifacts/medical/phase-08.1/review/v2/slot01.bin after the checks (tar be63f602120f813442b34ba7afbe3f30f7355798677a233fcbb949c5bdf9d35e) and after the candidates (tar d1848df6e8a9174c647529509da852af4acc0ba04ed7293f57b1bbe095dc8421); owner's signed upload URL, upsert | 200 each
 - 2026-12-08 supabase storage PUT eval-artifacts/medical/phase-08.1/review/v2/slot01.bin after the packets (tar 2fe9c937542372746077d4e4ba8534a3e2e792797e32892ae7510496c52e1e46); owner's signed upload URL, upsert | 200
 XEXP-A step 3 (run judge-ab) and XEXP-R step 1 (run judge-g), started by the owner (「开始交叉审阅新题，Fable 上限 37，Opus 上限 19，Gemini 上限 22」): the 307 packets to J-A and J-B (Message Batches, api.anthropic.com, key from MYRAG_EVAL_ANTHROPIC_KEY only) and to J-G (router, rows E4 and E13).
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_012sSZXEujVXvXcQUrchPZcY (J-A, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_01A1ByLEfhquFxsTTziKKboo (J-A, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_01F6RPZh5BXtrUrJPQRXyMAR (J-A, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_01RQmG66WGXVwZru3X7Tu9T1 (J-A, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_011ZyYEgjcbKXfNwZSwXYPrt (J-B, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_013QCr7R9oTF7P4rNZok3DzW (J-B, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_014XHjgpRHHBkZZaHE9uXG4a (J-B, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_015X2GPYaqCSYwCawa5azREs (J-B, run judge-ab; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 09:46:01Z to 10:40:48Z https://openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview x308 (J-G, run judge-g, rows e4+e13, provider google-vertex) | 307 verdicts, router cost 6.1963 | 200 / 1 retried

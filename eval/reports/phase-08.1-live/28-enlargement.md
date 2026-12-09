@@ -159,3 +159,19 @@ Basis (G27-3): the measured cost per judged item of plan 08.1-27 (`measured cost
 
 XEXP-A step 3 estimate: $15.20 (model call; anthropic; items=307; certain; no site change; run=judge-ab)
 XEXP-R step 1 estimate: $5.80 (model call; e4+e13; items=307; certain; no site change; run=judge-g)
+
+The run of J-A and J-B (2026-12-09, 09:46Z to about 10:00Z): the tool sends one batch a command, sized to the output ceiling it reserves (16000 tokens a request) inside the judge's remaining limit, so each judge took several commands: J-A 109, 97, 85 and 16 requests (one request errored on the first pass and was answered on its second attempt), J-B 112, 102, 92 and 1. Every packet has a valid verdict of both. The tool's charge at the registered prices and the batch share, from the usage the batches report: J-A 11.3534 (0.0370 a judged item), J-B 4.9251 (0.0160), 16.2785 in all, above the estimate of 15.20 (J-A's cost per item is higher than plan 08.1-27's 0.0342) and inside both judges' limits. After each command the judge's slim verdicts were committed and pushed (`eval/reports/phase-08.1-live/28-review/J-A.slim.jsonl`, `J-B.slim.jsonl`: item id, judge, model, attempt, round, labels, cost).
+
+XEXP-A step 3 actual: $16.28
+
+The run of J-G (2026-12-09, 09:46:01Z to 10:40:48Z): 308 requests for the 307 packets, 307 verdicts, 1 attempt failed and was sent again (G27-5). Router-reported cost 6.1963 (the tool's charge at the registered prices 6.3012); output tokens 269641. Slim verdicts and the router's per-request costs committed (`J-G.slim.jsonl`, `J-G.router-cost.jsonl`).
+
+XEXP-R step 1 actual: $6.20
+
+Consensus (local, no call; rule U, `consensus` of the tool unchanged): consensus keep 196 (165 answerable, 31 no-answer), consensus drop 62, mixed 49, mechanical drop 2.
+
+judge agreement (new): all accept=196 all reject=62 mixed=49 incomplete=0
+judge accept rate (new): J-A=0.723 J-B=0.717 J-G=0.730
+judge pair agreement (new): J-A/J-B kappa=0.89 J-A/J-G kappa=0.64 J-B/J-G kappa=0.67
+
+The accept rates are far below plan 08.1-27's (keep rate 0.934): about one new item in four is rejected by each judge. Before the 49 mixed items are decided, the reviewed selection population would hold 247 + 165 = 412 answerable items; at plan 08.1-27's machine accept rate on mixed items (0.571) about 20 more, so about 430 against the target in force of 500. Label XEXP-A: 14.90 + 16.28 = 31.18 of 78.00; XEXP-R 6.20 of 22.00.
