@@ -19,9 +19,21 @@ const LOCKED = [
   'get_documents_by_type_slug_workspace',
 ] as const;
 
-/** Simulates a multi-tenant DB that ran 0306 CREATE OR REPLACE while anon still had EXECUTE from an older grant (0930 signature of the workspace search). */
+/**
+ * Simulates a multi-tenant DB that ran 0306 CREATE OR REPLACE while anon still had EXECUTE from an older grant. The workspace search is
+ * opened on whichever of its signatures exists: the 0930 one (seven arguments) or the 1049 one (eight, with p_dense_storage).
+ */
 const LIVE_HOLE_GRANTS = `
-GRANT EXECUTE ON FUNCTION public.match_documents_by_workspace(vector, integer, double precision, uuid, uuid, text[], boolean) TO PUBLIC, anon, authenticated;
+DO $open$
+BEGIN
+  IF to_regprocedure('public.match_documents_by_workspace(vector, integer, double precision, uuid, uuid, text[], boolean)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.match_documents_by_workspace(vector, integer, double precision, uuid, uuid, text[], boolean) TO PUBLIC, anon, authenticated;
+  END IF;
+  IF to_regprocedure('public.match_documents_by_workspace(vector, integer, double precision, uuid, uuid, text[], boolean, text)') IS NOT NULL THEN
+    GRANT EXECUTE ON FUNCTION public.match_documents_by_workspace(vector, integer, double precision, uuid, uuid, text[], boolean, text) TO PUBLIC, anon, authenticated;
+  END IF;
+END
+$open$;
 GRANT EXECUTE ON FUNCTION match_document_chunks_by_org(uuid, vector, integer, double precision) TO PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION get_documents_by_type_slug(uuid, text, text) TO PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION get_documents_by_type_slug_workspace(uuid, uuid, text, text) TO PUBLIC, anon, authenticated;

@@ -61,8 +61,9 @@ export type RetrievalCoreDelegate = (
 ) => Promise<RetrievalCoreReply>;
 
 /**
- * The closed refusal list (plan 08-04): the 14 conditions a member of SearchStagesInput drives, then the 7 the configuration drives,
- * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it
+ * The closed refusal list (plan 08-04): the 15 conditions a member of SearchStagesInput drives, then the 8 the configuration drives,
+ * in the order assertStage1Supported checks them (plan 06.2-59 added refusal_floor_history_fallback: Python's fuse stage does not
+ * compute the history-fallback floor value). Stage 4 gives every code a disposition; a code leaves only when Python performs it
  * (plan 08-21: lexical search, several variants, variant filters with their retries, standalone and translated tracking, the BM25
  * ladder).
  */
@@ -81,12 +82,14 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'speculative',
   'rollout',
   'stage_overrides',
+  'refusal_floor_history_fallback',
   'backend_not_pgvector',
   'lexical_icu_unavailable',
   'identifier_filter',
   'table_lookup',
   'exact_id_lookup',
   'source_recheck',
+  'dense_storage_halfvec',
   'stage_disabled',
 ] as const;
 
@@ -114,6 +117,7 @@ export const SEARCH_INPUT_DISPOSITION = {
   filters: ['filters_missing'],
   trackStandalone: 'sent',
   trackTranslated: 'sent',
+  trackHistoryFallback: ['refusal_floor_history_fallback'],
   bindings: ['bindings'],
   searchDelegate: ['search_delegate'],
   translations: ['translations'],
@@ -237,6 +241,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   if (!rankOverridesOnly(stageOverrides?.retrievalOverrides) || !rankOverridesOnly(input.stageOverrides?.retrievalOverrides)) {
     return 'stage_overrides';
   }
+  // Plan 06.2-59 (Phase 6 D-06 revision 2): TS computes the history-fallback floor value in its fuse stage; Python does not.
+  if (ctx.trackHistoryFallback && variants.some((variant) => variant.kind === 'history_fallback')) return 'refusal_floor_history_fallback';
 
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
   if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') return 'backend_not_pgvector';
@@ -246,6 +252,9 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   if (config.v2.tableLookup) return 'table_lookup';
   if (config.exactIdLookup) return 'exact_id_lookup';
   if (sourceRecheckDecision('pgvector', config.sourceRecheck).run) return 'source_recheck';
+  // VEC-05 (D-20): the core forwards resolved scan arguments and has no readiness ladder, so a halfvec read that met a refusal would
+  // fail with no fallback; such a request stays on TS.
+  if (config.denseStorage === 'halfvec') return 'dense_storage_halfvec';
   for (const name of CORE_STAGE_NAMES) {
     if (!stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).enabled) return 'stage_disabled';
   }

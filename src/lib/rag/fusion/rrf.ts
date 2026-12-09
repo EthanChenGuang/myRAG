@@ -17,7 +17,16 @@ export interface FusedHit {
    * under a variant of kind translated; absent when no translated variant's dense leg found it.
    */
   translatedSimilarity?: number;
-  /** Phase 6 D-06 revision 1, set by the rank stage only while that switch is effective: the value the refusal floor read. */
+  /**
+   * Phase 6 D-06 revision 2, set only on a request that tracks the history-fallback floor (RAG_REFUSAL_FLOOR_HISTORY_FALLBACK
+   * effective for the profile): the largest dense similarity of the chunk under the variant of kind history_fallback; absent when
+   * that variant's dense leg did not find it.
+   */
+  historyFallbackSimilarity?: number;
+  /**
+   * Phase 6 D-06 revisions 1 and 2, set by the rank stage only while the translated floor is effective or the request tracks the
+   * history-fallback floor: the value the refusal floor read.
+   */
   floorSimilarity?: number;
 }
 

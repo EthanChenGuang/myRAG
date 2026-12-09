@@ -132,6 +132,7 @@ describe('run-config validation', () => {
       'RAG_CONTEXT_TAGGING',
       'RAG_CONTEXT_TOKEN_BUDGET',
       'RAG_DECOMPOSED_ANSWER',
+      'RAG_DENSE_STORAGE',
       'RAG_DOC_ACCESS_GROUPS',
       'RAG_DOC_ATTRIBUTES',
       'RAG_DUP_CLUSTERS',
@@ -230,6 +231,19 @@ describe('run-config validation', () => {
       'VOYAGE_API_KEY',
       'VOYAGE_BASE_URL',
     ]);
+  });
+
+  test('RAG_DENSE_STORAGE takes float4 or halfvec only, and a refused value is not echoed (12-03)', () => {
+    for (const value of ['float4', 'halfvec']) {
+      const config = parseRunConfig({ name: 'dense', env: { RAG_PIPELINE: 'v2', RAG_DENSE_STORAGE: value }, overrides: null }, 'inline');
+      assert.equal(config.env.RAG_DENSE_STORAGE, value);
+    }
+    for (const value of ['HALFVEC', 'float16', 'zz-bad-value']) {
+      assert.throws(
+        () => parseRunConfig({ name: 'dense', env: { RAG_PIPELINE: 'v2', RAG_DENSE_STORAGE: value }, overrides: null }, 'inline'),
+        (error: unknown) => error instanceof RunConfigError && error.message.includes('RAG_DENSE_STORAGE') && !error.message.includes(value),
+      );
+    }
   });
 
   test('RAG_REFUSAL_FLOOR is accepted', () => {

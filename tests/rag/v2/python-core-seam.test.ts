@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startPythonRetrievalWorker, type PythonRetrievalWorker } from '../../../eval/harness/python-retrieval.mts';
+import { createFakeQueryLlm } from '../../../eval/harness/fake-query-llm.mts';
 import { getRetrievalBackend, resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
 import { loadRagConfig, resetRagConfigForTests, type RagConfig } from '@/lib/rag/config';
 import { resetActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
@@ -12,13 +13,14 @@ import { runRetrieval } from '@/lib/rag';
 import { mintScope, scopeKey, withAccess, type TenantScope } from '@/lib/rag/tenant/scope';
 import { mintAccessScope, scopeAccessFilter, type ScopeAccessFilter } from '@/lib/rag/tenant/access';
 import { StageError } from '@/lib/rag/pipeline';
-import type { Profile, QueryVariant } from '@/lib/rag/types';
+import type { HistoryTurn, Profile, QueryVariant } from '@/lib/rag/types';
 import { RetrievalBackendError, type RpcClient, type RpcRequest, type RpcResponse } from '@/lib/rag/backend/supabase-rpc';
 import {
   assertStage1Supported,
   PYTHON_CORE_UNSUPPORTED_CODES,
   PythonCoreReplyError,
   PythonCoreUnsupportedError,
+  runPythonCoreOrFallback,
   runPythonRetrievalCore,
   SEARCH_INPUT_DISPOSITION,
   type PythonCoreUnsupportedCode,
@@ -391,6 +393,19 @@ const REFUSAL_CASES: RefusalCase[] = [
     name: 'retrieval overrides on the input',
     build: (b) => ({ ...b, input: { ...b.input, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } } }),
   },
+  {
+    code: 'refusal_floor_history_fallback',
+    name: 'trackHistoryFallback with a history_fallback variant (plan 06.2-59)',
+    build: (b) => ({
+      ...b,
+      trackStandalone: true,
+      trackHistoryFallback: true,
+      variants: [
+        { text: 'neutral sample follow-up', language: null, kind: 'original' as const },
+        { text: 'neutral earlier question neutral sample follow-up', language: null, kind: 'history_fallback' as const },
+      ],
+    }),
+  },
   { code: 'backend_not_pgvector', name: 'RAG_RETRIEVAL_BACKEND=weaviate', build: (b) => withConfig(b, { RAG_RETRIEVAL_BACKEND: 'weaviate' }) },
   {
     code: 'backend_not_pgvector',
@@ -421,6 +436,7 @@ const REFUSAL_CASES: RefusalCase[] = [
     name: 'RAG_SOURCE_RECHECK=true with the stage in RAG_DISABLED_STAGES',
     build: (b) => withConfig(b, { RAG_SOURCE_RECHECK: 'true', RAG_DISABLED_STAGES: 'source_recheck' }),
   },
+  { code: 'dense_storage_halfvec', name: 'RAG_DENSE_STORAGE=halfvec', build: (b) => withConfig(b, { RAG_DENSE_STORAGE: 'halfvec' }) },
   { code: 'stage_disabled', name: 'dedupe in RAG_DISABLED_STAGES', build: (b) => withConfig(b, { RAG_DISABLED_STAGES: 'dedupe' }) },
   { code: 'stage_disabled', name: "dedupe in the eval request's disabledStages", build: (b) => ({ ...b, stageOverrides: { disabledStages: ['dedupe'] } }) },
 ];
@@ -440,16 +456,18 @@ const EXPECTED_CODES = [
   'speculative',
   'rollout',
   'stage_overrides',
+  'refusal_floor_history_fallback',
   'backend_not_pgvector',
   'lexical_icu_unavailable',
   'identifier_filter',
   'table_lookup',
   'exact_id_lookup',
   'source_recheck',
+  'dense_storage_halfvec',
   'stage_disabled',
 ];
-/** The codes a member of SearchStagesInput drives (the first 14); the other seven come from the configuration. */
-const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 14);
+/** The codes a member of SearchStagesInput drives (the first 15); the other eight come from the configuration. */
+const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 15);
 
 function refusalCode(run: () => void): string | null {
   try {
@@ -462,8 +480,10 @@ function refusalCode(run: () => void): string | null {
 }
 
 describe('Python core refusals (plan 08-04, closed list)', () => {
-  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 21 codes, in order', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 23 codes, in order', () => {
     expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
+    expect(PYTHON_CORE_UNSUPPORTED_CODES).toHaveLength(23);
+    expect(PYTHON_CORE_UNSUPPORTED_CODES.indexOf('refusal_floor_history_fallback')).toBe(14);
   });
 
   it('every code has at least one refusal case', () => {
@@ -504,6 +524,18 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     ['a variant with applied filters', (b) => withVariant(b, { filters: { currentOnly: true, docTypes: ['general'] }, filterApplied: true })],
     ['trackStandalone', (b) => ({ ...b, trackStandalone: true })],
     ['trackTranslated', (b) => ({ ...b, trackTranslated: true })],
+    ['trackHistoryFallback without a history_fallback variant', (b) => ({ ...b, trackStandalone: true, trackHistoryFallback: true })],
+    [
+      'a history_fallback variant without trackHistoryFallback',
+      (b) => ({
+        ...b,
+        trackStandalone: true,
+        variants: [
+        { text: 'neutral sample follow-up', language: null, kind: 'original' as const },
+        { text: 'neutral earlier question neutral sample follow-up', language: null, kind: 'history_fallback' as const },
+      ],
+      }),
+    ],
     ['maxSearches', (b) => ({ ...b, maxSearches: 4 })],
     ['bm25 lexical scoring', (b) => withConfig(b, BM25_ENV)],
     ['bm25 lexical scoring with cluster document frequencies', (b) => withConfig(b, BM25_CLUSTER_ENV)],
@@ -528,12 +560,145 @@ describe('Python core refusals (plan 08-04, closed list)', () => {
     expect(delegateCalls).toHaveLength(calls);
   });
 
+  it('a request tracking the history-fallback floor sends nothing to the delegate (plan 06.2-59)', async () => {
+    const base = await capturedInput();
+    const calls = delegateCalls.length;
+    const input: SearchStagesInput = {
+      ...base,
+      trackStandalone: true,
+      trackHistoryFallback: true,
+      variants: [
+        { text: 'neutral sample follow-up', language: null, kind: 'original' as const },
+        { text: 'neutral earlier question neutral sample follow-up', language: null, kind: 'history_fallback' as const },
+      ],
+    };
+    await expect(runPythonRetrievalCore(input, fakeDelegate)).rejects.toMatchObject({ code: 'refusal_floor_history_fallback' });
+    expect(delegateCalls).toHaveLength(calls);
+  });
+
   it('the stage timeouts of the eval overrides are not a refusal: they travel in timeouts_ms', async () => {
     setRagDepsForTests({ retrievalCore: fakeDelegate });
     const result = await retrieve('eval', { stageOverrides: { timeouts: { search: 4321, fuse: 1234, dedupe: 2345 } } });
     expect(result.status).not.toBe('error');
     expect(delegateCalls).toHaveLength(1);
     expect(delegateCalls[0]!.timeouts_ms).toEqual({ search: 4321, fuse: 1234, dedupe: 2345 });
+  });
+});
+
+// Plan 06.2-60 (Phase 6 D-06 revision 2): the eval seam refuses a request whose refusal floor reads the history-fallback value with
+// refusal_floor_history_fallback before any delegate call; through the fallback arm TS serves it, never ranking on Python hits.
+describe('the history-fallback floor on the eval seam (plan 06.2-60)', () => {
+  const FALLBACK_VARIANTS: NonNullable<SearchStagesInput['variants']> = [
+    { text: 'neutral sample follow-up', language: null, kind: 'original' },
+    { text: 'neutral earlier question neutral sample follow-up', language: null, kind: 'history_fallback' },
+  ];
+  const withFloor = (base: SearchStagesInput): SearchStagesInput => ({
+    ...base,
+    trackStandalone: true,
+    trackHistoryFallback: true,
+    variants: FALLBACK_VARIANTS,
+  });
+
+  it('without the fallback arm: PythonCoreUnsupportedError refusal_floor_history_fallback, the delegate never called', async () => {
+    const base = await capturedInput();
+    const calls = delegateCalls.length;
+    const delegate = vi.fn(fakeDelegate);
+    const error = await runPythonRetrievalCore(withFloor(base), delegate).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(PythonCoreUnsupportedError);
+    expect((error as PythonCoreUnsupportedError).code).toBe('refusal_floor_history_fallback');
+    expect(delegate).not.toHaveBeenCalled();
+    expect(delegateCalls).toHaveLength(calls);
+  });
+
+  it('through the fallback arm: null, exactly one skipped python_runtime record, no Python stage record committed', async () => {
+    const base = await capturedInput();
+    const calls = delegateCalls.length;
+    const collector = freshCollector();
+    const output = await runPythonCoreOrFallback({ ...withFloor(base), collector }, fakeDelegate, undefined);
+    expect(output).toBeNull();
+    expect(delegateCalls).toHaveLength(calls);
+    const stages = collector.stages();
+    expect(stages.filter((stage) => stage.name === 'python_runtime')).toEqual([expect.objectContaining({ status: 'skipped' })]);
+    expect(stages.map((stage) => stage.name)).toEqual(['python_runtime']);
+  });
+
+  describe('end to end through the pipeline (query layer on, condense of the follow-up fails with error)', () => {
+    const PREVIOUS_USER = 'Tell me about the neutral sample service.';
+    const HISTORY: HistoryTurn[] = [
+      { role: 'user', content: PREVIOUS_USER },
+      { role: 'assistant', content: 'The neutral sample service routes synthetic requests between modules.' },
+    ];
+    const FOLLOW_UP = 'What does it log?';
+    const LAYER_ENV = {
+      ...BASE_ENV,
+      RAG_QUERY_LAYER: 'true',
+      RAG_QUERY_HISTORY_FALLBACK: 'true',
+      RAG_QUERY_EXPAND: 'false',
+      RAG_QUERY_DECOMPOSE: 'false',
+      RAG_QUERY_TRANSLATE: 'false',
+      RAG_QUERY_DATE_NORMALIZE: 'false',
+      RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'true',
+    } as const;
+
+    function installLayer(seam: boolean): void {
+      uninstallDeps();
+      resetActiveChunkingProfilesForTests();
+      const rpc = fakeRpcClient({ rows: HYBRID_ROWS as never });
+      rpcCalls = rpc.calls;
+      installDeps({ embedder: fakeEmbedder().embedder, searchRpc: rpc.client, ragEnv: () => ({ ...LAYER_ENV }) });
+      const fake = createFakeQueryLlm({ table: { version: 1, entries: [{ transform: 'condense', query: FOLLOW_UP, fail: 'error' }] } });
+      setRagDepsForTests({ queryLlm: () => fake, ...(seam ? { retrievalCore: fakeDelegate, retrievalCoreFallback: true } : {}) });
+      resetRetrievalBackendForTests();
+    }
+
+    async function followUp() {
+      await verifyV2Startup();
+      return runRetrieval({ scope, query: FOLLOW_UP, profile: 'eval', options: {}, history: HISTORY, signal: new AbortController().signal });
+    }
+
+    const decision = (result: Awaited<ReturnType<typeof followUp>>) => ({
+      status: result.status,
+      reason: result.reason,
+      refusal: result.refusal ?? null,
+      candidates: result.candidates.map((candidate) => candidate.chunk_id),
+      kept: result.kept.map((chunk) => chunk.chunk_id),
+    });
+
+    it('the request falls back to TS with one skipped record; its decision equals a TS-only run', async () => {
+      installLayer(true);
+      const seamResult = await followUp();
+      expect(delegateCalls).toHaveLength(0);
+      expect(hybridCalls()).toBeGreaterThan(0);
+      expect(seamResult.stages.filter((stage) => stage.name === 'python_runtime')).toEqual([expect.objectContaining({ status: 'skipped' })]);
+      expect(seamResult.stages.filter((stage) => stage.name === 'search')).toHaveLength(1);
+      expect(seamResult.queryPlan?.variants?.map((variant) => variant.kind)).toContain('history_fallback');
+
+      installLayer(false);
+      const ts = await followUp();
+      expect(ts.stages.filter((stage) => stage.name === 'python_runtime')).toHaveLength(0);
+      expect(decision(seamResult)).toEqual(decision(ts));
+      expect(untimed(seamResult.stages.filter((stage) => stage.name !== 'python_runtime'))).toEqual(untimed(ts.stages));
+    });
+  });
+
+  it('check order: an earlier refused member wins (speculative); the new code comes before the configuration-driven ones', async () => {
+    const base = await capturedInput();
+    expect(refusalCode(() => assertStage1Supported({ ...withFloor(base), speculative: {} as never }))).toBe('speculative');
+    expect(refusalCode(() => assertStage1Supported({ ...withFloor(base), stageOverrides: { disabledStages: ['dedupe'] } }))).toBe(
+      'refusal_floor_history_fallback',
+    );
+    expect(refusalCode(() => assertStage1Supported(withConfig(withFloor(base), { RAG_DISABLED_STAGES: 'dedupe' })))).toBe(
+      'refusal_floor_history_fallback',
+    );
+    expect(refusalCode(() => assertStage1Supported(withConfig(withFloor(base), { RAG_EXACT_ID_LOOKUP: 'true' })))).toBe(
+      'refusal_floor_history_fallback',
+    );
+  });
+
+  it('the flag without the variant and the variant without the flag both pass the stage-1 check', async () => {
+    const base = await capturedInput();
+    expect(refusalCode(() => assertStage1Supported({ ...base, trackStandalone: true, trackHistoryFallback: true }))).toBeNull();
+    expect(refusalCode(() => assertStage1Supported({ ...base, trackStandalone: true, variants: FALLBACK_VARIANTS }))).toBeNull();
   });
 });
 
@@ -723,6 +888,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
 
   // Each config read of runSearchStages and what covers it in the Python arm.
   const CLASSIFIED_CONFIG_READS: Record<string, string> = {
+    'config.denseStorage': 'refused: dense_storage_halfvec',
     'config.exactIdLookup': 'refused: exact_id_lookup',
     'config.sourceRecheck': 'refused: source_recheck',
     'config.v2.asOfFilter': 'an as-of ask, honoured or ignored, is refused: version_scope',
@@ -750,7 +916,8 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
 
   it('names every member of SearchStagesInput, and nothing else', () => {
     const members = interfaceMembers();
-    expect(members).toHaveLength(28);
+    expect(members).toHaveLength(29);
+    expect(SEARCH_INPUT_DISPOSITION.trackHistoryFallback).toEqual(['refusal_floor_history_fallback']);
     expect(Object.keys(SEARCH_INPUT_DISPOSITION).sort()).toEqual([...members].sort());
   });
 

@@ -177,11 +177,24 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     ['speculative', (s) => ({ ...s, speculative: {} as never })],
     ['rollout', (s) => ({ ...s, rolloutDetail: 'rollout=r1:candidate' })],
     ['stage_overrides', (s) => ({ ...s, stageOverrides: { retrievalOverrides: { candidatePoolSize: 10 } } })],
+    [
+      'refusal_floor_history_fallback',
+      (s) => ({
+        ...s,
+        trackStandalone: true,
+        trackHistoryFallback: true,
+        variants: [
+          { text: 'neutral', language: null, kind: 'original' },
+          { text: 'neutral earlier neutral', language: null, kind: 'history_fallback' },
+        ],
+      }),
+    ],
     ['backend_not_pgvector', (s) => withConfig(s, { RAG_RETRIEVAL_BACKEND: 'weaviate' })],
     ['identifier_filter', (s) => withConfig(s, { RAG_LEXICAL_SEARCH: 'true', RAG_IDENTIFIER_INDEX: 'true', RAG_IDENTIFIER_FILTER: 'true' })],
     ['table_lookup', (s) => withConfig(s, { RAG_TABLE_LOOKUP: 'true' })],
     ['exact_id_lookup', (s) => withConfig(s, { RAG_EXACT_ID_LOOKUP: 'true' })],
     ['source_recheck', (s) => withConfig(s, { RAG_SOURCE_RECHECK: 'true' })],
+    ['dense_storage_halfvec', (s) => withConfig(s, { RAG_DENSE_STORAGE: 'halfvec' })],
     ['stage_disabled', (s) => withConfig(s, { RAG_DISABLED_STAGES: 'dedupe' })],
   ];
 
@@ -203,6 +216,35 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     expect(pythonRuntimeSupports({ search, rank: { kind: 'ts', code: 'rerank_local' } })).toEqual({
       supported: false,
       code: 'lexical_icu_unavailable',
+    });
+  });
+
+  // Plan 06.2-60 (Phase 6 D-06 revision 2): the history-fallback floor is declared unsupported, narrowly, at capability version 1.
+  describe('refusal_floor_history_fallback (plan 06.2-60)', () => {
+    const FALLBACK_VARIANTS: NonNullable<SearchStagesInput['variants']> = [
+      { text: 'neutral', language: null, kind: 'original' },
+      { text: 'neutral earlier neutral', language: null, kind: 'history_fallback' },
+    ];
+
+    it('the file lists refusal_floor_history_fallback under unsupported and not under supported, at version 1', () => {
+      const raw = JSON.parse(fs.readFileSync(CAPABILITY_FILE, 'utf8'));
+      const parsed = parsePythonRuntimeCapabilities(raw);
+      expect(parsed.unsupported).toContain('refusal_floor_history_fallback');
+      expect(parsed.supported).not.toContain('refusal_floor_history_fallback');
+      expect(parsed.version).toBe(1);
+      expect(PYTHON_RUNTIME_CAPABILITY_VERSION).toBe(1);
+      expect(PYTHON_RUNTIME_UNSUPPORTED_CODES).toContain('refusal_floor_history_fallback');
+    });
+
+    it('refuses the flag with the variant; supports the flag without it and the variant without the flag', async () => {
+      const base = await baseSearch();
+      const rank = rankOf(base);
+      const both: SearchStagesInput = { ...base, trackStandalone: true, trackHistoryFallback: true, variants: FALLBACK_VARIANTS };
+      expect(pythonRuntimeSupports({ search: both, rank })).toEqual({ supported: false, code: 'refusal_floor_history_fallback' });
+      const flagOnly: SearchStagesInput = { ...base, trackStandalone: true, trackHistoryFallback: true };
+      expect(pythonRuntimeSupports({ search: flagOnly, rank })).toEqual({ supported: true });
+      const variantOnly: SearchStagesInput = { ...base, trackStandalone: true, variants: FALLBACK_VARIANTS };
+      expect(pythonRuntimeSupports({ search: variantOnly, rank })).toEqual({ supported: true });
     });
   });
 

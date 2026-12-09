@@ -104,4 +104,6 @@ def build_hybrid_args(tenant_key: str, variant: VariantSearch, access: AccessFil
         args["p_effective_on"] = filters.effective_on
     args.update(version_and_identifier_args(variant))
     args.update(access_rpc_args(access))
+    if scan.dense_storage is not None:
+        args["p_dense_storage"] = scan.dense_storage
     return args

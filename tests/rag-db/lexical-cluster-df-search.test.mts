@@ -262,10 +262,11 @@ for (const mode of MODES) {
       const rows = await bm25Catalog(db);
       assert.equal(rows.length, 1);
       const args = String(rows[0]!.args);
-      assert.equal(args, `${String(catalogBefore[0]!.args)}, p_df_mode text DEFAULT 'raw'::text`);
+      // 1048 (12-04) appends p_dense_storage after p_df_mode.
+      assert.equal(args, `${String(catalogBefore[0]!.args)}, p_df_mode text DEFAULT 'raw'::text, p_dense_storage text DEFAULT 'float4'::text`);
       assert.deepEqual(
         args.split(/,\s*(?=p_)/).map((p) => p.split(' ')[0]),
-        [...BM25_ARGS_0936, 'p_df_mode'],
+        [...BM25_ARGS_0936, 'p_df_mode', 'p_dense_storage'],
       );
       assert.equal(rows[0]!.definer, false);
       assert.ok(((rows[0]!.config as string[] | null) ?? []).some((c) => c === 'search_path=' || c === 'search_path=""'));
@@ -380,10 +381,17 @@ for (const mode of MODES) {
       assert.ok(wrong, 'a key of the other deployment mode is rejected');
     });
 
-    test('re-runs: 0938 twice changes nothing; 0936 on top stops with 55000; 0932, 0936, 0938 and 0904 onward rebuild one overload', async () => {
+    test('re-runs: 0938 or 0936 on top of 1048 stops with 55000; 0932, 0936, 0938 and 0904 onward rebuild one overload', async () => {
       const sql = (name: string): string => fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations', name), 'utf8');
       const catalog = await bm25Catalog(db);
       const results = await search(db, tenantA, calls[0]!, 'cluster');
+      // 1048 (12-04) appended p_dense_storage, an argument outside the 0936 signature and p_df_mode: 0938 alone stops and changes nothing.
+      const stopped0938 = await errorOf(db.exec(sql('0938_bm25_search_df_mode.sql')));
+      assert.equal(codeOf(stopped0938), '55000', String(stopped0938));
+      await db.exec('ROLLBACK').catch(() => undefined);
+      assert.deepEqual(await bm25Catalog(db), catalog, 'a stopped 0938 leaves the function as it was');
+      await db.exec(sql('0932_access_bm25_search.sql'));
+      await db.exec(sql('0936_identifier_document_filter.sql'));
       await db.exec(sql('0938_bm25_search_df_mode.sql'));
       await db.exec(sql('0938_bm25_search_df_mode.sql'));
       // 1026 rebuilds the function on the 0938 body (its operator rule: re-run it after 0938); 1035 then rebuilds hybrid_search_chunks on 1026 and 1036 this function on 1026; 1043 rebuilds both on the 1035 and 1036 bodies; 1044 patches the bound fallback back in; 1046 puts back the search RPC statement_timeout the rebuilds drop.
@@ -393,6 +401,7 @@ for (const mode of MODES) {
       await db.exec(sql('1043_lexical_gather_bounded.sql'));
       await db.exec(sql('1044_lexical_gather_default.sql'));
       await db.exec(sql('1046_search_rpc_statement_timeout.sql'));
+      await db.exec(sql('1048_halfvec_search.sql'));
       assert.deepEqual(await bm25Catalog(db), catalog);
       assert.deepEqual(await search(db, tenantA, calls[0]!, 'cluster'), results);
 
@@ -402,7 +411,7 @@ for (const mode of MODES) {
       assert.deepEqual(await bm25Catalog(db), catalog, 'a stopped 0936 leaves the function as it was');
 
       for (const sequence of [
-        ['0932_access_bm25_search.sql', '0936_identifier_document_filter.sql', '0938_bm25_search_df_mode.sql', '1026_medical_lexical_latency.sql', '1035_lexical_leg_bounded_rank.sql', '1036_bm25_first_pass_bounded.sql', '1043_lexical_gather_bounded.sql', '1044_lexical_gather_default.sql', '1046_search_rpc_statement_timeout.sql'],
+        ['0932_access_bm25_search.sql', '0936_identifier_document_filter.sql', '0938_bm25_search_df_mode.sql', '1026_medical_lexical_latency.sql', '1035_lexical_leg_bounded_rank.sql', '1036_bm25_first_pass_bounded.sql', '1043_lexical_gather_bounded.sql', '1044_lexical_gather_default.sql', '1046_search_rpc_statement_timeout.sql', '1048_halfvec_search.sql'],
         [
           '0904_bm25_search_chunks.sql',
           '0932_access_bm25_search.sql',
@@ -414,6 +423,7 @@ for (const mode of MODES) {
           '1043_lexical_gather_bounded.sql',
           '1044_lexical_gather_default.sql',
           '1046_search_rpc_statement_timeout.sql',
+          '1048_halfvec_search.sql',
         ],
       ]) {
         for (const file of sequence) await db.exec(sql(file));
