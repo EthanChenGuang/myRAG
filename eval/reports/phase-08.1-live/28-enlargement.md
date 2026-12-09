@@ -175,3 +175,22 @@ judge accept rate (new): J-A=0.723 J-B=0.717 J-G=0.730
 judge pair agreement (new): J-A/J-B kappa=0.89 J-A/J-G kappa=0.64 J-B/J-G kappa=0.67
 
 The accept rates are far below plan 08.1-27's (keep rate 0.934): about one new item in four is rejected by each judge. Before the 49 mixed items are decided, the reviewed selection population would hold 247 + 165 = 412 answerable items; at plan 08.1-27's machine accept rate on mixed items (0.571) about 20 more, so about 430 against the target in force of 500. Label XEXP-A: 14.90 + 16.28 = 31.18 of 78.00; XEXP-R 6.20 of 22.00.
+
+## Machine adjudication of the mixed items (paragraph 53 part B, paragraph 54; plan 08.1-28 "State since gates amendment paragraph 53")
+
+owner queue (new): items=99 audit=40 mixed=49 incomplete=0 drop sample=10
+queue (new): sha256 8265f1f4284eeb237ce06f6197a347726161d192f24f22c9b7170d52e12d7505 (`golden_review queue`, local, no call; page written locally, not uploaded: no upload URL)
+
+Owner phrase (2026-12-09, this session): 「开始机器裁决 49 道分歧题，上限 5 美元」. No owner decisions file exists (the owner read nothing first); audit items are not sent.
+
+adjudication scripts commit: 7f851be429f7bc76c262091a0d44e3f6761cea6b
+machine adjudication script sha256: f34524de541ec753ee5c08305c580a03f56af2ac09c6ea92f0b2c8e55dd97123
+machine adjudication instruction sha256: 39ea25b4201dce72664073f432c547b93e5bdcaa6e4a59a2daaac3959425bd41
+
+The script is `machine_adjudicate.py` of `ops/orchestrator-briefs` (`db323d7f`) with one change: its pin names gates commit `7c39cd00` (the record's last `gates commit:` line) in place of `f694c327`. Between the two commits the gates file gains only paragraphs 55 and 56, which change no rule of the script; instruction and schema are unchanged (the same correction as `db323d7f` for plan 08.1-27).
+
+Deviation (step number): plan 08.1-28 places the adjudication inside cap `XEXP-A` without a step number, and steps 1 to 7 of `XEXP-A` are taken by other runs; the lines below carry the key `XEXP-A adjudicate` in place of a step number. The script prints its own key `XREV-A step 7` and the basis 0.0340 of plan 08.1-27; the estimate below uses this plan's rule, J-A's measured 0.0370 a packet.
+
+XEXP-A adjudicate estimate: $2.36 (model call; e11; items=49; certain; no site change; run=adjudicate) — 49 requests at 1.3 times 0.0370; upper bound 7.25 (49 at 0.074, every request repeated once), above the owner's limit of 5.00, which the script enforces before each batch (exit 3). Script dry run: requests=49, reservation 2.18.
+adjudication: machine (claude-fable-5-2; Message Batches; mixed items only; owner decisions first; no human review; owner decision D-59)
+The adjudicator is J-A's model: it is no independent check.
