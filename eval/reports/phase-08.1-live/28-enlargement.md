@@ -148,3 +148,14 @@ Packets (local, no call). The export in force carries no file key, and the new i
 packets (new): items=309 answerable=244 no-answer=63 mechanical=2 sha256 3f3d6e0e3bc466c8f1b4f5c834193dbd35982c24d026ee11bef65402ed9609ca
 
 The 2 mechanical rows are the two near-duplicates among the new items; no quote was missing.
+
+## Review of the new items (XEXP-A step 3, XEXP-R step 1)
+
+The owner typed in this executing session 「开始交叉审阅新题，Fable 上限 37，Opus 上限 19，Gemini 上限 22」 (2026-12-08), and on 2026-12-09 ruled that the run goes on without new upload slots: after each judge's results, a slim file (item id, judge, model, verdict label, score, cost; no question, passage, answer or reason) is committed to this branch and pushed, and a failed push stops the paid calls; the full outputs stay local and are listed at the end.
+
+XEXP-R owner start: 2026-12-08
+
+Basis (G27-3): the measured cost per judged item of plan 08.1-27 (`measured cost per judged item:` above) times the 307 packets: J-A 0.0342 x 307 = 10.50, J-B 0.0153 x 307 = 4.70, together 15.20; J-G 0.0189 x 307 = 5.80. `certain`: measured costs, and each command stops at its judge's cumulative limit (J-A 37.00, J-B 19.00, J-G 22.00), which also bounds repeated attempts (G27-5, at most 3). Label XEXP-A after this step: 14.90 + 15.20 = 30.10 of 78.00; XEXP-R 5.80 of 22.00.
+
+XEXP-A step 3 estimate: $15.20 (model call; anthropic; items=307; certain; no site change; run=judge-ab)
+XEXP-R step 1 estimate: $5.80 (model call; e4+e13; items=307; certain; no site change; run=judge-g)
