@@ -109,3 +109,15 @@ Task 1 is done; task 2 (C-S1 to C-S4) waits for the owner's own words in this se
 2. The reference no longer matches production (five keys above). Production already serves keyword search, the Voyage reranker, context tagging with injection drop, and English. By G30-3 the reference file is corrected by an amendment before any run, but the arms `s1-kw` and `s1-kw-only` would then keep no difference: step 1 as registered has nothing left to measure, and step 2 (rerankers) starts from a production that already reranks. The owner decides whether the sequence is re-planned on today's production before C-S1 is answered.
 3. `retrieval code equal: no`: the preview (`f694c327`) must be redeployed from production's commit `c5650a2e` before any run (owner step, $0.00).
 4. The dense leg was not read: no reference run exists yet (G30-5 reads it from `S1-REF.1`). The debug record's 2026-12-04 figures were taken on a table that has since lost about 410k rows.
+
+## Re-plan of 2026-12-09 (gates paragraphs 58 and 59)
+
+gates commit: 436e3baceddb1d6f7214ec4d7c0c82f1554467ea
+gates file sha256: c2a4c6700db0af34c056df23b2ad26c684d1a39d96b910d2630e9fd473950bdb
+SHA256SUMS sha256: c2ca808fd20fcfad426b7417d856f6781ca9a314be9cdac2894c2ac720a215ec
+reference: production as deployed (s1-ref-site)
+reference file sha256: 750945bfa3ba00febea3c2aef4fa609abea87bb5041839dab276ec1d2e8fb8b2
+E1 evaluation use: allowed (2026-11-29)
+open points 1 and 2 of 2026-12-09: answered by gates paragraphs 58 and 59
+
+The corrected `s1-ref-site.json` carries the five production values read on 2026-12-09 (keyword search on, reranker `voyage`, context tagging on, injection check `drop`, languages `it,en`). Label `LIVE-30` registers six steps since paragraph 59: 1 to 4 as recorded above, 5 the run-day reads of task 3, 6 the usage read of task 3. Merged `plan/08.1-replan` @96826030 into this branch (no rebase).
