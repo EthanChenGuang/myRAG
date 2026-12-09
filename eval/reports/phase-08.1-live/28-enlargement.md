@@ -203,3 +203,15 @@ machine choices (new, mixed items): accept=20 fix=14 drop=15 (answerable: accept
 merged decisions file (local, not uploaded: no upload URL): decisions-machine-8265f1f4-f4242bc516d9.json sha256 f4242bc516d988f71cfde66bc64f8c81654a6ebd36e4621fdc1375b18db58578 decisions=99 (the 50 skips are the audit items, never sent)
 
 Slim choices committed (`28-review/adjudication.slim.jsonl`: item id, model, attempt, outcome, choice, the judge and index of the chosen correction, cost). With the 19 accepted answerable items the reviewed selection population would hold 412 + 19 = 431 answerable items, and 445 if all 14 fixes pass the fix round (phrase 「开始复评新题修正题」), against the target of 500. Label XEXP-A: 31.18 + 0.70 = 31.88 of 78.00.
+
+## The fix round (owner phrase 「开始复评新题修正题」, 2026-12-09; XEXP-A step 5, XEXP-R step 2)
+
+`decide` (local, no call) imported the merged decisions file unchanged: fixes 14, fix packets 14, refused fixes 0, stale decisions 0. The decisions file is local only (no upload URL).
+
+XEXP-A step 5 estimate: $0.75 (model call; e11; items=14; certain; no site change; run=fix-a)
+
+Basis: J-A plus J-B at this plan's measured USD 0.0530 a judged item (16.2785 / 307), 14 fixed items, 0.742, rounded up 0.75. J-A's cumulative charge so far 11.3534 of 37.00, J-B's 4.9251 of 19.00.
+
+XEXP-R step 2 estimate: $0.29 (model call; e4+e13; items=14; certain; no site change; run=fix-r)
+
+Basis: J-G at this plan's measured USD 0.0202 a judged item (6.20 / 307), 14 fixed items, 0.283, rounded up 0.29. Label XEXP-R so far 6.20 of 22.00.
