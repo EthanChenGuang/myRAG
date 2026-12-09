@@ -1,0 +1,890 @@
+{
+  "codes": [
+    "fail"
+  ],
+  "decided_by": "rag_eval.followup_gate",
+  "eligible": false,
+  "outcomes": [
+    {
+      "code": null,
+      "id": "V1",
+      "n": {},
+      "name": "inputs",
+      "rates": {},
+      "status": "pass"
+    },
+    {
+      "code": null,
+      "id": "V2",
+      "n": {
+        "checked": 609
+      },
+      "name": "config_hash",
+      "rates": {},
+      "status": "pass"
+    },
+    {
+      "code": null,
+      "id": "V3",
+      "n": {
+        "followup": 44,
+        "main": 23
+      },
+      "name": "fallback_sets",
+      "rates": {},
+      "status": "pass"
+    },
+    {
+      "code": null,
+      "id": "V4",
+      "n": {
+        "slice_a": 23
+      },
+      "name": "slice_a_list",
+      "rates": {},
+      "status": "pass"
+    },
+    {
+      "code": null,
+      "id": "G1",
+      "n": {
+        "skip-off": 13,
+        "skip-on": 13
+      },
+      "name": "gain",
+      "rates": {
+        "gain": 0.0,
+        "skip-off": 0.0,
+        "skip-on": 0.0
+      },
+      "status": "fail"
+    },
+    {
+      "code": null,
+      "id": "G2",
+      "n": {
+        "U": 25,
+        "U-far": 13,
+        "U-near": 12
+      },
+      "name": "no_new_false_answers",
+      "rates": {
+        "U-far:rise": 0.0,
+        "U-far:skip-off": 0.0,
+        "U-far:skip-on": 0.0,
+        "U-near:rise": 0.0,
+        "U-near:skip-off": 0.0,
+        "U-near:skip-on": 0.0,
+        "U:rise": 0.0,
+        "U:skip-off": 0.0,
+        "U:skip-on": 0.0
+      },
+      "status": "pass"
+    },
+    {
+      "code": null,
+      "id": "G3",
+      "n": {
+        "candidates": 12
+      },
+      "name": "no_other_item_moves",
+      "rates": {},
+      "status": "fail"
+    },
+    {
+      "code": null,
+      "id": "G4",
+      "n": {},
+      "name": "inert",
+      "rates": {},
+      "status": "pass"
+    },
+    {
+      "code": null,
+      "id": "G5",
+      "n": {},
+      "name": "off_equals_baselines",
+      "rates": {},
+      "status": "pass"
+    },
+    {
+      "code": null,
+      "id": "G6",
+      "n": {},
+      "name": "python_runtime",
+      "rates": {},
+      "status": "pass"
+    }
+  ],
+  "owner": "",
+  "recorded_at": "2026-12-09T00:06:25Z",
+  "reference_arm": "skip-off",
+  "report_hash": "ba9648ce73c21e3c6f8ab23d3411c0edded42a57d5b02afddb0c75a58a9d67bb",
+  "reported": [
+    {
+      "arm": "condense-ok",
+      "group": "language:en",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:en",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:en",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "inert",
+      "group": "language:en",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:it",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 6,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:it",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 6,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:it",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 6,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "inert",
+      "group": "language:it",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 6,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:zh",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:zh",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:zh",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "inert",
+      "group": "language:zh",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "split:test",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-off",
+      "group": "split:test",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "skip-on",
+      "group": "split:test",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "inert",
+      "group": "split:test",
+      "metric": "false_refusal_rate",
+      "misses": 0,
+      "n": 10,
+      "population": "main",
+      "rate": 0.0,
+      "slice": "A"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 36,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 36,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 36,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "inert",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 36,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "inert",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "inert",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 8,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-off",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 8,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-on",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 8,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "inert",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 8,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 14,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-off",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 14,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "skip-on",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 14,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "inert",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 14,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "inert",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "inert",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "inert",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-off",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-on",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "inert",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-off",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "skip-on",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "inert",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-near"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "inert",
+      "group": "language:en",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 18,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "inert",
+      "group": "language:it",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-off",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-on",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "inert",
+      "group": "language:zh",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 2,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-off",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-on",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "inert",
+      "group": "native_review:pending",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 4,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "condense-ok",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-off",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "skip-on",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    },
+    {
+      "arm": "inert",
+      "group": "split:test",
+      "metric": "false_answer_rate",
+      "misses": 0,
+      "n": 7,
+      "population": "followup",
+      "rate": 0.0,
+      "slice": "U-far"
+    }
+  ],
+  "schema_version": 1,
+  "shipped_default_changed": false,
+  "source": "fixture",
+  "spec_sha256": "27d2afecfd7bcc80861bd450bae26f91f230db23953b2e6f5fa327446cc63839",
+  "switch": "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK"
+}

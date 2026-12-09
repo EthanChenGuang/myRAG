@@ -642,6 +642,7 @@ describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () 
     '`RAG_ROUTING_FAST_MODEL=anthropic/claude-haiku-5.5`',
     '`RAG_ROUTING_QUALITY_MODEL=anthropic/claude-sonnet-5.5`',
     '`RAG_REFUSAL_FLOOR_TRANSLATED=false`',
+    '`RAG_REFUSAL_FLOOR_HISTORY_FALLBACK=false`',
   ])('states %s with its default', (fragment) => {
     expect(block).toContain(fragment);
   });
@@ -683,10 +684,28 @@ describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () 
     expect(block).toContain('`eval/decisions/06.2-voice-refusal.md`');
   });
 
+  test('the history-fallback floor carries its rule, its record, its limits and the Part 2 consequence (06.2-65)', () => {
+    const line = block.split('\n').find((l) => l.includes('`RAG_REFUSAL_FLOOR_HISTORY_FALLBACK=false`')) ?? '';
+    expect(line).toContain('effective only with `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` and `RAG_QUERY_HISTORY_FALLBACK=true`');
+    expect(line).toContain("off reproduces today's refusal floor");
+    expect(line).toContain('never voice');
+    expect(line).toContain('`runtime_unsupported:refusal_floor_history_fallback`');
+    expect(line).toContain('`eval/decisions/06.2-followup-floor.json`');
+    expect(line).toContain('`python -m rag_eval.followup_gate evaluate`');
+    expect(line).toContain('not eligible');
+    expect(line).toContain('the default stays off until Phase 7 and the ship check');
+    expect(line).toContain('does not apply to a deployment that refuses through a calibrated rerank gate');
+    expect(line).toContain('`RAG_REFUSAL_FLOOR=legacy_rule`');
+    expect(line).toContain('the relevance rule still takes its query terms from the bare follow-up');
+    expect(line).toContain("when the previous turn's condense was itself skipped");
+    expect(AGENTS).not.toContain('stores the fallback text as its standalone query');
+    expect(line).not.toMatch(/stored standalone/i);
+  });
+
   test('the commands and the record it names exist', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
     expect(pkg.scripts['rag:scope-centroids']).toBeDefined();
-    for (const rel of ['eval/decisions/06.2-query-additions.json', 'eval/decisions/06.2-voice-refusal.md', 'src/lib/rag/lang/langid-client.ts']) {
+    for (const rel of ['eval/decisions/06.2-query-additions.json', 'eval/decisions/06.2-voice-refusal.md', 'src/lib/rag/lang/langid-client.ts', 'eval/decisions/06.2-followup-floor.json']) {
       expect(fs.existsSync(path.resolve(__dirname, '../..', rel)), rel).toBe(true);
     }
   });
