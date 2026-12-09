@@ -226,3 +226,26 @@ On G28-6's own basis (standard deviation of an item's paired difference 0.166, t
 - 445 items at the measured 0.92: 0.0211, half-width 0.0148
 
 With the measured design effect, 431 answerable items are more precise than the 500 at 1.25 that G28-6 planned for; they match it as long as the true design effect is at most 1.08 (431 x 1.25 / 500), or 1.11 for 445 items. Limits of this check: 0.166 comes from the 266 items of step 11 and 0.92 from their 92 documents, not from the new items, and the measured design effect carries its own sampling error. G28-7 lets a measured value only raise the target, so stopping below 500 needs a gates paragraph and the owner's word; this check decides nothing.
+
+The fix round (2026-12-09): J-A one batch of 14 (`msgbatch_01CCYid4ow88KseE3cirEPGy`), J-B one batch of 14 (`msgbatch_01GgZA5UyGuw86uUSk9KLS4e`), J-G 14 router requests, each `judge --fixes` with the registered configuration; 42 verdicts, no error, no repeat. J-A and J-B accepted all 14 fixed items, J-G accepted 13 and rejected 1, so 13 fixes keep their item and 1 drops it (G27-7). Slim verdicts committed (`28-review/fix-J-A.slim.jsonl`, `fix-J-B.slim.jsonl`, `fix-J-G.slim.jsonl`, `fix-J-G.router-cost.jsonl`).
+
+XEXP-A step 5 actual: $0.76
+
+J-A 0.5214 plus J-B 0.2340 at the registered prices and the batch share, 0.7554, rounded up; above the estimate of 0.75 by 0.01, inside J-A's limit (11.8748 of 37.00 cumulative) and J-B's (5.1592 of 19.00).
+
+XEXP-R step 2 actual: $0.28
+
+The router-reported costs of the 14 responses, 0.2795 (the tool's own charge the same), rounded up; J-G cumulative 6.5807 of 22.00.
+
+`assemble` (local, no call):
+
+new items reviewed: items=309 kept consensus=196 kept owner=20 kept fixed=13 dropped consensus=62 dropped owner=15 dropped fix=1 undecided=0 mechanical=2
+owner decisions (new): accept=20 fix=14 drop=15 skip=50 undecided=0 minutes=not stated (merged file, every choice by the machine; the key's `owner` reads the merged file, paragraph 53 B5)
+cross-review audit (new): incomplete rejected=0 decided=0 shown=40 needed=30 wilson=n/a
+consensus drop audit (new): incomplete accepted=0 decided=0 shown=10 needed=8
+same-vendor judges correlated (new): yes
+reviewed new items (local): items=229 answerable=197 no-answer=32 sha256 d877f711684f130e94bf9d585c836754de532c0c506abe9351ce1446916c80bb
+quotas (new): no-answer share=0.140 multi-evidence share=0.244
+quota shortfall: none
+
+Both audits read `incomplete`, the expected state without an owner reading (paragraph 53, B3). Both quotas of G28-5 are met, so the plan's top-up round is not open. The reviewed selection population would hold 247 + 197 = 444 answerable items against the target in force of 500 (shortfall 56); see the free check above (444 items at the measured design effect: smallest true difference 0.0211, against 0.0233 for 500 items at 1.25). Labels: XEXP-A 31.88 + 0.76 = 32.64 of 78.00; XEXP-R 6.20 + 0.28 = 6.48 of 22.00; XEXP-V 0.69 of 2.00. Nothing of this section is uploaded (no upload URL); `golden v2r` is not frozen (G28-8 waits for the owner's decision on the shortfall).

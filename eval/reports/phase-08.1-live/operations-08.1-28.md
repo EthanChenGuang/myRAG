@@ -686,3 +686,6 @@ XEXP-A step 3 (run judge-ab) and XEXP-R step 1 (run judge-g), started by the own
 - 2026-12-09 api.anthropic.com GET /v1/models (machine_adjudicate.py credential-check; key from MYRAG_EVAL_ANTHROPIC_KEY only) | org tail shown, models=14 | 200
 - 2026-12-09 api.anthropic.com Message Batches msgbatch_01QqPCGHEALdh7pdA5zvUAm6 (adjudicator claude-fable-5-2, run adjudicate; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
 - 2026-12-09 api.anthropic.com Message Batches msgbatch_01UeWwNeLunCQ2BuNz2Z9Bha (adjudicator claude-fable-5-2, run adjudicate; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_01CCYid4ow88KseE3cirEPGy (J-A, run fix-a; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended, 14 verdicts
+- 2026-12-09 api.anthropic.com Message Batches msgbatch_01GgZA5UyGuw86uUSk9KLS4e (J-B, run fix-a; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended, 14 verdicts
+- 2026-12-09 https://openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview x14 (J-G, run fix-r) | 14 verdicts, router cost 0.2795 | 200
