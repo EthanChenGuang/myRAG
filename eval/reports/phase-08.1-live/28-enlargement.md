@@ -249,3 +249,13 @@ quotas (new): no-answer share=0.140 multi-evidence share=0.244
 quota shortfall: none
 
 Both audits read `incomplete`, the expected state without an owner reading (paragraph 53, B3). Both quotas of G28-5 are met, so the plan's top-up round is not open. The reviewed selection population would hold 247 + 197 = 444 answerable items against the target in force of 500 (shortfall 56); see the free check above (444 items at the measured design effect: smallest true difference 0.0211, against 0.0233 for 500 items at 1.25). Labels: XEXP-A 31.88 + 0.76 = 32.64 of 78.00; XEXP-R 6.20 + 0.28 = 6.48 of 22.00; XEXP-V 0.69 of 2.00. Nothing of this section is uploaded (no upload URL); `golden v2r` is not frozen (G28-8 waits for the owner's decision on the shortfall).
+
+## The owner's decision on the shortfall (2026-12-09)
+
+The owner, in this session, after the free check: "Fermiamoci a 444, 接受 444 道可答题，不再补题，按门槛文件写一段说明后继续。" Gates paragraph 57 registers it: no further generation, `golden v2r` frozen with the 444 answerable items, the target of 500 unchanged, the shortfall a line.
+
+gates commit: c905fc0aad1b480eb6cc63bc662707fef0c0f8db
+gates file sha256: ac0dbf4a25584980e92c2c04ecd07be0f822dd3afc5bc1131653dd77ea5bd4c3
+SHA256SUMS sha256: 47060533d33fa4684ba42eb0b07671bf0854ff919b892bd9460b19b9b70eaa26
+
+The freeze (G28-8) waits for one input: `golden v1r` (`review/golden-v1r/golden-v1r-655d8142.jsonl`, sha256 `655d8142…`) was read on 2026-12-08 at 21:40Z and lost with the container restart; the archive restored afterwards does not hold it. A signed download URL made by the owner is needed (a free read); the join, `golden_set bump`, the freeze lines, the spend lines and the uploads follow it.
