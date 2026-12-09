@@ -194,3 +194,12 @@ Deviation (step number): plan 08.1-28 places the adjudication inside cap `XEXP-A
 XEXP-A adjudicate estimate: $2.36 (model call; e11; items=49; certain; no site change; run=adjudicate) — 49 requests at 1.3 times 0.0370; upper bound 7.25 (49 at 0.074, every request repeated once), above the owner's limit of 5.00, which the script enforces before each batch (exit 3). Script dry run: requests=49, reservation 2.18.
 adjudication: machine (claude-fable-5-2; Message Batches; mixed items only; owner decisions first; no human review; owner decision D-59)
 The adjudicator is J-A's model: it is no independent check.
+
+The run (2026-12-09): credential check of the script (free model list) showed the organization ending f56e72, the one the owner confirmed; first pass one batch of 49 requests (48 choices, 1 reply cut at the bound), technical second pass one batch of 1 request (`max_tokens` 2,000), which gave its choice. No refusal, no skip among the mixed items.
+
+XEXP-A adjudicate actual: $0.70
+decisions by source: owner=0 machine=49 skip=50
+machine choices (new, mixed items): accept=20 fix=14 drop=15 (answerable: accept=19 fix=14 drop=1; no-answer: accept=1 drop=14)
+merged decisions file (local, not uploaded: no upload URL): decisions-machine-8265f1f4-f4242bc516d9.json sha256 f4242bc516d988f71cfde66bc64f8c81654a6ebd36e4621fdc1375b18db58578 decisions=99 (the 50 skips are the audit items, never sent)
+
+Slim choices committed (`28-review/adjudication.slim.jsonl`: item id, model, attempt, outcome, choice, the judge and index of the chosen correction, cost). With the 19 accepted answerable items the reviewed selection population would hold 412 + 19 = 431 answerable items, and 445 if all 14 fixes pass the fix round (phrase 「开始复评新题修正题」), against the target of 500. Label XEXP-A: 31.18 + 0.70 = 31.88 of 78.00.
