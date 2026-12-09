@@ -253,7 +253,7 @@ describe('v2 startup dense storage line', () => {
       pgvectorVersion: async () => '0.8.0',
       chunkingCoverage: async () => [],
     });
-  const lines = (warn: ReturnType<typeof vi.spyOn>) =>
+  const lines = (warn: { mock: { calls: unknown[][] } }): string[] =>
     warn.mock.calls.map((call) => String(call[0])).filter((line) => line.includes('RAG_DENSE_STORAGE'));
 
   beforeEach(() => resetV2StartupForTests());
