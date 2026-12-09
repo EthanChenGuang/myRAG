@@ -14,7 +14,7 @@ const LEGACY = 'openai-3-small-1536';
 const OTHER = 'neutral-profile-3';
 const SCORING = { mode: 'bm25' as const, k1: 1.2, b: 0.75 };
 
-type Handler = (args: Record<string, unknown>) => RpcResponse;
+type Handler = (_args: Record<string, unknown>) => RpcResponse;
 interface Call {
   fn: string;
   args: Record<string, unknown>;
