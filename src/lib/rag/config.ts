@@ -436,6 +436,7 @@ export interface RagEnvInput {
   RAG_LEXICAL_DICTIONARY?: string;
   RAG_LEXICAL_STEM_IT?: string;
   RAG_LEXICAL_SCORING?: string;
+  RAG_DENSE_STORAGE?: string;
   RAG_LEXICAL_BM25_K1?: string;
   RAG_LEXICAL_BM25_B?: string;
   RAG_LEXICAL_DF_MODE?: string;
@@ -551,6 +552,9 @@ export interface LangConfig {
   confidence: LangConfidenceMode;
 }
 
+export const DENSE_STORAGE_MODES = ['float4', 'halfvec'] as const;
+export type DenseStorageMode = (typeof DENSE_STORAGE_MODES)[number];
+
 export interface RagConfig {
   pipeline: 'legacy' | 'v2';
   /** D-07: 'explicit' when RAG_PIPELINE is set and non-empty, 'default' when the shipped default applies. */
@@ -575,6 +579,8 @@ export interface RagConfig {
   docAttributes: boolean;
   /** Phase 9: the requested RAG_IMPORT_VALIDITY flag, read only for the hash key; ingestion reads the effective IngestConfig.importValidity. */
   importValidity: boolean;
+  /** Phase 12 (D-05): which dense copy the read legs search, on every pipeline; halfvec applies only to tenants whose copy is ready. */
+  denseStorage: DenseStorageMode;
   docTranslation: 'off' | 'on';
   bgeM3Serving: BgeM3Serving;
   bgeM3Via: BgeM3Via;
@@ -685,6 +691,16 @@ function parseNamedChoice<T extends string>(name: string, raw: string | undefine
   if (match !== undefined) return match;
   problem(warnings, `${name}:${value}`, `Unsupported ${name} value, using ${fallback}`, { value });
   return fallback;
+}
+
+/** Exact, case-sensitive match; the warning names the variable and never echoes the value (T-12-13, T-12-14). */
+function parseDenseStorage(raw: string | undefined, warnings: string[]): DenseStorageMode {
+  const value = (raw ?? '').trim();
+  if (value === '') return 'float4';
+  const match = DENSE_STORAGE_MODES.find((candidate) => candidate === value);
+  if (match !== undefined) return match;
+  problem(warnings, 'dense-storage:invalid', 'Unsupported RAG_DENSE_STORAGE value, using float4', { variable: 'RAG_DENSE_STORAGE' });
+  return 'float4';
 }
 
 function parsePositiveInt(name: string, raw: string | undefined, fallback: number, warnings: string[]): number {
@@ -1608,6 +1624,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_LEXICAL_DICTIONARY ?? '',
     env.RAG_LEXICAL_STEM_IT ?? '',
     env.RAG_LEXICAL_SCORING ?? '',
+    env.RAG_DENSE_STORAGE ?? '',
     env.RAG_LEXICAL_BM25_K1 ?? '',
     env.RAG_LEXICAL_BM25_B ?? '',
     env.RAG_LEXICAL_DF_MODE ?? '',
@@ -1801,6 +1818,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     scopeTags: parseNamedFlag('RAG_SCOPE_TAGS', env.RAG_SCOPE_TAGS, warnings),
     docAttributes,
     importValidity: parseNamedFlag('RAG_IMPORT_VALIDITY', env.RAG_IMPORT_VALIDITY, warnings),
+    denseStorage: parseDenseStorage(env.RAG_DENSE_STORAGE, warnings),
     docTranslation: parseNamedChoice('RAG_DOC_TRANSLATION', env.RAG_DOC_TRANSLATION, ['off', 'on'], 'off', warnings),
     bgeM3Serving: parseNamedChoice('RAG_BGE_M3_SERVING', env.RAG_BGE_M3_SERVING, ['hosted', 'sidecar'], 'hosted', warnings),
     bgeM3Via: parseNamedChoice('RAG_BGE_M3_VIA', env.RAG_BGE_M3_VIA, ['deepinfra', 'openrouter'], 'deepinfra', warnings),

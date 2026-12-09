@@ -431,8 +431,8 @@ for (const mode of MODES) {
         rag_exact_id_documents: { definer: false, args: 7 },
         match_chunks_by_profile: { definer: true, args: 9 },
         rag_find_invoices: { definer: true, args: 10 },
-        hybrid_search_chunks: { definer: false, args: 28 },
-        ...(multi ? { match_documents_by_workspace: { definer: true, args: 7 } } : { match_document_chunks: { definer: false, args: 5 } }),
+        hybrid_search_chunks: { definer: false, args: 29 },
+        ...(multi ? { match_documents_by_workspace: { definer: true, args: 8 } } : { match_document_chunks: { definer: false, args: 6 } }),
       };
       const found = await rows<{ proname: string; definer: boolean; nargs: number; config: string[] | null; anon: boolean; authn: boolean; service: boolean }>(
         db,

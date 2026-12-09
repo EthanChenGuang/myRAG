@@ -59,6 +59,7 @@ const SWITCH_NAMES = Object.keys(PHASE9_SWITCHES) as Array<keyof typeof PHASE9_S
 // its plan in a comment.
 const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
   RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'false', // plan 06.2-58
+  RAG_DENSE_STORAGE: 'float4', // plan 12-03 (dense storage read switch)
 };
 
 for (const name of SWITCH_NAMES) delete process.env[name];

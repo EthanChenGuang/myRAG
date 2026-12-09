@@ -212,6 +212,7 @@ class EnvironmentConfig {
       RAG_AS_OF_FILTER: process.env.RAG_AS_OF_FILTER || 'false',
       RAG_AS_OF_PROPOSE: process.env.RAG_AS_OF_PROPOSE || 'false',
       RAG_VERSION_SCOPE_DENSE: process.env.RAG_VERSION_SCOPE_DENSE || 'off',
+      RAG_DENSE_STORAGE: process.env.RAG_DENSE_STORAGE || 'float4',
       RAG_TABLE_LOOKUP: process.env.RAG_TABLE_LOOKUP || 'false',
       RAG_DUP_CLUSTERS: process.env.RAG_DUP_CLUSTERS || 'false',
       RAG_RESULT_DIVERSITY: process.env.RAG_RESULT_DIVERSITY || 'off',

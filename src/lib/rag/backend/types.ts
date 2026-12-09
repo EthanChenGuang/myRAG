@@ -119,6 +119,9 @@ export type LexicalDfOutcome = 'cluster' | 'cluster_unavailable';
 /** D-25: how a request with lexicalScoring was served; bm25 by the BM25 function, the others by the unchanged ts_rank_cd leg. */
 export type LexicalScoringOutcome = 'bm25' | 'stats_unavailable' | 'bm25_failed';
 
+/** VEC-05 (D-19): how a RAG_DENSE_STORAGE=halfvec request on the legacy profile was served; unavailable is today's float4 read. */
+export type DenseStorageOutcome = 'halfvec' | 'unavailable';
+
 export interface BackendLegsMeta {
   denseMode: 'ann' | 'exact' | null;
   /** External backends (D-10): store ids that failed re-validation in this request. */
@@ -134,6 +137,8 @@ export interface BackendLegsMeta {
   lexicalScoring?: LexicalScoringOutcome;
   /** Present only when a dfMode cluster request was served by the BM25 function. */
   lexicalDfMode?: LexicalDfOutcome;
+  /** Present only while RAG_DENSE_STORAGE=halfvec on a legacy-profile request with a query vector. */
+  denseStorage?: DenseStorageOutcome;
 }
 
 export interface BackendLegs {

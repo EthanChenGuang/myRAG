@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import type { RagConfig } from '../config';
+import { dropHalfvecReady, halfvecReady } from '../halfvec/readiness';
 import { dropLexstatsReady, lexstatsReadiness } from '../lexical/stats';
 import { accessRpcArgs, sameAccessFilter, type ScopeAccessFilter } from '../tenant/access-filter';
 import { assertTenantScope, scopeKey } from '../tenant/scope';
@@ -17,6 +18,7 @@ import type {
   BackendCapabilities,
   BackendSearchRequest,
   BackendTranslationSearchRequest,
+  DenseStorageOutcome,
   LexicalDfOutcome,
   LexicalScoringOutcome,
   LexicalScoringRequest,
@@ -130,6 +132,16 @@ export interface DenseScanArgs {
   exactScanCutoff: number;
   /** Set for a keys filter: the values it sent, recorded on the leg meta and never in the config hash. */
   forced?: { accessExactCutoff: number; accessIterativeScan: RagConfig['v2']['iterativeScan'] };
+  /** VEC-05: set only for a tenant whose halfvec copy is ready; sends p_dense_storage 'halfvec' as the last argument. */
+  denseStorage?: 'halfvec';
+}
+
+/** D-19: hybrid_search_chunks or rag_bm25_search_chunks refused the halfvec read; the search runs again once without it. */
+export class HalfvecNotReadyError extends Error {
+  constructor(readonly rpc: string) {
+    super('halfvec_not_ready');
+    this.name = 'HalfvecNotReadyError';
+  }
 }
 
 function versionAtLeast(version: string, required: string): boolean {
@@ -212,6 +224,7 @@ function buildRpcArgs(req: BackendSearchRequest, config: RagConfig, scan: DenseS
     ...(filters.effectiveOn ? { p_effective_on: filters.effectiveOn } : {}),
     ...versionAndIdentifierArgs(req.versionScope, req.identifiersNorm),
     ...accessRpcArgs(req.access),
+    ...(scan.denseStorage ? { p_dense_storage: scan.denseStorage } : {}),
   };
 }
 
@@ -340,6 +353,7 @@ async function hybridRows(client: RpcClient, args: Record<string, unknown>, req:
   const response = await client.rpc('hybrid_search_chunks', args).abortSignal(req.signal);
   req.signal.throwIfAborted();
   if (response.error) {
+    if (response.error.message.includes('halfvec_not_ready')) throw new HalfvecNotReadyError('hybrid_search_chunks');
     if (response.error.message.includes('embedding_profile_mismatch')) {
       throw new EmbeddingProfileMismatchError(mismatchKindOf(response.error.message), { profile: req.embeddingProfileId });
     }
@@ -366,6 +380,7 @@ async function bm25Rows(client: RpcClient, args: Record<string, unknown>, req: B
     const response = await client.rpc(BM25_RPC, args).abortSignal(req.signal);
     if (req.signal.aborted) return { fallback: 'bm25_failed' };
     if (!response.error) return { rows: (response.data ?? []) as HybridRow[] };
+    if (response.error.message.includes('halfvec_not_ready')) throw new HalfvecNotReadyError(BM25_RPC);
     if (response.error.message.includes('lexical_cluster_stats_not_ready')) return { fallback: 'cluster_not_ready' };
     if (response.error.message.includes('lexical_stats_not_ready')) {
       dropLexstatsReady(tenantKey);
@@ -374,6 +389,7 @@ async function bm25Rows(client: RpcClient, args: Record<string, unknown>, req: B
     logger.error('Document Search', `${BM25_RPC} failed`, { rpc: BM25_RPC, code: response.error.code ?? null });
     return { fallback: 'bm25_failed' };
   } catch (error) {
+    if (error instanceof HalfvecNotReadyError) throw error;
     if (req.signal.aborted) return { fallback: 'bm25_failed' };
     const code = error instanceof Error ? error.name : null;
     logger.error('Document Search', `${BM25_RPC} failed`, { rpc: BM25_RPC, code });
@@ -434,8 +450,12 @@ async function searchWithBm25(
   const densePending = denseWanted ? hybridRows(client, { ...args, p_lexical_limit: 0 }, req) : Promise.resolve([] as HybridRow[]);
   const rawBm25Args = bm25ArgsFrom(args, scoring, req.lexicalLimit);
   const bm25Pending = bm25Served(client, rawBm25Args, req, tenantKey, scoring.dfMode === 'cluster', readiness.clusterReady);
-  // Both are awaited; a dense failure first must not leave the BM25 promise unobserved (it never rejects).
-  const [denseRows, bm25] = await Promise.all([densePending, bm25Pending]);
+  // Both are settled before either failure is thrown, so neither promise is left unobserved (BM25 rejects only on halfvec_not_ready).
+  const [denseSettled, bm25Settled] = await Promise.allSettled([densePending, bm25Pending]);
+  if (denseSettled.status === 'rejected') throw denseSettled.reason;
+  if (bm25Settled.status === 'rejected') throw bm25Settled.reason;
+  const denseRows = denseSettled.value;
+  const bm25 = bm25Settled.value;
   req.signal.throwIfAborted();
   const dense = splitLegs(denseRows, forced);
   if ('rows' in bm25) {
@@ -443,6 +463,18 @@ async function searchWithBm25(
   }
   const lexical = splitLegs(await hybridRows(client, { ...args, p_dense_limit: 0 }, req)).lexical;
   return withScoring({ ...dense, lexical }, bm25.fallback, bm25.df);
+}
+
+function withDenseStorage(legs: BackendLegs, outcome: DenseStorageOutcome): BackendLegs {
+  return { ...legs, meta: { denseMode: legs.meta?.denseMode ?? null, ...legs.meta, denseStorage: outcome } };
+}
+
+/** VEC-05: the halfvec read applies to a legacy-profile request with a query vector while RAG_DENSE_STORAGE=halfvec. */
+async function wantsHalfvec(req: BackendSearchRequest, config: RagConfig): Promise<boolean> {
+  if (config.denseStorage !== 'halfvec' || !req.denseVector || req.denseVector.length === 0) return false;
+  // Loaded lazily: active-profile reads the RAG deps, which modules importing this file (table-lookup) must not load.
+  const { LEGACY_PROFILE } = await import('../embeddings/active-profile');
+  return req.embeddingProfileId === LEGACY_PROFILE.id;
 }
 
 export function createPgvectorBackend(deps: PgvectorBackendDeps): RetrievalBackend {
@@ -464,11 +496,27 @@ export function createPgvectorBackend(deps: PgvectorBackendDeps): RetrievalBacke
       // Lazy for the same reason as tenant/access: v2/startup reads the RAG config through deps.
       const version = deps.pgvectorVersion ? deps.pgvectorVersion() : (await import('../v2/startup')).getV2StartupVerdict().pgvectorVersion;
       const scan = denseScanArgs(req.access, config, version);
-      const args = buildRpcArgs(req, config, scan);
-      if (!req.lexicalScoring || req.lexicalLimit <= 0 || req.lexicalTokens.length === 0) {
-        return splitLegs(await hybridRows(rpcClient, args, req), scan.forced);
+      const run = async (scanArgs: DenseScanArgs): Promise<BackendLegs> => {
+        const args = buildRpcArgs(req, config, scanArgs);
+        if (!req.lexicalScoring || req.lexicalLimit <= 0 || req.lexicalTokens.length === 0) {
+          return splitLegs(await hybridRows(rpcClient, args, req), scanArgs.forced);
+        }
+        return searchWithBm25(rpcClient, args, req, req.lexicalScoring, scanArgs.forced);
+      };
+      if (!(await wantsHalfvec(req, config))) return run(scan);
+      // D-19: a tenant that is not ready is served by today's arguments; a refusal drops the cached readiness and retries once without it.
+      const tenantKey = scopeKey(req.scope);
+      const ready = await halfvecReady(rpcClient, tenantKey, Date.now(), req.signal);
+      req.signal.throwIfAborted();
+      if (!ready) return withDenseStorage(await run(scan), 'unavailable');
+      try {
+        return withDenseStorage(await run({ ...scan, denseStorage: 'halfvec' }), 'halfvec');
+      } catch (error) {
+        if (!(error instanceof HalfvecNotReadyError)) throw error;
+        dropHalfvecReady(tenantKey);
+        logger.warn('Document Search', 'halfvec copy not ready; float4 serves', { tenant: tenantHash(tenantKey), code: 'dense_storage_unavailable', rpc: error.rpc });
+        return withDenseStorage(await run(scan), 'unavailable');
       }
-      return searchWithBm25(rpcClient, args, req, req.lexicalScoring, scan.forced);
     },
     async searchTranslations(req: BackendTranslationSearchRequest): Promise<TranslationHit[]> {
       assertTenantScope(req.scope);

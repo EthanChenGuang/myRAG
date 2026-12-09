@@ -2161,6 +2161,22 @@
       "help": "Scores superseded versions the lexical search found with a query-time embedding when a request reads past versions. Off by default; needs RAG_VERSION_SCOPE=true. On sends the text of those versions to the embedding host of the serving profile."
     },
     {
+      "name": "RAG_DENSE_STORAGE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Dense vector storage",
+      "type": "enum",
+      "options": [
+        "float4",
+        "halfvec"
+      ],
+      "requires": [],
+      "default": "float4",
+      "help": "float4 keeps today's dense vector search. halfvec searches the half-precision copy of the embeddings, which uses about half the index memory; it has effect only for tenants whose copy is ready, and npm run rag:halfvec prepares them. Other tenants keep float4."
+    },
+    {
       "name": "RAG_TABLE_LOOKUP",
       "status": "managed",
       "knownGaps": [],

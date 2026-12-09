@@ -436,6 +436,7 @@ const REFUSAL_CASES: RefusalCase[] = [
     name: 'RAG_SOURCE_RECHECK=true with the stage in RAG_DISABLED_STAGES',
     build: (b) => withConfig(b, { RAG_SOURCE_RECHECK: 'true', RAG_DISABLED_STAGES: 'source_recheck' }),
   },
+  { code: 'dense_storage_halfvec', name: 'RAG_DENSE_STORAGE=halfvec', build: (b) => withConfig(b, { RAG_DENSE_STORAGE: 'halfvec' }) },
   { code: 'stage_disabled', name: 'dedupe in RAG_DISABLED_STAGES', build: (b) => withConfig(b, { RAG_DISABLED_STAGES: 'dedupe' }) },
   { code: 'stage_disabled', name: "dedupe in the eval request's disabledStages", build: (b) => ({ ...b, stageOverrides: { disabledStages: ['dedupe'] } }) },
 ];
@@ -462,9 +463,10 @@ const EXPECTED_CODES = [
   'table_lookup',
   'exact_id_lookup',
   'source_recheck',
+  'dense_storage_halfvec',
   'stage_disabled',
 ];
-/** The codes a member of SearchStagesInput drives (the first 15); the other seven come from the configuration. */
+/** The codes a member of SearchStagesInput drives (the first 15); the other eight come from the configuration. */
 const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 15);
 
 function refusalCode(run: () => void): string | null {
@@ -478,9 +480,9 @@ function refusalCode(run: () => void): string | null {
 }
 
 describe('Python core refusals (plan 08-04, closed list)', () => {
-  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 22 codes, in order', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 23 codes, in order', () => {
     expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
-    expect(PYTHON_CORE_UNSUPPORTED_CODES).toHaveLength(22);
+    expect(PYTHON_CORE_UNSUPPORTED_CODES).toHaveLength(23);
     expect(PYTHON_CORE_UNSUPPORTED_CODES.indexOf('refusal_floor_history_fallback')).toBe(14);
   });
 
@@ -886,6 +888,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
 
   // Each config read of runSearchStages and what covers it in the Python arm.
   const CLASSIFIED_CONFIG_READS: Record<string, string> = {
+    'config.denseStorage': 'refused: dense_storage_halfvec',
     'config.exactIdLookup': 'refused: exact_id_lookup',
     'config.sourceRecheck': 'refused: source_recheck',
     'config.v2.asOfFilter': 'an as-of ask, honoured or ignored, is refused: version_scope',

@@ -129,6 +129,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_DENSE_STORAGE",
+      "side": "query"
+    },
+    {
       "name": "RAG_DISABLED_STAGES",
       "side": "query"
     },

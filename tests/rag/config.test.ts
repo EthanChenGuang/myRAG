@@ -1995,3 +1995,39 @@ describe('Phase 9 stages (09-02, D-40, D-41)', () => {
     for (const stage of PHASE9_STAGES) expect(expand.has(stage as never), stage).toBe(false);
   });
 });
+
+describe('Phase 12 dense storage read switch (12-03, VEC-02, D-05)', () => {
+  test.each([[undefined], [''], ['float4'], [' float4 ']])('RAG_DENSE_STORAGE=%j reads float4 with no warning', (value) => {
+    const env = value === undefined ? {} : { RAG_DENSE_STORAGE: value };
+    expect(loadRagConfig(env).denseStorage).toBe('float4');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('halfvec reads halfvec under both pipelines with no warning', () => {
+    expect(loadRagConfig({ RAG_DENSE_STORAGE: 'halfvec' }).denseStorage).toBe('halfvec');
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_DENSE_STORAGE: 'halfvec' }).denseStorage).toBe('halfvec');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test.each([['HALFVEC'], ['half'], ['float16'], ['zz-bad-value']])('RAG_DENSE_STORAGE=%j reads float4 with one warning naming the variable, not the value', (value) => {
+    expect(loadRagConfig({ RAG_DENSE_STORAGE: value }).denseStorage).toBe('float4');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_DENSE_STORAGE');
+    expect(warnings[0]).not.toContain(value);
+  });
+
+  test('readRagEnvInput mirrors the variable', () => {
+    const before = process.env.RAG_DENSE_STORAGE;
+    try {
+      process.env.RAG_DENSE_STORAGE = 'halfvec';
+      resetRagDepsForTests();
+      expect(getRagDeps().ragEnv().RAG_DENSE_STORAGE).toBe('halfvec');
+      expect(loadRagConfig(getRagDeps().ragEnv()).denseStorage).toBe('halfvec');
+    } finally {
+      if (before === undefined) delete process.env.RAG_DENSE_STORAGE;
+      else process.env.RAG_DENSE_STORAGE = before;
+      resetRagDepsForTests();
+    }
+  });
+});

@@ -194,6 +194,7 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     ['table_lookup', (s) => withConfig(s, { RAG_TABLE_LOOKUP: 'true' })],
     ['exact_id_lookup', (s) => withConfig(s, { RAG_EXACT_ID_LOOKUP: 'true' })],
     ['source_recheck', (s) => withConfig(s, { RAG_SOURCE_RECHECK: 'true' })],
+    ['dense_storage_halfvec', (s) => withConfig(s, { RAG_DENSE_STORAGE: 'halfvec' })],
     ['stage_disabled', (s) => withConfig(s, { RAG_DISABLED_STAGES: 'dedupe' })],
   ];
 

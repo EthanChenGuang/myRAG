@@ -3,6 +3,7 @@ import { resolveRetrievalBackend } from '../../backend/factory';
 import { backendForRequest } from '../../backend/registry';
 import type {
   BackendLegs,
+  DenseStorageOutcome,
   LexicalDfOutcome,
   LexicalScoringOutcome,
   LexicalScoringRequest,
@@ -488,6 +489,32 @@ function lexicalDfCode(outcomes: readonly LexicalDfOutcome[]): string | undefine
   return undefined;
 }
 
+export const DENSE_STORAGE_HALFVEC = 'dense_storage_halfvec';
+export const DENSE_STORAGE_UNAVAILABLE = 'dense_storage_unavailable';
+
+/**
+ * VEC-05: the backend as seen by every leg of one request while RAG_DENSE_STORAGE=halfvec; the requests are unchanged and the storage
+ * outcome each call reports is collected (the lexical-scoring wrapper's pattern).
+ */
+function withDenseStorageOutcomes(backend: RetrievalBackend, outcomes: DenseStorageOutcome[]): RetrievalBackend {
+  const wrapped = Object.create(backend) as RetrievalBackend;
+  Object.defineProperty(wrapped, 'search', {
+    value: async (req: Parameters<RetrievalBackend['search']>[0]) => {
+      const legs = await backend.search(req);
+      if (legs.meta?.denseStorage) outcomes.push(legs.meta.denseStorage);
+      return legs;
+    },
+  });
+  return wrapped;
+}
+
+/** D-19: one code per request, unavailable winning over halfvec; none when no call reported a storage outcome. Never degrades the stage. */
+export function denseStorageCode(outcomes: readonly DenseStorageOutcome[]): string | undefined {
+  if (outcomes.includes('unavailable')) return DENSE_STORAGE_UNAVAILABLE;
+  if (outcomes.includes('halfvec')) return DENSE_STORAGE_HALFVEC;
+  return undefined;
+}
+
 function joinDetail(parts: readonly (string | undefined)[]): string | undefined {
   const present = parts.filter((part): part is string => part !== undefined && part.length > 0);
   return present.length > 0 ? present.join(';') : undefined;
@@ -948,6 +975,9 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const scoringOutcomes: LexicalScoringOutcome[] = [];
   const dfOutcomes: LexicalDfOutcome[] = [];
   const scoringCode = (): string | undefined => (scoring ? joinDetail([lexicalScoringCode(scoringOutcomes), lexicalDfCode(dfOutcomes)]) : undefined);
+  const storageOn = config.denseStorage === 'halfvec';
+  const storageOutcomes: DenseStorageOutcome[] = [];
+  const storageCode = (): string | undefined => (storageOn ? denseStorageCode(storageOutcomes) : undefined);
   // Plan 09-34: request-level state of the query-time dense scoring, created by the first leg run that needs it (never otherwise).
   let versionDense: VersionDenseState | null = null;
   type SoftOutcome = { legs: BackendLegs | null; failed: boolean };
@@ -979,7 +1009,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           )
         : { backend: resolved.backend };
     const searchSpec = spec('search', 'throw');
-    const scoredBackend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
+    const lexicalBackend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
+    const scoredBackend = storageOn ? withDenseStorageOutcomes(lexicalBackend, storageOutcomes) : lexicalBackend;
     // Plan 09-34: superseded rows the lexical leg found get a query-time cosine only while the switch is effective under a history scope.
     const denseState = config.v2.versionScopeDense === 'query_time' && anyHistoryScope ? (versionDense ??= createVersionDenseState()) : null;
     const backend = denseState
@@ -1371,6 +1402,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           ...backendCodes(),
           scoringCode(),
           denseCode(),
+          storageCode(),
         ])!,
         counts: searchCounts(searched),
         candidatesOut: searched.denseTotal + searched.lexicalTotal,
@@ -1388,7 +1420,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
             counts: searchCounts,
             attributes: () => backendAttributes(selection()),
             ...(ctx.searchDelegate ? { failureDetail: delegateFailureDetail } : {}),
-            ...(bindings || translations || hasVersionCodes || dictionaryDetailOn || attributeActive || externalChoice || scoring
+            ...(bindings || translations || hasVersionCodes || dictionaryDetailOn || attributeActive || externalChoice || scoring || storageOn
               ? {
                   // D-19, D-30: a dropped binding or translation leg degrades the stage; the original legs and the answer continue.
                   // D-12: a backend that cannot serve the version scope is replaced by pgvector and degrades the stage too.
@@ -1398,7 +1430,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
                     extraFailed(value) || versionDegraded || selection().degraded || (denseState !== null && versionDenseIncomplete(denseState))
                       ? 'degraded'
                       : 'ok',
-                  detail: (value) => joinDetail([extraDetail(value), ...versionCodes, ...backendCodes(), scoringCode(), denseCode()]),
+                  // VEC-05 (D-19): the dense storage code is a detail only; a float4 fallback never degrades the stage.
+                  detail: (value) => joinDetail([extraDetail(value), ...versionCodes, ...backendCodes(), scoringCode(), denseCode(), storageCode()]),
                 }
               : {}),
           },
