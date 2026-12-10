@@ -148,3 +148,11 @@ LIVE-30 step 5 actual: $0.00
 
 - The reference check reads every key of `s1-ref-site.json` against production's values (unchanged since 2026-12-09; unset keys at their `src/lib/env.ts` defaults): all 25 match.
 - The preview's own values differ from production beyond the file's keys. The preview has `RAG_LEXICAL_SCORING=bm25` (preview only; production has none, so production scores the lexical leg with `ts_rank_cd`), and it has no `RAG_RERANKER`, which the state sets. The definition "Sequence vehicle" sets the file's keys and touches no other preview value, so the preview would score the lexical leg with BM25 while production does not. The redeploy is held until the owner decides how to handle `RAG_LEXICAL_SCORING` (see the message of this session).
+
+## The owner's start (task 3)
+
+KW owner start: 2026-12-10
+KW step 1 estimate: $0.00 (deploy; vercel; items=1; certain; site change; run=preview-state)
+KW step 2 estimate: $0.74 (runner; e1+e3+e4; items=340; certain; no site change; run=reference-run)
+
+Owner's words in this session, 2026-12-10: 「开始读线上检索现状，上限 1」, then 「预览去掉 RAG_LEXICAL_SCORING，结束后恢复」 (the preview-only `RAG_LEXICAL_SCORING=bm25` is removed for state `s1-ref-site` and put back at the restore; a preview value of the state, no code change).
