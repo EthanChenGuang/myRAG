@@ -94,3 +94,12 @@ S2-VOYL run: id=4dd145c1-c241-4de5-85fd-f1566146be54 golden_sha256=70c6ae4c9a605
 S2-VOYL injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
 
 - Reranker served on 320 of 320 requests in each run (Voyage tokens: REF.2 11.37M, REF.3 11.37M, VOYL 11.37M at the lite price). S2-REF.3 and S2-VOYL are the repeats.
+
+## S2-LOC
+
+S2-LOC probe: effective_config_hash=638590e6b035f2de5bf9fd0898d1af8c0abde4a6c8a819f71d7d3a6db3e3c0c0 stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble
+S2-LOC search health inputs: requests=20 errors=0 timeouts=0 search_p50=402 search_p95=649 at=sample
+S2-LOC run: id=a851b8cc-c1ed-49e8-b312-30c7c0be2889 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=a27e2208a4a62cb62f7e75d00e3e23c5f839ca4e80c80b5c0975f14ac0f35ffd effective_config_hash=638590e6b035f2de5bf9fd0898d1af8c0abde4a6c8a819f71d7d3a6db3e3c0c0 items=320 valid=yes
+S2-LOC injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+
+- Preview `dpl_GDnqWeabCwkJrmsF549cjaCkYL1e` (state `s2-loc`: `RAG_RERANKER=local_bm25`, `RAG_RERANK_LOCAL_STATS=pool`). Rerank stage `ok` on 320 of 320 (in-app, no third party). Full run: search p50 317 ms, p95 570 ms, 0 errors.
