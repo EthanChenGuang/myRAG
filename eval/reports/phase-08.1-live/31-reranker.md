@@ -67,3 +67,10 @@ preview values recorded: 39 names sha256 f1de6db2bb6c1660c3607faf77b7f1c729b7a82
 - Estimates at list prices: step 2 is two reference runs of `rerank-3` ($0.69 each) and a sample ($0.05); step 3 is `S2-VOYL` (`rerank-3-lite`, $0.28) and `S2-LOC`, `S2-NONE` (no hosted reranker, $0.01 each), three samples and probes.
 - Preview values recorded: the same 39 names and values as the read of plan 08.1-30 (the preview was restored to them; `RAG_RERANKER=none` stands in for the earlier absent entry, same behaviour).
 - Owner's word in this session, 2026-12-10, while the preview was being set: 「像这样的请求，你可以自主进行。在这session里，我都同意。」 (requests of this kind may be carried out without asking, for the rest of this session; registered caps still bind.)
+run-day retrieval code equal: yes
+S2-REF probe: effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble
+S2-VOYL probe: effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble model=rerank-3-lite
+S2-REF.1 source: consumed S1-REF.1
+
+- Preview deployment `dpl_5XHgcnzKuNW7JmvunTW7k6cD7ZxT` (target preview) from `medical-site-release` at `c5650a2e`, with the values of `s2-base` (preview `RAG_RERANKER=voyage`, `RAG_LEXICAL_SCORING=ts_rank_cd`); a new automation bypass for the runs. The `S2-REF` probe shows `S1-REF.1`'s effective configuration hash, and the run-day production and index lines equal those of step 1, so `S2-REF.1` is `S1-REF.1` under the new label.
+- The `S2-VOYL` probe sent `retrieval_overrides.rerank_model = rerank-3-lite` (run manifest) and its retrieval configuration hash differs from the reference's (`d520ea26…` against `ca00409d…`): the override is served. The trace carries no model name.
