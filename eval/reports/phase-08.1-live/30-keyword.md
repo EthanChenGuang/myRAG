@@ -183,3 +183,28 @@ Spend so far, label KW: probe about $0.002, sample about $0.05, first attempt ab
 KW cap approved: $1.50 (2026-12-10)
 
 Owner's words in this session, 2026-12-10: 「KW 上限提到 1.5，重跑一次」. The first attempt's directory is kept as `eval/out/phase-08.1/S1-REF.1-attempt1` (private); the repeat writes `eval/out/phase-08.1/S1-REF.1`.
+
+## The run (repeat) and the reading
+
+S1-REF search health inputs: requests=320 errors=0 timeouts=0 search_p50=419 search_p95=751 at=runs
+S1-REF.1 run: id=169df956-484a-49bb-bccc-a7fc0a0eb3e7 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=14a027b3513bd592be19e4027befd41dabb3b701ec1e327eb448d5dc8a87cfb7 effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 items=320 valid=yes
+S1-REF.1 injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+search health S1-REF: pass
+search stage budget S1-REF: outside (400 ms)
+S1-REF.1 dense candidates: limit=75 median=75 p10=75 min=75 below_limit=0 of 320
+dense leg: full
+S1-REF.1 lexical candidates: limit=75 median=75 p10=75 min=75 zero=0 of 320
+lexical leg served: 320 of 320
+S1-REF.1 pool: recall_at_10=0.723 recall_at_pool=0.723 median_size=8 pool_diff=+0.000
+lexical leg contribution: lexical_only=2 dense_only=37 both=161 neither=66 of 266
+S1-REF.1 slice language:it: items=320 recall_at_10=0.723 mrr=0.588 false_refusal_rate=0.109
+S1-REF.1 slice overall: items=320 recall_at_10=0.723 mrr=0.588 false_refusal_rate=0.109
+production lexical leg: healthy
+cutoff reading: indicated
+KW outcome: read
+sequence base after step 1: s1-ref-site
+follows: step 2 opens on s1-ref-site (production as deployed)
+
+- Every item of the dev population is Italian, so the Italian slice and the overall slice are the same 320 items. Other report figures (no baseline, a reading of one run): recall@5 0.697, correct refusal 0.648 on the 54 no-answer items, false answer 0.352, lexical-leg hit rate at 10 (report) 0.293, reranker skipped on 0 of 320.
+- The search stage keeps its health budgets (p50 419 ms, p95 751 ms against 1000 and 2000) but its median is just above the stage's own 400 ms budget, which is report-only; that alone makes `cutoff reading: indicated` (plan 08.1-34 reads the cutoff).
+- The pool line reads the candidate list as the trace keeps it: the 8 final candidates of an answered item (75 for a refused one), so `recall_at_pool` equals `recall_at_10` here; the 75+75 search pool itself is not in the trace. The contribution line counts, per answerable item, the legs of the best-ranked candidate that matches the gold evidence: the keyword leg alone found it on 2 items, both legs on 161, the vector leg alone on 37, none on 66.
