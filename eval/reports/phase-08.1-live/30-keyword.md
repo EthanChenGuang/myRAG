@@ -134,3 +134,17 @@ gates file sha256: d76831d98f8d2402168e6ea84b30a364888664ed31e8e254fcfcbf0f8e48b
 SHA256SUMS sha256: c2ca808fd20fcfad426b7417d856f6781ca9a314be9cdac2894c2ac720a215ec
 
 Owner's words in this session, 2026-12-10 13:11Z: 「按现在线上配置做医疗站四步，只用 dev 题；批准上限：KW 1，RERANK 6，PCHUNK 6，VALID 3」. C-S2, C-S4 and step 1 at their registered defaults (no further words). Caps for plans 08.1-31 to 08.1-33 from the same words: RERANK $6.00, PCHUNK $6.00, VALID $3.00.
+
+## Run-day reads (task 3)
+
+LIVE-30 step 5 estimate: $0.00 (read; ledger+vercel+supabase; items=0; certain; read-only; run=run-day-reads)
+run-day transition check: clear (2026-12-10T13:13Z)
+run-day production: id=dpl_EPHTKogQWbYkjzaBmprrjhbcpAcj commit=c5650a2e591f0af9aa6b612a058882aadb59115e
+run-day preview: id=dpl_AB3GkKdkmd7Bf6EHW8VFsKRhDXqx commit=f694c327aa750b1f118217f548e5732d0b9e2dd0
+run-day reference check: match
+run-day index: documents=1015 serving current=34436 variant current=0 total=50604 jobs=0
+reranker key on the preview: set
+LIVE-30 step 5 actual: $0.00
+
+- The reference check reads every key of `s1-ref-site.json` against production's values (unchanged since 2026-12-09; unset keys at their `src/lib/env.ts` defaults): all 25 match.
+- The preview's own values differ from production beyond the file's keys. The preview has `RAG_LEXICAL_SCORING=bm25` (preview only; production has none, so production scores the lexical leg with `ts_rank_cd`), and it has no `RAG_RERANKER`, which the state sets. The definition "Sequence vehicle" sets the file's keys and touches no other preview value, so the preview would score the lexical leg with BM25 while production does not. The redeploy is held until the owner decides how to handle `RAG_LEXICAL_SCORING` (see the message of this session).
