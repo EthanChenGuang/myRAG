@@ -1,0 +1,6 @@
+{
+  "name": "s2-voyl",
+  "overrides": {
+    "rerank_model": "rerank-3-lite"
+  }
+}
