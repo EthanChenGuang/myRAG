@@ -158,3 +158,12 @@ KW step 2 estimate: $0.74 (runner; e1+e3+e4; items=340; certain; no site change;
 Owner's words in this session, 2026-12-10: 「开始读线上检索现状，上限 1」, then 「预览去掉 RAG_LEXICAL_SCORING，结束后恢复」 (the preview-only `RAG_LEXICAL_SCORING=bm25` is removed for state `s1-ref-site` and put back at the restore; a preview value of the state, no code change).
 
 Status 2026-12-10T13:23Z: held. The first value change of the state was refused by Vercel, `402 resource_creation_blocked` ("Your Team exceeded our fair use limits and has been blocked"); a new deployment would be refused the same way. The one value already changed was put back (preview values equal to the recorded read; no redeploy). Nothing else was done; spend $0.00. The step resumes from the lock when the owner has resolved the Vercel block; the owner's start and words above stand.
+
+## Preview state and probe (KW step 1, step 2 begun)
+
+preview values recorded: 39 names sha256 f1de6db2bb6c1660c3607faf77b7f1c729b7a823e57b72f164522be1ea849958
+run-day retrieval code equal: yes
+S1-REF probe: effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble
+
+- rag-med moved on 2026-12-10 to Vercel team `chenguangregisit-1979` (same project id, same production deployment, values carried over). Preview state `s1-ref-site`: `RAG_RERANKER=voyage` added for Preview; `RAG_LEXICAL_SCORING` set to `ts_rank_cd` (production's default) on the owner's word; preview `RAG_EVAL_SECRET` rotated and an automation bypass created on the owner's word. Preview deployment `dpl_8dyajx6BdRJThLVHogE3fVXono5A` (target preview) from `medical-site-release` at `c5650a2e`, production's commit, so the retrieval code is production's.
+- Probe, 1 item of the sample: HTTP ok; every enabled stage `ok`; search counts dense 75 and lexical 75; reranker served (Voyage, 75 candidates); injection check mode `drop`, 8 checked, 0 flagged. Search stage 1515 ms on this first, cold request. Cost about $0.002.
