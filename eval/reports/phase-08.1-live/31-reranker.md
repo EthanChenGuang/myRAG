@@ -82,3 +82,15 @@ S2-REF.1 source: consumed S1-REF.1
 - `S2-VOYL` sample: 20 requests, 0 errors, 0 timeouts, search p50 364 ms, p95 760 ms; dense 75/75, lexical served 20/20, rerank 20/20.
 - `S2-VOYL` first attempt: stopped at item 260 on a client-side `fetch failed` (no HTTP status). Incomplete by R0-7; one repeat.
 - First attempts are kept privately as `S2-REF.3-attempt1` and `S2-VOYL-attempt1`.
+
+## Reference and VOYL runs
+
+S2-REF.1 run: id=169df956-484a-49bb-bccc-a7fc0a0eb3e7 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=14a027b3513bd592be19e4027befd41dabb3b701ec1e327eb448d5dc8a87cfb7 effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 items=320 valid=yes
+S2-REF.2 run: id=3f8f4e48-4d77-481d-bc03-4569e936807b golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=be8bded703f070e54e411f6bfdde51b487f1dd324591816edf52802b411f02fc effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 items=320 valid=yes
+S2-REF.2 injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+S2-REF.3 run: id=6dd6e7ed-b62e-45e8-bd0b-997e3aa7ac91 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=be8bded703f070e54e411f6bfdde51b487f1dd324591816edf52802b411f02fc effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 items=320 valid=yes
+S2-REF.3 injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+S2-VOYL run: id=4dd145c1-c241-4de5-85fd-f1566146be54 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=f772d2cb4fea2d681019edbc7b7917f9ecb2bfc53f5447f591af0116b0f32cb9 effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235 items=320 valid=yes
+S2-VOYL injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+
+- Reranker served on 320 of 320 requests in each run (Voyage tokens: REF.2 11.37M, REF.3 11.37M, VOYL 11.37M at the lite price). S2-REF.3 and S2-VOYL are the repeats.
