@@ -121,3 +121,16 @@ E1 evaluation use: allowed (2026-11-29)
 open points 1 and 2 of 2026-12-09: answered by gates paragraphs 58 and 59
 
 The corrected `s1-ref-site.json` carries the five production values read on 2026-12-09 (keyword search on, reranker `voyage`, context tagging on, injection check `drop`, languages `it,en`). Label `LIVE-30` registers six steps since paragraph 59: 1 to 4 as recorded above, 5 the run-day reads of task 3, 6 the usage read of task 3. Merged `plan/08.1-replan` @96826030 into this branch (no rebase).
+
+## The owner's answers (task 2; gates paragraph 60)
+
+sequence decided: go (2026-12-10)
+KW cap approved: $1.00 (2026-12-10)
+ship reading decided: provisional (2026-12-10)
+preview changes started by: the owner (2026-12-10)
+step 1 run decided: own run (2026-12-10)
+gates commit: 2a6f02463b4340d855e95d607c5c6c72cdfaa76d
+gates file sha256: d76831d98f8d2402168e6ea84b30a364888664ed31e8e254fcfcbf0f8e48b479
+SHA256SUMS sha256: c2ca808fd20fcfad426b7417d856f6781ca9a314be9cdac2894c2ac720a215ec
+
+Owner's words in this session, 2026-12-10 13:11Z: 「按现在线上配置做医疗站四步，只用 dev 题；批准上限：KW 1，RERANK 6，PCHUNK 6，VALID 3」. C-S2, C-S4 and step 1 at their registered defaults (no further words). Caps for plans 08.1-31 to 08.1-33 from the same words: RERANK $6.00, PCHUNK $6.00, VALID $3.00.
