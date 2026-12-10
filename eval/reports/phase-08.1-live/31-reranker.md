@@ -52,3 +52,18 @@ lexical ablation decided: not run (2026-12-10)
 sequence continues: yes (not asked)
 
 Owner's words in this session, 2026-12-10: 「开始重排对比，上限 6」, then 「不测 Cohere，拒答阈值只测不用」. Files of step 2: gates paragraph 61.
+
+## The owner's start and the run-day lines (task 2)
+
+RERANK owner start: 2026-12-10
+RERANK step 1 estimate: $0.00 (deploy; vercel; items=1; certain; site change; run=preview-states)
+RERANK step 2 estimate: $1.43 (runner; e1+e3+e4; items=660; certain; no site change; run=reference-runs)
+RERANK step 3 estimate: $0.64 (runner; e1+e3+e4; items=1020; certain; no site change; run=arms)
+run-day production: id=dpl_EPHTKogQWbYkjzaBmprrjhbcpAcj commit=c5650a2e591f0af9aa6b612a058882aadb59115e
+run-day reference check: match
+run-day index: documents=1015 serving current=34436 variant current=0 total=50604 jobs=0
+preview values recorded: 39 names sha256 f1de6db2bb6c1660c3607faf77b7f1c729b7a823e57b72f164522be1ea849958
+
+- Estimates at list prices: step 2 is two reference runs of `rerank-3` ($0.69 each) and a sample ($0.05); step 3 is `S2-VOYL` (`rerank-3-lite`, $0.28) and `S2-LOC`, `S2-NONE` (no hosted reranker, $0.01 each), three samples and probes.
+- Preview values recorded: the same 39 names and values as the read of plan 08.1-30 (the preview was restored to them; `RAG_RERANKER=none` stands in for the earlier absent entry, same behaviour).
+- Owner's word in this session, 2026-12-10, while the preview was being set: 「像这样的请求，你可以自主进行。在这session里，我都同意。」 (requests of this kind may be carried out without asking, for the rest of this session; registered caps still bind.)
