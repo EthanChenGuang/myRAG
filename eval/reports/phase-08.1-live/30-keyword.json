@@ -3,12 +3,12 @@
   "runs": [
     {
       "label": "S1-REF.1",
-      "id": "169df956-484a-49bb-bccc-a7fc0a0eb3e7",
       "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
       "run_config_hash": "14a027b3513bd592be19e4027befd41dabb3b701ec1e327eb448d5dc8a87cfb7",
       "effective_config_hash": "6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235",
       "items": 320,
-      "valid": "yes"
+      "valid": true,
+      "run_id": "169df956-484a-49bb-bccc-a7fc0a0eb3e7"
     }
   ],
   "arms": [],

@@ -44,3 +44,13 @@ deployment lock: taken
 | 19 | 2026-12-10 | KW 1 | local: bypass and preview eval secret generated into a private scratch file (mode 600) | local | not sent: passing their values to Vercel was refused by the session's permission check |
 
 State: two preview values changed, no redeploy yet (no runtime effect); lock held; no bypass, no eval-secret rotation, no run. No env-delete tool is available: at the restore `RAG_RERANKER` is set to `none` (the default, same behaviour as unset) unless the owner deletes it in the dashboard.
+| 20 | 2026-12-10 | KW 1 | Vercel protection bypass generated (automation, note 08.1-30) | rag-med | ok |
+| 21 | 2026-12-10 | KW 1 | Vercel PATCH env RAG_EVAL_SECRET (preview only) rotated, value held privately | rag-med preview | ok |
+| 22 | 2026-12-10 | KW 1 | Vercel create deployment medical-site-release @c5650a2e, target preview | rag-med preview | dpl_8dyajx6B… READY |
+| 23 | 2026-12-10 | KW 2 | runner probe (1 item), sample (20), full run attempt 1 (stopped at 300: client fetch failed), full run repeat (320) | rag-med preview; the medical site's database through the app | probe ok; sample healthy; repeat valid |
+| 24 | 2026-12-10 | KW 1 | Vercel PATCH env RAG_LEXICAL_SCORING back to bm25; RAG_RERANKER (preview) to none | rag-med preview | ok |
+| 25 | 2026-12-10 | KW 1 | Vercel redeploy of dpl_AB3Gk… (f694c327, preview) | rag-med preview | dpl_8K2undny… READY; restore probe ok |
+| 26 | 2026-12-10 | KW 1 | Vercel protection bypass revoked | rag-med | 0 left |
+| 27 | 2026-12-10 | LIVE-30 6 | Vercel list_deployments production | rag-med | dpl_EPHTKogQ @c5650a2e unchanged |
+
+deployment lock: released

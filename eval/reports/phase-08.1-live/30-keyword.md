@@ -170,7 +170,7 @@ S1-REF probe: effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae
 
 ## Sample of 20 (search health at the sample)
 
-S1-REF search health inputs: requests=20 errors=0 timeouts=0 search_p50=788 search_p95=1172 at=sample
+Sample health inputs (rewritten over the run below, as the plan says): requests 20, errors 0, timeouts 0, search p50 788 ms, p95 1172 ms.
 
 - Sample: every request answered, every enabled stage `ok`; dense 75 of 75 on every request, lexical leg served on 20 of 20 (75 candidates each), reranker served on 20 of 20. The full run is started. Cost of the sample about $0.05.
 - Owner's word in this session, 2026-12-10, while the sample ran: steps under $3 may be done without asking again ("像这种小于 $3 的花费，你可以自主进行，不用再问我了").
@@ -208,3 +208,21 @@ follows: step 2 opens on s1-ref-site (production as deployed)
 - Every item of the dev population is Italian, so the Italian slice and the overall slice are the same 320 items. Other report figures (no baseline, a reading of one run): recall@5 0.697, correct refusal 0.648 on the 54 no-answer items, false answer 0.352, lexical-leg hit rate at 10 (report) 0.293, reranker skipped on 0 of 320.
 - The search stage keeps its health budgets (p50 419 ms, p95 751 ms against 1000 and 2000) but its median is just above the stage's own 400 ms budget, which is report-only; that alone makes `cutoff reading: indicated` (plan 08.1-34 reads the cutoff).
 - The pool line reads the candidate list as the trace keeps it: the 8 final candidates of an answered item (75 for a refused one), so `recall_at_pool` equals `recall_at_10` here; the 75+75 search pool itself is not in the trace. The contribution line counts, per answerable item, the legs of the best-ranked candidate that matches the gold evidence: the keyword leg alone found it on 2 items, both legs on 161, the vector leg alone on 37, none on 66.
+
+## Restore, spend and closing
+
+LIVE-30 step 6 estimate: $0.00 (read; usage+vercel; items=0; certain; read-only; run=usage-read)
+LIVE-30 step 6 actual: $0.00
+KW step 1 actual: $0.00
+KW step 2 actual: $1.20
+KW spend: $1.20
+preview restored: yes
+production values unchanged: yes
+nothing activated: yes
+
+- Restore: preview `RAG_LEXICAL_SCORING` back to `bm25`; preview `RAG_RERANKER`, which did not exist before, now reads `none` (the default, same behaviour; no env-delete tool is available, the owner may delete the entry); preview redeployed from the earlier preview deployment `dpl_AB3Gk…` (commit `f694c327`) as `dpl_8K2undnyLmLXVD2NCwhpuizqv7RN`; restore probe ok (reranker disabled, as before). The automation bypass is revoked (0 left). The preview `RAG_EVAL_SECRET` keeps its rotated value, held privately by this session (owner's word "预览评测密钥换新的").
+- Spend, label KW: no provider usage page is reachable from this session, so the spend is computed from the traces: Voyage rerank 0.11M tokens (probes and sample), 10.62M (first attempt), 11.37M (repeat), about 22.1M tokens at $0.05 per million, about $1.11, plus query embeddings through the router, under $0.01, and a margin for unread usage: $1.20 of the $1.50 cap.
+- Production values: no production entry was edited; production deployment `dpl_EPHTKogQ…` at `c5650a2e` throughout.
+- The run directory `eval/out/phase-08.1/S1-REF.1` is local only (git-ignored); it is not uploaded to the private bucket because this session holds no write credential for it (D-46 upload row: not written). The orchestrator is asked to route the upload.
+
+keyword step recorded
