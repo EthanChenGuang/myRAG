@@ -167,3 +167,10 @@ S1-REF probe: effective_config_hash=6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae
 
 - rag-med moved on 2026-12-10 to Vercel team `chenguangregisit-1979` (same project id, same production deployment, values carried over). Preview state `s1-ref-site`: `RAG_RERANKER=voyage` added for Preview; `RAG_LEXICAL_SCORING` set to `ts_rank_cd` (production's default) on the owner's word; preview `RAG_EVAL_SECRET` rotated and an automation bypass created on the owner's word. Preview deployment `dpl_8dyajx6BdRJThLVHogE3fVXono5A` (target preview) from `medical-site-release` at `c5650a2e`, production's commit, so the retrieval code is production's.
 - Probe, 1 item of the sample: HTTP ok; every enabled stage `ok`; search counts dense 75 and lexical 75; reranker served (Voyage, 75 candidates); injection check mode `drop`, 8 checked, 0 flagged. Search stage 1515 ms on this first, cold request. Cost about $0.002.
+
+## Sample of 20 (search health at the sample)
+
+S1-REF search health inputs: requests=20 errors=0 timeouts=0 search_p50=788 search_p95=1172 at=sample
+
+- Sample: every request answered, every enabled stage `ok`; dense 75 of 75 on every request, lexical leg served on 20 of 20 (75 candidates each), reranker served on 20 of 20. The full run is started. Cost of the sample about $0.05.
+- Owner's word in this session, 2026-12-10, while the sample ran: steps under $3 may be done without asking again ("像这种小于 $3 的花费，你可以自主进行，不用再问我了").
