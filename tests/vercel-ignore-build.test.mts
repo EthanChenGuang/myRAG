@@ -19,11 +19,57 @@ function run(env: Record<string, string>): number {
 const BUILD = 1;
 const SKIP = 0;
 
-test('without a release branch every build runs, as before', () => {
-  assert.equal(run({ VERCEL_GIT_COMMIT_REF: 'main', VERCEL_ENV: 'production' }), BUILD);
-  assert.equal(run({ VERCEL_GIT_COMMIT_REF: 'exec/some-plan', VERCEL_ENV: 'preview' }), BUILD);
-  assert.equal(run({ SITE_RELEASE_BRANCH: '', VERCEL_GIT_COMMIT_REF: 'x', VERCEL_ENV: 'preview' }), BUILD);
+const PROJECTS: Record<string, string> = {
+  prj_3cwM4FgAY5E2iqf7EBicZ9vXTecQ: 'prod-site-release',
+  prj_IT8cHCr5fWy1BpxF0eHUlaUFAxL1: 'medical-site-release',
+  prj_AZnsLF0LGy83cIqWAv7lqfLVvsgw: 'legal-site-release',
+  prj_RGcXefUT6cybdAjoeWvzSAsJZys2: 'finance-site-release',
+};
+const RELEASES = Object.values(PROJECTS);
+const OTHER_BRANCHES = ['main', 'exec/some-plan', 'plan/x', 'ci/x', 'fix/x', 'ops/x', 'quick/x', 'prod-site-release-old'];
+
+test('each known project builds only its own release branch and owner-test previews', () => {
+  for (const [id, own] of Object.entries(PROJECTS)) {
+    for (const envName of ['production', 'preview']) {
+      assert.equal(run({ VERCEL_PROJECT_ID: id, VERCEL_ENV: envName, VERCEL_GIT_COMMIT_REF: own }), BUILD, `${id} ${own}`);
+    }
+    for (const other of RELEASES.filter((b) => b !== own)) {
+      assert.equal(run({ VERCEL_PROJECT_ID: id, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: other }), SKIP, `${id} ${other}`);
+      assert.equal(run({ VERCEL_PROJECT_ID: id, VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: other }), SKIP, `${id} ${other}`);
+    }
+    for (const other of OTHER_BRANCHES) {
+      assert.equal(run({ VERCEL_PROJECT_ID: id, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: other }), SKIP, `${id} ${other}`);
+    }
+    assert.equal(run({ VERCEL_PROJECT_ID: id, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'owner-test/med-features' }), BUILD);
+    assert.equal(run({ VERCEL_PROJECT_ID: id, VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'owner-test/x' }), SKIP);
+    assert.equal(run({ VERCEL_PROJECT_ID: id, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'exec/owner-test/x' }), SKIP);
+  }
+});
+
+test('an unidentified project builds any site release branch and owner-test previews, nothing else', () => {
+  for (const id of [undefined, '', 'prj_unknown']) {
+    const base: Record<string, string> = id === undefined ? {} : { VERCEL_PROJECT_ID: id };
+    for (const branch of RELEASES) {
+      assert.equal(run({ ...base, VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: branch }), BUILD, `${id} ${branch}`);
+    }
+    assert.equal(run({ ...base, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'owner-test/topic' }), BUILD);
+    for (const other of OTHER_BRANCHES) {
+      assert.equal(run({ ...base, VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: other }), SKIP, `${id} ${other}`);
+      assert.equal(run({ ...base, VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: other }), SKIP, `${id} ${other}`);
+    }
+  }
+});
+
+test('no git ref (CLI or API deploy) builds', () => {
   assert.equal(run({}), BUILD);
+  assert.equal(run({ VERCEL_PROJECT_ID: 'prj_IT8cHCr5fWy1BpxF0eHUlaUFAxL1', VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: '' }), BUILD);
+  assert.equal(run({ SITE_RELEASE_BRANCH: 'alpha-site-release', VERCEL_ENV: 'preview' }), BUILD);
+});
+
+test('SITE_RELEASE_BRANCH overrides the project id map', () => {
+  const env = { VERCEL_PROJECT_ID: 'prj_3cwM4FgAY5E2iqf7EBicZ9vXTecQ', SITE_RELEASE_BRANCH: 'alpha-site-release', VERCEL_ENV: 'production' };
+  assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: 'alpha-site-release' }), BUILD);
+  assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: 'prod-site-release' }), SKIP);
 });
 
 test('the release branch builds for production and preview', () => {
@@ -38,7 +84,6 @@ test('other branches are skipped once a release branch is set', () => {
   assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: 'exec/some-plan' }), SKIP);
   assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: 'beta-site-release' }), SKIP);
   assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: 'alpha-site-release-old' }), SKIP);
-  assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: '' }), SKIP);
 });
 
 test('production builds never come from another branch, whatever the preview rules say', () => {
@@ -49,7 +94,7 @@ test('production builds never come from another branch, whatever the preview rul
     SITE_PREVIEW_BRANCHES: '*',
   };
   assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: 'main' }), SKIP);
-  assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: '' }), SKIP);
+  assert.equal(run({ ...env, VERCEL_GIT_COMMIT_REF: 'owner-test/x' }), SKIP);
 });
 
 test('SITE_PREVIEW_ALLOW=1 allows a preview build of any branch', () => {
