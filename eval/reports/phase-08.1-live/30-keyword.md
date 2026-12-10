@@ -179,3 +179,7 @@ S1-REF search health inputs: requests=20 errors=0 timeouts=0 search_p50=788 sear
 
 S1-REF.1 first attempt: items sent 300 of 320, traces 299, every trace with every enabled stage `ok`; the 300th request failed in the session's own HTTP client (`fetch failed`, no HTTP status), and the runner stopped before writing `run.json` and the report. By R0-7 the attempt is incomplete. On its 299 traces (report only, no reading): search p50 469 ms and p95 845 ms; dense 75 of 75 on every request; lexical leg served on 299 of 299; reranker served on 299 of 299; no timeout.
 Spend so far, label KW: probe about $0.002, sample about $0.05, first attempt about $0.55 (Voyage rerank 10.6M tokens at $0.05 per million, plus embeddings): about $0.60 of the $1.00 cap. One complete repeat costs about $0.69 and would cross the cap; waiting for the owner's word on the cap.
+
+KW cap approved: $1.50 (2026-12-10)
+
+Owner's words in this session, 2026-12-10: 「KW 上限提到 1.5，重跑一次」. The first attempt's directory is kept as `eval/out/phase-08.1/S1-REF.1-attempt1` (private); the repeat writes `eval/out/phase-08.1/S1-REF.1`.
