@@ -156,3 +156,5 @@ KW step 1 estimate: $0.00 (deploy; vercel; items=1; certain; site change; run=pr
 KW step 2 estimate: $0.74 (runner; e1+e3+e4; items=340; certain; no site change; run=reference-run)
 
 Owner's words in this session, 2026-12-10: 「开始读线上检索现状，上限 1」, then 「预览去掉 RAG_LEXICAL_SCORING，结束后恢复」 (the preview-only `RAG_LEXICAL_SCORING=bm25` is removed for state `s1-ref-site` and put back at the restore; a preview value of the state, no code change).
+
+Status 2026-12-10T13:23Z: held. The first value change of the state was refused by Vercel, `402 resource_creation_blocked` ("Your Team exceeded our fair use limits and has been blocked"); a new deployment would be refused the same way. The one value already changed was put back (preview values equal to the recorded read; no redeploy). Nothing else was done; spend $0.00. The step resumes from the lock when the owner has resolved the Vercel block; the owner's start and words above stand.

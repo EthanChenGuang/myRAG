@@ -17,3 +17,18 @@ Target: the medical site's database (Supabase `fsgaeysipkukqoocgzbx`) and Vercel
 
 Fix test used: `git merge-base --is-ancestor` (d5feb515 and 98c6400d against c5650a2e and f694c327).
 No deployment lock taken; no preview value changed; production read only.
+
+## Task 3 (2026-12-10)
+
+| # | time (UTC) | label/step | call | target | result |
+|---|------------|------------|------|--------|--------|
+| 10 | 2026-12-10T13:13Z | LIVE-30 5 | ledger, Vercel list_deployments + filter_project_envs, read_only SQL (index, jobs) | rag-med; the medical site's database | clear; production unchanged; reference match |
+| 11 | 2026-12-10T13:20Z | KW 1 | local: `npm ci` | local | 1582 packages |
+| 12 | 2026-12-10T13:22Z | KW 1 | lock: preview values recorded (39 names, private file eval/out/phase-08.1/preview-values-before-30.txt) | rag-med preview | ok |
+| 13 | 2026-12-10T13:22Z | KW 1 | Vercel POST env RAG_RERANKER=voyage (target preview) | rag-med preview | 402 resource_creation_blocked (team over fair-use limits) |
+| 14 | 2026-12-10T13:22Z | KW 1 | Vercel PATCH env RAG_LEXICAL_SCORING (preview) bm25 -> ts_rank_cd | rag-med preview | ok |
+| 15 | 2026-12-10T13:23Z | KW 1 | Vercel PATCH env RAG_LEXICAL_SCORING (preview) back to bm25 | rag-med preview | ok; preview values equal to the recorded read; no redeploy was made |
+
+deployment lock: taken
+deployment lock: released
+No bypass secret was created, the preview eval secret was not rotated, no deployment was made, no run was sent. Production was not touched.
