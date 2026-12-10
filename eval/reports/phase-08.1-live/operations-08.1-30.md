@@ -32,3 +32,15 @@ No deployment lock taken; no preview value changed; production read only.
 deployment lock: taken
 deployment lock: released
 No bypass secret was created, the preview eval secret was not rotated, no deployment was made, no run was sent. Production was not touched.
+
+## Task 3, resumed after the move of rag-med to team `chenguangregisit-1979` (2026-12-10)
+
+deployment lock: taken
+| # | time (UTC) | label/step | call | target | result |
+|---|------------|------------|------|--------|--------|
+| 16 | 2026-12-10T~17:58Z | KW 1 | Vercel list_teams, list_projects, get_project, list_deployments, filter_project_envs | rag-med (new team) | same project id; production dpl_EPHTKogQ @c5650a2e unchanged; values equal to the recorded read (new variable ids) |
+| 17 | 2026-12-10 | KW 1 | Vercel POST env RAG_RERANKER=voyage (preview) | rag-med preview | ok (id u88xA1Ze…) |
+| 18 | 2026-12-10 | KW 1 | Vercel PATCH env RAG_LEXICAL_SCORING (preview) bm25 -> ts_rank_cd | rag-med preview | ok |
+| 19 | 2026-12-10 | KW 1 | local: bypass and preview eval secret generated into a private scratch file (mode 600) | local | not sent: passing their values to Vercel was refused by the session's permission check |
+
+State: two preview values changed, no redeploy yet (no runtime effect); lock held; no bypass, no eval-secret rotation, no run. No env-delete tool is available: at the restore `RAG_RERANKER` is set to `none` (the default, same behaviour as unset) unless the owner deletes it in the dashboard.
