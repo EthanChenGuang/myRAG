@@ -74,3 +74,11 @@ S2-REF.1 source: consumed S1-REF.1
 
 - Preview deployment `dpl_5XHgcnzKuNW7JmvunTW7k6cD7ZxT` (target preview) from `medical-site-release` at `c5650a2e`, with the values of `s2-base` (preview `RAG_RERANKER=voyage`, `RAG_LEXICAL_SCORING=ts_rank_cd`); a new automation bypass for the runs. The `S2-REF` probe shows `S1-REF.1`'s effective configuration hash, and the run-day production and index lines equal those of step 1, so `S2-REF.1` is `S1-REF.1` under the new label.
 - The `S2-VOYL` probe sent `retrieval_overrides.rerank_model = rerank-3-lite` (run manifest) and its retrieval configuration hash differs from the reference's (`d520ea26…` against `ca00409d…`): the override is served. The trace carries no model name.
+
+## Reference and VOYL runs, first attempts
+
+- `S2-REF.2`: complete, 320 traces, 0 errors (search p50 442 ms, p95 880 ms).
+- `S2-REF.3` first attempt: stopped at item 242 with HTTP 500 "retrieval failed"; the preview's runtime log names `embed_timeout` (stage `embed`, `TimeoutError`: the query-embedding call through the router timed out). Incomplete by R0-7; one repeat.
+- `S2-VOYL` sample: 20 requests, 0 errors, 0 timeouts, search p50 364 ms, p95 760 ms; dense 75/75, lexical served 20/20, rerank 20/20.
+- `S2-VOYL` first attempt: stopped at item 260 on a client-side `fetch failed` (no HTTP status). Incomplete by R0-7; one repeat.
+- First attempts are kept privately as `S2-REF.3-attempt1` and `S2-VOYL-attempt1`.
