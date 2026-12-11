@@ -1,5 +1,91 @@
 {
   "plan": "08.1-31",
-  "runs": [],
-  "arms": []
+  "runs": [
+    {
+      "label": "S2-REF.2",
+      "run_id": "3f8f4e48-4d77-481d-bc03-4569e936807b",
+      "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
+      "run_config_hash": "be8bded703f070e54e411f6bfdde51b487f1dd324591816edf52802b411f02fc",
+      "effective_config_hash": "6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235",
+      "items": 320,
+      "valid": true
+    },
+    {
+      "label": "S2-REF.3",
+      "run_id": "6dd6e7ed-b62e-45e8-bd0b-997e3aa7ac91",
+      "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
+      "run_config_hash": "be8bded703f070e54e411f6bfdde51b487f1dd324591816edf52802b411f02fc",
+      "effective_config_hash": "6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235",
+      "items": 320,
+      "valid": true
+    },
+    {
+      "label": "S2-VOYL",
+      "run_id": "4dd145c1-c241-4de5-85fd-f1566146be54",
+      "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
+      "run_config_hash": "f772d2cb4fea2d681019edbc7b7917f9ecb2bfc53f5447f591af0116b0f32cb9",
+      "effective_config_hash": "6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235",
+      "items": 320,
+      "valid": true
+    },
+    {
+      "label": "S2-LOC",
+      "run_id": "a851b8cc-c1ed-49e8-b312-30c7c0be2889",
+      "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
+      "run_config_hash": "a27e2208a4a62cb62f7e75d00e3e23c5f839ca4e80c80b5c0975f14ac0f35ffd",
+      "effective_config_hash": "638590e6b035f2de5bf9fd0898d1af8c0abde4a6c8a819f71d7d3a6db3e3c0c0",
+      "items": 320,
+      "valid": true
+    },
+    {
+      "label": "S2-REF.1",
+      "run_id": "6c696101-67f5-4071-b429-a81955b4b510",
+      "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
+      "run_config_hash": "be8bded703f070e54e411f6bfdde51b487f1dd324591816edf52802b411f02fc",
+      "effective_config_hash": "6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235",
+      "items": 320,
+      "valid": true
+    },
+    {
+      "label": "S2-NONE",
+      "run_id": "3600223d-ef7e-40bd-b72a-556da2a3eb56",
+      "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
+      "run_config_hash": "dab17464b2fbab4d32c1e316dd93fff9f35d7c8ef664f52a8bfb1c42cd694dd7",
+      "effective_config_hash": "fcf3037783d9ee9681433fd4f43385969f06620142da1d2d38d1bfee4067d6b3",
+      "items": 320,
+      "valid": true
+    }
+  ],
+  "arms": [
+    {
+      "label": "S2-VOYL",
+      "worst_slice": -0.023,
+      "shown_worse": 0,
+      "p50": 1017,
+      "p95": 1420,
+      "limit_p50": 1162,
+      "limit_p95": 2000,
+      "ni_lower": -0.009
+    },
+    {
+      "label": "S2-LOC",
+      "worst_slice": -0.465,
+      "shown_worse": 3,
+      "p50": 750,
+      "p95": 1041,
+      "limit_p50": 1162,
+      "limit_p95": 2000,
+      "ni_lower": -0.469
+    },
+    {
+      "label": "S2-NONE",
+      "worst_slice": -0.277,
+      "shown_worse": 3,
+      "p50": 638,
+      "p95": 921,
+      "limit_p50": 1162,
+      "limit_p95": 2000,
+      "ni_lower": -0.277
+    }
+  ]
 }
