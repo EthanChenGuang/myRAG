@@ -103,3 +103,11 @@ S2-LOC run: id=a851b8cc-c1ed-49e8-b312-30c7c0be2889 golden_sha256=70c6ae4c9a6058
 S2-LOC injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
 
 - Preview `dpl_GDnqWeabCwkJrmsF549cjaCkYL1e` (state `s2-loc`: `RAG_RERANKER=local_bm25`, `RAG_RERANK_LOCAL_STATS=pool`). Rerank stage `ok` on 320 of 320 (in-app, no third party). Full run: search p50 317 ms, p95 570 ms, 0 errors.
+
+## S2-NONE, and S2-REF.1 run after all
+
+S2-NONE probe: effective_config_hash=fcf3037783d9ee9681433fd4f43385969f06620142da1d2d38d1bfee4067d6b3 stages=analyze,embed,search,fuse,dedupe,refusal,injection_check,assemble
+S2-NONE search health inputs: requests=20 errors=0 timeouts=0 search_p50=409 search_p95=683 at=sample
+
+- `S2-NONE`: preview `dpl_CKxckkSV7x6MYg47sJB7pzsdjbNQ` (state `s2-none`, `RAG_RERANKER=none`); no rerank stage, as registered; full run 320 traces, 0 errors, search p50 316 ms, p95 579 ms.
+- `S2-REF.1`: the baseline tool (`rag_eval.baseline record-reports`) refuses `S1-REF.1` beside `S2-REF.2` and `S2-REF.3` because the runs' `run_config_hash` differ, and that hash covers the runner file's name (`s1-ref-site` against `s2-base`) although the effective configuration is the same (`6306c9ca…`). The consumed reading cannot enter the baseline, so `S2-REF.1` is run after all, on the `s2-base` preview deployment `dpl_5XHgcnzK…` (its values are fixed at build; a probe on 2026-12-11 shows the same effective configuration hash and rerank served). The line `S2-REF.1 source: consumed S1-REF.1` above is superseded by `S2-REF.1 source: run` below.
