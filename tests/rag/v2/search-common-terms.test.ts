@@ -173,7 +173,7 @@ describe('search stage common-term cutoff (plan 08.1-34)', () => {
       const env = { ...BASE, ...extra };
       const h = harness(env, { df: { zeta: 900 } });
       const { search } = await run(env);
-      const plain = (reqs: BackendSearchRequest[]) => reqs.map(({ signal: _signal, ...rest }) => rest);
+      const plain = (reqs: BackendSearchRequest[]) => reqs.map((req) => Object.fromEntries(Object.entries(req).filter(([key]) => key !== 'signal')));
       expect(plain(h.requests)).toEqual(plain(reference.requests));
       for (const req of h.requests) expect('commonTermKeep' in req).toBe(false);
       expect(h.reads).toEqual([]);
