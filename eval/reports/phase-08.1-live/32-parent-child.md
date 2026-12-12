@@ -53,3 +53,10 @@ Owner's words in this session, 2026-12-12: 「父子块先建一个」. Files of
 gates commit: b11959bd58bd4d35b829149c69044f668a556899
 gates file sha256: 4ac945fc3501f2b15b6acb226b356e53164730da973dd0701e453f8785dd26e4
 SHA256SUMS sha256: 54bf4ea43177e06627640a0b2964c45a50fa10a16e08fb51045688ff456af4be
+
+## The owner's start (task 2)
+
+PCHUNK owner start: 2026-12-12
+PCHUNK step 1 estimate: $1.00 (database write; supabase; items=1015; uncertain; site change; run=profile-builds)
+
+Owner's words in this session, 2026-12-12: 「开始建父子块配置 med-c3-struct2048，上限 6」. The profile is created and built by the owner at the owner's desk (the session holds no service-role key); the session gives the commands and reads their counts. The estimate is the session's (embeddings of the new children through the router); the dry run gives the projected cost.
