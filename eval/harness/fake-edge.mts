@@ -163,7 +163,13 @@ const TABLE_COLUMNS: Record<string, string[]> = {
   rag_supersession_candidates: ['document_id', 'candidate_document_id', 'status'],
   // Phase 4.3 D-27: the share refusal reads the chat's answer-record citations (loadCitedDocuments).
   rag_answer_records: ['citations'],
+  // Plan 08.1-34: the common-term cutoff reads df and N of the request's tenant (readCommonTermStats).
+  rag_lexical_df: ['lexeme', 'df'],
+  rag_lexical_corpus: ['chunk_count'],
 };
+
+/** Tables granted to service_role only (as in the database): the anon key is refused before any read. */
+const SERVICE_ROLE_TABLES: ReadonlySet<string> = new Set(['rag_lexical_df', 'rag_lexical_corpus']);
 
 type FilterOperator = 'eq' | 'in' | 'is.null' | 'ov';
 
@@ -197,6 +203,8 @@ const TABLE_FILTERS: Record<string, Record<string, FilterOperator[]>> = {
   rag_term_layers: { layer_key: ['eq'] },
   rag_supersession_candidates: { tenant_key: ['eq'], document_id: ['in'], candidate_document_id: ['in'], status: ['in'] },
   rag_answer_records: { chat_id: ['eq'] },
+  rag_lexical_df: { tenant_key: ['eq'], corpus: ['eq'], lexeme: ['in'] },
+  rag_lexical_corpus: { tenant_key: ['eq'], corpus: ['eq'] },
 };
 
 /** Value type of a filtered column; a column that is not listed holds a uuid. */
@@ -207,10 +215,14 @@ const FILTER_VALUE_TYPES: Record<string, 'boolean' | 'integer' | 'text'> = {
   tenant_key: 'text',
   doc_type: 'text',
   layer_key: 'text',
+  corpus: 'text',
 };
 /** Text columns whose in-list holds fixed status words, not uuids. */
 const TEXT_IN_COLUMNS: ReadonlySet<string> = new Set(['status']);
 const STATUS_WORD_RE = /^[a-z][a-z_]{0,31}$/;
+/** Plan 08.1-34: the lexeme in-list of the common-term read holds letters-only tokens. */
+const LEXEME_IN_COLUMNS: ReadonlySet<string> = new Set(['lexeme']);
+const LEXEME_RE = /^\p{L}{1,64}$/u;
 const BOOLEAN_FILTER_RE = /^(true|false)$/;
 const INTEGER_FILTER_RE = /^-?\d{1,9}$/;
 
@@ -690,9 +702,19 @@ function createHandlers(
     }
   }
 
-  async function read(table: string, params: URLSearchParams, wantsObject: boolean): Promise<{ status: number; payload: unknown }> {
+  async function read(
+    table: string,
+    params: URLSearchParams,
+    wantsObject: boolean,
+    req?: http.IncomingMessage,
+  ): Promise<{ status: number; payload: unknown }> {
     const allowedColumns = TABLE_COLUMNS[table];
     if (!allowedColumns) throw new Rejection(404, `unsupported table: ${table}`);
+    if (SERVICE_ROLE_TABLES.has(table)) {
+      if (!req || resolveRpcRole(req, extras.serviceKeys, extras.anonKey) !== 'service_role') {
+        throw new Rejection(401, `${table} is readable by the service role only`);
+      }
+    }
 
     const filters = TABLE_FILTERS[table] ?? {};
     for (const key of new Set(params.keys())) {
@@ -738,7 +760,10 @@ function createHandlers(
         const inner = raw.slice(4, -1);
         const list = inner === '' ? [] : inner.split(',').map((item) => item.trim());
         if (list.length > MAX_IN_VALUES) throw new Rejection(400, `${column} in-list is limited to ${MAX_IN_VALUES} values`);
-        if (TEXT_IN_COLUMNS.has(column)) {
+        if (LEXEME_IN_COLUMNS.has(column)) {
+          if (!list.every((item) => LEXEME_RE.test(item))) throw new Rejection(400, `${column} in-list must contain only letter tokens`);
+          where.push(list.length === 0 ? 'FALSE' : `"${column}" IN (${list.map((item) => bind(item)).join(', ')})`);
+        } else if (TEXT_IN_COLUMNS.has(column)) {
           if (!list.every((item) => STATUS_WORD_RE.test(item))) throw new Rejection(400, `${column} in-list must contain only status words`);
           where.push(list.length === 0 ? 'FALSE' : `"${column}" IN (${list.map((item) => bind(item)).join(', ')})`);
         } else {
@@ -985,7 +1010,7 @@ export async function startFakeEdge(options: FakeEdgeOptions): Promise<FakeEdge>
       } else if (tableMatch) {
         if (method !== 'GET') throw new Rejection(405, `unsupported method ${method} for ${pathname}`);
         const wantsObject = String(req.headers.accept ?? '').includes(OBJECT_ACCEPT);
-        const { status, payload } = await handlers.read(tableMatch[1], url.searchParams, wantsObject);
+        const { status, payload } = await handlers.read(tableMatch[1], url.searchParams, wantsObject, req);
         send(res, status, payload, status === 200 && wantsObject ? OBJECT_ACCEPT : 'application/json');
       } else {
         throw new Rejection(404, `unsupported path: ${pathname}`);

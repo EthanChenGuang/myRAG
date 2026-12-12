@@ -194,6 +194,10 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_IDENTIFIER_FILTER` | Identifier filter | bool | `false` | - | `RAG_IDENTIFIER_INDEX=true` |
 | `RAG_LEXICAL_BM25_B` | BM25 b | number | `0.75` | - | `RAG_LEXICAL_SCORING=bm25` |
 | `RAG_LEXICAL_BM25_K1` | BM25 k1 | number | `1.2` | - | `RAG_LEXICAL_SCORING=bm25` |
+| `RAG_LEXICAL_DF_CUTOFF` | Common-term cutoff | enum | `off` | `off`, `on` | `RAG_PIPELINE=v2`, `RAG_LEXICAL_SEARCH=true` |
+| `RAG_LEXICAL_DF_CUTOFF_KEEP` | Common-term cutoff keep | number | `2` | - | `RAG_LEXICAL_DF_CUTOFF=on` |
+| `RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS` | Common-term cutoff minimum chunks | number | `1000` | - | `RAG_LEXICAL_DF_CUTOFF=on` |
+| `RAG_LEXICAL_DF_CUTOFF_SHARE` | Common-term cutoff share | number | `0.20` | - | `RAG_LEXICAL_DF_CUTOFF=on` |
 | `RAG_LEXICAL_DF_MODE` | BM25 document frequency | enum | `raw` | `raw`, `cluster` | `RAG_LEXICAL_SCORING=bm25`, `RAG_DUP_CLUSTERS=true` |
 | `RAG_LEXICAL_DICTIONARY` | Dictionary terms as single search terms | bool | `false` | - | - |
 | `RAG_LEXICAL_QUANTITY` | Numbers with units as single search terms | bool | `false` | - | - |

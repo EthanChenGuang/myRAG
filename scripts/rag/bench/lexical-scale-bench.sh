@@ -12,6 +12,12 @@
 #   report                    markdown table of bench_results (median of the five queries per scale, work_mem, tokens)
 #   overlap <variant> <reference> [scale] [work_mem]   per cell |ids of variant intersect ids of reference| out of 75
 #   gate                      the pre-registered gate of plan 04-53 (lexical-scale-gate.py): one verdict line, exit 0 PASS, 1 FAIL, 2 VOID
+#   dfdump <out.json>         plan 08.1-34: N and the df of every lexeme of the tenant's chunks corpus (synthetic tokens only)
+#   cutoff <scale> <mix.json> [legs] [gathers] [sides]   plan 08.1-34: the cutoff mix (lexical-scale-cutoff-mix.mts) on each leg (TSR,
+#                             BM25), gather limit (G0 unset, G50K 50000 with rag.bm25_first_pass_limit 1 on BM25) and side (off, 0.10,
+#                             0.20, 0.30); one warm-up and REPS (5) timed calls per query into table bench_cutoff
+#   cutoff-report <out.json>  plan 08.1-34: per label and side p50 and p95 over the per-query medians, Sigma hits and mean top-10 overlap
+#                             against the off side, as JSON (the latest row of each cell)
 set -euo pipefail
 PGPORT=${PGPORT:-5544}; DB=${PGDB:-bench}
 Q() { psql -X -q -v ON_ERROR_STOP=1 -p "$PGPORT" -U postgres -h /var/run/postgresql -d "$DB" "$@"; }
@@ -88,5 +94,31 @@ SQL
 gate)
   exec /usr/bin/python3.12 "$(dirname "$0")/lexical-scale-gate.py"
   ;;
-*) sed -n 2,18p "$0"; exit 2;;
+dfdump)
+  Q -tA -c "SELECT json_build_object('chunks', (SELECT sum(chunk_count) FROM public.rag_lexical_corpus WHERE tenant_key = '$TENANT' AND corpus = 'chunks'),
+    'df', (SELECT json_object_agg(lexeme, df) FROM (SELECT lexeme, sum(df) AS df FROM public.rag_lexical_df WHERE tenant_key = '$TENANT' AND corpus = 'chunks' GROUP BY lexeme) d))" > "$2"
+  ;;
+cutoff)
+  SCALE=$2; MIX=$3
+  for leg in ${4:-TSR BM25}; do for g in ${5:-G0 G50K}; do for side in ${6:-off 0.20 0.10 0.30}; do
+    /usr/bin/python3.12 "$(dirname "$0")/lexical-scale-run.py" cutoff "$SCALE" "$leg" "$g" "$side" "$MIX"
+  done; done; done
+  ;;
+cutoff-report)
+  Q -tA > "$2" <<'SQL'
+WITH last AS (SELECT DISTINCT ON (scale, leg, gather, side, qid) * FROM bench_cutoff ORDER BY scale, leg, gather, side, qid, seq DESC),
+off AS (SELECT * FROM last WHERE side = 'off'),
+cell AS (
+  SELECT l.scale, l.leg, l.gather, l.side,
+    percentile_cont(0.5) WITHIN GROUP (ORDER BY l.median_ms) AS p50, percentile_cont(0.95) WITHIN GROUP (ORDER BY l.median_ms) AS p95,
+    sum(l.hits) AS hits, count(*) AS queries, count(*) FILTER (WHERE l.median_ms IS NULL) AS failed,
+    avg((SELECT count(*) FROM unnest(l.ids[1:10]) i WHERE i = ANY (o.ids[1:10]))::numeric / greatest(1, least(10, coalesce(cardinality(o.ids), 0)))) AS overlap10
+  FROM last l JOIN off o USING (scale, leg, gather, qid)
+  GROUP BY l.scale, l.leg, l.gather, l.side)
+SELECT json_agg(json_build_object('label', 'B' || (scale / 1000)::int || '-' || leg || '-' || gather, 'side', side, 'p50', round(p50::numeric, 1),
+  'p95', round(p95::numeric, 1), 'hits', hits, 'queries', queries, 'failed', failed, 'overlap10', round(overlap10, 3)) ORDER BY scale, leg DESC, gather, side)
+FROM cell;
+SQL
+  ;;
+*) sed -n 2,24p "$0"; exit 2;;
 esac

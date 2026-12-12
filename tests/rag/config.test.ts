@@ -54,6 +54,7 @@ const PHASE42_V2_FIELDS = [
   'lexicalScoring',
   'rerankLocalStats',
   'rerankLocalIdf',
+  'lexicalDfCutoff',
 ];
 
 // Plan 09-02: the Phase 9 switch fields; later snapshots leave them out like the Phase 4.2 fields.
@@ -1661,6 +1662,54 @@ describe('RAG_RERANK_LOCAL_STATS (04.4-20, D-54, D-55)', () => {
   test('the variable is part of the memo key', () => {
     const base = loadRagConfig(V2);
     expect(loadRagConfig({ ...V2, RAG_RERANK_LOCAL_STATS: 'tenant' })).not.toBe(base);
+  });
+});
+
+describe('RAG_LEXICAL_DF_CUTOFF (08.1-34, D-60)', () => {
+  const ON = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true', RAG_LEXICAL_DF_CUTOFF: 'on' };
+  const OFF = { effective: false, share: 0.2, keep: 2, minChunks: 1000 };
+  const cutoffWarnings = () => configWarnings().filter((line) => line.includes('RAG_LEXICAL_DF_CUTOFF'));
+
+  test('unset, empty or off is off without a warning; the three values are not read while off', () => {
+    expect(loadRagConfig({}).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF: '' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF: 'off', RAG_LEXICAL_DF_CUTOFF_SHARE: '9' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('on under v2 with lexical search is effective with the registered defaults', () => {
+    expect(loadRagConfig(ON).v2.lexicalDfCutoff).toEqual({ effective: true, share: 0.2, keep: 2, minChunks: 1000 });
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF_SHARE: '0.30', RAG_LEXICAL_DF_CUTOFF_KEEP: '3', RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '0' }).v2.lexicalDfCutoff).toEqual({
+      effective: true,
+      share: 0.3,
+      keep: 3,
+      minChunks: 0,
+    });
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('on under legacy or without lexical search warns once and stays off', () => {
+    expect(loadRagConfig({ ...ON, RAG_PIPELINE: 'legacy' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(cutoffWarnings()).toHaveLength(1);
+    expect(cutoffWarnings()[0]).toContain('RAG_PIPELINE');
+    resetRagConfigForTests();
+    warn.mockClear();
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_SEARCH: 'false' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(cutoffWarnings()).toHaveLength(1);
+    expect(cutoffWarnings()[0]).toContain('RAG_LEXICAL_SEARCH');
+  });
+
+  test('an invalid value of the switch or of a bound falls back with one warning each', () => {
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF: 'yes' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(cutoffWarnings()).toHaveLength(1);
+    resetRagConfigForTests();
+    warn.mockClear();
+    for (const [key, value] of [['RAG_LEXICAL_DF_CUTOFF_SHARE', '0.005'], ['RAG_LEXICAL_DF_CUTOFF_SHARE', '0.91'], ['RAG_LEXICAL_DF_CUTOFF_KEEP', '65'], ['RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS', '100000001']]) {
+      resetRagConfigForTests();
+      warn.mockClear();
+      expect(loadRagConfig({ ...ON, [key]: value }).v2.lexicalDfCutoff).toEqual({ effective: true, share: 0.2, keep: 2, minChunks: 1000 });
+      expect(cutoffWarnings()).toHaveLength(1);
+    }
   });
 });
 

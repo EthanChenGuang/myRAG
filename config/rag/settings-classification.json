@@ -512,6 +512,22 @@
       "side": "query"
     },
     {
+      "name": "RAG_LEXICAL_DF_CUTOFF",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_KEEP",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_SHARE",
+      "side": "query"
+    },
+    {
       "name": "RAG_LEXICAL_DF_MODE",
       "side": "query"
     },
