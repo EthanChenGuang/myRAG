@@ -225,4 +225,8 @@ nothing activated: yes
 - Production values: no production entry was edited; production deployment `dpl_EPHTKogQ…` at `c5650a2e` throughout.
 - The run directory `eval/out/phase-08.1/S1-REF.1` is local only (git-ignored); it is not uploaded to the private bucket because this session holds no write credential for it (D-46 upload row: not written). The orchestrator is asked to route the upload.
 
+## Upload (2026-12-12)
+
+- Run archive uploaded to the private bucket `eval-artifacts`, prefix `medical/phase-08.1/seq/s1/`: `slot1.bin` (tar.gz, sha256 60734f648ea5e701fb0c4df3660883670063274c93ee4ba104ec596e6b54ced6; contents S1-REF.1,S1-REF.1-attempt1  ) and `slot2.bin` (manifest: hash and directory list), through owner-issued signed upload URLs (HTTP 200 each). No text in git.
+
 keyword step recorded

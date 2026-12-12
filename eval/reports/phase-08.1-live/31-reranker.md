@@ -227,4 +227,8 @@ nothing activated: yes
 - Run directories are local only (git-ignored); upload to `medical/phase-08.1/seq/s2/` waits for a bucket credential, as for step 1.
 scripts commit: 2123d37a3c59
 
+## Upload (2026-12-12)
+
+- Run archive uploaded to the private bucket `eval-artifacts`, prefix `medical/phase-08.1/seq/s2/`: `slot1.bin` (tar.gz, sha256 bfcb2ace9687be412127e9095398571fb1f25b685c3b031b900efeb5ed783b1e; contents S2-REF.1..3,S2-REF.3-attempt1,S2-VOYL,S2-VOYL-attempt1,S2-LOC,S2-NONE,paired,baseline s2-ref.json ) and `slot2.bin` (manifest: hash and directory list), through owner-issued signed upload URLs (HTTP 200 each). No text in git.
+
 reranker step recorded
