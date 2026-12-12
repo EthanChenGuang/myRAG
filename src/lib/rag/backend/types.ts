@@ -101,6 +101,11 @@ export interface BackendSearchRequest {
   access: ScopeAccessFilter;
   /** D-28: set by the search stage on every lexical call while RAG_LEXICAL_SCORING=bm25 is in effect; absent means ts_rank_cd. */
   lexicalScoring?: LexicalScoringRequest;
+  /**
+   * Plan 08.1-34 (D-60): set by variantSearchRequest only while RAG_LEXICAL_DF_CUTOFF is effective: the lexical forms the common-term
+   * cutoff never drops (protected and additive tokens of the variant). The search stage removes it before the backend sees the request.
+   */
+  commonTermKeep?: string[];
   signal: AbortSignal;
 }
 

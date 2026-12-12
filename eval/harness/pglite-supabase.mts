@@ -599,7 +599,9 @@ export async function seedRunLexicalStats(fixture: {
   const scoring = v2.lexicalScoring;
   // 04.4-22 (D-58): the local reranker's tenant statistics are the same tables, so a tenant-mode run builds them as a bm25 run does.
   const rerankTenant = v2.rerankLocalStats === 'tenant';
-  if (scoring.mode !== 'bm25' && !rerankTenant) return null;
+  // Plan 08.1-34: the common-term cutoff reads the same tables, so a run with the cutoff on builds them as a bm25 run does.
+  const cutoff = v2.lexicalDfCutoff.effective;
+  if (scoring.mode !== 'bm25' && !rerankTenant && !cutoff) return null;
   const { fixtureTenantKeys, seedFixtureLexicalStats } = await import('./lexical-stats.mts');
   const seedOptions = scoring.dfMode === 'cluster' ? { cluster: true } : {};
   const tenants = await seedFixtureLexicalStats(fixture.db, await fixtureTenantKeys(fixture.db), seedOptions);
@@ -611,6 +613,7 @@ export async function seedRunLexicalStats(fixture: {
   if (scoring.mode === 'bm25') fixture.sqlSha256['lexical_stats:bm25'] = sha256Hex('bm25');
   if (scoring.dfMode === 'cluster') fixture.sqlSha256['lexical_stats:cluster'] = sha256Hex('cluster');
   if (rerankTenant) fixture.sqlSha256['lexical_stats:rerank_tenant'] = sha256Hex('rerank_tenant');
+  if (cutoff) fixture.sqlSha256['lexical_stats:df_cutoff'] = sha256Hex('df_cutoff');
   return {
     k1: scoring.k1,
     b: scoring.b,

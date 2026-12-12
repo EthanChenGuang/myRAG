@@ -3,7 +3,8 @@ import { LEGACY_PROFILE } from '../embeddings/active-profile';
 import type { QueryEmbedding } from '../embeddings/query-embedding';
 import { rrf, type FusedHit, type RankedList } from '../fusion/rrf';
 import type { LexicalOptions } from '../lexical/options';
-import { queryLexicalTokens } from '../lexical/tokenize';
+import { queryLexicalTokenParts, queryLexicalTokens } from '../lexical/tokenize';
+import { extractProtectedTokens } from '../query/protected';
 import { variantDenseTexts } from '../query/variants';
 import type { RetrievalPort, RetrievalPortHit, RetrievalPortLists, RetrievalPortVariant } from '../query/port-types';
 import { scopeAccessFilter, type ScopeAccessFilter } from '../tenant/access';
@@ -35,6 +36,8 @@ export interface RetrievalPortContext {
   access?: ScopeAccessFilter;
   /** Phase 6.2 D-08: retries of empty filtered sub-question searches left within max_searches; absent allows none. */
   filterRetryBudget?: number;
+  /** Plan 08.1-34: true only while RAG_LEXICAL_DF_CUTOFF is effective. */
+  commonTermGuard?: boolean;
 }
 
 /** Phase 6.2 D-08: how one filtered sub-question's search ended. */
@@ -141,16 +144,19 @@ export function variantSearchRequest(args: {
   lexicalOptions?: LexicalOptions;
   /** D-05: absent reads scopeAccessFilter(scope). */
   access?: ScopeAccessFilter;
+  /** Plan 08.1-34: true only while RAG_LEXICAL_DF_CUTOFF is effective; absent sends today's request object. */
+  commonTermGuard?: boolean;
 }): BackendSearchRequest {
   const { variant, embedding } = args;
   // P-6: a dense-only variant (HyDE) sends no lexical tokens, so it contributes no lexical list.
   // D-18: a terminology variant is dense-only whether or not it carries the legs field.
   const useLexical = args.lexicalEnabled && variant.legs !== 'dense' && variant.kind !== 'terminology';
+  const lexical = useLexical ? queryLexicalTokenParts(variant.text, variantLexicalOptions(args.lexicalOptions, variant)) : null;
   return {
     scope: args.scope,
     embeddingProfileId: embedding.profile?.id ?? LEGACY_PROFILE.id,
     denseVector: embedding.vector,
-    lexicalTokens: useLexical ? queryLexicalTokens(variant.text, variantLexicalOptions(args.lexicalOptions, variant)) : [],
+    lexicalTokens: lexical ? lexical.tokens : [],
     lexicalLanguages: lexicalLanguagesFor(variant),
     filters: args.filters,
     access: args.access ?? scopeAccessFilter(args.scope),
@@ -160,7 +166,17 @@ export function variantSearchRequest(args: {
     ...(args.chunkingProfileOverride ? { chunkingProfileOverride: args.chunkingProfileOverride } : {}),
     ...(args.versionScope !== undefined && args.versionScope !== 'current' ? { versionScope: args.versionScope } : {}),
     ...(args.identifiersNorm !== undefined ? { identifiersNorm: [...args.identifiersNorm] } : {}),
+    ...(args.commonTermGuard && lexical && lexical.tokens.length > 0 ? { commonTermKeep: commonTermKeepForms(variant.text, lexical.additive) } : {}),
   };
+}
+
+/** Plan 08.1-34: the forms the cutoff never drops: the additive tokens and the lexical forms of the variant's protected tokens. */
+function commonTermKeepForms(text: string, additive: ReadonlySet<string>): string[] {
+  const keep = new Set(additive);
+  for (const token of extractProtectedTokens(text)) {
+    for (const form of queryLexicalTokens(token)) keep.add(form);
+  }
+  return [...keep];
 }
 
 /** denseFactor scales the dense leg weight in force for this variant's dense list (D-18: the terminology variant); 1 otherwise. */
@@ -242,6 +258,7 @@ export function createRetrievalPort(ctx: RetrievalPortContext): RetrievalPortHan
           ...(ctx.identifiersNorm !== undefined ? { identifiersNorm: ctx.identifiersNorm } : {}),
           ...(ctx.lexicalOptions ? { lexicalOptions: ctx.lexicalOptions } : {}),
           ...(ctx.access ? { access: ctx.access } : {}),
+          ...(ctx.commonTermGuard ? { commonTermGuard: true } : {}),
         });
       // D-08: a filtered sub-question searches its narrowed filter and, when that finds nothing, once more with the shared filters.
       const variantFilters = applyVariantFilters(filters, variant);

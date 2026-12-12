@@ -292,6 +292,8 @@ export interface V2Config {
   rerankLocalStats: RerankLocalStatsMode;
   /** D-60: effective; lucene only with RAG_PIPELINE=v2, and it acts only on a local_bm25 rerank. */
   rerankLocalIdf: RerankLocalIdfMode;
+  /** Plan 08.1-34 (D-60): the common-term cutoff of the lexical leg; effective only with RAG_PIPELINE=v2 and RAG_LEXICAL_SEARCH=true. */
+  lexicalDfCutoff: LexicalDfCutoffConfig;
   /** D-15: the terminology stage; acts only inside the v2 graph. */
   terminology: boolean;
   /** D-18: the dense terminology variant; requires terminology, never in voice (see terminologyDenseFor). */
@@ -442,6 +444,10 @@ export interface RagEnvInput {
   RAG_LEXICAL_DF_MODE?: string;
   RAG_RERANK_LOCAL_STATS?: string;
   RAG_RERANK_LOCAL_IDF?: string;
+  RAG_LEXICAL_DF_CUTOFF?: string;
+  RAG_LEXICAL_DF_CUTOFF_SHARE?: string;
+  RAG_LEXICAL_DF_CUTOFF_KEEP?: string;
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS?: string;
   RAG_VERSION_SCOPE?: string;
   RAG_REFERENCE_KEYS?: string;
   RAG_REFERENCE_EXPANSION?: string;
@@ -930,6 +936,44 @@ function parseRerankLocalIdf(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnin
     return 'classic';
   }
   return 'lucene';
+}
+
+/** Plan 08.1-34: the defaults of the four RAG_LEXICAL_DF_CUTOFF* values (G34-2). */
+export const LEXICAL_DF_CUTOFF_DEFAULTS = { share: 0.2, keep: 2, minChunks: 1000 } as const;
+
+export interface LexicalDfCutoffConfig {
+  effective: boolean;
+  share: number;
+  keep: number;
+  minChunks: number;
+}
+
+const LEXICAL_DF_CUTOFF_OFF: LexicalDfCutoffConfig = { effective: false, ...LEXICAL_DF_CUTOFF_DEFAULTS };
+
+/**
+ * Plan 08.1-34 (D-60): off unless RAG_LEXICAL_DF_CUTOFF=on under RAG_PIPELINE=v2 with RAG_LEXICAL_SEARCH=true (one warning otherwise);
+ * the three values are read only then, an invalid one falls back to its default with one warning.
+ */
+function parseLexicalDfCutoff(env: RagEnvInput, pipeline: 'legacy' | 'v2', lexicalSearch: boolean, warnings: string[]): LexicalDfCutoffConfig {
+  const requested = parseNamedChoice<'off' | 'on'>('RAG_LEXICAL_DF_CUTOFF', env.RAG_LEXICAL_DF_CUTOFF, ['off', 'on'], 'off', warnings);
+  if (requested !== 'on') return LEXICAL_DF_CUTOFF_OFF;
+  if (pipeline !== 'v2') {
+    problem(warnings, 'lexical-df-cutoff-needs-v2', 'RAG_LEXICAL_DF_CUTOFF=on needs RAG_PIPELINE=v2; the cutoff stays off', { RAG_PIPELINE: pipeline });
+    return LEXICAL_DF_CUTOFF_OFF;
+  }
+  if (!lexicalSearch) {
+    problem(warnings, 'lexical-df-cutoff-needs-lexical', 'RAG_LEXICAL_DF_CUTOFF=on needs RAG_LEXICAL_SEARCH=true; the cutoff stays off', {
+      RAG_LEXICAL_SEARCH: 'false',
+    });
+    return LEXICAL_DF_CUTOFF_OFF;
+  }
+  const d = LEXICAL_DF_CUTOFF_DEFAULTS;
+  return {
+    effective: true,
+    share: parseBoundedDecimal(env.RAG_LEXICAL_DF_CUTOFF_SHARE, d.share, 0.01, 0.9, 'RAG_LEXICAL_DF_CUTOFF_SHARE', warnings),
+    keep: parseBoundedInt(env.RAG_LEXICAL_DF_CUTOFF_KEEP, d.keep, 1, 64, 'RAG_LEXICAL_DF_CUTOFF_KEEP', warnings),
+    minChunks: parseBoundedInt(env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS, d.minChunks, 0, 100_000_000, 'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS', warnings),
+  };
 }
 
 function parseOnOff(raw: string | undefined, name: string, warnings: string[]): boolean {
@@ -1630,6 +1674,10 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_LEXICAL_DF_MODE ?? '',
     env.RAG_RERANK_LOCAL_STATS ?? '',
     env.RAG_RERANK_LOCAL_IDF ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_SHARE ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_KEEP ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS ?? '',
     env.RAG_VERSION_SCOPE ?? '',
     env.RAG_REFERENCE_KEYS ?? '',
     env.RAG_REFERENCE_EXPANSION ?? '',
@@ -1783,6 +1831,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     lexicalScoring: parseLexicalScoring(env, pipeline, lexicalSearch, warnings),
     rerankLocalStats: parseRerankLocalStats(env, pipeline, warnings),
     rerankLocalIdf: parseRerankLocalIdf(env, pipeline, warnings),
+    lexicalDfCutoff: parseLexicalDfCutoff(env, pipeline, lexicalSearch, warnings),
     terminology,
     terminologyDense: parseTerminologyDense(env, terminology, warnings),
     terminologyMining: parseBooleanSwitch(env.RAG_TERMINOLOGY_MINING, false, 'terminology-mining', warnings),
