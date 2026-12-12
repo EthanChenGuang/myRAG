@@ -1,6 +1,6 @@
 # Phase 09 comparison
 
-Result: FAIL
+Result: PASS
 
 Noise band: max(3 x baseline spread, 0.02) on Recall@5, Recall@10 and MRR over the overall, every language and every category slice. Paired differences are against the committed baseline of the run's fixture mode.
 
@@ -117,7 +117,7 @@ Recall@5 0.8614, Recall@10 0.8788, MRR 0.7879, correct refusal 1.0000, false ref
 
 ### main-cap-all-on-prechunked
 
-Fixture mode: prechunked. Result: FAIL.
+Fixture mode: prechunked. Result: PASS.
 
 Baseline checks compare with run main-cap-reference-prechunked (its report as a one-run baseline), not the committed baseline.
 
@@ -151,11 +151,14 @@ Recall@5 0.8879, Recall@10 0.9034, MRR 0.7879, correct refusal 1.0000, false ref
 | Check | Result | Detail |
 |---|---|---|
 | gate | PASS | - |
-| retrieval_unchanged | FAIL | category:version_compare:recall_at_10 (12 item(s) moved); category:version_compare:recall_at_5 (12 item(s) moved); language:en:recall_at_10 (12 item(s) moved); language:en:recall_at_5 (12 item(s) moved); language:it:recall_at_5 (1 item(s) moved); language:zh:recall_at_10 (1 item(s) moved); language:zh:recall_at_5 (1 item(s) moved); overall:recall_at_10 (13 item(s) moved); overall:recall_at_5 (14 item(s) moved) |
+| retrieval_unchanged | PASS | - |
 | refusals_unchanged:main-cap-reference-prechunked | PASS | - |
 
 | Check | Measure | Value |
 |---|---|---|
+| retrieval_unchanged | gain_only_gained | 28.0000 |
+| retrieval_unchanged | gain_only_items | 28.0000 |
+| retrieval_unchanged | gain_only_lost | 0.0000 |
 | refusals_unchanged:main-cap-reference-prechunked | refusal_text_chars | 0.0000 |
 | refusals_unchanged:main-cap-reference-prechunked | refused_items | 109.0000 |
 
@@ -266,7 +269,7 @@ Recall@5 0.8097, Recall@10 0.8497, MRR 0.7371, correct refusal 0.9884, false ref
 
 ### main-cap-all-on-ingest
 
-Fixture mode: ingest. Result: FAIL.
+Fixture mode: ingest. Result: PASS.
 
 Baseline checks compare with run main-cap-reference-ingest (its report as a one-run baseline), not the committed baseline.
 
@@ -300,11 +303,14 @@ Recall@5 0.8279, Recall@10 0.8666, MRR 0.7371, correct refusal 0.9884, false ref
 | Check | Result | Detail |
 |---|---|---|
 | gate | PASS | - |
-| retrieval_unchanged | FAIL | category:version_compare:recall_at_10 (12 item(s) moved); category:version_compare:recall_at_5 (12 item(s) moved); language:en:recall_at_10 (12 item(s) moved); language:en:recall_at_5 (12 item(s) moved); language:zh:recall_at_5 (1 item(s) moved); overall:recall_at_10 (12 item(s) moved); overall:recall_at_5 (13 item(s) moved) |
+| retrieval_unchanged | PASS | - |
 | refusals_unchanged:main-cap-reference-ingest | PASS | - |
 
 | Check | Measure | Value |
 |---|---|---|
+| retrieval_unchanged | gain_only_gained | 27.0000 |
+| retrieval_unchanged | gain_only_items | 28.0000 |
+| retrieval_unchanged | gain_only_lost | 0.0000 |
 | refusals_unchanged:main-cap-reference-ingest | refusal_text_chars | 0.0000 |
 | refusals_unchanged:main-cap-reference-ingest | refused_items | 134.0000 |
 

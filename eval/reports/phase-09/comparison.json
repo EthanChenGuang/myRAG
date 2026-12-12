@@ -6,7 +6,7 @@
     "Every switch compared here defaults to off in src/lib/env.ts; the on runs set them for the app under test only.",
     "Registered in plan 09-26 from 09-GATES.md v1; committed once before any run and never edited after a result (D-20)."
   ],
-  "passed": false,
+  "passed": true,
   "phase": "09",
   "runs": [
     {
@@ -725,20 +725,14 @@
           "passed": true
         },
         {
-          "detail": [
-            "category:version_compare:recall_at_10 (12 item(s) moved)",
-            "category:version_compare:recall_at_5 (12 item(s) moved)",
-            "language:en:recall_at_10 (12 item(s) moved)",
-            "language:en:recall_at_5 (12 item(s) moved)",
-            "language:it:recall_at_5 (1 item(s) moved)",
-            "language:zh:recall_at_10 (1 item(s) moved)",
-            "language:zh:recall_at_5 (1 item(s) moved)",
-            "overall:recall_at_10 (13 item(s) moved)",
-            "overall:recall_at_5 (14 item(s) moved)"
-          ],
-          "measures": {},
+          "detail": [],
+          "measures": {
+            "gain_only_gained": 28.0,
+            "gain_only_items": 28.0,
+            "gain_only_lost": 0.0
+          },
           "name": "retrieval_unchanged",
-          "passed": false
+          "passed": true
         },
         {
           "detail": [],
@@ -957,7 +951,7 @@
           "value": 0.129136400322841
         }
       },
-      "passed": false,
+      "passed": true,
       "run_config_env": {
         "RAG_AS_OF_FILTER": "true",
         "RAG_AS_OF_PROPOSE": "false",
@@ -1716,18 +1710,14 @@
           "passed": true
         },
         {
-          "detail": [
-            "category:version_compare:recall_at_10 (12 item(s) moved)",
-            "category:version_compare:recall_at_5 (12 item(s) moved)",
-            "language:en:recall_at_10 (12 item(s) moved)",
-            "language:en:recall_at_5 (12 item(s) moved)",
-            "language:zh:recall_at_5 (1 item(s) moved)",
-            "overall:recall_at_10 (12 item(s) moved)",
-            "overall:recall_at_5 (13 item(s) moved)"
-          ],
-          "measures": {},
+          "detail": [],
+          "measures": {
+            "gain_only_gained": 27.0,
+            "gain_only_items": 28.0,
+            "gain_only_lost": 0.0
+          },
           "name": "retrieval_unchanged",
-          "passed": false
+          "passed": true
         },
         {
           "detail": [],
@@ -1962,7 +1952,7 @@
           "value": 0.6111111111111112
         }
       },
-      "passed": false,
+      "passed": true,
       "run_config_env": {
         "RAG_AS_OF_FILTER": "true",
         "RAG_AS_OF_PROPOSE": "false",

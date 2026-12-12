@@ -1,7 +1,7 @@
 ---
 phase: 09-structure-time-reference-capabilities
 plan: 36
-status: complete (run result: plan 09-31 stopped on G9-MAIN-1)
+status: complete (every gating rule PASS; the proof waits for the owner's resume line)
 branch: exec/09-31-fix
 base: 94e47ac7 (exec/09-31)
 ---
@@ -31,3 +31,15 @@ base: 94e47ac7 (exec/09-31)
 - The eval pytest modules that need optional packages (anthropic, numpy, deepeval, tiktoken, ragas, openai) cannot be collected in this container. The Phase 9 test modules pass.
 
 No hosted call, no paid call, no migration, no deploy.
+
+## Amendment 2 (G9-MAIN-1), 2026-12-12
+
+Owner's words in this session: "G9-MAIN-1 改为允许 version_compare 条目变好，不允许变差". The dispatcher relayed the owner's choice of option (a), "G9-MAIN-1 选 (a)", and explained "及其同因条目" as items whose change has the same cause.
+
+Commits:
+- `7ee185bc` RED, `5678cd20` GREEN: an opt-in `retrieval_unchanged` variant. With gain-only categories, gain-only items (each with a cause) and a reference run, those items are compared item by item and may not drop on Recall@5, Recall@10 or MRR. Without these fields the check is unchanged.
+- `bdb3f906` and `021a52cc`: the dated amendment in 09-GATES.md.
+- `336cb921` RED, `8029548e` GREEN: the spec (`phase9-comparison.json`) lists `version_compare`, it-general-007 and zh-general-008.
+- `d45defc5` and `3a4d6663`: GATE_AMENDMENTS registrations.
+
+Each changed item's cause was checked in the traces: a chunk of a superseded version (`is_current` false) is newly kept or ranks higher. Re-gate result: G9-MAIN-1 PASS (gain-only lost 0); phase9_gate PASS 10/10. The full eval pytest run gives the same environment-only failures as before (34 failed, 16 collection errors, all missing optional packages); there are no new failures.

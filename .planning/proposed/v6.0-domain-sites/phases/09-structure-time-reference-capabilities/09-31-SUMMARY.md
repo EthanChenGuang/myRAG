@@ -82,3 +82,11 @@ The plan stopped under rule V9-6: three gating rules read FAIL on the fixture se
 The records under eval/reports/phase-09/ were rewritten after the citation metric fix (6aa5cfcb) and the owner amendment (c77d0f3d). Every phase9_gate rule passes (10 of 10), including G9-B-3 (21/21 both modes), G9-B-5 (12/12) and G9-C-5 (invalid citation rate 0, cited unit in context 15/15, no-answer items refused by rule O-1). Every other gating rule is unchanged at PASS.
 
 New failure: G9-MAIN-1. Turning on RAG_VERSION_SCOPE_DENSE=query_time in cap-all-on (owner decision 1) also changes main-set retrieval for version_compare items. retrieval_unchanged fails: overall recall_at_5 14 items moved prechunked and 13 ingest. Every move is a gain: 28 items rank a second gold span, none loses one, and refusals are unchanged (109 and 134). Proof stop line: `plan 09-31 stopped: G9-MAIN-1`. The registered rule asks for equality, so closing it is the owner's decision (a dated amendment, or a different scope for the switch); nothing was tuned.
+
+## Re-gate after amendment 2, 2026-12-12 (tree 3a4d6663)
+
+The owner amended G9-MAIN-1 (`09-GATES.md` amendment 2, owner's confirmation cited in `021a52cc`). Items of `version_compare` and the items listed with the same cause (it-general-007, zh-general-008) may gain and never lose. Every other item stays equal, and refusals are unchanged. The comparison and the gate were re-run:
+- G9-MAIN-1: PASS. Gain-only items: 28 gained prechunked and 27 ingest, 0 lost. Refusals: 109 and 134.
+- phase9_gate: PASS, 10/10.
+
+Every gating rule now reads PASS. proof.md still ends with `plan 09-31 stopped: G9-MAIN-1`, and `phase9_checks.py proof` fails only on the missing resume line, which is the owner's to write.
