@@ -113,7 +113,7 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
       Object.assign(process.env, savedEnv);
     });
 
-    async function retrieve(storage: 'float4' | 'halfvec', query: string, profile: 'chat' | 'voice' = 'chat', options: Record<string, unknown> = {}) {
+    async function retrieve(storage: 'float4' | 'halfvec', query: string, profile: 'chat' | 'voice' | 'media' = 'chat', options: Record<string, unknown> = {}) {
       process.env.RAG_DENSE_STORAGE = storage;
       configModule.resetRagConfigForTests();
       readinessModule.resetHalfvecReadyForTests();
