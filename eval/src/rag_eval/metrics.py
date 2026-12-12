@@ -460,8 +460,14 @@ def _labelled(context: str, alias: str) -> bool:
 
 
 def citation_is_valid(trace: RagTrace, citation: CitationRecord) -> bool:
-    """D-24: a record is valid only when its alias labels a block of this trace and every chunk id was kept."""
+    """D-24: a record is valid only when its alias labels a block of this trace and every chunk id was kept.
+
+    Plan 09-16 (D-48): a unit appended by reference expansion is a labelled, citable block that is never kept,
+    so its chunk ids, recorded in `reference.expansion`, count as blocks of the trace."""
     kept_ids = {chunk.chunk_id for chunk in trace.kept}
+    expansion = trace.reference.expansion if trace.reference is not None else None
+    if expansion is not None:
+        kept_ids.update(expansion.appended_chunk_ids)
     return (
         _labelled(trace.context, citation.alias)
         and bool(citation.chunkIds)
