@@ -1033,8 +1033,16 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     ? createCommonTermReader(getRagDeps().adminClient() as unknown as CommonTermStatsClient, scopeKey(scope))
     : null;
   const cutoffCode = (): string | undefined => (cutoffRead ? commonTermCode(cutoffTally) : undefined);
-  const cutoffCounts = (): Record<string, number> =>
-    cutoffRead ? { common_terms_seen: cutoffTally.seen, common_terms_dropped: cutoffTally.dropped } : {};
+  // Counts only: the tokens seen and dropped, and the request's one outcome (the eval traces carry counts, not the stage detail).
+  const cutoffCounts = (): Record<string, number> => {
+    if (!cutoffRead) return {};
+    const code = commonTermCode(cutoffTally);
+    return {
+      common_terms_tokens_seen: cutoffTally.seen,
+      common_terms_tokens_dropped: cutoffTally.dropped,
+      ...(code ? { [`common_terms_request_${code.slice('lexical_common_terms_'.length)}`]: 1 } : {}),
+    };
+  };
   const storageOn = config.denseStorage === 'halfvec';
   const storageOutcomes: DenseStorageOutcome[] = [];
   const storageCode = (): string | undefined => (storageOn ? denseStorageCode(storageOutcomes) : undefined);

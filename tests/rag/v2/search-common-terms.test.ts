@@ -162,7 +162,7 @@ describe('search stage common-term cutoff (plan 08.1-34)', () => {
     expect(req!.lexicalTokens).toEqual(['kappa', 'omicron']);
     expect('commonTermKeep' in req!).toBe(false);
     expect(search?.detail).toContain(LEXICAL_COMMON_TERMS_DROPPED);
-    expect(search?.counts).toMatchObject({ common_terms_seen: 3, common_terms_dropped: 1 });
+    expect(search?.counts).toMatchObject({ common_terms_tokens_seen: 3, common_terms_tokens_dropped: 1, common_terms_request_dropped: 1 });
   });
 
   it.each([['unset', {}], ['empty', { RAG_LEXICAL_DF_CUTOFF: '' }], ['off', { RAG_LEXICAL_DF_CUTOFF: 'off' }], ['invalid', { RAG_LEXICAL_DF_CUTOFF: 'maybe' }]])(
