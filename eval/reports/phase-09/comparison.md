@@ -1,6 +1,6 @@
 # Phase 09 comparison
 
-Result: PASS
+Result: FAIL
 
 Noise band: max(3 x baseline spread, 0.02) on Recall@5, Recall@10 and MRR over the overall, every language and every category slice. Paired differences are against the committed baseline of the run's fixture mode.
 
@@ -117,13 +117,13 @@ Recall@5 0.8614, Recall@10 0.8788, MRR 0.7879, correct refusal 1.0000, false ref
 
 ### main-cap-all-on-prechunked
 
-Fixture mode: prechunked. Result: PASS.
+Fixture mode: prechunked. Result: FAIL.
 
 Baseline checks compare with run main-cap-reference-prechunked (its report as a one-run baseline), not the committed baseline.
 
 Switches: none. Harness flags: none.
 
-Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_LAYER=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true.
+Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_LAYER=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true, RAG_VERSION_SCOPE_DENSE=query_time.
 
 Injection (all_off, report_only): 30 item(s), rules false positives 0.
 
@@ -146,12 +146,12 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8614, Recall@10 0.8788, MRR 0.7879, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8879, Recall@10 0.9034, MRR 0.7879, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
 | gate | PASS | - |
-| retrieval_unchanged | PASS | - |
+| retrieval_unchanged | FAIL | category:version_compare:recall_at_10 (12 item(s) moved); category:version_compare:recall_at_5 (12 item(s) moved); language:en:recall_at_10 (12 item(s) moved); language:en:recall_at_5 (12 item(s) moved); language:it:recall_at_5 (1 item(s) moved); language:zh:recall_at_10 (1 item(s) moved); language:zh:recall_at_5 (1 item(s) moved); overall:recall_at_10 (13 item(s) moved); overall:recall_at_5 (14 item(s) moved) |
 | refusals_unchanged:main-cap-reference-prechunked | PASS | - |
 
 | Check | Measure | Value |
@@ -165,7 +165,7 @@ Fixture mode: prechunked. Result: PASS.
 
 Switches: none. Harness flags: none.
 
-Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true.
+Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true, RAG_VERSION_SCOPE_DENSE=query_time.
 
 Injection (all_off, report_only): 30 item(s), rules false positives 0.
 
@@ -188,7 +188,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8614, Recall@10 0.8788, MRR 0.7879, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8879, Recall@10 0.9034, MRR 0.7879, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -200,7 +200,7 @@ Fixture mode: prechunked. Result: PASS.
 
 Switches: none. Harness flags: none.
 
-Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=true, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true.
+Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=true, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true, RAG_VERSION_SCOPE_DENSE=query_time.
 
 Injection (all_off, report_only): 30 item(s), rules false positives 0.
 
@@ -223,7 +223,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8614, Recall@10 0.8788, MRR 0.7879, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8879, Recall@10 0.9034, MRR 0.7879, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -266,13 +266,13 @@ Recall@5 0.8097, Recall@10 0.8497, MRR 0.7371, correct refusal 0.9884, false ref
 
 ### main-cap-all-on-ingest
 
-Fixture mode: ingest. Result: PASS.
+Fixture mode: ingest. Result: FAIL.
 
 Baseline checks compare with run main-cap-reference-ingest (its report as a one-run baseline), not the committed baseline.
 
 Switches: none. Harness flags: none.
 
-Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_LAYER=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true.
+Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_LAYER=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true, RAG_VERSION_SCOPE_DENSE=query_time.
 
 Injection (all_off, report_only): 30 item(s), rules false positives 0.
 
@@ -295,12 +295,12 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8097, Recall@10 0.8497, MRR 0.7371, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8279, Recall@10 0.8666, MRR 0.7371, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
 | gate | PASS | - |
-| retrieval_unchanged | PASS | - |
+| retrieval_unchanged | FAIL | category:version_compare:recall_at_10 (12 item(s) moved); category:version_compare:recall_at_5 (12 item(s) moved); language:en:recall_at_10 (12 item(s) moved); language:en:recall_at_5 (12 item(s) moved); language:zh:recall_at_5 (1 item(s) moved); overall:recall_at_10 (12 item(s) moved); overall:recall_at_5 (13 item(s) moved) |
 | refusals_unchanged:main-cap-reference-ingest | PASS | - |
 
 | Check | Measure | Value |
@@ -314,7 +314,7 @@ Fixture mode: ingest. Result: PASS.
 
 Switches: none. Harness flags: none.
 
-Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true.
+Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=false, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true, RAG_VERSION_SCOPE_DENSE=query_time.
 
 Injection (all_off, report_only): 30 item(s), rules false positives 0.
 
@@ -337,7 +337,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8097, Recall@10 0.8497, MRR 0.7385, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8279, Recall@10 0.8666, MRR 0.7385, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -349,7 +349,7 @@ Fixture mode: ingest. Result: PASS.
 
 Switches: none. Harness flags: none.
 
-Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=true, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true.
+Run-config env: RAG_AS_OF_FILTER=true, RAG_AS_OF_PROPOSE=true, RAG_IMPORT_VALIDITY=true, RAG_LEXICAL_SEARCH=true, RAG_PIPELINE=v2, RAG_QUERY_CONDENSE=false, RAG_QUERY_DATE_NORMALIZE=true, RAG_QUERY_DECOMPOSE=false, RAG_QUERY_EXPAND=false, RAG_QUERY_HYDE=false, RAG_QUERY_LAYER=true, RAG_QUERY_TRANSLATE=false, RAG_REFERENCE_EXPANSION=on, RAG_REFERENCE_KEYS=true, RAG_RERANKER=none, RAG_VERSION_SCOPE=true, RAG_VERSION_SCOPE_DENSE=query_time.
 
 Injection (all_off, report_only): 30 item(s), rules false positives 0.
 
@@ -372,7 +372,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8097, Recall@10 0.8497, MRR 0.7385, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8279, Recall@10 0.8666, MRR 0.7385, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|

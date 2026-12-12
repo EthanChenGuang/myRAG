@@ -6,7 +6,7 @@
     "Every switch compared here defaults to off in src/lib/env.ts; the on runs set them for the app under test only.",
     "Registered in plan 09-26 from 09-GATES.md v1; committed once before any run and never edited after a result (D-20)."
   ],
-  "passed": true,
+  "passed": false,
   "phase": "09",
   "runs": [
     {
@@ -725,10 +725,20 @@
           "passed": true
         },
         {
-          "detail": [],
+          "detail": [
+            "category:version_compare:recall_at_10 (12 item(s) moved)",
+            "category:version_compare:recall_at_5 (12 item(s) moved)",
+            "language:en:recall_at_10 (12 item(s) moved)",
+            "language:en:recall_at_5 (12 item(s) moved)",
+            "language:it:recall_at_5 (1 item(s) moved)",
+            "language:zh:recall_at_10 (1 item(s) moved)",
+            "language:zh:recall_at_5 (1 item(s) moved)",
+            "overall:recall_at_10 (13 item(s) moved)",
+            "overall:recall_at_5 (14 item(s) moved)"
+          ],
           "measures": {},
           "name": "retrieval_unchanged",
-          "passed": true
+          "passed": false
         },
         {
           "detail": [],
@@ -887,11 +897,11 @@
       "overall": {
         "all_evidence_recall_at_10": {
           "n": 24,
-          "value": 0.5
+          "value": 1.0
         },
         "all_evidence_recall_at_5": {
           "n": 24,
-          "value": 0.3333333333333333
+          "value": 0.8333333333333334
         },
         "conversational_rate": {
           "n": 3,
@@ -912,7 +922,7 @@
         "false_refusal_upper_95": 0.07715102999429763,
         "intent_coverage": {
           "n": 9,
-          "value": 0.5555555555555556
+          "value": 0.6666666666666666
         },
         "k_zero": {
           "n": 264,
@@ -924,30 +934,30 @@
         },
         "ndcg_at_context_k": {
           "n": 264,
-          "value": 0.7912500439945722
+          "value": 0.8114027581958123
         },
         "recall_at_10": {
           "n": 264,
-          "value": 0.8787878787878788
+          "value": 0.9034090909090909
         },
         "recall_at_5": {
           "n": 264,
-          "value": 0.8614267676767676
+          "value": 0.8879419191919191
         },
         "subq_coverage_at_10": {
           "n": 63,
-          "value": 0.8095238095238095
+          "value": 1.0
         },
         "subq_coverage_at_5": {
           "n": 63,
-          "value": 0.746031746031746
+          "value": 0.9365079365079365
         },
         "topk_redundancy": {
           "n": 295,
-          "value": 0.1292493946731235
+          "value": 0.129136400322841
         }
       },
-      "passed": true,
+      "passed": false,
       "run_config_env": {
         "RAG_AS_OF_FILTER": "true",
         "RAG_AS_OF_PROPOSE": "false",
@@ -958,9 +968,10 @@
         "RAG_REFERENCE_EXPANSION": "on",
         "RAG_REFERENCE_KEYS": "true",
         "RAG_RERANKER": "none",
-        "RAG_VERSION_SCOPE": "true"
+        "RAG_VERSION_SCOPE": "true",
+        "RAG_VERSION_SCOPE_DENSE": "query_time"
       },
-      "run_config_hash": "44275138165f81d34561b7f55c74efcc6cf34955716823c80bf110ee158235e1",
+      "run_config_hash": "efa82d20ecea664fec120c2e23875ee18e61545db80750bddbb5c7c5f3c33970",
       "switches": {}
     },
     {
@@ -1121,11 +1132,11 @@
       "overall": {
         "all_evidence_recall_at_10": {
           "n": 24,
-          "value": 0.5
+          "value": 1.0
         },
         "all_evidence_recall_at_5": {
           "n": 24,
-          "value": 0.3333333333333333
+          "value": 0.8333333333333334
         },
         "conversational_rate": {
           "n": 3,
@@ -1146,7 +1157,7 @@
         "false_refusal_upper_95": 0.07715102999429763,
         "intent_coverage": {
           "n": 9,
-          "value": 0.5555555555555556
+          "value": 0.6666666666666666
         },
         "k_zero": {
           "n": 264,
@@ -1158,27 +1169,27 @@
         },
         "ndcg_at_context_k": {
           "n": 264,
-          "value": 0.7912500439945722
+          "value": 0.8114027581958123
         },
         "recall_at_10": {
           "n": 264,
-          "value": 0.8787878787878788
+          "value": 0.9034090909090909
         },
         "recall_at_5": {
           "n": 264,
-          "value": 0.8614267676767676
+          "value": 0.8879419191919191
         },
         "subq_coverage_at_10": {
           "n": 63,
-          "value": 0.8095238095238095
+          "value": 1.0
         },
         "subq_coverage_at_5": {
           "n": 63,
-          "value": 0.746031746031746
+          "value": 0.9365079365079365
         },
         "topk_redundancy": {
           "n": 295,
-          "value": 0.1292493946731235
+          "value": 0.129136400322841
         }
       },
       "passed": true,
@@ -1198,9 +1209,10 @@
         "RAG_REFERENCE_EXPANSION": "on",
         "RAG_REFERENCE_KEYS": "true",
         "RAG_RERANKER": "none",
-        "RAG_VERSION_SCOPE": "true"
+        "RAG_VERSION_SCOPE": "true",
+        "RAG_VERSION_SCOPE_DENSE": "query_time"
       },
-      "run_config_hash": "c74bb416e8cc24277a8262817c2b384b6c4130921c963c4329e25c6fd7b0943d",
+      "run_config_hash": "0567cc0af3273c558288c258748899fbeb732c61fd64891c235241c10a3a8edf",
       "switches": {}
     },
     {
@@ -1361,11 +1373,11 @@
       "overall": {
         "all_evidence_recall_at_10": {
           "n": 24,
-          "value": 0.5
+          "value": 1.0
         },
         "all_evidence_recall_at_5": {
           "n": 24,
-          "value": 0.3333333333333333
+          "value": 0.8333333333333334
         },
         "conversational_rate": {
           "n": 3,
@@ -1386,7 +1398,7 @@
         "false_refusal_upper_95": 0.07715102999429763,
         "intent_coverage": {
           "n": 9,
-          "value": 0.5555555555555556
+          "value": 0.6666666666666666
         },
         "k_zero": {
           "n": 264,
@@ -1398,27 +1410,27 @@
         },
         "ndcg_at_context_k": {
           "n": 264,
-          "value": 0.7912500439945722
+          "value": 0.8114027581958123
         },
         "recall_at_10": {
           "n": 264,
-          "value": 0.8787878787878788
+          "value": 0.9034090909090909
         },
         "recall_at_5": {
           "n": 264,
-          "value": 0.8614267676767676
+          "value": 0.8879419191919191
         },
         "subq_coverage_at_10": {
           "n": 63,
-          "value": 0.8095238095238095
+          "value": 1.0
         },
         "subq_coverage_at_5": {
           "n": 63,
-          "value": 0.746031746031746
+          "value": 0.9365079365079365
         },
         "topk_redundancy": {
           "n": 295,
-          "value": 0.1292493946731235
+          "value": 0.129136400322841
         }
       },
       "passed": true,
@@ -1438,9 +1450,10 @@
         "RAG_REFERENCE_EXPANSION": "on",
         "RAG_REFERENCE_KEYS": "true",
         "RAG_RERANKER": "none",
-        "RAG_VERSION_SCOPE": "true"
+        "RAG_VERSION_SCOPE": "true",
+        "RAG_VERSION_SCOPE_DENSE": "query_time"
       },
-      "run_config_hash": "0a2f40471a9a3a880e48e080acc70cc185d30a5b1008f60be115e3688900909a",
+      "run_config_hash": "b9740c23e4d2e52831b5ed714033a4959df94b89e938e3836929768675ada476",
       "switches": {}
     },
     {
@@ -1703,10 +1716,18 @@
           "passed": true
         },
         {
-          "detail": [],
+          "detail": [
+            "category:version_compare:recall_at_10 (12 item(s) moved)",
+            "category:version_compare:recall_at_5 (12 item(s) moved)",
+            "language:en:recall_at_10 (12 item(s) moved)",
+            "language:en:recall_at_5 (12 item(s) moved)",
+            "language:zh:recall_at_5 (1 item(s) moved)",
+            "overall:recall_at_10 (12 item(s) moved)",
+            "overall:recall_at_5 (13 item(s) moved)"
+          ],
           "measures": {},
           "name": "retrieval_unchanged",
-          "passed": true
+          "passed": false
         },
         {
           "detail": [],
@@ -1865,11 +1886,11 @@
       "overall": {
         "all_evidence_recall_at_10": {
           "n": 24,
-          "value": 0.5
+          "value": 1.0
         },
         "all_evidence_recall_at_5": {
           "n": 24,
-          "value": 0.25
+          "value": 0.75
         },
         "conversational_rate": {
           "n": 3,
@@ -1906,7 +1927,7 @@
         },
         "ndcg_at_context_k": {
           "n": 356,
-          "value": 0.7468479075596464
+          "value": 0.7612412061141155
         },
         "quantity_match_rate": {
           "n": 16,
@@ -1914,19 +1935,19 @@
         },
         "recall_at_10": {
           "n": 356,
-          "value": 0.8497191011235955
+          "value": 0.8665730337078652
         },
         "recall_at_5": {
           "n": 356,
-          "value": 0.8096910112359551
+          "value": 0.8279494382022472
         },
         "subq_coverage_at_10": {
           "n": 63,
-          "value": 0.8095238095238095
+          "value": 1.0
         },
         "subq_coverage_at_5": {
           "n": 63,
-          "value": 0.7142857142857143
+          "value": 0.9047619047619048
         },
         "topk_redundancy": {
           "n": 387,
@@ -1941,7 +1962,7 @@
           "value": 0.6111111111111112
         }
       },
-      "passed": true,
+      "passed": false,
       "run_config_env": {
         "RAG_AS_OF_FILTER": "true",
         "RAG_AS_OF_PROPOSE": "false",
@@ -1952,9 +1973,10 @@
         "RAG_REFERENCE_EXPANSION": "on",
         "RAG_REFERENCE_KEYS": "true",
         "RAG_RERANKER": "none",
-        "RAG_VERSION_SCOPE": "true"
+        "RAG_VERSION_SCOPE": "true",
+        "RAG_VERSION_SCOPE_DENSE": "query_time"
       },
-      "run_config_hash": "b5cdbf5f6ee1fb42f4bb1840f1cc09ce0c44643304641f9013e0ce96d0f6e836",
+      "run_config_hash": "cedaa6ed8feb97d4524c5d3efc1320d6d8b919c5f3486e12195550ba4d9a690b",
       "switches": {}
     },
     {
@@ -2115,11 +2137,11 @@
       "overall": {
         "all_evidence_recall_at_10": {
           "n": 24,
-          "value": 0.5
+          "value": 1.0
         },
         "all_evidence_recall_at_5": {
           "n": 24,
-          "value": 0.25
+          "value": 0.75
         },
         "conversational_rate": {
           "n": 3,
@@ -2156,7 +2178,7 @@
         },
         "ndcg_at_context_k": {
           "n": 356,
-          "value": 0.7478846217350074
+          "value": 0.7622779202894766
         },
         "quantity_match_rate": {
           "n": 16,
@@ -2164,19 +2186,19 @@
         },
         "recall_at_10": {
           "n": 356,
-          "value": 0.8497191011235955
+          "value": 0.8665730337078652
         },
         "recall_at_5": {
           "n": 356,
-          "value": 0.8096910112359551
+          "value": 0.8279494382022472
         },
         "subq_coverage_at_10": {
           "n": 63,
-          "value": 0.8095238095238095
+          "value": 1.0
         },
         "subq_coverage_at_5": {
           "n": 63,
-          "value": 0.7142857142857143
+          "value": 0.9047619047619048
         },
         "topk_redundancy": {
           "n": 386,
@@ -2208,9 +2230,10 @@
         "RAG_REFERENCE_EXPANSION": "on",
         "RAG_REFERENCE_KEYS": "true",
         "RAG_RERANKER": "none",
-        "RAG_VERSION_SCOPE": "true"
+        "RAG_VERSION_SCOPE": "true",
+        "RAG_VERSION_SCOPE_DENSE": "query_time"
       },
-      "run_config_hash": "6bf0fe33f464d9a42e724fd3d0d244cc8c53c3f000ab34af473e2238a98a2de8",
+      "run_config_hash": "ad18022f100abad181a9105c3c7338a2482929d966cee19c98fe6f9d6c1b38a7",
       "switches": {}
     },
     {
@@ -2371,11 +2394,11 @@
       "overall": {
         "all_evidence_recall_at_10": {
           "n": 24,
-          "value": 0.5
+          "value": 1.0
         },
         "all_evidence_recall_at_5": {
           "n": 24,
-          "value": 0.25
+          "value": 0.75
         },
         "conversational_rate": {
           "n": 3,
@@ -2412,7 +2435,7 @@
         },
         "ndcg_at_context_k": {
           "n": 356,
-          "value": 0.7478846217350074
+          "value": 0.7622779202894766
         },
         "quantity_match_rate": {
           "n": 16,
@@ -2420,19 +2443,19 @@
         },
         "recall_at_10": {
           "n": 356,
-          "value": 0.8497191011235955
+          "value": 0.8665730337078652
         },
         "recall_at_5": {
           "n": 356,
-          "value": 0.8096910112359551
+          "value": 0.8279494382022472
         },
         "subq_coverage_at_10": {
           "n": 63,
-          "value": 0.8095238095238095
+          "value": 1.0
         },
         "subq_coverage_at_5": {
           "n": 63,
-          "value": 0.7142857142857143
+          "value": 0.9047619047619048
         },
         "topk_redundancy": {
           "n": 386,
@@ -2464,9 +2487,10 @@
         "RAG_REFERENCE_EXPANSION": "on",
         "RAG_REFERENCE_KEYS": "true",
         "RAG_RERANKER": "none",
-        "RAG_VERSION_SCOPE": "true"
+        "RAG_VERSION_SCOPE": "true",
+        "RAG_VERSION_SCOPE_DENSE": "query_time"
       },
-      "run_config_hash": "b2b78820113150d0089dc681cb8d84978824310f1b36e3bf9a8c329dc283c839",
+      "run_config_hash": "f69f81f646c82cda40f5783745005a7ca7cac5126571217047d970b0da8d8b34",
       "switches": {}
     }
   ],

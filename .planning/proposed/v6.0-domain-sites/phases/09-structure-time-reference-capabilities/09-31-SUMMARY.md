@@ -2,7 +2,7 @@
 phase: 09-structure-time-reference-capabilities
 plan: 31
 status: stopped
-stop: "plan 09-31 stopped: G9-B-3"
+stop: "plan 09-31 stopped: G9-MAIN-1"  # fresh run of plan 09-36 Task 4; first run stopped at G9-B-3
 requirements: [CAP-10]
 branch: exec/09-31
 base: d18eb8fd463ce1707636472d3b65a88551af59ed (main)
@@ -76,3 +76,9 @@ The plan stopped under rule V9-6: three gating rules read FAIL on the fixture se
 - G9-B-3 and G9-B-5 both miss on rank only: the wrong-version count is 0 in both. In each, the asked version's gold span is outside the top 10 on 3 or 4 items per mode.
 - In G9-C-5, the three unrefused no-answer items are the expansion items whose only link is a cited unit (D-27). The invalid citation rate above 0 comes from the expansion runs.
 - The per-item offenders are in `fixture-gates/gates.json`. The run directories are kept locally in `eval/reports/phase-09/harness/` (ignored); the run ids and hashes are in `fixture-runs.md`.
+
+## Fresh run, 2026-12-12 (plan 09-36 Task 4, branch exec/09-31-fix, tree 0e723ed5)
+
+The records under eval/reports/phase-09/ were rewritten after the citation metric fix (6aa5cfcb) and the owner amendment (c77d0f3d). Every phase9_gate rule passes (10 of 10), including G9-B-3 (21/21 both modes), G9-B-5 (12/12) and G9-C-5 (invalid citation rate 0, cited unit in context 15/15, no-answer items refused by rule O-1). Every other gating rule is unchanged at PASS.
+
+New failure: G9-MAIN-1. Turning on RAG_VERSION_SCOPE_DENSE=query_time in cap-all-on (owner decision 1) also changes main-set retrieval for version_compare items. retrieval_unchanged fails: overall recall_at_5 14 items moved prechunked and 13 ingest. Every move is a gain: 28 items rank a second gold span, none loses one, and refusals are unchanged (109 and 134). Proof stop line: `plan 09-31 stopped: G9-MAIN-1`. The registered rule asks for equality, so closing it is the owner's decision (a dated amendment, or a different scope for the switch); nothing was tuned.
