@@ -44,4 +44,12 @@ activation blocked by: 222 documents without stored parse output in 1 tenants
 
 - Registry: 7 distinct profile ids (`legacy`, active for six doc types, and six retired `med-*` ids: the three of 2026-12-04 and their `2` copies). The retired rows are the parameters the new `med-c3-struct2048`, `med-b3-fixed2048` and `med-d3-qrd2048` copy. Production values: the 42 names read for plans 08.1-30/31, unchanged on 2026-12-10 (`RAG_CHUNKING_PUBLISH_WRITE=active`, so a publish writes only the active profile). Compute read from the Management API add-ons: `Small` (2 cores, 2 GB). The 222 documents without stored parse output belong to one tenant (the red-team organisation), as the inventory counted.
 
-Owner's word C-S12 pending.
+## The owner's word (task 1)
+
+profiles to build: 1 (2026-12-12)
+
+Owner's words in this session, 2026-12-12: 「父子块先建一个」. Files of step 3: gates paragraph 62.
+
+gates commit: b11959bd58bd4d35b829149c69044f668a556899
+gates file sha256: 4ac945fc3501f2b15b6acb226b356e53164730da973dd0701e453f8785dd26e4
+SHA256SUMS sha256: 54bf4ea43177e06627640a0b2964c45a50fa10a16e08fb51045688ff456af4be
