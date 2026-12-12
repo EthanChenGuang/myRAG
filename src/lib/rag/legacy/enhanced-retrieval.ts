@@ -1,5 +1,6 @@
 import { logger } from '@/lib/logger';
-import { searchByEmbedding, type RawChunk, type RpcClient } from '../backend/supabase-rpc';
+import { searchByEmbedding, type LegacyDenseStorage, type RawChunk, type RpcClient } from '../backend/supabase-rpc';
+import type { DenseStorageOutcome } from '../backend/types';
 import { analyzeQuery, validateTemporalMatch, type TemporalQueryContext } from '../query/temporal-query-detector';
 import type { ScopeAccessFilter } from '../tenant/access-filter';
 import type { TenantScope } from '../tenant/scope';
@@ -81,6 +82,10 @@ export interface LegacySearchInput {
   access: ScopeAccessFilter;
   /** When false, match_chunks_by_profile allows non-active profiles (eval comparison only). */
   profileRequireActive?: boolean;
+  /** VEC-05: RagConfig.denseStorage (server configuration only). */
+  denseStorage?: LegacyDenseStorage;
+  /** VEC-05: the storage outcome of each legacy dense call, for the search stage detail. */
+  onDenseStorage?: (outcome: DenseStorageOutcome) => void;
 }
 
 interface SearchEnv {
@@ -91,6 +96,8 @@ interface SearchEnv {
   profile: SearchProfile | null;
   thresholds: SearchThresholds;
   profileRequireActive: boolean;
+  denseStorage?: LegacyDenseStorage;
+  onDenseStorage?: (outcome: DenseStorageOutcome) => void;
 }
 
 function evalRpcThreshold(threshold: number, profileRequireActive: boolean): number {
@@ -285,6 +292,7 @@ function search(env: SearchEnv, vector: number[], pass: LegacyPoolPass): Promise
     signal: env.signal,
     access: env.access,
     requireActive: env.profileRequireActive,
+    ...(env.denseStorage === 'halfvec' ? { denseStorage: env.denseStorage, onDenseStorage: env.onDenseStorage } : {}),
   });
 }
 
@@ -319,6 +327,8 @@ export async function legacySearch(
     profile,
     thresholds,
     profileRequireActive,
+    denseStorage: input.denseStorage,
+    onDenseStorage: input.onDenseStorage,
   };
   const rule = legacyPoolRule({ queryContext, thresholds, maxResults, fallbackToLowerThreshold, profileRequireActive });
 

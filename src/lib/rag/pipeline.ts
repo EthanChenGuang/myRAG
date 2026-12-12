@@ -1,7 +1,7 @@
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { describeStageCause } from './stage-error-cause';
-import { RetrievalBackendError, searchByEmbedding, type RawChunk, type RpcClient } from './backend/supabase-rpc';
+import { legacyDenseStorageRecorder, RetrievalBackendError, searchByEmbedding, type RawChunk, type RpcClient } from './backend/supabase-rpc';
 import { warnBackendIgnoredOnLegacy } from './backend/factory';
 import { warnRolloutsIgnoredOnLegacy } from './rollout/resolve';
 import {
@@ -522,6 +522,12 @@ export function degradedReason(records: StageRecord[]): string {
   if (backendFallback) return backendFallback;
   if (records.some(detectorUnavailable)) return `injection_check_${INJECTION_DETECTOR_UNAVAILABLE}`;
   return records.some((record) => record.name === 'assemble' && record.status === 'disabled') ? 'assemble_disabled' : 'degraded';
+}
+
+/** VEC-05: a legacy search stage's detail with the dense storage code appended; unchanged when no code was recorded. */
+function withStorageCode(detail: string | undefined, code: string | undefined): string | undefined {
+  if (code === undefined) return detail;
+  return detail === undefined || detail.length === 0 ? code : `${detail};${code}`;
 }
 
 const MEDIA_MATCH_COUNT = 10;
@@ -1161,6 +1167,8 @@ async function runPipeline(input: RunRetrievalInput, collector: TraceCollector, 
       'embed',
     );
 
+    // VEC-05 (D-19): the storage outcome of every legacy dense call of this stage, joined into its detail.
+    const chatStorage = legacyDenseStorageRecorder();
     const searched = requireValue(
       await runStage(
         spec('search', 'throw'),
@@ -1179,11 +1187,13 @@ async function runPipeline(input: RunRetrievalInput, collector: TraceCollector, 
               signal: stageSignal,
               access,
               profileRequireActive: evalProfileId ? false : undefined,
+              denseStorage: config.denseStorage,
+              onDenseStorage: chatStorage.onDenseStorage,
             });
           return evalProfileId ? runSearch(embedding) : withStaleProfileRetry(input.query, embedding, stageSignal, runSearch);
         },
         collector,
-        { candidatesOut: (value) => value.results.length, detail: (value) => value.retrievalStrategy },
+        { candidatesOut: (value) => value.results.length, detail: (value) => withStorageCode(value.retrievalStrategy, chatStorage.code()) },
       ),
       'search',
     );
