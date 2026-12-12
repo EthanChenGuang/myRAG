@@ -43,7 +43,7 @@ import {
   writeCapSeedingRecord,
   type CapSeedingCounts,
 } from './cap-fixtures.mts';
-import { createFixtureDatabase, FIXTURE_USER_ID, seedFixtureFeatures, seedIngestDupClusters, seedRunLexicalStats, seedTerminology, type DeploymentMode, type FixtureMode, type TerminologySeedRow } from './pglite-supabase.mts';
+import { createFixtureDatabase, FIXTURE_USER_ID, seedFixtureFeatures, seedIngestDupClusters, seedRunHalfvec, seedRunLexicalStats, seedTerminology, type DeploymentMode, type FixtureMode, type TerminologySeedRow } from './pglite-supabase.mts';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge } from './fake-edge.mts';
 import { applyFixtureProcessEnv } from './process-env.mts';
 import {
@@ -606,6 +606,8 @@ export async function prepareInProcessEval(options: {
   pythonTransforms?: boolean;
   /** Plan 06.2-62: apply this scenario of the fake query LLM table to both fakes (refused where no fake is installed). */
   queryLlmScenario?: string;
+  /** Plan 12-09: the run config's halfvec_prepare; read only while the effective RAG_DENSE_STORAGE is halfvec (default ready). */
+  halfvecPrepare?: 'ready' | 'not_ready';
   /** Eval tests only: the edge keeps the parsed RPC argument bodies in memory (FakeEdgeOptions.recordRpcArgs). */
   recordRpcArgs?: boolean;
   /** Eval tests only (plan 08-22c): the edge keeps the raw rerank request bodies in memory (FakeEdgeOptions.recordRerankBodies). */
@@ -898,6 +900,17 @@ export async function prepareInProcessEval(options: {
   let lexicalStats: import('./pglite-supabase.mts').RunLexicalStatsReport | null = null;
   try {
     lexicalStats = await seedRunLexicalStats(fixture);
+  } catch (error) {
+    if (ownsEdge) await startedEdge.close().catch(() => undefined);
+    await closeIsolatedTenant(capTenant);
+    if (ownsDb) await fixture.db.close().catch(() => undefined);
+    throw error;
+  }
+
+  // Plan 12-09: a run whose effective RAG_DENSE_STORAGE is halfvec gets every fixture tenant's copy converted and marked ready (or left
+  // converting under halfvec_prepare not_ready), in both fixture modes; at float4 nothing is read or written.
+  try {
+    await seedRunHalfvec(fixture, { prepare: options.halfvecPrepare ?? 'ready', extraTenants: [capTenant] });
   } catch (error) {
     if (ownsEdge) await startedEdge.close().catch(() => undefined);
     await closeIsolatedTenant(capTenant);
@@ -1720,6 +1733,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(pythonRetrievalFail ? { pythonRetrievalFail: true } : {}),
           ...(pythonTransforms ? { pythonTransforms: true } : {}),
           ...(queryLlmScenario !== undefined ? { queryLlmScenario } : {}),
+          ...(runConfig?.halfvecPrepare !== undefined ? { halfvecPrepare: runConfig.halfvecPrepare } : {}),
         });
         inProcess = prepared;
       }
