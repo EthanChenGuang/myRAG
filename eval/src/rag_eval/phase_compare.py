@@ -1009,6 +1009,9 @@ def materialise_run_config(run: RunSpec, profiles: list[dict[str, Any]]) -> dict
     config["overrides"] = overrides or None
     if base.get("generator_model") is not None:
         config["generator_model"] = base["generator_model"]
+    # Plan 12-09: the fixture preparation key of the phase 12 runs (halfvec-not-ready); absent everywhere else.
+    if base.get("halfvec_prepare") is not None:
+        config["halfvec_prepare"] = base["halfvec_prepare"]
     return config
 
 

@@ -1,4 +1,7 @@
+import { createHash } from 'node:crypto';
 import { logger } from '@/lib/logger';
+import { dropHalfvecReady, halfvecReady } from '../halfvec/readiness';
+import type { DenseStorageOutcome } from './types';
 import { accessRpcArgs, type ScopeAccessFilter } from '../tenant/access-filter';
 import { assertTenantScope, scopeKey, workspaceRpcArgs, type TenantScope } from '../tenant/scope';
 
@@ -97,16 +100,63 @@ interface WorkspaceRow {
   metadata: Record<string, unknown> | null;
 }
 
-export async function vectorSearch(
+/** VEC-05: the storage RagConfig.denseStorage asks for; only 'halfvec' changes anything. */
+export type LegacyDenseStorage = 'float4' | 'halfvec';
+
+/** The same detail codes as the v2 search stage (src/lib/rag/v2/stages/search.ts). */
+export const LEGACY_DENSE_STORAGE_HALFVEC = 'dense_storage_halfvec';
+export const LEGACY_DENSE_STORAGE_UNAVAILABLE = 'dense_storage_unavailable';
+
+export interface VectorSearchOptions {
+  client: RpcClient;
+  signal: AbortSignal;
+  access: ScopeAccessFilter;
+  /** VEC-05: filled from RagConfig.denseStorage only, never from request input. */
+  denseStorage?: LegacyDenseStorage;
+  /** Called once per answered legacy dense call while denseStorage is 'halfvec'. */
+  onDenseStorage?: (outcome: DenseStorageOutcome) => void;
+}
+
+/** D-19: one detail code for the outcomes of one search stage, unavailable winning; none when no call reported. */
+export function legacyDenseStorageCode(outcomes: readonly DenseStorageOutcome[]): string | undefined {
+  if (outcomes.includes('unavailable')) return LEGACY_DENSE_STORAGE_UNAVAILABLE;
+  if (outcomes.includes('halfvec')) return LEGACY_DENSE_STORAGE_HALFVEC;
+  return undefined;
+}
+
+/** Collects the storage outcomes of one legacy search stage; the stage appends code() to its detail. */
+export function legacyDenseStorageRecorder(): { onDenseStorage: (outcome: DenseStorageOutcome) => void; code: () => string | undefined } {
+  const outcomes: DenseStorageOutcome[] = [];
+  return { onDenseStorage: (outcome) => outcomes.push(outcome), code: () => legacyDenseStorageCode(outcomes) };
+}
+
+/** match_document_chunks or match_documents_by_workspace refused the halfvec read (D-19); the call runs again once without it. */
+class LegacyHalfvecNotReadyError extends Error {
+  readonly rpc: string;
+
+  constructor(rpc: string) {
+    super('halfvec_not_ready');
+    this.name = 'LegacyHalfvecNotReadyError';
+    this.rpc = rpc;
+  }
+}
+
+/** D-34: a log line names a tenant by the first 12 hex characters of its sha256 only. */
+function tenantHash(tenantKey: string): string {
+  return createHash('sha256').update(tenantKey).digest('hex').slice(0, 12);
+}
+
+async function legacyVectorRows(
   scope: TenantScope,
   embedding: number[],
   matchCount: number,
   threshold: number,
-  opts: { client: RpcClient; signal: AbortSignal; access: ScopeAccessFilter },
+  opts: VectorSearchOptions,
+  halfvec: boolean,
 ): Promise<RawChunk[]> {
-  assertTenantScope(scope);
   const { client, signal } = opts;
   const access = accessRpcArgs(opts.access);
+  const storage = halfvec ? { p_dense_storage: 'halfvec' } : {};
 
   if (scope.kind === 'single') {
     logger.db(`[Enhanced RAG] Using single-tenant search`);
@@ -117,10 +167,12 @@ export async function vectorSearch(
         match_count: matchCount,
         similarity_threshold: threshold,
         ...access,
+        ...storage,
       })
       .abortSignal(signal);
     signal.throwIfAborted();
     if (response.error) {
+      if (halfvec && response.error.message.includes('halfvec_not_ready')) throw new LegacyHalfvecNotReadyError('match_document_chunks');
       logger.error('Enhanced RAG', 'Error in single-tenant vector search', { code: response.error.code });
       throw new RetrievalBackendError('match_document_chunks', response.error.code ?? null);
     }
@@ -138,10 +190,12 @@ export async function vectorSearch(
       p_match_count: matchCount,
       p_min_similarity: threshold,
       ...access,
+      ...storage,
     })
     .abortSignal(signal);
   signal.throwIfAborted();
   if (response.error) {
+    if (halfvec && response.error.message.includes('halfvec_not_ready')) throw new LegacyHalfvecNotReadyError('match_documents_by_workspace');
     logger.error('Enhanced RAG', 'Error in workspace vector search', { code: response.error.code });
     throw new RetrievalBackendError('match_documents_by_workspace', response.error.code ?? null);
   }
@@ -152,6 +206,44 @@ export async function vectorSearch(
     similarity: chunk.similarity,
     metadata: chunk.metadata,
   }));
+}
+
+/**
+ * The legacy dense RPCs. With denseStorage 'halfvec' (VEC-05) a tenant whose copy is ready (halfvecReady) gets p_dense_storage
+ * 'halfvec' as the last argument; any other tenant gets today's arguments (outcome unavailable, D-19). A halfvec_not_ready refusal drops
+ * the cached readiness and runs the call once more with today's arguments (outcome unavailable). Otherwise nothing changes.
+ */
+export async function vectorSearch(
+  scope: TenantScope,
+  embedding: number[],
+  matchCount: number,
+  threshold: number,
+  opts: VectorSearchOptions,
+): Promise<RawChunk[]> {
+  assertTenantScope(scope);
+  if (opts.denseStorage !== 'halfvec') return legacyVectorRows(scope, embedding, matchCount, threshold, opts, false);
+
+  const tenantKey = scopeKey(scope);
+  const ready = await halfvecReady(opts.client, tenantKey, Date.now(), opts.signal);
+  opts.signal.throwIfAborted();
+  if (!ready) {
+    const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, false);
+    opts.onDenseStorage?.('unavailable');
+    return rows;
+  }
+  try {
+    const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, true);
+    opts.onDenseStorage?.('halfvec');
+    return rows;
+  } catch (error) {
+    if (!(error instanceof LegacyHalfvecNotReadyError)) throw error;
+    // D-19: the copy stopped being ready after the cached read; forget it and serve this call from float4 once.
+    dropHalfvecReady(tenantKey);
+    logger.warn('Document Search', 'halfvec copy not ready; float4 serves', { tenant: tenantHash(tenantKey), code: LEGACY_DENSE_STORAGE_UNAVAILABLE, rpc: error.rpc });
+    const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, false);
+    opts.onDenseStorage?.('unavailable');
+    return rows;
+  }
 }
 
 export interface ProfileSearchTarget {
@@ -225,15 +317,15 @@ export interface SearchableEmbedding {
 }
 
 /**
- * The adapter's choice of RPC: a halfvec profile goes to match_chunks_by_profile, everything else (no profile, or the legacy column)
- * to the two legacy RPCs through vectorSearch, which is unchanged.
+ * The adapter's choice of RPC: a halfvec profile goes to match_chunks_by_profile (the storage options are not used there), everything
+ * else (no profile, or the legacy column) to the two legacy RPCs through vectorSearch.
  */
 export function searchByEmbedding(
   scope: TenantScope,
   embedding: SearchableEmbedding,
   matchCount: number,
   threshold: number,
-  opts: { client: RpcClient; signal: AbortSignal; access: ScopeAccessFilter; requireActive?: boolean },
+  opts: VectorSearchOptions & { requireActive?: boolean },
 ): Promise<RawChunk[]> {
   if (embedding.profile && embedding.profile.storage === 'halfvec') {
     return profileVectorSearch(scope, embedding.vector, embedding.profile, matchCount, threshold, opts);
