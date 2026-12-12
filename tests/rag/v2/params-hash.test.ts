@@ -930,7 +930,8 @@ describe('requestRetrievalConfigHash lexical scoring block (04.4-01, D-08)', () 
       const on = { ...env, RAG_LEXICAL_DF_CUTOFF: 'on' };
       expect(lexicalDfCutoffHashBlock(loadRagConfig(on))).toEqual({ lexical_df_cutoff: { share: 0.2, keep: 2, min_chunks: 1000 } });
       const hashes = [PINNED_REQUEST_OFF_HASH];
-      for (const extra of [{}, { RAG_LEXICAL_DF_CUTOFF_SHARE: '0.3' }, { RAG_LEXICAL_DF_CUTOFF_KEEP: '3' }, { RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '10' }]) {
+      const extras: Record<string, string>[] = [{}, { RAG_LEXICAL_DF_CUTOFF_SHARE: '0.3' }, { RAG_LEXICAL_DF_CUTOFF_KEEP: '3' }, { RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '10' }];
+      for (const extra of extras) {
         resetRagConfigForTests();
         hashes.push(await requestRetrievalConfigHash(requestFor({ ...on, ...extra })));
       }
