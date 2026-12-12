@@ -100,3 +100,11 @@ bench reading: report only
 bench record: sha256 9074568b213efe7e0ef7c10ea7145200a730da3d6e2dd4273bf40afbd7feab26
 
 - Made on 2026-12-12 before the naming paragraph, on trunk commit `9ac4250d` (the code of `selectCommonTermDrops` and of both search functions equals main `706f1106`); the orchestrator accepted the order and the corpus mapping (`LETTERS=1`, digits to letters one to one, df shares unchanged) under its standing authority. Setup and the grid 0.10 and 0.30: `handoffs/08.1-34-checkpoint.md` and the private record `eval/out/phase-08.1/34-bench/bench-record.json`.
+
+## Owner start (task 4)
+
+CUTOFF cap approved: $5.00 (2026-12-12)
+CUTOFF owner start: 2026-12-12
+
+- The owner's words, typed in this executing session (session_01X342smrJLLnDS3LbJnYe12) on 2026-12-12, read at about 21:26Z: 「开始常见词截断对比，上限 5」. The report-only arms were not asked for (no 「截断再测 0.10 和 0.30」).
+- No step of label `CUTOFF` has started: every run of the sequence sends the private dev-320 file, which is restored from the owner's archive (`FT081_ARCHIVE_SIGNED_URL`, part 1), and the six signed links of that archive expired on 2026-12-09 at 22:07Z (read from their own expiry claim; part 1 answered HTTP 400 `InvalidJWT` on 2026-12-12). The preview was not changed and the deployment lock was not taken, so nothing is held while the plan waits.
