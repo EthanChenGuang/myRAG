@@ -17,6 +17,7 @@ import rag_eval.phase9_gate as gate_module
 from rag_eval.golden_io import write_golden
 from rag_eval.metrics import score_items
 from rag_eval.phase_compare import SwitchComparisonSpec
+from rag_eval.refusal_text import load_refusal_texts
 from rag_eval.report import build_report
 
 REPO = Path(__file__).resolve().parents[2]
@@ -382,8 +383,13 @@ def _cap_trace(item: GoldenItem, config: str, bad: frozenset[str]) -> RagTrace:
             context_parts.append(f"{MARKER}S1]\n[S2] {SHEET_QUOTE}")
             tokens += extra_tokens
             reference = _ref_block(0, 0, 0, expansion={"appended_chunk_ids": [_cid(SHEET, SHEET_QUOTE)], "appended_tokens": extra_tokens, "budget_tokens": 800})
+    answer = None
     if feature == "feature:reference_expansion" and refused and config == "expansion" and "expansion_no_answer" in bad:
         trace_refused = False
+        answer = "Based on general knowledge, the answer is yes."
+    if feature == "feature:reference_expansion" and refused and config in ("expansion", "keys") and "expansion_text_refusal" in bad:
+        trace_refused = False
+        answer = load_refusal_texts()[item.language][0]
     if "missing_tokens" in bad:
         tokens = None
     return RagTrace.model_validate(
@@ -399,6 +405,7 @@ def _cap_trace(item: GoldenItem, config: str, bad: frozenset[str]) -> RagTrace:
             "context": "\n".join(context_parts),
             "refused": trace_refused,
             "refusal_reason": "no_relevant_context" if trace_refused else None,
+            **({"answer": answer} if answer is not None else {}),
             "retrieval_config_hash": config_hash,
             "context_tokens": tokens,
             "citations": [],
@@ -659,6 +666,15 @@ def test_missing_invalid_citation_rate_is_missing_data(tmp_path):
 def test_unrefused_expansion_no_answer_item_fails(tmp_path):
     _, result, _ = _evaluate(tmp_path, bad=frozenset({"expansion_no_answer"}))
     assert _gate(result, "G9-C-5")["passed"] is False
+
+
+def test_expansion_no_answer_item_answered_with_the_exact_refusal_text_counts_as_refused(tmp_path):
+    """Owner amendment 2026-12-12 (decision 2): the no-answer item of G9-C-5 is read by rule O-1, the eval's own
+    refusal reading: the pipeline refused, or the answer is exactly a registered refusal text of the item's language."""
+    _, result, _ = _evaluate(tmp_path, bad=frozenset({"expansion_text_refusal"}))
+    outcome = _gate(result, "G9-C-5")
+    assert not any("no_answer_not_refused" in offender for offender in outcome["offenders"])
+    assert outcome["passed"] is True
 
 
 def test_outputs_hold_no_question_quote_spelling_or_context_text(tmp_path):
