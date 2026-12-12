@@ -645,6 +645,18 @@ RAG_RERANK_LOCAL_STATS=pool
 # Local reranker idf: classic (today), or lucene to add 1 inside the logarithm so a common shared term still scores above zero (needs RAG_PIPELINE=v2)
 # Local reranker idf
 RAG_RERANK_LOCAL_IDF=classic
+# Common-term cutoff: off (today), or on to drop lexical query words found in more than RAG_LEXICAL_DF_CUTOFF_SHARE of the tenant's chunks (needs RAG_PIPELINE=v2, RAG_LEXICAL_SEARCH=true and the tenant's lexical statistics)
+# Common-term cutoff
+RAG_LEXICAL_DF_CUTOFF=off
+# Common-term cutoff: share of the tenant's chunks above which a query word is dropped, from 0.01 to 0.90
+# Common-term cutoff share
+RAG_LEXICAL_DF_CUTOFF_SHARE=0.20
+# Common-term cutoff: the rarest words kept whatever their share, from 1 to 64
+# Common-term cutoff keep
+RAG_LEXICAL_DF_CUTOFF_KEEP=2
+# Common-term cutoff: below this many chunks in the tenant nothing is dropped
+# Common-term cutoff minimum chunks
+RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS=1000
 # Requests may ask for earlier document versions (needs RAG_LEXICAL_SEARCH=true)
 # Version scope filter
 RAG_VERSION_SCOPE=false
