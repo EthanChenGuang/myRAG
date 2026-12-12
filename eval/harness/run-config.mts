@@ -30,6 +30,11 @@ export interface RunConfig {
   selectedModel?: string;
   /** Plan 06.2-62: one named scenario of the fake query LLM table applied in process; absent keeps the base table. */
   queryLlmScenario?: string;
+  /**
+   * Plan 12-09: how the harness prepares the fixture tenants' half-precision copy under RAG_DENSE_STORAGE=halfvec (JSON key
+   * halfvec_prepare): ready (the default when absent) converts and marks ready, not_ready stops after the conversion.
+   */
+  halfvecPrepare?: 'ready' | 'not_ready';
 }
 
 /** The Phase 5.1 SEC switches (D-14) and the values each accepts; keys, acks, regions and endpoints are never among them. */
@@ -259,7 +264,18 @@ export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
 export const RUN_CONFIG_REJECT_MESSAGE =
   '[Eval Harness] run-config may only set RAG_PIPELINE, Phase 4 RAG_* switches, the Phase 5.1 SEC switches, the Phase 5.4 red-team arm switches and the Phase 6 query-layer and semantic-cache switches';
 
-const TOP_LEVEL_KEYS = new Set(['name', 'env', 'overrides', 'chunking_profiles', 'generator_model', 'entry_profile', 'selected_model', 'query_llm_scenario']);
+const TOP_LEVEL_KEYS = new Set([
+  'name',
+  'env',
+  'overrides',
+  'chunking_profiles',
+  'generator_model',
+  'entry_profile',
+  'selected_model',
+  'query_llm_scenario',
+  'halfvec_prepare',
+]);
+const HALFVEC_PREPARE_VALUES = new Set(['ready', 'not_ready']);
 const QUERY_LLM_SCENARIO_RE = /^[a-z0-9_]{1,64}$/;
 const ENTRY_PROFILES = new Set(['eval', 'voice']);
 /** The trace contract's generator_model pattern. */
@@ -292,6 +308,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     entry_profile: rawEntryProfile,
     selected_model: rawSelectedModel,
     query_llm_scenario: rawQueryLlmScenario,
+    halfvec_prepare: rawHalfvecPrepare,
   } = raw;
   if (typeof name !== 'string' || !NAME_RE.test(name)) {
     throw new RunConfigError(`[Eval Harness] run-config ${source} needs a name of lowercase letters, digits, dot, dash or underscore`);
@@ -383,6 +400,16 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     throw new RunConfigError(`[Eval Harness] run-config ${source} query_llm_scenario must be a scenario name of lowercase letters, digits and underscores`);
   }
 
+  if (Object.hasOwn(raw, 'halfvec_prepare')) {
+    // The value is never echoed: a malformed key would otherwise prepare the fixture as ready without saying so.
+    if (typeof rawHalfvecPrepare !== 'string' || !HALFVEC_PREPARE_VALUES.has(rawHalfvecPrepare)) {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} halfvec_prepare must be ready or not_ready`);
+    }
+    if (env.RAG_DENSE_STORAGE !== 'halfvec') {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} halfvec_prepare needs RAG_DENSE_STORAGE=halfvec (nothing is prepared at float4)`);
+    }
+  }
+
   return {
     name,
     env,
@@ -392,6 +419,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...(rawEntryProfile === 'voice' ? { entryProfile: 'voice' as const } : {}),
     ...(rawSelectedModel !== undefined ? { selectedModel: rawSelectedModel } : {}),
     ...(rawQueryLlmScenario !== undefined ? { queryLlmScenario: rawQueryLlmScenario } : {}),
+    ...(rawHalfvecPrepare !== undefined ? { halfvecPrepare: rawHalfvecPrepare as 'ready' | 'not_ready' } : {}),
   };
 }
 
