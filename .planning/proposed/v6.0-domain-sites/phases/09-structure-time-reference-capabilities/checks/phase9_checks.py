@@ -106,6 +106,7 @@ GATE_AMENDMENTS = {
     'c77d0f3de24f1b4738d851be0c2e3df85da9ffe8': ('09-31', '09-32', '09-33', '09-36'),
     # 2026-12-12 owner amendment 2 (G9-MAIN-1 gain-only items), plan 09-36.
     'bdb3f90685269bb4ae47a26fab7de80d48ced5f3': ('09-31', '09-32', '09-33', '09-36'),
+    '021a52cc26a12c300e1e0777bf045a1ffa64c95f': ('09-31', '09-32', '09-33', '09-36'),
 }
 
 FAILS = []
