@@ -29,6 +29,11 @@ import {
  * VEC-06, D-08, D-17: the four-arm dense-leg harness command on the prechunked PGlite fixture (single-tenant, tenant s:default), with the
  * fixture tenant converted to the half-precision copy and marked ready, as a run with RAG_DENSE_STORAGE=halfvec prepares it.
  */
+process.env.OPENAI_API_KEY ||= 'placeholder-openai-key';
+process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'placeholder-service-role-key';
+process.env.NEXT_PUBLIC_SUPABASE_URL ||= 'http://127.0.0.1:9';
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||= 'placeholder-anon-key';
+
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const TENANT = 's:default';
 const GOLDEN = path.join(REPO_ROOT, 'eval/fixtures/golden.jsonl');
