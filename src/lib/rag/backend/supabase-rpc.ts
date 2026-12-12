@@ -210,7 +210,8 @@ async function legacyVectorRows(
 
 /**
  * The legacy dense RPCs. With denseStorage 'halfvec' (VEC-05) a tenant whose copy is ready (halfvecReady) gets p_dense_storage
- * 'halfvec' as the last argument; any other tenant gets today's arguments (outcome unavailable, D-19). Otherwise nothing changes.
+ * 'halfvec' as the last argument; any other tenant gets today's arguments (outcome unavailable, D-19). A halfvec_not_ready refusal drops
+ * the cached readiness and runs the call once more with today's arguments (outcome unavailable). Otherwise nothing changes.
  */
 export async function vectorSearch(
   scope: TenantScope,
@@ -230,9 +231,19 @@ export async function vectorSearch(
     opts.onDenseStorage?.('unavailable');
     return rows;
   }
-  const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, true);
-  opts.onDenseStorage?.('halfvec');
-  return rows;
+  try {
+    const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, true);
+    opts.onDenseStorage?.('halfvec');
+    return rows;
+  } catch (error) {
+    if (!(error instanceof LegacyHalfvecNotReadyError)) throw error;
+    // D-19: the copy stopped being ready after the cached read; forget it and serve this call from float4 once.
+    dropHalfvecReady(tenantKey);
+    logger.warn('Document Search', 'halfvec copy not ready; float4 serves', { tenant: tenantHash(tenantKey), code: LEGACY_DENSE_STORAGE_UNAVAILABLE, rpc: error.rpc });
+    const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, false);
+    opts.onDenseStorage?.('unavailable');
+    return rows;
+  }
 }
 
 export interface ProfileSearchTarget {

@@ -560,6 +560,7 @@ async function runMediaPipeline(
       'embed',
     );
 
+    const mediaStorage = legacyDenseStorageRecorder();
     let rawChunks = requireValue(
       await runStage(
         spec('search', 'throw'),
@@ -572,11 +573,13 @@ async function runMediaPipeline(
               client: adminClient as unknown as RpcClient,
               signal: stageSignal,
               access,
+              denseStorage: config.denseStorage,
+              onDenseStorage: mediaStorage.onDenseStorage,
             }),
           );
         },
         collector,
-        { candidatesOut: (value) => value.length },
+        { candidatesOut: (value) => value.length, detail: () => mediaStorage.code() },
       ),
       'search',
     );
@@ -754,6 +757,7 @@ async function runOverviewPipeline(
       'embed',
     );
 
+    const overviewStorage = legacyDenseStorageRecorder();
     rawChunks = requireValue(
       await runStage(
         spec('search', 'throw'),
@@ -766,11 +770,13 @@ async function runOverviewPipeline(
               client: adminClient as unknown as RpcClient,
               signal: stageSignal,
               access,
+              denseStorage: config.denseStorage,
+              onDenseStorage: overviewStorage.onDenseStorage,
             }),
           );
         },
         collector,
-        { candidatesOut: (value) => value.length },
+        { candidatesOut: (value) => value.length, detail: () => overviewStorage.code() },
       ),
       'search',
     );
@@ -1436,6 +1442,7 @@ async function runVoicePipeline(input: RunRetrievalInput, collector: TraceCollec
       'embed',
     );
 
+    const voiceStorage = legacyDenseStorageRecorder();
     const searched = requireValue(
       await runStage(
         spec('search', 'throw'),
@@ -1447,12 +1454,14 @@ async function runVoicePipeline(input: RunRetrievalInput, collector: TraceCollec
               client: requireAdmin() as unknown as RpcClient,
               signal: stageSignal,
               access,
+              denseStorage: config.denseStorage,
+              onDenseStorage: voiceStorage.onDenseStorage,
             });
           });
           return rows.map((row) => toVoiceChunk(row, scope));
         },
         collector,
-        { candidatesOut: (value) => value.length },
+        { candidatesOut: (value) => value.length, detail: () => voiceStorage.code() },
       ),
       'search',
     );
