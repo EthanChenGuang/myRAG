@@ -42,3 +42,4 @@ R9-CTL: reported (30 items stripped of 100 feature-tagged DEV items, fx-referenc
 Fixture `version@1` (report only, D-15): 1.0000 prechunked and 1.0000 ingest, n 21.
 
 plan 09-31 stopped: G9-MAIN-1
+plan 09-31 resumed after: G9-MAIN-1（2026-12-12 按 (a) 修订后通过）
