@@ -25,6 +25,10 @@
       "reason": "eval harness, gates, fixtures, golden sets and their configs"
     },
     {
+      "pattern": "eval-medical/**",
+      "reason": "medical site live-run scripts, configs and records of phase 08.1"
+    },
+    {
       "pattern": "handoffs/**",
       "reason": "handoff files not yet classified as prose only"
     },
