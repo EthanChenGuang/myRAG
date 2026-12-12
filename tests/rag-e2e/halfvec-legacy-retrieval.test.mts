@@ -133,29 +133,62 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
       };
     }
 
+    /** Chat, media and overview return candidates; voice returns its assembled results. */
+    const rowsOf = (result: RetrievalResult): Array<[string, number]> =>
+      result.voice
+        ? result.voice.results.map((entry) => [entry.chunk_id, entry.similarity])
+        : result.candidates.map((entry) => [entry.chunk_id, entry.similarity]);
     const searchStage = (result: RetrievalResult) => result.stages.find((entry) => entry.name === 'search');
     const codes = (result: RetrievalResult) => (searchStage(result)?.detail ?? '').split(';');
     const view = (result: RetrievalResult) => ({
       status: result.status,
       reason: result.reason ?? null,
       refusal: result.refusal ?? null,
-      candidates: result.candidates.map((entry) => [entry.chunk_id, entry.similarity]),
+      candidates: rowsOf(result),
     });
 
+    type Kind = 'chat' | 'chat-refused' | 'voice' | 'media' | 'overview';
+    const KINDS: Kind[] = ['chat', 'chat-refused', 'voice', 'media', 'overview'];
+    const run = (storage: 'float4' | 'halfvec', kind: Kind) => {
+      if (kind === 'chat') return retrieve(storage, ANSWERED);
+      if (kind === 'chat-refused') return retrieve(storage, REFUSED);
+      if (kind === 'voice') return retrieve(storage, ANSWERED, 'voice');
+      if (kind === 'media') return retrieve(storage, ANSWERED, 'media', { mediaKind: 'image' });
+      return retrieve(storage, ANSWERED, 'chat', { generalOverview: true });
+    };
+
+    const baselines = new Map<Kind, ReturnType<typeof view>>();
     let baseline: ReturnType<typeof view>;
 
     test('float4: no readiness read, today\'s arguments, no dense_storage code', async () => {
-      const { result, legacyCalls, statusCalls } = await retrieve('float4', ANSWERED);
-      assert.ok(!codes(result).some((code) => code.startsWith('dense_storage_')), `detail: ${searchStage(result)?.detail}`);
-      assert.deepEqual(statusCalls, []);
-      assert.ok(legacyCalls.length > 0 && legacyCalls.every((call) => call.path.endsWith(`/rpc/${legacyRpc}`)));
-      for (const call of legacyCalls) assert.equal(Object.keys(call.args ?? {}).includes('p_dense_storage'), false);
-      baseline = view(result);
+      for (const kind of KINDS) {
+        const { result, legacyCalls, statusCalls } = await run('float4', kind);
+        assert.ok(!codes(result).some((code) => code.startsWith('dense_storage_')), `${kind} detail: ${searchStage(result)?.detail}`);
+        assert.deepEqual(statusCalls, [], kind);
+        assert.ok(legacyCalls.length > 0 && legacyCalls.every((call) => call.path.endsWith(`/rpc/${legacyRpc}`)), kind);
+        for (const call of legacyCalls) assert.equal(Object.keys(call.args ?? {}).includes('p_dense_storage'), false, kind);
+        baselines.set(kind, view(result));
+      }
+      baseline = baselines.get('chat') as ReturnType<typeof view>;
       assert.ok(baseline.candidates.some(([id]) => id === OVERWRITTEN), 'the float4 run answers from the synthetic chunk');
+      assert.ok(baselines.get('voice')?.candidates.some(([id]) => id === OVERWRITTEN), 'the float4 voice run answers from the synthetic chunk');
+      assert.equal(baselines.get('chat-refused')?.candidates.length, 0, 'the unanswerable question finds nothing');
+    });
+
+    test('halfvec, tenant converting: float4 serves with dense_storage_unavailable, the float4 chunks and refusal, no degraded stage', async () => {
+      await db.query('SELECT * FROM public.rag_halfvec_enable($1)', [tenantKey]);
+      for (const kind of KINDS) {
+        const { result, legacyCalls, statusCalls } = await run('halfvec', kind);
+        assert.ok(codes(result).includes('dense_storage_unavailable'), `${kind} detail: ${searchStage(result)?.detail}`);
+        assert.ok(!codes(result).includes('dense_storage_halfvec'), kind);
+        assert.ok(statusCalls.length > 0, `${kind}: the readiness was read`);
+        assert.notEqual(searchStage(result)?.status, 'degraded', kind);
+        for (const call of legacyCalls) assert.equal(Object.keys(call.args ?? {}).includes('p_dense_storage'), false, kind);
+        assert.deepEqual(view(result), baselines.get(kind), `${kind}: status, refusal, chunks and similarity equal the float4 run`);
+      }
     });
 
     test('halfvec, tenant ready: the legacy chat search records dense_storage_halfvec and the copy serves', async () => {
-      await db.query('SELECT * FROM public.rag_halfvec_enable($1)', [tenantKey]);
       let afterId: string | null = null;
       for (;;) {
         const batch: { has_more: boolean; next_after: string | null } | undefined = (await db.query<{ has_more: boolean; next_after: string | null }>(
@@ -184,10 +217,35 @@ for (const mode of CHILD_MODE ? [CHILD_MODE] : []) {
         assert.equal(call.args?.p_dense_storage, 'halfvec');
       }
       const before = new Map(baseline.candidates.map(([id, similarity]) => [id, similarity]));
-      const served = result.candidates.find((entry) => entry.chunk_id === OVERWRITTEN);
+      const served = rowsOf(result).find(([id]) => id === OVERWRITTEN);
       assert.ok(served, 'the overwritten chunk is still returned');
-      assert.notEqual(served.similarity, before.get(OVERWRITTEN), 'the overwritten copy row changed the similarity: the copy served');
-      assert.ok(served.similarity > (before.get(OVERWRITTEN) as number));
+      assert.notEqual(served[1], before.get(OVERWRITTEN), 'the overwritten copy row changed the similarity: the copy served');
+      assert.ok(served[1] > (before.get(OVERWRITTEN) as number));
+    });
+
+    test('halfvec, tenant ready: voice, media and overview searches send p_dense_storage and record dense_storage_halfvec', async () => {
+      for (const kind of ['voice', 'media', 'overview'] as const) {
+        const { result, legacyCalls } = await run('halfvec', kind);
+        assert.ok(codes(result).includes('dense_storage_halfvec'), `${kind} detail: ${searchStage(result)?.detail}`);
+        assert.notEqual(searchStage(result)?.status, 'degraded', kind);
+        assert.ok(legacyCalls.length > 0, kind);
+        for (const call of legacyCalls) assert.equal(Object.keys(call.args ?? {}).at(-1), 'p_dense_storage', kind);
+      }
+      const voice = await run('halfvec', 'voice');
+      const before = new Map(baselines.get('voice')?.candidates.map(([id, similarity]) => [id, similarity]));
+      const served = rowsOf(voice.result).find(([id]) => id === OVERWRITTEN);
+      assert.ok(served, 'the voice search returns the overwritten chunk');
+      assert.ok(served[1] > (before.get(OVERWRITTEN) as number), 'the voice search read the copy');
+    });
+
+    test('float4 after the tenant is ready: no readiness read, no code and the float4 result', async () => {
+      for (const kind of KINDS) {
+        const { result, statusCalls, legacyCalls } = await run('float4', kind);
+        assert.ok(!codes(result).some((code) => code.startsWith('dense_storage_')), `${kind} detail: ${searchStage(result)?.detail}`);
+        assert.deepEqual(statusCalls, [], kind);
+        for (const call of legacyCalls) assert.equal(Object.keys(call.args ?? {}).includes('p_dense_storage'), false, kind);
+        assert.deepEqual(view(result), baselines.get(kind), kind);
+      }
     });
   });
 }
