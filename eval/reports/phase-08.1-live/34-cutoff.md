@@ -56,7 +56,7 @@ lexical latency migration: applied
 
 - Production values: the 42 names of plan 08.1-30's read, with the same non-secret values (secrets read as `set`; private list `eval/out/phase-08.1/34-reads/production-values.txt`, git-ignored). Production sets no `RAG_LEXICAL_DF_CUTOFF*` and no `RAG_LEXICAL_SCORING` (so `ts_rank_cd`); its lexical search is on.
 - Preview: the sequence's preview is `dpl_7UVAnw2B` on branch `owner-test/08.1-07-r2` at `f694c327`, which holds neither the cutoff nor main's later commits; the newer READY previews of the project are ledger builds of `ops/orchestrator-briefs`. Preview values hold `RAG_LEXICAL_SCORING=bm25` (left from step 2) and `RAG_RERANKER=none`, so they are not state `cut-ref` today; task 4 sets them.
-- Run commit: the head of origin/main, which holds the cutoff (`4de96a1a3`) and both lexical latency fixes (`d5feb515`, `98c6400d`; `merge-base --is-ancestor` on an unshallowed clone). The project builds a preview only from a branch matching `SITE_PREVIEW_BRANCHES=owner-test/*`, so the owner pushes `706f1106` to an `owner-test/` branch and that build becomes the preview (the sheet's first owner step).
+- The commit to run is the head of origin/main; it holds the cutoff (`4de96a1a3`) and both lexical latency fixes (`d5feb515`, `98c6400d`; `merge-base --is-ancestor` on an unshallowed clone). The project builds a preview only from a branch matching `SITE_PREVIEW_BRANCHES=owner-test/*`, so the owner pushes `706f1106` to an `owner-test/` branch and that build becomes the preview (the sheet's first owner step).
 - Migration 1026, from read statements: index `idx_document_chunks_live_profile` valid; both search functions carry the live-profile test.
 
 lexical statistics: ready
@@ -71,6 +71,32 @@ ingestion jobs queued or running: 0
 - Eval tenant `o:83d6f698-…` (the medical organisation of `RAG_EVAL_ALLOWED_SCOPES`). Statistics state `ready`, 0 pending rows; N 34,434 against 34,436 current ready chunks (two chunks with no lexeme). Of the 44 lexemes above share 0.20, 37 are letters only (the cutoff's candidates). `total` counts every tenant, as plan 08.1-30 read it.
 - Role settings: `authenticator`, `authenticated`, `anon` and `service_role` carry no `rag.*` setting; table `rag_runtime_settings` (migration 1044) does not exist on this database, so neither bound has a stored default either.
 - Ingestion jobs: none `queued` or `running` (failed 190, skipped_duplicate 1438, ready 1533).
-- Stale lexical rows: 0 (dictionary off; the predicate read directly, as plan 08.1-30 did); current ready rows without `lexical_tsv`: 0; without a vector: 0.
+- The stale count is 0 (dictionary off; the predicate read directly, as plan 08.1-30 did); current ready rows without `lexical_tsv`: 0; without a vector: 0.
 
-Answer subset: blocked. The private dev-320 file comes from the owner's archive (`FT081_ARCHIVE_SIGNED_URL`, part 1, as plan 08.1-30 restored it); on 2026-12-12 at 18:54Z its signed URL answered HTTP 400 `InvalidJWT` (expired). Nothing was read; the error body was deleted.
+The answer subset is blocked. The private dev-320 file comes from the owner's archive (`FT081_ARCHIVE_SIGNED_URL`, part 1, as plan 08.1-30 restored it); on 2026-12-12 at 18:54Z its signed URL answered HTTP 400 `InvalidJWT` (expired). Nothing was read; the error body was deleted.
+
+## Fixture proof (G34-4)
+
+CUTOFF fixture off identity: pass
+CUTOFF fixture wiring: pass prechunked_dropped=34 ingest_dropped=38 unavailable=0
+fixture readings: wiring proof only (no verdict)
+CUTOFF fixture report: sha256 06ece8f0b4c45e2eab1638139ad5c233aff5f22bd9b4a59205f9b6352f42e620
+
+- Run on 2026-12-12 after the naming paragraph, on main `706f1106` (product paths equal to this branch's gates commit), with `configs/cutoff/fixture-comparison.json` of this branch; private output `eval/out/phase-08.1/34-fixture/` (git-ignored). The same numbers as the trunk-side run before the merge.
+- Report only, requests with a drop of all requests: prechunked 66, 34, 34 of 571 at shares 0.10, 0.20, 0.30; ingest 75, 38, 32 of 719.
+
+## Bench (G34-5), report only
+
+bench corpus: sizes=35000,63000 queries=200 seed=20261208
+bench B35-TSR-G0: off_p50=99.0 off_p95=115.9 on_p50=17.8 on_p95=24.8 off_hits=7161736 on_hits=859285 overlap10=0.001
+bench B35-TSR-G50K: off_p50=133.8 off_p95=155.3 on_p50=29.3 on_p95=35.4 off_hits=7161736 on_hits=859285 overlap10=0.001
+bench B35-BM25-G0: off_p50=463.4 off_p95=494.3 on_p50=128.1 on_p95=150.6 off_hits=7161736 on_hits=859285 overlap10=0.810
+bench B35-BM25-G50K: off_p50=182.6 off_p95=203.1 on_p50=89.7 on_p95=97.2 off_hits=7161736 on_hits=859285 overlap10=0.810
+bench B63-TSR-G0: off_p50=161.3 off_p95=185.9 on_p50=23.5 on_p95=36.2 off_hits=12891750 on_hits=1547002 overlap10=0.001
+bench B63-TSR-G50K: off_p50=204.8 off_p95=218.8 on_p50=34.6 on_p95=48.9 off_hits=12891750 on_hits=1547002 overlap10=0.001
+bench B63-BM25-G0: off_p50=793.2 off_p95=845.9 on_p50=177.2 on_p95=217.6 off_hits=12891750 on_hits=1547002 overlap10=0.800
+bench B63-BM25-G50K: off_p50=322.4 off_p95=334.2 on_p50=105.0 on_p95=118.7 off_hits=12891750 on_hits=1547002 overlap10=0.800
+bench reading: report only
+bench record: sha256 9074568b213efe7e0ef7c10ea7145200a730da3d6e2dd4273bf40afbd7feab26
+
+- Made on 2026-12-12 before the naming paragraph, on trunk commit `9ac4250d` (the code of `selectCommonTermDrops` and of both search functions equals main `706f1106`); the orchestrator accepted the order and the corpus mapping (`LETTERS=1`, digits to letters one to one, df shares unchanged) under its standing authority. Setup and the grid 0.10 and 0.30: `handoffs/08.1-34-checkpoint.md` and the private record `eval/out/phase-08.1/34-bench/bench-record.json`.
