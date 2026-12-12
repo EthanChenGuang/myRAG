@@ -101,7 +101,10 @@ NUMBER_KEY = re.compile(r'^[A-Za-z0-9_@:.-]{1,40}$')
 
 # Amendments of 09-GATES.md made after a run existed: the full hash of each commit that carries one, and the plan ids
 # it governs. A run of another plan is read against the gates as they stood before it. Empty at registration.
-GATE_AMENDMENTS = {}
+GATE_AMENDMENTS = {
+    # 2026-12-12 owner amendment (dense past versions, O-1 no-answer reading, cap-zh-exp-003 rewrite), plan 09-36.
+    'c77d0f3de24f1b4738d851be0c2e3df85da9ffe8': ('09-31', '09-32', '09-33', '09-36'),
+}
 
 FAILS = []
 
