@@ -16,7 +16,8 @@ Every value in this guide is a placeholder (`<APP_URL>`, `https://app.example.co
 8. [Language addition and removal](#language-addition-and-removal)
 9. [Red-team run](#red-team-run)
 10. [Chunking profile retire and purge](#chunking-profile-retire-and-purge)
-11. [Data flow](#data-flow)
+11. [Half-precision vector storage](#half-precision-vector-storage)
+12. [Data flow](#data-flow)
 
 ## Sidecar
 
@@ -592,6 +593,43 @@ Limits:
 - A chunk delete clears the tenant's scope centroids.
 - Verdict rows of the semantic injection detector are left in place.
 - Migration 1027 is not folded, redefines nothing and needs no re-run.
+
+## Half-precision vector storage
+
+The legacy-column embedding profile (`openai-3-small-1536`) stores its vectors as float4 in `document_chunks.embedding`, searched through the HNSW index `idx_document_chunks_embedding`. Phase 12 adds a half-precision copy of the same vectors: the table `rag_chunk_halfvec` holds one `halfvec(1536)` row per chunk, with its own HNSW index `rag_chunk_halfvec_hnsw` (m 64, ef_construction 200). The database makes the copy as a plain cast of the float4 value, so there is no provider call and no re-embedding, and the profile id does not change. float4 stays the source of truth. The external vector stores, scope centroids, duplicate bands and the fine-tune export keep reading float4.
+
+Two controls decide what happens:
+
+- **Per tenant, the write side**: `rag_halfvec_state`. While a tenant is `converting` or `ready`, a trigger on `document_chunks` keeps that tenant's copy equal to its float4 values. With no row, nothing is written.
+- **Per deployment, the read side**: `RAG_DENSE_STORAGE` (default `float4`). With `halfvec`, the dense reads of a tenant whose copy is `ready` use the copy, in the v2 search functions and in the legacy RPCs. Any other tenant is served by float4 and its search stage records `dense_storage_unavailable`. That is never a refusal and never a degraded answer.
+
+Migrations 1047 to 1050 hold the store, the search parameters, the legacy RPC parameters and the conversion functions. [AGENTS.md](AGENTS.md) §6 lists their re-run rules. The command is `npm run rag:halfvec`. Every writing subcommand prints the target database host and its counts first. Without `--apply` it stops there with exit 2, and `--apply` needs `--database-host` equal to the printed host. Output carries tenant-key hashes and counts only.
+
+Order per site, one site at a time:
+
+1. **Measure.** Read the site's sizes read-only: the float4 index, the table, the vector count per tenant and the pgvector version. Record a backup note: the time of the last backup, or the point-in-time recovery window.
+2. **Apply.** Apply 1047, 1048, 1049 and 1050 in number order, each common file first, then the deployment-mode file where one exists. If the site lacks 1046, apply it before them. Then read the catalog: every new function is service role only, the recreated search functions carry `statement_timeout=15s`, and the copy index is valid. 1047 builds the copy index while the table is empty.
+3. **Enable.** `npm run rag:halfvec -- enable --tenant <key>`, then the same command with `--apply --database-host <host>`. From then on the trigger copies each new or changed vector of that tenant.
+4. **Convert.** `npm run rag:halfvec -- convert --tenant <key>` reports the rows to copy, an estimated statement time (3.4 to 15 ms a row) and an estimated copy size (3,400 bytes a row). It labels both as estimates, not measurements. With `--apply` it copies in batches (`--batch-size`, 1 to 1000 rows, default 500). Each batch is one statement bounded at 120 seconds, and the batches fill the copy index row by row. An interrupted run resumes from the stored cursor.
+5. **Check.** `npm run rag:halfvec -- check --tenant <key>` prints the float4 rows, the copy rows, the missing and orphaned copies, a sampled cast comparison and the copy index's validity and size. If the index is not valid, rebuild it with `CREATE INDEX CONCURRENTLY` from psql, as the run sheet describes.
+6. **Ready.** `npm run rag:halfvec -- ready --tenant <key>` prints what still blocks the tenant. With `--apply` it marks the tenant `ready`, and only when four things hold: the tenant has a complete sweep since its last enable; it has 0 missing and 0 orphaned copies; the sampled comparison has 0 mismatches; and the copy index is valid.
+7. **Reading.** Run `node --import tsx eval/harness/dense-leg-run.mts --golden <file> --tenant <key> --iterative-scan <value> --out <git-ignored dir>` on the owner's machine, with the site's environment. Then make two eval-route runs against the deployment, the first with `float4` and the second with `halfvec`. Then run `uv run --directory eval python -m rag_eval.dense_compare --dense-leg-dir <dir> --golden <file> --site <slug> --eval-reports <float4 run> <halfvec run> --out <git-ignored dir>`. The switch moves only on the verdict `site <slug>: halfvec equivalent`. The exact arms cannot read a tenant with more than 100,000 vectors: the tool refuses it with `exact_not_taken`.
+8. **Switch.** Set `RAG_DENSE_STORAGE=halfvec` on every deployment that reads the site's database. A Vercel environment change takes effect only after a redeploy. At startup the app logs how many tenants have a ready copy.
+9. **Step 1 of the float4 removal.** Run `npm run rag:halfvec -- removal-report`. It exits 3 and prints the blockers while the float4 index is absent, the copy index is not valid or any tenant with float4 vectors is not `ready`. With no blocker it prints the owner confirmation line, the statement `DROP INDEX CONCURRENTLY public.idx_document_chunks_embedding;` and the way back, which is the index's own definition with `CREATE INDEX CONCURRENTLY`. The owner runs the statement from psql, never through the Management API or the dashboard, and keeps the way-back statement. Clearing the float4 values (step 2) is not offered. The report lists the readers that must read the copy first.
+
+Rollback levers:
+
+| Lever | Frees | Locks | Way back |
+|-------|-------|-------|----------|
+| `npm run rag:halfvec -- disable --tenant <key> --apply --database-host <host>` | nothing; the copy rows stay and are no longer kept current | the tenant's state row | Immediate, with no redeploy. While the 60-second readiness cache still reads ready, a `halfvec` call is refused in SQL and retried once on float4; either way the stage records `dense_storage_unavailable`. A later `enable` starts a new sweep: convert, check and ready again. |
+| `RAG_DENSE_STORAGE=float4` on the deployment | nothing; enabled tenants' copies are still kept current | none | Set `halfvec` again and redeploy. |
+| `npm run rag:halfvec -- clear --tenant <key> --apply --database-host <host>`, after `disable` | the tenant's copy rows, as reusable space in the table after `VACUUM` | row deletes in batches, each bounded at 120 seconds; refused (`halfvec_enabled`) while the tenant is `converting` or `ready` | `enable` and `convert` again. |
+| Migration rollback (each file's header), after `float4` is set on every deployment | the copy table and its index at once | brief ACCESS EXCLUSIVE locks on the copy table and, for the trigger drop, on `document_chunks` | Apply 1047 to 1050 again and convert. |
+| Step 1: `DROP INDEX CONCURRENTLY public.idx_document_chunks_embedding` | the float4 HNSW index at once | SHARE UPDATE EXCLUSIVE, so reads and writes continue | Run the `CREATE INDEX CONCURRENTLY` statement from the report, from psql. It needs `maintenance_work_mem` and disk for the build. Until then, a deployment set back to `float4` searches float4 without that index, which is slower. |
+
+Returning free space to the operating system (`VACUUM FULL` or `pg_repack`) is a separate owner decision, with its own locks and disk needs.
+
+The run sheets and the registered reading rules live under `.planning/proposed/v6.0-domain-sites/phases/12-halfvec-vector-storage/`. `12-RUNSHEET-MEASURE.md` covers the measurement and `12-GATES.md` the rules. The live run sheet of the owner's steps sits next to them. Site values appear only there, never in this guide.
 
 ## Data flow
 

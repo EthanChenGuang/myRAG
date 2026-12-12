@@ -1,0 +1,185 @@
+{
+  "access": "off",
+  "answerable_count": 421,
+  "delta_cos": {
+    "max_abs": 0.0001300389204853536,
+    "mean": 4.306375643200009e-07,
+    "n": 28476,
+    "p50_abs": 6.003516187624847e-06,
+    "p99_abs": 4.299210872349413e-05
+  },
+  "dev_set_sha256": null,
+  "eval_route": null,
+  "eval_set_sha256": "d49a43cc291670f8fab704a047694c59810a8c962a0491ba771527aa43ba8eb8",
+  "exact_scan_cutoff": 100000,
+  "halfvec": {
+    "copy_rows": 683.0,
+    "float4_rows": 683.0,
+    "index_valid": true,
+    "mismatched_sample": 0.0,
+    "missing": 0.0,
+    "orphans": 0.0,
+    "status": "ready"
+  },
+  "item_count": 571,
+  "item_ids_sha256": "aafab4c95296eea256f209ef600ba6f503d8bb490f39c67d5f6be01bda057ae0",
+  "iterative_scan": "off",
+  "latency": {
+    "F-ANN": {
+      "p50_ms": 11.737,
+      "p95_ms": 18.225
+    },
+    "F-EXACT": {
+      "p50_ms": 14.31,
+      "p95_ms": 21.617
+    },
+    "H-ANN": {
+      "p50_ms": 16.859,
+      "p95_ms": 24.584
+    },
+    "H-EXACT": {
+      "p50_ms": 20.903,
+      "p95_ms": 29.724
+    }
+  },
+  "limit": 50,
+  "metrics": {
+    "F-ANN": {
+      "mrr_at_10": 0.6430409455943897,
+      "n": 421,
+      "ndcg_at_10": 0.6595848200493488,
+      "recall_at_10": 0.7505938242280285,
+      "recall_at_20": 0.7529691211401425,
+      "recall_at_5": 0.7292161520190024
+    },
+    "F-EXACT": {
+      "mrr_at_10": 0.6430409455943897,
+      "n": 421,
+      "ndcg_at_10": 0.6595848200493488,
+      "recall_at_10": 0.7505938242280285,
+      "recall_at_20": 0.7529691211401425,
+      "recall_at_5": 0.7292161520190024
+    },
+    "H-ANN": {
+      "mrr_at_10": 0.6430409455943897,
+      "n": 421,
+      "ndcg_at_10": 0.6595848200493488,
+      "recall_at_10": 0.7505938242280285,
+      "recall_at_20": 0.7529691211401425,
+      "recall_at_5": 0.7292161520190024
+    },
+    "H-EXACT": {
+      "mrr_at_10": 0.6430409455943897,
+      "n": 421,
+      "ndcg_at_10": 0.6595848200493488,
+      "recall_at_10": 0.7505938242280285,
+      "recall_at_20": 0.7529691211401425,
+      "recall_at_5": 0.7292161520190024
+    }
+  },
+  "mode": "fixture",
+  "notes": [
+    "A fixture result proves wiring only and allows no site's switch (12-GATES.md, D-08).",
+    "Fixture dense-leg metrics and paired differences are report only."
+  ],
+  "overlap": {
+    "F-ANN": {
+      "overlap_at_10": 0.9982486865148862,
+      "overlap_at_50": 0.9845183887915936
+    },
+    "H-ANN": {
+      "overlap_at_10": 0.9903677758318739,
+      "overlap_at_50": 0.9829422066549912
+    },
+    "H-EXACT": {
+      "overlap_at_10": 0.9921190893169878,
+      "overlap_at_50": 0.9974080560420315
+    }
+  },
+  "paired": {
+    "mrr_at_10": {
+      "ci_high": 0.0035629453681710215,
+      "ci_low": -0.0035629453681710215,
+      "mean_d": 0.0,
+      "n": 421,
+      "n_nonzero": 2
+    },
+    "ndcg_at_10": {
+      "ci_high": 0.0026299542500846256,
+      "ci_low": -0.0026299542500846256,
+      "mean_d": 0.0,
+      "n": 421,
+      "n_nonzero": 2
+    },
+    "recall_at_10": {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "mean_d": 0.0,
+      "n": 421,
+      "n_nonzero": 0
+    },
+    "recall_at_20": {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "mean_d": 0.0,
+      "n": 421,
+      "n_nonzero": 0
+    },
+    "recall_at_5": {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "mean_d": 0.0,
+      "n": 421,
+      "n_nonzero": 0
+    }
+  },
+  "registered": {
+    "band": 0.02,
+    "exact_overlap_min": 0.99,
+    "fixture_cos_max": 0.002,
+    "min_answerable": 30.0,
+    "min_gate_n": 10.0,
+    "ndcg_k": 10.0,
+    "overlap_margin": 0.01,
+    "refusal_agreement": 0.99,
+    "refusal_flip_window": 0.001,
+    "resamples": 10000.0,
+    "seed": 20261128.0,
+    "site_cos_max": 0.0005,
+    "site_cos_p99": 0.0001
+  },
+  "resamples": 10000,
+  "rules": [
+    {
+      "detail": [],
+      "id": "G12-FIX-2",
+      "measures": {
+        "max_abs": 0.0001300389204853536,
+        "n": 28476.0,
+        "p50_abs": 6.003516187624847e-06,
+        "p99_abs": 4.299210872349413e-05
+      },
+      "status": "PASS"
+    },
+    {
+      "detail": [
+        "report only on the fixture"
+      ],
+      "id": "G12-FIX-6",
+      "measures": {
+        "F-ANN:overlap_at_10": 0.9982486865148862,
+        "F-ANN:overlap_at_50": 0.9845183887915936,
+        "H-ANN:overlap_at_10": 0.9903677758318739,
+        "H-ANN:overlap_at_50": 0.9829422066549912,
+        "H-EXACT:overlap_at_10": 0.9921190893169878,
+        "H-EXACT:overlap_at_50": 0.9974080560420315
+      },
+      "status": "REPORT"
+    }
+  ],
+  "schema_version": 1,
+  "seed": 20261128,
+  "site": null,
+  "tenant_hash": "5a5f8d00b7dd",
+  "verdict": "fixture: wiring proven"
+}

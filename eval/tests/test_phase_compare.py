@@ -2570,3 +2570,20 @@ def test_main_refuses_the_fixture_mode_filter_on_another_schema(tmp_path: Path, 
     spec.write_text(json.dumps({"schema_version": 1}), encoding="utf-8")
     assert main(["--spec", str(spec), "--out", str(tmp_path / "out"), "--fixture-mode", "ingest"]) == EXIT_USAGE
     assert "--fixture-mode applies to a schema-2 spec only" in capsys.readouterr().err
+
+
+def test_phase12_spec_validates_and_keeps_the_halfvec_prepare_key():
+    """Plan 12-09: the phase 12 spec is a schema-2 switch comparison, and a run config's halfvec_prepare reaches the harness."""
+    from rag_eval.phase_compare import RunSpec, SwitchComparisonSpec, materialise_run_config, select_fixture_mode
+
+    root = Path(__file__).resolve().parents[2]
+    spec = SwitchComparisonSpec.model_validate(json.loads((root / "eval/config/phase12-comparison.json").read_text(encoding="utf-8")))
+    for mode in ("prechunked", "ingest"):
+        assert select_fixture_mode(spec, mode).runs
+    not_ready = materialise_run_config(
+        RunSpec(name="halfvec-not-ready", base="eval/config/runs/halfvec-not-ready.json", fixture_mode="prechunked"), []
+    )
+    assert not_ready["halfvec_prepare"] == "not_ready"
+    assert not_ready["env"] == {"RAG_DENSE_STORAGE": "halfvec"}
+    on = materialise_run_config(RunSpec(name="halfvec-on", base="eval/config/runs/halfvec-on.json", fixture_mode="prechunked"), [])
+    assert "halfvec_prepare" not in on

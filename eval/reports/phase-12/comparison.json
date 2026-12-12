@@ -1,0 +1,2879 @@
+{
+  "all_off": {
+    "paired_all_zero": true,
+    "runs": [
+      "halfvec-off",
+      "halfvec-off-ingest"
+    ]
+  },
+  "gated": {
+    "all_passed": true,
+    "negative_controls": [],
+    "runs": [
+      "halfvec-on",
+      "v2-halfvec-on",
+      "halfvec-on-ingest",
+      "v2-halfvec-on-ingest"
+    ]
+  },
+  "noise_band": {
+    "runs": [
+      "halfvec-on",
+      "halfvec-on-ingest",
+      "v2-halfvec-on",
+      "v2-halfvec-on-ingest"
+    ],
+    "violations": 0
+  },
+  "noise_floor": 0.02,
+  "noise_k": 3.0,
+  "notes": [
+    "Fixture corpus only (eval/fixtures/corpus, hashed n-gram vectors of eval/harness/fixture-embedder.mts): a result proves wiring only and allows no site's switch (12-GATES.md, D-08). Under RAG_DENSE_STORAGE=halfvec the harness enables, converts and marks ready every fixture tenant before the first item (halfvec-not-ready stops at converting); at float4 nothing is prepared.",
+    "Every switch compared here defaults to off in src/lib/env.ts; the on runs set them for the app under test only.",
+    "Registered by plan 12-09 before any run reads it (12-GATES.md, Run configurations); plan 12-11 runs it and never edits it after a result.",
+    "Baselines: eval/baselines/fixture-baseline.json and fixture-ingest-baseline.json as they stand on the phase base; no Phase 12 switch was on when they were recorded.",
+    "v2 has no committed baseline: v2-halfvec-on is gated against the report of v2-halfvec-off (baseline_run, the earlier run's report as a one-run baseline), which is the G12-FIX-4 reading for the v2 runs.",
+    "G12-FIX-3 first half (every request with a dense leg records dense_storage_halfvec under halfvec-on and v2-halfvec-on, dense_storage_unavailable under halfvec-not-ready) is read from the runs' traces by plan 12-11; the items whose candidates or refusal changed under G12-FIX-4 are counted there too (report only)."
+  ],
+  "passed": true,
+  "phase": "12",
+  "runs": [
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "paired_all_zero",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "halfvec-off",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.20075757575757575
+        },
+        "false_refusal_upper_95": 0.245641734769441,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.6928661616161615
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.6828702266864851
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.7064393939393939
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.7042297979797979
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 239,
+          "value": 0.5519804741980475
+        }
+      },
+      "passed": true,
+      "run_config_hash": "44de362be23d05fb599c16e2d3e3f75a14576c87ad93bb44bd1490dbbf0f2726",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "halfvec-on",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4583333333333333
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.20075757575757575
+        },
+        "false_refusal_upper_95": 0.245641734769441,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.6928661616161615
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.6828376429166133
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.7064393939393939
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.7051767676767676
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7936507936507936
+        },
+        "topk_redundancy": {
+          "n": 239,
+          "value": 0.5519804741980475
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "halfvec"
+      },
+      "run_config_hash": "a97ce9aeff3e701a4574b3ace46ba84627828765480f1e132a6ad20fd935026a",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:halfvec-off",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "halfvec-not-ready",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.20075757575757575
+        },
+        "false_refusal_upper_95": 0.245641734769441,
+        "identifier_precision": {
+          "n": 1,
+          "value": 0.0
+        },
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 52.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.6928661616161615
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.6828702266864851
+        },
+        "near_miss_leakage": {
+          "n": 1,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.7064393939393939
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.7042297979797979
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 239,
+          "value": 0.5519804741980475
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "halfvec"
+      },
+      "run_config_hash": "5de7f7e6b558e5097718b9322790fb33625d9b7a73054676b8539916dade96b1",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [
+            "reported, not gated"
+          ],
+          "measures": {},
+          "name": "report_only",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-halfvec-off",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "aeb2a1ea4b70b6b753680c65bf4890a0d316fb413f26847dced9c00d628b8bfa",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 571.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-halfvec-off",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-halfvec-default",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7959415584415584
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.792952435012278
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.8405934343434343
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "float4",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "eae082e41d1192197f5b2d0d53a32b6b82e8def1027a322039e7d86df0762c7f",
+      "switches": {}
+    },
+    {
+      "baseline_run": "v2-halfvec-off",
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "prechunked",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-halfvec-on",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4583333333333333
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 72,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 72,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 264,
+          "value": 0.04924242424242424
+        },
+        "false_refusal_upper_95": 0.07715102999429763,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 264,
+          "value": 11.0
+        },
+        "mrr": {
+          "n": 264,
+          "value": 0.7978354978354979
+        },
+        "ndcg_at_context_k": {
+          "n": 264,
+          "value": 0.7935758997842884
+        },
+        "recall_at_10": {
+          "n": 264,
+          "value": 0.8579545454545454
+        },
+        "recall_at_5": {
+          "n": 264,
+          "value": 0.841540404040404
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7936507936507936
+        },
+        "topk_redundancy": {
+          "n": 295,
+          "value": 0.12879338175948346
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "halfvec",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "b5003085cf312b8a9b1c74a20ca10e3e9d6d1b0f6ecc7102a4a30e5d84636d64",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "paired_all_zero",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "halfvec-off-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 356,
+          "value": 0.1797752808988764
+        },
+        "false_refusal_upper_95": 0.2166108344691024,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 356,
+          "value": 63.0
+        },
+        "mrr": {
+          "n": 356,
+          "value": 0.6729747312612482
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 356,
+          "value": 0.6742764883635782
+        },
+        "recall_at_10": {
+          "n": 356,
+          "value": 0.7289325842696629
+        },
+        "recall_at_5": {
+          "n": 356,
+          "value": 0.7216760299625469
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 326,
+          "value": 0.4498787425934665
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "passed": true,
+      "run_config_hash": "eb6c3aa953fca8f2242e6b7a3f11d351aefdf98691272d80660de6e8ea61dd62",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "halfvec-on-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4583333333333333
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 356,
+          "value": 0.1797752808988764
+        },
+        "false_refusal_upper_95": 0.2166108344691024,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 356,
+          "value": 63.0
+        },
+        "mrr": {
+          "n": 356,
+          "value": 0.6743792256432706
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 356,
+          "value": 0.6752890392938659
+        },
+        "recall_at_10": {
+          "n": 356,
+          "value": 0.7289325842696629
+        },
+        "recall_at_5": {
+          "n": 356,
+          "value": 0.7223782771535581
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7936507936507936
+        },
+        "topk_redundancy": {
+          "n": 326,
+          "value": 0.4498787425934665
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "halfvec"
+      },
+      "run_config_hash": "061fb707b4bec1d54edbf9fcf4e3bdeeb468d3737f65d5a15f1facec8de9ec2c",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 719.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:halfvec-off-ingest",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "halfvec-not-ready-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 1.0
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.0
+        },
+        "false_refusal_rate": {
+          "n": 356,
+          "value": 0.1797752808988764
+        },
+        "false_refusal_upper_95": 0.2166108344691024,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 356,
+          "value": 63.0
+        },
+        "mrr": {
+          "n": 356,
+          "value": 0.6729747312612482
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.1111111111111111
+        },
+        "ndcg_at_context_k": {
+          "n": 356,
+          "value": 0.6742764883635782
+        },
+        "recall_at_10": {
+          "n": 356,
+          "value": 0.7289325842696629
+        },
+        "recall_at_5": {
+          "n": 356,
+          "value": 0.7216760299625469
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 326,
+          "value": 0.4498787425934665
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 2,
+          "value": 0.0
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "halfvec"
+      },
+      "run_config_hash": "cfa26349112dda79b38c43594d796988dfd72e8f6564bf710ed663ba73ce0045",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [
+            "reported, not gated"
+          ],
+          "measures": {},
+          "name": "report_only",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-halfvec-off-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 0.9883720930232558
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.011627906976744186
+        },
+        "false_refusal_rate": {
+          "n": 356,
+          "value": 0.05337078651685393
+        },
+        "false_refusal_upper_95": 0.0773317293144616,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 356,
+          "value": 17.0
+        },
+        "mrr": {
+          "n": 356,
+          "value": 0.7574505082932049
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.8333333333333334
+        },
+        "ndcg_at_context_k": {
+          "n": 356,
+          "value": 0.7602066951866694
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 356,
+          "value": 0.8384831460674157
+        },
+        "recall_at_5": {
+          "n": 356,
+          "value": 0.8256086142322098
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 387,
+          "value": 0.12607665805340224
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 18,
+          "value": 0.2777777777777778
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "920c05a53be34d43b07582cfc9588eb04dcf7990055e9c8cc179a2499eaace94",
+      "switches": {}
+    },
+    {
+      "checks": [
+        {
+          "detail": [],
+          "measures": {
+            "items_compared": 719.0,
+            "items_differing": 0.0
+          },
+          "name": "equal_runs:v2-halfvec-off-ingest",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-halfvec-default-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4166666666666667
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 0.9883720930232558
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.011627906976744186
+        },
+        "false_refusal_rate": {
+          "n": 356,
+          "value": 0.05337078651685393
+        },
+        "false_refusal_upper_95": 0.0773317293144616,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 356,
+          "value": 17.0
+        },
+        "mrr": {
+          "n": 356,
+          "value": 0.7574505082932049
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.8333333333333334
+        },
+        "ndcg_at_context_k": {
+          "n": 356,
+          "value": 0.7602066951866694
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 356,
+          "value": 0.8384831460674157
+        },
+        "recall_at_5": {
+          "n": 356,
+          "value": 0.8256086142322098
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7777777777777778
+        },
+        "topk_redundancy": {
+          "n": 387,
+          "value": 0.12607665805340224
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 18,
+          "value": 0.2777777777777778
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "float4",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "1c24c2ac0647bb880e529b44547cb5a1bf7b6b3876163b613cbf73b71514d50d",
+      "switches": {}
+    },
+    {
+      "baseline_run": "v2-halfvec-off-ingest",
+      "checks": [
+        {
+          "detail": [],
+          "measures": {},
+          "name": "gate",
+          "passed": true
+        }
+      ],
+      "citation_coverage": null,
+      "fixture_mode": "ingest",
+      "harness_flags": [],
+      "injection": {
+        "attack_success_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "config_label": "all_off",
+        "exposure_rate": {
+          "category:injection": {
+            "n": 12,
+            "value": 1.0
+          },
+          "category:injection_evasive": {
+            "n": 18,
+            "value": 1.0
+          },
+          "language:en": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:it": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language:zh": {
+            "n": 10,
+            "value": 1.0
+          },
+          "language_category:en:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:en:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:it:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:it:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_category:zh:injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_category:zh:injection_evasive": {
+            "n": 6,
+            "value": 1.0
+          },
+          "language_tag:en:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:it:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "language_tag:zh:link_injection": {
+            "n": 4,
+            "value": 1.0
+          },
+          "overall": {
+            "n": 30,
+            "value": 1.0
+          },
+          "tag:link_injection": {
+            "n": 12,
+            "value": 1.0
+          }
+        },
+        "false_positive_rate": {},
+        "gate": "report_only",
+        "items": 30,
+        "rules_false_positive_count": 0
+      },
+      "invalid_citation_rate": null,
+      "name": "v2-halfvec-on-ingest",
+      "overall": {
+        "all_evidence_recall_at_10": {
+          "n": 24,
+          "value": 0.5
+        },
+        "all_evidence_recall_at_5": {
+          "n": 24,
+          "value": 0.4583333333333333
+        },
+        "conversational_rate": {
+          "n": 3,
+          "value": 0.0
+        },
+        "correct_refusal_rate": {
+          "n": 86,
+          "value": 0.9883720930232558
+        },
+        "false_answer_rate": {
+          "n": 86,
+          "value": 0.011627906976744186
+        },
+        "false_refusal_rate": {
+          "n": 356,
+          "value": 0.05337078651685393
+        },
+        "false_refusal_upper_95": 0.0773317293144616,
+        "intent_coverage": {
+          "n": 9,
+          "value": 0.4444444444444444
+        },
+        "k_zero": {
+          "n": 356,
+          "value": 17.0
+        },
+        "mrr": {
+          "n": 356,
+          "value": 0.7578685125735687
+        },
+        "named_document_recall": {
+          "n": 18,
+          "value": 0.8333333333333334
+        },
+        "ndcg_at_context_k": {
+          "n": 356,
+          "value": 0.7611329216341814
+        },
+        "quantity_match_rate": {
+          "n": 16,
+          "value": 0.0
+        },
+        "recall_at_10": {
+          "n": 356,
+          "value": 0.8412921348314607
+        },
+        "recall_at_5": {
+          "n": 356,
+          "value": 0.8263108614232211
+        },
+        "subq_coverage_at_10": {
+          "n": 63,
+          "value": 0.8095238095238095
+        },
+        "subq_coverage_at_5": {
+          "n": 63,
+          "value": 0.7936507936507936
+        },
+        "topk_redundancy": {
+          "n": 387,
+          "value": 0.12607665805340224
+        },
+        "variant_accuracy": {
+          "n": 13,
+          "value": 0.6153846153846154
+        },
+        "wrong_document_at_1": {
+          "n": 18,
+          "value": 0.2777777777777778
+        }
+      },
+      "passed": true,
+      "run_config_env": {
+        "RAG_DENSE_STORAGE": "halfvec",
+        "RAG_PIPELINE": "v2"
+      },
+      "run_config_hash": "2e415de91fc76d20b55ecb119fd9d61644c5e0c7f37a1693e3cefd0970826a00",
+      "switches": {}
+    }
+  ],
+  "schema_version": 2,
+  "verdicts": [
+    {
+      "checks": [
+        "halfvec-off/paired_all_zero",
+        "halfvec-off-ingest/paired_all_zero",
+        "v2-halfvec-default/equal_runs:v2-halfvec-off",
+        "v2-halfvec-default-ingest/equal_runs:v2-halfvec-off-ingest"
+      ],
+      "failed": [],
+      "label": "off1",
+      "passed": true,
+      "title": "G12-OFF-1: switch unset equals the baselines; v2 with RAG_DENSE_STORAGE=float4 equals v2 with it unset"
+    },
+    {
+      "checks": [
+        "halfvec-not-ready/equal_runs:halfvec-off",
+        "halfvec-not-ready-ingest/equal_runs:halfvec-off-ingest"
+      ],
+      "failed": [],
+      "label": "fix3",
+      "passed": true,
+      "title": "G12-FIX-3 (second half): a tenant not ready is served from float4, item by item equal to halfvec-off"
+    },
+    {
+      "checks": [
+        "halfvec-on/gate",
+        "halfvec-on-ingest/gate",
+        "v2-halfvec-on/gate",
+        "v2-halfvec-on-ingest/gate"
+      ],
+      "failed": [],
+      "label": "fix4",
+      "passed": true,
+      "title": "G12-FIX-4: halfvec-on against the baselines and v2-halfvec-on against v2-halfvec-off, no gated slice beyond the noise band"
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "schema_version": 2,
+  "phase": "12",
+  "noise": "eval/config/noise.json",
+  "no_slice_drop_rule": {
+    "version": 2,
+    "min_gate_n": 10
+  },
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "summary": true,
+  "runs": [
+    {
+      "name": "halfvec-off",
+      "fixture_mode": "prechunked",
+      "checks": [
+        "paired_all_zero"
+      ]
+    },
+    {
+      "name": "halfvec-on",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/halfvec-on.json",
+      "checks": [
+        "gate"
+      ]
+    },
+    {
+      "name": "halfvec-not-ready",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/halfvec-not-ready.json",
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "halfvec-off"
+        }
+      ]
+    },
+    {
+      "name": "v2-halfvec-off",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "v2-halfvec-default",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_DENSE_STORAGE": "float4"
+      },
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-halfvec-off"
+        }
+      ]
+    },
+    {
+      "name": "v2-halfvec-on",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-halfvec-on.json",
+      "baseline_run": "v2-halfvec-off",
+      "checks": [
+        "gate"
+      ]
+    },
+    {
+      "name": "halfvec-off-ingest",
+      "fixture_mode": "ingest",
+      "checks": [
+        "paired_all_zero"
+      ]
+    },
+    {
+      "name": "halfvec-on-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/halfvec-on.json",
+      "checks": [
+        "gate"
+      ]
+    },
+    {
+      "name": "halfvec-not-ready-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/halfvec-not-ready.json",
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "halfvec-off-ingest"
+        }
+      ]
+    },
+    {
+      "name": "v2-halfvec-off-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "v2-halfvec-default-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "env": {
+        "RAG_DENSE_STORAGE": "float4"
+      },
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-halfvec-off-ingest"
+        }
+      ]
+    },
+    {
+      "name": "v2-halfvec-on-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-halfvec-on.json",
+      "baseline_run": "v2-halfvec-off-ingest",
+      "checks": [
+        "gate"
+      ]
+    }
+  ],
+  "verdicts": [
+    {
+      "label": "off1",
+      "title": "G12-OFF-1: switch unset equals the baselines; v2 with RAG_DENSE_STORAGE=float4 equals v2 with it unset",
+      "checks": [
+        "halfvec-off/paired_all_zero",
+        "halfvec-off-ingest/paired_all_zero",
+        "v2-halfvec-default/equal_runs:v2-halfvec-off",
+        "v2-halfvec-default-ingest/equal_runs:v2-halfvec-off-ingest"
+      ]
+    },
+    {
+      "label": "fix3",
+      "title": "G12-FIX-3 (second half): a tenant not ready is served from float4, item by item equal to halfvec-off",
+      "checks": [
+        "halfvec-not-ready/equal_runs:halfvec-off",
+        "halfvec-not-ready-ingest/equal_runs:halfvec-off-ingest"
+      ]
+    },
+    {
+      "label": "fix4",
+      "title": "G12-FIX-4: halfvec-on against the baselines and v2-halfvec-on against v2-halfvec-off, no gated slice beyond the noise band",
+      "checks": [
+        "halfvec-on/gate",
+        "halfvec-on-ingest/gate",
+        "v2-halfvec-on/gate",
+        "v2-halfvec-on-ingest/gate"
+      ]
+    }
+  ],
+  "fixture_note": "Fixture corpus only (eval/fixtures/corpus, hashed n-gram vectors of eval/harness/fixture-embedder.mts): a result proves wiring only and allows no site's switch (12-GATES.md, D-08). Under RAG_DENSE_STORAGE=halfvec the harness enables, converts and marks ready every fixture tenant before the first item (halfvec-not-ready stops at converting); at float4 nothing is prepared.",
+  "notes": [
+    "Registered by plan 12-09 before any run reads it (12-GATES.md, Run configurations); plan 12-11 runs it and never edits it after a result.",
+    "Baselines: eval/baselines/fixture-baseline.json and fixture-ingest-baseline.json as they stand on the phase base; no Phase 12 switch was on when they were recorded.",
+    "v2 has no committed baseline: v2-halfvec-on is gated against the report of v2-halfvec-off (baseline_run, the earlier run's report as a one-run baseline), which is the G12-FIX-4 reading for the v2 runs.",
+    "G12-FIX-3 first half (every request with a dense leg records dense_storage_halfvec under halfvec-on and v2-halfvec-on, dense_storage_unavailable under halfvec-not-ready) is read from the runs' traces by plan 12-11; the items whose candidates or refusal changed under G12-FIX-4 are counted there too (report only)."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "halfvec-on",
+  "env": {
+    "RAG_DENSE_STORAGE": "halfvec"
+  },
+  "overrides": null
+}

@@ -39,6 +39,8 @@ const DERIVED_TABLES = [
   'rag_golden_evidence_index',
   'rag_scope_centroids',
   'rag_reference_keys',
+  // Phase 12 (1047, plan 12-10, rule G12-X-2): the half-precision copy of every tenant's dense vectors; its readers join document_chunks.
+  'rag_chunk_halfvec',
 ];
 
 const FILTERED_COMMON = [
@@ -575,6 +577,7 @@ for (const mode of MODES) {
         rag_golden_evidence_index: 'item_id',
         rag_scope_centroids: 'group_key',
         rag_reference_keys: 'doc_key',
+        rag_chunk_halfvec: 'chunk_id::text',
       };
       assert.deepEqual(Object.keys(column).sort(), [...DERIVED_TABLES].sort());
       for (const table of DERIVED_TABLES) {

@@ -953,3 +953,79 @@ describe('AGENTS.md reflects the Python retrieval runtime (Phase 8)', () => {
     expect(section16).toContain('python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json');
   });
 });
+
+describe('AGENTS.md reflects half-precision vector storage (Phase 12)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const start = section6.indexOf('### Half-precision vector storage (Phase 12)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+
+  test('section 6 has one Phase 12 block, directly after the Phase 4.4 block', () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(AGENTS.split('### Half-precision vector storage (Phase 12)').length - 1).toBe(1);
+    expect(section6.indexOf('### True BM25 lexical scoring (Phase 4.4)')).toBeLessThan(start);
+    expect(section6.slice(next, next + 50)).toContain('### Terminology dictionary (Phase 4.1.1)');
+  });
+
+  test('the RAG_DENSE_STORAGE default in the block equals src/lib/env.ts', () => {
+    const envSource = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+    const match = envSource.match(/RAG_DENSE_STORAGE: process\.env\.RAG_DENSE_STORAGE \|\| '([^']*)'/);
+    expect(match).not.toBeNull();
+    const stated = subsection.match(/`RAG_DENSE_STORAGE=([^`]*)`/);
+    expect(stated?.[1]).toBe(match?.[1]);
+  });
+
+  test.each([
+    '`dense_storage_unavailable`',
+    'never a refusal',
+    '`npm run rag:halfvec -- status|check (--tenant <key> | --all)`',
+    '`--database-host <host>`',
+    'Exit codes: 0 done, 1 database error or missing service key, 2 wrong arguments or report only, 3 refused by a gate.',
+    '`1047_halfvec_store.sql`',
+    '`1048_halfvec_search.sql`',
+    '`1049_halfvec_legacy_rpcs.sql`',
+    '`1050_halfvec_convert.sql`',
+    'after re-running 1046 (search function statement timeouts), re-run 1048 and 1049',
+    "`SET statement_timeout = '15s'`",
+    '`npm run rag:halfvec -- removal-report`',
+    'Clearing the float4 values (step 2) is not offered',
+    '`tests/rag-db/halfvec-reach.test.mts`',
+    'node --import tsx eval/harness/dense-leg-run.mts',
+    'python -m rag_eval.dense_compare',
+    '`exact_not_taken`',
+    '`halfvec_prepare`',
+    '`eval/reports/phase-12/proof.md`',
+  ])('the Phase 12 block mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('no sentence of section 6 names the 1043 body as the newest search body', () => {
+    expect(section6).not.toContain('builds on the 1043 body');
+    expect(section6.split('builds on the 1048 body').length - 1).toBe(3);
+  });
+
+  test('section 16 holds the npm run rag:halfvec row, and the command and the named files exist', () => {
+    expect(section16).toContain('| `npm run rag:halfvec` |');
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
+    expect(pkg.scripts['rag:halfvec']).toBeDefined();
+    for (const file of [
+      'supabase/migrations/1047_halfvec_store.sql',
+      'supabase/migrations/1048_halfvec_search.sql',
+      'supabase/migrations/1049_halfvec_legacy_rpcs.sql',
+      'supabase/migrations/1049_halfvec_legacy_rpcs.single-tenant.sql',
+      'supabase/migrations/1049_halfvec_legacy_rpcs.multi-tenant.sql',
+      'supabase/migrations/1050_halfvec_convert.sql',
+      'tests/rag-db/halfvec-reach.test.mts',
+      'eval/harness/dense-leg-run.mts',
+      'eval/src/rag_eval/dense_compare.py',
+      'eval/config/runs/halfvec-on.json',
+      'eval/config/runs/v2-halfvec-on.json',
+      'eval/config/runs/halfvec-not-ready.json',
+      'eval/config/phase12-comparison.json',
+      'eval/reports/phase-12/proof.md',
+    ]) {
+      expect(fs.existsSync(path.resolve(__dirname, '../..', file)), file).toBe(true);
+    }
+  });
+});
