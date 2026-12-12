@@ -173,6 +173,12 @@ def test_comparison_spec_validates_with_the_registered_runs():
         assert on.base == "eval/config/runs/cap-all-on.json" and on.baseline_run == reference.name
         names = [check if isinstance(check, str) else check.name for check in on.checks]
         assert names == ["gate", "retrieval_unchanged", f"refusals_unchanged:{reference.name}"]
+        # Owner amendment 2 of 2026-12-12 (09-GATES.md): version_compare and the listed same-cause items may only gain.
+        unchanged = on.checks[1]
+        assert unchanged.reference == reference.name and unchanged.exclude_categories == []
+        assert unchanged.gain_only_categories == ["version_compare"]
+        assert [item.id for item in unchanged.gain_only_items] == ["it-general-007", "zh-general-008"]
+        assert all("RAG_VERSION_SCOPE_DENSE=query_time" in item.cause for item in unchanged.gain_only_items)
         for name in ("layer", "proposal"):
             run = runs[f"main-cap-{name}-{mode}"]
             assert run.base == f"eval/config/runs/cap-{name}.json" and run.checks == ["report_only"]
