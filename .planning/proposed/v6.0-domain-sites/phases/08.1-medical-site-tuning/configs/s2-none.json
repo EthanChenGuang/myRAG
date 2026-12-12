@@ -24,8 +24,8 @@
     "RAG_REFUSAL_THRESHOLD": "false",
     "RAG_RERANKER": "none",
     "RAG_RERANK_TIER_CHAT": "quality",
-    "RAG_SUPPORTED_LANGUAGES": "it"
+    "RAG_SUPPORTED_LANGUAGES": "it,en"
   },
-  "name": "s1-kw",
+  "name": "s2-none",
   "overrides": {}
 }

@@ -1,0 +1,66 @@
+{
+  "plan": "08.1-30",
+  "runs": [
+    {
+      "label": "S1-REF.1",
+      "golden_sha256": "70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca",
+      "run_config_hash": "14a027b3513bd592be19e4027befd41dabb3b701ec1e327eb448d5dc8a87cfb7",
+      "effective_config_hash": "6306c9caeeb306d781131fb9d2a38f6ef7a5cb0facae6fa9e8cee7814e3a5235",
+      "items": 320,
+      "valid": true,
+      "run_id": "169df956-484a-49bb-bccc-a7fc0a0eb3e7"
+    }
+  ],
+  "arms": [],
+  "reading": {
+    "health": {
+      "requests": 320,
+      "errors": 0,
+      "timeouts": 0,
+      "search_p50": 419,
+      "search_p95": 751
+    },
+    "dense": {
+      "limit": 75,
+      "median": 75,
+      "p10": 75,
+      "min": 75,
+      "below_limit": 0,
+      "of": 320
+    },
+    "lexical": {
+      "limit": 75,
+      "median": 75,
+      "p10": 75,
+      "min": 75,
+      "zero": 0,
+      "of": 320,
+      "served": 320
+    },
+    "pool": {
+      "recall_at_10": 0.723,
+      "recall_at_pool": 0.723,
+      "median_size": 8
+    },
+    "contribution": {
+      "lexical_only": 2,
+      "dense_only": 37,
+      "both": 161,
+      "neither": 66
+    },
+    "slices": {
+      "language:it": {
+        "items": 320,
+        "recall_at_10": 0.723,
+        "mrr": 0.588,
+        "false_refusal_rate": 0.109
+      },
+      "overall": {
+        "items": 320,
+        "recall_at_10": 0.723,
+        "mrr": 0.588,
+        "false_refusal_rate": 0.109
+      }
+    }
+  }
+}
