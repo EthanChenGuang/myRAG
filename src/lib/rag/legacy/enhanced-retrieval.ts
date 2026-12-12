@@ -1,6 +1,5 @@
 import { logger } from '@/lib/logger';
-import { searchByEmbedding, type LegacyDenseStorage, type RawChunk, type RpcClient } from '../backend/supabase-rpc';
-import type { DenseStorageOutcome } from '../backend/types';
+import { searchByEmbedding, type LegacyDenseStorage, type RawChunk, type RpcClient, type VectorSearchOptions } from '../backend/supabase-rpc';
 import { analyzeQuery, validateTemporalMatch, type TemporalQueryContext } from '../query/temporal-query-detector';
 import type { ScopeAccessFilter } from '../tenant/access-filter';
 import type { TenantScope } from '../tenant/scope';
@@ -85,7 +84,7 @@ export interface LegacySearchInput {
   /** VEC-05: RagConfig.denseStorage (server configuration only). */
   denseStorage?: LegacyDenseStorage;
   /** VEC-05: the storage outcome of each legacy dense call, for the search stage detail. */
-  onDenseStorage?: (outcome: DenseStorageOutcome) => void;
+  onDenseStorage?: VectorSearchOptions['onDenseStorage'];
 }
 
 interface SearchEnv {
@@ -97,7 +96,7 @@ interface SearchEnv {
   thresholds: SearchThresholds;
   profileRequireActive: boolean;
   denseStorage?: LegacyDenseStorage;
-  onDenseStorage?: (outcome: DenseStorageOutcome) => void;
+  onDenseStorage?: VectorSearchOptions['onDenseStorage'];
 }
 
 function evalRpcThreshold(threshold: number, profileRequireActive: boolean): number {

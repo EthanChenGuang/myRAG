@@ -20,7 +20,7 @@ const USER = '00000000-0000-4000-8000-0000000000a1';
 const ORG = '00000000-0000-4000-8000-0000000000c1';
 const VECTOR = [0.1, 0.2, 0.3];
 
-type Handler = (args: Record<string, unknown>) => RpcResponse;
+type Handler = (_args: Record<string, unknown>) => RpcResponse;
 interface Call {
   fn: string;
   args: Record<string, unknown>;
