@@ -90,6 +90,7 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'exact_id_lookup',
   'source_recheck',
   'dense_storage_halfvec',
+  'lexical_df_cutoff',
   'stage_disabled',
 ] as const;
 
@@ -255,6 +256,8 @@ export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsuppo
   // VEC-05 (D-20): the core forwards resolved scan arguments and has no readiness ladder, so a halfvec read that met a refusal would
   // fail with no fallback; such a request stays on TS.
   if (config.denseStorage === 'halfvec') return 'dense_storage_halfvec';
+  // Plan 08.1-34: the common-term cutoff cuts tokens in the TS search stage; Python sends them uncut, so the request stays on TS.
+  if (config.v2.lexicalDfCutoff.effective) return 'lexical_df_cutoff';
   for (const name of CORE_STAGE_NAMES) {
     if (!stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).enabled) return 'stage_disabled';
   }

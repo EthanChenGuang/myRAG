@@ -437,6 +437,11 @@ const REFUSAL_CASES: RefusalCase[] = [
     build: (b) => withConfig(b, { RAG_SOURCE_RECHECK: 'true', RAG_DISABLED_STAGES: 'source_recheck' }),
   },
   { code: 'dense_storage_halfvec', name: 'RAG_DENSE_STORAGE=halfvec', build: (b) => withConfig(b, { RAG_DENSE_STORAGE: 'halfvec' }) },
+  {
+    code: 'lexical_df_cutoff',
+    name: 'RAG_LEXICAL_DF_CUTOFF=on with lexical search',
+    build: (b) => withConfig(b, { RAG_LEXICAL_SEARCH: 'true', RAG_LEXICAL_DF_CUTOFF: 'on' }),
+  },
   { code: 'stage_disabled', name: 'dedupe in RAG_DISABLED_STAGES', build: (b) => withConfig(b, { RAG_DISABLED_STAGES: 'dedupe' }) },
   { code: 'stage_disabled', name: "dedupe in the eval request's disabledStages", build: (b) => ({ ...b, stageOverrides: { disabledStages: ['dedupe'] } }) },
 ];
@@ -464,9 +469,10 @@ const EXPECTED_CODES = [
   'exact_id_lookup',
   'source_recheck',
   'dense_storage_halfvec',
+  'lexical_df_cutoff',
   'stage_disabled',
 ];
-/** The codes a member of SearchStagesInput drives (the first 15); the other eight come from the configuration. */
+/** The codes a member of SearchStagesInput drives (the first 15); the other nine come from the configuration. */
 const INPUT_DRIVEN_CODES = EXPECTED_CODES.slice(0, 15);
 
 function refusalCode(run: () => void): string | null {
@@ -480,9 +486,9 @@ function refusalCode(run: () => void): string | null {
 }
 
 describe('Python core refusals (plan 08-04, closed list)', () => {
-  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 23 codes, in order', () => {
+  it('PYTHON_CORE_UNSUPPORTED_CODES is exactly the 24 codes, in order', () => {
     expect([...PYTHON_CORE_UNSUPPORTED_CODES]).toEqual(EXPECTED_CODES);
-    expect(PYTHON_CORE_UNSUPPORTED_CODES).toHaveLength(23);
+    expect(PYTHON_CORE_UNSUPPORTED_CODES).toHaveLength(24);
     expect(PYTHON_CORE_UNSUPPORTED_CODES.indexOf('refusal_floor_history_fallback')).toBe(14);
   });
 
@@ -896,6 +902,7 @@ describe('SEARCH_INPUT_DISPOSITION and the runSearchStages guards (plan 08-04)',
     'config.v2.domainEmbeddings.timeoutMs': 'binding legs only; refused: bindings',
     'config.v2.embedVersionScope': 'named in a comment; the rule is inside effectiveVersionScope; refused: version_scope',
     'config.v2.identifierFilter': 'refused: identifier_filter',
+    'config.v2.lexicalDfCutoff': 'refused when effective: lexical_df_cutoff',
     'config.v2.lexicalDictionary': 'acts with lexical only; refused: lexical_options',
     'config.v2.lexicalSearch': 'tokens sent per variant; the ICU-unavailable branch is refused: lexical_icu_unavailable',
     'config.v2.parentChild': 'sent as params.dedupe_by_parent',

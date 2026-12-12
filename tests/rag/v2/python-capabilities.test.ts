@@ -195,6 +195,7 @@ describe('pythonRuntimeSupports (plan 08-24)', () => {
     ['exact_id_lookup', (s) => withConfig(s, { RAG_EXACT_ID_LOOKUP: 'true' })],
     ['source_recheck', (s) => withConfig(s, { RAG_SOURCE_RECHECK: 'true' })],
     ['dense_storage_halfvec', (s) => withConfig(s, { RAG_DENSE_STORAGE: 'halfvec' })],
+    ['lexical_df_cutoff', (s) => withConfig(s, { RAG_LEXICAL_SEARCH: 'true', RAG_LEXICAL_DF_CUTOFF: 'on' })],
     ['stage_disabled', (s) => withConfig(s, { RAG_DISABLED_STAGES: 'dedupe' })],
   ];
 
