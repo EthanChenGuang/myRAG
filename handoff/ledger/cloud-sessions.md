@@ -2609,3 +2609,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-12T17:20Z PR #243 next-build tsc TS2345 tests/rag/v2/params-hash.test.ts:935 → fix 955905cf (extras typed Record<string,string>[]); vitest params-hash 188/188. CI rerunning.
 - 2026-12-12T17:45Z PR #243 ts-db 12/12 failed: lexical-stats-grants anon edge read got 400 (fake edge newly lists rag_lexical_df/corpus, table reads ignore api key). Fix d275e336: fake edge refuses non-service-role key on those two tables (401). Local 17/17 + 3/3. CI rerunning.
 - 2026-12-12 train 100m PR #243: ts-tsx 3/3 defaults-equal phase 5.4/9 failed on the new RAG_LEXICAL_DF_CUTOFF* eval-pin names; registered them as later pin additions (test-only), pushed 261993a7; local 2/2 pass
+- 2026-12-12 train 100m PR #243: ts-db 7/12 eval-v2-overlay allow-list expectation lacked the four RAG_LEXICAL_DF_CUTOFF* run-config names; added (test-only), pushed da0121f78; subtest pass 1/1
