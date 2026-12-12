@@ -168,6 +168,9 @@ const TABLE_COLUMNS: Record<string, string[]> = {
   rag_lexical_corpus: ['chunk_count'],
 };
 
+/** Tables granted to service_role only (as in the database): the anon key is refused before any read. */
+const SERVICE_ROLE_TABLES: ReadonlySet<string> = new Set(['rag_lexical_df', 'rag_lexical_corpus']);
+
 type FilterOperator = 'eq' | 'in' | 'is.null' | 'ov';
 
 const TABLE_FILTERS: Record<string, Record<string, FilterOperator[]>> = {
@@ -699,9 +702,19 @@ function createHandlers(
     }
   }
 
-  async function read(table: string, params: URLSearchParams, wantsObject: boolean): Promise<{ status: number; payload: unknown }> {
+  async function read(
+    table: string,
+    params: URLSearchParams,
+    wantsObject: boolean,
+    req?: http.IncomingMessage,
+  ): Promise<{ status: number; payload: unknown }> {
     const allowedColumns = TABLE_COLUMNS[table];
     if (!allowedColumns) throw new Rejection(404, `unsupported table: ${table}`);
+    if (SERVICE_ROLE_TABLES.has(table)) {
+      if (!req || resolveRpcRole(req, extras.serviceKeys, extras.anonKey) !== 'service_role') {
+        throw new Rejection(401, `${table} is readable by the service role only`);
+      }
+    }
 
     const filters = TABLE_FILTERS[table] ?? {};
     for (const key of new Set(params.keys())) {
@@ -997,7 +1010,7 @@ export async function startFakeEdge(options: FakeEdgeOptions): Promise<FakeEdge>
       } else if (tableMatch) {
         if (method !== 'GET') throw new Rejection(405, `unsupported method ${method} for ${pathname}`);
         const wantsObject = String(req.headers.accept ?? '').includes(OBJECT_ACCEPT);
-        const { status, payload } = await handlers.read(tableMatch[1], url.searchParams, wantsObject);
+        const { status, payload } = await handlers.read(tableMatch[1], url.searchParams, wantsObject, req);
         send(res, status, payload, status === 200 && wantsObject ? OBJECT_ACCEPT : 'application/json');
       } else {
         throw new Rejection(404, `unsupported path: ${pathname}`);
