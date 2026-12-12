@@ -11,6 +11,7 @@
     "RAG_AS_OF_FILTER": "true",
     "RAG_AS_OF_PROPOSE": "true",
     "RAG_IMPORT_VALIDITY": "true",
+    "RAG_VERSION_SCOPE_DENSE": "query_time",
     "RAG_QUERY_DATE_NORMALIZE": "true",
     "RAG_QUERY_CONDENSE": "false",
     "RAG_QUERY_EXPAND": "false",

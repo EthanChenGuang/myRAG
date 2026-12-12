@@ -10,7 +10,8 @@
     "RAG_REFERENCE_EXPANSION": "on",
     "RAG_AS_OF_FILTER": "true",
     "RAG_AS_OF_PROPOSE": "false",
-    "RAG_IMPORT_VALIDITY": "true"
+    "RAG_IMPORT_VALIDITY": "true",
+    "RAG_VERSION_SCOPE_DENSE": "query_time"
   },
   "overrides": null
 }
