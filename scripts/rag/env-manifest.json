@@ -1924,6 +1924,67 @@
       "help": "The idf form of the local BM25 reranker: classic (today; a term in more than half the candidates counts below zero) or lucene (adds 1 inside the logarithm, so every shared term counts above zero)."
     },
     {
+      "name": "RAG_LEXICAL_DF_CUTOFF",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff",
+      "type": "enum",
+      "options": [
+        "off",
+        "on"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_LEXICAL_SEARCH=true"
+      ],
+      "default": "off",
+      "help": "Drops lexical query words that appear in more than the share of the tenant's chunks (read from the tenant's lexical statistics); protected and identifier words are kept. Off is today's lexical search."
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_SHARE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff share",
+      "type": "number",
+      "requires": [
+        "RAG_LEXICAL_DF_CUTOFF=on"
+      ],
+      "default": "0.20",
+      "help": "Share of the tenant's chunks, from 0.01 to 0.90, above which a query word is dropped. Used only with the cutoff on."
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_KEEP",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff keep",
+      "type": "number",
+      "requires": [
+        "RAG_LEXICAL_DF_CUTOFF=on"
+      ],
+      "default": "2",
+      "help": "The rarest words kept whatever their share, from 1 to 64, so a query never loses all its words. Used only with the cutoff on."
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff minimum chunks",
+      "type": "number",
+      "requires": [
+        "RAG_LEXICAL_DF_CUTOFF=on"
+      ],
+      "default": "1000",
+      "help": "Below this many chunks in the tenant nothing is dropped, from 0 to 100000000. Used only with the cutoff on."
+    },
+    {
       "name": "RAG_MAX_OUTPUT_TOKENS",
       "status": "managed",
       "knownGaps": [],

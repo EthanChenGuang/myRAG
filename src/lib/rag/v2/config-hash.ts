@@ -350,6 +350,8 @@ export interface RetrievalConfigHashInput {
   rerank_local_stats?: 'tenant';
   /** 04.4-24 D-60: present only while the effective RAG_RERANK_LOCAL_IDF is lucene (rerankLocalIdfHashBlock). */
   rerank_local_idf?: 'lucene';
+  /** Plan 08.1-34 (D-60): present only while RAG_LEXICAL_DF_CUTOFF is effective (lexicalDfCutoffHashBlock). */
+  lexical_df_cutoff?: RetrievalConfigHashLexicalDfCutoff;
   /** D-14: present only while RAG_TRANSLATION_GLOSSARY is effective for the request (glossaryHashBlock). */
   glossary?: RetrievalConfigHashGlossary | null;
   /** D-34: present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective (calibratedFloorHashBlock). */
@@ -383,6 +385,18 @@ export function rerankLocalStatsHashBlock(config: Pick<RagConfig, 'v2'>): { rera
 /** D-60 (the D-08 rule): empty while the effective idf is classic, so every pre-plan hash keeps its value. */
 export function rerankLocalIdfHashBlock(config: Pick<RagConfig, 'v2'>): { rerank_local_idf?: 'lucene' } {
   return config.v2.rerankLocalIdf === 'lucene' ? { rerank_local_idf: 'lucene' } : {};
+}
+
+export interface RetrievalConfigHashLexicalDfCutoff {
+  share: number;
+  keep: number;
+  min_chunks: number;
+}
+
+/** Plan 08.1-34 (the D-08 rule): empty while the cutoff is off, so every pre-plan hash keeps its value. */
+export function lexicalDfCutoffHashBlock(config: Pick<RagConfig, 'v2'>): { lexical_df_cutoff?: RetrievalConfigHashLexicalDfCutoff } {
+  const cutoff = config.v2.lexicalDfCutoff;
+  return cutoff.effective ? { lexical_df_cutoff: { share: cutoff.share, keep: cutoff.keep, min_chunks: cutoff.minChunks } } : {};
 }
 
 function sortKeys(value: unknown): unknown {
@@ -479,6 +493,7 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.lexicalScoring ? { lexical_scoring: input.lexicalScoring } : {}),
     ...(input.rerank_local_stats ? { rerank_local_stats: input.rerank_local_stats } : {}),
     ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
+    ...(input.lexical_df_cutoff ? { lexical_df_cutoff: input.lexical_df_cutoff } : {}),
     ...(input.glossary ? { glossary: input.glossary } : {}),
     ...(input.calibratedFloor ? { calibrated_floor: input.calibratedFloor } : {}),
     ...(input.reference ? { reference_state: input.reference } : {}),

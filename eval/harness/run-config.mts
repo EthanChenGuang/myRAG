@@ -62,10 +62,17 @@ const PHASE44_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> 
   RAG_LEXICAL_DF_MODE: ['raw', 'cluster'],
   RAG_RERANK_LOCAL_STATS: ['pool', 'tenant'],
   RAG_RERANK_LOCAL_IDF: ['classic', 'lucene'],
+  RAG_LEXICAL_DF_CUTOFF: ['off', 'on'],
+  RAG_LEXICAL_DF_CUTOFF_SHARE: null,
+  RAG_LEXICAL_DF_CUTOFF_KEEP: null,
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: null,
 };
 const PHASE44_DECIMAL_BOUNDS: Readonly<Record<string, readonly [number, number]>> = {
   RAG_LEXICAL_BM25_K1: [0.5, 3],
   RAG_LEXICAL_BM25_B: [0, 1],
+  RAG_LEXICAL_DF_CUTOFF_SHARE: [0.01, 0.9],
+  RAG_LEXICAL_DF_CUTOFF_KEEP: [1, 64],
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: [0, 100_000_000],
 };
 const DECIMAL_RE = /^\d+(\.\d+)?$/;
 

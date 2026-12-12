@@ -14,6 +14,7 @@ import {
   computeRetrievalConfigHash,
   lexicalScoringHashBlock,
   rerankLocalIdfHashBlock,
+  lexicalDfCutoffHashBlock,
   rerankLocalStatsHashBlock,
   securityHashComponent,
   type RetrievalConfigHashInput,
@@ -903,6 +904,37 @@ describe('requestRetrievalConfigHash lexical scoring block (04.4-01, D-08)', () 
       resetRagConfigForTests();
       const both = await requestRetrievalConfigHash(requestFor({ ...env, RAG_RERANK_LOCAL_STATS: 'tenant', RAG_RERANK_LOCAL_IDF: 'lucene' }));
       expect(new Set([PINNED_REQUEST_OFF_HASH, lucene, tenant, both]).size).toBe(4);
+    });
+  });
+
+  describe('RAG_LEXICAL_DF_CUTOFF (08.1-34, D-60)', () => {
+    const env = { RAG_PIPELINE: 'v2', RAG_CONTEXT_TOKEN_BUDGET: '7500', RAG_CONTEXT_COMPRESSION: 'true', RAG_RERANK_TIER_CHAT: 'quality', RAG_RERANK_TIER_VOICE: 'fast', RAG_LEXICAL_SEARCH: 'true' };
+
+    it('unset, empty, off or an invalid value keeps the pinned hashes and adds no key', async () => {
+      for (const mode of [undefined, '', 'off', 'maybe']) {
+        resetRagConfigForTests();
+        const withMode = mode === undefined ? env : { ...env, RAG_LEXICAL_DF_CUTOFF: mode, RAG_LEXICAL_DF_CUTOFF_SHARE: '0.5' };
+        expect(await requestRetrievalConfigHash(requestFor(withMode))).toBe(PINNED_REQUEST_OFF_HASH);
+        resetRagConfigForTests();
+        expect(await requestRetrievalConfigHash(requestFor({ ...withMode, RAG_LEXICAL_SCORING: 'bm25' }))).toBe(PINNED_REQUEST_BM25_RAW_HASH);
+        expect(lexicalDfCutoffHashBlock(loadRagConfig(withMode))).toEqual({});
+      }
+    });
+
+    it('on under legacy or without lexical search adds nothing to the hash', () => {
+      expect(lexicalDfCutoffHashBlock(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_LEXICAL_DF_CUTOFF: 'on' }))).toEqual({});
+      expect(lexicalDfCutoffHashBlock(loadRagConfig({ ...env, RAG_LEXICAL_SEARCH: 'false', RAG_LEXICAL_DF_CUTOFF: 'on' }))).toEqual({});
+    });
+
+    it('effective on adds one block, and each of its three values moves the hash', async () => {
+      const on = { ...env, RAG_LEXICAL_DF_CUTOFF: 'on' };
+      expect(lexicalDfCutoffHashBlock(loadRagConfig(on))).toEqual({ lexical_df_cutoff: { share: 0.2, keep: 2, min_chunks: 1000 } });
+      const hashes = [PINNED_REQUEST_OFF_HASH];
+      for (const extra of [{}, { RAG_LEXICAL_DF_CUTOFF_SHARE: '0.3' }, { RAG_LEXICAL_DF_CUTOFF_KEEP: '3' }, { RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '10' }]) {
+        resetRagConfigForTests();
+        hashes.push(await requestRetrievalConfigHash(requestFor({ ...on, ...extra })));
+      }
+      expect(new Set(hashes).size).toBe(5);
     });
   });
 });
