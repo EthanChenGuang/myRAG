@@ -218,3 +218,86 @@ describe('README_RAG_PIPELINE.md release-gate carry-forward (Phase 5.3 D-82)', (
     expect(gates()).not.toMatch(/max_age_days`?\s*(=|:|is)\s*`?\d/);
   });
 });
+
+describe('README_RAG_PIPELINE.md structure, time and reference capabilities (Phase 9)', () => {
+  const HEADING = '## Structure, time and reference capabilities';
+  const section = () => {
+    const doc = readDoc();
+    const start = doc.search(/^## Structure, time and reference capabilities$/m);
+    if (start === -1) return '';
+    const next = doc.indexOf('\n## ', start + 1);
+    return doc.slice(start, next === -1 ? undefined : next);
+  };
+
+  test('has one top-level section, before Data flow', () => {
+    const doc = readDoc();
+    expect(doc.match(/^## Structure, time and reference capabilities$/gm) ?? []).toHaveLength(1);
+    expect(doc.indexOf(HEADING)).toBeLessThan(doc.indexOf('## Data flow'));
+  });
+
+  test.each([
+    '### Tenant reference files',
+    '### Reference keys',
+    '### Reference leg and expansion',
+    '### Point-in-time requests',
+    '### Import validity',
+    '### Proof',
+    '### Limits',
+  ])('has the subsection %s', (heading) => {
+    expect(section()).toMatch(new RegExp(`^${heading}$`, 'm'));
+  });
+
+  test.each([
+    'npm run rag:references -- import',
+    'npm run rag:references -- export',
+    'npm run rag:reference-keys -- rebuild',
+    'npm run rag:validity',
+    '`asOf`',
+    '`ref:0`',
+    'RAG_REFERENCE_KEYS',
+    'RAG_REFERENCE_EXPANSION',
+    'RAG_AS_OF_FILTER',
+    'RAG_AS_OF_PROPOSE',
+    'RAG_IMPORT_VALIDITY',
+    'RAG_DOC_ATTRIBUTES',
+    '`document_key_attribute`',
+    '`TenantReferenceFile`',
+    '/api/rag/admin/reference-rules',
+    '/api/rag/admin/reference-aliases',
+    '`without document key`',
+    'superseded',
+    'an undated version starts on its creation date',
+    'never counted as refusal evidence',
+    'a superseded version without a document key has no unit keys',
+    'eval/config/phase9-comparison.json',
+    'eval/config/phase9-gates.json',
+    'rag_eval.phase9_gate',
+    'eval/fixtures/cap-corpus/',
+  ])('the section mentions %s', (fragment) => {
+    expect(section()).toContain(fragment);
+  });
+
+  test('the section sits outside the generated region', () => {
+    const doc = readDoc();
+    const generated = doc.slice(doc.indexOf(START_MARKER), doc.indexOf(END_MARKER));
+    expect(generated).not.toContain(HEADING);
+    for (const fragment of ['npm run rag:references', 'npm run rag:reference-keys', 'npm run rag:validity', 'a superseded version without a document key has no unit keys']) {
+      expect(generated, fragment).not.toContain(fragment);
+    }
+    expect(doc.indexOf(HEADING)).toBeGreaterThan(doc.indexOf(END_MARKER));
+  });
+
+  test('the contents list names the section and keeps Data flow last', () => {
+    const doc = readDoc();
+    const contents = doc.slice(doc.indexOf('## Contents'), doc.indexOf('## Sidecar'));
+    expect(contents).toContain('[Structure, time and reference capabilities](#structure-time-and-reference-capabilities)');
+    const entries = contents.split('\n').filter((line) => /^\d+\. \[/.test(line));
+    entries.forEach((line, index) => expect(line.startsWith(`${index + 1}. `)).toBe(true));
+    expect(entries[entries.length - 1]).toContain('[Data flow]');
+    expect(entries[entries.length - 2]).toContain('[Structure, time and reference capabilities]');
+  });
+
+  test('tenant data appears only as placeholders', () => {
+    expect(section()).toContain('<tenant reference file>');
+  });
+});
