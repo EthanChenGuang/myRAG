@@ -62,6 +62,7 @@ from rag_eval.phase_compare import (
     EXIT_USAGE,
     ComparisonError,
     EqualRetrievalSpec,
+    RetrievalUnchangedSpec,
     check_name,
     equal_retrieval_check,
     select_fixture_mode,
@@ -717,6 +718,43 @@ def test_retrieval_unchanged_fails_on_any_nonzero_retrieval_paired_difference():
     moved = retrieval_unchanged_check(_output(rank2=("en-general-001",)), baseline, NOISE)
     assert moved.passed is False
     assert any("mrr" in line for line in moved.detail)
+
+
+def _gain_spec(**kwargs) -> RetrievalUnchangedSpec:
+    return RetrievalUnchangedSpec.model_validate({"kind": "retrieval_unchanged", "reference": "ref", **kwargs})
+
+
+def test_retrieval_unchanged_gain_only_items_may_gain_and_every_other_item_stays_equal():
+    reference = _output(misses=("en-general-001", "en-table-001"))
+    spec = _gain_spec(
+        gain_only_categories=["table"], gain_only_items=[{"id": "en-general-001", "cause": "same cause"}]
+    )
+    result = retrieval_unchanged_check(_output(), _baseline(reference), NOISE, check=spec, reference=reference)
+    assert result.passed is True, result.detail
+    assert result.measures["gain_only_gained"] == 2 and result.measures["gain_only_lost"] == 0
+
+    moved = retrieval_unchanged_check(_output(misses=("zh-general-001",)), _baseline(reference), NOISE, check=spec, reference=reference)
+    assert moved.passed is False, "an item outside the gain-only lists still has to stay equal"
+
+
+def test_retrieval_unchanged_gain_only_item_that_loses_fails():
+    reference = _output()
+    spec = _gain_spec(gain_only_items=[{"id": "en-general-001", "cause": "same cause"}])
+    result = retrieval_unchanged_check(
+        _output(misses=("en-general-001",)), _baseline(reference), NOISE, check=spec, reference=reference
+    )
+    assert result.passed is False
+    assert result.measures["gain_only_lost"] == 1
+    assert any("en-general-001" in line for line in result.detail)
+
+
+def test_retrieval_unchanged_gain_only_lists_need_a_reference_and_a_cause():
+    import pytest
+
+    with pytest.raises(ValueError):
+        RetrievalUnchangedSpec.model_validate({"kind": "retrieval_unchanged", "gain_only_categories": ["table"]})
+    with pytest.raises(ValueError):
+        _gain_spec(gain_only_items=[{"id": "en-general-001", "cause": ""}])
 
 
 def test_retrieval_unchanged_ignores_answer_only_options_but_not_other_data():
