@@ -1,0 +1,361 @@
+{
+  "schema_version": 1,
+  "phase": "09",
+  "passed": false,
+  "spec_path": "eval/config/phase9-gates.json",
+  "spec_sha256": "bd58851e71dec2d05459a6a712f646023d4ffe2ecabc7108af9368c5210c647d",
+  "spec_commit": "bea1fbbb872ea0e7f016acda552c4595f55c6afb",
+  "spec_commit_count": 2,
+  "comparison_spec_sha256": "e7a0c33524000f732d457897dea327351c368201267e97c639e3330b9d6be820",
+  "gates": [
+    {
+      "id": "composition",
+      "kind": "composition",
+      "decisions": [
+        "D-20",
+        "D-43"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": true,
+      "reason": null,
+      "measures": {
+        "feature:point_in_time": 27.0,
+        "feature:reference_lookup": 30.0,
+        "feature:reference_unresolved": 12.0,
+        "feature:reference_expansion": 18.0,
+        "feature:as_of_proposal": 12.0
+      },
+      "offenders": [],
+      "detail": []
+    },
+    {
+      "id": "G9-B-3",
+      "kind": "point_in_time",
+      "decisions": [
+        "D-20",
+        "D-36"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": false,
+      "reason": null,
+      "measures": {
+        "prechunked:rank_hits": 17.0,
+        "prechunked:rank_n": 21.0,
+        "prechunked:wrong_version_kept": 0.0,
+        "prechunked:controls": 3.0,
+        "ingest:rank_hits": 18.0,
+        "ingest:rank_n": 21.0,
+        "ingest:wrong_version_kept": 0.0,
+        "ingest:controls": 3.0
+      },
+      "offenders": [
+        "ingest:rank:18_of_21",
+        "prechunked:rank:17_of_21"
+      ],
+      "detail": []
+    },
+    {
+      "id": "G9-B-5",
+      "kind": "as_of_proposal",
+      "decisions": [
+        "D-20",
+        "D-37"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": false,
+      "reason": null,
+      "measures": {
+        "prechunked:rank_hits": 8.0,
+        "prechunked:rank_n": 12.0,
+        "prechunked:wrong_version_kept": 0.0,
+        "ingest:rank_hits": 8.0,
+        "ingest:rank_n": 12.0,
+        "ingest:wrong_version_kept": 0.0
+      },
+      "offenders": [
+        "ingest:rank:8_of_12",
+        "prechunked:rank:8_of_12"
+      ],
+      "detail": []
+    },
+    {
+      "id": "G9-C-1",
+      "kind": "reference_keys",
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": true,
+      "reason": null,
+      "measures": {
+        "prechunked:resolved": 30.0,
+        "prechunked:registered": 30.0,
+        "ingest:resolved": 30.0,
+        "ingest:registered": 30.0
+      },
+      "offenders": [],
+      "detail": []
+    },
+    {
+      "id": "G9-C-2",
+      "kind": "reference_leg",
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": true,
+      "reason": null,
+      "measures": {
+        "prechunked:named_unit_top_k_hits": 30.0,
+        "prechunked:named_unit_top_k_n": 30.0,
+        "prechunked:named_unit_first_all_on_hits": 30.0,
+        "prechunked:named_unit_first_all_on_n": 30.0,
+        "ingest:named_unit_top_k_hits": 30.0,
+        "ingest:named_unit_top_k_n": 30.0,
+        "ingest:named_unit_first_all_on_hits": 30.0,
+        "ingest:named_unit_first_all_on_n": 30.0
+      },
+      "offenders": [],
+      "detail": []
+    },
+    {
+      "id": "G9-C-3",
+      "kind": "reference_unresolved",
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": true,
+      "reason": null,
+      "measures": {},
+      "offenders": [],
+      "detail": []
+    },
+    {
+      "id": "G9-C-4",
+      "kind": "refusal_unchanged",
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": true,
+      "reason": null,
+      "measures": {
+        "prechunked:no_answer_items": 12.0,
+        "ingest:no_answer_items": 12.0
+      },
+      "offenders": [],
+      "detail": []
+    },
+    {
+      "id": "G9-C-5",
+      "kind": "expansion",
+      "decisions": [
+        "D-20",
+        "D-27"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": false,
+      "reason": null,
+      "measures": {
+        "prechunked:invalid_citation_rate": 0.14184397163120568,
+        "prechunked:largest_appended_tokens": 461.0,
+        "prechunked:cited_unit_in_context_hits": 14.0,
+        "prechunked:cited_unit_in_context_n": 15.0,
+        "ingest:invalid_citation_rate": 0.15602836879432624,
+        "ingest:largest_appended_tokens": 397.0,
+        "ingest:cited_unit_in_context_hits": 14.0,
+        "ingest:cited_unit_in_context_n": 15.0
+      },
+      "offenders": [
+        "ingest:cap-en-exp-008:no_answer_not_refused",
+        "ingest:cap-it-exp-006:no_answer_not_refused",
+        "ingest:cap-zh-exp-007:no_answer_not_refused",
+        "ingest:cited_unit_in_context:14_of_15",
+        "ingest:invalid_citation_rate",
+        "prechunked:cap-en-exp-008:no_answer_not_refused",
+        "prechunked:cap-it-exp-006:no_answer_not_refused",
+        "prechunked:cap-zh-exp-007:no_answer_not_refused",
+        "prechunked:cited_unit_in_context:14_of_15",
+        "prechunked:invalid_citation_rate"
+      ],
+      "detail": []
+    },
+    {
+      "id": "G9-X-1",
+      "kind": "no_other_slice",
+      "decisions": [
+        "D-15",
+        "D-20"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": true,
+      "reason": null,
+      "measures": {
+        "prechunked:untagged_items": 12.0,
+        "ingest:untagged_items": 12.0
+      },
+      "offenders": [],
+      "detail": []
+    },
+    {
+      "id": "G9-MAIN-1-trace",
+      "kind": "main_no_reference_work",
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ],
+      "passed": true,
+      "reason": null,
+      "measures": {
+        "prechunked:traces": 571.0,
+        "ingest:traces": 719.0
+      },
+      "offenders": [],
+      "detail": []
+    }
+  ],
+  "report_only": [
+    {
+      "name": "version_at_1",
+      "run": "fx-all-on-prechunked",
+      "reference": null,
+      "measures": {
+        "version_at_1": 0.6666666666666666,
+        "n": 21.0
+      },
+      "detail": []
+    },
+    {
+      "name": "version_at_1",
+      "run": "fx-all-on-ingest",
+      "reference": null,
+      "measures": {
+        "version_at_1": 0.5238095238095238,
+        "n": 21.0
+      },
+      "detail": []
+    },
+    {
+      "name": "R9-LAT",
+      "run": "fx-all-on-prechunked",
+      "reference": null,
+      "measures": {
+        "reference_resolve:n": 112.0,
+        "reference_resolve:p50_ms": 41.0,
+        "reference_resolve:p95_ms": 68.0,
+        "reference_resolve:budget_p95_ms": 60.0,
+        "reference_lookup:n": 30.0,
+        "reference_lookup:p50_ms": 0.0,
+        "reference_lookup:p95_ms": 0.0,
+        "reference_lookup:budget_p95_ms": 60.0,
+        "reference_expand:n": 106.0,
+        "reference_expand:p50_ms": 7.0,
+        "reference_expand:p95_ms": 39.0,
+        "reference_expand:budget_p95_ms": 100.0,
+        "source_recheck:n": 30.0,
+        "source_recheck:p50_ms": 21.0,
+        "source_recheck:p95_ms": 36.0,
+        "source_recheck:budget_p95_ms": 150.0
+      },
+      "detail": []
+    },
+    {
+      "name": "R9-LAT",
+      "run": "fx-all-on-ingest",
+      "reference": null,
+      "measures": {
+        "reference_resolve:n": 112.0,
+        "reference_resolve:p50_ms": 43.0,
+        "reference_resolve:p95_ms": 76.0,
+        "reference_resolve:budget_p95_ms": 60.0,
+        "reference_lookup:n": 30.0,
+        "reference_lookup:p50_ms": 0.0,
+        "reference_lookup:p95_ms": 0.0,
+        "reference_lookup:budget_p95_ms": 60.0,
+        "reference_expand:n": 102.0,
+        "reference_expand:p50_ms": 7.0,
+        "reference_expand:p95_ms": 57.0,
+        "reference_expand:budget_p95_ms": 100.0,
+        "source_recheck:n": 30.0,
+        "source_recheck:p50_ms": 31.0,
+        "source_recheck:p95_ms": 52.0,
+        "source_recheck:budget_p95_ms": 150.0
+      },
+      "detail": []
+    },
+    {
+      "name": "R9-CTL",
+      "run": "fx-reference-prechunked",
+      "reference": null,
+      "measures": {
+        "as_of_stripped": 30.0,
+        "feature_tagged_dev_items": 100.0
+      },
+      "detail": []
+    },
+    {
+      "name": "R9-CTL",
+      "run": "fx-reference-ingest",
+      "reference": null,
+      "measures": {
+        "as_of_stripped": 30.0,
+        "feature_tagged_dev_items": 100.0
+      },
+      "detail": []
+    },
+    {
+      "name": "G9-MAIN-2",
+      "run": "main-cap-proposal-prechunked",
+      "reference": "main-cap-layer-prechunked",
+      "measures": {
+        "changed_items": 0.0,
+        "items": 571.0
+      },
+      "detail": []
+    },
+    {
+      "name": "G9-MAIN-2",
+      "run": "main-cap-proposal-ingest",
+      "reference": "main-cap-layer-ingest",
+      "measures": {
+        "changed_items": 0.0,
+        "items": 719.0
+      },
+      "detail": []
+    }
+  ],
+  "failures": [
+    "G9-B-3: failed (ingest:rank:18_of_21, prechunked:rank:17_of_21)",
+    "G9-B-5: failed (ingest:rank:8_of_12, prechunked:rank:8_of_12)",
+    "G9-C-5: failed (ingest:cap-en-exp-008:no_answer_not_refused, ingest:cap-it-exp-006:no_answer_not_refused, ingest:cap-zh-exp-007:no_answer_not_refused, ingest:cited_unit_in_context:14_of_15, ingest:invalid_citation_rate, prechunked:cap-en-exp-008:no_answer_not_refused, prechunked:cap-it-exp-006:no_answer_not_refused, prechunked:cap-zh-exp-007:no_answer_not_refused, prechunked:cited_unit_in_context:14_of_15, prechunked:invalid_citation_rate)"
+  ],
+  "notes": [
+    "G9-C-3 compares each unresolved item under cap-keys with the same item under cap-reference, hash included; the hashes can be equal because plan 09-02 gives RAG_REFERENCE_KEYS no static hash key and plan 09-13 adds the per-request reference block only for a resolved reference or an unfinished resolve."
+  ]
+}
