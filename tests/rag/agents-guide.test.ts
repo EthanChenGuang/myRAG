@@ -953,3 +953,121 @@ describe('AGENTS.md reflects the Python retrieval runtime (Phase 8)', () => {
     expect(section16).toContain('python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json');
   });
 });
+
+describe('AGENTS.md reflects the Phase 9 capabilities', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section14 = AGENTS.slice(AGENTS.indexOf('## 14. Behaviour to Preserve'), AGENTS.indexOf('## 15. Quality Checklist'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const start = section6.indexOf('### Structure, time and reference capabilities (Phase 9)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+  const bulletOf = (prefix: string) => section6.split('\n').find((line) => line.startsWith(prefix)) ?? '';
+
+  test('section 6 has one Phase 9 subsection, the last of the section', () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(AGENTS.split('### Structure, time and reference capabilities (Phase 9)').length - 1).toBe(1);
+    expect(next).toBe(-1);
+  });
+
+  test.each([
+    '`RAG_REFERENCE_KEYS=false`',
+    '`RAG_REFERENCE_EXPANSION=off`',
+    '`RAG_AS_OF_FILTER=false`',
+    '`RAG_AS_OF_PROPOSE=false`',
+    '`RAG_IMPORT_VALIDITY=false`',
+    '`[RAG Config]` warning',
+    '`document_key_attribute`',
+    '`unknown_attribute`',
+    '`RAG_DOC_ATTRIBUTES`',
+    '`without document key`',
+    'npm run rag:references -- import',
+    'npm run rag:reference-keys -- rebuild',
+    'npm run rag:validity',
+    '/api/rag/admin/reference-rules',
+    '/api/rag/admin/reference-aliases',
+    '`ref:0`',
+    '`reference_resolve`',
+    '`reference_lookup`',
+    '`reference_expand`',
+    '`as_of_ignored`',
+    '`as_of_proposed`',
+    '`superseded_dense_unavailable`',
+    '`backend_field_unsupported`',
+    '`validity_not_admin`',
+    'an undated version starts on its creation date',
+    'never counted as refusal evidence',
+    'a superseded version without a document key has no unit keys',
+    '`rag_import_document_attributes`',
+    'python -m rag_eval.phase9_gate',
+    'eval/config/phase9-comparison.json',
+    'eval/config/phase9-gates.json',
+    'eval/fixtures/cap-corpus/',
+    'eval/reports/phase-09/proof.md',
+    '09-HANDOFF-PHASE10.md',
+  ])('the Phase 9 subsection mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('every switch default in the subsection defaults line matches src/lib/env.ts', () => {
+    const envSource = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+    const defaults = subsection.split('\n').find((line) => line.startsWith('- Every Phase 9 switch')) ?? '';
+    const stated = [...defaults.matchAll(/`(RAG_[A-Z0-9_]+)=([^`]*)`/g)].filter(([, name]) => envSource.includes(`${name}: process.env.${name} ||`));
+    expect(new Set(stated.map(([, name]) => name))).toEqual(
+      new Set(['RAG_REFERENCE_KEYS', 'RAG_REFERENCE_EXPANSION', 'RAG_AS_OF_FILTER', 'RAG_AS_OF_PROPOSE', 'RAG_IMPORT_VALIDITY']),
+    );
+    for (const [, name, value] of stated) {
+      const match = envSource.match(new RegExp(`${name}: process\\.env\\.${name} \\|\\| '([^']*)'`));
+      expect(`${name}=${match?.[1]}`).toBe(`${name}=${value}`);
+    }
+  });
+
+  test('the migrations line names the five Phase 9 files and no migration below 1037 as one of them', () => {
+    const line = subsection.split('\n').find((l) => l.startsWith('- Migrations')) ?? '';
+    for (const slug of ['1037_reference_tenant_data', '1038_reference_key_store', '1039_effective_dates_import_origin', '1040_reference_read_functions', '1041_as_of_valid_chunks']) {
+      expect(line).toContain(`\`${slug}.sql\``);
+      expect(fs.existsSync(path.resolve(__dirname, '../../supabase/migrations', `${slug}.sql`))).toBe(true);
+    }
+    const slugs = [...subsection.matchAll(/`(\d{4})_[a-z0-9_]+\.sql`/g)].map(([, n]) => Number(n));
+    expect(slugs.length).toBeGreaterThanOrEqual(5);
+    for (const n of slugs) {
+      expect(n).toBeGreaterThanOrEqual(1037);
+      expect(n).toBeLessThanOrEqual(1041);
+    }
+  });
+
+  test('the fold sentence and the 1031 rule name the Phase 9 migrations', () => {
+    expect(AGENTS).toContain('Phase 9 (1037–1041)');
+    expect(bulletOf('- Large-version writer timeouts (migration 1031')).toMatch(/1030, 1039 or a setup file\), re-run 1031/);
+  });
+
+  test('the newest-body sentences name the newest file that defines each search function', () => {
+    const dir = path.resolve(__dirname, '../../supabase/migrations');
+    const newest = (fn: string) =>
+      fs
+        .readdirSync(dir)
+        .filter((f) => f.endsWith('.sql') && fs.readFileSync(path.join(dir, f), 'utf8').includes(`FUNCTION public.${fn}(`))
+        .map((f) => f.slice(0, 4))
+        .sort()
+        .pop() ?? '';
+    const hybrid = newest('hybrid_search_chunks');
+    const bm25 = newest('rag_bm25_search_chunks');
+    expect(hybrid).toBe(bm25);
+    for (const prefix of ['- Migrations 0801–0822', '- Identifier filter (D-59)', '- New tables `rag_table_rows`']) {
+      const bullet = bulletOf(prefix);
+      expect(bullet).toContain(hybrid);
+      expect(bullet).toContain('1043');
+    }
+    expect(AGENTS.match(/then 0930–0933 \(the newest [^)]*\)/g) ?? []).toHaveLength(0);
+    for (const clause of AGENTS.match(/the newest search bodies are now [^;]*/g) ?? []) expect(clause).not.toMatch(/0936|0938/);
+    expect(AGENTS).not.toContain('rebases on 0936/0938');
+    expect(AGENTS).not.toContain('takes a number above 0936 and builds on its body');
+    expect(bulletOf('- Migrations 0801–0822')).toContain('0933 holds the newest `hybrid_search_translations` body');
+  });
+
+  test('section 14 says Phase 9 is additive and section 16 lists its commands', () => {
+    expect(section14).toContain('Phase 9 is additive');
+    for (const command of ['`npm run rag:references`', '`npm run rag:reference-keys`', '`npm run rag:validity`', 'python -m rag_eval.phase9_gate']) {
+      expect(section16).toContain(command);
+    }
+  });
+});
