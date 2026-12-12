@@ -42,3 +42,13 @@ Branch `exec/09-31-fix` from `94e47ac7` (the stopped 09-31 tip). Fixture only, $
 4. **Acceptance of the metric fix in `metrics.py`.** It applies to every report, but it only changes a trace that carries `reference.expansion`, so off identity is unaffected.
 
 Fix plan: `09-36-PLAN.md` (drafted; plan numbers 09-34 and 09-35 are taken).
+
+## Re-run after the fix (tree `6aa5cfcb`)
+
+- I re-ran the sixteen fixture runs with the 09-31 flags, unchanged, into a scratch directory, next to the ten main-set runs of 09-31. Then `phase9_gate evaluate` was run with the registered spec (sha256 `bd58851e…647d`, unchanged). Exit 1.
+- The invalid citation rate is 0.0 in all sixteen runs; `fx-expansion` is 0.0 over 141 records in both modes.
+- G9-C-1 to G9-C-4, G9-X-1, G9-MAIN-1-trace and composition: PASS, unchanged.
+- G9-B-3: FAIL, unchanged (17 of 21 and 18 of 21); it waits on owner decision 1.
+- G9-B-5: FAIL, unchanged (8 of 12 in both modes); it waits on owner decision 1.
+- G9-C-5: FAIL, now only on the three no-answer items and on 14 of 15. It waits on owner decisions 2 and 3.
+- Eval pytest on the fixed tree: 4174 passed, 34 failed, 16 errors, 58 skipped. All 50 failures and errors are `ModuleNotFoundError` for optional packages that this container's eval environment lacks (`anthropic`, `numpy`, `deepeval`, `tiktoken`, `ragas`, `openai`). The two new tests and the 21 tests of the citation files pass.
