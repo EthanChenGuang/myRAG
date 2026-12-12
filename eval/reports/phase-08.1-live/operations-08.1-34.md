@@ -5,3 +5,10 @@ Target: the medical site's database (Supabase `fsgaeysipkukqoocgzbx`) and Vercel
 
 | # | time (UTC) | label/step | call | target | result |
 |---|------------|------------|------|--------|--------|
+| 1 | 2026-12-12T18:52Z | LIVE-34 1 | Management API GET projects; read_only SQL: documents by tenant; statistics state, N and counts above 0.10/0.20/0.30 | the medical site's database | ok (ref fsgaeysipkukqoocgzbx, shown e9539992: match) |
+| 2 | 2026-12-12T18:52Z | LIVE-34 2 | git fetch ops/orchestrator-briefs; read handoff/ledger/cloud-sessions.md | repository | transition clear |
+| 3 | 2026-12-12T18:53Z | LIVE-34 3 | Vercel list_projects (rag-med), list_deployments (READY; production; sha f694c327), filter_project_envs (no decrypt) | rag-med | prod dpl_EPHTKogQ @c5650a2e; preview dpl_7UVAnw2B @f694c327; 42 production names |
+| 4 | 2026-12-12T18:53Z | LIVE-34 4 | read_only SQL: chunk rows by profile and status; role settings; rag_runtime_settings; ingestion jobs; stale predicate; pending rows; index and function test | the medical site's database | ok |
+| 5 | 2026-12-12T18:54Z | (answer subset) | GET FT081_ARCHIVE_SIGNED_URL part 1 | the medical site's storage | 400 InvalidJWT (expired); body deleted |
+
+Fix test used: `git merge-base --is-ancestor` on an unshallowed clone (d5feb515 and 98c6400d against 706f1106 and c5650a2e). No deployment lock taken; no preview or production value changed; no database write.
