@@ -18,3 +18,9 @@ health sample: items=20 sha256 c69a7adbd3aafa75015fd210f11dcfb4f81cc41943e68b813
 ## Free reads (label LIVE-34)
 
 The first free read (run `first-read`, the lexical statistics of the eval tenant) is not made in this session. The orchestrator's instruction for this session forbids hosted database access, so the read waits for a session that may make it; no estimate or actual line stands for it yet.
+
+## Trunk commits named (task 3)
+
+trunk commits named: 8 merge=e8ffc5e4a13375559db4ae5669de9111c7c90f18
+gates commit: 631a890b091b0a17f7237ae3f2f4afffdda18d0b
+gates file sha256: 16a0ea700d6729d7d0c758aea70fec4111cc5ae9452baa9d9c5fd1fcdef642a0
