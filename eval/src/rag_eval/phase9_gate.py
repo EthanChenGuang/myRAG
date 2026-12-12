@@ -43,6 +43,7 @@ from rag_eval.phase_compare import (
     with_min_gate_n,
 )
 from rag_eval.profile_compare import baseline_from_report
+from rag_eval.refusal_text import is_refusal_answer
 from rag_eval.traces import load_manifest, load_traces
 
 EXIT_PASS = 0
@@ -866,7 +867,8 @@ def _expansion(gate: ExpansionGate, ctx: Context) -> GateOutcome:
             if on is None or off is None:
                 continue
             if not item.answerable:
-                if not on.refused:
+                # Owner amendment 2026-12-12 (09-GATES.md, decision 2): rule O-1, the eval's refusal reading.
+                if not (on.refused or is_refusal_answer(on.answer, item.language)):
                     tally.offend(mode, item.id, "no_answer_not_refused")
                 continue
             quotes = _cited_quotes(ctx, item)
