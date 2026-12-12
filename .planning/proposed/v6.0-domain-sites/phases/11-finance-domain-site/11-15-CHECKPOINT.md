@@ -1,34 +1,49 @@
-# Plan 11-15 checkpoint (2026-12-12): task 1 stopped at step 2, waiting for decisions 23 to 26
+# Plan 11-15 checkpoint (2026-12-12): waiting for the IATE export (task 3 step 1) and for a read path to the corpus
 
-Branch `exec/11-15`, started from `main` at d18eb8fd463ce1707636472d3b65a88551af59ed (it holds `exec/11-25` at fe7d3464, `exec/11-24` and `exec/11-10`, checked with `git merge-base --is-ancestor`). The record `eval/reports/phase-11-live/terminology.md` carries `gate commit: a2252a33…` (the newest `11-GATES.md` commit, as `gates_commit('OS-15-1')` returns it), `registered before run` and four waits. No call to the bucket, the Management API, the deployment or a vendor was made; no source file was opened; nothing was spent; no script was pushed to `ops/orchestrator-briefs`; `prices-11-15.md` and `operations-11-15.md` are not written yet (they need the run's first call and the day's price page).
+Branch `exec/11-15`, started from `main` at d18eb8fd463ce1707636472d3b65a88551af59ed (it holds `exec/11-25` at fe7d3464, `exec/11-24` and `exec/11-10`). Record: `eval/reports/phase-11-live/terminology.md`, `prices-11-15.md`, `operations-11-15.md`.
 
-## Why it stopped
+## Owner's answer (verbatim)
 
-Task 1 step 2: decisions 23, 24, 25 and 26 have no relayed answer anywhere in the repository (README decisions stop at 16; the orchestrator brief gives none). The plan says an open decision is its wait: commit, push, end the run. The session does not choose.
+Relayed by the orchestrator (session_01X342shLsAZx6PYph2vA7hc) at 2026-12-12T21:38Z; said by the owner in the dispatcher session on 2026-12-12 at about 21:35Z:
 
-## What the owner answers (through the orchestrator, one line)
+> 11-15 决定 23 选 (b)，其余用默认值
 
-Words to relay, in the form of the README's decision lines (the default of each is marked):
+Read as: decision 23 (b) (official entries only, no paid call); decision 24 (a) (the owner exports from IATE once); decision 26 (a) (DEV only). Decision 25 is asked only under 23 (a) and is not recorded.
 
-- decision 23, review of the dictionary with no reviewer: (a) official entries on their source marks, drafted entries read by a Claude model and labelled so [default] / (b) official entries only, no paid call / (c) no dictionary.
-- decision 24, IATE export with the owner's EU Login (row T-07): (a) the owner exports once, a computer, about 20 minutes [default] / (b) no export.
-- decision 25, reader of the drafted entries, only under 23 (a): (a) `claude-opus-5-5`, cap `terminology-build` $20.00 [default] / (b) `claude-fable-5-2`, cap `terminology-build-fable` $35.00. The drafter is `claude-sonnet-5-5` either way.
-- decision 26, may a build with machine-read entries enter the finance candidate: (a) DEV only until the scorecard is planned [default] / (b) yes.
-- under 23 (a), the cap line `decision 4 (terminology-build): approved` (or `terminology-build-fable` under 25 (b)) in the owner's own words (11-CONTEXT A-21); a session does not write a cap approval for itself.
+Resume permissions given by the orchestrator under standing authority (the owner may overturn them): read-only access to the finance bucket; pushes of the three scripts to `ops/orchestrator-briefs` (fetch, detached at FETCH_HEAD, commit, push; no force). Still forbidden: hosted writes, spending, deploys, migrations, committing customer data.
 
-## What task 2 then needs (step OS-15-1, paid)
+## Done in this run
 
-- The owner's typed word, exactly: `start terminology read`, in the executing session or the continuation session the orchestrator names. Not before task 1 has committed `sources recorded` and the estimate from the request files.
-- Cap: $20.00 (`terminology-build`, reader `claude-opus-5-5`) or $35.00 (`terminology-build-fable`, reader `claude-fable-5-2`). Planning upper bound $18.40 or $30.80; expected about a third. Task 1 recomputes the bound from `$T/draft/requests.jsonl` (input as twice the `cl100k_base` count) and the day's Anthropic price page, and writes `waiting for the owner: OS-15-1 (estimate above the cap <cap id>)` if it is above.
-- What it reads and sends: to Anthropic (row E-06, allowed by decision 11) only the English source terms and definitions of rows T-03 (US GAAP taxonomy labels) and T-08 (ECB glossary) and the drafted `it`/`zh` terms; no corpus, question or answer text. Locally it reads only TRAIN documents of the finance corpus manifest (per-file assertion) for occurrence counts.
-- The session's environment value `MYRAG_EVAL_ANTHROPIC_KEY`, with none of `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `FT_ANTHROPIC_API_KEY` set (rule V-16).
+- Decisions 23, 24 and 26 recorded in `terminology.md` with provenance; the four earlier waits taken out. `K decisions --later` ok.
+- Target check (`target ok sha256 prefix aac7c337`, saved project list), then three read-only calls, all logged (`11-15 calls logged: 3 of 3`, `K ops-rows` ok).
+- `K register --use serve T-07` ok. Lines `source 2: not built (owner decision 23 (b))`, `source 2 reviewed: not used (owner decision 23 (b))`, `IATE export asked: 2026-12-12T21:43Z`.
+- `prices-11-15.md`: no price line; `estimate total OS-15-1: $0.00 (owner decision 23 (b): no paid call)`.
+- Task 2: not run, by the source 2 line (`K owner-started` accepts it).
+- Task 3 step 1: bucket prefix `terminology/` empty at 21:43Z, so `waiting for the owner: IATE export`.
+- Scripts on `ops/orchestrator-briefs` at cf68f8d2, under `eval-finance/` (`K on-branch` ok):
+  - `terms_build.py`: `iate` and `assemble`, smoke-tested on a synthetic TBX and corpus; its output passed the structural checks of `K terms --stage build`.
+  - `terms_route.py`: `versions`, `export` and `dry-run`; it has no apply path.
+  - `terms_llm.py`: no provider code; under 23 (b) every command refuses with exit 3. `terms_build.py anchors` and `filter` refuse in the same way.
 
-## What else task 1 needs once the decisions are in
+## What the owner does next (step O-27, a computer, about 20 minutes)
 
-- The finance corpus of plan 11-02 restored into `eval/golden/private/finance/corpus/` (rule G5-13): this container holds no private files; plan 11-17 restored it from the owner's archive in the bucket (`handoff/` parts with a signed URL). The bucket read and the prefix listing of `terminology/` are calls to the finance project, outside this brief ("no hosted DB read/write"): the resuming brief must allow them.
-- Pushes of `terms_build.py`, `terms_llm.py`, `terms_route.py` to `ops/orchestrator-briefs` under `eval-finance/`.
+Sign in to IATE (iate.europa.eu) with EU Login. Export once with these filters: languages Italian and English; term type Term; reliability 3 and 4 stars; format TBX. Upload the file in the Supabase dashboard of `myrag-finance`: **Storage**, bucket `eval-artifacts`, folder `terminology/`. Then reply `export uploaded`, or reply `no export`. Never send the file or a password through a chat. If nothing arrives by 2026-12-14T21:43Z, the plan records `IATE: not used (export not received within 48 hours)`. With decision 23 (b) that leaves no importable source, so the plan closes with `terminology build: not built (no source)` and `dry run: not run (no importable source)`.
 
-## Checked offline (not recorded as readings)
+## Blocked: no read path to bucket objects
 
-- `resources.md`: T-03 and T-08 carry an `admitted` verdict for use; T-07 reads "download data not copyright protected"; T-01 (IFRS) and T-04 (CAS) are not admitted, so no admitted source covers Chinese, as the plan states. Each row is still registered on the run day with `K register --use serve` before its file is opened.
-- `egress.md` row E-06 is listed and README carries `decision 11 (E-06): yes`.
+The Management API returns object names only. Earlier ops scripts reached object contents with a service-role key revealed through `api-keys?reveal=true`. This session did not fetch one: it grants writes and goes beyond a read-only permission. Two downloads need a read path:
+
+1. The corpus of plan 11-02 (Task 1 step 1, rule G5-13), needed for `md-tables` and the TRAIN counts of `assemble`: `finance-corpus/2026-12-05/carry/corpus-carry.tar.gz` with `finance-corpus/2026-12-05/SHA256SUMS`, or the owner's archive `handoff/1117-inputs.tar.part00`, which also holds the manifest. Plan 11-17 read that archive with a signed URL from the owner.
+2. The IATE file under `terminology/`, once it is uploaded.
+
+Either the owner creates signed download URLs for these objects (dashboard: Storage, the object, "Get URL", which the session keeps in process only), or the orchestrator explicitly approves an in-process service-role read for downloads.
+
+## Deviation to note: Task 1 verify under decision 24 (a)
+
+Task 1's automated verify runs `K terms --stage sources`. That check needs an `IATE:` line, either `file sha256: ...` or `not used (...)`, and the `TRAIN documents read` lines. Under 24 (a) both exist only after task 3 steps 1 and 2. Task 1's verify therefore cannot pass before task 3, so `sources recorded` is held back and is not written yet. It is written once the IATE line and the TRAIN lines stand.
+
+## What resumes the plan
+
+1. The owner's reply `export uploaded` or `no export`, or the passing of 2026-12-14T21:43Z.
+2. A read path for the two downloads above.
+3. With an IATE file taken, the next owner step is the operator sign-in for the dry run (task 3 step 4): the owner approves the permission prompt or types `sign in operator`; `no sign-in` skips the dry run. This needs an Auth admin password reset of the operator account (a logged write the plan lists) and calls to the deployment `rag-fin.laoxiang.app`. Both fall outside the current brief and need the orchestrator's permission.
