@@ -4,14 +4,14 @@
     "RAG_CITATIONS": "true",
     "RAG_CONTEXT_COMPRESSION": "false",
     "RAG_CONTEXT_EDGE_ORDER": "false",
-    "RAG_CONTEXT_TAGGING": "false",
+    "RAG_CONTEXT_TAGGING": "true",
     "RAG_DOC_TRANSLATION": "off",
     "RAG_EMBEDDING_PROFILES": "off",
     "RAG_GROUNDEDNESS": "false",
-    "RAG_HNSW_ITERATIVE_SCAN": "relaxed_order",
+    "RAG_HNSW_ITERATIVE_SCAN": "off",
     "RAG_INGEST_PIPELINE": "unified",
-    "RAG_INJECTION_CHECK": "off",
-    "RAG_LEXICAL_SEARCH": "false",
+    "RAG_INJECTION_CHECK": "drop",
+    "RAG_LEXICAL_SEARCH": "true",
     "RAG_LEXICAL_TRANSLATION": "false",
     "RAG_PARENT_CHILD": "false",
     "RAG_PIPELINE": "v2",
@@ -22,10 +22,11 @@
     "RAG_QUERY_TRANSLATE": "false",
     "RAG_REFUSAL_FLOOR": "similarity",
     "RAG_REFUSAL_THRESHOLD": "false",
-    "RAG_RERANKER": "none",
+    "RAG_RERANKER": "local_bm25",
+    "RAG_RERANK_LOCAL_STATS": "pool",
     "RAG_RERANK_TIER_CHAT": "quality",
-    "RAG_SUPPORTED_LANGUAGES": "it"
+    "RAG_SUPPORTED_LANGUAGES": "it,en"
   },
-  "name": "s1-iter",
+  "name": "s2-loc",
   "overrides": {}
 }
