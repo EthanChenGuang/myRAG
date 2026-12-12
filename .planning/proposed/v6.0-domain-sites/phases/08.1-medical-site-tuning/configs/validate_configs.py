@@ -210,6 +210,77 @@ if (d / REVIEW).exists():
         "correlation_kappa_margin": 0.2,
     }, REVIEW
 
+# The common-term cutoff of plan 08.1-34 (section G34, decision D-60), once its registration paragraph has added
+# configs/cutoff/: cut-ref is s1-ref-site plus two keys; each cutoff arm is cut-ref but for the four cutoff keys; the
+# three files under cutoff/ carry exactly the registered values. Plain JSON reads: no product contract.
+CUT = d / "cutoff"
+if CUT.exists():
+    s1 = json.loads((d / "s1-ref-site.json").read_text())
+    ref = json.loads((d / "cut-ref.json").read_text())
+    assert ref["env"] == {**s1["env"], "RAG_LEXICAL_SCORING": "ts_rank_cd", "RAG_LEXICAL_DF_CUTOFF": "off"}, "cut-ref.json"
+    assert ref["name"] == "cut-ref" and ref["overrides"] == {}, "cut-ref.json"
+    CUT_KEYS = ("RAG_LEXICAL_DF_CUTOFF", "RAG_LEXICAL_DF_CUTOFF_SHARE", "RAG_LEXICAL_DF_CUTOFF_KEEP", "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS")
+    for stem, share in (("cut-010", "0.10"), ("cut-020", "0.20"), ("cut-030", "0.30")):
+        arm = json.loads((d / f"{stem}.json").read_text())
+        assert arm["name"] == stem and arm["overrides"] == {}, stem
+        assert {k: v for k, v in arm["env"].items() if k not in CUT_KEYS} == {k: v for k, v in ref["env"].items() if k not in CUT_KEYS}, stem
+        assert {k: arm["env"].get(k) for k in CUT_KEYS} == dict(zip(CUT_KEYS, ("on", share, "2", "1000"))), stem
+        assert json.loads((d / "harness" / f"{stem}.json").read_text()) == {"name": stem}, stem
+    assert json.loads((d / "harness" / "cut-ref.json").read_text()) == {"name": "cut-ref"}, "harness/cut-ref.json"
+    assert sorted(p.name for p in CUT.iterdir()) == ["bench.json", "decision.json", "fixture-comparison.json"], "cutoff/"
+
+    spec = json.loads((CUT / "fixture-comparison.json").read_text())
+    assert (spec["schema_version"], spec["phase"], spec["plan"], spec["variant"]) == (1, "08.1", "08.1-34", "lexical_df_cutoff")
+    assert (spec["noise"], spec["budgets"]) == ("eval/config/noise.json", "eval/config/latency-budgets.json")
+    assert spec["no_slice_drop_rule"] == {"version": 2, "min_gate_n": 10}
+    assert spec["baselines"] == {"prechunked": "eval/baselines/fixture-baseline.json", "ingest": "eval/baselines/fixture-ingest-baseline.json"}
+    assert spec["lexical_env"] == {"RAG_LEXICAL_SEARCH": "true"} and spec["off_env"] == {"RAG_LEXICAL_DF_CUTOFF": "off"}
+    assert spec["on_env"] == {"RAG_LEXICAL_DF_CUTOFF": "on", "RAG_LEXICAL_DF_CUTOFF_KEEP": "2", "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS": "0"}
+    assert spec["share_key"] == "RAG_LEXICAL_DF_CUTOFF_SHARE" and spec["shares"] == {"main": "0.20", "report_only": ["0.10", "0.30"]}
+    want = []
+    for mode in ("prechunked", "ingest"):
+        want += [(f"default-{mode}", None, mode, "absent", None), (f"lex-absent-{mode}", "eval/config/runs/v2-default.json", mode, "absent", None),
+                 (f"lex-off-{mode}", "eval/config/runs/v2-default.json", mode, "off", None)]
+        want += [(f"lex-on-{s}-{mode}", "eval/config/runs/v2-default.json", mode, "on", f"0.{s[1:]}") for s in ("010", "020", "030")]
+    assert [(r["name"], r["base"], r["fixture_mode"], r["cutoff"], r["share"]) for r in spec["runs"]] == want, "fixture runs"
+    g = spec["gates"]
+    assert [(x["run"], x["baseline"]) for x in g["off_identity"]["baseline_runs"]] == [("default-prechunked", "prechunked"), ("default-ingest", "ingest")]
+    assert [(x["run"], x["reference"]) for x in g["off_identity"]["off_pairs"]] == [("lex-off-prechunked", "lex-absent-prechunked"), ("lex-off-ingest", "lex-absent-ingest")]
+    assert [x["run"] for x in g["wiring"]["main_runs"]] == ["lex-on-020-prechunked", "lex-on-020-ingest"]
+    assert g["wiring"]["dropped_code"] == "lexical_common_terms_dropped"
+    assert g["wiring"]["failing_codes"] == ["lexical_common_terms_unavailable", "lexical_common_terms_small_corpus"]
+    assert len(g["paired_report_only"]["pairs"]) == 6 and spec["readings"] == "wiring proof only (no verdict)"
+
+    bench = json.loads((CUT / "bench.json").read_text())
+    assert bench["corpus"]["sizes"] == [35000, 63000] and bench["corpus"]["generator"] == "scripts/rag/bench/lexical-scale-load.sql"
+    q = bench["queries"]
+    assert (q["count"], q["seed"], q["head"], q["middle"], q["tail"]) == (200, 20261208, {"tokens": 2, "share_above": 0.30},
+        {"tokens": 1, "share_from": 0.05, "share_to": 0.20}, {"tokens": 3, "share_below": 0.01}), "bench queries"
+    assert {k: bench["cutoff"][k] for k in ("main_share", "grid_shares", "keep", "min_chunks")} == {
+        "main_share": "0.20", "grid_shares": ["0.10", "0.30"], "keep": 2, "min_chunks": 1000}, "bench cutoff"
+    assert bench["gather"]["G50K"]["rag.lexical_gather_limit"] == 50000 and bench["gather"]["G0"]["rag.lexical_gather_limit"] is None
+    assert bench["timing"] == {"warmup": 1, "timed": 5, "per_query": "median", "summary": ["p50", "p95"], "unit": "ms"}
+    assert bench["overlap"] == {"top": 10, "against": "off"} and bench["reading"] == "report only"
+    assert bench["labels"] == [f"B{s}-{leg}-{gl}" for s in (35, 63) for leg in ("TSR", "BM25") for gl in ("G0", "G50K")], "bench labels"
+
+    dec = json.loads((CUT / "decision.json").read_text())
+    assert dec["main_arm"] == {"label": "CUT-020", "file": "cut-020.json", "share": "0.20", "keep": 2, "min_chunks": 1000}
+    assert [a["label"] for a in dec["report_only_arms"]] == ["CUT-010", "CUT-030"]
+    assert dec["reference"]["runs"] == ["CUT-REF.1", "CUT-REF.2", "CUT-REF.3"] and dec["reference"]["file"] == "cut-ref.json"
+    assert dec["population"] == {"items": 320, "answerable": 266, "no_answer": 54, "sample": 20}
+    assert (dec["band"], dec["noise"], dec["slice_min_items"], dec["search_p95_ratio_max"]) == (0.020, "configs/noise.medical.json", 30, 0.90)
+    assert dec["metrics"] == ["recall_at_5", "recall_at_10", "mrr", "correct_refusal_rate", "false_refusal_rate"]
+    assert dec["latency"] == {"figure": "latency.retrieval_total", "budget_p50_ms": 1000, "budget_p95_ms": 2000, "allowance_p50_ms": 0, "allowance_p95_ms": 0}
+    a = dec["answer_reading"]
+    assert (a["subset"]["items"], a["subset"]["answerable"], a["subset"]["no_answer"], a["subset"]["seed"]) == (80, 64, 16, 20261208)
+    assert a["cost_probe"] == {"items": 20, "answerable": 16, "no_answer": 4} and a["projection_items"] == 160
+    assert (a["judge_file"], a["metric"], a["metric_band"], a["invalid_citation_rate_band"]) == ("eval/config/judge.json", "judge_answer_correctness", 0.020, 0.020)
+    assert a["bootstrap"] == {"seed": 20261123, "resamples": 10000} and a["citations"] is True
+    assert dec["no_kinds_order"] == ["search health", "slice", "shown worse", "latency", "search latency not improved", "answer quality"]
+    assert dec["not_read_reasons"] == ["no baseline", "invalid run", "no run", "no answer reading"]
+    assert (dec["proposed_cap_usd"], dec["report_only_cap_usd"], dec["fixture_min_chunks"]) == (5.00, 6.50, 0)
+    assert dec["medical_values"] == dict(zip(CUT_KEYS, ("on", "0.20", "2", "1000")))
+
 harness = sorted((d / "harness").glob("*.json"))
 for p in harness:
     raw = json.loads(p.read_text())
