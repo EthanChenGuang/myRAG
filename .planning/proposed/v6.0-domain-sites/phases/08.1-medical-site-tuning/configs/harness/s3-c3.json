@@ -1,0 +1,8 @@
+{
+  "name": "s3-c3",
+  "overrides": {
+    "chunking_profile_by_doc_type": {
+      "general": "med-c3-struct2048"
+    }
+  }
+}
