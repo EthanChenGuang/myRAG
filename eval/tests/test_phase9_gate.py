@@ -50,7 +50,14 @@ REFERENCE = {
     "RAG_QUERY_LAYER": "false",
     **PHASE_OFF,
 }
-ALL_ON_DELTA = {"RAG_REFERENCE_KEYS": "true", "RAG_REFERENCE_EXPANSION": "on", "RAG_AS_OF_FILTER": "true", "RAG_IMPORT_VALIDITY": "true"}
+# Owner amendment 2026-12-12 (09-GATES.md, decision 1): dense scoring of past versions (plan 09-34) in cap-all-on and its children.
+ALL_ON_DELTA = {
+    "RAG_REFERENCE_KEYS": "true",
+    "RAG_REFERENCE_EXPANSION": "on",
+    "RAG_AS_OF_FILTER": "true",
+    "RAG_IMPORT_VALIDITY": "true",
+    "RAG_VERSION_SCOPE_DENSE": "query_time",
+}
 LAYER_DELTA = {
     "RAG_QUERY_LAYER": "true",
     "RAG_QUERY_DATE_NORMALIZE": "true",
