@@ -1,0 +1,109 @@
+# Phase 12 live record (plan 12-13)
+
+One section per site, in the owner's order (D-12). Line forms are those of `12-GATES.md`, section "Steps". Commands, estimates, locks and ways back are in `12-RUNSHEET-LIVE.md`. Counts, sizes, times and verdicts only: no tenant key, no row text.
+
+Medical is not in this record yet (another plan is writing to it). The general production site is not touched.
+
+## Shared statements (both sites below)
+
+### Trunk-gap probe (read-only; run before S12-1 and again right before the apply)
+
+The migration ledger (`supabase_migrations.schema_migrations`) is not the source of truth on these sites: on legal it ends at 1022 and on finance at 1025, while the catalog holds the effects of 1023 to 1039, 1042 and 1043. The probe reads one object or setting per file:
+
+```sql
+WITH f AS (SELECT p.proname, p.prosrc, coalesce(array_to_string(p.proconfig,','),'') AS cfg, pg_get_function_identity_arguments(p.oid) AS args
+           FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public')
+SELECT json_build_object(
+ '1040', EXISTS(SELECT 1 FROM f WHERE proname='rag_reference_lookup'),
+ '1041', EXISTS(SELECT 1 FROM f WHERE proname='rag_as_of_valid_chunks'),
+ '1043', EXISTS(SELECT 1 FROM f WHERE proname='hybrid_search_chunks' AND prosrc LIKE '%lexical-gather-bounded%')
+         AND EXISTS(SELECT 1 FROM f WHERE proname='rag_bm25_search_chunks' AND prosrc LIKE '%lexical-gather-bounded%'),
+ '1044', to_regclass('public.rag_runtime_settings') IS NOT NULL,
+ '1045', to_regclass('public.idx_document_chunks_lexical_tenant_profile') IS NOT NULL,
+ '1046', EXISTS(SELECT 1 FROM f WHERE proname='hybrid_search_chunks' AND cfg LIKE '%statement_timeout=15s%'),
+ '1047', to_regclass('public.rag_chunk_halfvec') IS NOT NULL,
+ '1048', EXISTS(SELECT 1 FROM f WHERE proname='hybrid_search_chunks' AND args LIKE '%p_dense_storage%'),
+ '1049', EXISTS(SELECT 1 FROM f WHERE proname='match_documents_by_workspace' AND args LIKE '%p_dense_storage%'),
+ '1050', EXISTS(SELECT 1 FROM f WHERE proname='rag_halfvec_convert_batch'),
+ 'halfvec_type', to_regtype('public.halfvec') IS NOT NULL,
+ '1047_prereqs', to_regprocedure('public.rag_assert_tenant_key(text)') IS NOT NULL AND to_regprocedure('public.rag_row_tenant_key_guard()') IS NOT NULL
+                 AND to_regprocedure('public.rag_purge_store_inventory()') IS NOT NULL) AS applied
+```
+
+### S12-1 apply (both sites are multi-tenant: mode file `.multi-tenant.sql`)
+
+Each file is sent whole as one Management API request (`POST /v1/projects/<ref>/database/query`, body `{"query": <file text>}`, no `read_only`), in this order, stopping at the first error:
+
+| # | file | why |
+|---|---|---|
+| 1 | `supabase/migrations/1044_lexical_gather_default.sql` | trunk, lacking; 1048's precheck needs `rag_runtime_settings` and the `rs-fallback:*` lines |
+| 2 | `supabase/migrations/1046_search_rpc_statement_timeout.sql` | trunk, lacking; 15 s on the six search RPCs (G12-OFF-6) |
+| 3 | `supabase/migrations/1047_halfvec_store.sql` | phase: copy table, state table, empty HNSW, sync trigger |
+| 4 | `supabase/migrations/1048_halfvec_search.sql` | phase: `p_dense_storage` on `hybrid_search_chunks`, `rag_bm25_search_chunks` |
+| 5 | `supabase/migrations/1049_halfvec_legacy_rpcs.sql` | phase: common file (no statement) |
+| 6 | `supabase/migrations/1049_halfvec_legacy_rpcs.multi-tenant.sql` | phase: `p_dense_storage` on `match_documents_by_workspace` |
+| 7 | `supabase/migrations/1050_halfvec_convert.sql` | phase: conversion, check, mark ready, clear, removal report |
+| 8 | `supabase/migrations/0410_security_definer_rpc_grants.sql` | grants after 1049 (AGENTS.md rule) |
+| 9–14 | re-apply: 1047, 1048, 1049 common, 1049 multi-tenant, 1050, 0410 | idempotence (12-GATES.md S12-1) |
+
+Lacking but not applied by S12-1 (not needed by the phase; owner's separate call): 1040 and 1041 (Phase 9 read functions; Management API, seconds each) and 1045 (narrow lexical GIN, `CREATE INDEX CONCURRENTLY`: psql only).
+
+Ledger: the Management API query endpoint writes no `schema_migrations` row. If the owner wants the ledger kept, the same text can be sent to `POST /v1/projects/<ref>/database/migrations` with `{"name": "<slug>_<file stem>", "query": <file text>}` (the form the existing `<slug>_10xx_*` rows came from); the order and the re-apply are unchanged.
+
+### S12-1 catalog read (read-only, after the re-apply)
+
+```sql
+WITH f AS (SELECT p.oid, p.proname, p.prosecdef, p.proconfig FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public')
+SELECT json_build_object(
+ 'fns', (SELECT json_agg(json_build_object('f', proname, 'definer', prosecdef, 'cfg', proconfig,
+          'anon', has_function_privilege('anon', oid, 'EXECUTE'), 'auth', has_function_privilege('authenticated', oid, 'EXECUTE'),
+          'svc', has_function_privilege('service_role', oid, 'EXECUTE')) ORDER BY proname)
+         FROM f WHERE proname LIKE 'rag_halfvec%' OR proname IN ('rag_chunk_halfvec_guard','hybrid_search_chunks','rag_bm25_search_chunks',
+           'match_document_chunks','match_documents_by_workspace','hybrid_search_translations','match_chunks_by_profile')),
+ 'overloads', (SELECT json_object_agg(proname, c) FROM (SELECT proname, count(*) c FROM f WHERE proname IN ('hybrid_search_chunks','rag_bm25_search_chunks','match_documents_by_workspace') GROUP BY 1) s),
+ 'copy_index', (SELECT json_build_object('valid', indisvalid, 'ready', indisready, 'bytes', pg_relation_size(indexrelid)) FROM pg_index WHERE indexrelid = to_regclass('public.rag_chunk_halfvec_hnsw')),
+ 'copy_rows', (SELECT count(*) FROM public.rag_chunk_halfvec),
+ 'state_rows', (SELECT count(*) FROM public.rag_halfvec_state),
+ 'rls', (SELECT json_object_agg(relname, relrowsecurity) FROM pg_class WHERE oid IN (to_regclass('public.rag_chunk_halfvec'), to_regclass('public.rag_halfvec_state'))),
+ 'trigger', EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='rag_chunk_halfvec_sync' AND tgrelid='public.document_chunks'::regclass),
+ 'rule_1033', (SELECT bool_or(pg_get_indexdef(indexrelid) ~ '\m(is_current|status)\M') FROM pg_index WHERE indrelid='public.document_chunks'::regclass)
+) AS catalog
+```
+
+Expected: `anon` and `auth` false on every `rag_halfvec_*` and trigger function, `svc` true; `definer` true only for `rag_chunk_halfvec_guard`, `rag_halfvec_copy_sync` and `match_documents_by_workspace`; `search_path=""` in every `cfg`; `statement_timeout=15s` on the six search functions; one overload each; copy index valid and ready, 0 copy rows, 0 state rows, RLS true on both, trigger true, `rule_1033` false.
+
+### W12-1 dry run (free; possible only after S12-1, since the functions come with 1050)
+
+Owner's machine: `npm run rag:halfvec -- status --all`, `enable --all --dry-run`, then (after enable is applied) `convert --all --batch-size 500 --dry-run`. Or, with the owner's go, through the Management API (read-only for the reports):
+
+```sql
+SELECT * FROM public.rag_halfvec_status((SELECT DISTINCT tenant_key FROM public.document_chunks WHERE embedding IS NOT NULL));
+SELECT scanned, to_insert, to_update, unchanged, has_more, sweep_done
+  FROM public.rag_halfvec_convert_batch((SELECT DISTINCT tenant_key FROM public.document_chunks WHERE embedding IS NOT NULL), NULL, 500, false);
+```
+
+(`enable` has no dry-run SQL form: its report is the CLI's `--dry-run` or the status read above. A convert dry run on a tenant without a state row reports the counts and writes nothing.)
+
+## legal
+
+S12-0 legal: read 9 statements, read_only, 2026-12-13T16:52:48Z
+
+- target check legal: passed 2026-12-13T16:52Z (myrag-legal); measurement in `12-MEASUREMENT.md`, "legal 2026-12-13".
+- Reading: 41,878 float4 vectors, one tenant, multi-tenant mode; float4 HNSW 365,780,992 B (136% of the 256 MB shared_buffers); Micro, 1 GB RAM; disk 8 GB, 6.29 GB free.
+- trunk gap legal (catalog, 2026-12-13T16:57:59Z): lacking 1040, 1041, 1044, 1045, 1046 and the phase's 1047 to 1050; present 0993, 1023 to 1039, 1042, 1043 (1024 and 1025 present in the catalog though absent from the ledger). Prereqs of 1047: present (halfvec type, pgvector 0.8.2).
+- S12-1 legal: 14 requests as in the shared table; estimate under 2 minutes; lock: a moment of SHARE ROW EXCLUSIVE on `document_chunks` at `CREATE TRIGGER`.
+- W12-1 legal: estimate 2.4 to 10.5 min of statement time (84 batches of 500), 0.31 to 0.37 GB of disk plus WAL; fits.
+
+Owner checkpoint (waiting): backup note and go for S12-1 legal.
+
+## finance
+
+S12-0 finance: read 9 statements, read_only, 2026-12-13T16:53:03Z
+
+- target check finance: passed 2026-12-13T16:52Z (myrag-finance); measurement in `12-MEASUREMENT.md`, "finance 2026-12-13".
+- Reading: 42,167 float4 vectors, one tenant, multi-tenant mode; float4 HNSW 344,801,280 B (128% of the 256 MB shared_buffers); Micro, 1 GB RAM; disk **2 GB, 86.2% used, 0.29 GB free**.
+- trunk gap finance (catalog, 2026-12-13T16:58:00Z): lacking 1040, 1041, 1044, 1045, 1046 and the phase's 1047 to 1050; present 0993, 1023 to 1039, 1042, 1043. Prereqs of 1047: present.
+- S12-1 finance: 14 requests as in the shared table; estimate under 2 minutes; disk use negligible (empty tables and index).
+- W12-1 finance: estimate 2.4 to 10.6 min of statement time (85 batches of 500), 0.32 to 0.37 GB of disk plus WAL: **does not fit** (0.29 GB free; 95% read-only point 183 MB away). Precondition: the owner grows the disk (dashboard, Project Settings, Compute and Disk; to 4 GB or more) before W12-1.
+
+Owner checkpoint (waiting): backup note and go for S12-1 finance; disk growth before W12-1 finance.
