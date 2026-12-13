@@ -81,3 +81,17 @@ then, if wanted, the `drop_sql` of each partial index from psql (`DROP INDEX CON
   switch-off path read it. Dropping it is a separate owner decision once every reader is scoped.
 - Not covered: `RAG_DENSE_STORAGE=halfvec` (the copy `rag_chunk_halfvec` has no profile column, so its index stays shared) and the legacy
   match RPCs (they have no profile test at all today; see SUMMARY).
+
+## Multi-tenant sites: a per-tenant partial index (finance, plan 11-21)
+
+A second tenant in the same profile shortens the first tenant's dense leg the same way (SUMMARY, addendum 1). A per-tenant partial index
+fixes it with no switch and no query change, because the dense query already compares `tenant_key` with a constant:
+
+```sql
+SELECT * FROM public.rag_dense_tenant_index('<tenant key>');   -- report: index_name, index_present, index_valid, create_sql, drop_sql
+```
+
+Run `create_sql` from psql (direct or session connection, not in a transaction), for each tenant. Build a new tenant's index while the
+tenant is still empty: it then costs nothing to build and grows as rows are written. Size: about 0.36 GB per 43k rows (8.2 KB a row).
+Check `index_valid = true`, then run a dense guard sample for each tenant (20 requests, limit 75, median at least 68). Rollback: its
+`drop_sql`. The full `idx_document_chunks_embedding` stays: media and overview retrieval and the legacy pipeline read it.

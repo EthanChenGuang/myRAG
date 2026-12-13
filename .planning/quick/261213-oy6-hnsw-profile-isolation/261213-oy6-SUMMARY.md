@@ -113,6 +113,111 @@ halfvec: the scoped path applies only to the float4 legacy column. With `RAG_DEN
 profile column, so its single index stays shared; isolating it needs a `chunking_profile_id` column on the copy (kept by the 1047 trigger)
 and partial indexes there: a follow-up, not done here.
 
+## Addendum (dispatcher items 1 to 3): tenant isolation, readers of the full index, follow-ups
+
+### 1. Two tenants in one profile (the plan 11-21 case)
+
+Same machine and method as above. Tenants R and L, 43,002 legacy rows each, one chunking profile, tenant-filtered search for R, 20 queries,
+limit 75, recall against R's exact top 75. Three datasets: shared topics (R and L hold different documents on the same 300 topics); L a
+near-duplicate of R (every L vector = R's + noise of 0.002 per coordinate, which is what a re-ingest of R's corpus gives, since embedding
+calls are not bit-exact); L an exact duplicate of R.
+
+Shared topics:
+
+| setup | ef | p50 ms | p95 ms | median rows | min | short of 20 | recall@75 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T1 no change (full index) | 100 | 3.7 | 4.4 | 49.5 | 46 | 20 | 0.669 |
+| T1 no change (full index) | 150 (function default) | 4.5 | 4.7 | 74 | 70 | 11 | 0.979 |
+| T1 no change (full index) | 200 | 5.0 | 5.4 | 75 | 75 | 0 | 1.000 |
+| T2 switch on (profile partial = full index here) | 150 | 3.7 | 3.9 | 74 | 70 | 11 | 0.979 |
+| T3 per-tenant partial, switch off (no code change) | 100 | 3.9 | 4.1 | 75 | 75 | 0 | 1.000 |
+| T3 per-tenant partial, switch off | 150 | 5.3 | 6.2 | 75 | 75 | 0 | 1.000 |
+| T3b per-tenant partial, switch on | 150 | 4.5 | 5.1 | 75 | 75 | 0 | 1.000 |
+| T4 LIST partition by tenant_key, per-partition HNSW | 100 | 8.7 | 9.7 | 75 | 75 | 0 | 1.000 |
+| T4 LIST partition by tenant_key | 150 | 11.7 | 13.2 | 75 | 75 | 0 | 1.000 |
+| T5 RAG_EXACT_SCAN_CUTOFF (100000: exact over R's 43k rows) | n/a | 229.1 | 246.1 | 75 | 75 | 0 | 1.000 |
+
+(ef 40 caps every HNSW setup at 40 rows or fewer; full table in the scratch results.)
+
+Near-duplicate L (the realistic 11-21 case):
+
+| setup | ef | p50 ms | p95 ms | median rows | min | short of 20 | recall@75 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| D2 full index | 100 | 3.3 | 3.8 | 50 | 49 | 20 | 0.667 |
+| D2 full index | 150 (function default) | 4.1 | 4.7 | 75 | 74 | 2 | 0.999 |
+| D2 full index | 200 | 4.5 | 4.9 | 75 | 75 | 0 | 1.000 |
+| D4 per-tenant partial | 100 | 3.2 | 3.6 | 75 | 75 | 0 | 1.000 |
+| D4 per-tenant partial | 150 | 4.1 | 4.3 | 75 | 75 | 0 | 1.000 |
+
+Exact-duplicate L: full index and per-tenant partial both read 75 rows, recall 1.000 at ef ≥ 100: pgvector stores identical vectors as one
+graph element with several row pointers, so R's rows come with L's. Not what a re-ingest produces (above).
+
+Disjoint topics (a first run where R and L had no topic in common, by a fixture slip; kept because it is the worst shape): full index at
+ef 150 returned 0 rows for 10 of the 20 queries (median 37.5, recall 0.500); per-tenant partial 75 rows for all.
+
+Reading: with two tenants of equal size the function's ef_search (2 × limit = 150) only just covers the half of the candidate list a
+tenant filter removes; with a third tenant, a bigger tenant beside a small one, or topics a tenant lacks, the dense leg comes back short. The
+per-tenant partial index keeps 75 rows and full recall at ef ≥ 100 in every dataset, at the latency of a one-tenant index.
+
+- Per-tenant partial index: no query change. The dense query compares `c.tenant_key` with a constant in its one-shot plan, so the planner
+  reads `WHERE tenant_key = '<key>' AND embedding IS NOT NULL` with the switch off (EXPLAIN: `Index Scan using t_ten_r`, 75 rows). Added
+  `rag_dense_tenant_index(tenant_key)` to 1051: index name, present/valid, and the CREATE/DROP CONCURRENTLY statements (it creates nothing;
+  `rag_assert_tenant_key` checks the key). Test: `tests/rag-db/dense-profile-scope.test.mts` (the real `hybrid_search_chunks` call scans
+  the tenant index with the switch off; rows equal).
+- Cost per new tenant: 352 MB per 43,002 rows (8.19 KB a row at m 64, 1536 float4), 62 to 98 s to build locally with 3 workers and 3 GB
+  maintenance_work_mem; a hosted Micro will be slower (one CPU, small maintenance_work_mem; not measured). An index created while the tenant
+  is still empty costs nothing to build: rows are added as they are written, at the same insert cost the full index already has.
+- LIST partitioning: full rows and recall, but slower here (8 to 14 ms) and a schema change of `document_chunks` (primary key with the
+  partition key, every foreign key and writer, and the outer id join reads every partition: `Append (actual rows=86004)`). Not justified.
+- RAG_EXACT_SCAN_CUTOFF: exact, but about 50 times slower (229 ms p50 at 43k rows, growing with the tenant). Not justified.
+- relaxed_order iterative scan: see "Iterative scan (PGlite)" below.
+
+Memory per 100k vectors (1536 dims, m 64): about 820 MB of HNSW index for float4 (measured 8.19 KB a row, in every index above); halfvec
+roughly halves the vector part (about 0.4 to 0.45 GB per 100k, estimate, not measured). The 3x and 10x row-count sweep and the halfvec
+arm of addendum 1 were not run; this is a separate task.
+
+#### What plan 11-21 would have to change (gates revision) before OS-21-1
+
+1. Objective / Depends on: "No SQL migration" becomes "migration 1051 applied on finance before OS-21-1" (it changes no search while no
+   index or row exists).
+2. A new owner step before OS-21-1 (next free O number): from psql, run `create_sql` of `SELECT * FROM rag_dense_tenant_index('<R key>')`
+   and of `rag_dense_tenant_index('<L key>')`; L's index is built while L is empty (no build time). Readings: `dense tenant index R:
+   valid`, `dense tenant index L: valid`; OS-21-1 does not start without both.
+3. Decision 30's storage projection adds the two partial indexes, about 0.36 GB each at 43k rows (8.2 KB a row), so about 0.72 GB more
+   against rule G7-4's 4,096 MB; the full `idx_document_chunks_embedding` stays (item 2 below).
+4. Group G10 gains a dense guard after OS-21-1, in the 08.1-32 form: a sample of 20 for R (and one for L), limit 75, `dense guard R:
+   holds` exactly when the median is at least 68 and no request failed; on `fails`, G10-2 FAIL with that reason.
+5. Threat register: one denial-of-service row (a second tenant in the shared HNSW index shortens R's dense leg), mitigated by items 2 and 4.
+
+Not needed for 11-21: the `dense_profile_scope` switch (one profile on finance), partitioning, the exact cutoff.
+
+### 2. With the switch on, who still reads `idx_document_chunks_embedding`
+
+The full index is read by any ANN query on `document_chunks.embedding` without a literal profile (or tenant) test:
+
+| path | reads the full index with the switch on? |
+| --- | --- |
+| v2 chat, embed, eval, voice (`hybrid_search_chunks`, float4, ANN) | no: scoped branches read the profile partial indexes |
+| v2 exact mode (`p_exact_scan_cutoff` reached) | no index (exact distance over the filtered rows) |
+| `RAG_DENSE_STORAGE=halfvec` | no: reads `rag_chunk_halfvec_hnsw` (the copy's own shared index) |
+| media retrieval (`profile: 'media'`) and general overview (`options.generalOverview`), in every pipeline | yes: they always take `match_document_chunks` / `match_documents_by_workspace` (src/lib/rag/pipeline.ts `runPipeline`), which have no profile test |
+| `RAG_PIPELINE=legacy` sites (chat, embed, voice) and a defaulted v2 that falls back to legacy | yes, same RPCs |
+| switch off / rollback | yes |
+| `rag_bm25_search_chunks` lexical-hit similarity, exact-ID lookup, relex, `rag_dup_candidates` | no (per-row distance or no vector) |
+
+So the owner cannot drop the full index after turning the switch on while media or overview retrieval is used, or while any deployment
+reading the database runs the legacy pipeline. It becomes droppable after follow-up B below (then: switch on everywhere, legacy RPCs
+scoped, a `removal-report`-style check, `DROP INDEX CONCURRENTLY`).
+
+### 3. Follow-ups (separate items)
+
+- A. halfvec copy isolation: `rag_chunk_halfvec` has no `chunking_profile_id` (or tenant partial predicate in use); add the column (kept
+  by the 1047 sync trigger), partial indexes on the copy, and the same literal branches in the halfvec branch of the dense leg.
+- B. A profile test for the legacy match RPCs (`match_document_chunks`, `match_documents_by_workspace`, 1049 bodies): today they return rows
+  of every chunking profile (media, overview, legacy pipeline); add `chunking_profile_id = 'legacy'` (or the effective profile) as a
+  literal, behind the same switch, so they read the legacy partial index. A behaviour change (fewer duplicate rows), owner decision.
+- C. The 3x/10x scaling sweep and halfvec arm of addendum 1, and the iterative-scan reading on real Postgres with pgvector 0.8.
+
 ## Finding outside the scope
 
 The legacy match RPCs (`match_document_chunks`, `match_documents_by_workspace`, 1049) have no chunking profile test at all: with
