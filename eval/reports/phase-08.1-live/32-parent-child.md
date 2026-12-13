@@ -120,3 +120,49 @@ preview restored: yes
 deployment lock: released
 
 - Preview `RAG_LEXICAL_SCORING` back to `bm25`; preview `RAG_RERANKER` back to `none`; `RAG_PARENT_CHILD` was never set (the guard failed before state `s3-pc`). Preview redeployed from `dpl_AB3Gk…` (commit `f694c327`) as `dpl_8JEgw2fJ13pGJEXX2ZgwwwCBDtEA`. The automation bypass `JXVv…` is revoked (0 left), so no restore probe was sent; the values were read back from Vercel. The preview `RAG_EVAL_SECRET` keeps its rotated value.
+
+## Readings, winner and cleanup (task 3)
+
+profile winner: legacy
+sequence base after step 3: s3-base
+PCHUNK outcome: none
+follows: step 4 opens on s3-base; the serving chunks stay
+
+- The guard failed, so no arm ran and no reading exists; the four lines are written all the same (G32-6).
+
+cleanup route decided: trunk command (2026-12-13)
+hand-off written: handoffs/08.1-32-cleanup.md
+cleanup owner start: 2026-12-13
+LIVE-32 step 5 estimate: $0.00 (read; supabase; items=0; certain; read-only; run=cleanup-reads)
+variant rows after cleanup: 0
+not-current rows after cleanup: 541
+parents of variants after cleanup: 0
+vector index bytes after cleanup: 307290112
+database bytes after cleanup: 8368117427
+LIVE-32 step 5 actual: $0.00
+backup note: none, accepted by the owner
+built profiles: 1 purged: 1 kept: 0
+
+- The owner ran at his desk, 2026-12-13, on the session's request after the failed guard: `usage` (before: inactive profile rows 178,046, parents 9,896, vector index 1,121,959,936 bytes, database 9,498,998,451 bytes); `retire med-c3-struct2048` report, then `--apply --database-host fsgaeysipkukqoocgzbx.supabase.co` (blockers none, build runs cancelled 0, status `retired`); `purge --profile med-c3-struct2048 --doc-type general --tenant <eval tenant>` report, then `--apply` (102 batches, deleted 178,046 chunks with vector and 9,896 parents, lexical rows folded 356,078, remaining 0); `REINDEX INDEX CONCURRENTLY public.idx_document_chunks_embedding`, `VACUUM (ANALYZE)` on `document_chunks` and `document_parents`; `rag:lexstats -- check` (ready, chunks 34,434, `clean=true`); `usage` again (the counts above). The other HNSW indexes the purge listed hold no row of this profile (`chunk_embeddings=0`) and were not reindexed.
+- The session's own read after cleanup (Management API, read statements only): 0 rows of the profile, 0 parents, registry status `retired`, vector index 307,290,112 bytes, database 8,368,117,427 bytes. The not-current count is the purge command's (541); it counts by its own classes.
+- Backup: no point-in-time recovery on the project (`pitr_enabled=false`); 12 daily backups exist. The owner ran the purge after being told it cannot be undone.
+- The database bytes fall back from 9.50 GB only to 8.37 GB without a `VACUUM FULL`, a separate owner decision (not asked).
+
+## Closing
+
+LIVE-32 step 6 estimate: $0.00 (read; supabase+vercel; items=0; certain; read-only; run=closing-reads)
+active profile unchanged: yes
+LIVE-32 step 6 actual: $0.00
+PCHUNK spend: $2.73
+nothing activated: yes
+test-split ledger lines added: 0
+production values unchanged: yes
+phase 9 request 22: met on trunk (migration 1027)
+compute back to Small: no
+
+- Registry read: `legacy` is the active profile for every doc type, as before; no `activate`, `record-decision` or rollout. Production `dpl_EPHTKogQ…` at `c5650a2e` throughout; no production entry edited.
+- Spend: the owner's build at the dry run's projection, $2.68, plus the guard sample, $0.05; $2.73 of the $6.00 cap.
+- Compute stays `Medium` at closing: going back to `Small` is the owner's action on Supabase and is asked for now.
+- The guard's run directory is local only (git-ignored).
+
+parent-child step recorded
