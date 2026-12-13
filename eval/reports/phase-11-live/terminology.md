@@ -40,4 +40,14 @@ Not run: the line `source 2: not built (owner decision 23 (b))` stands before th
 
 Listing of the bucket prefix `terminology/` at 2026-12-12T21:43Z (target check, read only, logged): no object. No reply `export uploaded` or `no export` yet, and 48 hours after `IATE export asked` is 2026-12-14T21:43Z.
 
-waiting for the owner: IATE export
+owner reply (O-27): export uploaded [owner 2026-12-13, typed in this session, words "export uploaded，是 zip 文件"; signed download URL given by the owner in this session, used once in process, never written]
+
+The owner made the request on the Download IATE page (the page of register row T-07, not the search interface) with: format TBX; languages en and it; domains ECONOMICS, FINANCE, BUSINESS AND COMPETITION (with subdomains); term type term; reliability 3 and 4 stars; evaluation preferred, admitted, not specified. Listing of `terminology/` at 2026-12-13T16:45Z (read only, logged): one zip object. Download at 2026-12-13T16:46Z with the owner's signed URL (logged): HTTP 200, one TBX member, no path outside the folder, no DOCTYPE or ENTITY.
+
+IATE: file sha256: 11c19b38ff1915d08b27e461867a2fa156a07effafc412a85c47a738c29d36f1
+IATE closed: 2026-12-13T16:46Z
+licence conditions kept: IATE credit line "Download IATE, European Union, 2026" in the note of every row
+
+File as read (counts only): 42,816 entries (`conceptEntry`); 12,223 marked `isPrimary` yes; lifecycle historical 281, proposed 133, abandoned 16; every term of type `fullForm`; `reliabilityCode` 9 or 10 only (IATE's TBX codes for 3 and 4 stars); language sections en 41,819, it 26,453.
+
+Open before the build (orchestrator and owner asked 2026-12-13): rule G8-3 (2) keeps entries by the subject codes 24, 16 and 40, "compared with the file taken". This file carries subject names, not codes: no two-digit code stands in any `subjectField`. Read as registered, that gives `G8-3 domains found: 0 of 3` and `source 1: no set kept`. The file was already limited to those three domains by the download page's own filter. Upper-case top-level names FINANCE, ECONOMICS or BUSINESS AND COMPETITION stand in 17,770 entries (2,710 primary); the other entries name only a subdomain. The session does not choose between the registered reading and an amendment; no domain line is written yet.
