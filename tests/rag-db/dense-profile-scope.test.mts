@@ -277,6 +277,36 @@ for (const mode of MODES) {
       await setScope(db, null);
     });
 
+    test('a per-tenant partial index (rag_dense_tenant_index) is read by the 1048 query text with the switch off', async () => {
+      const [t] = await rows(db, 'SELECT * FROM public.rag_dense_tenant_index($1)', [tenant]);
+      assert.equal(t!.index_present, false);
+      assert.match(String(t!.create_sql), new RegExp(`WHERE tenant_key = '${tenant}' AND embedding IS NOT NULL;$`));
+      await assert.rejects(db.query("SELECT * FROM public.rag_dense_tenant_index('not-a-key')"));
+      await db.exec(String(t!.create_sql).replace('CONCURRENTLY ', ''));
+      const [again] = await rows(db, 'SELECT * FROM public.rag_dense_tenant_index($1)', [tenant]);
+      assert.equal(again!.index_valid, true);
+      const want = await dense(db, tenant, unitVector(91002), 8, ", p_doc_types => ARRAY['general']");
+      await db.exec('BEGIN');
+      await db.exec('SET LOCAL enable_seqscan = off');
+      for (const r of await rows(db, "SELECT indexname FROM pg_indexes WHERE tablename = 'document_chunks' AND indexdef LIKE '%btree%' AND indexdef LIKE '%tenant_key%'")) {
+        await db.exec(`DROP INDEX public.${String(r.indexname)}`);
+      }
+      // Profile partial indexes from the earlier test would compete only under the switch; it stays off here.
+      try {
+        const before = await indexScans(db);
+        await db.exec('SAVEPOINT call');
+        const got = await dense(db, tenant, unitVector(91002), 8, ", p_doc_types => ARRAY['general']");
+        await db.exec('ROLLBACK TO SAVEPOINT call');
+        const after = await indexScans(db);
+        const name = String(t!.index_name);
+        assert.ok((after.get(name) ?? 0) > (before.get(name) ?? 0), 'the tenant partial index was scanned');
+        assert.deepEqual(got.map((h) => h.id), want.map((h) => h.id));
+      } finally {
+        await db.exec('ROLLBACK');
+      }
+      await db.exec(String(t!.drop_sql).replace('CONCURRENTLY ', ''));
+    });
+
     test('re-running 1051 changes nothing', async () => {
       const fs = await import('node:fs');
       const before = await rows(db, "SELECT md5(prosrc) AS h FROM pg_proc WHERE proname = 'hybrid_search_chunks'");

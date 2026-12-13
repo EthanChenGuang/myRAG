@@ -9,6 +9,8 @@
 --     LIMIT branch per chunking profile the request can serve (each doc type's effective profile, plus legacy when one is not legacy: the
 --     same set the 1048 profile test admits), each with the literal c.chunking_profile_id = '<id>', joined by UNION ALL. The branches
 --     partition the rows the 1048 filter admits, so the candidates are the same rows; each branch can use that profile's partial index;
+--   - rag_dense_tenant_index(tenant): the per-tenant partial HNSW index (multi-tenant sites) the 1048 query reads with no code change,
+--     its state and its CONCURRENTLY statements;
 --   - rag_dense_profile_index_name, rag_dense_profile_indexes: the index name of a profile and, for every registered profile and legacy,
 --     whether its partial index is present and valid, with the CREATE INDEX CONCURRENTLY and DROP INDEX CONCURRENTLY statements the owner
 --     runs from psql (never inside a transaction, so never from a migration or an RPC). The index predicate names chunking_profile_id and
@@ -147,7 +149,48 @@ AS $$
   ORDER BY n.pid;
 $$;
 
+-- Per-tenant partial HNSW index (multi-tenant sites): the dense query already compares c.tenant_key with a constant in its one-shot plan,
+-- so a partial index WHERE tenant_key = '<key>' AND embedding IS NOT NULL is read by the 1048 query text as it is, switch on or off. This
+-- function only names the index and returns its state and the statements the owner runs from psql; it creates nothing.
+CREATE OR REPLACE FUNCTION public.rag_dense_tenant_index(p_tenant_key text)
+RETURNS TABLE (
+  tenant_key text,
+  index_name text,
+  index_present boolean,
+  index_valid boolean,
+  create_sql text,
+  drop_sql text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+  v_name text;
+BEGIN
+  PERFORM public.rag_assert_tenant_key(p_tenant_key);
+  v_name := 'idx_dc_emb_t_' || pg_catalog.left(pg_catalog.md5(p_tenant_key), 16);
+  RETURN QUERY
+  SELECT
+    p_tenant_key,
+    v_name,
+    i.indexrelid IS NOT NULL,
+    COALESCE(i.indisvalid AND i.indisready, false),
+    'CREATE INDEX CONCURRENTLY IF NOT EXISTS ' || pg_catalog.quote_ident(v_name)
+      || ' ON public.document_chunks USING hnsw (embedding public.vector_cosine_ops) WITH (m = 64, ef_construction = 200)'
+      || ' WHERE tenant_key = ' || pg_catalog.quote_literal(p_tenant_key) || ' AND embedding IS NOT NULL;',
+    'DROP INDEX CONCURRENTLY IF EXISTS public.' || pg_catalog.quote_ident(v_name) || ';'
+  FROM (SELECT 1) one
+  LEFT JOIN pg_catalog.pg_index i
+    ON i.indexrelid = pg_catalog.to_regclass('public.' || pg_catalog.quote_ident(v_name))
+   AND i.indrelid = 'public.document_chunks'::pg_catalog.regclass;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.rag_dense_profile_index_name(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.rag_dense_tenant_index(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rag_dense_tenant_index(text) TO service_role;
 REVOKE ALL ON FUNCTION public.rag_dense_profile_scope_on() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rag_dense_hits_sql(text, text, text, text, boolean) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rag_dense_profile_indexes() FROM PUBLIC, anon, authenticated;
