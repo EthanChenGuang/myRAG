@@ -2671,3 +2671,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-13 21:03Z 08.1-32 exec/08.1-32 9df8c7eb9: medical compute back to Small (ci_small, ACTIVE_HEALTHY, index 307 MB). Only open: owner rotates medical DB password.
 - 2026-12-13 21:2xZ 08.1-34 CUT-REF probe 500 embed_failed: rag-med Preview OPENROUTER_API_KEY (last modified 12-07) gave 401. Owner: "已换好 Preview 的 OPENROUTER_API_KEY"; relayed to smrJLLn to redeploy preview and re-probe.
 - 2026-12-13 owner: "数据库密码已重置" (medical DB password rotated after plain-text paste in sisPyvk). Relayed to sisPyvk to close 08.1-32 open point.
+- 2026-12-13 21:37Z sisPyvk: 08.1-32 closed at exec/08.1-32 b78dcf003. On owner "continue" it opened 08.1-33 (exec/08.1-33 396886f12, includes 32): composition none, validation none, $0; tasks 1-2 pass; task 3 waits on owner publish decision (child + dispatcher recommend "not now"). Queue exec/08.1-33 for next train after task 3.
