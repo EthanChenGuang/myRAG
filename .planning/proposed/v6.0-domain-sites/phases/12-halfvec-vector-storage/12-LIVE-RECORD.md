@@ -124,4 +124,14 @@ report W12-1 finance (2026-12-13T21:39:54Z, owner role inside BEGIN TRANSACTION 
 
 disk finance re-read 2026-12-13T21:40:32Z (owner reported "财务站磁盘已扩到 8 GB" via the dispatcher): provisioned 8 GB gp3 (changed 21:38:15Z); the filesystem metric (sampled 21:38:55Z, not refreshed since) still 2,077,073,408 B, 286,527,488 B free. W12-1 waits for the filesystem to show the new size.
 
-Owner checkpoint (waiting): W12-1 finance (enable, 85 batches of 500 convert, check, ready; 2.4 to 10.6 min of statement time, about 0.32 to 0.37 GB plus WAL) needs the disk resize to reach the filesystem first, then the owner's go typed in this session (`开始 W12-1 finance`).
+owner go W12-1 finance: typed in this session ("开始 W12-1 finance"), read at 2026-12-13T21:41:40Z
+disk finance before W12-1: filesystem grew at 21:43:56Z to 8,416,882,688 B, 6,625,992,704 B free; the session waited for it before the first write.
+write W12-1 finance: rag_halfvec_enable (Management API, owner role), status converting, 2026-12-13T21:44:07Z
+write W12-1 finance: rag_halfvec_convert_batch x 23 (500 rows each, applied), 21:44:12Z to 21:51:35Z; the 23rd response was lost to a connection reset (curl 56); rag_halfvec_check then read copy_rows 11,500, so batch 23 had committed
+write W12-1 finance: rag_halfvec_convert_batch x 62 resumed from the stored cursor (61 x 500 + 167), 21:51:56Z to 22:12:36Z, sweep_done; 42,167 inserted in total, 0 updated, 0 unchanged; about 20 s a batch (above the 7.5 s estimate; each call far below 120 s)
+check W12-1 finance (22:12:38Z): float4_rows 42,167, copy_rows 42,167, missing 0, orphans 0, sample 997, mismatched 0, index valid, 174,440,448 B, converted, cursor cleared
+write W12-1 finance: rag_halfvec_mark_ready, status ready, 2026-12-13T22:12:47Z
+S12-2 finance (read 22:12:5xZ): rag_chunk_halfvec_hnsw valid and ready, 174,440,448 B (estimate 172,716,032; worst 230,288,043); no rebuild. Copy table total 358,416,384 B with its indexes; database 1,365,448,371 B (was 1,006,810,803); filesystem 8,416,882,688 B, 6,273,929,216 B free (22:12:51Z).
+removal report finance (22:12:5xZ): float4 index 344,801,280 B ok; copy index 42,167 rows ok; tenant ready ok. S12-5 still needs S12-3 (equivalent verdict) and S12-4 (switch served) first.
+
+Owner checkpoint (waiting): S12-3 finance, the reading on the owner's machine (12-RUNSHEET-LIVE.md, S12-3): dense-leg-run, two eval-route runs (float4, then halfvec after a redeploy, then back to float4), dense_compare. RAG_DENSE_STORAGE stays float4 on the site until then.
