@@ -112,6 +112,8 @@ def entry_fields(entry):
     return subjects, status, primary, langs
 
 
+# IATE writes reliability in TBX as reliabilityCode 9 (three stars) or 10 (four stars); 3 and 4 are the star form.
+RELIABLE = ('3', '4', '9', '10')
 BAD_ENTRY = ('historical', 'proposed', 'abandoned', 'obsolete', 'deprecated')
 BAD_TERM = ('deprecated', 'obsolete', 'superseded', 'admitted-not')
 
@@ -135,7 +137,7 @@ def cmd_iate(a):
         el.clear()
         if primary is not None:
             counts['primary marker in file'] += 1
-        if not domains & set(DOMAINS):
+        if not a.domains_by_export_filter and not domains & set(DOMAINS):
             counts['dropped subject'] += 1
             continue
         if any(word in s for s in status for word in BAD_ENTRY):
@@ -150,7 +152,7 @@ def cmd_iate(a):
                 counts[f'terms {code} read'] += 1
                 if info['type'] not in (None, 'term', 'fullform', 'full form'):
                     counts['dropped term type'] += 1
-                elif info['reliability'] is not None and not re.match(r'^\s*[34]\b', info['reliability']):
+                elif info['reliability'] is not None and info['reliability'].strip() not in RELIABLE:
                     counts['dropped reliability'] += 1
                 elif any(word in s for s in info['status'] for word in BAD_TERM):
                     counts['dropped term status'] += 1
@@ -159,7 +161,7 @@ def cmd_iate(a):
         if not (terms.get('it') and terms.get('en')):
             counts['dropped no it and en'] += 1
             continue
-        kept.append({'entry_id': entry_id, 'subjects': sorted(domains & set(DOMAINS)), 'terms': terms})
+        kept.append({'entry_id': entry_id, 'subjects': sorted(domains), 'terms': terms})
     found = sorted(seen_domains & set(DOMAINS))
     counts['domain codes in file'] = found
     counts['entries kept'] = len(kept)
@@ -168,7 +170,11 @@ def cmd_iate(a):
             f.write(json.dumps(line, ensure_ascii=False) + '\n')
     json.dump(counts, open(os.path.join(a.out, 'iate-counts.json'), 'w'), indent=1)
     print(f'IATE file sha256: {sha_file(a.tbx)}')
-    print(f'G8-3 domains found: {len(found)} of 3')
+    if a.domains_by_export_filter:
+        print('G8-3 domains: by the download filter of the export (owner reading (i), 2026-12-13); codes in the file: '
+              f'{len(found)} of 3')
+    else:
+        print(f'G8-3 domains found: {len(found)} of 3')
     for name, value in counts.items():
         if name != 'domain codes in file':
             print(f'iate {name}: {value}')
@@ -439,6 +445,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('iate'); p.add_argument('--tbx', required=True); p.add_argument('--out', required=True)
+    p.add_argument('--domains-by-export-filter', action='store_true',
+                   help='owner reading (i) of rule G8-3 (2), 2026-12-13: every entry of the export is in its domain filter')
     p.set_defaults(fn=cmd_iate)
     p = sub.add_parser('assemble')
     for name in ('manifest', 'corpus', 'golden', 'stopwords', 'out'):
