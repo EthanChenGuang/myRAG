@@ -160,11 +160,11 @@ LIVE-32 step 6 actual: $0.00
 PCHUNK spend: $2.73
 nothing activated: yes
 production values unchanged: yes
-compute back to Small: no
+compute back to Small: yes
 
 - Registry read: `legacy` is the active profile for every doc type, as before; no `activate`, `record-decision` or rollout. Production `dpl_EPHTKogQ…` at `c5650a2e` throughout; no production entry edited.
 - Spend: the owner's build at the dry run's projection, $2.68, plus the guard sample, $0.05; $2.73 of the $6.00 cap.
-- Compute stays `Medium` at closing: going back to `Small` is the owner's action on Supabase and is asked for now.
+- Compute back to `Small` by the owner on 2026-12-13; read from the Management API add-ons (`ci_small`, `ACTIVE_HEALTHY`, shared_buffers 512MB, dense index 307,290,112 bytes).
 - The guard's run directory is local only (git-ignored).
 
 parent-child step recorded
