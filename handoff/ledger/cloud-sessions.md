@@ -2673,3 +2673,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-13 owner: "数据库密码已重置" (medical DB password rotated after plain-text paste in sisPyvk). Relayed to sisPyvk to close 08.1-32 open point.
 - 2026-12-13 21:37Z sisPyvk: 08.1-32 closed at exec/08.1-32 b78dcf003. On owner "continue" it opened 08.1-33 (exec/08.1-33 396886f12, includes 32): composition none, validation none, $0; tasks 1-2 pass; task 3 waits on owner publish decision (child + dispatcher recommend "not now"). Queue exec/08.1-33 for next train after task 3.
 - 2026-12-13 owner: "财务站磁盘已扩到 8 GB". Relayed to 12-13 (smviFyaa) for read-only verification; S12-1 still needs owner words there.
+- 2026-12-13 21:39Z owner typed "同意 A-33-1" in 09-33 (sjvKdWKh); A-33-1 committed to 09-GATES.md at exec/09-33 c9e444ae1. Next owner steps there: backup note, nothing-in-flight confirmation, psql CREATE INDEX CONCURRENTLY for 1045, then 执行 S33-1.
