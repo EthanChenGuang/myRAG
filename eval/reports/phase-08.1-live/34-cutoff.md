@@ -132,3 +132,12 @@ preview commit at the first probe: 706f11062fef2b12a2a546bd9df6bef211d3a772
 CUT-REF probe: effective_config_hash=12de30e0075bc854b4eb8edfb1d130236b5cda2ca755db917b20094e9c018593 stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble
 
 - Probe, 1 item of the sample, 2026-12-13 23:23Z: HTTP ok; every enabled stage `ok`; search counts dense 75 and lexical 75; reranker served (Voyage, 75 candidates); injection check mode `drop`, 8 checked, 0 flagged. Search stage 4413 ms on this first, cold request after the build. Cost about $0.002. The session stops here for the owner (run sheet) before the sample of 20.
+
+## Sample of 20 (search health at the sample)
+
+CUT-REF search health inputs: requests=20 errors=0 timeouts=0 search_p50=900 search_p95=1413 at=sample
+
+- Owner's words in this session, 2026-12-13: 「跑 20 条样本」.
+- Sample, 2026-12-13 about 23:40Z: every request answered, every enabled stage `ok`; dense 75 of 75 on every request, lexical leg served on 20 of 20, reranker served on 20 of 20 (702,490 rerank tokens), injection check 0 flagged. Search p50 900 ms and p95 1413 ms, inside the sample limits (1000 and 2000 ms). Cost of the sample about $0.04.
+- Compute: the medical database reads `Small` (Management API, add-on `ci_small`) at the sample; plans 08.1-30 and 08.1-32 measured on `Medium`. Every run of this plan is on the same compute as its own reference runs, as long as it does not change during the plan; a change is noted where it happens.
+- The session stops here for the owner (run sheet) before `CUT-REF.1` to `CUT-REF.3`.
