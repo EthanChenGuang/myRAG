@@ -86,5 +86,7 @@ Target check (`phase9_checks.py target`) before every call. Session calls are fr
 | 2026-12-13T16:54:31Z | POST (read-only query) | Supabase Management API: database query | 09-33 document version counts | 400 |
 | 2026-12-13T16:54:36Z | POST (read-only query) | Supabase Management API: database query | 09-33 document version counts | 201 |
 | 2026-12-13T16:54:48Z | POST (read-only query) | Supabase Management API: database query | 09-33 attribute and chunk counts | 201 |
+| 2026-12-13T16:59:10Z | POST (read-only query) | Supabase Management API: database query | 09-33 catalog objects for the apply list | 201 |
+| 2026-12-13T16:59:41Z | POST (read-only query) | Supabase Management API: database query | 09-33 grants of 1024 functions | 201 |
 
 The 400 at 16:54:31Z was a SQL quoting error of the session (no row read), sent again at 16:54:36Z.
