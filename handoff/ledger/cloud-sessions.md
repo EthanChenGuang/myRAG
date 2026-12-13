@@ -2670,3 +2670,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-13 21:03Z 08.1-34 (smrJLLn) CUTOFF step 1 started: lock taken, exec/08.1-34 bc4480d57; preview set cut-ref, not redeployed; blocked on owner permission approval for generating preview eval secret + bypass locally (classifier refusal, not bypassed). $0.
 - 2026-12-13 21:03Z 08.1-32 exec/08.1-32 9df8c7eb9: medical compute back to Small (ci_small, ACTIVE_HEALTHY, index 307 MB). Only open: owner rotates medical DB password.
 - 2026-12-13 21:2xZ 08.1-34 CUT-REF probe 500 embed_failed: rag-med Preview OPENROUTER_API_KEY (last modified 12-07) gave 401. Owner: "已换好 Preview 的 OPENROUTER_API_KEY"; relayed to smrJLLn to redeploy preview and re-probe.
+- 2026-12-13 owner: "数据库密码已重置" (medical DB password rotated after plain-text paste in sisPyvk). Relayed to sisPyvk to close 08.1-32 open point.
