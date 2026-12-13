@@ -86,6 +86,11 @@ vector schema: public
 
 Also read: the 7 tables of 1037, 1038, 1044 and 1047 present; `rag_reference_lookup`, `rag_reference_cited`, `rag_as_of_valid_chunks` and `rag_halfvec_mark_ready` present; `hybrid_search_chunks` carries `statement_timeout=15s`; `idx_document_chunks_lexical_tenant_profile` valid; `btree_gin` in schema `extensions`. The client-executable allowance list is the documented three plus the 0410 authenticated helpers `rag_is_domain_expert`, `rag_caller_reads_access_sets`, `rag_ingest_realtime_topic_allowed`.
 
+## Attribute definitions (prerequisite of W-33-1, under amendment A-33-1)
+
+Tenant: the organisation that holds all 699 versions (tenant key sha256 prefix `7ff7555a9792`, read 2026-12-13T23:30:48Z); the other two organisations of the project hold no document. Actor: the operator account (admin of the tenant), as in plan 10-10. The owner's words in this session, 2026-12-13T23:31Z: "tenant <key>，actor <uuid>，执行" (key and uuid not written here).
+attribute definitions written: 11 of 11 (`rag_attribute_definition_upsert`, one query call each, every one HTTP 201, each answer the stored definition), the schema of plan 10-10 (`attribute-schema.json`, sha256 `9a0f0e15…a6ea8bf8`): 4 `code` keys with `in_identifier_index`, 7 `text` keys.
+
 ## Facts read for the write runs (free reads, 2026-12-13T16:54Z; counts only)
 
 - Stored versions: 699 (677 current, 22 superseded), 677 lineages, all of source `config_upload` (not the backfill source), all `ready`; 102 versions already carry an effective date (95 current, 7 superseded).
@@ -115,4 +120,4 @@ site switches: unchanged
 
 Backup options read (free read, 2026-12-13T23:17:19Z): point-in-time recovery off; daily physical backups completed, the latest 2026-12-13T01:53Z.
 
-operations lines: 32 of 32
+operations lines: 43 of 43

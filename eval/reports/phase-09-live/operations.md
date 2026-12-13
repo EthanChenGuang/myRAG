@@ -114,5 +114,16 @@ Target check (`phase9_checks.py target`) before every call. Session calls are fr
 | 2026-12-13T23:28:36Z | POST | Supabase Management API: database query (re-apply 0410_security_definer_rpc_grants) | 09-33 owner-desk apply | 201 |
 | 2026-12-13T23:28:51Z | POST (read-only query) | Supabase Management API: database query | 09-33 catalog check after S33-1 | 201 |
 | 2026-12-13T23:30:48Z | POST (read-only query) | Supabase Management API: database query | 09-33 tenant key and admin lookup | 201 |
+| 2026-12-13T23:32:06Z | POST | Supabase Management API: database query (attribute definition doc_key) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:08Z | POST | Supabase Management API: database query (attribute definition doc_key_alias) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:08Z | POST | Supabase Management API: database query (attribute definition cite_short) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:09Z | POST | Supabase Management API: database query (attribute definition cite_long) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:10Z | POST | Supabase Management API: database query (attribute definition act_type) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:11Z | POST | Supabase Management API: database query (attribute definition act_number) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:12Z | POST | Supabase Management API: database query (attribute definition act_date) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:13Z | POST | Supabase Management API: database query (attribute definition act_year) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:13Z | POST | Supabase Management API: database query (attribute definition issuer) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:14Z | POST | Supabase Management API: database query (attribute definition short_title) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:32:15Z | POST | Supabase Management API: database query (attribute definition source) | 09-33 owner-desk apply | 201 |
 
 The 400 at 16:54:31Z was a SQL quoting error of the session (no row read), sent again at 16:54:36Z.
