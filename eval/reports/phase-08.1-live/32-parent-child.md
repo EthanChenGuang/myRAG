@@ -113,3 +113,10 @@ S3-D3: not run (owner decision)
 S3-CO: not run (precondition)
 S3-CO precondition: dense guard
 hand-off written: handoffs/08.1-32-dense-guard.md
+
+## Restore (2026-12-13)
+
+preview restored: yes
+deployment lock: released
+
+- Preview `RAG_LEXICAL_SCORING` back to `bm25`; preview `RAG_RERANKER` back to `none`; `RAG_PARENT_CHILD` was never set (the guard failed before state `s3-pc`). Preview redeployed from `dpl_AB3Gk…` (commit `f694c327`) as `dpl_8JEgw2fJ13pGJEXX2ZgwwwCBDtEA`. The automation bypass `JXVv…` is revoked (0 left), so no restore probe was sent; the values were read back from Vercel. The preview `RAG_EVAL_SECRET` keeps its rotated value.
