@@ -57,6 +57,7 @@ Answered in this session by the owner (2026-12-13T23:27Z), exact words: "none, a
 answered: S33-1 backup note, no measured run or bulk import in flight, ledger line, apply and re-apply of the list (owner, 2026-12-13T23:27Z; the ledger line is written by the orchestrator)
 backup note: none, accepted by the owner
 nothing in flight: stated by the owner
+ledger line: written by the orchestrator on `ops/orchestrator-briefs` at `a914ac81b`
 owner started S33-1: 2026-12-13T23:28:02Z
 
 First apply: one `POST /v1/projects/<ref>/database/migrations` per file, named `legal_<file stem>` (dots and hyphens written `_`), 11 calls, every one HTTP 200. Re-apply: the same 11 files through `POST /v1/projects/<ref>/database/query`, 11 calls, every one HTTP 201 (the endpoint answers SQL errors with 400).
