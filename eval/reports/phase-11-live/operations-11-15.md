@@ -9,5 +9,6 @@ Append-only. One row per call this plan makes to the finance project or its depl
 | 2026-12-12T21:43 | POST (read) | Management API: database/query | 11-15 task 3 step 1 bucket listing terminology/ (names and sizes) | 201 |
 | 2026-12-13T16:45 | POST (read) | Management API: database/query | 11-15 task 3 step 1 bucket listing terminology/ after the owner's reply | 201 |
 | 2026-12-13T16:46 | GET | storage: signed object download | 11-15 task 3 step 1 IATE file terminology/<zip> (owner signed URL) | 200 |
+| 2026-12-13T16:48 | GET | storage: signed object download | 11-15 corpus restore handoff/1117-inputs.tar.part00 (owner signed URL) | 200 |
 
-11-15 calls logged: 5 of 5
+11-15 calls logged: 6 of 6

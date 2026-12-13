@@ -29,8 +29,8 @@ Target check before each call: `target ok sha256 prefix aac7c337` (project list 
 
 ## Not done in this run
 
-- Corpus of plan 11-02 (Task 1 step 1, rule G5-13): not restored. The bucket holds it (`finance-corpus/2026-12-05/carry/corpus-carry.tar.gz`, `SHA256SUMS`; also the owner's archive `handoff/1117-inputs.tar.part00`), but this session has no read path to bucket objects: the Management API reads names only, and the session does not fetch a service-role key. `md-tables` and the TRAIN lines of rule G8-5 wait for it.
-- `sources recorded` is not written: the IATE line of rule G8-1 is open until task 3 step 1, and the corpus is not restored.
+- (Earlier in this run, now done.) Corpus of plan 11-02 (Task 1 step 1, rule G5-13): not restored then; restored 2026-12-13, see "Corpus restored". The bucket holds it (`finance-corpus/2026-12-05/carry/corpus-carry.tar.gz`, `SHA256SUMS`; also the owner's archive `handoff/1117-inputs.tar.part00`), but this session has no read path to bucket objects: the Management API reads names only, and the session does not fetch a service-role key. `md-tables` and the TRAIN lines of rule G8-5 wait for it.
+- (Earlier in this run, now done.) `sources recorded` was held back until the IATE line and the TRAIN lines stood.
 
 ## Task 2 (step OS-15-1)
 
@@ -46,8 +46,110 @@ The owner made the request on the Download IATE page (the page of register row T
 
 IATE: file sha256: 11c19b38ff1915d08b27e461867a2fa156a07effafc412a85c47a738c29d36f1
 IATE closed: 2026-12-13T16:46Z
-licence conditions kept: IATE credit line "Download IATE, European Union, 2026" in the note of every row
+licence conditions kept: IATE credit line "Download IATE, European Union, 2026" kept in this record and with every copy of the build files; the note cell carries no free text (rule G8-4)
 
 File as read (counts only): 42,816 entries (`conceptEntry`); 12,223 marked `isPrimary` yes; lifecycle historical 281, proposed 133, abandoned 16; every term of type `fullForm`; `reliabilityCode` 9 or 10 only (IATE's TBX codes for 3 and 4 stars); language sections en 41,819, it 26,453.
 
 Open before the build (orchestrator and owner asked 2026-12-13): rule G8-3 (2) keeps entries by the subject codes 24, 16 and 40, "compared with the file taken". This file carries subject names, not codes: no two-digit code stands in any `subjectField`. Read as registered, that gives `G8-3 domains found: 0 of 3` and `source 1: no set kept`. The file was already limited to those three domains by the download page's own filter. Upper-case top-level names FINANCE, ECONOMICS or BUSINESS AND COMPETITION stand in 17,770 entries (2,710 primary); the other entries name only a subdomain. The session does not choose between the registered reading and an amendment; no domain line is written yet.
+
+owner amendment G8-3 (2) domain reading: (i) [owner 2026-12-13, typed in this session, words "领域选(i)"; the session put three readings: the registered one, (i) the download page's own domain filter, (ii) the upper-case top-level names in the file]
+G8-3 domains: by the download filter of the export (owner reading (i), 2026-12-13); codes in the file: 0 of 3
+IATE TBX member sha256: 06903202cb08fe35bf12555348a8c70bbcd0d4df61c33c40414aa3dd0ab2c970
+
+## Build (Task 3 step 2, rules G8-2 to G8-5)
+
+`terms_build.py iate --domains-by-export-filter`, then `assemble` (TRAIN documents only, per-file assertion; the IATE file names no Chinese, so Chinese TRAIN documents were not opened). Lines printed by the script's assertions:
+
+TRAIN documents read en: 38
+TRAIN documents read it: 35
+documents outside TRAIN read: 0
+golden or result files read: 0
+TRAIN frequency table sha256: 4a0371a7cfc280d3cbb338d73edfc2f839cb700640538fdb3f4178c7a89059cf
+
+Count table, source 1 (IATE), one row per rule of G8-3:
+
+| Rule | Count |
+|---|---|
+| IATE entries in the file | 42816 |
+| G8-3 (2) dropped: lifecycle historical, proposed or abandoned | 430 |
+| G8-3 (2) dropped: not a primary entry | 30463 |
+| G8-3 (2) dropped: term type other than Term | 0 |
+| G8-3 (2) dropped: reliability below 3 stars | 0 |
+| G8-3 (2) dropped: deprecated or obsolete term | 0 |
+| G8-3 (2) dropped: no it and en term after the filter | 3983 |
+| G8-3 (2) entries kept | 7940 |
+| G8-3 (1) shape dropped | 1520 |
+| G8-3 (4) occurrence dropped | 15813 |
+| G8-3 (4) set dropped: no English term | 5718 |
+| G8-3 (4) set dropped: no term at 3 or more | 459 |
+| G8-3 (4) set dropped: one language only | 74 |
+| G8-3 (5) general-language guard dropped | 595 |
+| G8-3 (6) homonym set dropped (s1) | 70 |
+| G8-3 (6) homonym terms removed (s1) | 45 |
+| G8-3 (6) set dropped after homonyms (s1) | 31 |
+| G8-3 (7) chain sets dropped (s1) | 0 |
+| G8-3 (8) collapse dropped | 63 |
+| G8-3 (8) set dropped: no variant | 794 |
+| entries or anchors in | 7940 |
+| sets kept | 794 |
+| terms kept after G8-3 (1) (4) (5) | 4762 |
+
+source 1: one build file. Source 2 is not built (owner decision 23 (b)), so no `s2-drafted.csv` and no `union.csv`.
+
+## Composition and what each arm can move (Task 3 step 3, rule G8-7 (1))
+
+Lines exactly as `K terms --stage build` prints them from the hashed files:
+
+build file sha256: s1-iate.csv afc3bc47ec80929a9af2e5995e79d80dcd9664aaf03d41f051ff070b8a66ecf4
+sets s1: 794
+terms s1 zh: 0
+terms s1 en: 967
+terms s1 it: 963
+sets s1 with zh-en: 0
+sets s1 with zh-it: 0
+sets s1 with en-it: 794
+sets s1 with two zh terms: 0
+sets s1 with two en terms: 143
+sets s1 with two it terms: 146
+qualifying forms s1 zh: 0
+qualifying forms s1 en: 871
+qualifying forms s1 it: 858
+expansion s1 zh->zh: cannot act (no set with two terms of the language)
+dense s1 zh->zh: cannot act (every canonical is English)
+dictionary s1 zh->zh: cannot act (no set with a qualifying form in both languages)
+dense s1 it->it: cannot act (every canonical is English)
+expansion s1 zh->en: cannot act (no set with terms in both languages)
+dictionary s1 zh->en: cannot act (no set with a qualifying form in both languages)
+expansion s1 zh->it: cannot act (no set with terms in both languages)
+dense s1 zh->it: cannot act (every canonical is English)
+dictionary s1 zh->it: cannot act (no set with a qualifying form in both languages)
+expansion s1 en->zh: cannot act (no set with terms in both languages)
+dense s1 en->zh: cannot act (every canonical is English)
+dictionary s1 en->zh: cannot act (no set with a qualifying form in both languages)
+dense s1 en->it: cannot act (every canonical is English)
+expansion s1 it->zh: cannot act (no set with terms in both languages)
+dense s1 it->zh: cannot act (every canonical is English)
+dictionary s1 it->zh: cannot act (no set with a qualifying form in both languages)
+Chinese: no admitted source (rows T-01 and T-04); no build holds a Chinese term
+source 1 reviewed: importable (source marks only)
+terminology review: official entries by source marks only; no human review
+
+build recorded
+
+sources recorded
+
+## Corpus restored (Task 1 step 1, rule G5-13)
+
+From the owner's archive `handoff/1117-inputs.tar.part00` (signed URL given by the owner in this session 2026-12-13, used once in process, never written; download logged). Only `finance-corpus/2026-12-05/SHA256SUMS`, `finance-corpus/2026-12-05/carry/corpus-carry.tar.gz` and `site/organisations.json` (from the plan 11-04 archive inside it) were taken out. The golden DEV file and the plan 11-07 results in the same archive were not extracted or read, and the downloaded archive was deleted (rule G8-5). `corpus-carry.tar.gz` sha256 12ba5ccd... and `SHA256SUMS` sha256 7a2e6085... equal `corpus-upload.md`; `manifest.csv` sha256 equals `manifest sha256` of `corpus.md` (84d0b780...); `K md-tables` ok (tables kept: 5976; tables without a header row: 0; files: 212). TRAIN documents in the manifest: en 38, it 35, zh 50.
+
+Scripts on `ops/orchestrator-briefs` at fa0bf614: `terms_build.py iate` reads IATE's TBX `reliabilityCode` 9 and 10 as three and four stars (encoding only) and takes `--domains-by-export-filter` for the owner's reading (i).
+
+## Not made: bucket copies (rule V-9)
+
+The plan copies `$T/src/`, `$T/build/` and the call log to the bucket under `terminology/11-15/`. These are writes to the finance project; the orchestrator's brief of 2026-12-12 forbids hosted writes, so none is made. The files stay under the private directory of this session's container.
+
+## Task 3 step 4 (operator sign-in)
+
+The dry run needs the operator account signed in. The plan's route resets its password through the Auth admin interface, which needs the service-role key; the orchestrator ruled on 2026-12-12 that the key is never used and that no Auth reset and no call to rag-fin is made without the owner's explicit words. No sign-in was asked or made.
+
+waiting for the owner: operator sign-in (11-15)

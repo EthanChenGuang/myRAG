@@ -1,3 +1,20 @@
+# Plan 11-15 checkpoint (2026-12-13): build recorded; waiting for the operator sign-in (task 3 step 4)
+
+**State 2026-12-13.** Task 1 is complete (`sources recorded`; `K terms --stage sources` ok). Task 2 is not run (decision 23 (b)). Task 3 steps 1 to 3 are done:
+- The owner made the export on the Download IATE page and uploaded the zip. The file was taken with the owner's signed URL: `IATE: file sha256: 11c19b38...`, `IATE closed: 2026-12-13T16:46Z`.
+- The corpus was restored from the owner's archive, with a second signed URL. Only the corpus, its checksums and `organisations.json` were taken out; the golden and results files were not extracted. `md-tables` ok; the manifest hash equals the record.
+- The owner amended rule G8-3 (2), words "领域选(i)": the export's own domain filter stands for the codes 24/16/40, which the file does not carry.
+- Build: 794 Italian-English sets in `s1-iate.csv` (sha256 afc3bc47...). TRAIN only: en 38, it 35, 0 outside TRAIN, 0 golden.
+- `K terms --stage build` ok, with the composition and cannot-act lines.
+- `build recorded`.
+
+Open:
+- (1) Step 4, the operator sign-in. The plan's route needs an Auth admin password reset, and that interface needs the service-role key, which the orchestrator ruled is never used. A route without that key, plus the owner's explicit words, is needed before any call to rag-fin.
+- (2) The bucket copies under `terminology/11-15/` are writes and were not made (the brief forbids hosted writes).
+- (3) Steps 5 to 7 (dry runs, `G8-8`, candidate status line `DEV only (owner decision 26 (a))`, `terminology build recorded`) follow the sign-in.
+
+The sections below are the earlier state of 2026-12-12, kept for the history.
+
 # Plan 11-15 checkpoint (2026-12-12): waiting for the IATE export (task 3 step 1) and for a read path to the corpus
 
 Branch `exec/11-15`, started from `main` at d18eb8fd463ce1707636472d3b65a88551af59ed (it holds `exec/11-25` at fe7d3464, `exec/11-24` and `exec/11-10`). Record: `eval/reports/phase-11-live/terminology.md`, `prices-11-15.md`, `operations-11-15.md`.
