@@ -12,6 +12,7 @@ export interface CliIo {
 
 export type ParsedChunkingArgs =
   | { ok: true; command: 'status' }
+  | { ok: true; command: 'dense-index' }
   | { ok: true; command: 'create'; input: CreateChunkingProfileInput }
   | { ok: true; command: 'record-decision'; decisionPath: string }
   | { ok: true; command: 'activate'; profileId: string; docType: string | null; actor: string | null }
@@ -48,6 +49,7 @@ const PARENT_MODES = ['none', 'structure', 'fixed'] as const;
 
 export const USAGE = [
   'usage: npm run rag:chunking -- status',
+  '       npm run rag:chunking -- dense-index',
   '       npm run rag:chunking -- create <id> --doc-type <type> --preset 128/512|256/1024|256/2048',
   '       npm run rag:chunking -- create <id> --doc-type <type> --preset custom --child-tokens <n> [--parent-mode none|structure|fixed] [--parent-tokens <n>]',
   '       npm run rag:chunking -- record-decision <decision.json>',
@@ -134,6 +136,8 @@ function parseActor(values: Map<string, string>): { ok: true; actor: string | nu
 export function parseChunkingArgs(argv: string[]): ParsedChunkingArgs {
   const [command, ...rest] = argv;
   switch (command) {
+    case 'dense-index':
+      return rest.length === 0 ? { ok: true, command: 'dense-index' } : { ok: false, error: 'dense-index takes no option' };
     case 'status':
       return rest.length === 0 ? { ok: true, command: 'status' } : { ok: false, error: 'status takes no arguments' };
     case 'record-decision':
@@ -335,6 +339,18 @@ function deploymentModeName(): 'single-tenant' | 'multi-tenant' {
   return mode === 'multi-tenant' ? 'multi-tenant' : 'single-tenant';
 }
 
+/** One line per profile: its partial HNSW index state and, when it is missing or invalid, the statements the owner runs from psql. */
+export function denseIndexLines(indexes: import('./profile-ops').DenseProfileIndex[]): string[] {
+  const lines: string[] = [];
+  for (const row of indexes) {
+    const state = row.valid ? 'valid' : row.present ? 'invalid' : 'missing';
+    lines.push(`[RAG Chunking]   profile ${row.profileId} dense index ${row.indexName}: ${state}`);
+    if (row.present && !row.valid) lines.push(`[RAG Chunking]     run from psql: ${row.dropSql}`);
+    if (!row.valid) lines.push(`[RAG Chunking]     run from psql: ${row.createSql}`);
+  }
+  return lines;
+}
+
 const consoleIo: CliIo = { out: (line) => console.log(line), err: (line) => console.error(line) };
 
 function percent(withChildren: number, ready: number): string {
@@ -432,7 +448,25 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       return 0;
     }
 
+    if (parsed.command === 'dense-index') {
+      const indexes = await ops.listDenseProfileIndexes(options);
+      if (indexes === null) {
+        io.out('[RAG Chunking] dense profile scope: not installed (migration 1051 missing)');
+        return 0;
+      }
+      io.out(`[RAG Chunking] dense profile scope: ${indexes.some((row) => row.scopeOn) ? 'on' : 'off'}`);
+      for (const line of denseIndexLines(indexes)) io.out(line);
+      return 0;
+    }
+
     if (parsed.command === 'activate') {
+      const indexes = await ops.listDenseProfileIndexes(options);
+      const own = indexes?.find((row) => row.profileId === parsed.profileId) ?? null;
+      if (indexes !== null && indexes.some((row) => row.scopeOn) && !(own?.valid ?? false)) {
+        io.err(`[RAG Chunking] refused: dense_profile_index_missing (${parsed.profileId})`);
+        for (const line of denseIndexLines(indexes.filter((row) => row.profileId === parsed.profileId))) io.err(line);
+        return 3;
+      }
       const result = await ops.activateChunkingProfile(parsed.profileId, { ...options, ...(parsed.docType ? { docType: parsed.docType } : {}), actor: parsed.actor });
       io.out(
         result.changed
@@ -509,6 +543,11 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
           },
         },
       );
+      if (scope.scope === 'profile') {
+        const indexes = await ops.listDenseProfileIndexes(options);
+        const own = indexes?.find((row) => row.profileId === scope.profileId && row.present) ?? null;
+        if (own) io.out(`[RAG Chunking] dense index of ${own.profileId}: present; after the purge the owner drops it from psql: ${own.dropSql}`);
+      }
       if (parsed.apply && !hostMatches) {
         io.err('[RAG Chunking] --database-host does not match the host of the report: nothing written');
         return 2;

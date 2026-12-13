@@ -345,3 +345,36 @@ export async function setChunkingHold(
   if (!id || !docType || typeof row.held !== 'boolean') throw new RetrievalBackendError('rag_chunking_set_hold', 'malformed_response');
   return { profileId: id, docType, held: row.held, changed: row.changed === true };
 }
+
+export interface DenseProfileIndex {
+  profileId: string;
+  indexName: string;
+  present: boolean;
+  valid: boolean;
+  scopeOn: boolean;
+  createSql: string;
+  dropSql: string;
+}
+
+/**
+ * The partial HNSW index of every chunking profile (migration 1051): present, valid, whether the dense profile scope is on, and the
+ * CREATE/DROP INDEX CONCURRENTLY statements the owner runs from psql. Null when the database has no 1051 (function missing).
+ */
+export async function listDenseProfileIndexes(options: ChunkingOpOptions = {}): Promise<DenseProfileIndex[] | null> {
+  let rows: Row[];
+  try {
+    rows = await callChunkingRpc('rag_dense_profile_indexes', {}, options.signal);
+  } catch (error) {
+    if (error instanceof RetrievalBackendError && (error.code === 'PGRST202' || error.code === '42883')) return null;
+    throw error;
+  }
+  return rows.map((row) => ({
+    profileId: text(row, 'profile_id') ?? '',
+    indexName: text(row, 'index_name') ?? '',
+    present: row.index_present === true,
+    valid: row.index_valid === true,
+    scopeOn: row.scope_on === true,
+    createSql: text(row, 'create_sql') ?? '',
+    dropSql: text(row, 'drop_sql') ?? '',
+  }));
+}
