@@ -10,6 +10,7 @@ gates file sha256: 3b12838ce183332e201127fd03e514a09f39a0d9b9d9c93ddf46b7604607f
 SHA256SUMS sha256: 852f3b621c0f92cb473d121df2f5c8e35c7f9fee746744bc1e46054ed434c184
 results: provisional (no reviewer)
 test-split ledger lines added: 0
+E1 evaluation use: allowed (2026-11-29)
 E3 evaluation use: allowed (2026-11-30)
 E4 evaluation use: allowed (2026-11-30)
 
@@ -112,6 +113,8 @@ S3-B3: not run (owner decision)
 S3-D3: not run (owner decision)
 S3-CO: not run (precondition)
 S3-CO precondition: dense guard
+S3-E: not run (precondition)
+S3-E precondition: dense guard
 hand-off written: handoffs/08.1-32-dense-guard.md
 
 ## Restore (2026-12-13)
@@ -140,6 +143,7 @@ parents of variants after cleanup: 0
 vector index bytes after cleanup: 307290112
 database bytes after cleanup: 8368117427
 LIVE-32 step 5 actual: $0.00
+destructive action logged: yes
 backup note: none, accepted by the owner
 built profiles: 1 purged: 1 kept: 0
 
@@ -155,9 +159,7 @@ active profile unchanged: yes
 LIVE-32 step 6 actual: $0.00
 PCHUNK spend: $2.73
 nothing activated: yes
-test-split ledger lines added: 0
 production values unchanged: yes
-phase 9 request 22: met on trunk (migration 1027)
 compute back to Small: no
 
 - Registry read: `legacy` is the active profile for every doc type, as before; no `activate`, `record-decision` or rollout. Production `dpl_EPHTKogQ…` at `c5650a2e` throughout; no production entry edited.
