@@ -91,10 +91,14 @@ S12-0 legal: read 9 statements, read_only, 2026-12-13T16:52:48Z
 - target check legal: passed 2026-12-13T16:52Z (myrag-legal); measurement in `12-MEASUREMENT.md`, "legal 2026-12-13".
 - Reading: 41,878 float4 vectors, one tenant, multi-tenant mode; float4 HNSW 365,780,992 B (136% of the 256 MB shared_buffers); Micro, 1 GB RAM; disk 8 GB, 6.29 GB free.
 - trunk gap legal (catalog, 2026-12-13T16:57:59Z): lacking 1040, 1041, 1044, 1045, 1046 and the phase's 1047 to 1050; present 0993, 1023 to 1039, 1042, 1043 (1024 and 1025 present in the catalog though absent from the ledger). Prereqs of 1047: present (halfvec type, pgvector 0.8.2).
-- S12-1 legal: 14 requests as in the shared table; estimate under 2 minutes; lock: a moment of SHARE ROW EXCLUSIVE on `document_chunks` at `CREATE TRIGGER`.
+- S12-1 legal, coordination with plan 09-33 (dispatcher note, 2026-12-13T16:57Z): the S33-1 apply list of 09-33 (branch `exec/09-33`) already holds 1047, 1048, 1049, 1049 multi-tenant and 1050 for legal, pending the owner. S12-1 legal prepares no second apply of those files and runs no write while S33-1 is open. When S33-1 is closed, S12-1 legal is:
+  1. the trunk-gap probe above (read-only); it decides the rest;
+  2. if 1047 to 1050 read applied: only the re-apply (1047, 1048, 1049 common, 1049 multi-tenant, 1050, 0410: 6 requests) and the catalog read; whether 1044 and 1046 came with S33-1 is read from the same probe (1048's precheck needs 1044, so 1047 to 1050 present means 1044 is present; a missing 1046 is applied before the re-apply, since the re-run of 1048 and 1049 restores the 15 s setting on what it recreates and 1046 covers the other four search RPCs);
+  3. if they read absent (S33-1 not run or declined): the full 14 requests of the shared table.
+  Estimate under 2 minutes either way; lock: a moment of SHARE ROW EXCLUSIVE on `document_chunks` at `CREATE TRIGGER` (re-apply included).
 - W12-1 legal: estimate 2.4 to 10.5 min of statement time (84 batches of 500), 0.31 to 0.37 GB of disk plus WAL; fits.
 
-Owner checkpoint (waiting): backup note and go for S12-1 legal.
+Owner checkpoint (waiting): S33-1 of plan 09-33 closed first; then the backup note and go for S12-1 legal (probe first, re-apply only if 1047 to 1050 are present).
 
 ## finance
 
