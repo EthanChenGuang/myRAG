@@ -2,12 +2,10 @@
 # Read-only verifiers for 05.3-49 (H-1..H-4). Needs GH_TOKEN (owner, repo admin read) and GITHUB_REPOSITORY. Never writes.
 set -u
 R="${GITHUB_REPOSITORY:-EthanChenGuang/myRAG}"
-TRUNK=claude/ecstatic-hamilton-86gtwv
 echo "== H-1 branch protection (checker, exit 0 expected)"
-GITHUB_REPOSITORY="$R" node scripts/ci/check-branch-protection.mjs; echo "exit=$?"
-for b in main "$TRUNK"; do
-  echo "-- $b required checks:"; gh api "repos/$R/branches/${b//\//%2F}" --jq '.protection.required_status_checks.contexts'
-done
+echo "-- main required checks (pr-smoke expected; backend-canary too if 07-32 decision 5 is approved):"
+gh api "repos/$R/branches/main" --jq '.protection.required_status_checks.contexts'
+GITHUB_REPOSITORY="$R" node scripts/ci/check-branch-protection.mjs --branch main; echo "exit=$?"
 echo "== H-2 secret NAMES (never values)"
 gh api "repos/$R/actions/secrets" --paginate --jq '.secrets[].name' | sort > /tmp/have.txt
 for s in OPENROUTER_API_KEY OPENAI_API_KEY LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY VERCEL_TOKEN VERCEL_PROJECT_ID VERCEL_TEAM_ID; do
