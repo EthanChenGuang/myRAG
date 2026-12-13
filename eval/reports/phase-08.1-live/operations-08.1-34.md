@@ -12,3 +12,4 @@ Target: the medical site's database (Supabase `fsgaeysipkukqoocgzbx`) and Vercel
 | 5 | 2026-12-12T18:54Z | (answer subset) | GET FT081_ARCHIVE_SIGNED_URL part 1 | the medical site's storage | 400 InvalidJWT (expired); body deleted |
 
 Fix test used: `git merge-base --is-ancestor` on an unshallowed clone (d5feb515 and 98c6400d against 706f1106 and c5650a2e). No deployment lock taken; no preview or production value changed; no database write.
+| 6 | 2026-12-13T16:40Z | (answer subset) | GET signed link of eval-artifacts/handoff/0817-inputs.tar.part00 (owner's fresh link) | the medical site's storage | 200, 47,185,920 bytes; golden v1 sha256 a6548201… extracted, part deleted |

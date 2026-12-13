@@ -73,7 +73,9 @@ ingestion jobs queued or running: 0
 - Ingestion jobs: none `queued` or `running` (failed 190, skipped_duplicate 1438, ready 1533).
 - The stale count is 0 (dictionary off; the predicate read directly, as plan 08.1-30 did); current ready rows without `lexical_tsv`: 0; without a vector: 0.
 
-The answer subset is blocked. The private dev-320 file comes from the owner's archive (`FT081_ARCHIVE_SIGNED_URL`, part 1, as plan 08.1-30 restored it); on 2026-12-12 at 18:54Z its signed URL answered HTTP 400 `InvalidJWT` (expired). Nothing was read; the error body was deleted.
+answer subset: items=80 answerable=64 no-answer=16 sha256 2e96b97418379ac49139a09760815d160c4afddfc1e88759282f09d21215add9
+
+- Built on 2026-12-13 from the dev-320 file, which was restored from part 1 of the owner's archive through a fresh signed link the owner gave in this session (golden v1 sha256 `a6548201…`, as plan 08.1-30 read it; the dev file sha256 `70c6ae4c…` and the sample of 20 sha256 `c69a7adb…` equal the copied lines). Each kind ordered by the SHA-256 of `20261208:<item id>`, the first 64 answerable and the first 16 no-answer, written in that order, alone in `eval/golden/private/medical/seq/answer80/` (git-ignored). Nothing of the archive beyond the golden file was extracted; the download was deleted.
 
 ## Fixture proof (G34-4)
 
