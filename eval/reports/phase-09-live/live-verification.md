@@ -51,6 +51,40 @@ waiting for the owner: S33-1 backup note, no measured run or bulk import in flig
 
 decision: key choices as recommended (document key attribute `doc_key`, key template with one article level), S33-1 list of 11 files with 1045 pre-built by `CREATE INDEX CONCURRENTLY` in psql (orchestrator under standing authority on the owner's relayed words, 2026-12-13T17:48Z; the owner may overturn). Not an approval: A-33-1, the backup note, each 执行 and the signed URLs still come from the owner in this session.
 
+## Task 1 result: step S33-1
+
+Answered in this session by the owner (2026-12-13T23:27Z), exact words: "none, accepted by the owner；现在没有测量和导入在跑；执行". The session ran the step under amendment A-33-1 (`09-GATES.md`, commit `c9e444ae`).
+answered: S33-1 backup note, no measured run or bulk import in flight, ledger line, apply and re-apply of the list (owner, 2026-12-13T23:27Z; the ledger line is written by the orchestrator)
+backup note: none, accepted by the owner
+nothing in flight: stated by the owner
+owner started S33-1: 2026-12-13T23:28:02Z
+
+First apply: one `POST /v1/projects/<ref>/database/migrations` per file, named `legal_<file stem>` (dots and hyphens written `_`), 11 calls, every one HTTP 200. Re-apply: the same 11 files through `POST /v1/projects/<ref>/database/query`, 11 calls, every one HTTP 201 (the endpoint answers SQL errors with 400).
+
+| # | File | First apply | Re-apply |
+|---|---|---|---|
+| 1 | `1040_reference_read_functions.sql` | 200 ok | 201 ok |
+| 2 | `1041_as_of_valid_chunks.sql` | 200 ok | 201 ok |
+| 3 | `1044_lexical_gather_default.sql` | 200 ok | 201 ok |
+| 4 | `1045_lexical_narrow_gin.sql` | 200 ok | 201 ok |
+| 5 | `1046_search_rpc_statement_timeout.sql` | 200 ok | 201 ok |
+| 6 | `1047_halfvec_store.sql` | 200 ok | 201 ok |
+| 7 | `1048_halfvec_search.sql` | 200 ok | 201 ok |
+| 8 | `1049_halfvec_legacy_rpcs.sql` | 200 ok | 201 ok |
+| 9 | `1049_halfvec_legacy_rpcs.multi-tenant.sql` | 200 ok | 201 ok |
+| 10 | `1050_halfvec_convert.sql` | 200 ok | 201 ok |
+| 11 | `0410_security_definer_rpc_grants.sql` | 200 ok | 201 ok |
+
+re-apply errors: 0
+
+Catalog check (one read-only query after a new target check, 2026-12-13T23:28:51Z; it holds the four registered reads):
+functions without empty search_path: 0
+unexpected client-executable functions: 0
+tables without RLS: 0
+vector schema: public
+
+Also read: the 7 tables of 1037, 1038, 1044 and 1047 present; `rag_reference_lookup`, `rag_reference_cited`, `rag_as_of_valid_chunks` and `rag_halfvec_mark_ready` present; `hybrid_search_chunks` carries `statement_timeout=15s`; `idx_document_chunks_lexical_tenant_profile` valid; `btree_gin` in schema `extensions`. The client-executable allowance list is the documented three plus the 0410 authenticated helpers `rag_is_domain_expert`, `rag_caller_reads_access_sets`, `rag_ingest_realtime_topic_allowed`.
+
 ## Facts read for the write runs (free reads, 2026-12-13T16:54Z; counts only)
 
 - Stored versions: 699 (677 current, 22 superseded), 677 lineages, all of source `config_upload` (not the backfill source), all `ready`; 102 versions already carry an effective date (95 current, 7 superseded).
@@ -80,4 +114,4 @@ site switches: unchanged
 
 Backup options read (free read, 2026-12-13T23:17:19Z): point-in-time recovery off; daily physical backups completed, the latest 2026-12-13T01:53Z.
 
-operations lines: 8 of 8
+operations lines: 31 of 31

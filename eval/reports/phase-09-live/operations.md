@@ -90,5 +90,28 @@ Target check (`phase9_checks.py target`) before every call. Session calls are fr
 | 2026-12-13T16:59:41Z | POST (read-only query) | Supabase Management API: database query | 09-33 grants of 1024 functions | 201 |
 | 2026-12-13T23:17:19Z | GET | Supabase Management API: database backups (list) | 09-33 backup options | 200 |
 | 2026-12-13T23:27:23Z | owner action | psql, owner: CREATE EXTENSION btree_gin (schema extensions); CREATE INDEX CONCURRENTLY idx_document_chunks_lexical_tenant_profile (1045 pre-build) | owner, 1045 index pre-build (reported in session) | ok, indisvalid t |
+| 2026-12-13T23:28:02Z | POST | Supabase Management API: database migrations (apply, name legal_1040_reference_read_functions) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:04Z | POST | Supabase Management API: database migrations (apply, name legal_1041_as_of_valid_chunks) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:06Z | POST | Supabase Management API: database migrations (apply, name legal_1044_lexical_gather_default) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:07Z | POST | Supabase Management API: database migrations (apply, name legal_1045_lexical_narrow_gin) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:09Z | POST | Supabase Management API: database migrations (apply, name legal_1046_search_rpc_statement_timeout) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:10Z | POST | Supabase Management API: database migrations (apply, name legal_1047_halfvec_store) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:12Z | POST | Supabase Management API: database migrations (apply, name legal_1048_halfvec_search) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:13Z | POST | Supabase Management API: database migrations (apply, name legal_1049_halfvec_legacy_rpcs) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:15Z | POST | Supabase Management API: database migrations (apply, name legal_1049_halfvec_legacy_rpcs_multi_tenant) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:17Z | POST | Supabase Management API: database migrations (apply, name legal_1050_halfvec_convert) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:19Z | POST | Supabase Management API: database migrations (apply, name legal_0410_security_definer_rpc_grants) | 09-33 owner-desk apply | 200 |
+| 2026-12-13T23:28:26Z | POST | Supabase Management API: database query (re-apply 1040_reference_read_functions) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:27Z | POST | Supabase Management API: database query (re-apply 1041_as_of_valid_chunks) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:28Z | POST | Supabase Management API: database query (re-apply 1044_lexical_gather_default) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:29Z | POST | Supabase Management API: database query (re-apply 1045_lexical_narrow_gin) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:30Z | POST | Supabase Management API: database query (re-apply 1046_search_rpc_statement_timeout) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:31Z | POST | Supabase Management API: database query (re-apply 1047_halfvec_store) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:32Z | POST | Supabase Management API: database query (re-apply 1048_halfvec_search) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:33Z | POST | Supabase Management API: database query (re-apply 1049_halfvec_legacy_rpcs) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:34Z | POST | Supabase Management API: database query (re-apply 1049_halfvec_legacy_rpcs.multi-tenant) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:35Z | POST | Supabase Management API: database query (re-apply 1050_halfvec_convert) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:36Z | POST | Supabase Management API: database query (re-apply 0410_security_definer_rpc_grants) | 09-33 owner-desk apply | 201 |
+| 2026-12-13T23:28:51Z | POST (read-only query) | Supabase Management API: database query | 09-33 catalog check after S33-1 | 201 |
 
 The 400 at 16:54:31Z was a SQL quoting error of the session (no row read), sent again at 16:54:36Z.
