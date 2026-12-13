@@ -167,4 +167,6 @@ compute back to Small: yes
 - Compute back to `Small` by the owner on 2026-12-13; read from the Management API add-ons (`ci_small`, `ACTIVE_HEALTHY`, shared_buffers 512MB, dense index 307,290,112 bytes).
 - The guard's run directory is local only (git-ignored).
 
+- medical DB password rotated (owner, 2026-12-13): the password had appeared in plain text in the session transcript; the owner reset it (relayed by the dispatcher).
+
 parent-child step recorded
