@@ -134,4 +134,6 @@ write W12-1 finance: rag_halfvec_mark_ready, status ready, 2026-12-13T22:12:47Z
 S12-2 finance (read 22:12:5xZ): rag_chunk_halfvec_hnsw valid and ready, 174,440,448 B (estimate 172,716,032; worst 230,288,043); no rebuild. Copy table total 358,416,384 B with its indexes; database 1,365,448,371 B (was 1,006,810,803); filesystem 8,416,882,688 B, 6,273,929,216 B free (22:12:51Z).
 removal report finance (22:12:5xZ): float4 index 344,801,280 B ok; copy index 42,167 rows ok; tenant ready ok. S12-5 still needs S12-3 (equivalent verdict) and S12-4 (switch served) first.
 
-Owner checkpoint (waiting): S12-3 finance, the reading on the owner's machine (12-RUNSHEET-LIVE.md, S12-3): dense-leg-run, two eval-route runs (float4, then halfvec after a redeploy, then back to float4), dense_compare. RAG_DENSE_STORAGE stays float4 on the site until then.
+owner started S12-3 finance: reported done by the owner in this session, read at 2026-12-13T23:29:20Z (start time not given); reports on the owner's machine under eval/out/phase-12-finance (not visible to this cloud session; no computer folder is shared).
+
+Owner checkpoint (waiting): the verdict line and the R12-STORE, R12-LAT, R12-CONV, R12-MEM lines of the rag_eval.dense_compare report, pasted verbatim, and confirmation that RAG_DENSE_STORAGE is back to float4 on the finance deployment.
