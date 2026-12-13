@@ -3,6 +3,27 @@
 Nothing here was run on a hosted database. Every step is the owner's, report first. The switch is off until step 5; steps 1 to 4 change no
 search result. Medical (rag-med, project `myrag-medical`) first; the other sites the same way when a second chunking profile is built there.
 
+## Cost of each extra index (read before building one)
+
+Write cost. Every row whose `embedding` is written (a new chunk, a re-embed, a rechunk, a restored vector) is inserted into every HNSW
+index whose predicate it matches: the full `idx_document_chunks_embedding` and, after this hand-off, its profile partial index and, on a
+multi-tenant site, its tenant partial index. One extra matching index doubles the HNSW insert work per vector written; a profile index and
+a tenant index triple it. So ingest, `rag:rechunk` and `rag:reembed` throughput drops by about half per extra matching index. The
+whole-version writers that re-insert every chunk of a version run under the 60 s budgets of migrations 1031 and 1032 (about 3.4 ms an HNSW
+insert live, so about 17,600 rows in 60 s with the full index alone): with one partial index about 8,800 rows, with two about 5,900. Status
+and is_current flips are HOT updates (1033) and insert nothing, so publish, supersede and quarantine are not affected. Measure the slowest
+writer of the site (the largest version) against its budget after building an index.
+
+Sizes (measured, m 64, 1536 float4, about 8.2 KB a row):
+
+| index | rows | size |
+| --- | --- | --- |
+| legacy partial (medical) | ~45k | ~307 MB (medical's full index before the second profile) to 352 MB (local bench) |
+| second-profile partial (`med-c3-struct2048`) | ~178k | ~1.4 GB |
+| tenant partial (finance R or L) | ~43k | ~352 MB |
+
+The full index stays (media and overview retrieval and the legacy pipeline read it), so these sizes add to it.
+
 ## 1. Apply migration 1051
 
 Apply `supabase/migrations/1051_dense_profile_scope.sql` (common file, both modes) after 1048 and 1050. It adds the settings key, three

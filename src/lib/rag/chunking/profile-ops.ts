@@ -236,6 +236,7 @@ export async function activateChunkingProfile(
   profileId: string,
   options: ChunkingOpOptions & { docType?: string; actor?: string | null } = {},
 ): Promise<{ activated: string; previous: string | null; docType: string; changed: boolean }> {
+  await assertDenseProfileIndexes(profileId, options);
   const rows = await callChunkingRpc(
     'rag_activate_chunking_profile',
     { p_profile_id: profileId, p_actor: options.actor ?? null, p_doc_type: options.docType ?? null },
@@ -377,4 +378,23 @@ export async function listDenseProfileIndexes(options: ChunkingOpOptions = {}): 
     createSql: text(row, 'create_sql') ?? '',
     dropSql: text(row, 'drop_sql') ?? '',
   }));
+}
+
+/** The profiles whose partial HNSW index must be valid before `profileId` serves: itself, and legacy when it is not legacy (the legacy
+ * fallback rows are searched beside it). */
+export function denseIndexProfilesFor(profileId: string): string[] {
+  return profileId === 'legacy' ? ['legacy'] : [profileId, 'legacy'];
+}
+
+/**
+ * With dense_profile_scope on (1051), activation is refused with `dense_profile_index_missing` until every partial index the profile's
+ * searches read is valid. Shared by the CLI, the admin route and rollout promote. A database without 1051 has no switch: nothing is checked.
+ */
+export async function assertDenseProfileIndexes(profileId: string, options: ChunkingOpOptions = {}): Promise<void> {
+  const indexes = await listDenseProfileIndexes(options);
+  if (indexes === null || !indexes.some((row) => row.scopeOn)) return;
+  const missing = denseIndexProfilesFor(profileId).filter((id) => !indexes.some((row) => row.profileId === id && row.valid));
+  if (missing.length > 0) {
+    throw new ChunkingActivationRefused('dense_profile_index_missing', `chunking_activation_refused:dense_profile_index_missing (${missing.join(', ')})`);
+  }
 }

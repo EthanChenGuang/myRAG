@@ -460,13 +460,6 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
     }
 
     if (parsed.command === 'activate') {
-      const indexes = await ops.listDenseProfileIndexes(options);
-      const own = indexes?.find((row) => row.profileId === parsed.profileId) ?? null;
-      if (indexes !== null && indexes.some((row) => row.scopeOn) && !(own?.valid ?? false)) {
-        io.err(`[RAG Chunking] refused: dense_profile_index_missing (${parsed.profileId})`);
-        for (const line of denseIndexLines(indexes.filter((row) => row.profileId === parsed.profileId))) io.err(line);
-        return 3;
-      }
       const result = await ops.activateChunkingProfile(parsed.profileId, { ...options, ...(parsed.docType ? { docType: parsed.docType } : {}), actor: parsed.actor });
       io.out(
         result.changed
@@ -606,6 +599,11 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
   } catch (error) {
     if (error instanceof ops.ChunkingRefusal) {
       io.err(`[RAG Chunking] refused: ${error.reason}`);
+      if (error.reason === 'dense_profile_index_missing' && parsed.command === 'activate') {
+        const wanted = ops.denseIndexProfilesFor(parsed.profileId);
+        const indexes = (await ops.listDenseProfileIndexes(options).catch(() => null)) ?? [];
+        for (const line of denseIndexLines(indexes.filter((row) => wanted.includes(row.profileId) && !row.valid))) io.err(line);
+      }
       if (error.detail !== `chunking_${error.kind}_refused:${error.reason}`) io.err(`[RAG Chunking] detail: ${error.detail}`);
       return 3;
     }

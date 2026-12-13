@@ -31,7 +31,7 @@ publish flips), so the partial predicate is `chunking_profile_id = '<id>' AND em
 - `rag_dense_hits_sql(vec, from, filter, mode, scopable)`: off, or exact mode, or not the legacy-column float4 path, returns the 1048 hits
   text byte for byte. On: one `(SELECT ... WHERE <filter> AND c.chunking_profile_id = '<p>' ORDER BY <vec> LIMIT $13)` per serving profile
   (each doc type's effective profile, plus `legacy` when one is not legacy: exactly the set the 1048 EXISTS admits), `UNION ALL`. The
-  branches partition the admitted rows, so the top-k is the same set; the rest of the query (top, join, ranks, similarity) is unchanged.
+  branches partition the admitted rows (same filter as 1048); ANN recall changes, since each branch walks its own index; the rest of the query (top, join, ranks, similarity) is unchanged.
 - Migration 1051 rewrites `hybrid_search_chunks` in place from `pg_get_functiondef` (the 1044 pattern; marker `dense-profile-scope`,
   precheck 55000 when the expression is not found exactly once). Statement timeout, SECURITY INVOKER, empty search_path and grants survive.
 - `rag_dense_profile_index_name(profile)` and `rag_dense_profile_indexes()`: per registered profile and legacy, whether the partial index is

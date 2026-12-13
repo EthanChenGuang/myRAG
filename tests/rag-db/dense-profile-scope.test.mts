@@ -307,6 +307,30 @@ for (const mode of MODES) {
       await db.exec(String(t!.drop_sql).replace('CONCURRENTLY ', ''));
     });
 
+    test('with the switch on, a non-current row, a pending_review row and another tenant row of the served profile stay out', async () => {
+      const query = unitVector(77777);
+      const leak = await insertDocument(db, FIXTURE_USER_ID, 'general', [{ profile: 'legacy' }, { profile: 'legacy' }]);
+      await db.query('UPDATE public.document_chunks SET embedding = $1::public.vector WHERE id = ANY($2::uuid[])', [vectorText(query), leak]);
+      await db.query('UPDATE public.document_chunks SET is_current = false WHERE id = $1', [leak[0]]);
+      await db.query("UPDATE public.document_chunks SET status = 'pending_review' WHERE id = $1", [leak[1]]);
+      const leakIds = [...leak];
+      if (mode === 'multi-tenant') {
+        const [other] = await rows(db, "SELECT id::text AS id FROM public.document_chunks WHERE tenant_key = $1 AND chunking_profile_id = 'legacy' LIMIT 1", [
+          `u:${OTHER_USER}`,
+        ]);
+        assert.ok(other, 'the other tenant has a legacy row');
+        await db.query('UPDATE public.document_chunks SET embedding = $1::public.vector WHERE id = $2', [vectorText(query), other.id]);
+        leakIds.push(String(other.id));
+      }
+      for (const scope of ['on', null] as const) {
+        await setScope(db, scope);
+        const hits = await dense(db, tenant, query, 20, ", p_doc_types => ARRAY['general']");
+        assert.equal(hits.length, 20, `switch ${scope ?? 'off'}: a full list`);
+        for (const id of leakIds) assert.ok(!hits.some((h) => h.id === id), `switch ${scope ?? 'off'}: ${id} must not be returned`);
+      }
+      await setScope(db, null);
+    });
+
     test('re-running 1051 changes nothing', async () => {
       const fs = await import('node:fs');
       const before = await rows(db, "SELECT md5(prosrc) AS h FROM pg_proc WHERE proname = 'hybrid_search_chunks'");

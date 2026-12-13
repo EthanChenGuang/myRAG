@@ -7,8 +7,9 @@
 --   - rag_dense_hits_sql builds the dense candidate query. With the switch on, in ANN mode, on the legacy-column storage (not the halfvec
 --     copy, which has no profile column, and not chunk_embeddings, which has its own per-profile indexes from 0308), it is one ORDER BY ...
 --     LIMIT branch per chunking profile the request can serve (each doc type's effective profile, plus legacy when one is not legacy: the
---     same set the 1048 profile test admits), each with the literal c.chunking_profile_id = '<id>', joined by UNION ALL. The branches
---     partition the rows the 1048 filter admits, so the candidates are the same rows; each branch can use that profile's partial index;
+--     same set the 1048 profile test admits), each with the literal c.chunking_profile_id = '<id>', joined by UNION ALL. Same filter as
+--     1048 (the branches partition the rows it admits); ANN recall changes, since each branch walks its own profile's partial index instead
+--     of the shared one, so the returned rows can differ from the 1048 query where the shared index came back short;
 --   - rag_dense_tenant_index(tenant): the per-tenant partial HNSW index (multi-tenant sites) the 1048 query reads with no code change,
 --     its state and its CONCURRENTLY statements;
 --   - rag_dense_profile_index_name, rag_dense_profile_indexes: the index name of a profile and, for every registered profile and legacy,

@@ -255,14 +255,26 @@ describe('rag:chunking over the gated pointer flip', () => {
       assert.equal(listed.code, 0, listed.text);
       assert.match(listed.text, /dense profile scope: on/);
       assert.match(listed.text, new RegExp(`profile ${PROFILE} dense index \\S+: missing`));
+      // The shared function refuses the same way, so the admin route and rollout promote do too.
+      const { activateChunkingProfile, ChunkingActivationRefused } = await import('@/lib/rag/chunking/profile-ops');
+      await assert.rejects(activateChunkingProfile(PROFILE), (error: unknown) =>
+        error instanceof ChunkingActivationRefused && error.reason === 'dense_profile_index_missing' && error.detail.includes('legacy'));
       const [ddl] = await rows('SELECT create_sql FROM public.rag_dense_profile_indexes() WHERE profile_id = $1', [PROFILE]);
       await fixture.db.exec(String(ddl?.create_sql).replace('CONCURRENTLY ', ''));
+      // The profile's own index is not enough: its legacy fallback rows are searched too.
+      const legacyMissing = await cli(['activate', PROFILE]);
+      assert.equal(legacyMissing.code, 3, legacyMissing.text);
+      assert.match(legacyMissing.text, /profile legacy dense index \S+: missing/);
+      const [legacyDdl] = await rows("SELECT create_sql FROM public.rag_dense_profile_indexes() WHERE profile_id = 'legacy'");
+      await fixture.db.exec(String(legacyDdl?.create_sql).replace('CONCURRENTLY ', ''));
       const activated = await cli(['activate', PROFILE]);
       assert.equal(activated.code, 0, activated.text);
       assert.match((await cli(['dense-index'])).text, new RegExp(`profile ${PROFILE} dense index \\S+: valid`));
     } finally {
       await fixture.db.exec("DELETE FROM rag_runtime_settings WHERE key = 'dense_profile_scope'");
       await fixture.db.exec(`DROP INDEX IF EXISTS public.${String(named?.n)}`);
+      const [legacyNamed] = await rows("SELECT public.rag_dense_profile_index_name('legacy') AS n");
+      await fixture.db.exec(`DROP INDEX IF EXISTS public.${String(legacyNamed?.n)}`);
     }
   });
 
