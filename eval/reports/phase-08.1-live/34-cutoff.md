@@ -119,3 +119,11 @@ preview values recorded: 41 names sha256 8804b3bfd99d8c8fb1a768bb7b7790493bb96de
 - Transition check again on 2026-12-13 at 21:01Z: clear. Ledger `ops/orchestrator-briefs` @c3a45d9f: plan 08.1-32 is done (its preview restored to `dpl_8JEgw2fJ`, its bypass revoked), the dispatcher released this plan; free reads of the medical database: statistics ready with the same chunk count, no pending statistics rows, no variant rows, no ingestion job, no long query. The orchestrator says the owner may move the medical database from Medium to Small compute during the runs; the readings say so if it happens.
 - The preview's 41 values (names, plain values, `set` for secrets; nothing decrypted) are in the private file `eval/out/phase-08.1/34-reads/preview-values.txt`. Two differ from state `cut-ref`: `RAG_LEXICAL_SCORING` (`bm25` on the preview) and `RAG_RERANKER` (`none`); the cutoff keys are absent, which is `off`.
 - Vercel deployments of the team in the 24 hours before 21:03Z: 84 (Hobby limit 100).
+- Preview deployment `dpl_8DiQS6Q8uSiWvQfMxqsentBh6aja` (target preview, branch `owner-test/08.1-34`) READY at 21:17Z from `706f11062fef2b12a2a546bd9df6bef211d3a772`, state `cut-ref`; the eval route answers 401 without the secret (on).
+
+## Reference runs (CUTOFF step 2)
+
+CUTOFF step 2 estimate: $2.12 (runner; e3+e4; items=981; certain; no site change; run=reference-runs)
+preview commit at the first probe: 706f11062fef2b12a2a546bd9df6bef211d3a772
+
+- CUT-REF probe, 2026-12-13 21:17Z, 1 item of the sample: HTTP 500 from the eval route, trace status `error`, reason `embed_failed`; the embed stage got HTTP 401 from the embeddings host (OpenRouter, `RAG_OPENAI_EMBEDDINGS_VIA=openrouter`); no search, rerank or generation ran, cost $0.00. The preview's `OPENROUTER_API_KEY` (Preview target, last changed 2026-12-07) is refused; production's own entry was changed later (2026-12-08). Only the owner can replace a secret value; the step waits with the lock held and the preview in state `cut-ref`.
