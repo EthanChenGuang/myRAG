@@ -380,7 +380,7 @@ Asked in one reply before plan 11-01 (`11-OWNER-STEPS.md` Part 2); decision 16 o
 | 28 | Corpus text of L to E-01 and E-02 for generation | yes / no | yes | 11-18 | no: `document translation: not run (owner decision 28)` |
 | 29 | Vendor-side cost source | (a) / (b) / (c) | (a) | 11-18 | (c): `document translation: not run (no vendor-side cost source, owner decision 29 (c))` |
 | 30 | Build organisation L, the second full index (Revision 4) | (a) / (b) | (a) | 11-21 | (b): `finance scorecard: not built (organisation L declined, owner decision 30)`; the cap line `index-l` not approved: `finance scorecard: not built (cap not approved, owner decision 4: index-l)` |
-| 4 | The twelve cap lines of the later waves | approved / not approved | approved | the plan of the cap | the not-run reading of each cap (section LW); four may carry the line of A-21 |
+| 4 | The twelve cap lines of the later waves, and `index-l` (Revision 4; the owner's own line) | approved / not approved | approved | the plan of the cap | the not-run reading of each cap (section LW); four may carry the line of A-21 |
 
 ## Write runs (rule V-10)
 
