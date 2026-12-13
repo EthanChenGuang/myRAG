@@ -60,3 +60,16 @@ PCHUNK owner start: 2026-12-12
 PCHUNK step 1 estimate: $1.00 (database write; supabase; items=1015; uncertain; site change; run=profile-builds)
 
 Owner's words in this session, 2026-12-12: 「开始建父子块配置 med-c3-struct2048，上限 6」. The profile is created and built by the owner at the owner's desk (the session holds no service-role key); the session gives the commands and reads their counts. The estimate is the session's (embeddings of the new children through the router); the dry run gives the projected cost.
+
+## Profile created and dry run (owner's desk)
+
+profile med-c3-struct2048: status=building child=300 parent=structure/2048
+LIVE-32 step 4 estimate: $0.00 (dry run; supabase; items=1015; certain; read-only; run=dry-run-c3)
+dry run med-c3-struct2048: documents=1015 gaps=0 projected cost=$2.68
+dry run opened a run: no
+LIVE-32 step 4 actual: $0.00
+
+- Both commands were run by the owner on main `e48361dd` against the medical database and relayed by the dispatcher (2026-12-13). `create` printed the warning `top_k_parent_over_budget` and then `23505` (unique violation): the profile had already been created on 2026-12-12 at 15:50Z by the first `create`; the read of 2026-12-13 shows one row, `building`, child 300, parent structure/2048, doc type `general`, no rows in `document_chunks` and no row in `chunking_build_runs` for it (so the dry run opened no run).
+- Dry run figures: 1015 documents, 9,896 parents, 178,046 children, 133.8M tokens, embedding profile `openai-3-small-1536`, no document without parse output, estimated $2.68.
+- `top_k_parent_over_budget`: top-k times 2048 parent tokens exceeds the 6,000-token context budget, so assembly keeps only as many parents as fit (about two of 2,048 tokens). It is a warning of the profile validator, the same parameters carried it on 2026-12-04, and paragraph 59 changes no budget; the run configuration is not changed for it.
+- Size: 178,046 children against 34,436 serving rows is about 5.2 times the serving index (paragraph 59 assumed "about as many"). On the `Small` compute (2 GB) the HNSW index would grow from about 0.3 GB to about 1.8 GB; the debug record of 2026-12-04 saw a 2.2 GB HNSW index that did not fit 1 GB of shared buffers make the dense leg short and slow. The guard after the build reads exactly this; the owner is told before the build.
