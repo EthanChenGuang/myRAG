@@ -1,6 +1,6 @@
 import { isEmbeddingProfilesEnabled, ProfileUnavailableError } from '../../embeddings/active-profile';
 import type { EmbedFailureCause } from '../../embeddings/failure-cause';
-import { embedFailureCauseFor } from '../../embeddings/failure-host';
+import { embedFailureCauseFor, providerUnavailableCause } from '../../embeddings/failure-host';
 import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
 import type { BoilerplateReport } from '@/lib/rag-eval/contracts.generated';
@@ -521,7 +521,10 @@ function assertProviderFits(target: EmbeddingTarget): void {
   try {
     provider = getEmbeddingProviderFor(profile.provider, profile.model);
   } catch (error) {
-    throw new TargetFailure('embed_failed', causeOf(target, error));
+    throw new TargetFailure(
+      'embed_failed',
+      providerUnavailableCause(error, { provider: profile.provider, model: profile.model, legacyColumn: profile.storage === 'legacy_column' }),
+    );
   }
   if (canonicalModelId(provider.model) !== canonicalModelId(profile.model) || !provider.supportedDims.includes(profile.dims)) {
     throw new TargetFailure('embedding_profile_mismatch');

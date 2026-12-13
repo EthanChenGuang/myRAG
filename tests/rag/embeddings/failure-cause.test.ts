@@ -45,3 +45,19 @@ describe('embedding failure cause', () => {
     expect(long.message?.length).toBeLessThanOrEqual(201);
   });
 });
+
+describe('provider unavailable cause (rechunk assertProviderFits)', () => {
+  it('names the provider and model, keeps a 401 status and never carries a key', async () => {
+    const { providerUnavailableCause } = await import('@/lib/rag/embeddings/failure-host');
+    const error = Object.assign(new Error(`401 Incorrect API key provided: ${KEY} (Bearer ${KEY})`), { status: 401, code: 'invalid_api_key' });
+    const cause = providerUnavailableCause(error, { provider: 'voyage', model: 'voyage-3-large' });
+    expect(cause.status).toBe(401);
+    expect(cause.code).toBe('invalid_api_key');
+    expect(cause.message).toMatch(/^embedding provider voyage model voyage-3-large unavailable: 401/);
+    const line = formatEmbedFailureCause(cause);
+    expect(line).toContain('status=401');
+    expect(line).not.toMatch(/sk-(?!\[redacted\])\S+/);
+    expect(line).not.toContain('0123456789abcdef');
+    expect((cause.message ?? '').length).toBeLessThanOrEqual(201);
+  });
+});

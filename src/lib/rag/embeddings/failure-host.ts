@@ -1,4 +1,4 @@
-import { embedFailureCause, type EmbedFailureCause } from './failure-cause';
+import { embedFailureCause, redactSecrets, type EmbedFailureCause } from './failure-cause';
 import { openAiEmbeddingsVia } from './openai-client';
 
 /**
@@ -17,4 +17,15 @@ export function embedFailureCauseFor(error: unknown, target: { provider: string;
   }
   const cause = embedFailureCause(error, { host });
   return { ...cause, host: cause.host ?? target.provider };
+}
+
+/** The safe cause when no provider could be built for a profile (unknown pair, missing key): names the provider and model, never a key. */
+export function providerUnavailableCause(
+  error: unknown,
+  target: { provider: string; model: string; legacyColumn?: boolean },
+): EmbedFailureCause {
+  const cause = embedFailureCauseFor(error, target);
+  const head = `embedding provider ${target.provider} model ${target.model} unavailable`;
+  const message = redactSecrets(cause.message ? `${head}: ${cause.message}` : head);
+  return { ...cause, message: message.length > 200 ? `${message.slice(0, 200)}…` : message };
 }
