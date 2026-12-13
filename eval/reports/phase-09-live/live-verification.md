@@ -76,6 +76,6 @@ Sidecar image for S33-4: `docker build --target runtime rag-sidecar` at the base
 waiting for the owner: S33-4 sidecar image build and deploy (or `not needed: <fact>`), then the W-33-3 dry run
 
 site switches: unchanged
-Backup options read (free read, 2026-12-13T21:4xZ): point-in-time recovery off; daily physical backups completed, the latest 2026-12-13T01:53Z.
+Backup options read (free read, 2026-12-13T23:17:19Z): point-in-time recovery off; daily physical backups completed, the latest 2026-12-13T01:53Z.
 
 operations lines: 8 of 8
