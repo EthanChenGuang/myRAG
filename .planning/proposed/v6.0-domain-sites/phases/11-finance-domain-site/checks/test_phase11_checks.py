@@ -263,7 +263,7 @@ class GateAmendmentTwo(unittest.TestCase):
     def test_amendment_two_entry_names_os_06_2_and_os_07_1(self):
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_1), frozenset({'OS-04-2'}))
-        self.assertEqual(len([steps for steps in K.GATE_AMENDMENTS.values() if steps is not K.LATER_WAVE_STEPS]), 2)  # Revision 3 entries apart
+        self.assertEqual(len([steps for steps in K.GATE_AMENDMENTS.values() if steps is not K.LATER_WAVE_STEPS and steps is not K.REVISION_4_STEPS]), 2)  # Revision 3 and 4 entries apart
 
     def test_closed_steps_read_the_gates_before_both_amendments(self):
         for step in ('OS-06-1', 'OS-05-1', None):
@@ -318,7 +318,7 @@ class StepOs062Registration(unittest.TestCase):
     def test_earlier_registrations_and_thresholds_unchanged(self):
         for cap, usd in {'exp1': 3.00, 'baseline-ingest': 3.00, 'golden-draft': 30.00, 'exp2': 5.00, 'exp3': 5.00}.items():
             self.assertEqual(K.CAP_USD[cap], usd)
-        self.assertEqual(len(K.CAP_USD), 18)  # Revision 3 (plan 11-10) adds the twelve caps of the later waves
+        self.assertEqual(len(K.CAP_USD), 19)  # Revision 3 (plan 11-10) adds the twelve caps of the later waves, Revision 4 (plan 11-21) index-l
         self.assertEqual(K.STEP_WORDS['OS-04-1'], 'release finance')
         self.assertEqual(K.STEP_WORDS['OS-04-2'], 'smoke done')
         self.assertEqual(K.STEP_WORDS['OS-06-1'], 'start golden draft')
@@ -973,7 +973,10 @@ def gates_log(*hashes):
 class RevisionThreeEntry(unittest.TestCase):
     def test_every_revision_three_commit_is_named(self):
         root = subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=os.path.dirname(HELPER), capture_output=True, text=True, check=True).stdout.strip()
-        done = subprocess.run(['git', 'log', '--format=%H', AMENDMENT_2 + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
+        # Amendment 7: the Revision 3 commits are those on the path from amendment 2 to the last of them (a2252a33); the
+        # Revision 4 commits after it are named by RevisionFourEntry, and a side-branch commit of the gates that a merge
+        # brought in (d00b0545, before a2252a33) is no commit of either revision.
+        done = subprocess.run(['git', 'log', '--format=%H', '--ancestry-path', AMENDMENT_2 + '..' + REVISION_3_LAST, '--', PHASE_PATH + '/11-GATES.md'],
                               cwd=root, capture_output=True, text=True, check=True)
         found = done.stdout.split()
         self.assertTrue(found)
@@ -1074,10 +1077,10 @@ class LaterWaveTables(unittest.TestCase):
     def test_caps_words_models_exceptions(self):
         for cap, usd in NEW_CAPS.items():
             self.assertEqual(K.CAP_USD[cap], usd)
-        self.assertEqual(len(K.CAP_USD), 18)
+        self.assertEqual(len(K.CAP_USD), 19)  # Revision 4: index-l
         for step, word in NEW_WORDS.items():
             self.assertEqual(K.STEP_WORDS[step], word)
-        self.assertEqual(len(K.STEP_WORDS), 14)
+        self.assertEqual(len(K.STEP_WORDS), 15)  # Revision 4: OS-21-1
         self.assertEqual(K.ANTHROPIC_MODELS['OS-17-1'], ('claude-haiku-5-5',))
         self.assertEqual(K.ANTHROPIC_MODELS['OS-15-1'], ('claude-sonnet-5-5',))
         self.assertEqual(len(K.ANTHROPIC_MODELS), 5)
@@ -1086,7 +1089,7 @@ class LaterWaveTables(unittest.TestCase):
         self.assertEqual(K.NOT_ON_ANTHROPIC['OS-18-1'], 'the product\'s document translator builds its model with the OpenRouter provider (src/lib/rag/ingest/translate/translator.ts)')
         self.assertEqual(K.NOT_ON_ANTHROPIC['OS-18-3'], K.NOT_ON_ANTHROPIC['OS-18-1'])
         harness = ('OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4', 'OS-12-1', 'OS-13-1', 'OS-13-2', 'OS-14-1', 'OS-16-1', 'OS-16-2', 'OS-16-3', 'OS-18-2', 'OS-18-4')
-        self.assertEqual(len(K.NO_GENERATION), 16)
+        self.assertEqual(len(K.NO_GENERATION), 18)  # Revision 4: OS-21-1, OS-21-2
         for step in harness:
             self.assertEqual(K.NO_GENERATION[step], HARNESS)
         self.assertEqual(K.NO_GENERATION['OS-12-2'], 'a re-embed calls embedding models only')
@@ -1703,10 +1706,16 @@ def action_calls(plan):
         tokens = []
         for token in lexer:
             if token in OPERATORS:
+                if tokens and tokens[-1].isdigit():  # `2>&1`: the file descriptor belongs to the redirection
+                    tokens.pop()
                 break
             tokens.append(token)
         if '...' in tokens:
             tokens = elided_call(plan, tokens[:tokens.index('...')])
+        elif tokens and tokens[0] != 'PLACEHOLDER' and all(token.startswith('-') or token.isalnum() for token in tokens[1:]) and len(tokens) <= 3:
+            # Amendment 7: a span that only names a command (and a selector such as `--rules g10`) stands for the plan's
+            # own call of it, as an elided span does; a name the plan never calls is parsed as it stands.
+            tokens = elided_call(plan, tokens)
         if tokens and tokens[0] != 'PLACEHOLDER':
             found.append(tokens)
     return found
@@ -1715,22 +1724,46 @@ def action_calls(plan):
 def elided_call(plan, prefix):
     """A back-ticked call that elides its arguments with `...` ("as in the verify", plan 11-16) stands for the first call of
     the plan's own automated lines that starts with the same command and flags; without one the prefix is parsed alone."""
+    lines = []
     for line in automated_lines(plan):
         lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
         lexer.whitespace_split = True
         try:
-            tokens = list(lexer)
+            lines.append(list(lexer))
         except ValueError:
             continue
-        for index in range(1, len(tokens) - len(prefix) + 1):
-            if tokens[index - 1] in ('k', '$K') and tokens[index:index + len(prefix)] == prefix:
+    # Amendment 7: a whole prefix first (as before); then a call of the same command that holds every flag of the prefix
+    # (`index-state --not-compared profile_vectors ...` against a verify call that sets the flag later on its line).
+    for whole in (True, False):
+        for tokens in lines:
+            for index in range(1, len(tokens) - len(prefix) + 1):
+                if tokens[index - 1] not in ('k', '$K') or tokens[index] != prefix[0]:
+                    continue
                 call = []
                 for token in tokens[index:]:
                     if token in OPERATORS:
                         break
                     call.append(token)
-                return call
+                if (tokens[index:index + len(prefix)] == prefix) if whole else all(token in call for token in prefix):
+                    return expand_variables(call, tokens)
     return prefix
+
+
+def expand_variables(call, tokens):
+    """A token `$NAME` of a call stands for the words of the assignment `NAME=...` on the same verify line (`Q="--tenant-request
+    ... --mode-record $LR"`), as bash expands it there; `$@` of a shell function is dropped; any other token is kept."""
+    assigned = {}
+    for token in tokens:
+        found = re.match(r'^([A-Za-z_][A-Za-z0-9_]*)=(.*)$', token)
+        if found:
+            assigned[found.group(1)] = found.group(2)
+    out = []
+    for token in call:
+        if token in ('$@', '$*'):  # the arguments of a shell function the verify line defines: none in the call it stands for
+            continue
+        name = token[1:] if token.startswith('$') else None
+        out += assigned[name].split() if name in assigned and ' ' in assigned[name] else [token]
+    return out
 
 
 STUB_PLANS = tuple(f'11-{number}-PLAN.md' for number in range(19, 24))
@@ -1750,7 +1783,7 @@ def stub_plans():
 
 class VerifyLinesParse(unittest.TestCase):
     PLANS = ('11-06-PLAN.md', '11-07-PLAN.md')
-    LATER_PLANS = tuple(f'11-{number}-PLAN.md' for number in range(11, 19)) + stub_plans()
+    LATER_PLANS = tuple(f'11-{number}-PLAN.md' for number in range(11, 19)) + ('11-21-PLAN.md',) + stub_plans()
     MIN_CALLS = 400
 
     def parse(self, calls):
@@ -1762,8 +1795,9 @@ class VerifyLinesParse(unittest.TestCase):
             try:
                 with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
                     parser.parse_args(list(call))
-            except SystemExit:
-                refused.append(' '.join(call)[:160])
+            except SystemExit as stop:
+                if stop.code not in (0, None):  # `--help` exits 0: the parser accepted the call
+                    refused.append(' '.join(call)[:160])
         return refused
 
     def test_helper_calls_of_plans_11_06_and_11_07_parse(self):
@@ -1778,7 +1812,10 @@ class VerifyLinesParse(unittest.TestCase):
             for number, line in enumerate(automated_lines(plan)):
                 with self.subTest(plan=plan, line=number):
                     calls, other = explore_line(line)
-                    self.assertEqual(other, 0, 'a call of another program through python3 was recorded')
+                    # Amendment 7: a registration task's own verify (plan 11-21 task 1) compiles the helper and runs this
+                    # self-test through python3; its helper calls are still parsed below.
+                    if 'checks/test_phase11_checks.py' not in line:
+                        self.assertEqual(other, 0, 'a call of another program through python3 was recorded')
                     self.assertEqual(self.parse(sorted(calls)), [])
                     total += len(calls)
         print(f'\nVerifyLinesParse: {total} distinct helper calls parsed in {", ".join(self.LATER_PLANS)}', file=sys.stderr)
@@ -5034,6 +5071,707 @@ class ReadingsG9(unittest.TestCase):
 
     def test_g9t_arm_without_targets_fails(self):
         self.assertEqual(self.build('g9t', [self.arm('f9t-doctr')])[0], 1)
+
+
+# ---------------------------------------------------------------- Revision 4 of 11-GATES.md: group G10 (Amendment 7, plan 11-21, task 1)
+
+REVISION_3_LAST = 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582'
+REVISION_4_FIRST = '55414d05f8d56e47f9a257b648e3497e4ffb9ce7'
+REVISION_4 = ('55414d05f8d56e47f9a257b648e3497e4ffb9ce7', 'f43b351d3809bf782de84f9afe3bdafd02a243f8', '82c5cd9b2f4c819510c93524b1b4d07a1763148c')
+LATER_SQL_HASHES = {
+    'index-state': '0a6bb599c6894b7d3ff355d51f4021d381d299ef57eec34fa06c213c178f8082',
+    'newer-migrations': 'b8047f1d8e44cb023c55f144d173be838bba25f0aaff5f878752533ff48063b0',
+    'profile-registry': '69e471beb087f9658cc3dcdf64b05062ae5bf621bf35af5cee7931a9476f6c49',
+    'profile-vectors': '25cdfca010e136ac07cb24a457de2c71ce6cd16040430a5305cf4ebdef55a5b3',
+    'reembed-run': '208bb24b15a3b1b83d364419e26e7bb1af57a060f037895348a3dedf89538a12',
+    'reembed-open': '7c80e396450ec6027d43db34e9ca188def558c9c9625632d8c5255acbf4ed297',
+    'db-size': '3f3e931ca193aa731896273cca5ba5ab46099526b06ee1a784c75b0beee5a721',
+    'term-layers': '690a406e756323591518d69c7234de15125b24c45066f64cc8c2221cde363c2f',
+    'language-shares': 'b5eb7541b3bcb91475cd98d172f4482091aa3fd9e98d84073270ad8aff47edb7',
+    'translation-counts': 'e2188199240a373f8230f4d1cc7161e7049dd811df351f2e7576f520af5533bb',
+    'translation-settings': '4d32762185e554efc6591b121939a2da48093f196eb3176d9db58a68a83ea1ca',
+}
+ORG_R_ID, ORG_E_ID = '0b5c3a52-8d1e-4f6a-9b7c-2d4e6f8a0c1e', '2b5c3a52-8d1e-4f6a-9b7c-2d4e6f8a0c20'
+TENANT_R, TENANT_L = 'o:' + ORG_R_ID, 'o:' + ORG_L
+G10_PRICES = '''# prices (fixture)
+- price E-02 OpenAI text-embedding-3-small tokens: 0.00000002
+- estimate OS-21-1 OpenAI text-embedding-3-small tokens: 99550000
+- estimate total OS-21-1: $1.99
+- estimate OS-21-2 OpenAI text-embedding-3-small tokens: 888800
+- estimate total OS-21-2: $0.02
+- estimate OS-17-1 Anthropic claude-haiku-5-5 input_tokens: 100000
+- estimate total OS-17-1: $0.10
+- price E-06 Anthropic claude-haiku-5-5 input_tokens: 0.000001
+'''
+G10_PRICES_HIGH = G10_PRICES.replace('tokens: 99550000', 'tokens: 160000000').replace('estimate total OS-21-1: $1.99', 'estimate total OS-21-1: $3.20')
+
+
+def repo_root():
+    return subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=os.path.dirname(HELPER), capture_output=True, text=True, check=True).stdout.strip()
+
+
+class RevisionFourFixture(LaterFixture):
+    """LaterFixture (A registered gates, B amendment 2, C Revision 3, D the helper naming B and C), then E a Revision 4
+    commit of the gates and F the helper naming B, C and E (E for OS-21-1 and OS-21-2 alone), pushed."""
+
+    def __init__(self, extra=None):
+        super().__init__(extra)
+        phase = os.path.join(self.root, PHASE_PATH)
+        write(os.path.join(phase, '11-GATES.md'), '# gates (fixture)\n\nAmendment 2.\n\nRevision 3.\n\nRevision 4.\n')
+        self.e = self.commit('gates revision 4')
+        with open(self.helper, encoding='utf-8') as handle:
+            lines = handle.read().split('\n')
+        for number, one in enumerate(lines):
+            if one.startswith('GATE_AMENDMENTS = {'):
+                lines[number] = ("GATE_AMENDMENTS = {'%s': frozenset({'OS-06-2', 'OS-07-1'}), '%s': LATER_WAVE_STEPS, '%s': REVISION_4_STEPS}"
+                                 % (self.b, self.c, self.e))
+        with open(self.helper, 'w', encoding='utf-8') as handle:
+            handle.write('\n'.join(lines))
+        self.f = self.push('helper names the fixture revision 4')
+
+
+class RevisionFourEntry(unittest.TestCase):
+    def test_every_revision_four_commit_is_named(self):
+        root = repo_root()
+        ref = 'origin/plan/11-21'
+        if subprocess.run(['git', 'rev-parse', '--verify', '-q', ref], cwd=root, capture_output=True, check=False).returncode != 0:
+            ref = 'HEAD'
+        planned = subprocess.run(['git', 'log', '--format=%H', REVISION_3_LAST + '..' + ref, '--', PHASE_PATH + '/11-GATES.md'],
+                                 cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(sorted(planned), sorted(REVISION_4))
+        self.assertEqual(planned[-1], REVISION_4_FIRST)
+        named = sorted(commit for commit, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_4_STEPS)
+        self.assertEqual(named, sorted(planned))
+        on_branch = subprocess.run(['git', 'log', '--format=%H', REVISION_3_LAST + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
+                                   cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(sorted(set(on_branch) - set(planned)), [], 'a commit of the gates after a2252a33 belongs to another revision: stop and report')
+
+    def test_revision_four_names_two_steps_and_earlier_entries_stand(self):
+        self.assertEqual(K.REVISION_4_STEPS, frozenset({'OS-21-1', 'OS-21-2'}))
+        self.assertEqual(len(K.LATER_WAVE_STEPS), 21)
+        self.assertFalse(K.REVISION_4_STEPS & K.LATER_WAVE_STEPS)
+        self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_1), frozenset({'OS-04-2'}))
+        self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
+        self.assertEqual(len([one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.LATER_WAVE_STEPS]), 5)
+        self.assertIs(K.GATE_AMENDMENTS.get(REVISION_3_LAST), K.LATER_WAVE_STEPS)
+        self.assertEqual(len(K.GATE_AMENDMENTS), 10)
+        with open(HELPER, encoding='utf-8') as handle:
+            self.assertEqual(sum(1 for one in handle if one.startswith('GATE_AMENDMENTS = {')), 1)
+
+    def test_readme_and_parser(self):
+        with open(os.path.join(os.path.dirname(HELPER), 'README.md'), encoding='utf-8') as handle:
+            readme = handle.read()
+        self.assertRegex(readme, r'(?m)^Amendment 7 \(2026-12-13; Revision 4 of `11-GATES.md`, group G10; plan 11-21')
+        self.assertIn('### Organisation L (G10)', readme)
+        for name in ('ingest-fingerprint', 'ingest-jobs-failed', '--not-compared', 'org-state', 'l-projection', 'l-ingest', 'org-proof', 'readings --rules g10'):
+            self.assertIn(name, readme)
+        for one in REVISION_4:
+            self.assertIn(one, readme)
+        parser = K.build_parser()
+        actions = {action.dest: action for action in parser._subparsers._group_actions[0].choices['readings']._actions}
+        self.assertIn('g10', actions['rules'].choices)
+        index = {action.dest: action for action in parser._subparsers._group_actions[0].choices['index-state']._actions}
+        self.assertEqual(tuple(index['not_compared'].choices), ('profile_vectors',))
+        self.assertIn('ingest-fingerprint', K.SQL)
+        self.assertIn('ingest-jobs-failed', K.SQL)
+        self.assertEqual(len(parser._subparsers._group_actions[0].choices), 90)
+
+    def test_gates_commit_per_step(self):
+        saved = gates_log(*reversed(REVISION_4), REVISION_3_LAST, AMENDMENT_2, AMENDMENT_1, REGISTERED_GATES)
+        try:
+            self.assertEqual(K.gates_commit('OS-11-1'), REVISION_3_LAST)
+            self.assertEqual(K.gates_commit('OS-15-1'), REVISION_3_LAST)
+            self.assertEqual(K.gates_commit('OS-17-1'), REVISION_3_LAST)
+            self.assertEqual(K.gates_commit('OS-21-1'), REVISION_4[-1])
+            self.assertEqual(K.gates_commit('OS-21-2'), REVISION_4[-1])
+            self.assertEqual(K.gates_commit('OS-07-1'), AMENDMENT_2)
+            self.assertEqual(K.gates_commit('OS-04-2'), AMENDMENT_1)
+            self.assertEqual(K.gates_commit('OS-06-1'), REGISTERED_GATES)
+            self.assertEqual(K.gates_commit(), REGISTERED_GATES)
+        finally:
+            K.git = saved
+
+    def test_saved_preflights_before_revision_four_still_pass(self):
+        fx = RevisionFourFixture({REC_PATH + '/prices-11-21.md': G10_PRICES})
+        try:
+            prices = REC_PATH + '/prices-11-21.md'
+            usage = usage_file(fx.tmp.name, [usage_line('OS-17-1', 'claude-haiku-5-5', 'input_tokens', 100000)])
+            record = fx.record('xling.md', 'actual OS-17-1: $0.10\n')
+            code, out = fx.run('auto-step', '--record', record, '--preflight-dir', fx.preflight('OS-17-1', fx.c), '--prices', prices, '--usage', usage, 'OS-17-1')
+            self.assertEqual(code, 0, out)
+            code, out = fx.run('auto-step', '--record', record, '--preflight-dir', fx.preflight('OS-17-1', fx.b), '--prices', prices, '--usage', usage, 'OS-17-1')
+            self.assertEqual(code, 1, out)
+            terms = fx.record('terminology.md', started('OS-15-1', 'start terminology read'))
+            code, out = fx.run('owner-started', '--record', terms, '--preflight-dir', fx.preflight('OS-15-1', fx.d), 'OS-15-1')
+            self.assertEqual(code, 0, out)
+            site_l = fx.record('site-l-index.md', started('OS-21-1', 'start finance index L'))
+            code, out = fx.run('owner-started', '--record', site_l, '--preflight-dir', fx.preflight('OS-21-1', fx.d), 'OS-21-1')
+            self.assertEqual(code, 1, out)
+            self.assertIn('started from a checkout without the registered gates', out)
+            code, out = fx.run('owner-started', '--record', site_l, '--preflight-dir', fx.preflight('OS-21-1', fx.f), 'OS-21-1')
+            self.assertEqual(code, 0, out)
+            for head in (fx.c, fx.d):
+                head_file = os.path.join(fx.tmp.name, 'run-head.txt')
+                write(head_file, head + '\n')
+                code, out = fx.run('pushed', '--run-head', head_file)
+                self.assertEqual(code, 0, out)
+        finally:
+            fx.close()
+
+
+def site_l_body(extra=''):
+    return ('decision 4 (index-l): approved [owner 2026-12-14T09:00]\ndecision 30: (a) [owner 2026-12-14T09:00]\n'
+            + started('OS-21-1', 'start finance index L', '2026-12-14T09:01') + extra)
+
+
+class IndexLTables(unittest.TestCase):
+    def test_tables(self):
+        self.assertEqual(K.CAP_USD['index-l'], 3.00)
+        self.assertEqual(len(K.CAP_USD), 19)
+        self.assertEqual(K.STEP_CAPS['OS-21-1'], ['4/index-l'])
+        self.assertEqual(K.STEP_CAPS['OS-21-2'], ['4/index-l'])
+        self.assertEqual(K.CAP_HOME['index-l'], ('site-l-index.md',))
+        self.assertEqual(K.STEP_WORDS['OS-21-1'], 'start finance index L')
+        self.assertNotIn('OS-21-2', K.STEP_WORDS)
+        self.assertEqual(len(K.STEP_WORDS), 15)
+        self.assertEqual(K.NO_GENERATION['OS-21-1'], 'a backfill of Markdown files under the baseline switches calls the embedding model only')
+        self.assertEqual(K.NO_GENERATION['OS-21-2'], HARNESS)
+        self.assertEqual(len(K.NO_GENERATION), 18)
+        self.assertNotIn('OS-21-1', K.ANTHROPIC_MODELS)
+        self.assertEqual(K.DECISION_VALUES['30'], ('a', 'b'))
+        self.assertEqual(K.G10_OUTCOMES, ('organisation L declined, owner decision 30', 'cap not approved, owner decision 4: index-l', 'G10-2 FAIL', 'G10-3 FAIL'))
+        automatic, owner = K.step_lists(REAL_OWNER_STEPS)
+        self.assertIn('OS-21-1', owner)
+        self.assertIn('OS-21-2', automatic)
+
+    def preflight(self, body, prices=G10_PRICES, step='OS-21-1', **flags):
+        fx = RevisionFourFixture({REC_PATH + '/prices-11-21.md': prices, REC_PATH + '/egress.md': LATER_EGRESS})
+        try:
+            record = fx.record('site-l-index.md', body)
+            return fx.run('preflight', '--step', step, '--record', record, '--prices', REC_PATH + '/prices-11-21.md',
+                          '--decisions', '30=a@' + record, *flags.get('extra', ()))
+        finally:
+            fx.close()
+
+    def test_preflight_os_21_1(self):
+        code, out = self.preflight(site_l_body())
+        self.assertEqual(code, 0, out)
+        code, out = self.preflight(site_l_body().replace('decision 4 (index-l): approved', 'decision 4 (index-l): open'))
+        self.assertEqual(code, 1, out)
+        code, out = self.preflight(site_l_body().replace('decision 4 (index-l): approved [owner 2026-12-14T09:00]\n', ''))
+        self.assertEqual(code, 1, out)
+        code, out = self.preflight(site_l_body().replace('owner started OS-21-1: 2026-12-14T09:01\n', ''))
+        self.assertEqual(code, 1, out)
+        self.assertIn('owner started OS-21-1', out)
+        code, out = self.preflight(site_l_body().replace('start finance index L', 'start finance index'))
+        self.assertEqual(code, 1, out)
+        self.assertIn('registered word', out)
+        code, out = self.preflight(site_l_body(), G10_PRICES_HIGH)
+        self.assertEqual(code, 1, out)
+        self.assertIn('estimate above the cap index-l', out)
+        code, out = self.preflight(site_l_body().replace('decision 30: (a)', 'decision 30: (c)'))
+        self.assertEqual(code, 1, out)
+
+    def test_auto_step_os_21_2(self):
+        fx = RevisionFourFixture({REC_PATH + '/prices-11-21.md': G10_PRICES})
+        try:
+            prices = REC_PATH + '/prices-11-21.md'
+            usage = usage_file(fx.tmp.name, [{'step': 'OS-21-2', 'provider': 'OpenAI', 'model': 'text-embedding-3-small', 'unit': 'tokens',
+                                              'quantity': 500000, 'reported_by': 'response'}])
+            record = fx.record('site-l-index.md', site_l_body('actual OS-21-2: $0.01\n'))
+            code, out = fx.run('auto-step', '--record', record, '--preflight-dir', fx.preflight('OS-21-2', fx.f), '--prices', prices, '--usage', usage, 'OS-21-2')
+            self.assertEqual(code, 0, out)
+            record = fx.record('site-l-index.md', site_l_body('actual OS-21-2: $0.05\n'))
+            self.assertEqual(fx.run('auto-step', '--record', record, '--preflight-dir', fx.preflight('OS-21-2', fx.f), '--prices', prices, '--usage', usage, 'OS-21-2')[0], 1)
+            record = fx.record('site-l-index.md', site_l_body('actual OS-21-2: $0.01\n'))
+            self.assertEqual(fx.run('auto-step', '--record', record, '--preflight-dir', fx.preflight('OS-21-2', fx.d), '--prices', prices, '--usage', usage, 'OS-21-2')[0], 1)
+        finally:
+            fx.close()
+
+    def test_not_run_readings_follow_their_cause(self):
+        fx = RevisionFourFixture()
+        try:
+            for step, body, holds in (
+                    ('OS-21-1', 'decision 30: (b)\nfinance scorecard: not built (organisation L declined, owner decision 30)\n', True),
+                    ('OS-21-1', 'decision 30: (a)\nfinance scorecard: not built (organisation L declined, owner decision 30)\n', False),
+                    ('OS-21-1', 'decision 4 (index-l): not approved\nfinance scorecard: not built (cap not approved, owner decision 4: index-l)\n', True),
+                    ('OS-21-1', 'decision 4 (index-l): approved\nfinance scorecard: not built (cap not approved, owner decision 4: index-l)\n', False),
+                    ('OS-21-2', 'G10-2: FAIL (fingerprint)\nfinance scorecard: not built (G10-2 FAIL)\n', True),
+                    ('OS-21-1', 'G10-2: FAIL (fingerprint)\nfinance scorecard: not built (G10-2 FAIL)\n', False),
+                    ('OS-21-2', 'G10-3: FAIL (all)\nfinance scorecard: not built (G10-3 FAIL)\n', False)):
+                with self.subTest(step=step, body=body):
+                    fx.record('site-l-index.md', body)
+                    self.assertEqual(bool(K.not_run(body, step)), holds)
+        finally:
+            fx.close()
+
+    def test_route_and_decisions(self):
+        fx = RevisionFourFixture()
+        try:
+            record = fx.record('site-l-index.md', 'no generation call (OS-21-1): a backfill of Markdown files under the baseline switches calls the embedding model only\n'
+                               'no generation call (OS-21-2): the harness sends no include_answer in a --base-url run\ndecision 30: (a)\n')
+            code, out = fx.run('anthropic-route', '--record', record, 'OS-21-1', 'OS-21-2')
+            self.assertEqual(code, 0, out)
+            self.assertEqual(fx.run('decisions', '30=a@' + record)[0], 0)
+            self.assertEqual(fx.run('decisions', '30=b@' + record)[0], 1)
+            record = fx.record('site-l-index.md', 'decision 30: maybe\n')
+            self.assertEqual(fx.run('decisions', '30@' + record)[0], 1)
+        finally:
+            fx.close()
+
+
+FINGERPRINT_ROW = {'documents': 210, 'fingerprints': 1, 'reference_fingerprints': 1, 'not_in_reference': 0}
+
+
+class IngestFingerprintQuery(unittest.TestCase):
+    def test_sql_prints_both_queries(self):
+        code, out = run('sql', '--name', 'ingest-fingerprint', '--tenant', TENANT_L, '--reference', TENANT_R)
+        self.assertEqual(code, 0, out)
+        printed = out.split('\nok sql')[0].strip()
+        self.assertIn('ingest_fingerprint', printed)
+        self.assertIn("d.is_current and d.status = 'ready'", printed)
+        self.assertTrue(re.fullmatch(K.sql_pattern('ingest-fingerprint'), printed))
+        code, out = run('sql', '--name', 'ingest-jobs-failed', '--tenant', TENANT_L)
+        self.assertEqual(code, 0, out)
+        printed = out.split('\nok sql')[0].strip()
+        self.assertIn('public.ingestion_jobs', printed)
+        self.assertIn(f"tenant_key = '{TENANT_L}'", printed)
+        self.assertEqual(run('sql', '--name', 'ingest-fingerprint', '--tenant', TENANT_L)[0], 1)
+        self.assertEqual(run('sql', '--name', 'ingest-fingerprint', '--tenant', TENANT_L, '--reference', TENANT_L)[0], 1)
+        self.assertEqual(run('sql', '--name', 'ingest-jobs-failed')[0], 1)
+
+    def test_sql_expect_reads_the_registered_text_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            request, response = os.path.join(tmp, 'req.json'), os.path.join(tmp, 'res.json')
+            printed = run('sql', '--name', 'ingest-fingerprint', '--tenant', TENANT_L, '--reference', TENANT_R)[1].split('\nok sql')[0].strip()
+            write(request, json.dumps({'query': printed}))
+            write(response, json.dumps([FINGERPRINT_ROW]))
+            self.assertEqual(run('sql-expect', '--name', 'ingest-fingerprint', '--request', request, '--response', response, '--expect', 'not_in_reference=0')[0], 0)
+            write(response, json.dumps([dict(FINGERPRINT_ROW, not_in_reference=1)]))
+            self.assertEqual(run('sql-expect', '--name', 'ingest-fingerprint', '--request', request, '--response', response, '--expect', 'not_in_reference=0')[0], 1)
+            write(request, json.dumps({'query': printed.replace('not_in_reference', 'not_in_ref')}))
+            write(response, json.dumps([FINGERPRINT_ROW]))
+            self.assertEqual(run('sql-expect', '--name', 'ingest-fingerprint', '--request', request, '--response', response)[0], 1)
+            printed = run('sql', '--name', 'ingest-jobs-failed', '--tenant', TENANT_L)[1].split('\nok sql')[0].strip()
+            write(request, json.dumps({'query': printed}))
+            write(response, json.dumps([{'failed': 0, 'error_classes': ''}]))
+            self.assertEqual(run('sql-expect', '--name', 'ingest-jobs-failed', '--request', request, '--response', response, '--expect', 'failed=0')[0], 0)
+            write(response, json.dumps([{'failed': 2, 'error_classes': 'parse_error 2'}]))
+            self.assertEqual(run('sql-expect', '--name', 'ingest-jobs-failed', '--request', request, '--response', response, '--min', 'failed=1')[0], 0)
+            write(request, json.dumps({'query': printed + ' limit 1'}))
+            self.assertEqual(run('sql-expect', '--name', 'ingest-jobs-failed', '--request', request, '--response', response)[0], 1)
+
+    def test_nineteen_earlier_texts_unchanged(self):
+        earlier = dict(EARLIER_SQL, **LATER_SQL_HASHES)
+        self.assertEqual(len(earlier), 19)
+        self.assertEqual(set(K.SQL), set(earlier) | {'ingest-fingerprint', 'ingest-jobs-failed'})
+        for name, digest in earlier.items():
+            self.assertEqual(hashlib.sha256(K.SQL[name].encode()).hexdigest(), digest, name)
+
+
+class IndexStateNotCompared(unittest.TestCase):
+    setUp, tearDown, check = IndexState.setUp, IndexState.tearDown, IndexState.check
+    LABELS = ('R before (11-21)', 'R after (11-21)')
+    FLAGS = ('--before-label', 'R before (11-21)', '--after-label', 'R after (11-21)', '--pass-label', 'G10-1')
+
+    def g10(self, before, after, extra=('--not-compared', 'profile_vectors')):
+        return self.check(before, after, 'G10-1: PASS\n', self.LABELS, TENANT, *(self.FLAGS + tuple(extra)))
+
+    def test_profile_vectors_shown_not_compared(self):
+        code, out = self.g10(index_row(), index_row(profile_vectors=4000))
+        self.assertEqual(code, 0, out)
+        self.assertIn('profile vectors (not compared, rule G10-1): 0 before, 4000 after', out)
+        self.assertEqual(self.g10(index_row(), index_row(profile_vectors=4000), ())[0], 1)
+
+    def test_every_other_column_compared(self):
+        for column in ('chunks', 'documents', 'chunks_current_ready', 'legacy_vectors', 'active_profile'):
+            with self.subTest(column=column):
+                self.assertEqual(self.g10(index_row(), index_row(**{column: 'voyage-4-large-1024' if column == 'active_profile' else 7}))[0], 1)
+        code, out = self.check(index_row(), index_row(stats_state='ready'), 'G10-1: PASS\nowner go W-11-1: 2026-12-08T10:00\n', self.LABELS, TENANT,
+                               *(self.FLAGS + ('--not-compared', 'profile_vectors')))
+        self.assertEqual(code, 1, out)
+
+    def test_other_column_refused(self):
+        self.assertEqual(self.g10(index_row(), index_row(), ('--not-compared', 'chunks'))[0], 2)
+        self.assertEqual(self.g10(index_row(), index_row(), ('--not-compared', 'profile_vectors', '--added-vectors-label', 'x'))[0], 1)
+
+
+class G10Case(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def saved(self, name, query, tenant=TENANT_L, rows_=(), **parts):
+        request, response = os.path.join(self.dir, name + '.request.json'), os.path.join(self.dir, name + '.response.json')
+        text_ = K.SQL[query].replace('{tenant}', tenant)
+        for key, part in parts.items():
+            text_ = text_.replace('{' + key + '}', part)
+        write(request, json.dumps({'query': text_}))
+        write(response, json.dumps(list(rows_)))
+        return request, response
+
+    def record(self, body, name='site-l-index.md'):
+        path = os.path.join(self.dir, name)
+        write(path, body)
+        return path
+
+
+class OrgState(G10Case):
+    EMPTY = index_row(documents=0, chunks=0, chunks_current_ready=0, lexical_min=None, lexical_max=None, legacy_vectors=0, profile_vectors=0, stats_state='none')
+
+    def check(self, row, body=None, *flags, label='L before'):
+        request, response = self.saved('state', 'index-state', rows_=[row])
+        record = self.record(body if body is not None else f'{label}: {K.org_line(row)}\n')
+        return run('org-state', '--request', request, '--response', response, '--record', record, '--label', label, *flags)
+
+    def test_empty_organisation(self):
+        self.assertEqual(K.org_line(self.EMPTY), '0 chunks, lexical version none, legacy vectors 0, profile vectors 0, statistics none, active profile openai-3-small-1536')
+        code, out = self.check(self.EMPTY, None, '--empty')
+        self.assertEqual(code, 0, out)
+        code, out = self.check(dict(self.EMPTY, chunks=1, lexical_min=2, lexical_max=2), None, '--empty')
+        self.assertEqual(code, 1, out)
+        self.assertIn('L not empty', out)
+        self.assertEqual(self.check(dict(self.EMPTY, documents=1), None, '--empty')[0], 1)
+
+    def test_line_values_and_requirements(self):
+        row = index_row()
+        self.assertEqual(self.check(row, None, '--lexical-version', '2', '--profile-vectors', '0', label='L ingested')[0], 0)
+        self.assertEqual(self.check(row, None, '--lexical-version', '3', label='L ingested')[0], 1)
+        self.assertEqual(self.check(index_row(profile_vectors=5), None, '--profile-vectors', '0', label='L after')[0], 1)
+        self.assertEqual(self.check(row, 'L ingested: 99 chunks\n', label='L ingested')[0], 1)
+        self.assertEqual(self.check(index_row(lexical_max=3), None, label='L ingested')[0], 1)
+        self.assertEqual(self.check(row, None, label='R before (11-21)')[0], 0)
+
+    def test_missing_file(self):
+        record = self.record('L before: x\n')
+        code, out = run('org-state', '--request', os.path.join(self.dir, 'none.json'), '--response', os.path.join(self.dir, 'none2.json'),
+                        '--record', record, '--label', 'L before')
+        self.assertEqual(code, 1)
+        self.assertNotIn('Traceback', out)
+
+
+class LProjection(G10Case):
+    def check(self, size, body):
+        request, response = self.saved('db-size', 'db-size', rows_=[{'bytes': size}])
+        return run('l-projection', '--request', request, '--response', response, '--record', self.record(body))
+
+    def test_passes_and_fails(self):
+        size = 2000 * K.MIB + 100
+        good = f'storage projection (L): 2000 MB now, 3150 MB with L, of 4096\n{K.G10_VECTORS_LINE}\n'
+        code, out = self.check(size, good)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.check(size, good.replace('3150 MB', '3100 MB'))[0], 1)
+        self.assertEqual(self.check(size, good.replace('2000 MB now', '1999 MB now'))[0], 1)
+        self.assertEqual(self.check(size, good.split('\n')[0] + '\n')[0], 1)
+        big = f'storage projection (L): 3500 MB now, 4650 MB with L, of 4096\n{K.G10_VECTORS_LINE}\n'
+        self.assertEqual(self.check(3500 * K.MIB, big)[0], 0)
+
+
+MANIFEST_HEADER = ','.join(K.MANIFEST_COLUMNS) + '\n'
+
+
+def manifest_line(serial, group='g1', key=None, rank='1', split='train'):
+    digest = hashlib.sha256(f'file {serial}'.encode()).hexdigest()
+    return (f'{group},en,annual_report,s{serial},{key or "k" + str(serial)},n{serial},p{serial},2024,{rank},100,0,0,{digest},md/{serial}.md,{split}\n', digest)
+
+
+class LIngest(G10Case):
+    def build(self, fingerprint=None, state=None, drop=0, extra_row=None, doc_type='financial_report', body_change=None, projection='$0.33', rank_type='financial_report'):
+        lines, digests = zip(*(manifest_line(serial) for serial in range(1, 11)))
+        manifest = os.path.join(self.dir, 'manifest.csv')
+        write(manifest, MANIFEST_HEADER + ''.join(lines))
+        rank = jsonl(os.path.join(self.dir, 'rank-1.jsonl'), [{'md_path': f'md/{serial}.md', 'doc_type': rank_type} for serial in range(1, 11)])
+        docs = [{'document_id': f'bbbbbbbb-0000-4000-8000-{serial:012d}', 'filename': f'{serial}.md', 'file_sha256': digest, 'doc_type': doc_type,
+                 'language': 'en', 'version': 1, 'is_current': True, 'status': 'ready'} for serial, digest in enumerate(digests[drop:], 1)]
+        if extra_row:
+            docs.append(extra_row)
+        t_req, t_res = self.saved('tenant-documents', 'tenant-documents', rows_=docs)
+        f_req, f_res = self.saved('ingest-fingerprint', 'ingest-fingerprint', rows_=[fingerprint or FINGERPRINT_ROW], reference=TENANT_R)
+        s_req, s_res = self.saved('index-state.ingested', 'index-state', rows_=[state or index_row()])
+        readme = self.record('decision 12: (a) financial_report\n', 'README.md')
+        ready = 10 - drop
+        parts = []
+        if ready < 10 * 0.99:
+            parts.append('completeness')
+        if extra_row:
+            parts.append('identity')
+        if doc_type != 'financial_report' or rank_type != 'financial_report':
+            parts.append('doc type')
+        if (state or {}).get('lexical_min', 2) != 2:
+            parts.append('lexical version')
+        if (fingerprint or FINGERPRINT_ROW)['not_in_reference']:
+            parts.append('fingerprint')
+        if (state or {}).get('profile_vectors', 0):
+            parts.append('candidate vectors')
+        body = (f'L dry-run projection: {projection}\nL documents: {ready} of 10 manifest files ready\n'
+                f'stored documents outside the manifest (L): {1 if extra_row else 0}\nfiles stored twice as current (L): 0\n'
+                f'version lineages (L): 0\nversion lineages with two current versions (L): 0\ndoc type (L): financial_report\n'
+                f'ingest fingerprint of L equals R: {"no" if "fingerprint" in parts else "yes"}\n'
+                f'G10-2: {"PASS" if not parts else "FAIL (" + ", ".join(parts) + ")"}\n')
+        if body_change:
+            body = body_change(body)
+        record = self.record(body)
+        return run('l-ingest', '--manifest', manifest, '--rank', rank, '--tenant-request', t_req, '--tenant-documents', t_res,
+                   '--fingerprint-request', f_req, '--fingerprint-response', f_res, '--state-request', s_req, '--state-response', s_res,
+                   '--record', record, '--decision-file', readme)
+
+    def test_passes(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertIn('G10-2: PASS', out)
+        self.assertIn('L documents: 10 of 10 manifest files ready', out)
+        self.assertNotIn('bbbbbbbb', out)
+
+    def test_fingerprint_fail_is_recomputed(self):
+        code, out = self.build(fingerprint=dict(FINGERPRINT_ROW, not_in_reference=1))
+        self.assertEqual(code, 0, out)
+        self.assertIn('G10-2: FAIL (fingerprint)', out)
+        self.assertIn('ingest fingerprint of L equals R: no', out)
+        code, out = self.build(fingerprint=dict(FINGERPRINT_ROW, not_in_reference=1),
+                               body_change=lambda body: body.replace('G10-2: FAIL (fingerprint)', 'G10-2: PASS').replace('equals R: no', 'equals R: yes'))
+        self.assertEqual(code, 1, out)
+
+    def test_each_part(self):
+        for kwargs, part in (({'drop': 1}, 'completeness'), ({'extra_row': {'document_id': 'x', 'filename': 'other.md', 'file_sha256': 'f' * 64, 'doc_type': 'financial_report',
+                                                                            'is_current': True, 'status': 'ready'}}, 'identity'),
+                             ({'doc_type': 'general'}, 'doc type'), ({'rank_type': 'general'}, 'doc type'),
+                             ({'state': index_row(lexical_min=3, lexical_max=3)}, 'lexical version'),
+                             ({'state': index_row(profile_vectors=12)}, 'candidate vectors')):
+            with self.subTest(part=part):
+                code, out = self.build(**kwargs)
+                self.assertEqual(code, 0, out)
+                self.assertIn(f'G10-2: FAIL ({part})', out)
+
+    def test_record_line_differs(self):
+        self.assertEqual(self.build(body_change=lambda body: body.replace('version lineages (L): 0', 'version lineages (L): 2'))[0], 1)
+        self.assertEqual(self.build(body_change=lambda body: body.replace('10 of 10', '9 of 10'))[0], 1)
+
+    def test_dry_run_projection(self):
+        self.assertEqual(self.build(projection='$3.20')[0], 1)
+        self.assertEqual(self.build(body_change=lambda body: body.replace('L dry-run projection: $0.33\n', ''))[0], 1)
+
+    def test_answers_of_two_organisations_refused(self):
+        def other(body):
+            return body
+        lines, _ = zip(*(manifest_line(serial) for serial in range(1, 3)))
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        request, response = os.path.join(self.dir, 'ingest-fingerprint.request.json'), os.path.join(self.dir, 'ingest-fingerprint.response.json')
+        write(request, json.dumps({'query': K.SQL['ingest-fingerprint'].replace('{tenant}', TENANT_R).replace('{reference}', TENANT_L)}))
+        args = ['l-ingest', '--manifest', os.path.join(self.dir, 'manifest.csv'), '--rank', os.path.join(self.dir, 'rank-1.jsonl'),
+                '--tenant-request', os.path.join(self.dir, 'tenant-documents.request.json'), '--tenant-documents', os.path.join(self.dir, 'tenant-documents.response.json'),
+                '--fingerprint-request', request, '--fingerprint-response', response,
+                '--state-request', os.path.join(self.dir, 'index-state.ingested.request.json'), '--state-response', os.path.join(self.dir, 'index-state.ingested.response.json'),
+                '--record', os.path.join(self.dir, 'site-l-index.md'), '--decision-file', os.path.join(self.dir, 'README.md')]
+        self.assertEqual(run(*args)[0], 1)
+
+
+class OrgProof(G10Case):
+    DOCS = ['bbbbbbbb-0000-4000-8000-000000000001', 'bbbbbbbb-0000-4000-8000-000000000002']
+
+    def build(self, scopes=None, outside=False, empty=False, missing_item=False, second_scope=None, answer_tenant=TENANT_L):
+        items = [dev_item('fl', 'en->en', serial) for serial in range(1, 21)]
+        items_path = jsonl(os.path.join(self.dir, 'subset-20.jsonl'), items)
+        tenants = os.path.join(self.dir, 'organisations.json')
+        write(tenants, json.dumps({'R': ORG_R_ID, 'L': ORG_L, 'E': ORG_E_ID}))
+        request, response = self.saved('tenant-documents', 'tenant-documents', tenant=answer_tenant,
+                                       rows_=[{'document_id': one, 'file_sha256': 'a' * 64, 'status': 'ready', 'is_current': True} for one in self.DOCS])
+        root = os.path.join(self.dir, 'tracer')
+        for name, scope in (('f2-v2-dense', scopes or TENANT_L), ('f3-lexical', second_scope or scopes or TENANT_L)):
+            traces = []
+            for index, item in enumerate(items[:-1] if missing_item else items):
+                candidates = [] if empty else [{'document_id': self.DOCS[index % 2]}]
+                if outside and index == 3:
+                    candidates = [{'document_id': DOC_R}]
+                traces.append(trace_row(item['id'], candidates=candidates))
+            folder = run_dir(root, name, traces)
+            write(os.path.join(folder, 'env.sh'), f'export RAG_EVAL_ALLOWED_SCOPES="{scope}"\n')
+        record = self.record('wrapper on L: proven (P11_ORG=L, 20 of 20 traces, every candidate a document of L)\n')
+        return run('org-proof', '--runs-under', root, '--items', items_path, '--tenants', tenants, '--org', 'L',
+                   '--tenant-request', request, '--tenant-documents', response, '--record', record)
+
+    def test_passes(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertIn('wrapper on L: proven (P11_ORG=L, 20 of 20 traces, every candidate a document of L)', out)
+        self.assertNotIn(ORG_L, out)
+
+    def test_fails(self):
+        for kwargs in ({'outside': True}, {'scopes': f'{TENANT_L},{TENANT_R}'}, {'second_scope': TENANT_R}, {'empty': True},
+                       {'missing_item': True}, {'answer_tenant': TENANT_R}):
+            with self.subTest(**{key: str(one) for key, one in kwargs.items()}):
+                code, out = self.build(**kwargs)
+                self.assertEqual(code, 1, out)
+                self.assertNotIn(ORG_L, out)
+                self.assertNotIn(DOC_R, out)
+
+    def test_org_other_than_l_refused(self):
+        self.assertEqual(run('org-proof', '--runs-under', self.dir, '--items', 'x', '--tenants', 'y', '--org', 'R', '--tenant-request', 'a',
+                             '--tenant-documents', 'b', '--record', 'c')[0], 2)
+
+
+def g10_dev():
+    """An invented DEV file whose six pooled sets each hold 30 or more answerable items (the cross cells 6 each)."""
+    items, serial = [], 1
+    for cell in CELLS:
+        for _ in range(35 if cell in SAME_CELLS else 6):
+            items.append(dev_item('fl' if cell in SAME_CELLS else 'xf', cell, serial))
+            serial += 1
+    for code in LANGS:
+        items.append(dev_item('n1', code, serial))
+        serial += 1
+    return items
+
+
+class ReadingsG10(unittest.TestCase):
+    """A ladder record, the score files of the equivalence arm (`<arm>@L` against `<arm>@R`), the join table and the two
+    saved tenant-documents answers."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dev = g10_dev()
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_small_pooled_set_is_not_read_and_fails(self):
+        self.dev = readings_dev()
+        self.dev_file = jsonl(os.path.join(self.tmp.name, 'dev.jsonl'), self.dev)
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertIn('G10-3 f3-lexical L vs R cross: not read (cell below 30)', out)
+        self.assertIn('G10-3: FAIL (cross)', out)
+
+    def score(self, folder, reference, arm, words, rate_l=0.6, rate_r=0.6):
+        answerable = [item for item in self.dev if item['answerable']]
+        sizes = K.set_sizes({cell: sum(1 for item in answerable if K.item_cell(item) == cell) for cell in CELLS})
+        rows_ = []
+        for name, rate in ((reference, rate_r), (arm, rate_l)):
+            got = {item['id']: (index % 100) < rate * 100 for index, item in enumerate(answerable)}
+            for item in self.dev:
+                rows_.append({'run': name.split('@')[0], 'arm': name, 'item_id': item['id'], 'answerable': item['answerable'],
+                              'hit10': got.get(item['id'], False), 'rr': 0.5 if got.get(item['id']) else 0.0})
+        got_l = {row['item_id']: row['hit10'] for row in rows_ if row['arm'] == arm}
+        sets = {}
+        for set_name in POOLED + CELLS:
+            chosen = [item for item in answerable if K.in_set(item, set_name)]
+            sets[set_name] = {'n': sizes[set_name], 'mean': {'recall_at_10': sum(got_l[item['id']] for item in chosen) / len(chosen)},
+                              'diff': {'recall_at_10': interval(words.get(set_name, 'none'))}}
+        results = {'seed': 20261128, 'resamples': 10000, 'metric': 'recall_at_10', 'reference': reference, 'sets': sizes,
+                   'arms': [{'name': reference, 'status': 'run', 'sets': {}}, {'name': arm, 'status': 'run', 'base': reference, 'sets': sets}]}
+        os.makedirs(folder, exist_ok=True)
+        write(os.path.join(folder, 'results.json'), json.dumps(results))
+        jsonl(os.path.join(folder, 'per-item.jsonl'), rows_)
+        return os.path.join(folder, 'results.json'), os.path.join(folder, 'per-item.jsonl')
+
+    def build(self, leader='f3-lexical (rule G6-11 step c)', words=None, ladder_extra='decision 18: (a)\n', record_extra='', rung=None,
+              join_change=None, change=None, drop=()):
+        ladder = os.path.join(self.tmp.name, 'site-ladder.md')
+        write(ladder, f'leader: {leader}\n' + ladder_extra)
+        arm = K.equivalence_arm(ladder)[0]
+        results, per_item = self.score(os.path.join(self.tmp.name, 'score'), arm + '@R', arm + '@L', words or {})
+        doc = lambda prefix, serial: {'document_id': f'{prefix}-0000-4000-8000-{serial:012d}', 'file_sha256': hashlib.sha256(str(serial).encode()).hexdigest()}
+        first, second = [doc('aaaaaaaa', n) for n in range(1, 4)], [doc('bbbbbbbb', n) for n in range(1, 4)]
+        r_answer, l_answer = os.path.join(self.tmp.name, 'r.json'), os.path.join(self.tmp.name, 'l.json')
+        write(r_answer, json.dumps(first))
+        write(l_answer, json.dumps(second))
+        join_rows = first + second
+        if join_change:
+            join_rows = join_change(join_rows)
+        join = os.path.join(self.tmp.name, 'tenant-join.json')
+        write(join, json.dumps(join_rows))
+        args = ['readings', '--rules', 'g10', '--results', results, '--per-item', per_item, '--items', self.dev_file, '--ladder-record', ladder,
+                '--join', join, '--tenant-documents', r_answer, '--tenant-documents', l_answer]
+        if rung:
+            args += ['--rung-results', rung[0], '--rung-per-item', rung[1]]
+        record = os.path.join(self.tmp.name, 'site-l-index.md')
+        write(record, record_extra)
+        code, out = run(*args, '--record', record)
+        expected = [one for one in out.splitlines() if not one.startswith(('FAIL', '  ', 'ok ')) and one]
+        body = record_extra + ''.join(one + '\n' for one in expected if not any(one.startswith(prefix) for prefix in drop))
+        if change:
+            body = change(body)
+        write(record, body)
+        return run(*args, '--record', record)
+
+    def test_passes_with_no_difference(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertIn('equivalence arm: f3-lexical (leader)', out)
+        self.assertIn('G10-3: PASS', out)
+        for set_name in POOLED:
+            self.assertIn(f'G10-3 f3-lexical L vs R {set_name}: no difference shown', out)
+        self.assertIn('re-ingest difference (recall_at_10, all): 0.0000', out)
+        self.assertIn('items whose hit at 10 changed (L vs R): 0 of ', out)
+        self.assertIn('BM25 rung on L: not run (measured on R, decision 18 (a))', out)
+        self.assertIn(K.G10_FIXED, out)
+
+    def test_interval_above_zero_on_all_fails_g10_3(self):
+        code, out = self.build(words={'all': 'better'})
+        self.assertEqual(code, 0, out)
+        self.assertIn('G10-3: FAIL (all)', out)
+        self.assertEqual(self.build(words={'all': 'better'}, change=lambda body: body.replace('G10-3: FAIL (all)', 'G10-3: PASS'))[0], 1)
+        code, out = self.build(words={'q:it': 'worse', 'same': 'better'})
+        self.assertIn('G10-3: FAIL (same, q:it)', out)
+
+    def test_hosted_leader_reads_its_base(self):
+        code, out = self.build(leader='f5vd-voyage-rerank-dense (rule G6-11 step b)')
+        self.assertEqual(code, 0, out)
+        self.assertIn('equivalence arm: f2-v2-dense (base of the hosted leader f5vd-voyage-rerank-dense)', out)
+        code, out = self.build(leader='f5v-voyage-rerank (rule G6-11 step b)')
+        self.assertIn('equivalence arm: f3-lexical (base of the hosted leader f5v-voyage-rerank)', out)
+
+    def test_join_table_holds_the_two_answers_only(self):
+        third = {'document_id': 'cccccccc-0000-4000-8000-000000000001', 'file_sha256': 'c' * 64}
+        self.assertEqual(self.build(join_change=lambda rows_: rows_ + [third])[0], 1)
+        self.assertEqual(self.build(join_change=lambda rows_: rows_[:-1])[0], 1)
+
+    def test_rung_readings_without_files(self):
+        code, out = self.build(ladder_extra='decision 18: (a)\nlexical arms: not run (lexical version of R)\n')
+        self.assertIn('BM25 rung on L: not run (lexical arms not run on R)', out)
+        code, out = self.build(ladder_extra='decision 18: (b)\n', record_extra='write W-21-1: not made (owner skipped)\n')
+        self.assertEqual(code, 0, out)
+        self.assertIn('f4-bm25 (L): not run (write W-21-1 not made)', out)
+        self.assertIn('lexical rung (L): f3-lexical', out)
+        code, out = self.build(ladder_extra='decision 18: (b)\n', record_extra='lexstats check (L): not ready\n')
+        self.assertIn('f4-bm25 (L): not run (statistics not ready)', out)
+        self.assertEqual(self.build(ladder_extra='decision 18: (b)\n')[0], 1)
+        self.assertEqual(self.build(ladder_extra='decision 18: open\n')[0], 1)
+
+    def test_rung_with_files(self):
+        rung = self.score(os.path.join(self.tmp.name, 'score-rung'), 'f3-lexical@L', 'f4-bm25@L', {'all': 'worse'})
+        code, out = self.build(ladder_extra='decision 18: (b)\n', rung=rung)
+        self.assertEqual(code, 0, out)
+        self.assertIn('G10-4 f4-bm25 vs f3-lexical (L) all: shown worse', out)
+        self.assertIn('lexical rung (L): f3-lexical', out)
+        rung = self.score(os.path.join(self.tmp.name, 'score-rung'), 'f3-lexical@L', 'f4-bm25@L', {'all': 'better'})
+        code, out = self.build(ladder_extra='decision 18: (b)\n', rung=rung)
+        self.assertIn('lexical rung (L): f4-bm25', out)
+        self.assertEqual(self.build(ladder_extra='decision 18: (a)\n', rung=rung)[0], 1)
+
+    def test_fixed_line_and_reading_lines_required(self):
+        self.assertEqual(self.build(drop=('organisation L after plan 11-21',))[0], 1)
+        self.assertEqual(self.build(drop=('re-ingest difference (mrr',))[0], 1)
+        self.assertEqual(self.build(drop=('equivalence arm',))[0], 1)
+
+    def test_results_must_follow_the_per_item_rows(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        results = os.path.join(self.tmp.name, 'score', 'results.json')
+        with open(results, encoding='utf-8') as handle:
+            body = json.load(handle)
+        body['seed'] = 1
+        write(results, json.dumps(body))
+        ladder = os.path.join(self.tmp.name, 'site-ladder.md')
+        args = ['readings', '--rules', 'g10', '--results', results, '--per-item', os.path.join(self.tmp.name, 'score', 'per-item.jsonl'), '--items', self.dev_file,
+                '--ladder-record', ladder, '--join', os.path.join(self.tmp.name, 'tenant-join.json'), '--tenant-documents', os.path.join(self.tmp.name, 'r.json'),
+                '--tenant-documents', os.path.join(self.tmp.name, 'l.json'), '--record', os.path.join(self.tmp.name, 'site-l-index.md')]
+        self.assertEqual(run(*args)[0], 1)
+        self.assertEqual(run(*args[:-6], '--record', os.path.join(self.tmp.name, 'site-l-index.md'))[0], 1)
 
 
 if __name__ == '__main__':
