@@ -28,3 +28,4 @@ deployment lock: taken
 | 17 | 2026-12-13T23:35Z | CUTOFF 1 | Vercel filter_project_envs (no decrypt): preview OPENROUTER_API_KEY changed by the owner (updated 21:34Z), production entry unchanged; redeploy of dpl_8DiQS6Q8 (706f1106, preview) | rag-med preview | dpl_Hmj5cTEL… building |
 | 18 | 2026-12-13T23:23Z | CUTOFF 2 | runner probe (1 item, cut-ref) | rag-med preview; the medical site's database through the app | ok; every enabled stage ok; about $0.002 |
 | 19 | 2026-12-13T23:40Z | CUTOFF 2 | runner sample (20 items, cut-ref); Management API GET billing/addons (read) | rag-med preview; the medical site's database through the app | healthy; compute Small; about $0.04 |
+| 20 | 2026-12-13T23:42Z | CUTOFF 2 | runner CUT-REF.1 first launch, stopped by the session within seconds (its watcher would have ended the run at 30 minutes); no trace written, under $0.01; relaunched as a 2-hour background job | rag-med preview | stopped; relaunched |
