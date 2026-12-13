@@ -127,3 +127,8 @@ CUTOFF step 2 estimate: $2.12 (runner; e3+e4; items=981; certain; no site change
 preview commit at the first probe: 706f11062fef2b12a2a546bd9df6bef211d3a772
 
 - CUT-REF probe, 2026-12-13 21:17Z, 1 item of the sample: HTTP 500 from the eval route, trace status `error`, reason `embed_failed`; the embed stage got HTTP 401 from the embeddings host (OpenRouter, `RAG_OPENAI_EMBEDDINGS_VIA=openrouter`); no search, rerank or generation ran, cost $0.00. The preview's `OPENROUTER_API_KEY` (Preview target, last changed 2026-12-07) is refused; production's own entry was changed later (2026-12-08). Only the owner can replace a secret value; the step waits with the lock held and the preview in state `cut-ref`.
+- The owner replaced the preview's `OPENROUTER_API_KEY` (Preview entry changed at 21:34Z; production's entry unchanged); the preview was rebuilt from the same deployment as `dpl_Hmj5cTELctAyHtyuV5dZPQABNpTY` (`706f1106`, state `cut-ref`), READY at 23:22Z.
+
+CUT-REF probe: effective_config_hash=12de30e0075bc854b4eb8edfb1d130236b5cda2ca755db917b20094e9c018593 stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble
+
+- Probe, 1 item of the sample, 2026-12-13 23:23Z: HTTP ok; every enabled stage `ok`; search counts dense 75 and lexical 75; reranker served (Voyage, 75 candidates); injection check mode `drop`, 8 checked, 0 flagged. Search stage 4413 ms on this first, cold request after the build. Cost about $0.002. The session stops here for the owner (run sheet) before the sample of 20.

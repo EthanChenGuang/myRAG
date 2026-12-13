@@ -26,3 +26,4 @@ deployment lock: taken
 | 15 | 2026-12-13T21:17Z | CUTOFF 1 | Vercel get_deployment; POST eval route without secret | rag-med preview | READY @706f1106; 401 (route on) |
 | 16 | 2026-12-13T21:17Z | CUTOFF 2 | runner probe (1 item, cut-ref); Vercel runtime logs of the request | rag-med preview | 500 embed_failed (embeddings host 401); $0.00 |
 | 17 | 2026-12-13T23:35Z | CUTOFF 1 | Vercel filter_project_envs (no decrypt): preview OPENROUTER_API_KEY changed by the owner (updated 21:34Z), production entry unchanged; redeploy of dpl_8DiQS6Q8 (706f1106, preview) | rag-med preview | dpl_Hmj5cTEL… building |
+| 18 | 2026-12-13T23:23Z | CUTOFF 2 | runner probe (1 item, cut-ref) | rag-med preview; the medical site's database through the app | ok; every enabled stage ok; about $0.002 |
