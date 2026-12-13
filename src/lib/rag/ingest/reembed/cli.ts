@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
+import { formatEmbedFailureCause } from '../../embeddings/failure-cause';
 import { isTenantKey } from '../writer';
 
 export type ParsedReembedArgs =
@@ -261,7 +262,7 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       }
     }
     if (report.status === 'failed') {
-      io.err(`[Re-embed] failed: ${report.reason ?? 'unknown'}${report.chunksMissing > 0 ? `, ${report.chunksMissing} chunks still lack a vector` : ''}`);
+      io.err(`[Re-embed] failed: ${report.reason ?? 'unknown'}${report.failureCause ? ` (${formatEmbedFailureCause(report.failureCause)})` : ''}${report.chunksMissing > 0 ? `, ${report.chunksMissing} chunks still lack a vector` : ''}`);
       io.err(`[Re-embed] resume with: npm run rag:reembed -- --resume ${report.runId}`);
       return 1;
     }
