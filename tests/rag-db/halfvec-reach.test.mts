@@ -77,6 +77,7 @@ const UNAFFECTED_COMMON: Entry = {
   rag_rebuild_activate: `rebuild save: copies float4 values into rag_rebuild_saved_vectors before the swap; ${BLOCKS_STEP2}`,
   rag_rollout_rebuild_publish_tenant: `rollout rebuild save: copies float4 values into rag_rebuild_saved_vectors; ${BLOCKS_STEP2}`,
   rag_recaption_candidates: `recaption save: selects chunks with a float4 value and keeps it for rollback; ${BLOCKS_STEP2}`,
+  rag_dense_profile_indexes: 'dense profile scope (1051): names embedding only in the CREATE INDEX text it returns for the owner and the index predicate; reads no vector',
 };
 
 const COVERED: Record<DeploymentMode, Entry> = {
