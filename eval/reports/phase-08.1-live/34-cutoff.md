@@ -141,3 +141,7 @@ CUT-REF search health inputs: requests=20 errors=0 timeouts=0 search_p50=900 sea
 - Sample, 2026-12-13 about 23:40Z: every request answered, every enabled stage `ok`; dense 75 of 75 on every request, lexical leg served on 20 of 20, reranker served on 20 of 20 (702,490 rerank tokens), injection check 0 flagged. Search p50 900 ms and p95 1413 ms, inside the sample limits (1000 and 2000 ms). Cost of the sample about $0.04.
 - Compute: the medical database reads `Small` (Management API, add-on `ci_small`) at the sample; plans 08.1-30 and 08.1-32 measured on `Medium`. Every run of this plan is on the same compute as its own reference runs, as long as it does not change during the plan; a change is noted where it happens.
 - The session stops here for the owner (run sheet) before `CUT-REF.1` to `CUT-REF.3`.
+
+## The reference runs
+
+- Owner's words in this session, 2026-12-13: 「放行 CUT-REF.1–3，上限 $2.5」 (a limit of USD 2.50 for the three runs, inside the label's cap of USD 5.00). The three runs go one after another; the session stops before a run whose cost, at the measured cost of the run before it, would take the spend past USD 2.50.
