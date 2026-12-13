@@ -152,4 +152,17 @@ The plan copies `$T/src/`, `$T/build/` and the call log to the bucket under `ter
 
 The dry run needs the operator account signed in. The plan's route resets its password through the Auth admin interface, which needs the service-role key; the orchestrator ruled on 2026-12-12 that the key is never used and that no Auth reset and no call to rag-fin is made without the owner's explicit words. No sign-in was asked or made.
 
-waiting for the owner: operator sign-in (11-15)
+Asked through the orchestrator (task 3 step 4) and in this session at 2026-12-13T16:5xZ with three routes, none using the service-role key: (a) the owner resets the operator password in the SQL editor and sets it as a session variable; (b) the owner runs the dry run locally; (c) `no sign-in`. The session recommended (c).
+
+operator sign-in (11-15): no sign-in [owner 2026-12-13, said in the dispatcher session, words "所有的都按你的推荐来" and "通知子任务，所有的按你的推荐来做。", relayed by the orchestrator session_01X342shLsAZx6PYph2vA7hc at 2026-12-13T17:48Z as route (c) `no sign-in`]
+dry run: not run (owner's reply no sign-in)
+
+No call was made to the deployment and no Auth admin call was made. Plan 11-16 makes a dry run before each import in any case (rule G8-8).
+
+## Close (task 3 step 7)
+
+terminology candidate status: DEV only (owner decision 26 (a))
+
+Bucket copies under `terminology/11-15/`: not made (orchestrator 2026-12-12 and 2026-12-13: no hosted writes). The build files stay in this session's private directory; they can be rebuilt from the bucket's IATE zip (sha256 11c19b38...), the restored corpus and `terms_build.py` at fa0bf614 (`iate --domains-by-export-filter`, `assemble --export-date 2026-12-13`), and plan 11-16 imports only files with the hash `afc3bc47...` of `s1-iate.csv`.
+
+terminology build recorded

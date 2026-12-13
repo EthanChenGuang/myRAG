@@ -1,3 +1,19 @@
+# Plan 11-15 (2026-12-13): closed with `terminology build recorded`
+
+The owner's words, relayed by the orchestrator at 2026-12-13T17:48Z, were "所有的都按你的推荐来" and "通知子任务，所有的按你的推荐来做。" They choose route (c) for the operator sign-in, so the record reads `dry run: not run (owner's reply no sign-in)`. No Auth call and no call to rag-fin were made.
+
+Other lines in the record:
+- `terminology candidate status: DEV only (owner decision 26 (a))`
+- `terminology build recorded`
+
+The final automated verify of task 3 passes in full. Task 1's checks pass, and task 2 passes on its not-run branch.
+
+Left open:
+- The bucket copies under `terminology/11-15/` were not made, because hosted writes are not allowed. The build files exist only in this container. They can be rebuilt deterministically from the bucket's IATE zip (11c19b38...), the corpus and `terms_build.py` at fa0bf614.
+- No SUMMARY.md was written, per the orchestrator's brief.
+
+The sections below record the history of the run.
+
 # Plan 11-15 checkpoint (2026-12-13): build recorded; waiting for the operator sign-in (task 3 step 4)
 
 **State 2026-12-13.** Task 1 is complete (`sources recorded`; `K terms --stage sources` ok). Task 2 is not run (decision 23 (b)). Task 3 steps 1 to 3 are done:
