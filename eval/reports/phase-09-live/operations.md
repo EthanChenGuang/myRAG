@@ -74,3 +74,17 @@ Append-only. One row per call a session makes to a hosted project for Phase 9.
 | 2026-12-07T10:11:10Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/readings/s25-1-tokens.json (round-trip check) | 09-25 upload | 200 |
 | 2026-12-07T10:11:11Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/sim/record-lines.md (round-trip check) | 09-25 upload | 200 |
 | 2026-12-07T10:11:12Z | GET | Supabase Storage: object download, legal-eval/09-25/phase9/work/sim/run-head.txt (round-trip check) | 09-25 upload | 200 |
+
+## Plan 09-33 (legal pre-launch project, session calls)
+
+Target check (`phase9_checks.py target`) before every call. Session calls are free reads only: read-only queries (`read_only` true) and one storage list. The storage route is not held in this session (HTTP 400 `Invalid Compact JWS`), so tenant files need owner signed URLs.
+
+| UTC time | Method | Endpoint kind | Purpose | HTTP status |
+|---|---|---|---|---|
+| 2026-12-13T16:52:48Z | POST (read-only query) | Supabase Management API: database query | 09-33 applied migration names | 201 |
+| 2026-12-13T16:53:37Z | POST | Supabase Storage: object list, eval-artifacts prefix legal-tenant/2026-12-04/ | 09-33 download | 400 |
+| 2026-12-13T16:54:31Z | POST (read-only query) | Supabase Management API: database query | 09-33 document version counts | 400 |
+| 2026-12-13T16:54:36Z | POST (read-only query) | Supabase Management API: database query | 09-33 document version counts | 201 |
+| 2026-12-13T16:54:48Z | POST (read-only query) | Supabase Management API: database query | 09-33 attribute and chunk counts | 201 |
+
+The 400 at 16:54:31Z was a SQL quoting error of the session (no row read), sent again at 16:54:36Z.
