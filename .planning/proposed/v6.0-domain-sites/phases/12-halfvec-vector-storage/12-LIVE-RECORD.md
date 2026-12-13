@@ -108,6 +108,7 @@ S12-0 finance: read 9 statements, read_only, 2026-12-13T16:53:03Z
 - Reading: 42,167 float4 vectors, one tenant, multi-tenant mode; float4 HNSW 344,801,280 B (128% of the 256 MB shared_buffers); Micro, 1 GB RAM; disk **2 GB, 86.2% used, 0.29 GB free**.
 - trunk gap finance (catalog, 2026-12-13T16:58:00Z): lacking 1040, 1041, 1044, 1045, 1046 and the phase's 1047 to 1050; present 0993, 1023 to 1039, 1042, 1043. Prereqs of 1047: present.
 - S12-1 finance: 14 requests as in the shared table; estimate under 2 minutes; disk use negligible (empty tables and index).
+- 1045 finance: skipped (`CREATE INDEX CONCURRENTLY`, psql only; not needed by the phase; dispatcher note 2026-12-13T16:58Z).
 - W12-1 finance: estimate 2.4 to 10.6 min of statement time (85 batches of 500), 0.32 to 0.37 GB of disk plus WAL: **does not fit** (0.29 GB free; 95% read-only point 183 MB away). Precondition: the owner grows the disk (dashboard, Project Settings, Compute and Disk; to 4 GB or more) before W12-1.
 
 Owner checkpoint (waiting): backup note and go for S12-1 finance; disk growth before W12-1 finance.
