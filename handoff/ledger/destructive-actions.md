@@ -11,3 +11,7 @@
 - Retired `med-c3-struct2048` (status building → retired); purged in the eval tenant: 178,046 variant chunks (all with vector) and 9,896 parents, 102 batches, remaining 0. Serving `legacy` chunks untouched.
 - After: REINDEX CONCURRENTLY idx_document_chunks_embedding (1,121,959,936 → 307,290,112 bytes), VACUUM (ANALYZE) document_chunks and document_parents, lexstats check clean.
 - Backup: no PITR on the project; daily backups only. Purge is one-way; rebuild cost ~$2.68. Record: eval/reports/phase-08.1-live/32-parent-child.md on exec/08.1-32.
+## 2026-12-13T23:28Z legal (qxtrsysycjypvnamozzt) — owner-started S33-1 migration apply (plan 09-33, amendment A-33-1)
+- Owner, in session_01X342sjvKdWKhvscbBasxqW: built btree_gin and idx_document_chunks_lexical_tenant_profile CONCURRENTLY in psql (valid), then typed "none, accepted by the owner；现在没有测量和导入在跑；执行".
+- Applied via Management API: 1040, 1041, 1044–1050, 0410 (11/11 HTTP 200); re-apply 11/11 HTTP 201, 0 errors. Catalog: 0 functions without empty search_path, 0 unexpected client-executable, 0 tables without RLS, vector in public; 7 new tables, 15 s search timeout, GIN index present.
+- Backup: none (owner accepted); no PITR. Migrations are additive/idempotent; no row deleted. Record: exec/09-33 9d4f30080.

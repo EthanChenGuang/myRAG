@@ -2679,3 +2679,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-13 owner: "已批准 08.1-34 的预览部署" (Vercel create deployment approved in smrJLLn). Awaiting CUT-REF probe result.
 - 2026-12-13 23:16Z 08.1-33 DONE (sisPyvk): owner word 「发布写入开关：暂不改，保持 active」; outcome none, $0; exec/08.1-33 9b0de9f78 (incl 08.1-32 b78dcf003). Queued for next train. Carried open: Voyage E1 customer-data question while production reranks with Voyage.
 - 2026-12-13 23:23Z 08.1-34 CUT-REF probe pass (dpl_Hmj5cTEL @706f1106): dense 75 / lexical 75, Voyage rerank on, injection 8/0, cold search 4413 ms, ~$0.002; exec/08.1-34 7d3653bd2. Waiting owner release of 20-sample run.
+- 2026-12-13 23:29Z 09-33 S33-1 legal done (exec/09-33 9d4f30080): 11/11 applied + re-apply 11/11, catalog clean; destructive-actions line written. Next owner: 执行 for 11 attribute definitions (needs actor uuid + legal tenant key) + signed URLs. 12-13 may re-read legal catalog.
