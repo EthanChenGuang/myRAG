@@ -80,3 +80,36 @@ LIVE-32 step 4 actual: $0.00
 - Run `612756bf-591a-4d5f-bac2-d12919b630ed`: failed with `embed_failed` before any document (0 written, 0 gaps); the profile stays `building`. Medium compute confirmed by a read of the Management API add-ons (`compute_instance: Medium`, status `ACTIVE_HEALTHY`).
 - Cause, from the code: with `RAG_EMBEDDING_PROFILES` off the profile (storage `legacy_column`) embeds through `embedBatch`, which calls OpenAI unless `RAG_OPENAI_EMBEDDINGS_VIA=openrouter` (then it needs `OPENROUTER_API_KEY`); the site runs with `RAG_OPENAI_EMBEDDINGS_VIA=openrouter`, and its `OPENAI_API_KEY` is a placeholder. The rechunk job hides the provider's message behind `embed_failed`. A read-only probe (`eval-medical/phase-08.1/scripts/s32_embed_probe.ts`: variable names set/not set, the host used, one embedding of the word "test") prints the provider's status and message; run by the owner with the same `.env.local`.
 - The probe, run by the owner (relayed by the dispatcher, 2026-12-13): the local `.env.local` held a second `RAG_OPENAI_EMBEDDINGS_VIA=openai` line that overrode `openrouter` (OpenAI then answered 429 `credit_balance_exhausted`), and a stale duplicate `OPENROUTER_API_KEY` line (401 "API key expired"). The owner removed the duplicates and resumed run `612756bf…` on Medium compute.
+
+## Build (owner's desk, 2026-12-13, Medium compute)
+
+build med-c3-struct2048: run=612756bf-591a-4d5f-bac2-d12919b630ed documents=1015 children=178046 parents=9896
+coverage med-c3-struct2048: with children=1015 of 1015
+evidence documents med-c3-struct2048: with children=1015 of 1015
+PCHUNK step 1 actual: $2.68
+
+- Read of 2026-12-13 (Management API, read statements only): run `612756bf…` `completed`, 1015 of 1015 documents; 178,046 rows in `document_chunks` for the profile, status `variant`, every one with a vector; 9,896 rows in `document_parents`. The registry row of the profile still reads `building`. The vector index grew from 307,331,072 to 1,121,959,936 bytes. The actual is the dry run's projection; the provider's bill was not read.
+
+## The guard (PCHUNK step 2)
+
+PCHUNK step 2 estimate: $0.05 (runner; e1+e3+e4; items=20; certain; no site change; run=guard-samples)
+dense guard after med-c3-struct2048: limit=75 median=64 errors=0
+dense guard med-c3-struct2048: fails
+PCHUNK step 2 actual: $0.05
+
+- The sample of 20 on the reference state (preview `dpl_3UKofyxoMMyGACAuUmxGQAmeATKG`, values of `s3-base`): 18 of 20 requests had fewer dense candidates than the limit (p10 32, min 13); search p50 1004 ms, p95 1868 ms (step 1 read 419/751 ms on production with the dense leg full). The lexical leg stayed full (median 75). The limit is 75 and nine tenths of it 67.5: the guard fails.
+- After a failing guard nothing more is built or run. Production answers from the same vector index, so production's dense search is short now; the owner was told at once and asked to retire and purge `med-c3-struct2048` (task 3's cleanup, now).
+
+S3-REF.1: not run (precondition)
+S3-REF.1 precondition: dense guard
+S3-REF.2: not run (precondition)
+S3-REF.2 precondition: dense guard
+S3-REF.3: not run (precondition)
+S3-REF.3 precondition: dense guard
+S3-C3: not run (precondition)
+S3-C3 precondition: dense guard
+S3-B3: not run (owner decision)
+S3-D3: not run (owner decision)
+S3-CO: not run (precondition)
+S3-CO precondition: dense guard
+hand-off written: handoffs/08.1-32-dense-guard.md
