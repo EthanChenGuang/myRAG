@@ -76,6 +76,8 @@ Sidecar image for S33-4: `docker build --target runtime rag-sidecar` at the base
 waiting for the owner: S33-4 sidecar image build and deploy (or `not needed: <fact>`), then the W-33-3 dry run
 
 site switches: unchanged
+1045 pre-build by the owner in psql, reported in this session at 2026-12-13T23:27:23Z: `btree_gin` created in schema `extensions` (a first attempt without it failed with no default operator class for text, nothing created), then `CREATE INDEX CONCURRENTLY idx_document_chunks_lexical_tenant_profile`, `indisvalid` true.
+
 Backup options read (free read, 2026-12-13T23:17:19Z): point-in-time recovery off; daily physical backups completed, the latest 2026-12-13T01:53Z.
 
 operations lines: 8 of 8
