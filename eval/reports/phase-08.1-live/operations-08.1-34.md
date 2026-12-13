@@ -20,3 +20,6 @@ Fix test used: `git merge-base --is-ancestor` on an unshallowed clone (d5feb515 
 deployment lock: taken
 | 10 | 2026-12-13T21:03Z | CUTOFF 1 | Vercel PATCH env RAG_LEXICAL_SCORING (preview) bm25 -> ts_rank_cd; RAG_RERANKER (preview) none -> voyage | rag-med preview | ok; no redeploy yet (no runtime effect) |
 | 11 | 2026-12-13T21:04Z | CUTOFF 1 | local: generate the preview eval secret and the bypass value into a private file | local | refused by the session's permission check; held for the owner's allow |
+| 12 | 2026-12-13T21:05Z | CUTOFF 1 | local: preview eval secret and bypass value generated into a private file (mode 600, git-ignored), on the owner's allow | local | ok |
+| 13 | 2026-12-13T21:05Z | CUTOFF 1 | Vercel PATCH env RAG_EVAL_SECRET (preview only) rotated, value held privately; protection bypass generated (automation, note 08.1-34) | rag-med | ok |
+| 14 | 2026-12-13T21:06Z | CUTOFF 1 | git push 706f1106 to owner-test/08.1-34 (no build triggered); Vercel create deployment from that branch at 706f1106, target preview | rag-med preview | dpl_8DiQS6Q8… building |
