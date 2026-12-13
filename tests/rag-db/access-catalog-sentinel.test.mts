@@ -296,8 +296,8 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     ],
   },
   {
-    reason: 'Phase 7 catalog-only readiness report (0748): reads pg_catalog only and returns reason codes and function or table names, no row of a content table.',
-    functions: ['rag_vector_sync_access_readiness'],
+    reason: 'Catalog-only report: Phase 7 readiness (0748) and the dense profile index report (1051) read pg_catalog and the chunking profile registry and return codes, names, flags and DDL text, no row of a content table.',
+    functions: ['rag_vector_sync_access_readiness', 'rag_dense_profile_indexes'],
   },
   {
     reason: 'Semantic cache store side: resolves the sources of an answer being stored; the lookup rag_cache_check is FILTERED (0931).',
