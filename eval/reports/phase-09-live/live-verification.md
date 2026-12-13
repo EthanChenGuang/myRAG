@@ -49,6 +49,8 @@ Catalog read queries prepared for after the apply (free reads, one row each, aft
 
 waiting for the owner: S33-1 backup note, no measured run or bulk import in flight, ledger line, apply and re-apply of the list
 
+decision: key choices as recommended (document key attribute `doc_key`, key template with one article level), S33-1 list of 11 files with 1045 pre-built by `CREATE INDEX CONCURRENTLY` in psql (orchestrator under standing authority on the owner's relayed words, 2026-12-13T17:48Z; the owner may overturn). Not an approval: A-33-1, the backup note, each 执行 and the signed URLs still come from the owner in this session.
+
 ## Facts read for the write runs (free reads, 2026-12-13T16:54Z; counts only)
 
 - Stored versions: 699 (677 current, 22 superseded), 677 lineages, all of source `config_upload` (not the backfill source), all `ready`; 102 versions already carry an effective date (95 current, 7 superseded).
