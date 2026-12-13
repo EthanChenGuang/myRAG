@@ -98,7 +98,12 @@ S12-0 legal: read 9 statements, read_only, 2026-12-13T16:52:48Z
   Estimate under 2 minutes either way; lock: a moment of SHARE ROW EXCLUSIVE on `document_chunks` at `CREATE TRIGGER` (re-apply included).
 - W12-1 legal: estimate 2.4 to 10.5 min of statement time (84 batches of 500), 0.31 to 0.37 GB of disk plus WAL; fits.
 
-Owner checkpoint (waiting): S33-1 of plan 09-33 closed first; then the backup note and go for S12-1 legal (probe first, re-apply only if 1047 to 1050 are present).
+Owner checkpoint (superseded 2026-12-13T23:29Z): S33-1 of plan 09-33 was applied on legal at 23:28Z (dispatcher; exec/09-33 9d4f30080: 1040, 1041, 1044 to 1050, 0410).
+
+re-read S12-1 legal (read-only, 2026-12-13T23:29:47Z to 23:29:57Z; target check passed, myrag-legal): trunk-gap probe 1040 to 1050 all true; catalog read as expected: every rag_halfvec_* and trigger function EXECUTE service_role only, search_path "" everywhere; statement_timeout=15s on the six search RPCs; one overload each of hybrid_search_chunks, rag_bm25_search_chunks, match_documents_by_workspace; SECURITY DEFINER on rag_chunk_halfvec_guard, rag_halfvec_copy_sync, match_documents_by_workspace and match_chunks_by_profile (pre-existing); rag_chunk_halfvec_hnsw valid and ready, 16,384 B; 0 copy rows, 0 state rows; RLS on; trigger present; rule 1033 false. Status absent; removal report: float4 index 365,780,992 B, tenant 41,878 float4 rows absent. Disk 8,416,882,688 B, 6,261,710,848 B free. Latest backup COMPLETED 2026-12-13T01:53:14Z, PITR off.
+step S12-1 legal: not run by this plan (applied by plan 09-33 S33-1, 2026-12-13T23:28Z; the re-apply proof of idempotence was not repeated here; whether S33-1 re-applied once is 09-33's record).
+
+Owner checkpoint (waiting): W12-1 legal, typed in this session (`开始 W12-1 legal`): enable, 84 batches of 500 (about 28 min at finance's 20 s a batch), check, ready; about 0.36 GB of disk, 6.26 GB free.
 
 ## finance
 
@@ -114,7 +119,7 @@ S12-0 finance: read 9 statements, read_only, 2026-12-13T16:53:03Z
 - disk target finance: 8 GB (dispatcher decision under standing authority, relayed 2026-12-13T17:48Z; owner may overturn). Read 2026-12-13T17:48:14Z: still 2 GB provisioned, 286,531,584 B free (unchanged).
 
 owner go S12-1 finance: typed in this session, read at 2026-12-13T21:38:54Z ("备份：<最近备份时间>，开始 S12-1 finance。")
-backup note finance: the owner wrote a placeholder; the session read the latest backup from the Management API: physical daily backup COMPLETED 2026-12-08T07:43:35Z (five days old; none listed after it), PITR off, WAL-G on (2026-12-13T21:38:54Z). S12-1 is additive and its way back needs no restore.
+backup note finance: the owner wrote a placeholder; the session read the latest backup from the Management API: physical daily backup COMPLETED 2026-12-13T07:43:17Z (correction at 2026-12-13T23:29:57Z: the first reading named 2026-12-08T07:43:35Z, the oldest of the three entries it printed, because the list is newest first; daily backups run normally, 8 listed, 2026-12-06 to 2026-12-13), PITR off, WAL-G on (2026-12-13T21:38:54Z). S12-1 is additive and its way back needs no restore.
 disk finance: provisioned 8 GB (changed 2026-12-13T21:38:15Z); the filesystem still read 2,077,073,408 B with 286,527,488 B free at 21:38:55Z (resize in progress).
 owner started S12-1 finance: 2026-12-13T21:39:10Z
 write S12-1 finance: 1044, 1046, 1047, 1048, 1049, 1049 multi-tenant, 1050, 0410 through the Management API, each HTTP 201, 21:39:10Z to 21:39:17Z
