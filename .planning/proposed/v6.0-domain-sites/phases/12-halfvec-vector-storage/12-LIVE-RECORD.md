@@ -113,4 +113,13 @@ S12-0 finance: read 9 statements, read_only, 2026-12-13T16:53:03Z
 
 - disk target finance: 8 GB (dispatcher decision under standing authority, relayed 2026-12-13T17:48Z; owner may overturn). Read 2026-12-13T17:48:14Z: still 2 GB provisioned, 286,531,584 B free (unchanged).
 
-Owner checkpoint (waiting): the owner grows the finance disk to 8 GB and types in this session `备份：<时间>，开始 S12-1 finance`. Relayed words are not that approval.
+owner go S12-1 finance: typed in this session, read at 2026-12-13T21:38:54Z ("备份：<最近备份时间>，开始 S12-1 finance。")
+backup note finance: the owner wrote a placeholder; the session read the latest backup from the Management API: physical daily backup COMPLETED 2026-12-08T07:43:35Z (five days old; none listed after it), PITR off, WAL-G on (2026-12-13T21:38:54Z). S12-1 is additive and its way back needs no restore.
+disk finance: provisioned 8 GB (changed 2026-12-13T21:38:15Z); the filesystem still read 2,077,073,408 B with 286,527,488 B free at 21:38:55Z (resize in progress).
+owner started S12-1 finance: 2026-12-13T21:39:10Z
+write S12-1 finance: 1044, 1046, 1047, 1048, 1049, 1049 multi-tenant, 1050, 0410 through the Management API, each HTTP 201, 21:39:10Z to 21:39:17Z
+write S12-1 finance: re-apply 1047, 1048, 1049, 1049 multi-tenant, 1050, 0410, each HTTP 201, 21:39:27Z to 21:39:34Z (idempotent)
+catalog S12-1 finance (2026-12-13T21:39:33Z): trunk-gap probe 1044 to 1050 true (1040, 1041, 1045 false, not applied); every rag_halfvec_* function and the two trigger functions EXECUTE service_role only (anon and authenticated false), search_path "" on all, statement_timeout 120s on the six 1050 functions; statement_timeout=15s on hybrid_search_chunks, rag_bm25_search_chunks, hybrid_search_translations, match_chunks_by_profile, match_document_chunks, match_documents_by_workspace; one overload each of the recreated functions; SECURITY DEFINER on rag_chunk_halfvec_guard, rag_halfvec_copy_sync, match_documents_by_workspace and match_chunks_by_profile (the last one is not a phase function and is unchanged); rag_chunk_halfvec_hnsw valid and ready, 16,384 B; 0 copy rows, 0 state rows; RLS on both tables; trigger rag_chunk_halfvec_sync present; rule 1033 false.
+report W12-1 finance (2026-12-13T21:39:54Z, owner role inside BEGIN TRANSACTION READ ONLY, never committed; the read-only role has no EXECUTE on these functions): status absent, copy index valid; first convert batch dry run scanned 500, to_insert 500, to_update 0, unchanged 0, has_more true; removal report: float4 index 344,801,280 B, copy index 16,384 B, 1 tenant with 42,167 float4 rows, ok false (absent).
+
+Owner checkpoint (waiting): W12-1 finance (enable, 85 batches of 500 convert, check, ready; 2.4 to 10.6 min of statement time, about 0.32 to 0.37 GB plus WAL) needs the disk resize to reach the filesystem first, then the owner's go typed in this session (`开始 W12-1 finance`).
