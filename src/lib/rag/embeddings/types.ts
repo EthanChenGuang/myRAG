@@ -1,3 +1,5 @@
+import { providerCodeOf, providerDetailOf } from './failure-cause';
+
 export type EmbeddingProviderId = 'openai' | 'voyage' | 'qwen3' | 'bge-m3' | 'ft_slot_a' | 'ft_slot_b';
 
 export type FinetuneSlotProviderId = 'ft_slot_a' | 'ft_slot_b';
@@ -91,12 +93,18 @@ export function canonicalModelId(model: string): string {
 export class EmbeddingProviderError extends Error {
   readonly host: string;
   readonly status: number | undefined;
+  /** The vendor's error code (e.g. insufficient_quota), when it sent one. */
+  readonly code: string | null;
+  /** The vendor's message, redacted (redactSecrets) and cut short; kept out of `message`. */
+  readonly detail: string | null;
 
-  constructor(host: string, status: number | undefined) {
+  constructor(host: string, status: number | undefined, cause: { code?: string | null; detail?: string | null } = {}) {
     super(`[Embedding Profile] ${host} request failed (${status === undefined ? 'no response' : `status ${status}`})`);
     this.name = 'EmbeddingProviderError';
     this.host = host;
     this.status = status;
+    this.code = cause.code ?? null;
+    this.detail = cause.detail ?? null;
   }
 }
 
@@ -116,7 +124,7 @@ export function toProviderError(error: unknown, host: string, signal: AbortSigna
   if (signal.aborted) return signal.reason instanceof Error ? signal.reason : error;
   if (isAbortError(error, signal)) return error;
   if (error instanceof Error && error.name === 'EmbeddingProfileMismatch') return error;
-  return new EmbeddingProviderError(host, statusOf(error));
+  return new EmbeddingProviderError(host, statusOf(error), { code: providerCodeOf(error), detail: providerDetailOf(error) });
 }
 
 export type EmbeddingInputErrorCode = 'embedding_input_empty' | 'embedding_input_too_long';

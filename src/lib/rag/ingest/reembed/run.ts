@@ -2,6 +2,8 @@ import type { RpcClient } from '../../backend/supabase-rpc';
 import { requestTenantNightly } from '../../config-gate/eval-run-requests';
 import { getBackfillingProfiles, isEmbeddingProfilesEnabled, listEmbeddingProfiles, refreshAfterOperation } from '../../embeddings/active-profile';
 import { isFinetuneEnabled, isFinetuneSlotProfile } from '../../embeddings/finetune-switch';
+import type { EmbedFailureCause } from '../../embeddings/failure-cause';
+import { embedFailureCauseFor } from '../../embeddings/failure-host';
 import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
 import type { EmbedOutput, EmbeddingProvider } from '../../embeddings/types';
@@ -78,6 +80,8 @@ export interface ReembedReport {
   scope: string[] | null;
   /** The profile status read after the run ended ('' when it could not be read): 'available' for a scoped profile. */
   profileStatus: string;
+  /** Set on provider_failed or provider_unconfigured: host, HTTP status, provider code and a redacted short message. */
+  failureCause?: EmbedFailureCause;
 }
 
 export interface DryRunInput {
@@ -248,6 +252,8 @@ export async function runReembed(input: RunReembedInput): Promise<ReembedReport>
   let tokens = 0;
   let batches = 0;
   let missing = 0;
+  let failureCause: EmbedFailureCause | null = null;
+  const causeOf = (error: unknown): EmbedFailureCause => embedFailureCauseFor(error, { provider: run.provider });
   let cursor = run.cursorChunkId;
   if (scope !== null) input.onProgress?.(`scope: ${scope.join(', ')}`);
   input.onProgress?.(
@@ -276,6 +282,7 @@ export async function runReembed(input: RunReembedInput): Promise<ReembedReport>
       warnings: [...warnings].sort(),
       scope,
       profileStatus,
+      ...(status === 'failed' && failureCause ? { failureCause } : {}),
     };
   }
 
@@ -296,6 +303,7 @@ export async function runReembed(input: RunReembedInput): Promise<ReembedReport>
     }
     await refreshPointer();
     await readProfileStatus();
+    if (failureCause) console.warn('[Re-embed] run failed', { profile: run.profileId, reason, cause: failureCause, chunksEmbedded: embedded });
     return build('failed', reason);
   }
 
@@ -341,7 +349,8 @@ export async function runReembed(input: RunReembedInput): Promise<ReembedReport>
   let provider: EmbeddingProvider;
   try {
     provider = getEmbeddingProviderFor(run.provider, run.model);
-  } catch {
+  } catch (error) {
+    failureCause = causeOf(error);
     return fail('provider_unconfigured');
   }
   if (canonicalModelId(provider.model) !== canonicalModelId(run.model) || !provider.supportedDims.includes(run.dims)) {
@@ -366,7 +375,9 @@ export async function runReembed(input: RunReembedInput): Promise<ReembedReport>
       output = await provider.embedDocuments(texts, { dims: run.dims, signal });
     } catch (error) {
       if (signal.aborted) throw error;
-      return error instanceof EmbeddingProfileMismatch ? 'embedding_profile_mismatch' : 'provider_failed';
+      if (error instanceof EmbeddingProfileMismatch) return 'embedding_profile_mismatch';
+      failureCause = causeOf(error);
+      return 'provider_failed';
     }
     const wellFormed =
       canonicalModelId(output.model) === canonicalModelId(run.model) &&

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
+import { formatEmbedFailureCause } from '../../embeddings/failure-cause';
 import { isTenantKey } from '../writer';
 import type { RunRechunkInput } from './run';
 
@@ -162,7 +163,7 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       for (const gap of report.gaps) io.out(`[RAG Rechunk]   ${gap.tenantKey} ${gap.documentId} ${gap.reason}${gap.detail && gap.detail !== gap.reason ? ` (${gap.detail})` : ''}`);
     }
     if (report.status === 'failed') {
-      io.err(`[RAG Rechunk] failed: ${report.reason ?? 'unknown'}`);
+      io.err(`[RAG Rechunk] failed: ${report.reason ?? 'unknown'}${report.failureCause ? ` (${formatEmbedFailureCause(report.failureCause)})` : ''}`);
       io.err(`[RAG Rechunk] resume with: npm run rag:rechunk -- --resume ${report.runId}`);
       return 1;
     }
