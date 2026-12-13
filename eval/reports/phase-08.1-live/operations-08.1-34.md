@@ -18,3 +18,5 @@ Fix test used: `git merge-base --is-ancestor` on an unshallowed clone (d5feb515 
 | 9 | 2026-12-13T21:02Z | CUTOFF 1 | Vercel filter_project_envs (no decrypt), list_deployments (24 h) | rag-med | 41 preview names recorded privately; 84 deployments in 24 h |
 
 deployment lock: taken
+| 10 | 2026-12-13T21:03Z | CUTOFF 1 | Vercel PATCH env RAG_LEXICAL_SCORING (preview) bm25 -> ts_rank_cd; RAG_RERANKER (preview) none -> voyage | rag-med preview | ok; no redeploy yet (no runtime effect) |
+| 11 | 2026-12-13T21:04Z | CUTOFF 1 | local: generate the preview eval secret and the bypass value into a private file | local | refused by the session's permission check; held for the owner's allow |
