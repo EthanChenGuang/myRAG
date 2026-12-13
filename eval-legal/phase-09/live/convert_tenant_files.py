@@ -9,9 +9,9 @@ and sha256 only.
   validity   the corpus manifest.csv and a free read of the stored versions -> the JSON Lines input of rag:validity
              (plan 09-23, src/lib/rag/ingest/versions/validity-import.ts)
 
-The key template and the document key attribute are given on the command line by the operator; the patterns are
-taken from the private file as written, with the first capture group of each pattern named after the template level
-it fills (a pattern that already names its groups is kept).
+The rule set is either an operator-written private file (--rule-set, used by plan 09-33 because the 09-25 measurement
+patterns name no document group), or derived from the 09-25 patterns with the key template and document key attribute
+given on the command line, the first capture group of each pattern named after the template level it fills.
 """
 
 import argparse
@@ -69,6 +69,12 @@ def flags_of(entry):
 
 
 def cmd_reference(args):
+    if args.rule_set:
+        rule_set = json.load(open(args.rule_set, encoding='utf-8'))
+        print(f'input rule set sha256: {sha(args.rule_set)}')
+        return write_reference(args, rule_set, {'no_group': 0, 'too_many': 0})
+    if not (args.patterns and args.key_template and args.document_key_attribute):
+        sys.exit('give --rule-set, or --patterns with --key-template and --document-key-attribute')
     levels = re.findall(r'\{([^{}]*)\}', args.key_template)
     if not levels or levels[0] != 'doc' or len(levels) < 2:
         sys.exit('key template must start with {doc} and name at least one level')
@@ -95,6 +101,13 @@ def cmd_reference(args):
         if len(group) > MAX_PATTERNS:
             refused['too_many'] += len(group) - MAX_PATTERNS
             del group[MAX_PATTERNS:]
+    rule_set = {'key_template': args.key_template, 'document_key_attribute': args.document_key_attribute,
+                'reference_patterns': reference_patterns, 'unit_patterns': unit_patterns}
+    print(f'input patterns sha256: {sha(args.patterns)}')
+    return write_reference(args, rule_set, refused)
+
+
+def write_reference(args, rule_set, refused):
     aliases, seen = [], set()
     rows = 0
     with open(args.aliases, encoding='utf-8', newline='') as handle:
@@ -109,17 +122,13 @@ def cmd_reference(args):
                 if alias and (alias, key) not in seen and len(aliases) < MAX_ALIASES:
                     seen.add((alias, key))
                     aliases.append({'alias': alias, 'document_key': key})
-    out = {'schema_version': 1,
-           'rule_set': {'key_template': args.key_template, 'document_key_attribute': args.document_key_attribute,
-                        'reference_patterns': reference_patterns, 'unit_patterns': unit_patterns},
-           'aliases': aliases}
+    out = {'schema_version': 1, 'rule_set': rule_set, 'aliases': aliases}
     path = private(args.out)
     with open(path, 'w', encoding='utf-8') as handle:
         handle.write(json.dumps(out, ensure_ascii=False, indent=2) + '\n')
-    print(f'input patterns sha256: {sha(args.patterns)}')
     print(f'input aliases sha256: {sha(args.aliases)}')
-    print(f'alias seed rows: {rows}; aliases: {len(aliases)}; reference patterns: {len(reference_patterns)}; '
-          f'unit patterns: {len(unit_patterns)}; refused no_group {refused["no_group"]}, too_many {refused["too_many"]}')
+    print(f'alias seed rows: {rows}; aliases: {len(aliases)}; reference patterns: {len(rule_set["reference_patterns"])}; '
+          f'unit patterns: {len(rule_set["unit_patterns"])}; refused no_group {refused["no_group"]}, too_many {refused["too_many"]}')
     print(f'tenant reference file sha256: {sha(path)}')
 
 
@@ -174,10 +183,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
     ref = sub.add_parser('reference')
-    ref.add_argument('--patterns', required=True)
+    ref.add_argument('--rule-set', help='a private rule set written by the operator (TenantReferenceFile rule_set)')
+    ref.add_argument('--patterns')
     ref.add_argument('--aliases', required=True)
-    ref.add_argument('--key-template', required=True)
-    ref.add_argument('--document-key-attribute', required=True)
+    ref.add_argument('--key-template')
+    ref.add_argument('--document-key-attribute')
     ref.add_argument('--unit-level')
     ref.add_argument('--out', required=True)
     val = sub.add_parser('validity')
