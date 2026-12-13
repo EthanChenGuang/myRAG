@@ -110,3 +110,12 @@ CUTOFF owner start: 2026-12-12
 
 - The owner's words, typed in this executing session (session_01X342smrJLLnDS3LbJnYe12) on 2026-12-12, read at about 21:26Z: 「开始常见词截断对比，上限 5」. The report-only arms were not asked for (no 「截断再测 0.10 和 0.30」).
 - No step of label `CUTOFF` has started: every run of the sequence sends the private dev-320 file, which is restored from the owner's archive (`FT081_ARCHIVE_SIGNED_URL`, part 1), and the six signed links of that archive expired on 2026-12-09 at 22:07Z (read from their own expiry claim; part 1 answered HTTP 400 `InvalidJWT` on 2026-12-12). The preview was not changed and the deployment lock was not taken, so nothing is held while the plan waits.
+
+## Preview state (CUTOFF step 1)
+
+CUTOFF step 1 estimate: $0.00 (deploy; vercel; items=4; certain; site change; run=preview-states)
+preview values recorded: 41 names sha256 8804b3bfd99d8c8fb1a768bb7b7790493bb96de5c7b54a71f2eb5c88737cb773
+
+- Transition check again on 2026-12-13 at 21:01Z: clear. Ledger `ops/orchestrator-briefs` @c3a45d9f: plan 08.1-32 is done (its preview restored to `dpl_8JEgw2fJ`, its bypass revoked), the dispatcher released this plan; free reads of the medical database: statistics ready with the same chunk count, no pending statistics rows, no variant rows, no ingestion job, no long query. The orchestrator says the owner may move the medical database from Medium to Small compute during the runs; the readings say so if it happens.
+- The preview's 41 values (names, plain values, `set` for secrets; nothing decrypted) are in the private file `eval/out/phase-08.1/34-reads/preview-values.txt`. Two differ from state `cut-ref`: `RAG_LEXICAL_SCORING` (`bm25` on the preview) and `RAG_RERANKER` (`none`); the cutoff keys are absent, which is `off`.
+- Vercel deployments of the team in the 24 hours before 21:03Z: 84 (Hobby limit 100).

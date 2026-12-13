@@ -14,3 +14,7 @@ Target: the medical site's database (Supabase `fsgaeysipkukqoocgzbx`) and Vercel
 Fix test used: `git merge-base --is-ancestor` on an unshallowed clone (d5feb515 and 98c6400d against 706f1106 and c5650a2e). No deployment lock taken; no preview or production value changed; no database write.
 | 6 | 2026-12-13T16:40Z | (answer subset) | GET signed link of eval-artifacts/handoff/0817-inputs.tar.part00 (owner's fresh link) | the medical site's storage | 200, 47,185,920 bytes; golden v1 sha256 a6548201… extracted, part deleted |
 | 7 | 2026-12-13T16:41Z | CUTOFF 1 (before the lock) | ledger read; read_only SQL: rows of profile med-c3-struct2048, latest row time | repository; the medical site's database | not clear: plan 08.1-32's rechunk (run 612756bf) is writing (108,161 then 108,249 variant rows, last row 16:42:01Z); database on Medium compute since 2026-12-13. No lock taken, no preview change, no run |
+| 8 | 2026-12-13T21:01Z | CUTOFF 1 | ledger read; read_only SQL: statistics, pending rows, variant rows, jobs, activity | repository; the medical site's database | transition clear |
+| 9 | 2026-12-13T21:02Z | CUTOFF 1 | Vercel filter_project_envs (no decrypt), list_deployments (24 h) | rag-med | 41 preview names recorded privately; 84 deployments in 24 h |
+
+deployment lock: taken
