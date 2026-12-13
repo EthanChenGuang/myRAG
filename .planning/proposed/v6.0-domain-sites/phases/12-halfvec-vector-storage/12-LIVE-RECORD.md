@@ -111,4 +111,6 @@ S12-0 finance: read 9 statements, read_only, 2026-12-13T16:53:03Z
 - 1045 finance: skipped (`CREATE INDEX CONCURRENTLY`, psql only; not needed by the phase; dispatcher note 2026-12-13T16:58Z).
 - W12-1 finance: estimate 2.4 to 10.6 min of statement time (85 batches of 500), 0.32 to 0.37 GB of disk plus WAL: **does not fit** (0.29 GB free; 95% read-only point 183 MB away). Precondition: the owner grows the disk (dashboard, Project Settings, Compute and Disk; to 4 GB or more) before W12-1.
 
-Owner checkpoint (waiting): backup note and go for S12-1 finance; disk growth before W12-1 finance.
+- disk target finance: 8 GB (dispatcher decision under standing authority, relayed 2026-12-13T17:48Z; owner may overturn). Read 2026-12-13T17:48:14Z: still 2 GB provisioned, 286,531,584 B free (unchanged).
+
+Owner checkpoint (waiting): the owner grows the finance disk to 8 GB and types in this session `备份：<时间>，开始 S12-1 finance`. Relayed words are not that approval.
