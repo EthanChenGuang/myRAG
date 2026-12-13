@@ -25,3 +25,4 @@ deployment lock: taken
 | 14 | 2026-12-13T21:06Z | CUTOFF 1 | git push 706f1106 to owner-test/08.1-34 (no build triggered); Vercel create deployment from that branch at 706f1106, target preview | rag-med preview | dpl_8DiQS6Q8… building |
 | 15 | 2026-12-13T21:17Z | CUTOFF 1 | Vercel get_deployment; POST eval route without secret | rag-med preview | READY @706f1106; 401 (route on) |
 | 16 | 2026-12-13T21:17Z | CUTOFF 2 | runner probe (1 item, cut-ref); Vercel runtime logs of the request | rag-med preview | 500 embed_failed (embeddings host 401); $0.00 |
+| 17 | 2026-12-13T23:35Z | CUTOFF 1 | Vercel filter_project_envs (no decrypt): preview OPENROUTER_API_KEY changed by the owner (updated 21:34Z), production entry unchanged; redeploy of dpl_8DiQS6Q8 (706f1106, preview) | rag-med preview | dpl_Hmj5cTEL… building |
