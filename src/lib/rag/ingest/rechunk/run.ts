@@ -1,4 +1,6 @@
 import { isEmbeddingProfilesEnabled, ProfileUnavailableError } from '../../embeddings/active-profile';
+import type { EmbedFailureCause } from '../../embeddings/failure-cause';
+import { embedFailureCauseFor } from '../../embeddings/failure-host';
 import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
 import type { BoilerplateReport } from '@/lib/rag-eval/contracts.generated';
@@ -113,6 +115,8 @@ export interface RechunkReport {
   tenants: Record<string, { documents: number; children: number; tokens: number }>;
   gaps: RechunkGap[];
   warnings: string[];
+  /** Set on a failed run when the provider said why: host, HTTP status, provider code and a redacted short message. */
+  failureCause?: EmbedFailureCause;
 }
 
 export interface DryRunRechunkInput {
@@ -165,23 +169,32 @@ const PARENT_MODES = new Set(['none', 'structure', 'fixed']);
 /** A reason the whole run stops for; the run is marked failed and can be resumed. */
 class RunFailure extends Error {
   readonly reason: string;
+  readonly failureCause: EmbedFailureCause | null;
 
-  constructor(reason: string) {
+  constructor(reason: string, failureCause: EmbedFailureCause | null = null) {
     super(`[RAG Rechunk] run failure (${reason})`);
     this.name = 'RunFailure';
     this.reason = reason;
+    this.failureCause = failureCause;
   }
 }
 
 /** A target that could not be embedded; mismatch means the provider answered with the wrong model or dimensions. */
 class TargetFailure extends Error {
   readonly reason: 'embed_failed' | 'embedding_profile_mismatch';
+  /** Why the provider failed (host, status, code, redacted message); null when the reason says it all. */
+  readonly failureCause: EmbedFailureCause | null;
 
-  constructor(reason: 'embed_failed' | 'embedding_profile_mismatch') {
+  constructor(reason: 'embed_failed' | 'embedding_profile_mismatch', failureCause: EmbedFailureCause | null = null) {
     super(`[RAG Rechunk] embedding target failed (${reason})`);
     this.name = 'TargetFailure';
     this.reason = reason;
+    this.failureCause = failureCause;
   }
+}
+
+function causeOf(target: EmbeddingTarget, error: unknown): EmbedFailureCause {
+  return embedFailureCauseFor(error, { provider: target.profile.provider, legacyColumn: target.profile.storage === 'legacy_column' });
 }
 
 function checkBatchSize(value: number | undefined): number {
@@ -507,8 +520,8 @@ function assertProviderFits(target: EmbeddingTarget): void {
   let provider;
   try {
     provider = getEmbeddingProviderFor(profile.provider, profile.model);
-  } catch {
-    throw new TargetFailure('embed_failed');
+  } catch (error) {
+    throw new TargetFailure('embed_failed', causeOf(target, error));
   }
   if (canonicalModelId(provider.model) !== canonicalModelId(profile.model) || !provider.supportedDims.includes(profile.dims)) {
     throw new TargetFailure('embedding_profile_mismatch');
@@ -544,7 +557,8 @@ async function embedForTarget(target: EmbeddingTarget, texts: string[], signal: 
   } catch (error) {
     if (signal.aborted) throw error;
     if (error instanceof TargetFailure) throw error;
-    throw new TargetFailure(error instanceof EmbeddingProfileMismatch ? 'embedding_profile_mismatch' : 'embed_failed');
+    if (error instanceof EmbeddingProfileMismatch) throw new TargetFailure('embedding_profile_mismatch');
+    throw new TargetFailure('embed_failed', causeOf(target, error));
   }
   return { vectors, host };
 }
@@ -628,7 +642,7 @@ async function buildDocument(session: Session, doc: RechunkDocument, headers: Pa
   const embeddings: Record<string, ProfileVectors> = {};
   for (const { target, failure, result } of outcomes) {
     if (failure || !result) {
-      if (target.role === 'active') throw new RunFailure(failure?.reason ?? 'embed_failed');
+      if (target.role === 'active') throw new RunFailure(failure?.reason ?? 'embed_failed', failure?.failureCause ?? null);
       session.warnings.add(`embedding_gap:${target.profile.id}`);
       continue;
     }
@@ -712,7 +726,7 @@ async function execute(input: RunRechunkInput, resumeOpen: boolean): Promise<Rec
     return deadlineMs !== null && processed >= 1 && now() + MIN_DOCUMENT_MS > startedAt + deadlineMs;
   };
 
-  function report(status: RechunkRunStatus, reason: string | null, profileStatus: string, gaps: RechunkGap[]): RechunkReport {
+  function report(status: RechunkRunStatus, reason: string | null, profileStatus: string, gaps: RechunkGap[], failureCause: EmbedFailureCause | null = null): RechunkReport {
     return {
       runId: run.runId,
       profileId: run.profileId,
@@ -733,10 +747,11 @@ async function execute(input: RunRechunkInput, resumeOpen: boolean): Promise<Rec
       tenants,
       gaps,
       warnings: [...session.warnings].sort(),
+      ...(failureCause ? { failureCause } : {}),
     };
   }
 
-  async function markFailed(reason: string): Promise<RechunkReport> {
+  async function markFailed(reason: string, failureCause: EmbedFailureCause | null): Promise<RechunkReport> {
     let profileStatus = run.profile.status as string;
     try {
       const done = (await callRpc(input.db, signal, 'rag_rechunk_finish_run', { p_run_id: run.runId, p_status: 'failed' }))[0];
@@ -744,8 +759,8 @@ async function execute(input: RunRechunkInput, resumeOpen: boolean): Promise<Rec
     } catch {
       // A run that cannot be marked failed stays running, and a resume works on it either way.
     }
-    console.warn('[RAG Rechunk] run failed', { profile: run.profileId, reason, documentsWritten: written, documentsGapped: gapped });
-    return report('failed', reason, profileStatus, await listGaps(input.db, signal, run.runId).catch(() => []));
+    console.warn('[RAG Rechunk] run failed', { profile: run.profileId, reason, ...(failureCause ? { cause: failureCause } : {}), documentsWritten: written, documentsGapped: gapped });
+    return report('failed', reason, profileStatus, await listGaps(input.db, signal, run.runId).catch(() => []), failureCause);
   }
 
   let exhausted = false;
@@ -786,7 +801,7 @@ async function execute(input: RunRechunkInput, resumeOpen: boolean): Promise<Rec
     }
     if (!exhausted) exhausted = (await listDocuments(input.db, signal, run.profile, run.tenantKey, cursor, 1)).length === 0;
   } catch (error) {
-    if (error instanceof RunFailure) return markFailed(error.reason);
+    if (error instanceof RunFailure) return markFailed(error.reason, error.failureCause);
     throw error;
   }
 
