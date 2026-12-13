@@ -170,7 +170,25 @@ per-tenant partial index keeps 75 rows and full recall at ef ≥ 100 in every da
 - LIST partitioning: full rows and recall, but slower here (8 to 14 ms) and a schema change of `document_chunks` (primary key with the
   partition key, every foreign key and writer, and the outer id join reads every partition: `Append (actual rows=86004)`). Not justified.
 - RAG_EXACT_SCAN_CUTOFF: exact, but about 50 times slower (229 ms p50 at 43k rows, growing with the tenant). Not justified.
-- relaxed_order iterative scan: see "Iterative scan (PGlite)" below.
+- Iterative scan (PGlite 0.5.17, pgvector 0.8.7, the same 2 x 43,002 shared-topic rows, full index at m 16 / ef_construction 64 to keep the
+  WASM build short, sequential scans and sorts disabled so the HNSW plan is the one measured; latencies are WASM and only relative):
+
+  | ef | iterative scan | p50 ms | p95 ms | median rows | min | short of 20 | recall@75 |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | 40 | off | 3.0 | 4.1 | 21 | 15 | 20 | 0.262 |
+  | 40 | relaxed_order | 4.0 | 5.1 | 75 | 75 | 0 | 0.953 |
+  | 100 | off | 4.0 | 4.1 | 52.5 | 43 | 20 | 0.653 |
+  | 100 | relaxed_order | 4.0 | 5.1 | 75 | 75 | 0 | 0.961 |
+  | 150 | off | 4.0 | 5.1 | 75 | 63 | 9 | 0.968 |
+  | 150 | relaxed_order | 4.0 | 6.0 | 75 | 75 | 0 | 0.990 |
+  | 150 | strict_order | 4.0 | 5.1 | 75 | 75 | 0 | 0.990 |
+  | 200 | off | 4.0 | 5.1 | 75 | 75 | 0 | 0.990 |
+  | 200 | relaxed_order | 4.0 | 6.1 | 75 | 75 | 0 | 0.990 |
+
+  relaxed_order fixes the row count on the shared index at a small p95 cost; recall stays that of the graph (0.99 here at m 16). It needs
+  pgvector 0.8 or later on the hosted database (`hybrid_search_chunks` refuses with `iterative_scan_unsupported` otherwise) and keeps
+  scanning the shared index, whose size and cache footprint still grow with every tenant and profile; `hnsw.max_scan_tuples` (20,000 by
+  default) bounds how deep it goes. Not measured on real Postgres (pgvector 0.6.0 here) nor for the profile case.
 
 Memory per 100k vectors (1536 dims, m 64): about 820 MB of HNSW index for float4 (measured 8.19 KB a row, in every index above); halfvec
 roughly halves the vector part (about 0.4 to 0.45 GB per 100k, estimate, not measured). The 3x and 10x row-count sweep and the halfvec
@@ -189,7 +207,10 @@ arm of addendum 1 were not run; this is a separate task.
    holds` exactly when the median is at least 68 and no request failed; on `fails`, G10-2 FAIL with that reason.
 5. Threat register: one denial-of-service row (a second tenant in the shared HNSW index shortens R's dense leg), mitigated by items 2 and 4.
 
-Not needed for 11-21: the `dense_profile_scope` switch (one profile on finance), partitioning, the exact cutoff.
+Not needed for 11-21: the `dense_profile_scope` switch (one profile on finance), partitioning, the exact cutoff. Alternative to item 2,
+if the owner prefers no index work: `RAG_HNSW_ITERATIVE_SCAN=relaxed_order` on the finance deployment, after checking `SELECT extversion
+FROM pg_extension WHERE extname = 'vector'` reads 0.8 or later; it restores the row count (PGlite reading above) but not the cache
+footprint, so the per-tenant index is the recommendation.
 
 ### 2. With the switch on, who still reads `idx_document_chunks_embedding`
 
