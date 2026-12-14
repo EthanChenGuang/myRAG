@@ -19,7 +19,7 @@ import { z } from 'zod/v3';
  */
 
 const PREFIX = '[Rewrite AB Rule]';
-export const REWRITE_AB_RULE_VERSION = 2;
+export const REWRITE_AB_RULE_VERSION = 3;
 export const OUTCOMES = ['ship_one_step', 'owner_decides', 'stop'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 export const ARMS = ['OFF', 'K', 'O', 'P', 'M'] as const;
@@ -185,9 +185,9 @@ function cutReading(input: RewriteAbInput, arm: 'P' | 'M', pair: Pair, noise: Ru
 }
 
 /**
- * Amendment 2 (owner decision 2026-12-14): stop when any registered metric or slice is shown worse or O's pre-generation p95 is
- * over one_step's own budget; ship_one_step when answer correctness was measured, at least one registered quality metric
- * (Recall@10, answer correctness) is shown better, none is shown worse and the latency is within the budget; otherwise owner_decides.
+ * Amendments 2 and 3 (owner decision 2026-12-14): stop when any registered metric or slice is shown worse or O's pre-generation p95
+ * is over one_step's own budget; ship_one_step only when answer correctness is shown better, Recall@10 is not shown worse, no slice
+ * is worse and the latency is within the budget (a Recall@10 gain alone does not ship); otherwise owner_decides.
  */
 export function propose(input: RewriteAbInput, timeoutProposal: RuleTimeoutProposal, noise: RuleNoise): RewriteAbProposal {
   const budget = timeoutProposal.options.one_step.pre_generation_p95_ms;
@@ -212,8 +212,7 @@ export function propose(input: RewriteAbInput, timeoutProposal: RuleTimeoutPropo
     conditions.latency_within_budget === false;
   const ship =
     !stop &&
-    conditions.answer_correctness_not_worse === true &&
-    (conditions.recall_at_10_better === true || conditions.answer_correctness_better === true) &&
+    conditions.answer_correctness_better === true &&
     conditions.recall_at_10_not_worse === true &&
     conditions.no_slice_worse === true &&
     conditions.latency_within_budget === true;

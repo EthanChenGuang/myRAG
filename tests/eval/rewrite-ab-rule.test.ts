@@ -36,7 +36,7 @@ function gain(): RewriteAbInput {
       P_vs_K: paired(stat(0, 0, 0)),
       M_vs_K: paired(stat(0, 0, 0)),
     },
-    answer_correctness_O_vs_K: stat(0.01, -0.05, 0.07),
+    answer_correctness_O_vs_K: stat(0.1, 0.03, 0.17),
   };
 }
 
@@ -51,16 +51,16 @@ afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-describe('rewrite A/B ship rule (plan 06-59, amendment 2)', () => {
+describe('rewrite A/B ship rule (plan 06-59, amendments 2 and 3)', () => {
   test('the latency limit is one_step\'s own budget, 3200 ms', () => {
     expect(propose(gain(), timeouts, noise).budget_pre_generation_p95_ms).toBe(3200);
   });
 
-  test('a Recall@10 gain, nothing worse, latency within 3200 ms gives ship_one_step', () => {
+  test('an answer-correctness gain, nothing worse, latency within 3200 ms gives ship_one_step', () => {
     const out = propose(gain(), timeouts, noise);
     expect(out.conditions).toEqual({
       recall_at_10_better: true,
-      answer_correctness_better: false,
+      answer_correctness_better: true,
       recall_at_10_not_worse: true,
       answer_correctness_not_worse: true,
       no_slice_worse: true,
@@ -71,24 +71,32 @@ describe('rewrite A/B ship rule (plan 06-59, amendment 2)', () => {
     expect(out.cuts.M).toEqual({ run: true, completes_more: false, latency_not_worse: false, recall_not_worse: true });
   });
 
-  test('an answer-correctness gain alone also ships', () => {
+  test('an answer-correctness gain with Recall@10 flat also ships', () => {
     const input = gain();
     input.paired.O_vs_K = paired(flat());
-    input.answer_correctness_O_vs_K = stat(0.1, 0.03, 0.17);
     expect(propose(input, timeouts, noise).proposal).toBe('ship_one_step');
+  });
+
+  test('amendment 3: a Recall@10 gain alone does not ship', () => {
+    const input = gain();
+    input.answer_correctness_O_vs_K = stat(0.01, -0.05, 0.07);
+    const out = propose(input, timeouts, noise);
+    expect(out.conditions.recall_at_10_better).toBe(true);
+    expect(out.conditions.answer_correctness_better).toBe(false);
+    expect(out.proposal).toBe('owner_decides');
   });
 
   test('no difference shown gives owner_decides, never a revert', () => {
     const input = gain();
-    input.paired.O_vs_K = paired(stat(0.12, 0, 0.24));
+    input.answer_correctness_O_vs_K = stat(0.12, 0, 0.24);
     const out = propose(input, timeouts, noise);
-    expect(out.conditions.recall_at_10_better).toBe(false);
+    expect(out.conditions.answer_correctness_better).toBe(false);
     expect(out.proposal).toBe('owner_decides');
   });
 
   test('a mean inside the noise band is not shown better', () => {
     const input = gain();
-    input.paired.O_vs_K = paired(stat(0.02, 0.01, 0.03));
+    input.answer_correctness_O_vs_K = stat(0.02, 0.01, 0.03);
     expect(propose(input, timeouts, noise).proposal).toBe('owner_decides');
   });
 
@@ -170,7 +178,7 @@ describe('rewrite A/B ship rule (plan 06-59, amendment 2)', () => {
     expect(runRewriteAbRule(args)).toBe(0);
     const out = JSON.parse(fs.readFileSync(outFile, 'utf8'));
     expect(out.proposal).toBe('ship_one_step');
-    expect(out.rule_version).toBe(2);
+    expect(out.rule_version).toBe(3);
     expect(out.input_sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(out.timeout_proposal_sha256).toMatch(/^[a-f0-9]{64}$/);
     fs.rmSync(outFile);
