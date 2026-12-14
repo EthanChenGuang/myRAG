@@ -151,5 +151,19 @@
     "max_multi_turn": 8,
     "no_answer": 5,
     "exclude": "items whose evidence lies in a TEST group"
+  },
+  "generator": {
+    "model": "google/gemini-2.5-flash-lite",
+    "kind": "substitute",
+    "site_default_in_repo": "anthropic/claude-sonnet-4.5",
+    "rule": "amendment 2: the repo default generator puts the whole estimate above USD 0.90, so the cheapest generator listed in NEXT_PUBLIC_OPENROUTER_MODELS with a price line answers every arm"
+  },
+  "judge": {
+    "model": "openai/gpt-5-mini",
+    "config": "eval/config/judge.json"
+  },
+  "latency_limit": {
+    "source": "options.one_step.pre_generation_p95_ms",
+    "ms": 3200
   }
 }

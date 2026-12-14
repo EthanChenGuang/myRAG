@@ -8,16 +8,20 @@ import { z } from 'zod/v3';
 /**
  * Plan 06-59: the registered ship rule of the rewrite A/B (registration eval/decisions/06-rewrite-ab-prereg.md). It reads the
  * paired files (O against K, K against OFF, P against K, M against K), the arms' pre-generation latency, the per-transform
- * completion shares and the budgets file, and writes the proposal. Any condition that is false or not measured gives keep_2000.
+ * completion shares and one_step's own pre-generation budget from the query-timeout proposal, and writes the outcome
+ * (amendment 2, owner decision 2026-12-14): ship_one_step on a shown quality gain, owner_decides when no difference is shown
+ * or a metric is not measured, stop when anything is shown worse or the latency is over the budget. The tool never selects a revert.
  *
- *   npx tsx eval/harness/rewrite-ab-rule.mts propose --input <file> --budgets eval/config/latency-budgets.json
- *     --noise eval/config/noise.json --out <file>
+ *   npx tsx eval/harness/rewrite-ab-rule.mts propose --input <file>
+ *     --proposal eval/reports/phase-06-live/query-timeout-proposal.json --noise eval/config/noise.json --out <file>
  *
  * Exit codes: 0 written, 2 invalid input or arguments. Nothing is written unless the exit code is 0.
  */
 
 const PREFIX = '[Rewrite AB Rule]';
-export const REWRITE_AB_RULE_VERSION = 1;
+export const REWRITE_AB_RULE_VERSION = 2;
+export const OUTCOMES = ['ship_one_step', 'owner_decides', 'stop'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
 export const ARMS = ['OFF', 'K', 'O', 'P', 'M'] as const;
 export const PAIRS = ['O_vs_K', 'K_vs_OFF', 'P_vs_K', 'M_vs_K'] as const;
 export const TRANSFORMS = ['condense', 'translate', 'decompose', 'expand'] as const;
@@ -63,9 +67,9 @@ export const RewriteAbInputSchema = z
   .strict();
 export type RewriteAbInput = z.infer<typeof RewriteAbInputSchema>;
 
-const BudgetsSchema = z.object({ pre_generation: z.object({ chat: z.object({ p95_ms: z.number().positive() }) }) });
+const TimeoutProposalSchema = z.object({ options: z.object({ one_step: z.object({ pre_generation_p95_ms: z.number().positive() }) }) });
 const NoiseSchema = z.object({ floor: z.number().nonnegative(), metrics: z.record(z.enum(['higher', 'lower'])) });
-export type RuleBudgets = z.infer<typeof BudgetsSchema>;
+export type RuleTimeoutProposal = z.infer<typeof TimeoutProposalSchema>;
 export type RuleNoise = z.infer<typeof NoiseSchema>;
 
 export interface CutReading {
@@ -83,11 +87,13 @@ export interface RewriteAbProposal {
   noise_band: number;
   conditions: {
     recall_at_10_better: Tri;
+    answer_correctness_better: Tri;
+    recall_at_10_not_worse: Tri;
     answer_correctness_not_worse: Tri;
     no_slice_worse: Tri;
     latency_within_budget: Tri;
   };
-  proposal: 'keep_2000' | 'one_step_eligible';
+  proposal: Outcome;
   readings: {
     O_vs_K_recall_at_10: PairedStat | null;
     K_vs_OFF_recall_at_10: PairedStat | null;
@@ -178,20 +184,39 @@ function cutReading(input: RewriteAbInput, arm: 'P' | 'M', pair: Pair, noise: Ru
   };
 }
 
-export function propose(input: RewriteAbInput, budgets: RuleBudgets, noise: RuleNoise): RewriteAbProposal {
-  const budget = budgets.pre_generation.chat.p95_ms;
+/**
+ * Amendment 2 (owner decision 2026-12-14): stop when any registered metric or slice is shown worse or O's pre-generation p95 is
+ * over one_step's own budget; ship_one_step when answer correctness was measured, at least one registered quality metric
+ * (Recall@10, answer correctness) is shown better, none is shown worse and the latency is within the budget; otherwise owner_decides.
+ */
+export function propose(input: RewriteAbInput, timeoutProposal: RuleTimeoutProposal, noise: RuleNoise): RewriteAbProposal {
+  const budget = timeoutProposal.options.one_step.pre_generation_p95_ms;
   const band = noise.floor;
   const armsValid = (['K', 'O'] as const).every((arm) => input.arms[arm]?.valid === true);
   const oVsK = armsValid ? input.paired.O_vs_K : null;
   const oP95 = p95Of(input, 'O');
   const answer = armsValid ? input.answer_correctness_O_vs_K : null;
+  const recall = overallRecall(oVsK);
   const conditions = {
-    recall_at_10_better: shownBetter(overallRecall(oVsK), 'higher', band),
+    recall_at_10_better: shownBetter(recall, 'higher', band),
+    answer_correctness_better: shownBetter(answer, 'higher', band),
+    recall_at_10_not_worse: not(shownWorse(recall, 'higher', band)),
     answer_correctness_not_worse: not(shownWorse(answer, 'higher', band)),
     no_slice_worse: noSliceWorse(oVsK, noise),
     latency_within_budget: (oP95 === null ? 'not_measured' : oP95 <= budget) as Tri,
   };
-  const eligible = Object.values(conditions).every((value) => value === true);
+  const stop =
+    conditions.recall_at_10_not_worse === false ||
+    conditions.answer_correctness_not_worse === false ||
+    conditions.no_slice_worse === false ||
+    conditions.latency_within_budget === false;
+  const ship =
+    !stop &&
+    conditions.answer_correctness_not_worse === true &&
+    (conditions.recall_at_10_better === true || conditions.answer_correctness_better === true) &&
+    conditions.recall_at_10_not_worse === true &&
+    conditions.no_slice_worse === true &&
+    conditions.latency_within_budget === true;
   return {
     schema_version: 1,
     tool: 'rewrite-ab-rule',
@@ -199,9 +224,9 @@ export function propose(input: RewriteAbInput, budgets: RuleBudgets, noise: Rule
     budget_pre_generation_p95_ms: budget,
     noise_band: band,
     conditions,
-    proposal: eligible ? 'one_step_eligible' : 'keep_2000',
+    proposal: stop ? 'stop' : ship ? 'ship_one_step' : 'owner_decides',
     readings: {
-      O_vs_K_recall_at_10: overallRecall(oVsK),
+      O_vs_K_recall_at_10: recall,
       K_vs_OFF_recall_at_10: overallRecall(input.paired.K_vs_OFF),
       answer_correctness_O_vs_K: answer ?? null,
       pre_generation_p95_ms: Object.fromEntries(ARMS.map((arm) => [arm, p95Of(input, arm)])) as Record<Arm, number | null>,
@@ -234,32 +259,32 @@ export function runRewriteAbRule(argv: string[]): number {
       args: argv,
       allowPositionals: true,
       strict: true,
-      options: { input: { type: 'string' }, budgets: { type: 'string' }, noise: { type: 'string' }, out: { type: 'string' } },
+      options: { input: { type: 'string' }, proposal: { type: 'string' }, noise: { type: 'string' }, out: { type: 'string' } },
     });
     values = parsed.values as Record<string, string | undefined>;
     command = parsed.positionals[0];
   } catch {
-    console.error(`${PREFIX} usage: propose --input <file> --budgets <file> --noise <file> --out <file>`);
+    console.error(`${PREFIX} usage: propose --input <file> --proposal <file> --noise <file> --out <file>`);
     return 2;
   }
-  if (command !== 'propose' || !values.input || !values.budgets || !values.noise || !values.out) {
-    console.error(`${PREFIX} usage: propose --input <file> --budgets <file> --noise <file> --out <file>`);
+  if (command !== 'propose' || !values.input || !values.proposal || !values.noise || !values.out) {
+    console.error(`${PREFIX} usage: propose --input <file> --proposal <file> --noise <file> --out <file>`);
     return 2;
   }
   try {
     const input = readJson(values.input, RewriteAbInputSchema, 'input');
-    const budgets = readJson(values.budgets, BudgetsSchema, 'budgets');
+    const timeoutProposal = readJson(values.proposal, TimeoutProposalSchema, 'timeout proposal');
     const noise = readJson(values.noise, NoiseSchema, 'noise');
-    const proposal = propose(input, budgets, noise);
+    const proposal = propose(input, timeoutProposal, noise);
     const out = {
       ...proposal,
       input_sha256: sha256File(values.input),
-      budgets_sha256: sha256File(values.budgets),
+      timeout_proposal_sha256: sha256File(values.proposal),
       noise_sha256: sha256File(values.noise),
     };
     fs.mkdirSync(path.dirname(path.resolve(values.out)), { recursive: true });
     fs.writeFileSync(values.out, `${JSON.stringify(out, null, 2)}\n`);
-    console.log(`${PREFIX} proposal: ${proposal.proposal}`);
+    console.log(`${PREFIX} outcome: ${proposal.proposal}`);
     return 0;
   } catch (error) {
     console.error(error instanceof RewriteAbRuleError ? error.message : `${PREFIX} failed`);
