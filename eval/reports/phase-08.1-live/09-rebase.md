@@ -55,3 +55,14 @@ Baselines note: `rag_eval.baseline record-reports` refused both triples without 
 
 baseline ref-a sha256: c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb
 baseline ref-b sha256: fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f
+
+Restore: the general Preview and Production entries were never changed by this label (re-read: 57 general entries equal to the step-1 read, none edited after the label began); the 27 entries scoped to branch owner-test/08.1-09-rebase were set back to the general value of each key and the branch redeployed (dpl_6PBpdkkxvnzwYxVKpFNwf1UrrRpi); the restore probe served every value of the step-1 read (reranker disabled, lexical scoring bm25, injection check drop). The automation bypass of this label is revoked (none left). The branch-scoped entries remain for the QUERY label (the connector has no delete); they equal the general values meanwhile.
+
+deployment restored: yes
+
+## Automatic step 2 (free read)
+
+REBASE step 2 estimate: $0.00 (read; usage; items=1; certain; read-only; run=usage-read)
+REBASE step 2 actual: $0.00
+
+Usage basis: the site's provider keys are not readable from this session, so usage is computed from the traffic the traces show, as in the tracer: 2,859 embedded queries at about 29 tokens and USD 0.02 per million tokens (USD 0.0017), and 1,429 reranked queries counted at the full rerank input cap of 75 candidates of about 452 tokens at USD 0.05 per million tokens (USD 2.4222, an upper bound). Total USD 2.4238.

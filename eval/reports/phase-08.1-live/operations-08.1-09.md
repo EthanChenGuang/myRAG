@@ -32,3 +32,6 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, PATCH 6 branch-scoped entries back to the general Preview values (RAG_CITATIONS, RAG_RERANKER, RAG_LEXICAL_SCORING, RAG_QUERY_TRANSLATE, RAG_SUPPORTED_LANGUAGES, RAG_PRIMARY_LANGUAGE); every plain branch-scoped entry now equals the general value of its key
 - 2026-12-14 vercel rag-med, GET env list (no decrypt): 57 general entries equal to the step-1 read, none edited during the label; 27 entries scoped to owner-test/08.1-09-rebase
 - 2026-12-14 vercel rag-med, POST redeploy of dpl_6kbzz9ct -> dpl_6PBpdkkxvnzwYxVKpFNwf1UrrRpi (restore state)
+- 2026-12-14 runner restore probe (1 item, dpl_6PBpdkkx): served values equal to the step-1 read; rerank disabled, injection check ok
+- 2026-12-14 vercel rag-med, PATCH protection-bypass: the 08.1-09 REBASE bypass revoked (none left)
+- 2026-12-14 step 2 of REBASE (usage-read): computed from the traces (2,859 embedded queries, 1,429 reranked queries at the input cap): USD 2.4238 upper bound
