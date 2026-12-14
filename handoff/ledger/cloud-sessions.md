@@ -2685,3 +2685,7 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-13 owner: "4. 已放行 08.1-34 的 20 条样本。 3. done;" (20-sample run released in smrJLLn; 09-33 tenant/actor/执行 done).
 - 2026-12-13 23:33Z 08.1-34 CUT-REF 20-sample health ok: 20/20, dense 75 all, Voyage 20/20, injection 0, search p50 900 / p95 1413 ms (limits 1000/2000), ~$0.04 of $5; medical Small. exec/08.1-34 b976eb876. Waiting owner release CUT-REF.1-3 (~$2.07).
 - 2026-12-13 owner: "已放行 CUT-REF.1–3" (released in smrJLLn, ~$2.07).
+- 2026-12-14 owner (before sleep): S12-3 finance → remind tomorrow morning; rest autonomous; clean finished children, start new parallel work.
+- 2026-12-14 00:05Z archived 10 idle children (unpushed_work=false): skbkDPLv, shiAb6qi, smozvfmV, smBnLkSk, siio4jZX, shznhhB1, siv6hnk6, smmB2CRM, sjiZwUQv, sisPyvk. Kept smwrxGAK, siCaP3gS (unpushed_work=true), skEtqYF, skSnwr6, skcpSfY, siBAJMh, smrJLLn, smviFyaa, sjvKdWKh.
+- 2026-12-14 00:05Z send_later trig_01NsgLDitvr8JbYtq3bCDoxJ 07:45 Europe/Rome: remind owner finance S12-3.
+- 2026-12-14 00:06Z opened on main be955c5e3 ($0, offline): shVtPsc9 exec/quick-halfvec-isolation (opus, follow-up A); smyf7G1b exec/quick-legacy-rpc-profile (opus, follow-up B step 1, switch default off); smmi1YFU plan/11-21-gates-rev (fable, per-tenant index gates for OS-21-1, owner approves later); sjkNLxx9 legal attr org R/L review, report only (sonnet, on exec/09-33 cd9be0fb2; first attempt skqsGWFt failed on short sha, archived). Orchestrator decision under standing authority, owner may overturn.
