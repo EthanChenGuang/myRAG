@@ -27,3 +27,7 @@ The owner typed 「批准 08.1-09 V1b 隔离测试（REF-B 只加 BM25），标�
 BM25ISO owner start: 2026-12-14
 
 deployment values recorded: 45 names sha256 6d1bddca3e873a21b209fcf848723465f570bb251132809b1bc32cc814b3db15
+
+## Run (preview dpl_3u3mF9Ft9r4KXxXc9K9PVfdv6zpR of f694c327, branch owner-test/08.1-09-rebase, branch-scoped values)
+
+V1b probe: effective_config_hash=37eef1396b84c39876372eee0286fa6931c84ead1d073c32b3415f1594fa7c39 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
