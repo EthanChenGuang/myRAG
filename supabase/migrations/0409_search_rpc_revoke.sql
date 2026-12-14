@@ -45,6 +45,15 @@ BEGIN
     REVOKE ALL ON FUNCTION public.rag_halfvec_copy_sync() FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_halfvec_copy_sync() TO service_role;
   END IF;
+  -- 1052 (halfvec profile scope) trigger functions.
+  IF to_regprocedure('public.rag_chunk_halfvec_profile()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_chunk_halfvec_profile() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_chunk_halfvec_profile() TO service_role;
+  END IF;
+  IF to_regprocedure('public.rag_chunk_halfvec_profile_follow()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_chunk_halfvec_profile_follow() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_chunk_halfvec_profile_follow() TO service_role;
+  END IF;
 END
 $halfvec_trigger_revoke$;
 
