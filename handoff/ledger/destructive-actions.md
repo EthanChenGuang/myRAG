@@ -20,3 +20,8 @@
 - Owner words in session_01X342sjvKdWKhvscbBasxqW: "同意 A-33-3；执行".
 - 11x rag_attribute_definition_delete, all 201; R definitions 11 → 0; no other table touched; R 699 docs unchanged.
 - Reason: D-58 keeps R as untouched reference index; legal attributes go to L after 10-14.
+
+## 2026-12-14T11:58Z rag-fin — production rollback to dpl_AQg6RF58W7JACSsN3Ukcr6YaJf8J
+- Why: S12-3 halfvec arm done; owner-approved flip/revert sequence; redeploy blocked by Vercel daily deploy quota (402).
+- Target: same commit c6ca5041, float4 build with eval vars. Alias rag-fin.laoxiang.app verified on it.
+- Note: rollback pauses auto-assignment of production domains on rag-fin until the next manual promote.
