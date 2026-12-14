@@ -1,0 +1,19 @@
+# Plan 06-59: operations log
+
+One line per call. Ids, names, counts and hashes only; no value of a secret, no item text.
+
+target ref8: e9539992
+
+- 2026-12-14T21:44:40Z transition check: clear (2026-12-14T21:44:40Z). Branches read: main, exec/08.1-09 (tip edc6573d, restore verified, bypass revoked), owner-test/08.1-09-rebase, exec/06-59; no operations-08.1-* or operations-06-* log there ends with an open `deployment lock: taken`.
+deployment lock: taken
+- REWRITE-AB owner lines typed in this executing session (2026-12-14): `CAP 06-59 $3.50` and `START 06-59 2026-12-14`.
+- REWRITE-AB step 1 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
+- vercel rag-med (team_tHRDIP8AtALXIH4nKvMjUBwg), GET project env list, no decrypt: 87 entries (plain 73, sensitive 12, encrypted 2); preview all-branch names 45 sha256 844ba03c34eedcdddde811ecb2a1de4ae1acfaca4469b8a7934f75eafff532b8; 30 entries scoped to branch owner-test/08.1-09-rebase; plain values of non-secret switches kept privately under eval/out/phase-06-59/values-read/ (git-ignored)
+- REWRITE-AB step 1 actual: $0.00
+- REWRITE-AB step 2 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=prod-read)
+- vercel rag-med, GET deployments target=production state=READY limit=1: dpl_HVdNCm23BVJFQUkjD4YoCjt4VNMQ (commit c5650a2e, branch medical-site-release); production value names 42 sha256 acfc4fdaf31865b4d73023844279e6c8c5e842dbc9b44a7585fa6556125f59e3
+- REWRITE-AB step 2 actual: $0.00
+- REWRITE-AB step 3 estimate: $0.00 (read; openrouter; items=1; certain; read-only; run=models-read)
+- openrouter GET /api/v1/models, /api/v1/models/openai/gpt-4.1-nano/endpoints, /api/v1/providers and the endpoint lists of 80 of 108 price-eligible structured-output models (public, unauthenticated content)
+- REWRITE-AB step 3 actual: $0.00
+- golden-read: not done. Golden v1 and the VERDICT document list sit in the private bucket `eval-artifacts/medical/phase-08.1/`; the only read route on record uses SUPABASE_SERVICE_ROLE_KEY, which this session may not read or use. Waiting for the owner.
