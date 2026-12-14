@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "phase": "08.1",
+  "plan": "08.1-34",
+  "variant": "lexical_df_cutoff",
+  "noise": "eval/config/noise.json",
+  "no_slice_drop_rule": {
+    "version": 2,
+    "min_gate_n": 10
+  },
+  "budgets": "eval/config/latency-budgets.json",
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "lexical_env": {
+    "RAG_LEXICAL_SEARCH": "true"
+  },
+  "off_env": {
+    "RAG_LEXICAL_DF_CUTOFF": "off"
+  },
+  "on_env": {
+    "RAG_LEXICAL_DF_CUTOFF": "on",
+    "RAG_LEXICAL_DF_CUTOFF_KEEP": "2",
+    "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS": "0"
+  },
+  "share_key": "RAG_LEXICAL_DF_CUTOFF_SHARE",
+  "shares": {
+    "main": "0.20",
+    "report_only": [
+      "0.10",
+      "0.30"
+    ]
+  },
+  "runs": [
+    {
+      "name": "default-prechunked",
+      "base": null,
+      "fixture_mode": "prechunked",
+      "cutoff": "absent",
+      "share": null
+    },
+    {
+      "name": "lex-absent-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "cutoff": "absent",
+      "share": null
+    },
+    {
+      "name": "lex-off-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "cutoff": "off",
+      "share": null
+    },
+    {
+      "name": "lex-on-010-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "cutoff": "on",
+      "share": "0.10"
+    },
+    {
+      "name": "lex-on-020-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "cutoff": "on",
+      "share": "0.20"
+    },
+    {
+      "name": "lex-on-030-prechunked",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "prechunked",
+      "cutoff": "on",
+      "share": "0.30"
+    },
+    {
+      "name": "default-ingest",
+      "base": null,
+      "fixture_mode": "ingest",
+      "cutoff": "absent",
+      "share": null
+    },
+    {
+      "name": "lex-absent-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "cutoff": "absent",
+      "share": null
+    },
+    {
+      "name": "lex-off-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "cutoff": "off",
+      "share": null
+    },
+    {
+      "name": "lex-on-010-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "cutoff": "on",
+      "share": "0.10"
+    },
+    {
+      "name": "lex-on-020-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "cutoff": "on",
+      "share": "0.20"
+    },
+    {
+      "name": "lex-on-030-ingest",
+      "base": "eval/config/runs/v2-default.json",
+      "fixture_mode": "ingest",
+      "cutoff": "on",
+      "share": "0.30"
+    }
+  ],
+  "gates": {
+    "off_identity": {
+      "rule": "G34-4",
+      "description": "Off identity: each default run shows zero paired differences against its committed baseline, and each explicit-off lexical run shows zero paired differences and an equal effective_config_hash against its lexical run without the key.",
+      "baseline_runs": [
+        {
+          "run": "default-prechunked",
+          "baseline": "prechunked"
+        },
+        {
+          "run": "default-ingest",
+          "baseline": "ingest"
+        }
+      ],
+      "off_pairs": [
+        {
+          "run": "lex-off-prechunked",
+          "reference": "lex-absent-prechunked"
+        },
+        {
+          "run": "lex-off-ingest",
+          "reference": "lex-absent-ingest"
+        }
+      ]
+    },
+    "wiring": {
+      "rule": "G34-4",
+      "description": "Wiring: each main on-run shows lexical_common_terms_dropped on at least one request, and no run shows lexical_common_terms_unavailable or lexical_common_terms_small_corpus.",
+      "main_runs": [
+        {
+          "run": "lex-on-020-prechunked",
+          "mode": "prechunked"
+        },
+        {
+          "run": "lex-on-020-ingest",
+          "mode": "ingest"
+        }
+      ],
+      "dropped_code": "lexical_common_terms_dropped",
+      "failing_codes": [
+        "lexical_common_terms_unavailable",
+        "lexical_common_terms_small_corpus"
+      ]
+    },
+    "paired_report_only": {
+      "rule": "G34-4",
+      "description": "Report only: each on-run against the lexical run with the switch off of its mode.",
+      "pairs": [
+        {
+          "run": "lex-on-010-prechunked",
+          "reference": "lex-off-prechunked"
+        },
+        {
+          "run": "lex-on-020-prechunked",
+          "reference": "lex-off-prechunked"
+        },
+        {
+          "run": "lex-on-030-prechunked",
+          "reference": "lex-off-prechunked"
+        },
+        {
+          "run": "lex-on-010-ingest",
+          "reference": "lex-off-ingest"
+        },
+        {
+          "run": "lex-on-020-ingest",
+          "reference": "lex-off-ingest"
+        },
+        {
+          "run": "lex-on-030-ingest",
+          "reference": "lex-off-ingest"
+        }
+      ]
+    }
+  },
+  "readings": "wiring proof only (no verdict)"
+}
