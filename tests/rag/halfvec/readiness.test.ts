@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RpcClient, RpcRequest, RpcResponse } from '@/lib/rag/backend/supabase-rpc';
-import { HALFVEC_READY_TTL_MS, dropHalfvecReady, halfvecReady, resetHalfvecReadyForTests } from '@/lib/rag/halfvec/readiness';
+import { HALFVEC_READY_TTL_MS, dropHalfvecReady, halfvecReadiness, halfvecReady, resetHalfvecReadyForTests } from '@/lib/rag/halfvec/readiness';
 
 const TENANT = 's:default';
 
@@ -32,7 +32,10 @@ const row = (status: string, indexValid: boolean): RpcResponse => ({
 });
 
 beforeEach(() => resetHalfvecReadyForTests());
-afterEach(() => resetHalfvecReadyForTests());
+afterEach(() => {
+  resetHalfvecReadyForTests();
+  vi.restoreAllMocks();
+});
 
 describe('halfvecReady (VEC-05)', () => {
   it('is ready only for status ready with a valid copy index', async () => {
@@ -83,5 +86,32 @@ describe('halfvecReady (VEC-05)', () => {
     dropHalfvecReady(TENANT);
     expect(await halfvecReady(fake.client, TENANT, HALFVEC_READY_TTL_MS + 1)).toBe(true);
     expect(fake.calls).toHaveLength(3);
+  });
+
+  // 12-13 S12-4 legal: a failed read served float4 with no log line and no trace mark. It still serves float4, now visibly.
+  it.each([
+    ['an RPC error', () => ({ data: null, error: { message: 'boom secret text', code: 'PGRST202' } }), 'rpc_error', 'PGRST202'],
+    ['a rejected call', () => Promise.reject(Object.assign(new Error('network secret text'), { code: 'ECONNRESET' })), 'rpc_threw', 'ECONNRESET'],
+    ['an empty answer', () => ({ data: [], error: null }), 'invalid_reply', null],
+  ])('names %s with a reason and logs one [RAG Halfvec] line with codes only', async (_name, answer, reason, errorCode) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fake = client(answer as () => Promise<RpcResponse> | RpcResponse);
+    expect(await halfvecReadiness(fake.client, TENANT, 0)).toEqual({ ready: false, reason });
+    expect(await halfvecReadiness(fake.client, TENANT, 1)).toEqual({ ready: false, reason });
+    expect(warn).toHaveBeenCalledTimes(1);
+    const [line, data] = warn.mock.calls[0] as [string, Record<string, unknown>];
+    expect(line).toBe('[RAG Halfvec] readiness read failed; float4 serves');
+    expect(Object.keys(data).sort()).toEqual(['code', 'error_code', 'tenant']);
+    expect(data).toMatchObject({ code: reason, error_code: errorCode });
+    expect(data.tenant).toMatch(/^[0-9a-f]{12}$/);
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret|s:default/);
+  });
+
+  it('logs nothing for a ready or a not-ready answer', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await halfvecReadiness(client(() => row('ready', true)).client, TENANT, 0)).toEqual({ ready: true, reason: 'ready' });
+    resetHalfvecReadyForTests();
+    expect(await halfvecReadiness(client(() => row('converting', true)).client, TENANT, 0)).toEqual({ ready: false, reason: 'not_ready' });
+    expect(warn).not.toHaveBeenCalled();
   });
 });

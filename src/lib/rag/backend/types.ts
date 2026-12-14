@@ -127,6 +127,9 @@ export type LexicalScoringOutcome = 'bm25' | 'stats_unavailable' | 'bm25_failed'
 /** VEC-05 (D-19): how a RAG_DENSE_STORAGE=halfvec request on the legacy profile was served; unavailable is today's float4 read. */
 export type DenseStorageOutcome = 'halfvec' | 'unavailable';
 
+/** VEC-05: why a halfvec request was served as it was: the readiness read's reason, or refused (the SQL answered halfvec_not_ready). */
+export type DenseStorageReason = 'ready' | 'not_ready' | 'rpc_error' | 'rpc_threw' | 'invalid_reply' | 'refused';
+
 export interface BackendLegsMeta {
   denseMode: 'ann' | 'exact' | null;
   /** External backends (D-10): store ids that failed re-validation in this request. */
@@ -144,6 +147,8 @@ export interface BackendLegsMeta {
   lexicalDfMode?: LexicalDfOutcome;
   /** Present only while RAG_DENSE_STORAGE=halfvec on a legacy-profile request with a query vector. */
   denseStorage?: DenseStorageOutcome;
+  /** Present with denseStorage. */
+  denseStorageReason?: DenseStorageReason;
 }
 
 export interface BackendLegs {

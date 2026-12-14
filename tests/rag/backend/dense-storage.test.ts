@@ -286,3 +286,34 @@ describe('v2 startup dense storage line', () => {
     expect(tables).not.toContain('rag_halfvec_state');
   });
 });
+
+describe('halfvec readiness read failure (12-13 S12-4 legal)', () => {
+  it('serves float4 without p_dense_storage, reports reason rpc_error and logs one [RAG Halfvec] line', async () => {
+    const warn = vi.mocked(console.warn);
+    const run = backend(
+      {
+        hybrid_search_chunks: ROWS,
+        rag_halfvec_status: () => ({ data: null, error: { message: 'Could not find the function in the schema cache', code: 'PGRST202' } }),
+      },
+      'halfvec',
+    );
+    const legs = await run.backend.search(request());
+    const calls = searchCalls(run.calls);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) expect(call.args).not.toHaveProperty('p_dense_storage');
+    expect(legs.meta?.denseStorage).toBe('unavailable');
+    expect(legs.meta?.denseStorageReason).toBe('rpc_error');
+    const lines = warn.mock.calls.filter((args) => args[0] === '[RAG Halfvec] readiness read failed; float4 serves');
+    expect(lines).toHaveLength(1);
+    expect(lines[0][1]).toMatchObject({ code: 'rpc_error', error_code: 'PGRST202' });
+    expect(JSON.stringify(lines)).not.toContain('schema cache');
+  });
+
+  it('reports reason ready when the copy serves and refused when the SQL refuses it', async () => {
+    const ready = backend({ hybrid_search_chunks: ROWS, rag_halfvec_status: status('ready') }, 'halfvec');
+    expect((await ready.backend.search(request())).meta).toMatchObject({ denseStorage: 'halfvec', denseStorageReason: 'ready' });
+    resetHalfvecReadyForTests();
+    const refused = backend({ hybrid_search_chunks: REFUSE, rag_halfvec_status: status('ready') }, 'halfvec');
+    expect((await refused.backend.search(request())).meta).toMatchObject({ denseStorage: 'unavailable', denseStorageReason: 'refused' });
+  });
+});

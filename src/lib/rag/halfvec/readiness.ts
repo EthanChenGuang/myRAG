@@ -1,12 +1,24 @@
+import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { RpcClient } from '../backend/supabase-rpc';
+import type { DenseStorageReason } from '../backend/types';
 
 /** VEC-05: how long one tenant's halfvec readiness answer is reused before rag_halfvec_status is read again. */
 export const HALFVEC_READY_TTL_MS = 60_000;
 const MAX_ENTRIES = 1000;
 
-interface ReadyEntry {
+/**
+ * Why a readiness read answered as it did: ready, not_ready (the status or the copy index says so), or a failed read: rpc_error (the
+ * call answered an error), rpc_threw (the call rejected) or invalid_reply (no single status row).
+ */
+export type HalfvecReadyReason = Exclude<DenseStorageReason, 'refused'>;
+
+export interface HalfvecReadiness {
   ready: boolean;
+  reason: HalfvecReadyReason;
+}
+
+interface ReadyEntry extends HalfvecReadiness {
   at: number;
 }
 
@@ -15,16 +27,25 @@ const readyCache = new Map<string, ReadyEntry>();
 
 const STATUS_RPC = 'rag_halfvec_status';
 
-function readyFrom(data: unknown): boolean {
+function readinessFrom(data: unknown): HalfvecReadiness {
   const row = Array.isArray(data) ? (data.length === 1 ? data[0] : null) : data;
-  if (!row || typeof row !== 'object') return false;
+  if (!row || typeof row !== 'object') return { ready: false, reason: 'invalid_reply' };
   const status = row as { status?: unknown; index_valid?: unknown };
-  return status.status === 'ready' && status.index_valid === true;
+  return status.status === 'ready' && status.index_valid === true ? { ready: true, reason: 'ready' } : { ready: false, reason: 'not_ready' };
 }
 
-function remember(tenantKey: string, ready: boolean, now: number): void {
+function tenantHash(tenantKey: string): string {
+  return createHash('sha256').update(tenantKey).digest('hex').slice(0, 12);
+}
+
+/** One line per failed read (at most one per tenant and TTL): a reason code and the error code only, never its message. */
+function warnFailedRead(tenantKey: string, reason: HalfvecReadyReason, errorCode: string | null): void {
+  console.warn('[RAG Halfvec] readiness read failed; float4 serves', { tenant: tenantHash(tenantKey), code: reason, error_code: errorCode });
+}
+
+function remember(tenantKey: string, readiness: HalfvecReadiness, now: number): void {
   readyCache.delete(tenantKey);
-  readyCache.set(tenantKey, { ready, at: now });
+  readyCache.set(tenantKey, { ...readiness, at: now });
   while (readyCache.size > MAX_ENTRIES) {
     const oldest = readyCache.keys().next().value;
     if (oldest === undefined) break;
@@ -33,24 +54,44 @@ function remember(tenantKey: string, ready: boolean, now: number): void {
 }
 
 /**
- * Whether the tenant's halfvec copy may serve its dense legs (status 'ready' and the copy index valid). Never throws: an error, a
- * missing function or a rejected call reads as not ready and is cached like any other answer. An aborted signal is not cached.
+ * Whether the tenant's halfvec copy may serve its dense legs (status 'ready' and the copy index valid), with the reason. Never throws: an
+ * error, a missing function or a rejected call reads as not ready, is logged once with its codes and is cached like any other answer. An
+ * aborted signal is not cached.
  */
-export async function halfvecReady(client: RpcClient, tenantKey: string, now: number = Date.now(), signal?: AbortSignal): Promise<boolean> {
+export async function halfvecReadiness(
+  client: RpcClient,
+  tenantKey: string,
+  now: number = Date.now(),
+  signal?: AbortSignal,
+): Promise<HalfvecReadiness> {
   const cached = readyCache.get(tenantKey);
-  if (cached && now - cached.at < HALFVEC_READY_TTL_MS) return cached.ready;
-  let ready = false;
+  if (cached && now - cached.at < HALFVEC_READY_TTL_MS) return { ready: cached.ready, reason: cached.reason };
+  let readiness: HalfvecReadiness;
+  let errorCode: string | null = null;
   try {
     const request = client.rpc(STATUS_RPC, { p_tenant_key: tenantKey });
     const response = await (signal ? request.abortSignal(signal) : request);
-    ready = response.error ? false : readyFrom(response.data);
-  } catch {
-    if (signal?.aborted) return false;
-    ready = false;
+    if (response.error) {
+      readiness = { ready: false, reason: 'rpc_error' };
+      errorCode = typeof response.error.code === 'string' ? response.error.code : null;
+    } else {
+      readiness = readinessFrom(response.data);
+    }
+  } catch (error) {
+    if (signal?.aborted) return { ready: false, reason: 'rpc_threw' };
+    readiness = { ready: false, reason: 'rpc_threw' };
+    const code = (error as { code?: unknown } | null)?.code;
+    errorCode = typeof code === 'string' ? code : null;
   }
-  if (signal?.aborted) return false;
-  remember(tenantKey, ready, now);
-  return ready;
+  if (signal?.aborted) return { ready: false, reason: readiness.reason };
+  if (readiness.reason !== 'ready' && readiness.reason !== 'not_ready') warnFailedRead(tenantKey, readiness.reason, errorCode);
+  remember(tenantKey, readiness, now);
+  return readiness;
+}
+
+/** halfvecReadiness without the reason. */
+export async function halfvecReady(client: RpcClient, tenantKey: string, now: number = Date.now(), signal?: AbortSignal): Promise<boolean> {
+  return (await halfvecReadiness(client, tenantKey, now, signal)).ready;
 }
 
 /** Forgets one tenant, so the next request reads the status again (after a halfvec_not_ready refusal). */
