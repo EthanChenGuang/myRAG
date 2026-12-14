@@ -22,3 +22,5 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, PATCH 2 branch-scoped entries to state L0 (configs/l0-it-base.json: RAG_RERANKER local_bm25; RAG_LEXICAL_SCORING not named, set to its default ts_rank_cd); RAG_LEXICAL_BM25_B, _K1 and RAG_RERANK_TIER_CHAT not named and already at their defaults; redeploy of dpl_Ab4D69ps -> dpl_Cq8KY1hSEFe4EeohEdqWkaRqrFGq
 - 2026-12-14 runner L0 probe (1 item, dpl_Cq8KY1hS): rerank stage ok with RAG_RERANKER=local_bm25 (75 of 141 candidates reranked in 130 ms, no hosted call; the eval route's trace names no model, as in plan 08.1-31's S2-LOC); injection check mode drop, 0 detectors unavailable; about $0.00
 - 2026-12-14 cap check before L0: QUERY spend so far about $0.825 + $0.01 <= $1.00
+- 2026-12-14 runner L0 (476 items, dpl_Cq8KY1hS): valid; rerank stage ok on every item (in-app local_bm25), injection mode drop, 0 detectors unavailable
+- 2026-12-14 vercel rag-med, PATCH 1 branch-scoped entry to state L1 (configs/l1-bm25.json: RAG_LEXICAL_SCORING bm25; RAG_LEXICAL_BM25_B 0.75 and _K1 1.2 already set); redeploy of dpl_Cq8KY1hS -> dpl_Fj4bRApwzFn1BebCcutDqwLAYjsg

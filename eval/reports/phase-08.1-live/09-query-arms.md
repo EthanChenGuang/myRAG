@@ -69,3 +69,5 @@ V1 run: id=d649af8c-6592-4d4e-993e-9ba45bbfaa20 golden_sha256=a6548201db35ee2487
 V1 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
 
 L0 probe: effective_config_hash=ef95b8a917a1577aecddd3ad00d45c234d8e76fce6441185969d03f7ddf0f0cf stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+L0 run: id=2d72e557-a852-4a16-a00e-715af4bb2d50 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=feafa4e7baed7f8efb66bae3bfa48256f924f091171fadcf34c7fc2a407da397 effective_config_hash=ef95b8a917a1577aecddd3ad00d45c234d8e76fce6441185969d03f7ddf0f0cf items=476 valid=yes
+L0 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
