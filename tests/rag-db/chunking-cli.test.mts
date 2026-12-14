@@ -267,6 +267,21 @@ describe('rag:chunking over the gated pointer flip', () => {
       assert.match(legacyMissing.text, /profile legacy dense index \S+: missing/);
       const [legacyDdl] = await rows("SELECT create_sql FROM public.rag_dense_profile_indexes() WHERE profile_id = 'legacy'");
       await fixture.db.exec(String(legacyDdl?.create_sql).replace('CONCURRENTLY ', ''));
+      // A halfvec site (a tenant writing the copy, 1052) also needs the copy partial indexes of the same profiles.
+      const [halfvecTenant] = await rows('SELECT tenant_key FROM public.document_chunks LIMIT 1');
+      await fixture.db.query('SELECT * FROM public.rag_halfvec_enable($1)', [halfvecTenant?.tenant_key]);
+      const copyMissing = await cli(['activate', PROFILE]);
+      assert.equal(copyMissing.code, 3, copyMissing.text);
+      assert.match(copyMissing.text, /refused: halfvec_profile_index_missing/);
+      assert.match(copyMissing.text, new RegExp(`profile ${PROFILE} halfvec copy index \\S+: missing`));
+      assert.match(copyMissing.text, /profile legacy halfvec copy index \S+: missing/);
+      assert.match(copyMissing.text, /run from psql: CREATE INDEX CONCURRENTLY IF NOT EXISTS \S+ ON public\.rag_chunk_halfvec/);
+      await assert.rejects(activateChunkingProfile(PROFILE), (error: unknown) =>
+        error instanceof ChunkingActivationRefused && error.reason === 'halfvec_profile_index_missing');
+      assert.match((await cli(['dense-index'])).text, /halfvec copy: in use/);
+      for (const r of await rows("SELECT create_sql FROM public.rag_halfvec_profile_indexes() WHERE profile_id IN ($1, 'legacy')", [PROFILE])) {
+        await fixture.db.exec(String(r.create_sql).replace('CONCURRENTLY ', ''));
+      }
       const activated = await cli(['activate', PROFILE]);
       assert.equal(activated.code, 0, activated.text);
       assert.match((await cli(['dense-index'])).text, new RegExp(`profile ${PROFILE} dense index \\S+: valid`));
@@ -275,6 +290,11 @@ describe('rag:chunking over the gated pointer flip', () => {
       await fixture.db.exec(`DROP INDEX IF EXISTS public.${String(named?.n)}`);
       const [legacyNamed] = await rows("SELECT public.rag_dense_profile_index_name('legacy') AS n");
       await fixture.db.exec(`DROP INDEX IF EXISTS public.${String(legacyNamed?.n)}`);
+      for (const r of await rows('SELECT drop_sql FROM public.rag_halfvec_profile_indexes()')) {
+        await fixture.db.exec(String(r.drop_sql).replace('CONCURRENTLY ', ''));
+      }
+      await fixture.db.exec('DELETE FROM public.rag_chunk_halfvec');
+      await fixture.db.exec('DELETE FROM public.rag_halfvec_state');
     }
   });
 
