@@ -35,3 +35,6 @@
 
 ## 2026-12-14T13:31Z Vercel — rag-fin project transfer to Pro team; eval endpoint env set false
 - Owner approved transfer of all three (12:47Z). Redeploy pending (429).
+
+## 2026-12-14T13:54Z rag-fin — production redeploy + promote dpl_EL3MqrX1sXgmJWowVefsk8fRdQ2f
+- Same commit c6ca5041, float4, eval endpoint off (owner: close at S12-3 end). Verified 200 / eval 404.
