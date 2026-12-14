@@ -29,3 +29,5 @@ read script local run: pass (S1 1 row, S3 24 rows, S4 and S5 one plan each, ROLL
 read script transaction: one, ended by ROLLBACK, no COMMIT; only write the temporary table of hybrid_search_chunks; read only from S3 on (G40-7)
 
 test-split ledger lines added: 0
+
+registration pushed: yes (origin/exec/08.1-40 at 741ad40806e4cd1e7e8665d55c58e19216a72f84, gates commit 6e430e78d5b80094d920f5eab462b444b6ed51c0, 2026-12-14)
