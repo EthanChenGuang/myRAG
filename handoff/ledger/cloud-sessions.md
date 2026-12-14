@@ -2740,3 +2740,7 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T14:27Z not spawned: 10-14/10-15 already at owner checkpoints (exec/10-14 3950fb63, exec/10-15 c17f6f13).
 - 2026-12-14T14:28Z 06-52 DONE (sixhUi9r) exec/06-52 88942a4b: dub1 856 calls 855 ok, ~$0.04; proposal timeouts c2250/t1750/d1950/e2000, cap 2000; awaiting_decision for owner in 06-55; owner to delete probe project/repo/key. Queue exec/06-52 for next train.
 - 2026-12-14T14:30Z 11-11 (smNvJofP) BLOCKED at exec/11-11 33a19d30, $0, 0 DB ops: needs owner decision 17; signed URLs for golden/11-06, site/11-04, exp/11-07; ruling on local stack needing finance service-role key (forbidden to sessions).
+- 2026-12-14T14:31Z owner: "上面的这些问题，你都按照你的建议来执行，别一个一个问我了。" Orchestrator decisions under that authority (owner may overturn): 11-11 re-plan to rag-fin Preview eval route; 06-55 opened; rewrite A/B + latency-cut plan drafted. Owner-only words (decision 17, 06-55 option, spend, signatures) still taken only from the owner in the executing session.
+- 2026-12-14T14:31Z spawned smdjJFrV planner (fable, plan/11-11-preview from exec/11-11 33a19d30). smNvJofP told to stay idle.
+- 2026-12-14T14:31Z spawned sn1pL4WX 06-55 executor (opus, exec/06-55 from exec/06-52 88942a4b); waits for probe deletion and the owner option.
+- 2026-12-14T14:31Z spawned shudtxyX planner (fable, plan/06-rewrite-ab from 88942a4b): rewrite quality A/B (keep_2000 vs one_step vs off) + latency cuts, cap $1.
