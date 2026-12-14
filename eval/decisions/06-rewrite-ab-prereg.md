@@ -100,3 +100,37 @@ Answers are asked for OFF, K and O and judged. P and M ask for answers for timin
 3. Medical Preview site accepted; translate is not exercised, and condense only if `multi_turn` items exist.
 4. Split: Tasks 1 and 2 now; Tasks 3 to 5 later, after the Vercel Git link of `rag-med` is reconnected.
 5. The live-runner request-option route and the D-18 judge route were confirmed from source (N1, N5).
+
+## Amendment 2 (2026-12-14, before any measurement)
+
+Provenance: the owner's decision, typed in the dispatcher session (session_01X342shLsAZx6PYph2vA7hc) at about 15:20Z and relayed verbatim: 同意："测出来回答确实更准，就把 one_step 推上线；测不出差别，就回来找你，再决定要不要退回 keep_2000。" Context: plan 06-55 recorded the owner's choice `one_step` (exec/06-55 5f3830a6). Price lines and N3 acceptance: dispatcher decisions of 15:23Z under the owner's standing authority. No paid call, probe or run had taken place. The text above stays as written; where it differs from this amendment, this amendment counts.
+
+files commit: 50ebdac930b6f3bb976d192fc059b03f61aae813 (supersedes the files commit of section 1 for the files below)
+
+| File | sha256 |
+| --- | --- |
+| `eval/config/rewrite-ab/arms.json` | c5653d88fdfdd6d3882edd5be60b18f507b0480de333a9e944b9e892e041f6b9 |
+| `eval/config/rewrite-ab/harness/off.json` | 60243e1a86e072516fa26f0f5995c0bd3abf10b61f6cd5a228a93a22549cf1dd |
+| `eval/config/rewrite-ab/harness/k.json` | 1b905c741ec8cdf955506279601f1125230da2af1b1be0d3b45501ef5d8c3cf3 |
+| `eval/config/rewrite-ab/harness/o.json` | 6bd7fc76a2ac108fe27707e5b12b2c1a2ad0d05f9a0ab1af65d83f828daf795e |
+| `eval/config/rewrite-ab/harness/p.json` | 7ccd6269f5e88880e6774dee0cd2d3c0fd9cab3a362c3bdbd0bf05d3efccdda6 |
+| `eval/config/rewrite-ab/harness/m.json` | 8c2cd90b6a9fba5b970e80baf05c3ab2fc484de88ec32198ce44207ba6628606 |
+| `eval/harness/rewrite-ab-rule.mts` (rule tool, rule version 2) | 56cc661d8d76bda2d4d5f5391d8d7770ccaaeebf1e04e219b71c40a7a331495c |
+| `tests/eval/rewrite-ab-rule.test.ts` | c9985cd722b836bc1879a3aa369440ccc425398ffcd9c61db93e4f7d11bd1ef9 |
+| `config/rag/price-table.json` | 381f7a56b22acad30294a769dd712a715304b8d9d6130a07ac1e599dd9197417 |
+
+The diff check before the first run and before the readings is now `git diff --exit-code 50ebdac930b6f3bb976d192fc059b03f61aae813 -- eval/config/rewrite-ab eval/harness/rewrite-ab-rule.mts`.
+
+A2-1, latency: the latency condition is O's pre-generation p95 at most one_step's own budget, `options.one_step.pre_generation_p95_ms` of the proposal file, 3200 ms (the tool reads it from that file, `--proposal`), instead of today's 2000 ms. Dispatcher decision 1 of section 11 is superseded.
+
+A2-2, outcomes (replace `one_step_eligible` and `keep_2000`; the tool writes one of three):
+- `ship_one_step`: answer correctness was measured, at least one registered quality metric (Recall@10 or answer correctness, O against K) is shown better (interval above zero and mean above the noise band), neither is shown worse, no paired slice is shown worse, and O's pre-generation p95 is at most 3200 ms.
+- `owner_decides` ("owner decides: keep one_step or revert to keep_2000"): no difference shown, or any registered metric not measured. The tool never selects a revert.
+- `stop`: Recall@10, answer correctness or any paired slice shown worse, or O's pre-generation p95 above 3200 ms.
+Reading of "answers shown more accurate" used by the tool: a gain on either registered quality metric suffices. If the owner means answer correctness only, that is one line of the tool and a new amendment before any run.
+
+A2-3, generator and judge: the repo default generator `anthropic/claude-sonnet-4.5` (3.00 / 15.00 USD per million input / output tokens) puts the answers alone near USD 2.6, above USD 0.90, so by section 7 the cheapest generator listed in `NEXT_PUBLIC_OPENROUTER_MODELS` with a price line answers every arm: `google/gemini-2.5-flash-lite` (0.10 / 0.40), recorded `generator: substitute`. Each runner file names it in `generator_model`, so the site's own default (read in Task 3) does not change the arms. The judge is the D-18 route as configured, `openai/gpt-5-mini` (0.25 / 2.00), another family than the generator. Price lines `generation:<model>:<input|output>` and `judge:<model>:<input|output>` added to `config/rag/price-table.json` with source `https://openrouter.ai/api/v1/models` read 2026-12-14. N4 is closed by these lines.
+
+A2-4, N3 accepted (dispatcher): P and M ask for answers for timing only and are not judged.
+
+A2-5, cost estimate (uncertain; supersedes section 9's figure): rerank at most USD 0.22 (five runs, tracer upper bound); embeddings about USD 0.01; query model about USD 0.02; generation about USD 0.11 (125 answers, about 7,000 input and 400 output tokens each); judge about USD 2.80 for the 75 judged items (OFF, K, O), uncertain within about USD 1.40 to 5.60: the judge scores two libraries times three metrics per item with a reasoning model and no judge cost is on record. Total about USD 3.15. Under a cap of USD 1.00 the drop order removes the answers of OFF, then M, then P, then all answers; answer correctness is then not measured and the outcome is `owner_decides` by construction. A cap that lets the registered experiment measure answer correctness is about USD 3.50 (`CAP 06-59 $3.50`); the plan's limit of USD 1.00 changes only by the owner's typed cap line. Every other rule stands.
