@@ -29,3 +29,5 @@ deployment lock: taken
 - 2026-12-14 runner L1 (476 items, dpl_Fj4bRApw): valid; lexical_scoring_bm25 on every request, rerank stage ok on every item (in-app local_bm25), injection mode drop, 0 detectors unavailable
 - 2026-12-14 local: rag_eval.paired for V1, L0 and L1 against ref-b.json and ref-a.json with configs/noise.medical.json (private outputs under eval/golden/private/medical/paired/)
 - 2026-12-14 vercel rag-med, PATCH 3 branch-scoped entries back to the general Preview values (RAG_CITATIONS true, RAG_RERANKER none, RAG_SUPPORTED_LANGUAGES it,en); redeploy of dpl_Fj4bRApw -> dpl_Ef1pSE5GDU3REhFpDyZ717D2LhH3 (restore state)
+- 2026-12-14 runner restore probe (1 item, dpl_Ef1pSE5G): served values equal to the QUERY step-1 read; vercel rag-med PATCH protection-bypass: the 08.1-09 QUERY bypass revoked (none left); GET env list (no decrypt): 57 general entries equal to the step-1 read, none edited during the label; step 2 (usage-read) computed from the traces: USD 0.8093
+deployment lock: released
