@@ -25,3 +25,4 @@ REWRITE-AB owner start: 2026-12-14
 - The run sheet's Preview changes, probes, runs and restore need the owner's start or typed delegation.
 
 subset sha256: (open)
+REWRITE-AB run sheet: delegated to the session by the owner (2026-12-14)
