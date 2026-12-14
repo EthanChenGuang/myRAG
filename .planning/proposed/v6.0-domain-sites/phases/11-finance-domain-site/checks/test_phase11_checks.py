@@ -263,7 +263,7 @@ class GateAmendmentTwo(unittest.TestCase):
     def test_amendment_two_entry_names_os_06_2_and_os_07_1(self):
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_1), frozenset({'OS-04-2'}))
-        self.assertEqual(len([steps for steps in K.GATE_AMENDMENTS.values() if steps is not K.LATER_WAVE_STEPS and steps is not K.REVISION_4_STEPS]), 2)  # Revision 3 and 4 entries apart
+        self.assertEqual(len([steps for steps in K.GATE_AMENDMENTS.values() if steps is not K.LATER_WAVE_STEPS and steps is not K.REVISION_4_STEPS and steps is not K.REVISION_6_STEPS]), 2)  # Revision 3, 4 and 6 entries apart
 
     def test_closed_steps_read_the_gates_before_both_amendments(self):
         for step in ('OS-06-1', 'OS-05-1', None):
@@ -5144,7 +5144,7 @@ class RevisionFourEntry(unittest.TestCase):
         self.assertEqual(named, sorted(planned))
         on_branch = subprocess.run(['git', 'log', '--format=%H', REVISION_3_LAST + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
                                    cwd=root, capture_output=True, text=True, check=True).stdout.split()
-        self.assertEqual(sorted(set(on_branch) - set(planned)), [], 'a commit of the gates after a2252a33 belongs to another revision: stop and report')
+        self.assertEqual(sorted(set(on_branch) - set(planned) - set(REVISION_6)), [], 'a commit of the gates after a2252a33 belongs to another revision: stop and report')
 
     def test_revision_four_names_two_steps_and_earlier_entries_stand(self):
         self.assertEqual(K.REVISION_4_STEPS, frozenset({'OS-21-1', 'OS-21-2'}))
@@ -5154,7 +5154,7 @@ class RevisionFourEntry(unittest.TestCase):
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
         self.assertEqual(len([one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.LATER_WAVE_STEPS]), 5)
         self.assertIs(K.GATE_AMENDMENTS.get(REVISION_3_LAST), K.LATER_WAVE_STEPS)
-        self.assertEqual(len(K.GATE_AMENDMENTS), 10)
+        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6))  # Revision 6 entries
         with open(HELPER, encoding='utf-8') as handle:
             self.assertEqual(sum(1 for one in handle if one.startswith('GATE_AMENDMENTS = {')), 1)
 
@@ -5772,6 +5772,128 @@ class ReadingsG10(unittest.TestCase):
                 '--tenant-documents', os.path.join(self.tmp.name, 'l.json'), '--record', os.path.join(self.tmp.name, 'site-l-index.md')]
         self.assertEqual(run(*args)[0], 1)
         self.assertEqual(run(*args[:-6], '--record', os.path.join(self.tmp.name, 'site-l-index.md'))[0], 1)
+
+
+# ---------------------------------------------------------------- Revision 6 of 11-GATES.md: the Preview route of plan 11-11 (Amendment 8, plan 11-11, task 0)
+
+REVISION_6_BASE = '49a59238'  # origin/main when Revision 6 was registered
+REVISION_6 = ('dcac9c8955dd82504d0c2d87a6b3addb160c8b32',)
+G6_16_LINE = 'G6-16: preview deployment, report only; no budget read'
+G6_16_FORMER = 'G6-16: local process, report only; no budget read'
+
+
+class RevisionSixFixture(RevisionFourFixture):
+    """RevisionFourFixture (... E a Revision 4 commit of the gates, F the helper naming it), then G a Revision 6 commit
+    of the gates and H the helper naming B, C, E and G (G for OS-11-1 to OS-11-4 alone), pushed."""
+
+    def __init__(self, extra=None):
+        super().__init__(extra)
+        phase = os.path.join(self.root, PHASE_PATH)
+        write(os.path.join(phase, '11-GATES.md'), '# gates (fixture)\n\nAmendment 2.\n\nRevision 3.\n\nRevision 4.\n\nRevision 6.\n')
+        self.g = self.push('gates revision 6')
+        with open(self.helper, encoding='utf-8') as handle:
+            lines = handle.read().split('\n')
+        for number, one in enumerate(lines):
+            if one.startswith('GATE_AMENDMENTS = {'):
+                lines[number] = ("GATE_AMENDMENTS = {'%s': frozenset({'OS-06-2', 'OS-07-1'}), '%s': LATER_WAVE_STEPS, '%s': REVISION_4_STEPS, '%s': REVISION_6_STEPS}"
+                                 % (self.b, self.c, self.e, self.g))
+        with open(self.helper, 'w', encoding='utf-8') as handle:
+            handle.write('\n'.join(lines))
+        self.h = self.push('helper names the fixture revision 6')
+
+
+class RevisionSixEntry(unittest.TestCase):
+    def test_every_revision_six_commit_is_named(self):
+        root = repo_root()
+        ref = 'origin/plan/11-11-preview'
+        if subprocess.run(['git', 'rev-parse', '--verify', '-q', ref], cwd=root, capture_output=True, check=False).returncode != 0:
+            ref = 'HEAD'
+        planned = subprocess.run(['git', 'log', '--format=%H', REVISION_6_BASE + '..' + ref, '--', PHASE_PATH + '/11-GATES.md'],
+                                 cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(sorted(planned), sorted(REVISION_6))
+        named = sorted(commit for commit, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_6_STEPS)
+        self.assertEqual(named, sorted(planned))
+        on_branch = subprocess.run(['git', 'log', '--format=%H', REVISION_6_BASE + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
+                                   cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(sorted(set(on_branch) - set(planned)), [], 'a commit of the gates after 49a59238 belongs to another revision: stop and report')
+
+    def test_revision_six_names_four_steps_and_earlier_entries_stand(self):
+        self.assertEqual(K.REVISION_6_STEPS, frozenset({'OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'}))
+        self.assertTrue(K.REVISION_6_STEPS <= K.LATER_WAVE_STEPS)
+        self.assertEqual(len(K.LATER_WAVE_STEPS), 21)
+        self.assertEqual(K.REVISION_4_STEPS, frozenset({'OS-21-1', 'OS-21-2'}))
+        self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_1), frozenset({'OS-04-2'}))
+        self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
+        self.assertEqual(len([one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.LATER_WAVE_STEPS]), 5)
+        self.assertEqual(sorted(one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_4_STEPS), sorted(REVISION_4))
+        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6))
+        with open(HELPER, encoding='utf-8') as handle:
+            self.assertEqual(sum(1 for one in handle if one.startswith('GATE_AMENDMENTS = {')), 1)
+
+    def test_gates_commit_per_step(self):
+        saved = gates_log(*reversed(REVISION_6), *reversed(REVISION_4), REVISION_3_LAST, AMENDMENT_2, AMENDMENT_1, REGISTERED_GATES)
+        try:
+            for step in ('OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'):
+                with self.subTest(step=step):
+                    self.assertEqual(K.gates_commit(step), REVISION_6[-1])
+            self.assertEqual(K.gates_commit('OS-12-1'), REVISION_3_LAST)
+            self.assertEqual(K.gates_commit('OS-17-1'), REVISION_3_LAST)
+            self.assertEqual(K.gates_commit('OS-21-1'), REVISION_4[-1])
+            self.assertEqual(K.gates_commit('OS-21-2'), REVISION_4[-1])
+            self.assertEqual(K.gates_commit('OS-07-1'), AMENDMENT_2)
+            self.assertEqual(K.gates_commit('OS-04-2'), AMENDMENT_1)
+            self.assertEqual(K.gates_commit('OS-06-1'), REGISTERED_GATES)
+            self.assertEqual(K.gates_commit(), REGISTERED_GATES)
+        finally:
+            K.git = saved
+
+    def test_g6_16_names_the_preview_deployment(self):
+        self.assertEqual(K.G6_FIXED['G6-16'], 'preview deployment, report only; no budget read')
+        self.assertNotIn('local process', K.G6_FIXED['G6-16'])
+
+    def test_readme_paragraph(self):
+        with open(os.path.join(os.path.dirname(HELPER), 'README.md'), encoding='utf-8') as handle:
+            readme = handle.read()
+        self.assertRegex(readme, r'(?m)^Amendment 8 \(2026-12-14; Revision 6 of `11-GATES.md`, the Preview route of plan 11-11; plan 11-11, task 0\)')
+        for one in REVISION_6:
+            self.assertIn(one, readme)
+
+    def test_saved_preflights_before_revision_six_still_pass(self):
+        fx = RevisionSixFixture({REC_PATH + '/prices-11-21.md': G10_PRICES})
+        try:
+            prices = REC_PATH + '/prices-11-21.md'
+            usage = usage_file(fx.tmp.name, [usage_line('OS-17-1', 'claude-haiku-5-5', 'input_tokens', 100000)])
+            record = fx.record('xling.md', 'actual OS-17-1: $0.10\n')
+            code, out = fx.run('auto-step', '--record', record, '--preflight-dir', fx.preflight('OS-17-1', fx.c), '--prices', prices, '--usage', usage, 'OS-17-1')
+            self.assertEqual(code, 0, out)
+            site_l = fx.record('site-l-index.md', started('OS-21-1', 'start finance index L'))
+            code, out = fx.run('owner-started', '--record', site_l, '--preflight-dir', fx.preflight('OS-21-1', fx.f), 'OS-21-1')
+            self.assertEqual(code, 0, out)
+            ladder = fx.record('site-ladder.md', started('OS-11-3', 'start finance rerank arms'))
+            for head in (fx.c, fx.f):
+                with self.subTest(head=head):
+                    code, out = fx.run('owner-started', '--record', ladder, '--preflight-dir', fx.preflight('OS-11-3', head), 'OS-11-3')
+                    self.assertEqual(code, 1, out)
+                    self.assertIn('started from a checkout without the registered gates', out)
+            code, out = fx.run('owner-started', '--record', ladder, '--preflight-dir', fx.preflight('OS-11-3', fx.h), 'OS-11-3')
+            self.assertEqual(code, 0, out)
+            for head in (fx.c, fx.d, fx.f, fx.h):
+                head_file = os.path.join(fx.tmp.name, 'run-head.txt')
+                write(head_file, head + '\n')
+                code, out = fx.run('pushed', '--run-head', head_file)
+                self.assertEqual(code, 0, out)
+        finally:
+            fx.close()
+
+
+class ReadingsG6Preview(ReadingsCase):
+    def test_g6_16_preview_line_required_and_former_refused(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.line('G6-16'), G6_16_LINE)
+        self.assertEqual(self.build(drop=('G6-16:',))[0], 1)
+        code, out = self.build(drop=('G6-16:',), extra_lines=G6_16_FORMER + '\n')
+        self.assertEqual(code, 1, out)
 
 
 if __name__ == '__main__':

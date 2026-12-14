@@ -196,6 +196,10 @@ DECISION_VALUES = {'17': ('approve', 'change', 'reject'), '18': ('a', 'b'), '19'
 # reading, the cap line read from the step's own record), the two steps are treated the same (REGISTERED_LATER_STEPS).
 REVISION_4_STEPS = frozenset({'OS-21-1', 'OS-21-2'})
 REGISTERED_LATER_STEPS = LATER_WAVE_STEPS | REVISION_4_STEPS
+# Revision 6 of 11-GATES.md (section G6-R6; plan 11-11, Amendment 8): the four steps of plan 11-11 run through the
+# Preview deployment of rag-fin. They stay later-wave steps (a subset of LATER_WAVE_STEPS); their caps, words and
+# readings are unchanged.
+REVISION_6_STEPS = frozenset({'OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'})
 CAP_USD.update({'index-l': 3.00})
 STEP_CAPS.update({'OS-21-1': ['4/index-l'], 'OS-21-2': ['4/index-l']})
 CAP_HOME.update({'index-l': ('site-l-index.md',)})
@@ -294,8 +298,12 @@ def last_commit(*paths):
 # Revision 4 (plan 11-21, Amendment 7) registered group G10 before any of its runs: every commit of 11-GATES.md after
 # a2252a33 on origin/plan/11-21 (55414d05 the oldest) names OS-21-1 and OS-21-2 alone, so every step that started before
 # it keeps its saved preflight, and OS-21-1 and OS-21-2 start from a checkout that holds the newest of them.
+# Revision 6 (plan 11-11, Amendment 8) moved the runs of plan 11-11 to the Preview deployment of rag-fin before any of
+# them ran: every commit of 11-GATES.md on origin/plan/11-11-preview that is not on origin/main at 49a59238 (dcac9c89
+# alone) names OS-11-1 to OS-11-4 alone, so every step that started before it keeps its saved preflight, and the four
+# steps of plan 11-11 start from a checkout that holds the newest of them.
 # One line, which the self-test rewrites in its fixture repository.
-GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS}
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS, 'dcac9c8955dd82504d0c2d87a6b3addb160c8b32': REVISION_6_STEPS}
 
 
 def gates_commit(step=None):
@@ -4181,7 +4189,7 @@ G6_EXTRA_PAIRS = (('f5vf-voyage-lite', 'f5v-voyage-rerank'), ('f5v-voyage-rerank
 G6_SEED, G6_RESAMPLES, G6_METRIC = 20261128, 10_000, 'recall_at_10'
 G6_FIXED = {'G6-13': 'reported only; no threshold proposed (D-32)',
             'no activation': 'no profile, binding, chunking profile, default or site variable was changed (D-32)',
-            'G6-16': 'local process, report only; no budget read'}
+            'G6-16': 'preview deployment, report only; no budget read'}  # Revision 6 (G6-R6)
 G6_READINGS = ('not run (lexical version of R)', 'not run (owner decision 18 (b))', 'not run (write W-11-1 not made)', 'not run (statistics not ready)',
                'not proven (BM25 serving)', 'not run (host not reachable)', 'not run (cap)', 'not run (cap not approved)', 'not run (owner decision 11)',
                'not run (no price line)')
