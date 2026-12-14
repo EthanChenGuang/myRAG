@@ -23,3 +23,9 @@ REBASE step 1 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=va
 REBASE step 1 actual: $0.00
 
 deployment values recorded: 45 names sha256 5724922f397282e723991a88edba37c6837eb88bde4ac6e4a252ccc9d083551d
+
+## Runs (preview dpl_DRuYJYZKr5z2kb4AbTF8JN4nsdGn of f694c327, branch owner-test/08.1-09-rebase, branch-scoped values)
+
+Probe note: the effective config hash covers every RAG_* name the deployment carries. Since 2026-12-06 the deployment gained names the registered union does not hold (the four RAG_LEXICAL_DF_CUTOFF* entries of plan 08.1-34, which no file under src/ at f694c327 reads) and changed the shared language list (it,en since 2026-12-08), so a probe hash cannot equal the tracer's. The stages equal the tracer's REF-A probe; equivalence is read from the metrics of the three runs against the tracer's reference A row.
+
+REF-A probe: effective_config_hash=90f1db2ddcff1242f540ae7d0d37cc5980330fd3fe048b66c980be5d70f472a3 stages=analyze:ok,embed:ok,search:ok,legacy_rank:ok,post_filter:ok,assemble:ok

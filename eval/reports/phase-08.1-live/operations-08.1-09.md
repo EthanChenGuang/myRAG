@@ -20,3 +20,4 @@ deployment lock: taken
 - 2026-12-14 git push f694c327 to owner-test/08.1-09-rebase (no new commit; the preview branch of label REBASE)
 - 2026-12-14 vercel rag-med, POST env: 27 preview entries scoped to branch owner-test/08.1-09-rebase (state REF-A: configs/m0-default.json, unnamed union keys at their defaults, the branch's own RAG_EVAL_SECRET, value private); general Preview and Production entries untouched; ids kept privately
 - 2026-12-14 vercel rag-med, POST deployment from owner-test/08.1-09-rebase at f694c327 (preview, state REF-A): dpl_DRuYJYZKr5z2kb4AbTF8JN4nsdGn, queued behind three builds of other branches started by the Git reconnect
+- 2026-12-14 runner REF-A probe (1 item, --include-drafts, organisation scope; harness with the automation bypass and the branch's eval secret): ok, every stage ok, effective_config_hash differs from the tracer's (RAG_* names added to the deployment since 2026-12-06); about $0.00
