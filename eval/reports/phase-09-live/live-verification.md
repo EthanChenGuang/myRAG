@@ -91,6 +91,37 @@ Also read: the 7 tables of 1037, 1038, 1044 and 1047 present; `rag_reference_loo
 Tenant: the organisation that holds all 699 versions (tenant key sha256 prefix `7ff7555a9792`, read 2026-12-13T23:30:48Z); the other two organisations of the project hold no document. Actor: the operator account (admin of the tenant), as in plan 10-10. The owner's words in this session, 2026-12-13T23:31Z: "tenant <key>，actor <uuid>，执行" (key and uuid not written here).
 attribute definitions written: 11 of 11 (`rag_attribute_definition_upsert`, one query call each, every one HTTP 201, each answer the stored definition), the schema of plan 10-10 (`attribute-schema.json`, sha256 `9a0f0e15…a6ea8bf8`): 4 `code` keys with `in_identifier_index`, 7 `text` keys.
 
+## Amendments A-33-2 and A-33-3, inputs, readings on R, removal of the R definitions
+
+A-33-2 (`09-GATES.md`, commit `cd9be0fb`): the owner typed "同意 A-33-2" at 2026-12-13T23:41Z. The commands run unchanged over a local adapter (`pgrest-adapter.mjs`, session scratch) that sends each database call as SQL to the Management API, as `service_role` inside the transaction; the service-role key was never read (the command got a placeholder). A dry run runs in a transaction set read-only; a statement that needs a row lock (the attribute import's dry run) runs in a transaction that always ends in an exception, so nothing it does is kept. Neither form changed any row.
+
+Inputs (owner signed URLs, 2026-12-13T23:42Z): `legal-tenant-2026-12-04.tar.gz` sha256 `8786610b2d344d42dff12528daaf2c87aa2dabf1475c0e82966a4493b20c20ae` (equals `SHA256SUMS.tenant` and the 10-10 record), `reference-patterns.json` sha256 `271b3118853a32519ef1fcb9515ed063f1590c18a661d062562567716098219b` (equals the 09-25 record), corpus archive sha256 `b47b9b046764ab754c7d62a2d2ff691513e6e62d5b56e346318e8d16f795523e` (equals the 10-09 record; its `.sha256` link answered 400 and was not needed). Private under `eval/golden/private/` only.
+
+Converted files (private): the 09-25 patterns name no document group, so the rule set was written by the session as a private file (sha256 `250c204f…` for the file the converter merged, rule set: key template with one article level, document key attribute `doc_key`, 6 reference patterns, 2 unit patterns), merged with `alias-seed.csv` (sha256 `3cb7e70c…`) by the converter (`ops/orchestrator-briefs` `e1eb90d54`).
+tenant reference file sha256: 250c204fc8d468d975cfe5084a2710a9e5abbf5ce640802aee18682453f92c44
+validity input sha256: 75ac9236e9b75551a69577416635c3e48b095498b330dcb3f82cb284807ac498
+Validity conversion: manifest 699 rows, 663 rows with a date written, 36 without a date, source `config_upload`, versions by rank against a free read of the stored versions.
+
+Readings on organisation R (dry runs, nothing written; under A-33-3 they are readings of R, not the reports of the write runs, which are read again on L): attribute import 677 documents to change, 41,878 chunk rows; W-33-1 rule set create, 994 new aliases, 0 ambiguous; W-33-3 663 versions to set, 0 not found, 0 overlapping lineages, 62,148 chunks to update, largest version 3,284 chunks. Lines in the operations file.
+
+plan 09-33 stopped: write target conflicts with D-58 of Phase 10 (organisation R is the reference index; tenant data goes to L)
+A-33-3 (`09-GATES.md`, commit `9942f47bc`): the owner chose option A, typed "同意 A-33-3；执行" in this session at 2026-12-14T00:09Z.
+plan 09-33 resumed after: write target conflicts with D-58 of Phase 10 (organisation R is the reference index; tenant data goes to L) (owner, 2026-12-14T00:09Z)
+Removal from R (2026-12-14T00:09:56Z to 00:10:07Z): `rag_attribute_definition_delete` 11 of 11, HTTP 201, each answer the deleted key. Pre-check (00:09:01Z) and post-check (00:10:07Z), read-only:
+
+| Store, organisation R | Before | After |
+|---|---|---|
+| attribute definitions (R; whole project) | 11; 11 | 0; 0 |
+| documents and chunks with attribute values | 0 and 0 | 0 and 0 |
+| staged attribute rows, header templates | 0, 0 | 0, 0 |
+| reference rule sets, aliases, keys | 0, 0, 0 | 0, 0, 0 |
+| documents (R; L) | 699; 0 | 699; 0 |
+
+R holds no Phase 9 tenant data; S33-1's schema changes stay (they are project-wide).
+
+write W-33-1: waiting (A-33-3: target L after write run W-14-1 of plan 10-14)
+waiting for the owner: plan 10-14 write run W-14-1 ingests organisation L; then the attribute import and the dry runs of W-33-1, W-33-2 and W-33-3 are read again on L
+
 ## Facts read for the write runs (free reads, 2026-12-13T16:54Z; counts only)
 
 - Stored versions: 699 (677 current, 22 superseded), 677 lineages, all of source `config_upload` (not the backfill source), all `ready`; 102 versions already carry an effective date (95 current, 7 superseded).
@@ -107,7 +138,7 @@ Dry runs: not run by the session. The three commands read the database through t
 
 waiting for the owner: signed URLs for the private tenant inputs, then the W-33-1 dry run after S33-1 and the attribute import
 
-W-33-2 superseded without document key: not read (W-33-2 dry run not run: write W-33-1 not made yet)
+W-33-2 superseded without document key: not read (W-33-2 dry run not run: write W-33-1 waits for organisation L, A-33-3)
 
 ## Task 3: step S33-4 and write run W-33-3
 
@@ -120,4 +151,6 @@ site switches: unchanged
 
 Backup options read (free read, 2026-12-13T23:17:19Z): point-in-time recovery off; daily physical backups completed, the latest 2026-12-13T01:53Z.
 
-operations lines: 43 of 43
+operations lines: 1410 of 1410
+
+answered: signed URLs for the private tenant inputs, then the W-33-1 dry run after S33-1 and the attribute import (owner, 2026-12-13T23:41Z; the dry runs were read on organisation R and are read again on L under A-33-3)
