@@ -25,3 +25,7 @@
 - Why: S12-3 halfvec arm done; owner-approved flip/revert sequence; redeploy blocked by Vercel daily deploy quota (402).
 - Target: same commit c6ca5041, float4 build with eval vars. Alias rag-fin.laoxiang.app verified on it.
 - Note: rollback pauses auto-assignment of production domains on rag-fin until the next manual promote.
+
+## 2026-12-14T13:00Z Vercel — rag-med project transfer to Pro team
+- Owner request in this session. Source team_tj9uaLQQi2Qd3pbyhhtOBNPc, target team_tHRDIP8AtALXIH4nKvMjUBwg.
+- Verified: envs, domains, deployments moved; site 200.
