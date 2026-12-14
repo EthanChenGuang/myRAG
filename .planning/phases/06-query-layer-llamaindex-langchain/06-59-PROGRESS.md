@@ -42,3 +42,7 @@ Branch `exec/06-59` from `plan/06-rewrite-ab` @ 342d13dd. Spend USD 0.00; no ser
 - N4 closed: price lines from OpenRouter's public model list (read 2026-12-14) for `anthropic/claude-sonnet-4.5`, `google/gemini-2.5-flash-lite` and `openai/gpt-5-mini`. The repo default generator is over the USD 0.90 answer rule, so the runner files pin the substitute `google/gemini-2.5-flash-lite`.
 - N3 accepted. The rag-med Git link is reported reconnected by the dispatcher (14:50Z).
 - Cost estimate about USD 3.15 (judge about USD 2.80, uncertain 1.40 to 5.60). Cap needed to measure answer correctness: `CAP 06-59 $3.50`; at USD 1.00 the outcome is `owner_decides` by construction.
+
+## Amendment 3 (2026-12-14, before any measurement)
+
+- `ship_one_step` needs an answer-correctness gain; a Recall@10 gain alone gives `owner_decides`. Rule tool version 3, 19 tests. Substitute generator accepted. Task 3 waits for the owner's `CAP 06-59` and `START 06-59` lines typed in this session.

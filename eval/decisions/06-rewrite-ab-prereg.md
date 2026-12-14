@@ -134,3 +134,20 @@ A2-3, generator and judge: the repo default generator `anthropic/claude-sonnet-4
 A2-4, N3 accepted (dispatcher): P and M ask for answers for timing only and are not judged.
 
 A2-5, cost estimate (uncertain; supersedes section 9's figure): rerank at most USD 0.22 (five runs, tracer upper bound); embeddings about USD 0.01; query model about USD 0.02; generation about USD 0.11 (125 answers, about 7,000 input and 400 output tokens each); judge about USD 2.80 for the 75 judged items (OFF, K, O), uncertain within about USD 1.40 to 5.60: the judge scores two libraries times three metrics per item with a reasoning model and no judge cost is on record. Total about USD 3.15. Under a cap of USD 1.00 the drop order removes the answers of OFF, then M, then P, then all answers; answer correctness is then not measured and the outcome is `owner_decides` by construction. A cap that lets the registered experiment measure answer correctness is about USD 3.50 (`CAP 06-59 $3.50`); the plan's limit of USD 1.00 changes only by the owner's typed cap line. Every other rule stands.
+
+## Amendment 3 (2026-12-14, before any measurement)
+
+Provenance: dispatcher session_01X342shLsAZx6PYph2vA7hc at about 15:28Z, reading the owner's words "测出来回答确实更准" as "the answers themselves are more accurate". No paid call, probe or run had taken place. Everything else in amendment 2 stays; where they differ, this amendment counts.
+
+files commit: e02f07146f1280b925cc46e4ef8aba5a7df631ce (supersedes amendment 2's files commit for the two files below; the arm, runner and price files keep their amendment-2 hashes)
+
+| File | sha256 |
+| --- | --- |
+| `eval/harness/rewrite-ab-rule.mts` (rule tool, rule version 3) | cd841f4de017846abdca33ba0961884998bcaa3d8ce5aa56117d3b4521b833a5 |
+| `tests/eval/rewrite-ab-rule.test.ts` | 948900e9ad6bc8f1da21ce5875846e5a01fc4d2497b0c47b81777f56cf9f06b4 |
+
+The diff check before the first run and before the readings is now `git diff --exit-code e02f07146f1280b925cc46e4ef8aba5a7df631ce -- eval/config/rewrite-ab eval/harness/rewrite-ab-rule.mts`.
+
+A3-1: `ship_one_step` requires answer correctness (O against K) shown better (interval above zero and mean above the noise band). Recall@10 must not be shown worse, but a Recall@10 gain alone does not count as a gain. With every other condition met and no answer-correctness gain, the outcome is `owner_decides`. The `stop` conditions and the 3200 ms limit are unchanged. The open reading of A2-2 is closed by this amendment.
+
+A3-2: the substitute generator `google/gemini-2.5-flash-lite` is accepted (dispatcher). The cap is put to the owner. Task 3 starts only on `CAP 06-59 $<n>.<nn>` and `START 06-59 <date>` typed by the owner in the executing 06-59 session.
