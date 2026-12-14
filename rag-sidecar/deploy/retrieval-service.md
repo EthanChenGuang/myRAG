@@ -17,7 +17,7 @@ Every step that creates a resource, sets a secret or changes a Vercel variable r
 
 Cold starts: on-demand Lambda pauses after idle time, so stage 5 (plan 08-30) reports cold and warm requests separately or keeps the function warm. The app falls back to TS v2 on any failed or slow hop (timeout at 80% of the search stage timeout), so a cold start never changes an answer.
 
-Cost (D-29): expected $0 a month inside the AWS free tier (Lambda: 1M requests and 400,000 GB-s a month; Function URL: no charge; CloudWatch Logs: 5 GB ingestion). ECR storage is the only item outside a permanent free tier: about $0.10 per GB-month, under $0.05 a month for one slim image (free for 12 months on new accounts up to 500 MB-month). Plan 08-18 recorded no numeric ceiling; the rule is "free options first, ask before paying".
+Cost (D-29): expected $0 a month inside the AWS free tier (Lambda: 1M requests and 400,000 GB-s a month; Function URL: no charge; CloudWatch Logs: 5 GB ingestion). ECR storage is the only item outside a permanent free tier: about $0.10 per GB-month, under $0.05 a month for one slim image (free for 12 months on new accounts up to 500 MB-month). Ceiling (owner, 2026-12-14, set at the 08-29 checkpoint): **$1 a month** for this service (Lambda, Function URL, ECR, CloudWatch Logs together). Guard it with a free AWS Budgets cost budget of $1 a month, alert at 50% actual and 100% forecast, created by the owner in the Billing console after sign-in; if the bill or forecast passes $1, stop the measurement and run Teardown before paying more. The 08-18 rule still holds: free options first, ask before paying.
 
 ## Prerequisites (owner)
 
