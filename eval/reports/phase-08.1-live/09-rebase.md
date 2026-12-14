@@ -77,3 +77,8 @@ Re-registration of 2026-12-14: gates paragraph 64 names operations-08.1-09-rebas
 
 registered before run
 gates commit: 23f3ee0f89c09fe27fdbdcce5f50ae7cc297954f
+
+Re-registration of 2026-12-14: gates paragraph 67 (label BM25ISO) adds configuration files; no line of this record changes.
+
+registered before run
+gates commit: 93efc119847f1874407dfe8e725184cd9ea8420c

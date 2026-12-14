@@ -133,3 +133,8 @@ The written expectation that the local reranker arms stand below REF-B held for 
 L0 price of no egress: recall_at_10 -0.413 [-0.469, -0.357] mrr -0.432 [-0.484, -0.379]
 
 query-side arms recorded
+
+Re-registration of 2026-12-14: gates paragraph 67 (label BM25ISO) adds configuration files; no line of this record changes.
+
+registered before run
+gates commit: 93efc119847f1874407dfe8e725184cd9ea8420c
