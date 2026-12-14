@@ -170,3 +170,9 @@ CUT-REF latency mean: p50=1052 p95=1480
 - The search stage's latency limits for the arm, by the sequence's latency condition: p50 at most 1105 ms and p95 at most 2000 ms on the retrieval total.
 
 CUTOFF step 2 actual: $1.75
+
+## The arm (CUTOFF step 3)
+
+- Owner's words in this session, 2026-12-14: 「放行 CUT-020，上限 $1」 (a limit of USD 1.00 for the arm's probe, sample and run, inside the label's cap).
+
+CUTOFF step 3 estimate: $0.62 (runner; e3+e4; items=341; certain; no site change; run=arm-runs)
