@@ -2763,3 +2763,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T15:54Z 06-59 amendment 3 (skbnBbiy) exec/06-59 715b70ef: ship_one_step needs answer-correctness gain; est $3.15; waiting owner CAP/START in that session.
 - 2026-12-14 16:22Z smviFyaa 12-13: S12-3 legal verdict "halfvec equivalent" (G12-SITE-0..5 PASS; 0/293 items differ; HNSW 169 vs 366 MB). S12-4 legal = owner decision in smviFyaa.
 - 2026-12-14 16:19Z skKXPxeR 08.1-09 REBASE: REF-A x3 r@10 0.620, REF-B x3 r@10 0.723 MRR 0.588; restore verified, bypass revoked, lock released (e96da955); spend upper bound $2.4238. Waiting: owner signed upload URLs ref-a/ref-b (script sent to owner).
+- 2026-12-14 16:50Z skKXPxeR 08.1-09 REBASE closed at 3f70b7fa (exec/08.1-09): ref-a/ref-b uploaded via owner-signed URLs (200; second write 409); spend $2.43/$3.00. QUERY go given (orchestrator, standing authority <$3): cap $1.00, est $0.84.
