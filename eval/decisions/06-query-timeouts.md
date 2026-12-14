@@ -1,6 +1,6 @@
 # 06 query timeouts: dub1 measurement record (plan 06-52)
 
-status: awaiting_decision
+status: decided_by_owner
 
 This record holds the measurement and the registered rule's proposal. It decides nothing. Plan 06-55 writes the decision file: by the rule when the proposal selects an option, by the owner otherwise. Here `fit` is false and `selected` is none, so the choice is the owner's.
 
@@ -61,5 +61,5 @@ Voice, HyDE at 900 ms, the default query model and every switch default. No time
 
 ## Owner
 
-Owner choice:
+Owner choice: one_step (2026-12-14)
 Owner signature:
