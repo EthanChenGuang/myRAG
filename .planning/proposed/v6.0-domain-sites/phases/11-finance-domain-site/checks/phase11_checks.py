@@ -196,6 +196,15 @@ DECISION_VALUES = {'17': ('approve', 'change', 'reject'), '18': ('a', 'b'), '19'
 # reading, the cap line read from the step's own record), the two steps are treated the same (REGISTERED_LATER_STEPS).
 REVISION_4_STEPS = frozenset({'OS-21-1', 'OS-21-2'})
 REGISTERED_LATER_STEPS = LATER_WAVE_STEPS | REVISION_4_STEPS
+# Revision 6 of 11-GATES.md (section G6-R6; plan 11-11, Amendment 8): the four steps of plan 11-11 run through the
+# Preview deployment of rag-fin. They stay later-wave steps (a subset of LATER_WAVE_STEPS); their caps, words and
+# readings are unchanged.
+REVISION_6_STEPS = frozenset({'OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'})
+# Revision 7 of 11-GATES.md (section G6-R7; Amendment 9): the 17 steps of plans 11-12, 11-13, 11-14, 11-16, 11-18 and 11-21
+# run through the Preview deployment of rag-fin and the owner desk. They stay registered later steps (a subset of
+# REGISTERED_LATER_STEPS); their caps, words and readings are unchanged.
+REVISION_7_STEPS = frozenset({'OS-12-1', 'OS-12-2', 'OS-13-1', 'OS-13-2', 'OS-14-1', 'OS-14-2', 'OS-14-3', 'OS-14-4', 'OS-16-1', 'OS-16-2',
+                              'OS-16-3', 'OS-18-1', 'OS-18-2', 'OS-18-3', 'OS-18-4', 'OS-21-1', 'OS-21-2'})
 CAP_USD.update({'index-l': 3.00})
 STEP_CAPS.update({'OS-21-1': ['4/index-l'], 'OS-21-2': ['4/index-l']})
 CAP_HOME.update({'index-l': ('site-l-index.md',)})
@@ -294,8 +303,17 @@ def last_commit(*paths):
 # Revision 4 (plan 11-21, Amendment 7) registered group G10 before any of its runs: every commit of 11-GATES.md after
 # a2252a33 on origin/plan/11-21 (55414d05 the oldest) names OS-21-1 and OS-21-2 alone, so every step that started before
 # it keeps its saved preflight, and OS-21-1 and OS-21-2 start from a checkout that holds the newest of them.
+# Revision 6 (plan 11-11, Amendment 8) moved the runs of plan 11-11 to the Preview deployment of rag-fin before any of
+# them ran: every commit of 11-GATES.md on origin/plan/11-11-preview that is not on origin/main at 49a59238 (dcac9c89
+# alone) names OS-11-1 to OS-11-4 alone, so every step that started before it keeps its saved preflight, and the four
+# steps of plan 11-11 start from a checkout that holds the newest of them.
+# Revision 7 (Amendment 9) moved the runs of plans 11-12, 11-13, 11-14, 11-16, 11-18 and 11-21 to the Preview deployment
+# of rag-fin and their database commands to the owner desk before any of them ran: every commit of 11-GATES.md on
+# origin/plan/11-finance-preview that is not on origin/plan/11-11-preview at 24d8139a (43d3dbd9 alone) names the 17
+# steps of REVISION_7_STEPS alone, so every step that started before it keeps its saved preflight, and those 17 steps
+# start from a checkout that holds the newest of them.
 # One line, which the self-test rewrites in its fixture repository.
-GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS}
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS, 'dcac9c8955dd82504d0c2d87a6b3addb160c8b32': REVISION_6_STEPS, '43d3dbd9f5be93839a5a334741125fcb637ea2b0': REVISION_7_STEPS}
 
 
 def gates_commit(step=None):
@@ -4181,7 +4199,7 @@ G6_EXTRA_PAIRS = (('f5vf-voyage-lite', 'f5v-voyage-rerank'), ('f5v-voyage-rerank
 G6_SEED, G6_RESAMPLES, G6_METRIC = 20261128, 10_000, 'recall_at_10'
 G6_FIXED = {'G6-13': 'reported only; no threshold proposed (D-32)',
             'no activation': 'no profile, binding, chunking profile, default or site variable was changed (D-32)',
-            'G6-16': 'local process, report only; no budget read'}
+            'G6-16': 'preview deployment, report only; no budget read'}  # Revision 6 (G6-R6)
 G6_READINGS = ('not run (lexical version of R)', 'not run (owner decision 18 (b))', 'not run (write W-11-1 not made)', 'not run (statistics not ready)',
                'not proven (BM25 serving)', 'not run (host not reachable)', 'not run (cap)', 'not run (cap not approved)', 'not run (owner decision 11)',
                'not run (no price line)')
@@ -5100,7 +5118,10 @@ G7_ACTIVE_PROFILE = 'openai-3-small-1536'
 # Rule G7-4: the ceiling, the bytes of a row at 1024 dimensions, the factor from the second profile on, the reserve for L.
 G7_CEILING_MB, G7_ROW_BYTES, G7_ROW_FACTOR = 4096, 8192, 1.25
 G7_RESERVE_MB = {'R': 1500, 'L': 0}
-G7_LATENCY_FIXED = "local process through the session proxy; not the site's latency"
+# Revision 7 (R7-5, Amendment 9): the fixed line of rule G7-12 names the Preview deployment; the former line is refused.
+# The registered words "(local)" of G7_FITS, G7_SLOW and "not proposed (latency, local)" are kept as registered.
+G7_LATENCY_FIXED = "preview deployment; not the site's latency"
+G7_LATENCY_FORMER = "local process through the session proxy; not the site's latency"
 G7_FITS, G7_SLOW = 'fits the chat rerank timeout (local)', 'does not fit (local)'
 G7_EMBED_FIXED = 'not a setting now (activation waits for the scorecard, D-32)'
 G7_SMOKE_SOURCE = 'answered with a source'
@@ -5388,6 +5409,8 @@ def cmd_latency(args):
         print(f'{label}: {said}')
         if args.record:
             require_line(args.record, label, said)
+    if args.record and has_line(text(args.record), re.escape(f'{args.stage} latency: {G7_LATENCY_FORMER}') + r'`?\s*$'):
+        fail(f'{args.record}: the former line "{args.stage} latency: {G7_LATENCY_FORMER}" stands; Revision 7 (R7-5) names the Preview deployment')
 
 
 def site_entries(path):
@@ -5948,6 +5971,9 @@ def readings_g7s(args, results):
         fail('--rules g7s needs --ladder-record')
         return lines
     ladder = text(args.ladder_record)
+    lines.append(('rerank latency', G7_LATENCY_FIXED, False))  # Revision 7 (R7-5)
+    if has_line(body, re.escape('rerank latency: ' + G7_LATENCY_FORMER) + r'`?\s*$'):
+        fail(f'{args.record}: the former line "rerank latency: {G7_LATENCY_FORMER}" stands; Revision 7 (R7-5) names the Preview deployment')
     leader = first_word(args.ladder_record, 'leader')
     caps = [f'f7s-{G7S_CAP_NAME[leader]}-cap{size}' for size in (50, 25)] if leader in G7S_CAP_NAME else []
     arms = {}
