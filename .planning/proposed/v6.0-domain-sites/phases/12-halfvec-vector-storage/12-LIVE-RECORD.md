@@ -111,6 +111,7 @@ write W12-1 legal: rag_halfvec_mark_ready, status ready, 2026-12-14T00:10:38Z
 S12-2 legal (read 00:10:4xZ): rag_chunk_halfvec_hnsw valid and ready, 169,238,528 B (estimate 171,532,288; worst 228,709,717); no rebuild. Copy table total 351,952,896 B with its indexes; database 1,688,024,755 B (was 1,309,619,891); filesystem 5,916,921,856 B free (00:10:42Z).
 removal report legal (00:10:4xZ): float4 index 365,780,992 B ok; copy index 41,878 rows ok; tenant ready ok. S12-5 still needs S12-3 and S12-4 first.
 
+golden S12-3 legal: DEV half downloaded 2026-12-14 from the owner's signed URL to eval/golden/private/legal/golden/dev/golden-v1.dev.jsonl (git-ignored), 327,871 B, 293 lines, sha256 88139ac6…53f8: matches.
 Owner checkpoint (waiting): S12-3 legal on the owner's machine (12-RUNSHEET-LIVE.md, S12-3), golden DEV half: legal project storage bucket eval-artifacts, legal-golden/v1/dev/golden-v1.dev.jsonl, 293 items, sha256 88139ac6…53f8, copied to eval/golden/private/legal/golden/dev/; RAG_DENSE_STORAGE stays float4 on legal until then.
 
 ## finance
@@ -149,4 +150,5 @@ removal report finance (22:12:5xZ): float4 index 344,801,280 B ok; copy index 42
 
 step S12-3 finance: not run (correction 2026-12-14T09:45Z, dispatcher: no golden file and no eval/out/phase-12-finance exist on the owner's machine; the owner's "S12-3 finance 跑完了" of 2026-12-13T23:29Z did not produce a reading; the owner will run it again with the DEV half: finance project storage bucket eval-artifacts, golden/11-06/dev/golden-v1.dev.jsonl, 357 items, sha256 e3133fb0…8b31, copied to eval/golden/private/finance/golden/dev/)
 
+golden S12-3 finance: DEV half downloaded 2026-12-14 from the owner's signed URL to eval/golden/private/finance/golden/dev/golden-v1.dev.jsonl (git-ignored), 278,545 B, 357 lines, sha256 e3133fb0…8b31: matches.
 Owner checkpoint (waiting): S12-3 finance run on the owner's machine (12-RUNSHEET-LIVE.md, S12-3), then the verdict and R12 lines pasted in this session.
