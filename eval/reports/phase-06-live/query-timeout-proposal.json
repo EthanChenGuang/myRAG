@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "tool": "query-timeout-rule",
+  "rule_version": 1,
+  "rule": {
+    "version": 1,
+    "margin": 1.1,
+    "rounding_ms": 50,
+    "ceiling_ms": 2500,
+    "floors_ms": {
+      "condense": 600,
+      "translate": 600,
+      "decompose": 800,
+      "expand": 700
+    },
+    "semantic_cache_ms": 150,
+    "non_query_allowance_ms": 800,
+    "today_query_budget_ms": 1200,
+    "today_pre_generation_p95_ms": 2000,
+    "min_ok_calls": 200,
+    "max_failed_share": 0.05,
+    "warmup_drop": 3,
+    "region": "dub1",
+    "hyde_ms": 900,
+    "kb_shares_timeout_cap_ms": 600
+  },
+  "stats_sha256": "c76634a14ea4b51dc6b4f4c87aa6458e98c1df49330fa2106a061f35d874154b",
+  "calls_sha256": "98678b1563e307fe350977ab088800d1ba3be664bfb5f563e9c660560d75ed18",
+  "model": "openai/gpt-4.1-nano",
+  "region": "dub1",
+  "measured": {
+    "condense": {
+      "n": 211,
+      "ok": 210,
+      "p50_ms": 985,
+      "p95_ms": 2016
+    },
+    "translate": {
+      "n": 211,
+      "ok": 211,
+      "p50_ms": 1100,
+      "p95_ms": 1579
+    },
+    "decompose": {
+      "n": 211,
+      "ok": 211,
+      "p50_ms": 1004,
+      "p95_ms": 1768
+    },
+    "expand": {
+      "n": 211,
+      "ok": 211,
+      "p50_ms": 1111,
+      "p95_ms": 1779
+    }
+  },
+  "timeouts_ms": {
+    "condense": 2250,
+    "translate": 1750,
+    "decompose": 1950,
+    "expand": 2000
+  },
+  "ceiling_bound": {
+    "condense": false,
+    "translate": false,
+    "decompose": false,
+    "expand": false
+  },
+  "share_within_ceiling": {
+    "condense": null,
+    "translate": null,
+    "decompose": null,
+    "expand": null
+  },
+  "group_cap_ms": 2000,
+  "options": {
+    "keep_2000": {
+      "query_budget_ms": 1200,
+      "group_deadline_cap_ms": 1050,
+      "timeouts_ms": {
+        "condense": 1050,
+        "translate": 1050,
+        "decompose": 1050,
+        "expand": 1050
+      },
+      "effective_limit_ms": {
+        "condense": 1050,
+        "translate": 1050,
+        "decompose": 1050,
+        "expand": 1050
+      },
+      "pre_generation_p95_ms": 2000,
+      "latency_budgets": {
+        "stages": {
+          "condense": 1050,
+          "translate": 1050,
+          "decompose": 1050,
+          "expand": 1050
+        },
+        "groups_query": {
+          "p50_ms": 1100,
+          "p95_ms": 1200
+        },
+        "pre_generation_p95_ms": 2000,
+        "total_p95_ms": 2000
+      },
+      "completion_share": {
+        "condense": 0.582938,
+        "translate": 0.364929,
+        "decompose": 0.545024,
+        "expand": 0.345972,
+        "condense_then_translate": 0
+      }
+    },
+    "one_step": {
+      "query_budget_ms": 2400,
+      "group_deadline_cap_ms": 2000,
+      "timeouts_ms": {
+        "condense": 2250,
+        "translate": 1750,
+        "decompose": 1950,
+        "expand": 2000
+      },
+      "effective_limit_ms": {
+        "condense": 2250,
+        "translate": 1750,
+        "decompose": 1950,
+        "expand": 2000
+      },
+      "pre_generation_p95_ms": 3200,
+      "latency_budgets": {
+        "stages": {
+          "condense": 2050,
+          "translate": 1600,
+          "decompose": 1800,
+          "expand": 1800
+        },
+        "groups_query": {
+          "p50_ms": 1100,
+          "p95_ms": 2400
+        },
+        "pre_generation_p95_ms": 3200,
+        "total_p95_ms": 3200
+      },
+      "completion_share": {
+        "condense": 0.976303,
+        "translate": 0.981043,
+        "decompose": 0.957346,
+        "expand": 0.962085,
+        "condense_then_translate": 0.583814
+      }
+    },
+    "two_step": {
+      "query_budget_ms": 4400,
+      "group_deadline_cap_ms": 2000,
+      "timeouts_ms": {
+        "condense": 2250,
+        "translate": 1750,
+        "decompose": 1950,
+        "expand": 2000
+      },
+      "effective_limit_ms": {
+        "condense": 2250,
+        "translate": 1750,
+        "decompose": 1950,
+        "expand": 2000
+      },
+      "pre_generation_p95_ms": 5200,
+      "latency_budgets": {
+        "stages": {
+          "condense": 2050,
+          "translate": 1600,
+          "decompose": 1800,
+          "expand": 1800
+        },
+        "groups_query": {
+          "p50_ms": 1100,
+          "p95_ms": 4400
+        },
+        "pre_generation_p95_ms": 5200,
+        "total_p95_ms": 5200
+      },
+      "completion_share": {
+        "condense": 0.976303,
+        "translate": 0.981043,
+        "decompose": 0.957346,
+        "expand": 0.962085,
+        "condense_then_translate": 0.957795
+      }
+    }
+  },
+  "fit": false,
+  "selected": null,
+  "hyde": {
+    "timeout_ms": 900,
+    "measured": false,
+    "note": "not_measured_expected_timeout_with_default_model"
+  }
+}
