@@ -15,3 +15,8 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, GET env list (step 1 of REBASE, run values-read, no decrypt: 45 preview-applicable names, values of plain entries kept privately under eval/out/phase-08.1/values-read-09/; sensitive entries not read; no branch-scoped entry exists)
 - 2026-12-14 vercel rag-med, PATCH protection-bypass: automation bypass generated (note 08.1-09 REBASE; value private, eval/out/phase-08.1/secrets-09/, git-ignored); to be revoked after the runs
 - 2026-12-14 vercel rag-med, POST env (27 preview entries scoped to branch owner-test/08.1-07-r2): refused 400 'Project rag-med does not have a connected Git repository' (since the move to the Pro team); nothing created
+- 2026-12-14 owner word in this session: 「Git 已重新连接，继续跑 REBASE」; vercel rag-med GET project: Git link present again
+- 2026-12-14 vercel rag-med, POST env scoped to branch owner-test/08.1-07-r2: refused 400 (branch not on the remote); nothing created
+- 2026-12-14 git push f694c327 to owner-test/08.1-09-rebase (no new commit; the preview branch of label REBASE)
+- 2026-12-14 vercel rag-med, POST env: 27 preview entries scoped to branch owner-test/08.1-09-rebase (state REF-A: configs/m0-default.json, unnamed union keys at their defaults, the branch's own RAG_EVAL_SECRET, value private); general Preview and Production entries untouched; ids kept privately
+- 2026-12-14 vercel rag-med, POST deployment from owner-test/08.1-09-rebase at f694c327 (preview, state REF-A): dpl_DRuYJYZKr5z2kb4AbTF8JN4nsdGn, queued behind three builds of other branches started by the Git reconnect
