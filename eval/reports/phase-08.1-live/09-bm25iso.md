@@ -52,3 +52,16 @@ Paired differences of V1b against REF-B: recall@5 +0.027 [+0.008, +0.048], recal
 latency V1b: outside budgets
 
 Attribution: the added latency of V1 over REF-B is the BM25 lexical leg (search stage about +0.6 s at p50 and +1.4 s at p95; rerank and embed unchanged), not the language settings: V1b, which keeps REF-B's languages, reads the same latency and the same metrics as V1. The quality gain of V1 over REF-B also comes from BM25 alone.
+
+Restore: the general Preview and Production entries were not changed by this label (re-read: 57 general entries equal to the step-1 read, none edited during the label); the 30 entries scoped to branch owner-test/08.1-09-rebase are back to their step-1 values, and the branch redeployed (dpl_A1agrs9SZvNDJjV8zx3cV1C7F6eN); the restore probe served every value of the step-1 read (reranker disabled). The automation bypass of this label is revoked (none left).
+
+deployment restored: yes
+
+## Automatic step 2 (free read)
+
+BM25ISO step 2 estimate: $0.00 (read; usage; items=1; certain; read-only; run=usage-read)
+BM25ISO step 2 actual: $0.00
+
+Usage basis, as in the tracer: 478 embedded queries (USD 0.0003) and 477 Voyage-reranked queries counted at the full input cap of 75 candidates of about 452 tokens at USD 0.05 per million tokens (USD 0.8085, an upper bound). Total USD 0.8088.
+
+BM25ISO spend: $0.81

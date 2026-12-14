@@ -15,3 +15,5 @@ deployment lock: taken
 - 2026-12-14 cap check before V1b: BM25ISO spend so far about $0.002 + $0.82 (upper bound) <= $1.00
 - 2026-12-14 runner V1b (476 items, dpl_3u3mF9Ft): valid; lexical_scoring_bm25 on every request, rerank Voyage rerank-3 on every item, injection mode drop, 0 detectors unavailable; local: rag_eval.paired against ref-b.json and ref-a.json (private)
 - 2026-12-14 vercel rag-med, PATCH 5 branch-scoped entries back to the general Preview values (RAG_CITATIONS true, RAG_RERANKER none, RAG_SUPPORTED_LANGUAGES it,en, RAG_PRIMARY_LANGUAGE it, RAG_QUERY_TRANSLATE false); redeploy of dpl_3u3mF9Ft -> dpl_A1agrs9SZvNDJjV8zx3cV1C7F6eN (restore state)
+- 2026-12-14 runner restore probe (1 item, dpl_A1agrs9S): served values equal to the step-1 read; vercel rag-med PATCH protection-bypass: the BM25ISO bypass revoked (none left); GET env list (no decrypt): 57 general entries equal to the step-1 read, none edited during the label; step 2 (usage-read) computed from the traces: USD 0.8088
+deployment lock: released
