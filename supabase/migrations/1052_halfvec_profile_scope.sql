@@ -28,6 +28,7 @@
 -- and both triggers of this file. Rollback: DELETE the dense_profile_scope row (the float4 and halfvec dense legs return to the 1048 text at
 -- once), drop the copy partial indexes from psql; the column and triggers can stay (re-running 1051 alone does not remove the patch: re-run
 -- 1048 and then 1051 to get the 1051 body back).
+-- The two trigger functions are SECURITY DEFINER, revoked here and again in 0409 (the 1047 pattern).
 -- Idempotent; one common file for both deployment modes; not folded into the setup files; service role only.
 
 BEGIN;
