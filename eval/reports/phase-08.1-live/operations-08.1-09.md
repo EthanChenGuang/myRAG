@@ -35,3 +35,4 @@ deployment lock: taken
 - 2026-12-14 runner restore probe (1 item, dpl_6PBpdkkx): served values equal to the step-1 read; rerank disabled, injection check ok
 - 2026-12-14 vercel rag-med, PATCH protection-bypass: the 08.1-09 REBASE bypass revoked (none left)
 - 2026-12-14 step 2 of REBASE (usage-read): computed from the traces (2,859 embedded queries, 1,429 reranked queries at the input cap): USD 2.4238 upper bound
+deployment lock: released
