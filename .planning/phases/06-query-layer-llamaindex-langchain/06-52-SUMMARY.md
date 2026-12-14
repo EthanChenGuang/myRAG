@@ -2,16 +2,27 @@
 phase: 06-query-layer-llamaindex-langchain
 plan: 52
 subsystem: rag-query-layer-latency
-status: in_progress_owner_checkpoint
+status: complete
 tags: [query-layer, latency, dub1, A-12, gap-closure]
 requires: ["06-47", "06-48", "06-51", "06-54", "06-57", "06-58"]
-provides: []
+provides:
+  - "dub1 per-transform latency of the query LLM (numbers only) and the registered rule's proposal (fit false, owner decides in 06-55)"
 affects: ["06-53", "06-55", "06-56"]
 ---
 
-# 06-52 SUMMARY (in progress: stopped at the owner checkpoint of Task 2)
+# 06-52 SUMMARY: dub1 query-LLM latency measured, proposal written
 
-Not complete. Task 1 is done locally. Tasks 2 to 5 wait for the owner's start words in the executing session. Plans 06-53, 06-55 and 06-56 must not treat this file as a finished 06-52.
+The latency of the four query transforms was measured once from Vercel region `dub1`, with 856 calls (855 ok, 1 condense timeout). The registered rule turned the numbers into a proposal: timeouts condense 2250, translate 1750, decompose 1950 and expand 2000 ms, with a group cap of 2000 ms.
+
+`fit` is false and nothing is selected, so the choice between keep_2000, one_step and two_step is the owner's in plan 06-55. The record `eval/decisions/06-query-timeouts.md` reads `awaiting_decision` and its owner lines are empty. No decision file was written.
+
+Measured p50/p95 in ms (n = 211 after the warm-up drop):
+- condense 985/2016
+- translate 1100/1579
+- decompose 1004/1768
+- expand 1111/1779
+
+Today's limits are 600, 600, 800 and 700 ms. Only decompose had any calls within its limit (15.6%).
 
 ## Record lines
 
@@ -23,6 +34,8 @@ Not complete. Task 1 is done locally. Tasks 2 to 5 wait for the owner's start wo
 06-52 deploy start: received; source=owner_in_executing_session
 06-52 push: done; repo=myrag-dub1-probe; branch=probe; commit=446b63d281c5f3b96f61dfcd6afc249deb91cc10
 06-52 probe: ready; region=dub1; unsigned=401; stale=401; status=200; probe_id=match; host=myrag-dub1-probe-8335fa7gg-chenguangregis-gmailcoms-projects.vercel.app; commit=446b63d281c5f3b96f61dfcd6afc249deb91cc10
+06-52 calls start: received; source=owner_in_executing_session
+06-52 cleanup: probe_branch_deleted=no; key_file_deleted=yes; owner_asked=yes; probe_gone_check=plan_06-55_task_1
 
 The builder passed the enabled languages of the placeholder environment (zh, en, it) to `rewriteReferenceLanguage` as its fourth argument and rendered every decompose and expand request as a turn condense did not rewrite. The two changed requests per transform are the items `xl-zh-en-01` and `xl-zh-it-02`, as at planning time.
 
@@ -51,3 +64,28 @@ The builder passed the enabled languages of the placeholder environment (zh, en,
 - The owner created the repository, the key and the project import in the browser. The session's GitHub app cannot create repositories, and the Vercel API cannot link the repository because the account has no GitHub login connection.
 - GitHub's deployments API refuses this session (403). Step (2) of Task 3 was therefore done from Vercel instead: exactly one Vercel project (`myrag-dub1-probe`) is connected to the throwaway repository.
 - The probe commit's author is the owner's GitHub noreply address, so that Vercel builds it.
+
+## Task 4 and 5 notes
+
+- Before the owner typed `START 06-52 DUB1 CALLS`, the text shown named these points:
+  - The prompt-language change of plan 06-57 is the planner's choice, with no owner decision behind it. The counts of the `06-52 prompt language:` line were shown: decompose 2 of 214, expand 2 of 214.
+  - The registration was amended three times before any measurement. The third amendment was authorised by the orchestrator session, not the owner, and the text said what it registers.
+  - The three corrections after the 06-57 code review were decided by the orchestrator session, not the owner, and change none of the 856 requests.
+  - The source anchor of 2026-12-14, the changed default application name (the probe keeps `myRAG`), and the two translate requests.
+- The registered rule tool requires `--calls` as well as `--stats` (the plan text omitted it). The untracked call record was passed with it. The rule tool is unchanged.
+- **Clean-up:**
+  - The signing key file, the probe sources, the deploy directory, `requests.json` and `probe-meta.json` are deleted. The call record, `bundle-report.json` and `requests-report.json` stay untracked under `eval/out/06-52-dub1/`.
+  - The `probe` branch of the throwaway repository could not be deleted. This session's git proxy drops ref deletions ("remote end hung up", 5 tries) and its API answers 403. With the key gone, the probe answers no request.
+  - The owner is asked to delete the Vercel project `myrag-dub1-probe`, the repository `myrag-dub1-probe` (which removes the branch) and the OpenRouter key `dub1-probe`. Plan 06-55 Task 1 checks that the probe is gone.
+- Bundle expiry (`not_after`): 2026-12-16T11:55:35Z.
+
+## Gates run (Tasks 3 to 5)
+
+- The Task 3 automated verify exited 0, and so did the Task 5 automated verify.
+- No product code, test or config file changed. Only the SUMMARY, the two numbers-only report files and the measurement record were committed, so the tsc, vitest and boundary gates were not rerun.
+
+## Deviations
+
+- At the owner's request ("我给你所有的权限"), Vercel MCP tools were used on the throwaway project only, as listed under Tasks 2 and 3.
+- The throwaway `probe` branch is not deleted (proxy refusal). It goes away when the owner deletes the repository.
+- The registered rule tool was called with `--calls`, which it requires.
