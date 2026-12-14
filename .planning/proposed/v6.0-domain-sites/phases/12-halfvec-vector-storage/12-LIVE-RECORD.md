@@ -103,7 +103,15 @@ Owner checkpoint (superseded 2026-12-13T23:29Z): S33-1 of plan 09-33 was applied
 re-read S12-1 legal (read-only, 2026-12-13T23:29:47Z to 23:29:57Z; target check passed, myrag-legal): trunk-gap probe 1040 to 1050 all true; catalog read as expected: every rag_halfvec_* and trigger function EXECUTE service_role only, search_path "" everywhere; statement_timeout=15s on the six search RPCs; one overload each of hybrid_search_chunks, rag_bm25_search_chunks, match_documents_by_workspace; SECURITY DEFINER on rag_chunk_halfvec_guard, rag_halfvec_copy_sync, match_documents_by_workspace and match_chunks_by_profile (pre-existing); rag_chunk_halfvec_hnsw valid and ready, 16,384 B; 0 copy rows, 0 state rows; RLS on; trigger present; rule 1033 false. Status absent; removal report: float4 index 365,780,992 B, tenant 41,878 float4 rows absent. Disk 8,416,882,688 B, 6,261,710,848 B free. Latest backup COMPLETED 2026-12-13T01:53:14Z, PITR off.
 step S12-1 legal: not run by this plan (applied by plan 09-33 S33-1, 2026-12-13T23:28Z; the re-apply proof of idempotence was not repeated here; whether S33-1 re-applied once is 09-33's record).
 
-Owner checkpoint (waiting): W12-1 legal, typed in this session (`开始 W12-1 legal`): enable, 84 batches of 500 (about 28 min at finance's 20 s a batch), check, ready; about 0.36 GB of disk, 6.26 GB free.
+owner go W12-1 legal: typed in this session ("开始 W12-1 legal"), read at 2026-12-13T23:42:38Z; target check passed (myrag-legal); disk 6,261,657,600 B free (23:42:39Z)
+write W12-1 legal: rag_halfvec_enable (Management API, owner role), status converting, 2026-12-13T23:42:40Z
+write W12-1 legal: rag_halfvec_convert_batch x 84 (83 x 500 + 378, applied), 23:42:4xZ to 2026-12-14T00:10:25Z, sweep_done; 41,878 inserted, 0 updated, 0 unchanged; no retry; about 20 s a batch
+check W12-1 legal (2026-12-14T00:10:28Z): float4_rows 41,878, copy_rows 41,878, missing 0, orphans 0, sample 991, mismatched 0, index valid, 169,238,528 B, converted, cursor cleared
+write W12-1 legal: rag_halfvec_mark_ready, status ready, 2026-12-14T00:10:38Z
+S12-2 legal (read 00:10:4xZ): rag_chunk_halfvec_hnsw valid and ready, 169,238,528 B (estimate 171,532,288; worst 228,709,717); no rebuild. Copy table total 351,952,896 B with its indexes; database 1,688,024,755 B (was 1,309,619,891); filesystem 5,916,921,856 B free (00:10:42Z).
+removal report legal (00:10:4xZ): float4 index 365,780,992 B ok; copy index 41,878 rows ok; tenant ready ok. S12-5 still needs S12-3 and S12-4 first.
+
+Owner checkpoint (waiting): S12-3 legal on the owner's machine (12-RUNSHEET-LIVE.md, S12-3); RAG_DENSE_STORAGE stays float4 on legal until then.
 
 ## finance
 
