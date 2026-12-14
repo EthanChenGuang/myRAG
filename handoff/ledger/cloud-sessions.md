@@ -2761,3 +2761,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T15:25Z 06-59 T1-2 done (skbnBbiy) exec/06-59 f2120c85, $0; told to confirm owner ship-rule amendment, add generation/judge price lines (N4), then report cap line.
 - 2026-12-14T15:54Z merged PR #250 (train 100t: exec/08.1-34, gates paras 65/66) at head a521555d, 34/34 success verified; main = 742d6ecc9ce285f6168dadb878ed534edf86ee55.
 - 2026-12-14T15:54Z 06-59 amendment 3 (skbnBbiy) exec/06-59 715b70ef: ship_one_step needs answer-correctness gain; est $3.15; waiting owner CAP/START in that session.
+- 2026-12-14 16:22Z smviFyaa 12-13: S12-3 legal verdict "halfvec equivalent" (G12-SITE-0..5 PASS; 0/293 items differ; HNSW 169 vs 366 MB). S12-4 legal = owner decision in smviFyaa.
+- 2026-12-14 16:19Z skKXPxeR 08.1-09 REBASE: REF-A x3 r@10 0.620, REF-B x3 r@10 0.723 MRR 0.588; restore verified, bypass revoked, lock released (e96da955); spend upper bound $2.4238. Waiting: owner signed upload URLs ref-a/ref-b (script sent to owner).

@@ -38,3 +38,4 @@
 
 ## 2026-12-14T13:54Z rag-fin — production redeploy + promote dpl_EL3MqrX1sXgmJWowVefsk8fRdQ2f
 - Same commit c6ca5041, float4, eval endpoint off (owner: close at S12-3 end). Verified 200 / eval 404.
+- 2026-12-14 16:22Z rag-leg: RAG_EVAL_ENDPOINT_ENABLED=false (env lNocoAeNQ7nTwyYs); redeploy dpl_2a7z9XDjgGfp7Ko8ZDGuT9fhAc29 (a613f911) READY, aliased rag-leg.laoxiang.app; site 200, POST /api/internal/rag/run 404. Closes S12-3 legal eval window.
