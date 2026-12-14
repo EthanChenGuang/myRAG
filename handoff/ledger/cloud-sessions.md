@@ -2792,3 +2792,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T22:00Z 11-11 inputs: finance signed-URL script sent to owner (5 objects, 24h); RAG_EVAL_SECRET is owner-set at lock time (R6-3).
 - 2026-12-14T22:01Z owner (orchestrator session, verbatim): "18选b, site-rerank的上限批准". Relayed to si8Yndsz: decision 18 (b); decision 4 site-rerank approved $5.00 (cap only, step word start finance rerank arms not given).
 - 2026-12-14T22:05Z OWNER RULE: no new sessions from now (quota near limit). Archived (unpushed_work=false): sk1jZRsP, skKXPxeR, smjjCViF. Kept: active/blocked children and those with unpushed work.
+- 2026-12-14T22:16Z si7KrpBY 07-32 COMPLETE: exec/07-32 a4359bace; owner set backend-canary required on main (contexts pr-smoke, backend-canary). Next train candidate. 07-33 unblocked (not started: no new sessions rule).
+- 2026-12-14T22:16Z sjU1M4NY 08.1-40: owner applied SQL + typed BM25LAT line; LIVE-40 reads ok; lock taken (85093bf8); waiting on owner: fresh branch RAG_EVAL_SECRET + 4 signed URLs (script sent). Decrypt read refused.
