@@ -27,3 +27,8 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, POST redeploy of dpl_DRuYJYZK -> dpl_6kbzz9ctKuE89fgtEbiZ5ifSXMRc (preview, f694c327)
 - 2026-12-14 runner REF-B probe (1 item, preview dpl_6kbzz9ct): every stage as the tracer's REF-B probe; rerank served by Voyage rerank-3 (status ok); injection check mode drop, 0 detectors unavailable; about $0.002
 - 2026-12-14 cap check before REF-B.1: spend so far about $0.03, + 3 × $0.82 (upper bound) = $2.49 <= $3.00
+- 2026-12-14 runner REF-B.1 to REF-B.3 (476 items each, preview dpl_6kbzz9ct): three valid runs; rerank served on every item, injection mode drop, no detector unavailable
+- 2026-12-14 local: baseline record-reports for ref-a and ref-b, refused without --allow-spread (MRR of category:general differs in the fifth decimal), written with it; private under eval/golden/private/medical/baselines/
+- 2026-12-14 vercel rag-med, PATCH 6 branch-scoped entries back to the general Preview values (RAG_CITATIONS, RAG_RERANKER, RAG_LEXICAL_SCORING, RAG_QUERY_TRANSLATE, RAG_SUPPORTED_LANGUAGES, RAG_PRIMARY_LANGUAGE); every plain branch-scoped entry now equals the general value of its key
+- 2026-12-14 vercel rag-med, GET env list (no decrypt): 57 general entries equal to the step-1 read, none edited during the label; 27 entries scoped to owner-test/08.1-09-rebase
+- 2026-12-14 vercel rag-med, POST redeploy of dpl_6kbzz9ct -> dpl_6PBpdkkxvnzwYxVKpFNwf1UrrRpi (restore state)

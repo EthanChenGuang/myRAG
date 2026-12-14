@@ -36,3 +36,22 @@ REF-A.3 run: id=c22edc69-636c-44e1-91b3-db8c3a8ccecb golden_sha256=a6548201db35e
 Difference note: reference A reads recall@5 0.512, recall@10 0.620, MRR 0.403, false refusal 0.000 in each of the three runs, against 0.504, 0.605, 0.391 and 0.008 in the tracer. The documents are unchanged since 2026-12-02 (1015 current ready versions of the eval organisation); the chunk table holds about 50,000 rows today, all of profile legacy, where on 2026-12-06 it also held the trial profiles' rows (about 254,000 chunks counted on 2026-12-02), which shared the HNSW index of the dense leg and were purged later. The rebuilt baselines therefore describe today's database, the state every later arm runs on.
 
 REF-B probe: effective_config_hash=200f20c93ae76b0d38dae1df7438627943b9e6452cc13611db77c027180e5183 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+REF-B.1 run: id=c4bb6558-fc8f-400a-922f-6a4675bbab2a golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=91c1ce94f17689d9aa4e4156badecff38c80005c383d65c67e4bdb98da4dec12 effective_config_hash=200f20c93ae76b0d38dae1df7438627943b9e6452cc13611db77c027180e5183 items=476 valid=yes
+REF-B.1 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+REF-B.2 run: id=2eaeb8ef-23f8-44e1-ac14-bea1bb219653 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=91c1ce94f17689d9aa4e4156badecff38c80005c383d65c67e4bdb98da4dec12 effective_config_hash=200f20c93ae76b0d38dae1df7438627943b9e6452cc13611db77c027180e5183 items=476 valid=yes
+REF-B.2 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+REF-B.3 run: id=769b4c00-ab93-4ece-9635-250b24b98b71 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=91c1ce94f17689d9aa4e4156badecff38c80005c383d65c67e4bdb98da4dec12 effective_config_hash=200f20c93ae76b0d38dae1df7438627943b9e6452cc13611db77c027180e5183 items=476 valid=yes
+REF-B.3 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+REF-A run-to-run: differs
+REF-A spread: recall_at_5=0.000000 recall_at_10=0.000000 mrr=0.000034 correct_refusal_rate=0.000000 false_refusal_rate=0.000000
+REF-A items differing between runs: 3 of 476
+REF-A stability: stable
+REF-B run-to-run: differs
+REF-B spread: recall_at_5=0.000000 recall_at_10=0.000000 mrr=0.000181 correct_refusal_rate=0.000000 false_refusal_rate=0.000000
+REF-B items differing between runs: 3 of 476
+REF-B stability: stable
+
+Baselines note: `rag_eval.baseline record-reports` refused both triples without `--allow-spread` (MRR of slice category:general differs between runs in the fifth decimal) and wrote both with it.
+
+baseline ref-a sha256: c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb
+baseline ref-b sha256: fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f
