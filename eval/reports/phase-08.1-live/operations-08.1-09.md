@@ -25,3 +25,5 @@ deployment lock: taken
 - 2026-12-14 runner REF-A.1 to REF-A.3 (476 items each, preview dpl_DRuYJYZK, organisation scope): three valid runs, identical metrics
 - 2026-12-14 vercel rag-med, PATCH 8 branch-scoped entries to state REF-B (configs/ref-b-general-production.json: RAG_PIPELINE v2, RAG_INGEST_PIPELINE unified, RAG_CONTEXT_TAGGING true, RAG_INJECTION_CHECK drop, RAG_LEXICAL_SEARCH true, RAG_RERANKER voyage, RAG_SUPPORTED_LANGUAGES en,zh,it, RAG_PRIMARY_LANGUAGE en); other union entries unchanged
 - 2026-12-14 vercel rag-med, POST redeploy of dpl_DRuYJYZK -> dpl_6kbzz9ctKuE89fgtEbiZ5ifSXMRc (preview, f694c327)
+- 2026-12-14 runner REF-B probe (1 item, preview dpl_6kbzz9ct): every stage as the tracer's REF-B probe; rerank served by Voyage rerank-3 (status ok); injection check mode drop, 0 detectors unavailable; about $0.002
+- 2026-12-14 cap check before REF-B.1: spend so far about $0.03, + 3 × $0.82 (upper bound) = $2.49 <= $3.00
