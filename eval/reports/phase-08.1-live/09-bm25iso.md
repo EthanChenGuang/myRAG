@@ -31,3 +31,24 @@ deployment values recorded: 45 names sha256 6d1bddca3e873a21b209fcf848723465f570
 ## Run (preview dpl_3u3mF9Ft9r4KXxXc9K9PVfdv6zpR of f694c327, branch owner-test/08.1-09-rebase, branch-scoped values)
 
 V1b probe: effective_config_hash=37eef1396b84c39876372eee0286fa6931c84ead1d073c32b3415f1594fa7c39 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+V1b run: id=836aeb7f-1357-4e3c-95c2-422ea3091ad1 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=0c37548323514de826492d65aea5d9db345ed3b348d2d57270c408e79e658dba effective_config_hash=37eef1396b84c39876372eee0286fa6931c84ead1d073c32b3415f1594fa7c39 items=476 valid=yes
+V1b injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+
+V1b vs REF-B recall_at_10: shown better
+V1b vs REF-A recall_at_10: shown better
+
+## Reading
+
+Paired against the rebuilt baselines of paragraph 64, seed 20261123, 10000 resamples, `configs/noise.medical.json`; 266 answerable and 54 no-answer items.
+
+| Arm | recall@5 | recall@10 | MRR | correct refusal | false refusal | retrieval p50 / p95 ms | search stage p50 / p95 ms | rerank stage p50 / p95 ms |
+|---|---|---|---|---|---|---|---|---|
+| Reference B, rebuilt (3 runs) | 0.697 | 0.723 | 0.588 | 0.648 | 0.109 | 1105 to 1146 / 1568 to 1810 | 348 to 406 / 640 to 761 | 331 to 338 / 727 to 732 |
+| Arm V1 (QUERY: BM25, languages it) | 0.724 | 0.757 | 0.609 | 0.648 | 0.109 | 1724 / 3016 | 994 / 2159 | 332 / 654 |
+| Arm V1b (BM25 only) | 0.724 | 0.757 | 0.609 | 0.648 | 0.109 | 1731 / 2923 | 988 / 2082 | 329 / 722 |
+
+Paired differences of V1b against REF-B: recall@5 +0.027 [+0.008, +0.048], recall@10 +0.034 [+0.015, +0.055], MRR +0.022 [+0.005, +0.041], correct refusal +0.000, false refusal +0.000.
+
+latency V1b: outside budgets
+
+Attribution: the added latency of V1 over REF-B is the BM25 lexical leg (search stage about +0.6 s at p50 and +1.4 s at p95; rerank and embed unchanged), not the language settings: V1b, which keeps REF-B's languages, reads the same latency and the same metrics as V1. The quality gain of V1 over REF-B also comes from BM25 alone.

@@ -13,3 +13,5 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, POST redeploy of dpl_Ef1pSE5G -> dpl_3u3mF9Ft9r4KXxXc9K9PVfdv6zpR (preview, f694c327, state V1b)
 - 2026-12-14 runner V1b probe (1 item, dpl_3u3mF9Ft): search detail lexical_scoring_bm25; rerank served by Voyage; languages en,zh,it / en as REF-B; injection check mode drop, 0 detectors unavailable; about $0.002
 - 2026-12-14 cap check before V1b: BM25ISO spend so far about $0.002 + $0.82 (upper bound) <= $1.00
+- 2026-12-14 runner V1b (476 items, dpl_3u3mF9Ft): valid; lexical_scoring_bm25 on every request, rerank Voyage rerank-3 on every item, injection mode drop, 0 detectors unavailable; local: rag_eval.paired against ref-b.json and ref-a.json (private)
+- 2026-12-14 vercel rag-med, PATCH 5 branch-scoped entries back to the general Preview values (RAG_CITATIONS true, RAG_RERANKER none, RAG_SUPPORTED_LANGUAGES it,en, RAG_PRIMARY_LANGUAGE it, RAG_QUERY_TRANSLATE false); redeploy of dpl_3u3mF9Ft -> dpl_A1agrs9SZvNDJjV8zx3cV1C7F6eN (restore state)
