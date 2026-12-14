@@ -9,3 +9,9 @@ target ref8: e9539992
 - 2026-12-14 supabase fsgaeysipkukqoocgzbx, POST /v1/projects/{ref}/database/query (read_only): storage.objects names in every bucket matching the reference and baseline names
 - 2026-12-14 supabase fsgaeysipkukqoocgzbx, POST /v1/projects/{ref}/database/query (read_only): storage.objects names and sizes under eval-artifacts/medical/phase-08.1/
 - 2026-12-14 supabase fsgaeysipkukqoocgzbx, GET storage/v1/object/sign (owner-made signed URL, download scope): eval-artifacts medical/phase-08.1/golden/golden-v1.goldenitem.jsonl, 379175 bytes, sha256 a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0, 476 lines; kept in the git-ignored eval/golden/private/medical/
+- 2026-12-14 transition check (arm procedure step a): branch exec/08.1-09, registration ok at gates paragraph 64 (a4db2e17); review of paragraph 64 PASS (orchestrator); no operations log on any origin branch ends with an open `deployment lock: taken` (08.1-34 released its lock and restored the preview to dpl_9qZ961AN, f694c327)
+deployment lock: taken
+- 2026-12-14 vercel rag-med (team team_tHRDIP8AtALXIH4nKvMjUBwg), GET project: SSO protection on all deployments except custom domains; latest deployment dpl_9qZ961AN READY (preview)
+- 2026-12-14 vercel rag-med, GET env list (step 1 of REBASE, run values-read, no decrypt: 45 preview-applicable names, values of plain entries kept privately under eval/out/phase-08.1/values-read-09/; sensitive entries not read; no branch-scoped entry exists)
+- 2026-12-14 vercel rag-med, PATCH protection-bypass: automation bypass generated (note 08.1-09 REBASE; value private, eval/out/phase-08.1/secrets-09/, git-ignored); to be revoked after the runs
+- 2026-12-14 vercel rag-med, POST env (27 preview entries scoped to branch owner-test/08.1-07-r2): refused 400 'Project rag-med does not have a connected Git repository' (since the move to the Pro team); nothing created

@@ -1,0 +1,25 @@
+# Phase 8.1 plan 08.1-09: rebuild of the two baselines (label REBASE, gates paragraph 64)
+
+This record holds commit ids, hashes, counts, switch names and metrics only: no question, no answer, no corpus text, no prompt text and no secret value. Run directories and baseline files stay private (git-ignored).
+
+registered before run
+gates commit: a4db2e17b8d8d85c6d30182351b0b54f38e4fda6
+golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f
+manifest in force: v2 sha256 43d7210bd5b6898ae6a2d86f72cfcabe8670c5b93479a840be7d51e1a6400fca files=1018
+REBASE cap approved: $3.00 (2026-12-14)
+
+E1 evaluation use: allowed (2026-11-29)
+E3 evaluation use: allowed (2026-11-30)
+
+## Owner start
+
+The owner typed 「批准重建基线，上限 $3.00」 in the executing session on 2026-12-14; the standing delegation of 2026-12-06 (run it yourself; and all such tests from now on) covers the preview's values, redeploys, probes, runs and the restore. The orchestrator cleared the label after the review of gates paragraph 64 on 2026-12-14.
+
+REBASE owner start: 2026-12-14
+
+## Automatic step the session started (free read)
+
+REBASE step 1 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
+REBASE step 1 actual: $0.00
+
+deployment values recorded: 45 names sha256 5724922f397282e723991a88edba37c6837eb88bde4ac6e4a252ccc9d083551d
