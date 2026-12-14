@@ -128,3 +128,195 @@ owner decision Q2: Q2-A (owner, 2026-12-08T21:30:22Z)
 owner decision Q3: Q3-A (owner, 2026-12-08T21:30:22Z)
 
 状态：owner 在执行会话中直接回答，选 Q1-iii（两者都做）、Q2-A、Q3-A，三项都按推荐。门槛（D-21）已解除：计划 12-02 至 12-12 放行，按 D-13、D-14、D-15 原样构建，不需要退回规划。Q1-iii 中的“回收空间”是本阶段之外的 owner 步骤（`VACUUM FULL` 或 `pg_repack`，由 owner 用 psql 执行；按推荐，在副本迁移上 medical 之前做）。本会话没有执行任何写操作。
+
+## legal 2026-12-13
+
+Executed by plan 12-13 (branch `exec/12-13`, base `main` @ `e48361dd`). Read-only only; no write, no `CREATE EXTENSION`.
+
+target check legal: passed 2026-12-13T16:52Z (myrag-legal)
+
+Management API (not SQL): compute `ci_micro` (Micro), 2 vCPU shared, **memory 1 GB**; disk gp3 **8 GB provisioned**, 3,000 IOPS, 125 MiB/s; filesystem size 8,416,882,688, used **2,128,601,088** (25%), free **6,288,281,600** bytes (2026-12-13T16:53:14Z).
+
+### M-1 versions and settings
+
+| pgvector | default offered | PostgreSQL | maintenance_work_mem | shared_buffers | work_mem | effective_cache_size | max_parallel_maintenance_workers | max_parallel_workers | statement_timeout |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.8.2 | 0.8.2 | 17.12 | 64MB | 256MB | 3500kB | 768MB | 1 | 2 | 2min |
+
+### M-2 relation sizes (bytes)
+
+| relation | heap | table | indexes | total | TOAST | TOAST index | reltuples | n_live_tup | n_dead_tup | last_autovacuum | last_vacuum | reloptions |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| document_chunks | 171,220,992 | 778,084,352 | 453,533,696 | 1,231,618,048 | 596,418,560 | 10,182,656 | 62,797 | 62,797 | 0 | 2026-12-05 21:18 UTC | – | fillfactor=50 |
+| chunk_embeddings | 0 | 8,192 | 180,224 | 188,416 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| chunk_translation_embeddings | 0 | 8,192 | 114,688 | 122,880 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| rag_semantic_cache | 0 | 8,192 | 16,384 | 24,576 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| rag_scope_centroids | 0 | 8,192 | 8,192 | 16,384 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| document_parents | 0 | 8,192 | 40,960 | 49,152 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| rag_chunk_halfvec | null | null | null | null | null | null | null | null | null | – | – | – |
+
+### M-3 indexes
+
+| table | index | method | opclass | bytes | valid | ready | names is_current/status |
+|---|---|---|---|---|---|---|---|
+| document_chunks | idx_document_chunks_embedding | hnsw | vector_cosine_ops | 365,780,992 | true | true | false |
+| document_chunks | 20 other indexes (btree 13, gin 7) | – | – | 87,752,704 in total (largest 50,216,960, the lexical GIN) | all true | all true | all false |
+| chunk_embeddings | 10 partial HNSW (same set as medical) | hnsw | halfvec_cosine_ops | 16,384 each | all true | all true | all false |
+| chunk_embeddings | pkey, profile_tenant_idx | btree | – | 8,192 each | true | true | false |
+
+### M-4 vectors by row class (`document_chunks`)
+
+| is_current | status | embedding null | chunking profile legacy | rows |
+|---|---|---|---|---|
+| true | ready | false | true | 41,878 |
+| false | ready | true | true | 20,919 |
+
+Total 62,797 rows; **41,878 with a float4 vector** (the 20,919 superseded rows lost theirs at publish, D-58); all rows on the legacy chunking profile.
+
+### M-5 stored size per value (TABLESAMPLE SYSTEM (1), rows with a vector)
+
+| sample rows | embedding | content | lexical_tsv | metadata | content > 2 KB | tsv > 2 KB | metadata > 2 KB |
+|---|---|---|---|---|---|---|---|
+| 460 | 6,148 | 666 | 2,037 | 1,342 | 0 | 169 | 34 |
+
+### M-6 tenants with vectors (counts only)
+
+| tenants | largest | median |
+|---|---|---|
+| 1 | 41,878 | 41,878 |
+
+(every row's tenant key is an organization key: multi-tenant mode.)
+
+### M-7 database
+
+| pg_database_size |
+|---|
+| 1,309,619,891 |
+
+### M-8 phase stores
+
+| rag_halfvec_state | rag_chunk_halfvec | copy rows |
+|---|---|---|
+| null | null | null |
+
+S12-0 legal: read 9 statements, read_only, 2026-12-13T16:52:40Z to 16:52:48Z (M-1 to M-8 and the M-4 probe)
+
+research read reproduced: not applicable (first reading of this site; no previous section)
+
+### Savings (legal)
+
+| item | value | formula |
+|---|---|---|
+| vectors with a value | 41,878 | M-4 |
+| bytes on disk per float4 value (derived) | 6,276 | 6,148 + 4 x 32 |
+| live float4 TOAST (derived) | 262,826,328 (0.26 GB, 44% of the TOAST file) | 41,878 x 6,276 |
+| out-of-line share of other columns (derived) | 127,917,489 (lexical_tsv average 2,037 > 2 KB: counted); sensitivity 94,499,110 | 62,797 x 2,037; 169/460 x 62,797 x 4,096 |
+| reclaimable TOAST (derived) | **205,674,743 (0.21 GB)** | 596,418,560 - 262,826,328 - 127,917,489 |
+| live heap at fillfactor 50 (derived) | the formula gives 0.26 to 0.51 GB, above the 0.17 GB heap: rows here are narrower inline than medical's (tsv out of line), so the formula does not apply | 62,797 x 4,096 to x 8,192 |
+| reclaimable heap (derived) | ~0 (not measurable without pgstattuple) | – |
+| live data of the table, placement-independent (derived) | ~0.53 GB; table file 0.78 GB, so ~0.25 GB of heap+TOAST is free space | 41,878 x 6,148 + 62,797 x (666 + 2,037 + 1,342 + 300) |
+| distinct HNSW elements (derived) | 44,651 (above the 41,878 vectors: graph nodes of superseded rows not yet vacuumed out) | 365,780,992 / 8,192 |
+| halfvec HNSW (derived) | 171,532,288 (164 MiB); worst case 228,709,717 | 41,878 x 4,096 (the copy holds only rows with a value); x 8,192 / 1.5 |
+| copy table (derived) | 142,385,200 (0.14 GB) | 41,878 x 3,400 |
+| float4 HNSW against memory | **136% of shared_buffers**, 34% of 1 GB RAM | 365,780,992 / 256 MiB; / 1 GiB |
+| halfvec HNSW against memory (derived) | 64% of shared_buffers, 16% of RAM | 171,532,288 / 256 MiB; / 1 GiB |
+| shared_buffers fill point (derived) | float4 at 32,768 distinct vectors (already passed); halfvec at 65,536 (1.56x today) | 256 MiB / 8,192; / 4,096 |
+| disk needed by W12-1 (derived) | 0.31 to 0.37 GB plus WAL of about the same size; 6.29 GB free | copy + halfvec HNSW |
+
+说明（中文）：legal 的 float4 向量索引（约 366 MB）已经比 shared_buffers（256 MB）大，检索时索引不能整体留在缓存里，会读盘；换成 halfvec 后约 164 MB，能放进缓存。可回收的空闲空间不多（TOAST 约 0.21 GB），所以这里回收空间的收益小，主要收益是索引内存。磁盘剩余 6.29 GB，转换需要约 0.3–0.4 GB，足够。
+
+## finance 2026-12-13
+
+Executed by plan 12-13 (branch `exec/12-13`, base `main` @ `e48361dd`). Read-only only; no write, no `CREATE EXTENSION`.
+
+target check finance: passed 2026-12-13T16:52Z (myrag-finance)
+
+Management API (not SQL): compute `ci_micro` (Micro), 2 vCPU shared, **memory 1 GB**; disk gp3 **2 GB provisioned**, 3,000 IOPS, 125 MiB/s; filesystem size 2,077,073,408, used **1,790,529,536** (86.2%), free **286,543,872** bytes (2026-12-13T16:53:16Z).
+
+### M-1 versions and settings
+
+| pgvector | default offered | PostgreSQL | maintenance_work_mem | shared_buffers | work_mem | effective_cache_size | max_parallel_maintenance_workers | max_parallel_workers | statement_timeout |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.8.2 | 0.8.2 | 17.12 | 64MB | 256MB | 3500kB | 768MB | 1 | 2 | 2min |
+
+### M-2 relation sizes (bytes)
+
+| relation | heap | table | indexes | total | TOAST | TOAST index | reltuples | n_live_tup | n_dead_tup | last_autovacuum | last_vacuum | reloptions |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| document_chunks | 80,404,480 | 548,315,136 | 402,268,160 | 950,583,296 | 460,193,792 | 7,520,256 | 42,994 | 42,994 | 6,927 | 2026-12-05 16:36 UTC | – | fillfactor=50 |
+| chunk_embeddings | 0 | 8,192 | 180,224 | 188,416 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| chunk_translation_embeddings | 0 | 8,192 | 114,688 | 122,880 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| rag_semantic_cache | 0 | 8,192 | 16,384 | 24,576 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| rag_scope_centroids | 0 | 8,192 | 8,192 | 16,384 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| document_parents | 0 | 8,192 | 40,960 | 49,152 | 0 | 8,192 | -1 | 0 | 0 | – | – | – |
+| rag_chunk_halfvec | null | null | null | null | null | null | null | null | null | – | – | – |
+
+### M-3 indexes
+
+| table | index | method | opclass | bytes | valid | ready | names is_current/status |
+|---|---|---|---|---|---|---|---|
+| document_chunks | idx_document_chunks_embedding | hnsw | vector_cosine_ops | 344,801,280 | true | true | false |
+| document_chunks | 20 other indexes (btree 13, gin 7) | – | – | 57,466,880 in total (largest 32,751,616, the lexical GIN) | all true | all true | all false |
+| chunk_embeddings | 10 partial HNSW (same set as medical) | hnsw | halfvec_cosine_ops | 16,384 each | all true | all true | all false |
+| chunk_embeddings | pkey, profile_tenant_idx | btree | – | 8,192 each | true | true | false |
+
+### M-4 vectors by row class (`document_chunks`)
+
+| is_current | status | embedding null | chunking profile legacy | rows |
+|---|---|---|---|---|
+| true | ready | false | true | 42,167 |
+| false | ready | true | true | 827 |
+
+Total 42,994 rows; **42,167 with a float4 vector**; all rows on the legacy chunking profile.
+
+### M-5 stored size per value (TABLESAMPLE SYSTEM (1), rows with a vector)
+
+| sample rows | embedding | content | lexical_tsv | metadata | content > 2 KB | tsv > 2 KB | metadata > 2 KB |
+|---|---|---|---|---|---|---|---|
+| 418 | 6,148 | 975 | 1,794 | 992 | 0 | 174 | 1 |
+
+### M-6 tenants with vectors (counts only)
+
+| tenants | largest | median |
+|---|---|---|
+| 1 | 42,167 | 42,167 |
+
+(every row's tenant key is an organization key: multi-tenant mode.)
+
+### M-7 database
+
+| pg_database_size |
+|---|
+| 1,006,810,803 |
+
+### M-8 phase stores
+
+| rag_halfvec_state | rag_chunk_halfvec | copy rows |
+|---|---|---|
+| null | null | null |
+
+S12-0 finance: read 9 statements, read_only, 2026-12-13T16:52:48Z to 16:53:03Z (M-1 to M-8 and the M-4 probe)
+
+research read reproduced: not applicable (first reading of this site; no previous section)
+
+### Savings (finance)
+
+| item | value | formula |
+|---|---|---|
+| vectors with a value | 42,167 | M-4 |
+| bytes on disk per float4 value (derived) | 6,276 | 6,148 + 4 x 32 |
+| live float4 TOAST (derived) | 264,640,092 (0.26 GB, 58% of the TOAST file) | 42,167 x 6,276 |
+| out-of-line share of other columns (derived) | 0 by the rule (no average above 2 KB); at most 73,306,210 (174 of 418 sampled tsv values above 2 KB) | rule / 174/418 x 42,994 x 4,096 |
+| reclaimable TOAST (derived) | **195,553,700 (0.20 GB)**; ≥ 0.12 GB with the sensitivity | 460,193,792 - 264,640,092 - 0 |
+| live heap at fillfactor 50 (derived) | the formula gives 0.18 to 0.35 GB, above the 0.08 GB heap: the formula does not apply here | 42,994 x 4,096 to x 8,192 |
+| reclaimable heap (derived) | ~0 (not measurable without pgstattuple); n_dead_tup 6,927 | – |
+| live data of the table, placement-independent (derived) | ~0.43 GB; table file 0.55 GB, so ~0.11 GB of heap+TOAST is free space | 42,167 x 6,148 + 42,994 x (975 + 1,794 + 992 + 300) |
+| distinct HNSW elements (derived) | 42,090 | 344,801,280 / 8,192 |
+| halfvec HNSW (derived) | 172,716,032 (165 MiB); worst case 230,288,043 | 42,167 x 4,096; x 8,192 / 1.5 |
+| copy table (derived) | 143,367,800 (0.14 GB) | 42,167 x 3,400 |
+| float4 HNSW against memory | **128% of shared_buffers**, 32% of 1 GB RAM | 344,801,280 / 256 MiB; / 1 GiB |
+| halfvec HNSW against memory (derived) | 64% of shared_buffers, 16% of RAM | 172,716,032 / 256 MiB; / 1 GiB |
+| shared_buffers fill point (derived) | float4 at 32,768 distinct vectors (already passed); halfvec at 65,536 (1.55x today) | 256 MiB / 8,192; / 4,096 |
+| disk needed by W12-1 (derived) | 0.32 to 0.37 GB plus WAL of about the same size; **only 0.29 GB free**, 79 MB below the 90% autoscale point and 183 MB below the 95% read-only point | copy + halfvec HNSW |
+
+说明（中文）：finance 和 legal 情况相同：float4 索引（约 345 MB）已经超过 256 MB 的 shared_buffers，halfvec 后约 165 MB。但 finance 的磁盘只分配了 2 GB，已用 86%，只剩约 0.29 GB；转换需要约 0.32–0.37 GB 再加 WAL，会把磁盘推过 95%，让数据库进入只读。所以 finance 在做 W12-1（转换）之前，必须先由 owner 把磁盘调大（例如到 4 GB 或 8 GB，按 gp3 每 GB 每月约 0.125 美元，增量每月不到 1 美元，未核对账单）。S12-1（迁移）本身只建空表和空索引，几乎不占磁盘，不受影响。
