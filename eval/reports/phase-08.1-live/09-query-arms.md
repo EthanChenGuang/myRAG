@@ -24,4 +24,4 @@ Private files in this container on 2026-12-14: neither baseline file is present,
 
 Estimate inside the cap: V1 $0.82 (embeddings 0.01 + rerank 0.81), L0 $0.01, L1 $0.01, probes about $0.00; total about $0.84 against the cap of $1.00 (uncertain: the tracer's measured cost per run).
 
-Waiting for the owner's dated start in the executing session.
+The owner gave the start word in the executing session on 2026-12-14 (standing delegation of 2026-12-06). Its start line is held back and no step is made: task 1 stops at its precondition until both baselines are restored with the hashes above. A wider search on 2026-12-14 (every bucket of the medical project) found neither file.
