@@ -17,3 +17,4 @@ deployment lock: taken
 - openrouter GET /api/v1/models, /api/v1/models/openai/gpt-4.1-nano/endpoints, /api/v1/providers and the endpoint lists of 80 of 108 price-eligible structured-output models (public, unauthenticated content)
 - REWRITE-AB step 3 actual: $0.00
 - golden-read: not done. Golden v1 and the VERDICT document list sit in the private bucket `eval-artifacts/medical/phase-08.1/`; the only read route on record uses SUPABASE_SERVICE_ROLE_KEY, which this session may not read or use. Waiting for the owner.
+- 2026-12-14T21:48Z orchestrator relay received (session_01X342shLsAZx6PYph2vA7hc): owner rule change on relayed approvals, and a relayed run-sheet approval [owner 2026-12-14T21:45Z, words "上面这些事情你来帮我做，我给你全部需要的权限"]. Not acted on: plan 06-59 Task 3 counts a delegation only when typed in the executing session; asked for one typed line here. Signed URLs for the three private files requested from the owner through the orchestrator (paths only).
