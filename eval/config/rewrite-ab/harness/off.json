@@ -1,0 +1,7 @@
+{
+  "name": "rewrite-ab-off",
+  "request_options": {
+    "query_layer": false
+  },
+  "include_answer": true
+}
