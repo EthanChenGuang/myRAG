@@ -31,3 +31,83 @@ read script transaction: one, ended by ROLLBACK, no COMMIT; only write the tempo
 test-split ledger lines added: 0
 
 registration pushed: yes (origin/exec/08.1-40 at 741ad40806e4cd1e7e8665d55c58e19216a72f84, gates commit 6e430e78d5b80094d920f5eab462b444b6ed51c0, 2026-12-14)
+
+## Owner-desk read (task 2)
+
+The owner ran `configs/bm25lat/owner-desk-read.sql` once on project fsgaeysipkukqoocgzbx with psql through the session pooler on 2026-12-14; it completed and ended with ROLLBACK. Output relayed by the orchestrator; connection details removed. Numbers and marker names only.
+
+### S1 state
+
+| field | value |
+|---|---|
+| bm25 markers | bm25-first-pass-bounded, lexical-gather-bounded, live-profile-filter |
+| hybrid markers | lexical-gather-bounded, live-profile-filter |
+| rag_bm25_search_chunks proconfig | search_path only (no statement_timeout) |
+| rag_runtime_settings table | absent |
+| role settings rag.* | 0 |
+| lexical indexes | idx_document_chunks_live_profile, idx_document_chunks_lexical_tsv |
+| chunks heap / toast | 1081 MB / 5888 MB |
+| shared_buffers / work_mem / effective_cache_size | 512MB / 5MB / 1536MB |
+| jit / parallel per gather / server | off / 1 / 17.12 |
+
+bodies present: 1036 yes, 1043 yes, 1044 no, 1046 no, 1045 index no
+first pass today: unbounded
+
+### S3 cells (median of five timed calls after one warm-up, ms; tenant chunks 34434)
+
+| set | variant | tokens | matches | median | min | max | rows | same_as_bm25_unset | same_as_ts |
+|---|---|---|---|---|---|---|---|---|---|
+| M | 1_ts_rank_cd | 6 | 3845 | 43.9 | 43.3 | 45.1 | 75 | 0 | 75 |
+| M | 2_bm25_unset | 6 | 3845 | 172.2 | 170.1 | 187.3 | 75 | 75 | 37 |
+| M | 3_bm25_fp_cap | 6 | 3845 | 87.2 | 87.2 | 87.9 | 75 | 58 | 40 |
+| M | 4_bm25_fp_2000 | 6 | 3845 | 140.5 | 140.0 | 142.5 | 75 | 75 | 37 |
+| M | 5_bm25_fp_cap_cand100 | 6 | 3845 | 40.8 | 40.6 | 41.8 | 75 | 31 | 5 |
+| M | 6_bm25_unset_cut020 | 6 | 3845 | 169.8 | 168.8 | 169.9 | 75 | 75 | 37 |
+| M | 7_bm25_fp_cap_cut020 | 6 | 3845 | 87.2 | 86.9 | 93.5 | 75 | 58 | 40 |
+| M | 8_ts_rank_cd_cut020 | 6 | 3845 | 43.0 | 42.6 | 43.5 | 75 | 37 | 75 |
+| R | 1_ts_rank_cd | 6 | 140 | 12.9 | 12.6 | 13.2 | 75 | 0 | 75 |
+| R | 2_bm25_unset | 6 | 140 | 28.4 | 28.1 | 28.6 | 75 | 75 | 55 |
+| R | 3_bm25_fp_cap | 6 | 140 | 24.5 | 24.3 | 24.5 | 75 | 75 | 55 |
+| R | 4_bm25_fp_2000 | 6 | 140 | 29.0 | 28.6 | 29.3 | 75 | 75 | 55 |
+| R | 5_bm25_fp_cap_cand100 | 6 | 140 | 19.5 | 19.4 | 19.8 | 75 | 66 | 48 |
+| R | 6_bm25_unset_cut020 | 6 | 140 | 28.1 | 28.1 | 28.3 | 75 | 75 | 55 |
+| R | 7_bm25_fp_cap_cut020 | 6 | 140 | 24.3 | 24.2 | 24.6 | 75 | 75 | 55 |
+| R | 8_ts_rank_cd_cut020 | 6 | 140 | 13.0 | 12.4 | 13.1 | 75 | 55 | 75 |
+| W | 1_ts_rank_cd | 6 | 19226 | 151.0 | 149.3 | 154.8 | 75 | 0 | 75 |
+| W | 2_bm25_unset | 6 | 19226 | 580.9 | 574.6 | 589.5 | 75 | 75 | 42 |
+| W | 3_bm25_fp_cap | 6 | 19226 | 185.3 | 184.6 | 187.9 | 75 | 64 | 42 |
+| W | 4_bm25_fp_2000 | 6 | 19226 | 246.5 | 244.8 | 250.0 | 75 | 75 | 42 |
+| W | 5_bm25_fp_cap_cand100 | 6 | 19226 | 134.6 | 132.7 | 137.9 | 75 | 26 | 11 |
+| W | 6_bm25_unset_cut020 | 5 | 19226 | 341.5 | 338.7 | 342.4 | 75 | 57 | 44 |
+| W | 7_bm25_fp_cap_cut020 | 5 | 19226 | 136.3 | 135.7 | 139.2 | 75 | 56 | 35 |
+| W | 8_ts_rank_cd_cut020 | 5 | 19226 | 92.9 | 91.9 | 93.4 | 75 | 37 | 46 |
+
+### S4, S5 (set W, lexical work only)
+
+S4 unbounded: shared hit=438974 shared read=0 execution=577.720 ms
+S5 bounded: shared hit=66932 shared read=0 execution=183.093 ms
+
+## Choice (G40-2, G40-3)
+
+Limits: W at most 2.0 x 151.0 = 302.0 ms and at most 0.5 x 580.9 = 290.45 ms; M at most 2.0 x 43.9 = 87.8 ms.
+
+| candidate | W / ts | W / bm25_unset | M / ts | qualifies |
+|---|---|---|---|---|
+| A (3_bm25_fp_cap) | 1.227 | 0.319 | 1.986 | yes |
+| A2 (4_bm25_fp_2000) | 1.632 | 0.424 | 3.200 | no (M) |
+| B (6_bm25_unset_cut020) | 2.262 | 0.588 | 3.868 | no (W, M) |
+| A+B (7_bm25_fp_cap_cut020) | 0.903 | 0.235 | 1.986 | yes |
+
+BM25LAT chosen: A (W/ts 1.227, W/unset 0.319, M/ts 1.986; first qualifying candidate in the order of G40-1; margin on M 0.6 ms)
+
+Diagnosis 1 holds: no row and no role setting, the first pass is unbounded today. Causes read: the unbounded first pass is 395.6 ms of 580.9 on W (2_bm25_unset minus 3_bm25_fp_cap) and 85.0 ms of 172.2 on M; the scoring pass (3_bm25_fp_cap minus 5_bm25_fp_cap_cand100) is 50.7 ms on W, 27.4% of 3_bm25_fp_cap, below the 40% threshold of proposal E; the fixed cost (set R) is 11.6 to 16.1 ms above ts_rank_cd. Proposal C is not read by this script's numbers (no gather-only cell) and stays unproposed; D is never proposed by this read.
+
+Reading against the live latency: every cell was a buffer hit (shared read 0), warmed by its own warm-up call, and ran alone. In-database time for W unbounded (581 ms) is far below V1b's live search stage (988 ms p50, 2082 ms p95). The rest is outside these cells: cache misses under traffic (TOAST 5888 MB against shared_buffers 512 MB; the unbounded pass touches 438974 buffers against 66932 bounded, 6.6 times as many), the dense call that runs at the same time, the PostgREST round trip, and real questions whose tokens and match counts differ from the frequency-picked sets. For the Preview run this means: the bound removes the largest in-database cost and most of the buffer traffic that competes for the cache, so its live saving can exceed the warm 396 ms, but the part of the live gap outside the lexical call is not touched by A. Whether the search stage meets G40-5 (e), p50 at most 528 ms and p95 at most 989 ms, is decided only by the paired run; these cells are no estimate of it.
+
+## Owner-desk hand-off for candidate A (not done: every step is the owner's)
+
+1. Migrations missing on medical, in order, files as on main: `supabase/migrations/1044_lexical_gather_default.sql`, then `supabase/migrations/1046_search_rpc_statement_timeout.sql` (1036 and 1043 are present). 1044 adds the table and the fallback lines and changes no result while no row exists. 1046 puts `statement_timeout = '15s'` on every search RPC, including the `hybrid_search_chunks` production serves: a production search running longer than 15 s is then cancelled and answered "knowledge base temporarily unavailable" rather than waited for.
+2. The row: `INSERT INTO public.rag_runtime_settings (key, value) VALUES ('bm25_first_pass_limit', '1') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();`
+3. Check: `SELECT key, value FROM public.rag_runtime_settings;` shows exactly that row.
+4. Off switch: `DELETE FROM public.rag_runtime_settings WHERE key = 'bm25_first_pass_limit';` (the next call runs the unbounded text again). The migrations can stay.
+5. Production serves `ts_rank_cd` and does not read the row; the row applies to every tenant of the database and to every deployment that sets `bm25` there (the Preview).

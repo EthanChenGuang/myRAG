@@ -1,10 +1,11 @@
 # Operations, plan 08.1-40 (BM25LAT)
 
-Every call made by this plan, one line each. Task 1 made no remote call: no live site, no Preview, no remote database.
+Every call made by this plan, one line each. This session made no remote call: no live site, no Preview, no remote database; line 2 is the owner's.
 
 | # | date | step | target | call | result |
 |---|---|---|---|---|---|
 | 1 | 2026-12-14 | task 1, read script local run | local PostgreSQL 16.15, cluster port 5544, database `bench` (container only) | `psql -f configs/bm25lat/owner-desk-read.sql`, three times | pass |
+| 2 | 2026-12-14 | task 2, owner-desk read (the owner's step) | Supabase fsgaeysipkukqoocgzbx (medical), psql through the session pooler | `psql -f configs/bm25lat/owner-desk-read.sql`, once, by the owner; output relayed by the orchestrator | completed, ROLLBACK |
 
 ## Read script local run (task 1, step 4)
 
