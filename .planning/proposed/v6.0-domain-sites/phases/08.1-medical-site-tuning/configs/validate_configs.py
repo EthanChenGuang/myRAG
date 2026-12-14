@@ -67,6 +67,13 @@ assert v0_diff == {
 }, v0_diff
 assert all(k in v0 for k in ref_b.env)
 
+# V1b (gates amendment paragraph 67): REF-B with only BM25 lexical scoring added, to separate the latency of BM25 from
+# that of the language settings V1 also changes.
+v1b = RegressionRunConfig.model_validate_json((d / "v1b-bm25-refb.json").read_text()).env
+v1b_diff = {k: v for k, v in v1b.items() if ref_b.env.get(k) != v}
+assert v1b_diff == {"RAG_LEXICAL_SCORING": "bm25", "RAG_LEXICAL_BM25_B": "0.75", "RAG_LEXICAL_BM25_K1": "1.2"}, v1b_diff
+assert all(k in v1b for k in ref_b.env)
+
 # The control DEP (gates amendment paragraph 29, owner decision D-53): the medical deployment as the inventory of plan
 # 08.1-02 recorded it. It carries V0's keys and differs from V0 in four values: the two of the backbone (no lexical leg,
 # no reranker) and the two security values, which the deployment has at their defaults. No override. It is a control and
