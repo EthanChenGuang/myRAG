@@ -32,3 +32,6 @@
 
 ## 2026-12-14T12:48Z Vercel — rag-leg, myrag project transfer to Pro team
 - Owner approved in this session. Target team_tHRDIP8AtALXIH4nKvMjUBwg. Domains verified, sites 200.
+
+## 2026-12-14T13:31Z Vercel — rag-fin project transfer to Pro team; eval endpoint env set false
+- Owner approved transfer of all three (12:47Z). Redeploy pending (429).
