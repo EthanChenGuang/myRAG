@@ -32,3 +32,4 @@ deployment lock: taken
 | 21 | 2026-12-13T23:42Z-00:04Z | CUTOFF 2 | runner CUT-REF.1, CUT-REF.2, CUT-REF.3 (320 items each, cut-ref); baseline record-reports --allow-spread (local) | rag-med preview; the medical site's database through the app | three valid runs; baseline 5ac7da0f…; about $1.71 |
 | 22 | 2026-12-14 | CUTOFF 1 | Vercel POST env (preview) RAG_LEXICAL_DF_CUTOFF=on, _SHARE=0.20, _KEEP=2, _MIN_CHUNKS=1000 (state cut-020); redeploy of dpl_Hmj5cTEL (706f1106, preview) | rag-med preview | ok; dpl_G41chobw… building |
 | 23 | 2026-12-14 | CUTOFF 3 | runner probe (1 item, cut-020) | rag-med preview; the medical site's database through the app | ok; cutoff served (3 of 18 tokens dropped); about $0.002 |
+| 24 | 2026-12-14T11:10Z-11:18Z | CUTOFF 3 | runner sample (20) and CUT-020 (320, cut-020); paired (local) against the CUT-REF baseline | rag-med preview; the medical site's database through the app | healthy; valid; non-inferior; about $0.61 |

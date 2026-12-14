@@ -182,3 +182,28 @@ CUT-020 probe: effective_config_hash=740404ea92c7e3cd3509c1c08b44e0debf91b7663ac
 
 - Probe, 1 item of the sample: HTTP ok; every enabled stage `ok`; search counts dense 75 and lexical 75; the search stage carries the cutoff detail `lexical_common_terms_dropped` (18 lexical tokens seen, 3 dropped); reranker served; the trace's settings show the four cutoff values. Search stage 1397 ms on the first request after the build. Cost about $0.002. The session stops here for the owner (run sheet) before the sample of 20.
 - Owner's words in this session, 2026-12-14: 「跑 20 条样本，健康就直接跑全量」 (the sample, then the full run without a stop when the sample's search health passes).
+
+## Sample and run of CUT-020
+
+- Sample, 2026-12-14 11:10Z: 20 of 20 answered, every enabled stage `ok`, search p50 556 ms and p95 830 ms, the cutoff served on 20 of 20 (13 dropped, 7 kept, none unavailable or small corpus), about $0.04. Health passed, so the run followed without a stop (owner's words above).
+
+CUT-020 run: id=242a81d4-c0d9-463e-984b-abf131051382 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=29f249de2f39aa4305bca270864d78c5f87ce7852c8807288531f5f45c012855 effective_config_hash=740404ea92c7e3cd3509c1c08b44e0debf91b7663ac80646f1dc4061911e69cc items=320 valid=yes
+CUT-020 injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+CUT-020 cutoff: requests=320 dropped=237 kept=83 unavailable=0 small_corpus=0 tokens_dropped=459
+CUT-020 search health inputs: requests=320 errors=0 timeouts=0 search_p50=385 search_p95=642 at=runs
+search health CUT-020: pass
+CUT-020 vs CUT-REF recall_at_5: no difference shown diff=+0.002 ci=[-0.009, +0.013]
+CUT-020 vs CUT-REF recall_at_10: no difference shown diff=+0.006 ci=[-0.006, +0.019]
+CUT-020 vs CUT-REF mrr: no difference shown diff=+0.000 ci=[-0.010, +0.010]
+CUT-020 vs CUT-REF correct_refusal_rate: no difference shown diff=+0.000 ci=[+0.000, +0.000]
+CUT-020 vs CUT-REF false_refusal_rate: no difference shown diff=+0.000 ci=[+0.000, +0.000]
+gated slices: 19 reported only: 0 (minimum 30 items)
+CUT-020 gate inputs: worst_slice=+0.000 shown_worse=0 p50=1054 p95=1432 limit_p50=1105 limit_p95=2000
+CUT-020 search latency: ref_p50=384 ref_p95=719 arm_p50=385 arm_p95=642
+
+- Run 2026-12-14 11:10Z to 11:18Z on `dpl_G41chobw…` (state `cut-020`, `706f1106`), database on `Small` compute: 320 of 320 traces, every enabled stage `ok`, reranker served on 320 of 320; the cutoff dropped terms on 237 requests (459 terms in all) and kept every term on 83. Paired with the tool's seed 20261123 and 10,000 resamples against the CUT-REF baseline and `configs/noise.medical.json` (sha256 f0c466ee…, as registered): no metric moves on any of the 19 gated slices beyond the noise; recall@10 +0.006 overall. The arm is non-inferior (worst slice +0.000, nothing shown worse, retrieval total inside its limits).
+- Search stage latency (the reading's own measure, nearest-rank on the traces; the reference is the mean over its three runs): p50 384 to 385 ms, p95 719 to 642 ms (-10.7%). The plan's search-latency rule (arm p95 at most 90% of the reference p95) holds, narrowly: 642 against a bound of 647.
+- No answer reading has been made yet; eligibility needs it (steps 4 to 6).
+- Measured cost of step 3: about $0.61 (probe $0.002, sample $0.04, run $0.57), inside the owner's USD 1.00 for the arm.
+
+CUTOFF step 3 actual: $0.61
