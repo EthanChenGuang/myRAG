@@ -4,7 +4,7 @@ Branch `exec/06-59` from `plan/06-rewrite-ab` @ 342d13dd. Spend USD 0.00; no ser
 
 06-59 registration: commit=see `git log -1 --format=%H -- eval/decisions/06-rewrite-ab-prereg.md` (files commit ef896e4991d01908d633bff11f03c6fbd6a098ca)
 06-59 spend: $0.00
-06-59 proposal: not run
+06-59 proposal: not run (outcomes after amendment 2: ship_one_step | owner_decides | stop)
 06-59 owner reading: no answer
 
 ## Task 1 (registration, arm files, rule tool)
@@ -35,3 +35,10 @@ Branch `exec/06-59` from `plan/06-rewrite-ab` @ 342d13dd. Spend USD 0.00; no ser
 - N3: pre-generation latency is recorded only on answered turns, so every arm whose latency is read asks for answers (P and M for timing, not judged).
 - N4: `config/rag/price-table.json` has no generation price (`usd: null`). As registered, answer correctness then reads `not_measured (price_not_provided)` and the proposal is `keep_2000` by construction; the run would yield latency, completion and cut readings only. A price line committed before Task 3 changes that.
 - Task 3 waits for the Vercel Git link of `rag-med` (dispatcher decision 4) and the owner's `CAP 06-59` and `START 06-59` lines.
+
+## Amendment 2 (2026-12-14, before any measurement)
+
+- Owner decision relayed by the dispatcher: latency limit is one_step's own 3200 ms; outcomes `ship_one_step` (quality gain shown, nothing worse), `owner_decides` (no difference or not measured; the tool never reverts), `stop` (anything worse or latency over 3200 ms). Rule tool version 2 and its 18 tests encode it.
+- N4 closed: price lines from OpenRouter's public model list (read 2026-12-14) for `anthropic/claude-sonnet-4.5`, `google/gemini-2.5-flash-lite` and `openai/gpt-5-mini`. The repo default generator is over the USD 0.90 answer rule, so the runner files pin the substitute `google/gemini-2.5-flash-lite`.
+- N3 accepted. The rag-med Git link is reported reconnected by the dispatcher (14:50Z).
+- Cost estimate about USD 3.15 (judge about USD 2.80, uncertain 1.40 to 5.60). Cap needed to measure answer correctness: `CAP 06-59 $3.50`; at USD 1.00 the outcome is `owner_decides` by construction.
