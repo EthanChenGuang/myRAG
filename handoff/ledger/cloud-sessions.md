@@ -2717,3 +2717,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T11:55Z TRAIN 100s MERGED: PR #249 head 38447d2f, 34/34 green, planning-only (2 files), merge sha 49a59238 (dispatcher merged; builder's classifier refused). Not deployed (no product change).
 - 2026-12-14T11:53Z 06-52 amend plan/06-52-amend 2ebc5a9c accepted (orchestrator decision, owner may overturn); sent to sixhUi9r to re-base and stop at owner checkpoint.
 - 2026-12-14T11:20Z 08.1-34 CUT-020 retrieval: non-inferior, search p95 719->642 ms (-10.7%); spent $2.36/$5; answer steps 4-6 (~$1.80) wait owner.
+- 2026-12-14T11:59Z 06-52 sixhUi9r CHECKPOINT exec/06-52 9cbc7e8c: Task 1 ok (anchor 40 files, request+wire pins ok, tests 7/7, tsc 0). Bundle expires 2026-12-16T11:55Z. Waits owner Task 2 (one-time key $1, dub1 probe repo). $0.
