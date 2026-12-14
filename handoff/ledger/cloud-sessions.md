@@ -2733,3 +2733,8 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T14:00Z S12-3 legal halfvec arm done (293). rag-leg env RAG_DENSE_STORAGE -> float4; promoted back dpl_Bqk43 (a613f911 float4, eval on); alias verified. Legal dense-leg ~2h left.
 - 2026-12-14T14:04Z 08.1-09 gates para 64 REBASE pushed (482a0659 + 1551073c; owner approved check_record/GATES edits in session). SPAWN reviewer shV5nBV3 (opus, report-only) on 1551073c. Golden signed URL still owed by owner.
 - 2026-12-14T14:17Z 08.1-09 review shV5nBV3: PASS-with-nits (scope narrow, selftest 2977/0, SUMS ok, merge textual only). Golden restored (a6548201, 476). Cleared REBASE (owner cap $3) after N1/N2 fixes. Reviewer to archive when idle.
+- 2026-12-14T14:27Z archived (idle, unpushed_work=false): si9RsWNU go-sheet, skgyEt1C train 100s, smrJLLn 08.1-34, sjJqgon2 06-52 amend. Kept (unpushed_work=true or unknown): shV5nBV3, siCaP3gS, smwrxGAK, shVtPsc9, skSnwr6, sjkNLxx9.
+- 2026-12-14T14:27Z spawned smNvJofP 11-11 executor (opus, exec/11-11, base 49a59238, up to O-18; no DB write, no OS-11-3).
+- 2026-12-14T14:27Z spawned skeZsZAT 08-29 task-1 executor (opus, exec/08-29, base 49a59238, $0, stops at first owner checkpoint).
+- 2026-12-14T14:27Z spawned siacgyUC train 100t builder (opus, ci/merge-train-100t: exec/08.1-34 e0fa8f2a onto 49a59238; no merge without dispatcher).
+- 2026-12-14T14:27Z not spawned: 10-14/10-15 already at owner checkpoints (exec/10-14 3950fb63, exec/10-15 c17f6f13).
