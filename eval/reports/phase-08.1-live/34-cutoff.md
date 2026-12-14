@@ -223,3 +223,16 @@ answer projection: $5.28
 - The projection, $0.033 a judged-and-answered item times 160, is $5.28. With the spend so far (about $3.06) it is above the label's cap line of USD 5.00, so by the registered rule the answer reading does not fit the cap; the record waits for the owner (a higher cap line, or the answer reading not run for the cap).
 
 CUTOFF step 4 actual: $0.70
+
+## Decision on the answer reading and the outcome
+
+- Owner's words in this session, 2026-12-14, after the session's recommendation: 「按你的建议，停止答案读数并收尾」. The cap line stays USD 5.00; the projection does not fit it.
+- Free check behind the recommendation (local, from the traces): on the 80 items of the answer subset, the passages the generator reads differ between `CUT-020` and each reference run on 18 items and are identical on 62; no item changes between answered and refused; the three reference runs give identical passages to each other.
+
+answer reading: not run (cap)
+CUT-020.A: not run (cap)
+CUT-REF.A: not run (cap)
+CUTOFF eligible: not read (no answer reading)
+follows: the cutoff stays off
+
+- Reading in plain words: on the medical site, behind Voyage `rerank-3`, the cutoff at share 0.20 leaves retrieval quality as it was (no metric moves on any gated slice) and shortens the search stage's p95 by 10.7% (719 to 642 ms) while its median stays the same; the retrieval total does not move. The registered rule needs an answer reading for `yes`, which the owner chose not to buy, so eligibility is not read. The cutoff stays off; nothing is activated.
