@@ -111,7 +111,7 @@ write W12-1 legal: rag_halfvec_mark_ready, status ready, 2026-12-14T00:10:38Z
 S12-2 legal (read 00:10:4xZ): rag_chunk_halfvec_hnsw valid and ready, 169,238,528 B (estimate 171,532,288; worst 228,709,717); no rebuild. Copy table total 351,952,896 B with its indexes; database 1,688,024,755 B (was 1,309,619,891); filesystem 5,916,921,856 B free (00:10:42Z).
 removal report legal (00:10:4xZ): float4 index 365,780,992 B ok; copy index 41,878 rows ok; tenant ready ok. S12-5 still needs S12-3 and S12-4 first.
 
-Owner checkpoint (waiting): S12-3 legal on the owner's machine (12-RUNSHEET-LIVE.md, S12-3); RAG_DENSE_STORAGE stays float4 on legal until then.
+Owner checkpoint (waiting): S12-3 legal on the owner's machine (12-RUNSHEET-LIVE.md, S12-3), golden DEV half: legal project storage bucket eval-artifacts, legal-golden/v1/dev/golden-v1.dev.jsonl, 293 items, sha256 88139ac6…53f8, copied to eval/golden/private/legal/golden/dev/; RAG_DENSE_STORAGE stays float4 on legal until then.
 
 ## finance
 
@@ -147,6 +147,6 @@ write W12-1 finance: rag_halfvec_mark_ready, status ready, 2026-12-13T22:12:47Z
 S12-2 finance (read 22:12:5xZ): rag_chunk_halfvec_hnsw valid and ready, 174,440,448 B (estimate 172,716,032; worst 230,288,043); no rebuild. Copy table total 358,416,384 B with its indexes; database 1,365,448,371 B (was 1,006,810,803); filesystem 8,416,882,688 B, 6,273,929,216 B free (22:12:51Z).
 removal report finance (22:12:5xZ): float4 index 344,801,280 B ok; copy index 42,167 rows ok; tenant ready ok. S12-5 still needs S12-3 (equivalent verdict) and S12-4 (switch served) first.
 
-owner started S12-3 finance: reported done by the owner in this session, read at 2026-12-13T23:29:20Z (start time not given); reports on the owner's machine under eval/out/phase-12-finance (not visible to this cloud session; no computer folder is shared).
+step S12-3 finance: not run (correction 2026-12-14T09:45Z, dispatcher: no golden file and no eval/out/phase-12-finance exist on the owner's machine; the owner's "S12-3 finance 跑完了" of 2026-12-13T23:29Z did not produce a reading; the owner will run it again with the DEV half: finance project storage bucket eval-artifacts, golden/11-06/dev/golden-v1.dev.jsonl, 357 items, sha256 e3133fb0…8b31, copied to eval/golden/private/finance/golden/dev/)
 
-Owner checkpoint (waiting): the verdict line and the R12-STORE, R12-LAT, R12-CONV, R12-MEM lines of the rag_eval.dense_compare report, pasted verbatim, and confirmation that RAG_DENSE_STORAGE is back to float4 on the finance deployment.
+Owner checkpoint (waiting): S12-3 finance run on the owner's machine (12-RUNSHEET-LIVE.md, S12-3), then the verdict and R12 lines pasted in this session.
