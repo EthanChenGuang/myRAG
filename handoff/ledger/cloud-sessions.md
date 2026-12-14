@@ -2791,3 +2791,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T22:00Z opened siGgfw5m (session_01X342siGgfw5mRo6VBJYCCC, opus) exec/quick-halfvec-ready-log from main c655fb5c: find cause, log reason, trace detail; $0, no deploy.
 - 2026-12-14T22:00Z 11-11 inputs: finance signed-URL script sent to owner (5 objects, 24h); RAG_EVAL_SECRET is owner-set at lock time (R6-3).
 - 2026-12-14T22:01Z owner (orchestrator session, verbatim): "18选b, site-rerank的上限批准". Relayed to si8Yndsz: decision 18 (b); decision 4 site-rerank approved $5.00 (cap only, step word start finance rerank arms not given).
+- 2026-12-14T22:05Z OWNER RULE: no new sessions from now (quota near limit). Archived (unpushed_work=false): sk1jZRsP, skKXPxeR, smjjCViF. Kept: active/blocked children and those with unpushed work.
