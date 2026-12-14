@@ -2790,3 +2790,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T22:00Z smviFyaa 12-13 EXPLAIN (exec/12-13 e34e1bf8): planner uses copy HNSW fine; correction: app never sent p_dense_storage=halfvec, float4 served (safe). Suspect halfvecReady() silent error->not ready. Baseline copy idx_scan 298 / float4 2458 at 21:58Z. S12-5 not offered.
 - 2026-12-14T22:00Z opened siGgfw5m (session_01X342siGgfw5mRo6VBJYCCC, opus) exec/quick-halfvec-ready-log from main c655fb5c: find cause, log reason, trace detail; $0, no deploy.
 - 2026-12-14T22:00Z 11-11 inputs: finance signed-URL script sent to owner (5 objects, 24h); RAG_EVAL_SECRET is owner-set at lock time (R6-3).
+- 2026-12-14T22:01Z owner (orchestrator session, verbatim): "18选b, site-rerank的上限批准". Relayed to si8Yndsz: decision 18 (b); decision 4 site-rerank approved $5.00 (cap only, step word start finance rerank arms not given).
