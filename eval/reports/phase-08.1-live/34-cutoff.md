@@ -176,3 +176,8 @@ CUTOFF step 2 actual: $1.75
 - Owner's words in this session, 2026-12-14: 「放行 CUT-020，上限 $1」 (a limit of USD 1.00 for the arm's probe, sample and run, inside the label's cap).
 
 CUTOFF step 3 estimate: $0.62 (runner; e3+e4; items=341; certain; no site change; run=arm-runs)
+- Preview state `cut-020`: the four cutoff values added for Preview (`RAG_LEXICAL_DF_CUTOFF=on`, share `0.20`, keep `2`, minimum `1000`); preview rebuilt from the same deployment as `dpl_G41chobwoga94fKpzfmrDfndocHB` (`706f1106`), READY on 2026-12-14.
+
+CUT-020 probe: effective_config_hash=740404ea92c7e3cd3509c1c08b44e0debf91b7663ac80646f1dc4061911e69cc stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble
+
+- Probe, 1 item of the sample: HTTP ok; every enabled stage `ok`; search counts dense 75 and lexical 75; the search stage carries the cutoff detail `lexical_common_terms_dropped` (18 lexical tokens seen, 3 dropped); reranker served; the trace's settings show the four cutoff values. Search stage 1397 ms on the first request after the build. Cost about $0.002. The session stops here for the owner (run sheet) before the sample of 20.
