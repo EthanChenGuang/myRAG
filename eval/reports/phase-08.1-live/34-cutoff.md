@@ -207,3 +207,9 @@ CUT-020 search latency: ref_p50=384 ref_p95=719 arm_p50=385 arm_p95=642
 - Measured cost of step 3: about $0.61 (probe $0.002, sample $0.04, run $0.57), inside the owner's USD 1.00 for the arm.
 
 CUTOFF step 3 actual: $0.61
+
+## The answer reading (CUTOFF steps 4 to 6)
+
+- Owner's words in this session, 2026-12-14: 「放行答案探测，上限 $0.3」 (a limit of USD 0.30 for the cost probe).
+
+CUTOFF step 4 estimate: $0.20 (runner; e3+e4; items=20; uncertain; no site change; run=answer-probe)
