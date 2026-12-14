@@ -340,11 +340,11 @@ function deploymentModeName(): 'single-tenant' | 'multi-tenant' {
 }
 
 /** One line per profile: its partial HNSW index state and, when it is missing or invalid, the statements the owner runs from psql. */
-export function denseIndexLines(indexes: import('./profile-ops').DenseProfileIndex[]): string[] {
+export function denseIndexLines(indexes: import('./profile-ops').DenseProfileIndex[], label = 'dense index'): string[] {
   const lines: string[] = [];
   for (const row of indexes) {
     const state = row.valid ? 'valid' : row.present ? 'invalid' : 'missing';
-    lines.push(`[RAG Chunking]   profile ${row.profileId} dense index ${row.indexName}: ${state}`);
+    lines.push(`[RAG Chunking]   profile ${row.profileId} ${label} ${row.indexName}: ${state}`);
     if (row.present && !row.valid) lines.push(`[RAG Chunking]     run from psql: ${row.dropSql}`);
     if (!row.valid) lines.push(`[RAG Chunking]     run from psql: ${row.createSql}`);
   }
@@ -456,6 +456,11 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       }
       io.out(`[RAG Chunking] dense profile scope: ${indexes.some((row) => row.scopeOn) ? 'on' : 'off'}`);
       for (const line of denseIndexLines(indexes)) io.out(line);
+      const copies = await ops.listHalfvecProfileIndexes(options);
+      if (copies !== null) {
+        io.out(`[RAG Chunking] halfvec copy: ${copies.some((row) => row.copyInUse) ? 'in use' : 'not in use'}`);
+        for (const line of denseIndexLines(copies, 'halfvec copy index')) io.out(line);
+      }
       return 0;
     }
 
@@ -540,6 +545,9 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
         const indexes = await ops.listDenseProfileIndexes(options);
         const own = indexes?.find((row) => row.profileId === scope.profileId && row.present) ?? null;
         if (own) io.out(`[RAG Chunking] dense index of ${own.profileId}: present; after the purge the owner drops it from psql: ${own.dropSql}`);
+        const copies = await ops.listHalfvecProfileIndexes(options);
+        const copy = copies?.find((row) => row.profileId === scope.profileId && row.present) ?? null;
+        if (copy) io.out(`[RAG Chunking] halfvec copy index of ${copy.profileId}: present; after the purge the owner drops it from psql: ${copy.dropSql}`);
       }
       if (parsed.apply && !hostMatches) {
         io.err('[RAG Chunking] --database-host does not match the host of the report: nothing written');
@@ -603,6 +611,11 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
         const wanted = ops.denseIndexProfilesFor(parsed.profileId);
         const indexes = (await ops.listDenseProfileIndexes(options).catch(() => null)) ?? [];
         for (const line of denseIndexLines(indexes.filter((row) => wanted.includes(row.profileId) && !row.valid))) io.err(line);
+      }
+      if (error.reason === 'halfvec_profile_index_missing' && parsed.command === 'activate') {
+        const wanted = ops.denseIndexProfilesFor(parsed.profileId);
+        const copies = (await ops.listHalfvecProfileIndexes(options).catch(() => null)) ?? [];
+        for (const line of denseIndexLines(copies.filter((row) => wanted.includes(row.profileId) && !row.valid), 'halfvec copy index')) io.err(line);
       }
       if (error.detail !== `chunking_${error.kind}_refused:${error.reason}`) io.err(`[RAG Chunking] detail: ${error.detail}`);
       return 3;

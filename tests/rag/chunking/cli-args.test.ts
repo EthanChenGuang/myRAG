@@ -311,4 +311,15 @@ describe('rag:chunking dense-index (1051)', () => {
       '[RAG Chunking]     run from psql: CREATE INDEX CONCURRENTLY x;',
     ]);
   });
+
+  it('labels the halfvec copy indexes (1052)', () => {
+    const lines = denseIndexLines(
+      [{ indexName: 'idx_hv_emb_p_x', scopeOn: true, createSql: 'CREATE INDEX CONCURRENTLY y;', dropSql: 'DROP INDEX CONCURRENTLY y;', profileId: 'legacy', present: false, valid: false }],
+      'halfvec copy index',
+    );
+    expect(lines).toEqual([
+      '[RAG Chunking]   profile legacy halfvec copy index idx_hv_emb_p_x: missing',
+      '[RAG Chunking]     run from psql: CREATE INDEX CONCURRENTLY y;',
+    ]);
+  });
 });
