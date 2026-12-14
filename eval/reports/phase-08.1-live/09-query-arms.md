@@ -16,6 +16,11 @@ QUERY cap approved: $1.00 (2026-11-30)
 E1 evaluation use: allowed (2026-11-29)
 E3 evaluation use: allowed (2026-11-30)
 
+Re-registration of 2026-12-14 under gates paragraph 64 (rebuild of the two baselines, label REBASE): the block below supersedes the one above (R0-3: the last line counts).
+
+registered before run
+gates commit: 482a065914aed5ef6cbcddb22cb5b14d25419d45
+
 ## Preparation (session, local, no call)
 
 Copied from the tracer record: the golden, manifest and baseline hash lines above, and the measured cost per run. Every run must carry the golden file hash and item count of REF-B.1 (476 items). Arm files: `configs/SHA256SUMS` verifies (48 entries); `validate_configs.py` prints `arm_files=21 harness_files=21 review_config=1 ok`.
