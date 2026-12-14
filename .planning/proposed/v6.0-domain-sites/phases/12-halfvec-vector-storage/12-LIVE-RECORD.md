@@ -112,7 +112,18 @@ S12-2 legal (read 00:10:4xZ): rag_chunk_halfvec_hnsw valid and ready, 169,238,52
 removal report legal (00:10:4xZ): float4 index 365,780,992 B ok; copy index 41,878 rows ok; tenant ready ok. S12-5 still needs S12-3 and S12-4 first.
 
 golden S12-3 legal: DEV half downloaded 2026-12-14 from the owner's signed URL to eval/golden/private/legal/golden/dev/golden-v1.dev.jsonl (git-ignored), 327,871 B, 293 lines, sha256 88139ac6…53f8: matches.
-Owner checkpoint (waiting): S12-3 legal on the owner's machine (12-RUNSHEET-LIVE.md, S12-3), golden DEV half: legal project storage bucket eval-artifacts, legal-golden/v1/dev/golden-v1.dev.jsonl, 293 items, sha256 88139ac6…53f8, copied to eval/golden/private/legal/golden/dev/; RAG_DENSE_STORAGE stays float4 on legal until then.
+owner go S12-3 legal: typed in this session ("这个结束完， 开始 S12-3 legal"), 2026-12-14T10:3xZ, to start after finance; run by this session as for finance (same adapter, same deviations)
+owner started S12-3 legal: 2026-12-14T13:27:59Z
+- dense-leg: 293 items, 13:28:00Z to 16:06:49Z, iterative scan off, access off; output eval/out/phase-12-legal (git-ignored).
+- eval route: float4 arm 13:27:59Z to 13:36:25Z; halfvec arm 13:51:05Z to 13:59:02Z on the deployment with RAG_DENSE_STORAGE=halfvec (traces read halfvec; the float4 traces carry no value); back to float4 about 14:00Z (promotion of the float4 deployment). float4: recall@5 0.788, recall@10 0.828, MRR 0.698, correct refusal 0.517, false refusal 0.025; halfvec: the same with MRR 0.699.
+site legal: halfvec equivalent
+- G12-SITE-0 PASS (233 answerable); G12-SITE-1 PASS (H-ANN minus F-ANN: 0 on every metric, 0 items differ); G12-SITE-2 PASS (overlap with F-EXACT: H-ANN 0.9863 @10, 0.9859 @50 against F-ANN 0.9805, 0.9829); G12-SITE-3 PASS (H-EXACT overlap 1.0, Δcos 0: the stored float4 values are exact half-precision values, as on finance); G12-SITE-4 PASS (refusal agreement 1.0 over 293 items, 0 flips); G12-SITE-5 PASS.
+R12-STORE legal: copy table 351,952,896 B with indexes, copy HNSW 169,238,528 B; float4 HNSW 365,780,992 B (S12-5 not taken)
+R12-LAT legal (in-database ms, p50/p95): F-ANN 1,394/2,426; H-ANN 1,449/2,494; F-EXACT 9,381/10,649; H-EXACT 14,049/18,208
+R12-CONV legal: W12-1 84 batches, 28 min, 41,878 rows, 0 missing, 0 mismatched
+R12-MEM legal: copy HNSW 169 MB = 66% of 256 MB shared_buffers (float4 HNSW 366 MB = 143%)
+
+Owner checkpoint (waiting): S12-4 legal, the owner's decision: switch-on (RAG_DENSE_STORAGE=halfvec on every deployment reading the legal database, then redeploy) or switch-off (keep float4). S12-5 only after the switch has served and removal-report prints no blocker.
 
 ## finance
 
