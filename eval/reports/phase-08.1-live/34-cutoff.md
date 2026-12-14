@@ -213,3 +213,13 @@ CUTOFF step 3 actual: $0.61
 - Owner's words in this session, 2026-12-14: 「放行答案探测，上限 $0.3」 (a limit of USD 0.30 for the cost probe).
 
 CUTOFF step 4 estimate: $0.20 (runner; e3+e4; items=20; uncertain; no site change; run=answer-probe)
+
+answer cost probe: items=20 generator=$0.26 judge=$0.40 per item=$0.0330
+answer projection: $5.28
+
+- Probe, 2026-12-14, on state `cut-020`: the first 16 answerable and the first 4 no-answer items of the answer subset with `--citations` (private scratch directory `eval/out/phase-08.1/34-runs/answer-probe`); 20 of 20 traces, every enabled stage `ok`; 12 answered, 8 refused (4 of 4 no-answer refused, 4 of 16 answerable refused), 36 citations, 0 invalid. The site's generator is `anthropic/claude-sonnet-4.5`; the judge is `openai/gpt-5-mini` (`eval/config/judge.json`), another family, so no exit 5. The judge first refused to start with no key under `OPENAI_API_KEY`, then failed on HTTP 401 from its embedding client (default host api.openai.com); it ran with `RAG_EVAL_OPENAI_VIA=openrouter` (the repository's switch for this case), exit 0, 12 items judged; report-only means faithfulness 1.000 (DeepEval) and 0.758 (Ragas), answer relevance 0.988 and 0.872, context recall 1.000.
+- Cost. Judge: $0.40, the change of the OpenRouter key's usage counter across the judge run (an upper bound: another session on the same key would add to it). Generator: $0.26, estimated (the site's own key is not readable here): 12 answers, the trace's context tokens plus about 2,500 prompt tokens each, the answer length at 3.5 characters a token, at USD 3 and 15 a million tokens. Retrieval of the 20 items about $0.04. Step 4 in all about $0.70.
+- The owner's limit for the probe was USD 0.30; the probe went over it by about $0.40. The judge's cost per item was unknown before the call (the plan's USD 0.20 was an assumption, A4), and the session made the one judge call without a stop in between.
+- The projection, $0.033 a judged-and-answered item times 160, is $5.28. With the spend so far (about $3.06) it is above the label's cap line of USD 5.00, so by the registered rule the answer reading does not fit the cap; the record waits for the owner (a higher cap line, or the answer reading not run for the cap).
+
+CUTOFF step 4 actual: $0.70

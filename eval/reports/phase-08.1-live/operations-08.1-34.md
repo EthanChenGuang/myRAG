@@ -33,3 +33,4 @@ deployment lock: taken
 | 22 | 2026-12-14 | CUTOFF 1 | Vercel POST env (preview) RAG_LEXICAL_DF_CUTOFF=on, _SHARE=0.20, _KEEP=2, _MIN_CHUNKS=1000 (state cut-020); redeploy of dpl_Hmj5cTEL (706f1106, preview) | rag-med preview | ok; dpl_G41chobw… building |
 | 23 | 2026-12-14 | CUTOFF 3 | runner probe (1 item, cut-020) | rag-med preview; the medical site's database through the app | ok; cutoff served (3 of 18 tokens dropped); about $0.002 |
 | 24 | 2026-12-14T11:10Z-11:18Z | CUTOFF 3 | runner sample (20) and CUT-020 (320, cut-020); paired (local) against the CUT-REF baseline | rag-med preview; the medical site's database through the app | healthy; valid; non-inferior; about $0.61 |
+| 25 | 2026-12-14 | CUTOFF 4 | runner answer probe (20, cut-020, --citations); judge (OpenRouter, gpt-5-mini; embeddings via OpenRouter); OpenRouter GET /key before and after (free) | rag-med preview; OpenRouter | ok; about $0.70 (over the owner's $0.30 limit) |
