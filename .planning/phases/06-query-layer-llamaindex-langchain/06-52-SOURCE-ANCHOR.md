@@ -1,4 +1,4 @@
-# 06-52 source anchor, request pin and builder corrections (amendment of 2026-12-14)
+# 06-52 source anchor, request pin, wire pin and builder corrections (amendment of 2026-12-14)
 
 Status: registered on 2026-12-14, before any run of plan 06-52. Section 1 says what "before any run" rests on.
 
@@ -15,7 +15,7 @@ Names used below:
 
 Plan 06-52 required, in its Task 1 precondition and in its Task 5 check, that `src` (without the resolver file of plan 06-58) and `rag-sidecar` have no difference from the registration commit. The check was written for a quiet branch. Between the registration commit and the anchor, 1,541 commits reached `main` with the merges of Phases 8, 9 and 12: 268 files under `src` and 119 under `rag-sidecar` changed, and `eval/config/latency-budgets.json` gained six stage entries. The check cannot pass on `main` any more, and the executor of plan 06-52 stopped at the Task 1 precondition, before anything was built.
 
-The check had one purpose (threat T-06-164): no source change between the registration and the measurement may change what is measured. What is measured is two things: the 856 requests, and the client code that sends them from `dub1`. The amendment pins both directly instead of comparing every source file.
+The check had one purpose (threat T-06-164): no source change between the registration and the measurement may change what is measured. What is measured is two things: the 856 requests, and the client code that sends them from `dub1`. Instead of comparing every source file, the amendment pins the request list, tests what the client code puts on the wire (both in section 6) and compares the files they are made from with a named commit (section 2).
 
 On 2026-12-14, when this file was written:
 - none of `06-52-SUMMARY.md`, `eval/reports/phase-06-live/dub1-query-llm-latency.json`, `eval/reports/phase-06-live/query-timeout-proposal.json` and `eval/decisions/06-query-timeouts.md` exists at the anchor;
@@ -62,7 +62,7 @@ The six files that differ:
 **`src/lib/env.ts` (in the bundle; 30 lines added, 5 removed).**
 - Added keys with defaults for later phases (`RAG_RETRIEVAL_RUNTIME`, `RAG_REFUSAL_FLOOR_HISTORY_FALLBACK`, `RAG_REFUSAL_FLOOR_CALIBRATED`, four `RAG_LEXICAL_DF_CUTOFF*` keys, `RAG_REFERENCE_KEYS`, `RAG_REFERENCE_EXPANSION`, `RAG_AS_OF_FILTER`, `RAG_AS_OF_PROPOSE`, `RAG_VERSION_SCOPE_DENSE`, `RAG_DENSE_STORAGE`, `RAG_RETRIEVE_TOKEN_SECRET`, `RAG_KEEP_WARM`, `RAG_KEEP_WARM_SECRET`, `RAG_ENTITY_MISMATCH_REFUSAL`, `RAG_SECTION_OUTLINES`, `RAG_SECTION_PATH_FIT`, `RAG_IMPORT_VALIDITY`), a new default for `RAG_INGEST_CALLBACK_READ_TIMEOUT_SECONDS` and a new helper `getEmbedTitle`. The client reads none of them.
 - The default application name changed from `myRAG` to `Proof` (`NEXT_PUBLIC_APP_NAME`, `getAppName`, and the two defaults derived from it).
-- The client reads three things from this file: the OpenRouter key, the site URL and `getAppName()`. Only the last one changed. **This changes one thing in what the probe sends: the attribution header `X-Title` of each call reads `Proof` where the registration's source sent `myRAG`**, because the throwaway project sets no application name. Section 5 shows that nothing else in the outgoing request differs. The header is the application name OpenRouter shows for a call. It is not part of the prompt, and both values have five characters, so the request size is the same. Whether OpenRouter treats two application names differently cannot be checked from here. That is why the plan names the header to the owner before the paid start words and in the measurement record.
+- The client reads three things from this file: the OpenRouter key, the site URL and `getAppName()`. Only the last one changed. **Left alone, this would change one thing in what the probe sends: the attribution header `X-Title` of each call would read `Proof` where the registration's source sent `myRAG`**, because the throwaway project sets no application name. Section 5 shows that nothing else in the outgoing request differs. The header is the application name OpenRouter shows for a call; it is not part of the prompt. Whether OpenRouter treats two application names differently cannot be checked from here, so the difference is removed and not only reported: the probe sets `NEXT_PUBLIC_APP_NAME` to `myRAG` when it loads (`probe/app-name.ts`, plan 06-52 Task 1 step 3). `getAppName()` reads that variable first, so each call carries the header the registration's source sent, and the wire pin of section 6 checks it. The plan still tells the owner about the changed default before the paid start words, and the measurement record names it.
 
 **`src/lib/rag-eval/contracts.generated.ts` (in the bundle; 209 lines added, 12 removed).** Eleven schemas of later phases were added and eleven others changed. The four schemas the probe sends (`CondensedQuerySchema`, `QueryTranslationSchema`, `SubQuestionsSchema`, `QueryVariantsSchema`) are each one self-contained line that names no other schema, and each line is byte-identical at both commits. So are `LanguageRegistrySchema` (which the language registry loads the packs with) and `SubQuestionsWithFiltersSchema` and `QueryParamsSchema`. The larger file means more schema objects are built when the function starts. That is start-up work, and the first three calls of each transform are dropped as warm-up.
 
@@ -76,7 +76,7 @@ The six files that differ:
 
 ## 4. What moved outside the set
 
-`package-lock.json` is identical at both commits, so the packages in the bundle are the versions of the registration (`ai` 6.0.3, `@openrouter/ai-sdk-provider` 1.2.0, `zod` 3.25.76). `package.json` gained four script lines.
+`package-lock.json` is identical at both commits, so a locked install gives the bundle the package versions of the registration (`ai` 6.0.3, `@openrouter/ai-sdk-provider` 1.2.0, `zod` 3.25.76 and what they pull in). `package.json` gained four script lines. These packages build the request body and the headers. The lockfile is not in the manifest, for two reasons: it changes whenever any dependency of the app changes, and it says what an install should hold, not what the executing checkout holds. The wire pin of section 6 covers the packages instead: it checks the bytes the installed packages put on the wire.
 
 The builder loads more than the set: loading `transformer.ts` pulls in 197 product files, and 27 of them differ between the two commits (among them `src/lib/rag/config.ts`, which runs once when `transformer.ts` loads, to decide whether to pre-load the LangChain adapter). None of them writes any part of a request. The manifest does not pin them, because they change with almost every phase and the check would fail again on unrelated work. Section 6 covers them instead: a change in any file that altered a request would change the pinned hash.
 
@@ -96,12 +96,15 @@ Results, the same script on both trees:
 | Gate language, protected tokens and reference language of every fixture item | identical |
 | The JSON schema of each of the four generated schemas | identical |
 | Outgoing request: URL, method, body (model, messages, response format, `provider` block with `data_collection: deny`, `temperature: 0`) | identical |
-| Outgoing request: headers | identical except `x-title` (`myRAG` at the registration commit, `Proof` at the anchor) |
+| Outgoing request: headers, with no application name set | identical except `x-title` (`myRAG` at the registration commit, `Proof` at the anchor) |
+| Outgoing request: headers, with the application name set to `myRAG` as the probe sets it | identical, `x-title` included |
 | Prompt-language counts for decompose and expand | 2 and 2 at both (`xl-zh-en-01`, `xl-zh-it-02`) |
 
 The gate takes two inputs the plan does not fix, `hasHistory` and `now`. Rendering with `hasHistory` inverted and another date gave the same request list, so neither enters a request.
 
-## 6. The request pin
+## 6. The request pin and the wire pin
+
+### The request pin
 
 The build of plan 06-52 Task 1 proves the same for the list it builds.
 
@@ -122,6 +125,21 @@ Pinned values. The source at the registration commit and the source at the ancho
 | combined | `9c0dff4c0e7918eaf2078492ae43f5472949fabc22180291c6c64ddd9892bcc4` | 856 | |
 
 The inputs behind these values are the ones plan 06-52 Task 1 step (2) names, with the three corrections of section 7. A build that gets another value stops with `requests_differ_from_anchor` before anything is pushed or paid. It means the list is not the registered one: another item set, another input to a transform, or a source file that moved. It goes back to planning; the builder is not adjusted until the value fits.
+
+### The wire pin
+
+The request pin covers the text of the requests. It does not cover what the client code and the packages around it put on the wire. The test of plan 06-52 Task 1 covers that for one request of each transform.
+
+With `fetch` replaced by a function that records its arguments and sends nothing, the test calls the app's own `createQueryLlm` (model `openai/gpt-4.1-nano`) once per transform, with the application name set as the probe sets it and with the schema the handler sends. The request is the one of the item whose id sorts first: `en-multi-turn-001` for condense, `en-ambiguous-001` for translate, decompose and expand. The test requires the URL `https://openrouter.ai/api/v1/chat/completions`, the method POST, the header `x-title` with the value `myRAG`, and this sha256 of the body string as passed to `fetch`:
+
+| Transform | Item | sha256 of the request body | Bytes |
+| --- | --- | --- | --- |
+| condense | `en-multi-turn-001` | `08a147f30cd89cc2a277fef7cfc1d968d7613db2ebdfeaa19ed09239fd30d1ea` | 1,802 |
+| translate | `en-ambiguous-001` | `721dc54511ca1fd72f7aa3f59785f4adb16c2ffd92fde4d3305fd61f3db8a954` | 1,262 |
+| decompose | `en-ambiguous-001` | `a7196496b024aa315897b203aa3d54f810a8fc6159bd0067933cafe15cf19a1a` | 2,297 |
+| expand | `en-ambiguous-001` | `e7f8357aad5f15f9290947f59db409ffc46b565253b0c2848869fbb5824077e7` | 1,310 |
+
+The source at the registration commit and the source at the anchor, each with the locked packages, both send these bodies. The body holds the model, the two messages, the response format with the schema, `temperature: 0` and the `provider` block; it holds nothing that depends on the environment. A test that gets another value stops the plan with `wire_differs_from_anchor` before anything is pushed or paid. A likely cause is an install that does not match `package-lock.json`.
 
 ## 7. Three corrections to the builder inputs
 
