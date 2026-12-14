@@ -24,3 +24,5 @@ deployment lock: taken
 - 2026-12-14 cap check before L0: QUERY spend so far about $0.825 + $0.01 <= $1.00
 - 2026-12-14 runner L0 (476 items, dpl_Cq8KY1hS): valid; rerank stage ok on every item (in-app local_bm25), injection mode drop, 0 detectors unavailable
 - 2026-12-14 vercel rag-med, PATCH 1 branch-scoped entry to state L1 (configs/l1-bm25.json: RAG_LEXICAL_SCORING bm25; RAG_LEXICAL_BM25_B 0.75 and _K1 1.2 already set); redeploy of dpl_Cq8KY1hS -> dpl_Fj4bRApwzFn1BebCcutDqwLAYjsg
+- 2026-12-14 runner L1 probe (1 item, dpl_Fj4bRApw): search detail lexical_scoring_bm25; rerank stage ok with RAG_RERANKER=local_bm25 (75 of 133 candidates, 108 ms, no hosted call); injection check mode drop, 0 detectors unavailable; about $0.00
+- 2026-12-14 cap check before L1: QUERY spend so far about $0.825 + $0.01 <= $1.00
