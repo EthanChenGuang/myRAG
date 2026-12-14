@@ -37,3 +37,8 @@ deployment lock: taken
 | 26 | 2026-12-14 | CUTOFF 1 | Vercel PATCH env (preview) restore of RAG_LEXICAL_DF_CUTOFF, RAG_LEXICAL_SCORING, RAG_RERANKER | rag-med preview | 403: the session's Vercel connector is now signed in to another account (team not visible); nothing changed; restore waits |
 | 27 | 2026-12-14T13:44Z | CUTOFF 1 | Vercel get_project, filter_project_envs in team chenguangregis-gmailcoms-projects (rag-med moved there today with the owner's approval, per the dispatcher; same project id, new value ids) | rag-med | confirmed |
 | 28 | 2026-12-14T13:44Z | CUTOFF 1 | Vercel PATCH env (preview) RAG_LEXICAL_SCORING -> bm25, RAG_RERANKER -> none, RAG_LEXICAL_DF_CUTOFF -> off; redeploy of dpl_8JEgw2fJ (f694c327, preview) | rag-med preview | ok; dpl_9qZ961AN… building |
+| 29 | 2026-12-14T13:50Z | CUTOFF 1 | runner restore probe (1 item, restored preview) | rag-med preview | ok; reranker disabled, bm25, cutoff off; about $0.001 |
+| 30 | 2026-12-14T13:51Z | CUTOFF 1 | Vercel protection bypass revoked | rag-med | none left |
+| 31 | 2026-12-14T13:52Z | LIVE-34 5 | Vercel list_deployments production; OpenRouter GET /key (free) | rag-med; OpenRouter | production dpl_EPHTKogQ @c5650a2e unchanged |
+
+deployment lock: released

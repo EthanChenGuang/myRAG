@@ -135,7 +135,7 @@ CUT-REF probe: effective_config_hash=12de30e0075bc854b4eb8edfb1d130236b5cda2ca75
 
 ## Sample of 20 (search health at the sample)
 
-CUT-REF search health inputs: requests=20 errors=0 timeouts=0 search_p50=900 search_p95=1413 at=sample
+Sample health inputs (rewritten over the runs below, as the plan says): requests 20, errors 0, timeouts 0, search p50 900 ms, p95 1413 ms.
 
 - Owner's words in this session, 2026-12-13: 「跑 20 条样本」.
 - Sample, 2026-12-13 about 23:40Z: every request answered, every enabled stage `ok`; dense 75 of 75 on every request, lexical leg served on 20 of 20, reranker served on 20 of 20 (702,490 rerank tokens), injection check 0 flagged. Search p50 900 ms and p95 1413 ms, inside the sample limits (1000 and 2000 ms). Cost of the sample about $0.04.
@@ -208,6 +208,11 @@ CUT-020 search latency: ref_p50=384 ref_p95=719 arm_p50=385 arm_p95=642
 
 CUTOFF step 3 actual: $0.61
 
+CUT-010: not run (owner decision)
+CUT-030: not run (owner decision)
+
+- The two report-only arms were not asked for (no 「截断再测 0.10 和 0.30」).
+
 ## The answer reading (CUTOFF steps 4 to 6)
 
 - Owner's words in this session, 2026-12-14: 「放行答案探测，上限 $0.3」 (a limit of USD 0.30 for the cost probe).
@@ -236,3 +241,26 @@ CUTOFF eligible: not read (no answer reading)
 follows: the cutoff stays off
 
 - Reading in plain words: on the medical site, behind Voyage `rerank-3`, the cutoff at share 0.20 leaves retrieval quality as it was (no metric moves on any gated slice) and shortens the search stage's p95 by 10.7% (719 to 642 ms) while its median stays the same; the retrieval total does not move. The registered rule needs an answer reading for `yes`, which the owner chose not to buy, so eligibility is not read. The cutoff stays off; nothing is activated.
+
+## Restore, spend and closing
+
+- `rag-med` moved on 2026-12-14 into the owner's team `chenguangregis-gmailcoms-projects` (dispatcher's message; the owner's approval given there); same project id, the values carried over under new ids; the first restore attempt in the old team was refused (403) and changed nothing.
+- Preview values put back on 2026-12-14 at 13:44Z: `RAG_LEXICAL_SCORING=bm25`, `RAG_RERANKER=none`, `RAG_LEXICAL_DF_CUTOFF=off` (no delete tool is available; `off` is the default and reads nothing, so the three other cutoff values are inert; the owner may delete the four entries). The preview eval secret keeps its rotated value, held privately by this session. The preview was redeployed from its deployment before this plan (`dpl_8JEgw2fJ`, `f694c327`) as `dpl_9qZ961ANCncLnMjNqdn4gWWsQ5KU`, READY at 13:50Z; restore probe (1 item): every enabled stage `ok`, dense 75 and lexical 75, reranker disabled, scoring `bm25`, cutoff `off`, as before the plan. The automation bypass is revoked (none left).
+
+preview restored: yes
+CUTOFF step 1 actual: $0.00
+CUT-REF probe hash equals S1-KW probe hash: no
+
+- The two probe hashes differ (`12de30e0…` against `6306c9ca…`): the run commit is `706f1106`, not production's `c5650a2e`, and the preview's languages read `it,en` since 2026-12-08; the comparison is not needed by any reading here (every CUTOFF reading is against CUT-REF on the same commit).
+
+LIVE-34 step 5 estimate: $0.00 (read; usage+vercel; items=0; certain; read-only; run=usage-read)
+LIVE-34 step 5 actual: $0.00
+CUTOFF spend: $3.06
+production values unchanged: yes
+
+- Production: `dpl_EPHTKogQWbYkjzaBmprrjhbcpAcj` at `c5650a2e` is still the ready production deployment; no production value was changed after 2026-12-08 (every production entry's last change is on or before that date; ids changed with the team move only). The OpenRouter key's usage counter read 29.61 at 13:52Z; it is shared with other sessions, so it is not this plan's spend. The spend is the sum of the measured step lines: step 2 $1.75, step 3 $0.61, step 4 $0.70 (the answer probe went over the owner's USD 0.30 for it by about $0.40, see above).
+
+common-term cutoff recorded
+nothing activated: yes
+test-split ledger lines added: 0
+hand-off written: handoffs/08.1-34-owner-desk.md
