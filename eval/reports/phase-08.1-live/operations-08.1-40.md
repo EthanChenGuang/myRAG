@@ -64,3 +64,8 @@ S4 (W, first pass unbounded): 339 ms, shared hit 358,440 buffers. S5 (W, bounded
 - The ts_rank_cd cells include the temporary-table create of `hybrid_search_chunks`, as production calls do; the bm25 cells do not have it.
 - The profile literal `openai-3-small-1536` is kept; the owner checks the medical site's active embedding profile first (plan, known limits).
 - `rag_bm25_search_chunks` and `hybrid_search_chunks` are service-role-only; the owner runs the script as `postgres` (the function owner) in psql.
+
+## Label BM25LAT, task 3 (one line per call; ids, names and counts only; no value of a secret)
+
+- 2026-12-14 transition check (arm procedure step a): registration ok at gates commit 6e430e78; no operations log on any origin branch ends with an open `deployment lock: taken` (all origin branches scanned)
+deployment lock: taken
