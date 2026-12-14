@@ -29,3 +29,6 @@
 ## 2026-12-14T13:00Z Vercel — rag-med project transfer to Pro team
 - Owner request in this session. Source team_tj9uaLQQi2Qd3pbyhhtOBNPc, target team_tHRDIP8AtALXIH4nKvMjUBwg.
 - Verified: envs, domains, deployments moved; site 200.
+
+## 2026-12-14T12:48Z Vercel — rag-leg, myrag project transfer to Pro team
+- Owner approved in this session. Target team_tHRDIP8AtALXIH4nKvMjUBwg. Domains verified, sites 200.
