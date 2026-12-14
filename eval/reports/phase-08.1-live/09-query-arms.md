@@ -21,6 +21,13 @@ Re-registration of 2026-12-14 under gates paragraph 64 (rebuild of the two basel
 registered before run
 gates commit: 482a065914aed5ef6cbcddb22cb5b14d25419d45
 
+Re-registration of 2026-12-14 after the review nit N1 of gates paragraph 64:
+
+registered before run
+gates commit: a4db2e17b8d8d85c6d30182351b0b54f38e4fda6
+
+Baseline lines after the rebuild (gates paragraph 64): this record keeps its two copied baseline lines above and, once label REBASE is done, gets the marker line and the two new lines below them, copied from the tracer record; it does not replace the old lines, and every check reads the lower line.
+
 ## Preparation (session, local, no call)
 
 Copied from the tracer record: the golden, manifest and baseline hash lines above, and the measured cost per run. Every run must carry the golden file hash and item count of REF-B.1 (476 items). Arm files: `configs/SHA256SUMS` verifies (48 entries); `validate_configs.py` prints `arm_files=21 harness_files=21 review_config=1 ok`.
