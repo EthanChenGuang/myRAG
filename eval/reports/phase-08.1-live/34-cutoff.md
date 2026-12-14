@@ -181,3 +181,4 @@ CUTOFF step 3 estimate: $0.62 (runner; e3+e4; items=341; certain; no site change
 CUT-020 probe: effective_config_hash=740404ea92c7e3cd3509c1c08b44e0debf91b7663ac80646f1dc4061911e69cc stages=analyze,embed,search,fuse,dedupe,rerank,refusal,injection_check,assemble
 
 - Probe, 1 item of the sample: HTTP ok; every enabled stage `ok`; search counts dense 75 and lexical 75; the search stage carries the cutoff detail `lexical_common_terms_dropped` (18 lexical tokens seen, 3 dropped); reranker served; the trace's settings show the four cutoff values. Search stage 1397 ms on the first request after the build. Cost about $0.002. The session stops here for the owner (run sheet) before the sample of 20.
+- Owner's words in this session, 2026-12-14: 「跑 20 条样本，健康就直接跑全量」 (the sample, then the full run without a stop when the sample's search health passes).
