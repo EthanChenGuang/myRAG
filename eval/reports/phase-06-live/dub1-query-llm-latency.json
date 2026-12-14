@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "tool": "query-llm-stats",
+  "inputs": {
+    "calls_sha256": "98678b1563e307fe350977ab088800d1ba3be664bfb5f563e9c660560d75ed18",
+    "calls_count": 856
+  },
+  "drop_first": 3,
+  "region": "dub1",
+  "limits": [
+    {
+      "transform": "condense",
+      "ms": 600
+    },
+    {
+      "transform": "translate",
+      "ms": 600
+    },
+    {
+      "transform": "expand",
+      "ms": 700
+    },
+    {
+      "transform": "decompose",
+      "ms": 800
+    }
+  ],
+  "by_model": {
+    "openai/gpt-4.1-nano": {
+      "by_transform": {
+        "condense": {
+          "n": 211,
+          "ok": 210,
+          "timeout": 1,
+          "error": 0,
+          "capped": 0,
+          "p50_ms": 985,
+          "p95_ms": 2016,
+          "max_ms": 5126,
+          "mean_ms": 1154.02381,
+          "input_tokens": 66265,
+          "output_tokens": 6633,
+          "share_within": {
+            "600": 0
+          }
+        },
+        "decompose": {
+          "n": 211,
+          "ok": 211,
+          "timeout": 0,
+          "error": 0,
+          "capped": 0,
+          "p50_ms": 1004,
+          "p95_ms": 1768,
+          "max_ms": 3307,
+          "mean_ms": 1114.563981,
+          "input_tokens": 92244,
+          "output_tokens": 2514,
+          "share_within": {
+            "800": 0.156398
+          }
+        },
+        "expand": {
+          "n": 211,
+          "ok": 211,
+          "timeout": 0,
+          "error": 0,
+          "capped": 0,
+          "p50_ms": 1111,
+          "p95_ms": 1779,
+          "max_ms": 6121,
+          "mean_ms": 1249.71564,
+          "input_tokens": 45654,
+          "output_tokens": 7724,
+          "share_within": {
+            "700": 0
+          }
+        },
+        "translate": {
+          "n": 211,
+          "ok": 211,
+          "timeout": 0,
+          "error": 0,
+          "capped": 0,
+          "p50_ms": 1100,
+          "p95_ms": 1579,
+          "max_ms": 2402,
+          "mean_ms": 1156.810427,
+          "input_tokens": 45613,
+          "output_tokens": 6518,
+          "share_within": {
+            "600": 0
+          }
+        }
+      }
+    }
+  }
+}
