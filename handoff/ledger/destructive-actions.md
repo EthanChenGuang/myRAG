@@ -15,3 +15,8 @@
 - Owner, in session_01X342sjvKdWKhvscbBasxqW: built btree_gin and idx_document_chunks_lexical_tenant_profile CONCURRENTLY in psql (valid), then typed "none, accepted by the owner；现在没有测量和导入在跑；执行".
 - Applied via Management API: 1040, 1041, 1044–1050, 0410 (11/11 HTTP 200); re-apply 11/11 HTTP 201, 0 errors. Catalog: 0 functions without empty search_path, 0 unexpected client-executable, 0 tables without RLS, vector in public; 7 new tables, 15 s search timeout, GIN index present.
 - Backup: none (owner accepted); no PITR. Migrations are additive/idempotent; no row deleted. Record: exec/09-33 9d4f30080.
+
+## 2026-12-14 00:09Z legal (qxtrsysycjypvnamozzt) — delete 11 attribute definitions from org R (A-33-3)
+- Owner words in session_01X342sjvKdWKhvscbBasxqW: "同意 A-33-3；执行".
+- 11x rag_attribute_definition_delete, all 201; R definitions 11 → 0; no other table touched; R 699 docs unchanged.
+- Reason: D-58 keeps R as untouched reference index; legal attributes go to L after 10-14.
