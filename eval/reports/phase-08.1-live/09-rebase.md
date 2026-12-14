@@ -72,3 +72,8 @@ Usage basis: the site's provider keys are not readable from this session, so usa
 Both baselines uploaded to the private bucket `eval-artifacts` through owner-issued signed upload URLs (create only, no upsert), 2026-12-14 about 16:48Z: `medical/phase-08.1/baselines/ref-a.json` (197995 bytes, sha256 c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb; HTTP 200) and `medical/phase-08.1/baselines/ref-b.json` (195381 bytes, sha256 fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f; HTTP 200). A second write of each was refused (409 KeyAlreadyExists), and the stored sizes equal the local files. No text in git.
 
 REBASE spend: $2.43
+
+Re-registration of 2026-12-14: gates paragraph 64 names operations-08.1-09-rebase.md as the log of label REBASE (wording only).
+
+registered before run
+gates commit: 23f3ee0f89c09fe27fdbdcce5f50ae7cc297954f

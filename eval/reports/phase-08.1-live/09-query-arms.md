@@ -43,3 +43,21 @@ Private files in this container on 2026-12-14: neither baseline file is present,
 Estimate inside the cap: V1 $0.82 (embeddings 0.01 + rerank 0.81), L0 $0.01, L1 $0.01, probes about $0.00; total about $0.84 against the cap of $1.00 (uncertain: the tracer's measured cost per run).
 
 The owner gave the start word in the executing session on 2026-12-14 (standing delegation of 2026-12-06). Its start line is held back and no step is made: task 1 stops at its precondition until both baselines are restored with the hashes above. A wider search on 2026-12-14 (every bucket of the medical project) found neither file.
+
+Re-registration of 2026-12-14: gates paragraph 64 names operations-08.1-09-rebase.md as the log of label REBASE (wording only).
+
+registered before run
+gates commit: 23f3ee0f89c09fe27fdbdcce5f50ae7cc297954f
+
+## Automatic step the session started (free read)
+
+QUERY step 1 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
+QUERY step 1 actual: $0.00
+
+## Owner start
+
+The owner typed 「08.1-09 QUERY 三个臂按 2026-12-06 常设授权执行」 in this executing session on 2026-12-14 (go-sheet item 5, under the standing delegation of 2026-12-06: run it yourself, and all such tests from now on); the orchestrator released the label on 2026-12-14 after label REBASE closed.
+
+QUERY owner start: 2026-12-14
+
+deployment values recorded: 45 names sha256 95d3c7ff5e933eaf9b62d5b886c1b2dd8d1dd76b85e8ff6b92f8d79127fc37cb
