@@ -111,3 +111,20 @@ Reading against the live latency: every cell was a buffer hit (shared read 0), w
 3. Check: `SELECT key, value FROM public.rag_runtime_settings;` shows exactly that row.
 4. Off switch: `DELETE FROM public.rag_runtime_settings WHERE key = 'bm25_first_pass_limit';` (the next call runs the unbounded text again). The migrations can stay.
 5. Production serves `ts_rank_cd` and does not read the row; the row applies to every tenant of the database and to every deployment that sets `bm25` there (the Preview).
+
+## Owner start (task 3)
+
+The owner typed 「批准 08.1-40 BM25LAT，候选 A，上限 $1.00，2026-12-14 开始；接受 1046 的 15 秒超时；1044、1046 已执行，bm25_first_pass_limit=1 的行已写入」 in this executing session on 2026-12-14.
+
+BM25LAT cap approved: $1.00 (2026-12-14)
+BM25LAT owner start: 2026-12-14
+owner applied: 1044, 1046, row bm25_first_pass_limit=1 (owner's words above; checked by the free reads below)
+1046 statement timeout accepted by the owner: yes (15 s on every search RPC, production included)
+
+## Free reads (label LIVE-40, 2026-12-14 22:13Z, read only, Management API)
+
+LIVE-40 compute: ci_small (Small; the BM25ISO day read Small, 34-cutoff.md, 2026-12-14 11:10Z)
+LIVE-40 row: bm25_first_pass_limit=1 (one row in rag_runtime_settings)
+LIVE-40 bodies: rag_bm25_search_chunks rs-fallback:first-pass yes, rs-fallback:gather yes, statement_timeout 15s; hybrid_search_chunks rs-fallback:gather yes, statement_timeout 15s
+LIVE-40 lexical statistics: ready, pending 0
+LIVE-40 long queries (active over 60 s): 0
