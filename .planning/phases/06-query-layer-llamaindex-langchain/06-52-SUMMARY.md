@@ -20,6 +20,9 @@ Not complete. Task 1 is done locally. Tasks 2 to 5 wait for the owner's start wo
 06-52 prompt language: decompose_changed=2; expand_changed=2; of_each=214
 06-52 requests: sha256=9c0dff4c0e7918eaf2078492ae43f5472949fabc22180291c6c64ddd9892bcc4; equals_anchor=yes; schemas_equal_native=yes
 06-52 wire: ok; x_title=myRAG; bodies=4; equals_anchor=yes
+06-52 deploy start: received; source=owner_in_executing_session
+06-52 push: done; repo=myrag-dub1-probe; branch=probe; commit=446b63d281c5f3b96f61dfcd6afc249deb91cc10
+06-52 probe: ready; region=dub1; unsigned=401; stale=401; status=200; probe_id=match; host=myrag-dub1-probe-8335fa7gg-chenguangregis-gmailcoms-projects.vercel.app; commit=446b63d281c5f3b96f61dfcd6afc249deb91cc10
 
 The builder passed the enabled languages of the placeholder environment (zh, en, it) to `rewriteReferenceLanguage` as its fourth argument and rendered every decompose and expand request as a turn condense did not rewrite. The two changed requests per transform are the items `xl-zh-en-01` and `xl-zh-it-02`, as at planning time.
 
@@ -35,3 +38,16 @@ The builder passed the enabled languages of the placeholder environment (zh, en,
 
 - `node --import tsx --test eval/out/06-52-dub1/probe/probe.test.mts`: 7 of 7 passed. These cover the refusals, numbers only, the sample plan, the schemas, the request pin, the wire pin and loading the bundle with no node_modules.
 - `npx tsc --noEmit -p eval/out/06-52-dub1/probe/tsconfig.json`: 0 errors.
+
+## Tasks 2 and 3 notes
+
+- The owner typed `START 06-52 DEPLOY PROBE` in this executing session. Before that, the owner gave this session full permissions for the setup ("我给你所有的权限").
+- On that basis the executor used Vercel MCP tools, which the plan otherwise excludes. They were used for the throwaway project `myrag-dub1-probe` only:
+  - turned Vercel Authentication off;
+  - set `autoExposeSystemEnvs` to true;
+  - read the environment variable names, without decrypting any value;
+  - listed the project's deployments.
+- No site project was touched.
+- The owner created the repository, the key and the project import in the browser. The session's GitHub app cannot create repositories, and the Vercel API cannot link the repository because the account has no GitHub login connection.
+- GitHub's deployments API refuses this session (403). Step (2) of Task 3 was therefore done from Vercel instead: exactly one Vercel project (`myrag-dub1-probe`) is connected to the throwaway repository.
+- The probe commit's author is the owner's GitHub noreply address, so that Vercel builds it.
