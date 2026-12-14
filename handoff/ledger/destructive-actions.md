@@ -40,3 +40,4 @@
 - Same commit c6ca5041, float4, eval endpoint off (owner: close at S12-3 end). Verified 200 / eval 404.
 - 2026-12-14 16:22Z rag-leg: RAG_EVAL_ENDPOINT_ENABLED=false (env lNocoAeNQ7nTwyYs); redeploy dpl_2a7z9XDjgGfp7Ko8ZDGuT9fhAc29 (a613f911) READY, aliased rag-leg.laoxiang.app; site 200, POST /api/internal/rag/run 404. Closes S12-3 legal eval window.
 - 2026-12-14T21:52Z rag-leg PRODUCTION: RAG_DENSE_STORAGE float4 -> halfvec (env LWCMY3CcV6NcYGl7), redeploy of dpl_2a7z9XDj (a613f911) as dpl_C2pRze6Zyi9sUK1o93CNfvvnCGGT. Consent: owner in orchestrator session 2026-12-14 ("上面这些事情你来帮我做，我给你全部需要的权限", answering the explicit halfvec question). S12-4 legal switch-on. Rollback: set float4, redeploy.
+- 2026-12-14T21:55Z rag-leg dpl_C2pRze6Zyi9sUK1o93CNfvvnCGGT READY (halfvec); alias rag-leg.laoxiang.app ok, site 200, eval POST 404. smviFyaa notified for read-only verify. 06-59 declined orchestrator relay (needs owner line in-session).
