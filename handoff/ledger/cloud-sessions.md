@@ -2744,3 +2744,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T14:31Z spawned smdjJFrV planner (fable, plan/11-11-preview from exec/11-11 33a19d30). smNvJofP told to stay idle.
 - 2026-12-14T14:31Z spawned sn1pL4WX 06-55 executor (opus, exec/06-55 from exec/06-52 88942a4b); waits for probe deletion and the owner option.
 - 2026-12-14T14:31Z spawned shudtxyX planner (fable, plan/06-rewrite-ab from 88942a4b): rewrite quality A/B (keep_2000 vs one_step vs off) + latency cuts, cap $1.
+- 2026-12-14T14:32Z 08-29 (skeZsZAT) task 1 done exec/08-29 69c66040, $0; stopped at owner checkpoint Task 2 (AWS eu-west-1 Lambda sidecar deploy, est. $0/month + ECR <$0.05; owner runs build/deploy and sets Lambda secrets).
