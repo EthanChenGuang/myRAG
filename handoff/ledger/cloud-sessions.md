@@ -2731,3 +2731,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T13:54Z rag-fin final: dpl_EL3MqrX1sXgmJWowVefsk8fRdQ2f (c6ca5041, float4, RAG_EVAL_ENDPOINT_ENABLED=false) READY + promoted (rollback lifted). rag-fin.laoxiang.app -> it, site 200, eval route 404. Finance S12-3 fully closed.
 - 2026-12-14T13:55Z 08.1-34 DONE exec/08.1-34 e0fa8f2ab: CUTOFF eligible not read, cutoff stays off; preview restored dpl_9qZ961AN, bypass revoked, lock released; spend $3.06/$5. Queue for next train. 08.1-09 told preview free.
 - 2026-12-14T14:00Z S12-3 legal halfvec arm done (293). rag-leg env RAG_DENSE_STORAGE -> float4; promoted back dpl_Bqk43 (a613f911 float4, eval on); alias verified. Legal dense-leg ~2h left.
+- 2026-12-14T14:04Z 08.1-09 gates para 64 REBASE pushed (482a0659 + 1551073c; owner approved check_record/GATES edits in session). SPAWN reviewer shV5nBV3 (opus, report-only) on 1551073c. Golden signed URL still owed by owner.
