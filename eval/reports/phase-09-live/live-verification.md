@@ -156,3 +156,10 @@ operations lines: 1411 of 1411
 answered: signed URLs for the private tenant inputs, then the W-33-1 dry run after S33-1 and the attribute import (owner, 2026-12-13T23:41Z; the dry runs were read on organisation R and are read again on L under A-33-3)
 
 S33-4 facts (free read 2026-12-14T11:00:01Z and `eval/reports/phase-10-live/baseline-ingest.md` lines 26 and 38): the legal ingest queue ran only in the session-local stack (`RAG_INGEST_ASYNC=on`, `RAG_SIDECAR_URL` on 127.0.0.1), whose sidecar is built from the checkout; `ingestion_jobs` holds 748 rows, the last of 2026-12-05T17:22Z; no deployed sidecar of the legal site is recorded.
+
+The owner in this session, 2026-12-14T11:00Z, exact words: "S33-4 not needed: legal 站没有部署 sidecar，队列只在会话本地运行；W-33-3 选 fresh ingest".
+step S33-4: not needed (the legal site deploys no sidecar; the ingest queue runs only in the session-local stack, whose sidecar is built from the checkout; `baseline-ingest.md` lines 26 and 38 and the free read above)
+answered: S33-4 sidecar image build and deploy (or `not needed: <fact>`), then the W-33-3 dry run (owner, 2026-12-14T11:00Z: S33-4 not needed; W-33-3 fresh ingest)
+step S33-5: not run (owner: fresh ingest)
+write W-33-3: not made (owner: fresh ingest)
+Note for plan 10-14: the fresh ingest of organisation L carries the validity fields of the manifest only with `RAG_IMPORT_VALIDITY=true` in the shell of that run and a checkout at or after `e48361dd`, whose local sidecar then holds the contract of plans 09-03 and 09-23.
