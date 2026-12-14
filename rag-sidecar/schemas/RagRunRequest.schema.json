@@ -611,6 +611,14 @@
           "default": null,
           "title": "Organization Id"
         },
+        "query_deadline_profile": {
+          "enum": [
+            "chat",
+            "embed"
+          ],
+          "title": "Query Deadline Profile",
+          "type": "string"
+        },
         "query_framework": {
           "anyOf": [
             {
@@ -1343,6 +1351,12 @@
           ],
           "default": null,
           "title": "Terminology"
+        },
+        "translate": {
+          "maximum": 60000,
+          "minimum": 1,
+          "title": "Translate",
+          "type": "integer"
         },
         "voice_keyword_fallback": {
           "anyOf": [

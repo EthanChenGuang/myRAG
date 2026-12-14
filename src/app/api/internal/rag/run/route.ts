@@ -240,6 +240,7 @@ function toQueryLayerOverrides(options: RagRunRequest['options']): QueryLayerOve
     if (Object.keys(budgetParams).length > 0) params.query_budget_ms = budgetParams;
     if (Object.keys(params).length > 0) out.queryParams = params;
   }
+  if (options.query_deadline_profile) out.deadlineProfile = options.query_deadline_profile;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -783,6 +784,21 @@ export async function POST(req: NextRequest) {
         success: false,
         error: 'Invalid request data',
         details: [{ path: 'options.retrieval_filters', message: "Unrecognized key(s) in object: 'as_of'" }],
+      },
+      { status: 400 },
+    );
+  }
+  // Plan 06-59: the contract's model validator, which the generated schema does not carry.
+  const deadlineProfile = options?.query_deadline_profile ?? null;
+  if (
+    deadlineProfile !== null &&
+    (options?.query_params?.group_deadline_ms == null || options.query_params.query_budget_ms?.[deadlineProfile] == null)
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Invalid request data',
+        details: [{ path: 'options.query_deadline_profile', message: 'needs query_params.group_deadline_ms and query_params.query_budget_ms for its profile' }],
       },
       { status: 400 },
     );

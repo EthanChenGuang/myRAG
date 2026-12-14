@@ -223,6 +223,7 @@ function readRagEnvInput(): RagEnvInput {
     RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER ?? env.RAG_QUERY_LAYER,
     RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK ?? env.RAG_QUERY_FRAMEWORK,
     RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL ?? env.RAG_QUERY_LLM_MODEL,
+    RAG_QUERY_LLM_PROVIDER_ORDER: process.env.RAG_QUERY_LLM_PROVIDER_ORDER ?? env.RAG_QUERY_LLM_PROVIDER_ORDER,
     RAG_QUERY_CONDENSE: process.env.RAG_QUERY_CONDENSE ?? env.RAG_QUERY_CONDENSE,
     RAG_QUERY_EXPAND: process.env.RAG_QUERY_EXPAND ?? env.RAG_QUERY_EXPAND,
     RAG_QUERY_DECOMPOSE: process.env.RAG_QUERY_DECOMPOSE ?? env.RAG_QUERY_DECOMPOSE,
@@ -255,6 +256,7 @@ function readRagEnvInput(): RagEnvInput {
 }
 
 let defaultQueryLlm: QueryLlm | null = null;
+let defaultQueryLlmOrder = '';
 
 let defaultVerdictWriter: SemanticVerdictWriter | null = null;
 
@@ -283,8 +285,12 @@ function defaultSemanticVerdictWriter(): SemanticVerdictWriter {
 
 /** Built on first use for the configured RAG_QUERY_LLM_MODEL; the provider module itself loads on the first call. */
 function defaultQueryLlmClient(): QueryLlm {
-  const model = loadRagConfig(getRagDeps().ragEnv()).queryLayer.model;
-  if (!defaultQueryLlm || defaultQueryLlm.model !== model) defaultQueryLlm = createQueryLlm({ model });
+  const { model, providerOrder } = loadRagConfig(getRagDeps().ragEnv()).queryLayer;
+  const orderKey = providerOrder.join(',');
+  if (!defaultQueryLlm || defaultQueryLlm.model !== model || defaultQueryLlmOrder !== orderKey) {
+    defaultQueryLlm = createQueryLlm({ model, ...(providerOrder.length > 0 ? { providerOrder } : {}) });
+    defaultQueryLlmOrder = orderKey;
+  }
   return defaultQueryLlm;
 }
 
@@ -392,6 +398,7 @@ export function verdictWriterDeps(): VerdictWriterDeps {
 export function resetRagDepsForTests(): void {
   overrides = {};
   defaultQueryLlm = null;
+  defaultQueryLlmOrder = '';
   wiredSemanticCall = null;
 }
 /** Phase 5.2.1 D-83: RAG_CONTEXT_TOKEN_BUDGET as the pipeline reads it, the document target of the prompt budget. */

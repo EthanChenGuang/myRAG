@@ -2764,6 +2764,20 @@
       "default": "openai/gpt-4.1-nano"
     },
     {
+      "name": "RAG_QUERY_LLM_PROVIDER_ORDER",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "description": "OpenRouter provider slugs for the query model, tried in order with no fallback; empty keeps latency-sorted routing (plan 06-59)",
+      "group": "query",
+      "label": "Query model provider order",
+      "type": "string",
+      "requires": [
+        "RAG_QUERY_LAYER=true"
+      ],
+      "default": ""
+    },
+    {
       "name": "RAG_QUERY_TRANSLATE",
       "status": "managed",
       "knownGaps": [],

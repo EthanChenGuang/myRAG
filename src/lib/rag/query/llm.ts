@@ -45,9 +45,11 @@ export interface QueryLlmUsage {
 
 export interface CreateQueryLlmOptions {
   model?: string;
+  /** Plan 06-59 (RAG_QUERY_LLM_PROVIDER_ORDER): OpenRouter provider slugs; absent or empty keeps the latency-sorted routing. */
+  providerOrder?: readonly string[];
   apiKey?: () => string | undefined;
   /** Test seam; the default builds the OpenRouter AI SDK model on first use. */
-  languageModel?: (modelId: string, apiKey: string) => LanguageModel | Promise<LanguageModel>;
+  languageModel?: (modelId: string, apiKey: string, providerOrder: readonly string[]) => LanguageModel | Promise<LanguageModel>;
   /** Eval-only observer, called once after the model answered; production never passes it, and an observer error never fails the call. */
   onUsage?: (usage: QueryLlmUsage, request: QueryLlmRequest<unknown>) => void;
 }
@@ -79,8 +81,17 @@ function siteUrl(): string {
   );
 }
 
+/**
+ * The OpenRouter provider preferences of the query LLM. Empty order: today's block, byte for byte. A list: those providers in
+ * that order with no fallback; data collection stays denied and parameters stay required.
+ */
+export function queryLlmProviderPreferences(providerOrder: readonly string[] = []): Record<string, unknown> {
+  if (providerOrder.length === 0) return { require_parameters: true, data_collection: 'deny', sort: 'latency' };
+  return { require_parameters: true, data_collection: 'deny', order: [...providerOrder], allow_fallbacks: false };
+}
+
 /** The provider module is imported on the first call, so loading RagDeps never pulls it in. */
-async function openRouterModel(modelId: string, apiKey: string): Promise<LanguageModel> {
+async function openRouterModel(modelId: string, apiKey: string, providerOrder: readonly string[] = []): Promise<LanguageModel> {
   const { createOpenRouter } = await import('@openrouter/ai-sdk-provider');
   const provider = createOpenRouter({
     apiKey,
@@ -88,8 +99,8 @@ async function openRouterModel(modelId: string, apiKey: string): Promise<Languag
     headers: openRouterHeaders(),
   });
   return provider(modelId, {
-    provider: { require_parameters: true, data_collection: 'deny', sort: 'latency' },
-  }) as LanguageModel;
+    provider: queryLlmProviderPreferences(providerOrder),
+  } as Parameters<typeof provider>[1]) as LanguageModel;
 }
 
 function tokenCount(value: unknown): number | null {
@@ -105,10 +116,11 @@ export function createQueryLlm(options: CreateQueryLlmOptions = {}): QueryLlm {
   const modelId = (options.model ?? '').trim() || DEFAULT_QUERY_LLM_MODEL_ID;
   const apiKeyOf = options.apiKey ?? readApiKey;
   const buildModel = options.languageModel ?? openRouterModel;
+  const providerOrder = [...(options.providerOrder ?? [])];
   let cached: { key: string; model: Promise<LanguageModel> } | null = null;
 
   function modelFor(key: string): Promise<LanguageModel> {
-    if (!cached || cached.key !== key) cached = { key, model: Promise.resolve(buildModel(modelId, key)) };
+    if (!cached || cached.key !== key) cached = { key, model: Promise.resolve(buildModel(modelId, key, providerOrder)) };
     return cached.model;
   }
 

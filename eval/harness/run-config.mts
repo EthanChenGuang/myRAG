@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import { z } from 'zod/v3';
 import {
   ChunkingProfileSchema,
+  RagRunRequestSchema,
   RetrievalOverridesSchema,
   type ChunkingProfile,
   type RetrievalOverrides,
@@ -35,7 +37,34 @@ export interface RunConfig {
    * halfvec_prepare): ready (the default when absent) converts and marks ready, not_ready stops after the conversion.
    */
   halfvecPrepare?: 'ready' | 'not_ready';
+  /** Plan 06-59: eval request options sent with every request (query-layer keys only); absent when the key is. */
+  requestOptions?: RunConfigRequestOptions;
+  /** Plan 06-59: every request asks for an answer (a --base-url run answers with the deployment's generator); absent when the key is. */
+  includeAnswer?: true;
 }
+
+type PickableSchema = { pick(mask: Record<string, true>): { strict(): z.ZodTypeAny } };
+
+/** The options object of RagRunRequest, unwrapped from its default or optional wrapper (duck-typed: module copies differ under tsx). */
+function runOptionsObject(): PickableSchema {
+  let schema = RagRunRequestSchema.shape.options as unknown as { _def?: { innerType?: unknown }; pick?: unknown };
+  while (schema && typeof schema.pick !== 'function' && schema._def?.innerType) schema = schema._def.innerType as typeof schema;
+  if (!schema || typeof schema.pick !== 'function') throw new Error('[Eval Harness] RagRunRequest options is not an object schema');
+  return schema as unknown as PickableSchema;
+}
+
+let requestOptionsSchema: z.ZodTypeAny | null = null;
+
+/** Plan 06-59: the request options a run-config may carry; a live runner file needs them because it carries no env block. */
+export function runConfigRequestOptionsSchema(): z.ZodTypeAny {
+  requestOptionsSchema ??= runOptionsObject()
+    .pick({ query_layer: true, query_transforms: true, query_params: true, stage_timeouts_ms: true, query_deadline_profile: true })
+    .strict();
+  return requestOptionsSchema;
+}
+export type RunConfigRequestOptions = Partial<
+  Pick<NonNullable<import('../../src/lib/rag-eval/contracts.generated.ts').RagRunRequest['options']>, 'query_layer' | 'query_transforms' | 'query_params' | 'stage_timeouts_ms' | 'query_deadline_profile'>
+>;
 
 /** The Phase 5.1 SEC switches (D-14) and the values each accepts; keys, acks, regions and endpoints are never among them. */
 const SEC_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
@@ -281,6 +310,8 @@ const TOP_LEVEL_KEYS = new Set([
   'selected_model',
   'query_llm_scenario',
   'halfvec_prepare',
+  'request_options',
+  'include_answer',
 ]);
 const HALFVEC_PREPARE_VALUES = new Set(['ready', 'not_ready']);
 const QUERY_LLM_SCENARIO_RE = /^[a-z0-9_]{1,64}$/;
@@ -316,6 +347,8 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     selected_model: rawSelectedModel,
     query_llm_scenario: rawQueryLlmScenario,
     halfvec_prepare: rawHalfvecPrepare,
+    request_options: rawRequestOptions,
+    include_answer: rawIncludeAnswer,
   } = raw;
   if (typeof name !== 'string' || !NAME_RE.test(name)) {
     throw new RunConfigError(`[Eval Harness] run-config ${source} needs a name of lowercase letters, digits, dot, dash or underscore`);
@@ -417,10 +450,33 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     }
   }
 
+  let requestOptions: RunConfigRequestOptions | undefined;
+  if (rawRequestOptions !== undefined) {
+    const parsed = runConfigRequestOptionsSchema().safeParse(rawRequestOptions);
+    if (!parsed.success || !isPlainObject(rawRequestOptions) || Object.keys(rawRequestOptions).length === 0) {
+      throw new RunConfigError(
+        `[Eval Harness] run-config ${source} request_options may only hold query_layer, query_transforms, query_params, stage_timeouts_ms and query_deadline_profile`,
+      );
+    }
+    requestOptions = JSON.parse(JSON.stringify(rawRequestOptions)) as RunConfigRequestOptions;
+    const profile = requestOptions.query_deadline_profile;
+    if (profile && (requestOptions.query_params?.group_deadline_ms == null || requestOptions.query_params.query_budget_ms?.[profile] == null)) {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} query_deadline_profile needs query_params.group_deadline_ms and query_params.query_budget_ms.${profile}`);
+    }
+  }
+  if (rawIncludeAnswer !== undefined && rawIncludeAnswer !== true) {
+    throw new RunConfigError(`[Eval Harness] run-config ${source} include_answer may only be true`);
+  }
+  if (rawIncludeAnswer === true && rawEntryProfile === 'voice') {
+    throw new RunConfigError(`[Eval Harness] run-config ${source} include_answer needs an answered entry; the voice entry measures retrieval only`);
+  }
+
   return {
     name,
     env,
     overrides,
+    ...(requestOptions ? { requestOptions } : {}),
+    ...(rawIncludeAnswer === true ? { includeAnswer: true as const } : {}),
     ...(chunkingProfiles ? { chunkingProfiles } : {}),
     ...(rawGeneratorModel !== undefined ? { generatorModel: rawGeneratorModel } : {}),
     ...(rawEntryProfile === 'voice' ? { entryProfile: 'voice' as const } : {}),

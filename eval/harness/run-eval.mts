@@ -96,6 +96,9 @@ export interface EvalRequestOptions {
   query_transforms?: NonNullable<RagRunRequest['options']>['query_transforms'];
   semantic_cache?: NonNullable<RagRunRequest['options']>['semantic_cache'];
   query_params?: NonNullable<RagRunRequest['options']>['query_params'];
+  stage_timeouts_ms?: NonNullable<RagRunRequest['options']>['stage_timeouts_ms'];
+  /** Plan 06-59: eval only; the group deadline follows this profile's rule from query_params. */
+  query_deadline_profile?: NonNullable<RagRunRequest['options']>['query_deadline_profile'];
   /** Phase 6.2 D-16: run each request through the voice entry point (retrieval only). */
   entry_profile?: 'voice';
   /** Phase 6.2 D-19, D-20: the model selection (an id or auto) the eval route resolves and routes; absent keeps today's model. */
@@ -1472,7 +1475,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     ...(options.generator !== undefined ? { generator: options.generator } : {}),
     citations: options.citations === true,
     groundedness,
-    includeAnswer: options.includeAnswer === true,
+    includeAnswer: options.includeAnswer === true || runConfig?.includeAnswer === true,
     ...(baseUrl ? { baseUrl } : {}),
     ...(runConfig?.generatorModel !== undefined ? { generatorModel: runConfig.generatorModel } : {}),
     citationsSwitch: runConfig?.env.RAG_CITATIONS === 'true',
@@ -1525,6 +1528,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
       throw new RunConfigError('[Eval Harness] a run-config env overlay must be applied when the in-process session is prepared');
     }
     if (runConfig.overrides) requestOptions.retrieval_overrides = runConfig.overrides;
+    if (runConfig.requestOptions) Object.assign(requestOptions, runConfig.requestOptions);
     if (voiceEntry) requestOptions.entry_profile = 'voice';
     if (runConfig.selectedModel !== undefined) requestOptions.selected_model = runConfig.selectedModel;
     if (runConfig.chunkingProfiles?.length) {
@@ -2053,6 +2057,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         env: runConfig.env,
         overrides: runConfig.overrides,
         ...(runConfig.chunkingProfiles?.length ? { chunking_profiles: runConfig.chunkingProfiles } : {}),
+        ...(runConfig.requestOptions ? { request_options: runConfig.requestOptions } : {}),
+        ...(runConfig.includeAnswer ? { include_answer: true } : {}),
       }
     : null;
   // D-06: the in-process session records what it served; a --base-url run serves the deployment's real store.

@@ -745,6 +745,7 @@ describe('query layer', () => {
       enabled: true,
       framework: 'llamaindex',
       model: 'openai/gpt-4.1-nano',
+      providerOrder: [],
       transforms: { condense: true, expand: true, decompose: true, translate: true, normalizeDates: true, hyde: false },
       translateDisabledProfiles: [],
       voiceTransforms: ['condense_history', 'normalize_dates'],

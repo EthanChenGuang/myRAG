@@ -350,6 +350,8 @@ export interface QueryLayerConfig {
   enabled: boolean;
   framework: QueryFramework;
   model: string;
+  /** Plan 06-59: OpenRouter provider slugs for the query LLM; empty keeps today's latency-sorted routing. */
+  providerOrder: string[];
   transforms: QueryTransformSwitches;
   /** Embedding-profile ids (D-24), not pipeline profiles. */
   translateDisabledProfiles: string[];
@@ -485,6 +487,7 @@ export interface RagEnvInput {
   /** Third-party LangChain/LangSmith tracing switches (research P-10); read only to keep the langchain framework off. */
   [tracing: `LANGSMITH_${string}` | `LANGCHAIN_TRACING${string}`]: string | undefined;
   RAG_QUERY_LLM_MODEL?: string;
+  RAG_QUERY_LLM_PROVIDER_ORDER?: string;
   RAG_QUERY_CONDENSE?: string;
   RAG_QUERY_EXPAND?: string;
   RAG_QUERY_DECOMPOSE?: string;
@@ -1238,6 +1241,23 @@ function checkLangChainFramework(env: RagEnvInput, warnings: string[]): QueryFra
   return 'langchain';
 }
 
+const PROVIDER_SLUG_PATTERN = /^[a-z0-9][a-z0-9._/-]{0,63}$/;
+const MAX_PROVIDER_ORDER = 8;
+
+/** Plan 06-59: comma-separated OpenRouter provider slugs; empty or invalid gives [] (invalid with one warning). */
+export function parseProviderOrder(raw: string | undefined, warnings: string[]): string[] {
+  const value = (raw ?? '').trim();
+  if (value === '') return [];
+  const slugs = value.split(',').map((entry) => entry.trim().toLowerCase());
+  const valid =
+    slugs.length <= MAX_PROVIDER_ORDER && slugs.every((slug) => PROVIDER_SLUG_PATTERN.test(slug)) && new Set(slugs).size === slugs.length;
+  if (!valid) {
+    problem(warnings, 'query-llm-provider-order-invalid', 'Invalid RAG_QUERY_LLM_PROVIDER_ORDER, using the default provider routing', { length: value.length });
+    return [];
+  }
+  return slugs;
+}
+
 function parseQueryLayer(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: string[]): QueryLayerConfig {
   const requested = parsePrefixedBoolean('RAG_QUERY_LAYER', env.RAG_QUERY_LAYER, false, '[Query Layer]', warnings);
   if (requested && pipeline !== 'v2') {
@@ -1260,6 +1280,7 @@ function parseQueryLayer(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: 
     enabled: requested && pipeline === 'v2',
     framework,
     model,
+    providerOrder: parseProviderOrder(env.RAG_QUERY_LLM_PROVIDER_ORDER, warnings),
     transforms: {
       condense: flag('RAG_QUERY_CONDENSE', env.RAG_QUERY_CONDENSE, true),
       expand: flag('RAG_QUERY_EXPAND', env.RAG_QUERY_EXPAND, true),
@@ -1716,6 +1737,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_QUERY_FRAMEWORK ?? '',
     enabledTracingVariables(env).join(','),
     env.RAG_QUERY_LLM_MODEL ?? '',
+    env.RAG_QUERY_LLM_PROVIDER_ORDER ?? '',
     env.RAG_QUERY_CONDENSE ?? '',
     env.RAG_QUERY_EXPAND ?? '',
     env.RAG_QUERY_DECOMPOSE ?? '',
