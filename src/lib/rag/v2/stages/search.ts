@@ -12,6 +12,7 @@ import type {
   RetrievalFilters,
   VersionScope,
 } from '../../backend/types';
+import { denseStorageCounts, type DenseStorageEntry } from '../../backend/dense-storage';
 import type { AssemblyDocumentRow, TableRowAttachment } from '../../context/assemble';
 import { fetchAssemblyRows } from '../../context/fetch-rows';
 import type { RagConfig, StageName } from '../../config';
@@ -548,12 +549,13 @@ export const DENSE_STORAGE_UNAVAILABLE = 'dense_storage_unavailable';
  * VEC-05: the backend as seen by every leg of one request while RAG_DENSE_STORAGE=halfvec; the requests are unchanged and the storage
  * outcome each call reports is collected (the lexical-scoring wrapper's pattern).
  */
-function withDenseStorageOutcomes(backend: RetrievalBackend, outcomes: DenseStorageOutcome[]): RetrievalBackend {
+function withDenseStorageOutcomes(backend: RetrievalBackend, entries: DenseStorageEntry[]): RetrievalBackend {
   const wrapped = Object.create(backend) as RetrievalBackend;
   Object.defineProperty(wrapped, 'search', {
     value: async (req: Parameters<RetrievalBackend['search']>[0]) => {
       const legs = await backend.search(req);
-      if (legs.meta?.denseStorage) outcomes.push(legs.meta.denseStorage);
+      const outcome = legs.meta?.denseStorage;
+      if (outcome) entries.push(legs.meta?.denseStorageReason ? { outcome, reason: legs.meta.denseStorageReason } : { outcome });
       return legs;
     },
   });
@@ -1044,8 +1046,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     };
   };
   const storageOn = config.denseStorage === 'halfvec';
-  const storageOutcomes: DenseStorageOutcome[] = [];
-  const storageCode = (): string | undefined => (storageOn ? denseStorageCode(storageOutcomes) : undefined);
+  const storageEntries: DenseStorageEntry[] = [];
+  const storageCode = (): string | undefined => (storageOn ? denseStorageCode(storageEntries.map((entry) => entry.outcome)) : undefined);
+  // VEC-05: requested, served and per-reason counts on the stage, so the eval trace and the [RAG Trace] line show which storage served.
+  const storageCounts = (): Record<string, number> => (storageOn ? denseStorageCounts(storageEntries) : {});
   // Plan 09-34: request-level state of the query-time dense scoring, created by the first leg run that needs it (never otherwise).
   let versionDense: VersionDenseState | null = null;
   type SoftOutcome = { legs: BackendLegs | null; failed: boolean };
@@ -1081,7 +1085,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     const lexicalBackend = cutoffRead
       ? withCommonTermCutoff(scoringBackend, cutoffRead, { share: cutoff.share, keep: cutoff.keep, minChunks: cutoff.minChunks }, cutoffTally)
       : scoringBackend;
-    const scoredBackend = storageOn ? withDenseStorageOutcomes(lexicalBackend, storageOutcomes) : lexicalBackend;
+    const scoredBackend = storageOn ? withDenseStorageOutcomes(lexicalBackend, storageEntries) : lexicalBackend;
     // Plan 09-34: superseded rows the lexical leg found get a query-time cosine only while the switch is effective under a history scope.
     const denseState = config.v2.versionScopeDense === 'query_time' && anyHistoryScope ? (versionDense ??= createVersionDenseState()) : null;
     const backend = denseState
@@ -1479,7 +1483,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           denseCode(),
           storageCode(),
         ])!,
-        counts: { ...searchCounts(searched), ...cutoffCounts() },
+        counts: { ...searchCounts(searched), ...cutoffCounts(), ...storageCounts() },
         candidatesOut: searched.denseTotal + searched.lexicalTotal,
         attributes: backendAttributes(selection()),
       });
@@ -1492,7 +1496,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           collector,
           {
             candidatesOut: (value) => value.denseTotal + value.lexicalTotal,
-            counts: cutoffRead ? (value: SearchResult) => ({ ...searchCounts(value), ...cutoffCounts() }) : searchCounts,
+            counts: cutoffRead || storageOn ? (value: SearchResult) => ({ ...searchCounts(value), ...cutoffCounts(), ...storageCounts() }) : searchCounts,
             attributes: () => backendAttributes(selection()),
             ...(ctx.searchDelegate ? { failureDetail: delegateFailureDetail } : {}),
             ...(bindings || translations || hasVersionCodes || dictionaryDetailOn || attributeActive || externalChoice || scoring || cutoffRead || storageOn
