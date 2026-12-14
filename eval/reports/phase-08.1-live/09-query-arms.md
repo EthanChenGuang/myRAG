@@ -73,3 +73,12 @@ L0 run: id=2d72e557-a852-4a16-a00e-715af4bb2d50 golden_sha256=a6548201db35ee2487
 L0 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
 
 L1 probe: effective_config_hash=207f7e1355a44c9318596d0986d20096309cb5ac8f1ce91f838e8585addefe66 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+L1 run: id=68a93d7c-ed8e-4f69-b727-36cdc9441ecf golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=ebe4521c55fa154fab9f96094303f7db8403baf1f17fdbf0c8c94b7b719c7fcd effective_config_hash=207f7e1355a44c9318596d0986d20096309cb5ac8f1ce91f838e8585addefe66 items=476 valid=yes
+L1 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+
+V1 vs REF-B recall_at_10: shown better
+V1 vs REF-A recall_at_10: shown better
+L0 vs REF-B recall_at_10: shown worse
+L0 vs REF-A recall_at_10: shown worse
+L1 vs REF-B recall_at_10: shown worse
+L1 vs REF-A recall_at_10: shown worse

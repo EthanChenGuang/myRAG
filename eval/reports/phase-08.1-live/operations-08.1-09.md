@@ -26,3 +26,6 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, PATCH 1 branch-scoped entry to state L1 (configs/l1-bm25.json: RAG_LEXICAL_SCORING bm25; RAG_LEXICAL_BM25_B 0.75 and _K1 1.2 already set); redeploy of dpl_Cq8KY1hS -> dpl_Fj4bRApwzFn1BebCcutDqwLAYjsg
 - 2026-12-14 runner L1 probe (1 item, dpl_Fj4bRApw): search detail lexical_scoring_bm25; rerank stage ok with RAG_RERANKER=local_bm25 (75 of 133 candidates, 108 ms, no hosted call); injection check mode drop, 0 detectors unavailable; about $0.00
 - 2026-12-14 cap check before L1: QUERY spend so far about $0.825 + $0.01 <= $1.00
+- 2026-12-14 runner L1 (476 items, dpl_Fj4bRApw): valid; lexical_scoring_bm25 on every request, rerank stage ok on every item (in-app local_bm25), injection mode drop, 0 detectors unavailable
+- 2026-12-14 local: rag_eval.paired for V1, L0 and L1 against ref-b.json and ref-a.json with configs/noise.medical.json (private outputs under eval/golden/private/medical/paired/)
+- 2026-12-14 vercel rag-med, PATCH 3 branch-scoped entries back to the general Preview values (RAG_CITATIONS true, RAG_RERANKER none, RAG_SUPPORTED_LANGUAGES it,en); redeploy of dpl_Fj4bRApw -> dpl_Ef1pSE5GDU3REhFpDyZ717D2LhH3 (restore state)
