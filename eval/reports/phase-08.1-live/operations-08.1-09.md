@@ -36,3 +36,4 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, PATCH protection-bypass: the 08.1-09 REBASE bypass revoked (none left)
 - 2026-12-14 step 2 of REBASE (usage-read): computed from the traces (2,859 embedded queries, 1,429 reranked queries at the input cap): USD 2.4238 upper bound
 deployment lock: released
+- 2026-12-14 supabase fsgaeysipkukqoocgzbx storage, PUT through two owner-issued signed upload URLs (create only): baselines/ref-a.json and ref-b.json, HTTP 200 each; second write of each refused (409 KeyAlreadyExists); storage.objects read (read_only): sizes equal the local files; the URLs deleted from the session's private file

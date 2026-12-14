@@ -28,6 +28,12 @@ gates commit: a4db2e17b8d8d85c6d30182351b0b54f38e4fda6
 
 Baseline lines after the rebuild (gates paragraph 64): this record keeps its two copied baseline lines above and, once label REBASE is done, gets the marker line and the two new lines below them, copied from the tracer record; it does not replace the old lines, and every check reads the lower line.
 
+Baselines rebuilt under gates paragraph 64 (record `09-rebase.md`); the lines below are copied from the tracer record and are the ones every check reads.
+
+baselines rebuilt: REBASE (amendment paragraph 64)
+baseline ref-a sha256: c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb
+baseline ref-b sha256: fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f
+
 ## Preparation (session, local, no call)
 
 Copied from the tracer record: the golden, manifest and baseline hash lines above, and the measured cost per run. Every run must carry the golden file hash and item count of REF-B.1 (476 items). Arm files: `configs/SHA256SUMS` verifies (48 entries); `validate_configs.py` prints `arm_files=21 harness_files=21 review_config=1 ok`.
