@@ -2738,3 +2738,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-14T14:27Z spawned skeZsZAT 08-29 task-1 executor (opus, exec/08-29, base 49a59238, $0, stops at first owner checkpoint).
 - 2026-12-14T14:27Z spawned siacgyUC train 100t builder (opus, ci/merge-train-100t: exec/08.1-34 e0fa8f2a onto 49a59238; no merge without dispatcher).
 - 2026-12-14T14:27Z not spawned: 10-14/10-15 already at owner checkpoints (exec/10-14 3950fb63, exec/10-15 c17f6f13).
+- 2026-12-14T14:28Z 06-52 DONE (sixhUi9r) exec/06-52 88942a4b: dub1 856 calls 855 ok, ~$0.04; proposal timeouts c2250/t1750/d1950/e2000, cap 2000; awaiting_decision for owner in 06-55; owner to delete probe project/repo/key. Queue exec/06-52 for next train.
