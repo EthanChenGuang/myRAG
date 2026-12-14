@@ -16,3 +16,5 @@ deployment lock: taken
 - 2026-12-14 vercel rag-med, PATCH protection-bypass: automation bypass generated (note 08.1-09 QUERY; value private); to be revoked after the runs
 - 2026-12-14 vercel rag-med, PATCH 3 branch-scoped entries and POST 3 new ones (owner-test/08.1-09-rebase) to state V1 (configs/v1-bm25.json: RAG_CITATIONS false, RAG_RERANKER voyage, RAG_SUPPORTED_LANGUAGES it; new RAG_LEXICAL_BM25_B 0.75, RAG_LEXICAL_BM25_K1 1.2, RAG_RERANK_TIER_CHAT quality); every other union key already at the file's value or its default
 - 2026-12-14 vercel rag-med, POST redeploy of dpl_6PBpdkkx -> dpl_Ab4D69psks853Ts9Qo744zvpxAEv (preview, f694c327, state V1)
+- 2026-12-14 runner V1 probe (1 item, dpl_Ab4D69ps): search detail lexical_scoring_bm25; rerank served by Voyage rerank-3; injection check mode drop, 0 detectors unavailable; about $0.002
+- 2026-12-14 cap check before V1: QUERY spend so far about $0.002 + $0.82 (upper bound) <= $1.00

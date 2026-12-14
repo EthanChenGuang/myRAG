@@ -61,3 +61,7 @@ The owner typed 「08.1-09 QUERY 三个臂按 2026-12-06 常设授权执行」 i
 QUERY owner start: 2026-12-14
 
 deployment values recorded: 45 names sha256 95d3c7ff5e933eaf9b62d5b886c1b2dd8d1dd76b85e8ff6b92f8d79127fc37cb
+
+## Runs (preview of f694c327, branch owner-test/08.1-09-rebase, branch-scoped values; in the order the arms ran)
+
+V1 probe: effective_config_hash=90c1885ffa702d48ddcc5eb6e4fd8fa1e4318ce02eec0c61e52af6f50d58392a stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
