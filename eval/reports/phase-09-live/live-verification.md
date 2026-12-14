@@ -151,6 +151,8 @@ site switches: unchanged
 
 Backup options read (free read, 2026-12-13T23:17:19Z): point-in-time recovery off; daily physical backups completed, the latest 2026-12-13T01:53Z.
 
-operations lines: 1410 of 1410
+operations lines: 1411 of 1411
 
 answered: signed URLs for the private tenant inputs, then the W-33-1 dry run after S33-1 and the attribute import (owner, 2026-12-13T23:41Z; the dry runs were read on organisation R and are read again on L under A-33-3)
+
+S33-4 facts (free read 2026-12-14T11:00:01Z and `eval/reports/phase-10-live/baseline-ingest.md` lines 26 and 38): the legal ingest queue ran only in the session-local stack (`RAG_INGEST_ASYNC=on`, `RAG_SIDECAR_URL` on 127.0.0.1), whose sidecar is built from the checkout; `ingestion_jobs` holds 748 rows, the last of 2026-12-05T17:22Z; no deployed sidecar of the legal site is recorded.

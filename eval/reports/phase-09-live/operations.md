@@ -1492,6 +1492,7 @@ Target check (`phase9_checks.py target`) before every call. Session calls are fr
 | 2026-12-14T00:10:05Z | POST | Supabase Management API: database query (attribute definition delete short_title, organisation R) | 09-33 owner-desk apply | 201 |
 | 2026-12-14T00:10:06Z | POST | Supabase Management API: database query (attribute definition delete source, organisation R) | 09-33 owner-desk apply | 201 |
 | 2026-12-14T00:10:07Z | POST (read-only query) | Supabase Management API: database query | 09-33 A-33-3 post-check | 201 |
+| 2026-12-14T11:00:01Z | POST (read-only query) | Supabase Management API: database query | 09-33 S33-4 ingestion queue use | 201 |
 
 The 400 at 16:54:31Z was a SQL quoting error of the session (no row read), sent again at 16:54:36Z.
 
