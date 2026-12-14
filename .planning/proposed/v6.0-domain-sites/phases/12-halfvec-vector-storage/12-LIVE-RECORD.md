@@ -123,7 +123,10 @@ R12-LAT legal (in-database ms, p50/p95): F-ANN 1,394/2,426; H-ANN 1,449/2,494; F
 R12-CONV legal: W12-1 84 batches, 28 min, 41,878 rows, 0 missing, 0 mismatched
 R12-MEM legal: copy HNSW 169 MB = 66% of 256 MB shared_buffers (float4 HNSW 366 MB = 143%)
 
-Owner checkpoint (waiting): S12-4 legal, the owner's decision: switch-on (RAG_DENSE_STORAGE=halfvec on every deployment reading the legal database, then redeploy) or switch-off (keep float4). S12-5 only after the switch has served and removal-report prints no blocker.
+owner decision S12-4 legal: switch-on (owner, 2026-12-14T21:40:54Z)
+step 2 legal: deferred (12-PLAN-INDEX.md, Deferred)
+
+Next: the dispatcher sets RAG_DENSE_STORAGE=halfvec on every deployment that reads the legal database and redeploys; then `owner started S12-4 legal` and the check (trace dense_storage_halfvec, status ready). S12-5 later, after the switch has served and removal-report prints no blocker.
 
 ## finance
 
@@ -174,4 +177,5 @@ R12-LAT finance (in-database ms, p50/p95): F-ANN 1,395/2,609; H-ANN 1,394/2,585;
 R12-CONV finance: W12-1 85 batches, 28 min, 42,167 rows, 0 missing, 0 mismatched
 R12-MEM finance: copy HNSW 174 MB = 66% of 256 MB shared_buffers (float4 HNSW 345 MB = 128%)
 
-Owner checkpoint: S12-4 finance is not offered (verdict not equivalent); finance stays float4. Options for the owner: keep the copy and float4 (no change), disable and clear the copy, or a new registered reading after a copy-index rebuild (a rule change, not a re-run toward a pass).
+owner decision S12-4 finance: switch-off (owner, 2026-12-14T21:40:54Z; keep the copy and float4, the recommended option; no new reading)
+step 2 finance: deferred (12-PLAN-INDEX.md, Deferred)
