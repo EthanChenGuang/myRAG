@@ -126,7 +126,9 @@ R12-MEM legal: copy HNSW 169 MB = 66% of 256 MB shared_buffers (float4 HNSW 366 
 owner decision S12-4 legal: switch-on (owner, 2026-12-14T21:40:54Z)
 step 2 legal: deferred (12-PLAN-INDEX.md, Deferred)
 
-Next: the dispatcher sets RAG_DENSE_STORAGE=halfvec on every deployment that reads the legal database and redeploys; then `owner started S12-4 legal` and the check (trace dense_storage_halfvec, status ready). S12-5 later, after the switch has served and removal-report prints no blocker.
+owner started S12-4 legal: 2026-12-14T21:5xZ (dispatcher: RAG_DENSE_STORAGE=halfvec on the legal production deployment, redeployed from the same commit, READY; eval endpoint closed; no other deployment reads the legal database; consent by the owner in the orchestrator session, 2026-12-14)
+check S12-4 legal (read-only, 2026-12-14T21:53Z to 22:0xZ): halfvec status ready, copy index valid, 41,878 rows; rag_halfvec_status as service_role reads ready; active embedding profile openai-3-small-1536. No live search has reached the new deployment yet (copy HNSW last scan 16:06Z, my dense-leg run).
+finding S12-4 legal: the application's halfvec reads do not use the copy HNSW. During the halfvec eval-route arm (13:51Z to 13:59Z, 293 searches) the copy index's idx_scan did not move (293 = the dense-leg H-ANN arm only), while rag_chunk_halfvec seq_scan is 625 with 25,082,883 tuples read (about 2 x 293 full scans of 41.8k rows: the dense-leg H-EXACT arm and the application's searches). So the planner serves the application's dense query on the copy as an exact scan; results then equal exact search (which is why the eval route agreed), and the search-stage latency was unchanged (float4 p50 979 ms, p95 2,395 ms; halfvec p50 991 ms, p95 2,195 ms). The index-memory gain the phase aimed at is therefore not realised for application traffic; the copy heap and TOAST (about 183 MB) are read per search instead. Not a correctness problem; a follow-up (EXPLAIN of the application's call shape) is needed before S12-5, since after S12-5 a float4 fallback would also be exact.
 
 ## finance
 
