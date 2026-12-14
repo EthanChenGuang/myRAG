@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { logger } from '@/lib/logger';
-import { dropHalfvecReady, halfvecReady } from '../halfvec/readiness';
-import type { DenseStorageOutcome } from './types';
+import { dropHalfvecReady, halfvecReadiness } from '../halfvec/readiness';
+import { denseStorageCounts, type DenseStorageEntry } from './dense-storage';
+import type { DenseStorageOutcome, DenseStorageReason } from './types';
 import { accessRpcArgs, type ScopeAccessFilter } from '../tenant/access-filter';
 import { assertTenantScope, scopeKey, workspaceRpcArgs, type TenantScope } from '../tenant/scope';
 
@@ -114,7 +115,7 @@ export interface VectorSearchOptions {
   /** VEC-05: filled from RagConfig.denseStorage only, never from request input. */
   denseStorage?: LegacyDenseStorage;
   /** Called once per answered legacy dense call while denseStorage is 'halfvec'. */
-  onDenseStorage?: (outcome: DenseStorageOutcome) => void;
+  onDenseStorage?: (outcome: DenseStorageOutcome, reason?: DenseStorageReason) => void;
 }
 
 /** D-19: one detail code for the outcomes of one search stage, unavailable winning; none when no call reported. */
@@ -124,10 +125,18 @@ export function legacyDenseStorageCode(outcomes: readonly DenseStorageOutcome[])
   return undefined;
 }
 
-/** Collects the storage outcomes of one legacy search stage; the stage appends code() to its detail. */
-export function legacyDenseStorageRecorder(): { onDenseStorage: (outcome: DenseStorageOutcome) => void; code: () => string | undefined } {
-  const outcomes: DenseStorageOutcome[] = [];
-  return { onDenseStorage: (outcome) => outcomes.push(outcome), code: () => legacyDenseStorageCode(outcomes) };
+/** Collects the storage outcomes of one legacy search stage; the stage appends code() to its detail and adds counts() to its counts. */
+export function legacyDenseStorageRecorder(): {
+  onDenseStorage: (outcome: DenseStorageOutcome, reason?: DenseStorageReason) => void;
+  code: () => string | undefined;
+  counts: () => Record<string, number>;
+} {
+  const entries: DenseStorageEntry[] = [];
+  return {
+    onDenseStorage: (outcome, reason) => entries.push(reason ? { outcome, reason } : { outcome }),
+    code: () => legacyDenseStorageCode(entries.map((entry) => entry.outcome)),
+    counts: () => denseStorageCounts(entries),
+  };
 }
 
 /** match_document_chunks or match_documents_by_workspace refused the halfvec read (D-19); the call runs again once without it. */
@@ -224,16 +233,16 @@ export async function vectorSearch(
   if (opts.denseStorage !== 'halfvec') return legacyVectorRows(scope, embedding, matchCount, threshold, opts, false);
 
   const tenantKey = scopeKey(scope);
-  const ready = await halfvecReady(opts.client, tenantKey, Date.now(), opts.signal);
+  const readiness = await halfvecReadiness(opts.client, tenantKey, Date.now(), opts.signal);
   opts.signal.throwIfAborted();
-  if (!ready) {
+  if (!readiness.ready) {
     const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, false);
-    opts.onDenseStorage?.('unavailable');
+    opts.onDenseStorage?.('unavailable', readiness.reason);
     return rows;
   }
   try {
     const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, true);
-    opts.onDenseStorage?.('halfvec');
+    opts.onDenseStorage?.('halfvec', 'ready');
     return rows;
   } catch (error) {
     if (!(error instanceof LegacyHalfvecNotReadyError)) throw error;
@@ -241,7 +250,7 @@ export async function vectorSearch(
     dropHalfvecReady(tenantKey);
     logger.warn('Document Search', 'halfvec copy not ready; float4 serves', { tenant: tenantHash(tenantKey), code: LEGACY_DENSE_STORAGE_UNAVAILABLE, rpc: error.rpc });
     const rows = await legacyVectorRows(scope, embedding, matchCount, threshold, opts, false);
-    opts.onDenseStorage?.('unavailable');
+    opts.onDenseStorage?.('unavailable', 'refused');
     return rows;
   }
 }

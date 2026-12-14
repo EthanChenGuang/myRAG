@@ -152,6 +152,8 @@ describe('halfvec read switch through the v2 pipeline (VEC-05, D-19)', () => {
     candidates: result.candidates.map((entry) => [entry.chunk_id, entry.similarity]),
   });
   const statusRpcs = (calls: string[]) => calls.filter((path) => path.endsWith('/rpc/rag_halfvec_status'));
+  const storageCounts = (result: RetrievalResult) =>
+    Object.fromEntries(Object.entries(searchStage(result)?.counts ?? {}).filter(([key]) => key.startsWith('dense_storage_')));
 
   let baseline: ReturnType<typeof view>;
   let baselineStatus: string | undefined;
@@ -162,6 +164,7 @@ describe('halfvec read switch through the v2 pipeline (VEC-05, D-19)', () => {
     assert.ok(!codes(result).some((code) => code.startsWith('dense_storage_')), 'no dense storage code');
     assert.deepEqual(statusRpcs(calls), []);
     for (const { legs } of searches) assert.equal(legs.meta?.denseStorage, undefined);
+    assert.deepEqual(storageCounts(result), {}, 'no dense storage count at float4');
     baseline = view(result);
     baselineStatus = searchStage(result)?.status;
     assert.ok(baseline.candidates.length > 0);
@@ -175,6 +178,10 @@ describe('halfvec read switch through the v2 pipeline (VEC-05, D-19)', () => {
     assert.notEqual(searchStage(result)?.status, 'degraded');
     assert.equal(searchStage(result)?.status, baselineStatus);
     assert.ok(searches.every(({ legs }) => legs.meta?.denseStorage !== 'halfvec'));
+    const counts = storageCounts(result);
+    assert.ok(counts.dense_storage_requested > 0, JSON.stringify(counts));
+    assert.equal(counts.dense_storage_served_float4, counts.dense_storage_requested);
+    assert.equal(counts.dense_storage_reason_not_ready, counts.dense_storage_requested);
     assert.deepEqual(view(result), baseline, 'status, candidates and similarity equal the float4 run');
   });
 
@@ -195,12 +202,44 @@ describe('halfvec read switch through the v2 pipeline (VEC-05, D-19)', () => {
     assert.notEqual(searchStage(result)?.status, 'degraded');
     const dense = searches.filter(({ req }) => req.denseVector && req.denseVector.length > 0);
     assert.ok(dense.length > 0 && dense.every(({ legs }) => legs.meta?.denseStorage === 'halfvec'));
+    const counts = storageCounts(result);
+    assert.equal(counts.dense_storage_served_halfvec, counts.dense_storage_requested, JSON.stringify(counts));
+    assert.equal(counts.dense_storage_reason_ready, counts.dense_storage_requested);
+    assert.equal(counts.dense_storage_served_float4, undefined);
     assert.ok(result.candidates.length > 0, 'the copy answers the dense question');
     assert.deepEqual(
       result.candidates.map((entry) => entry.chunk_id),
       baseline.candidates.map(([id]) => id),
       'the half-precision copy ranks the synthetic chunks as float4 does',
     );
+  });
+
+  test('halfvec with the readiness function unreachable: float4 serves, the reason is counted and one [RAG Halfvec] line names the codes', async () => {
+    const warnings: unknown[][] = [];
+    const original = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args);
+    };
+    await fixture.db.query('ALTER FUNCTION public.rag_halfvec_status(text) RENAME TO rag_halfvec_status_hidden');
+    try {
+      const { result, calls, searches } = await retrieve(HALFVEC);
+      assert.ok(statusRpcs(calls).length > 0, 'the readiness was asked for');
+      assert.ok(codes(result).includes('dense_storage_unavailable'), `detail: ${searchStage(result)?.detail}`);
+      assert.ok(searches.every(({ legs }) => legs.meta?.denseStorage !== 'halfvec'));
+      const counts = storageCounts(result);
+      assert.equal(counts.dense_storage_served_float4, counts.dense_storage_requested, JSON.stringify(counts));
+      assert.equal(counts.dense_storage_reason_rpc_error, counts.dense_storage_requested);
+      const lines = warnings.filter((args) => args[0] === '[RAG Halfvec] readiness read failed; float4 serves');
+      assert.equal(lines.length, 1, 'one line per failed read');
+      const data = lines[0][1] as Record<string, unknown>;
+      assert.deepEqual(Object.keys(data).sort(), ['code', 'error_code', 'tenant']);
+      assert.equal(data.code, 'rpc_error');
+      assert.ok(!JSON.stringify(lines).includes(TENANT_A), 'no tenant key in the line');
+      assert.deepEqual(view(result), baseline);
+    } finally {
+      await fixture.db.query('ALTER FUNCTION public.rag_halfvec_status_hidden(text) RENAME TO rag_halfvec_status');
+      console.warn = original;
+    }
   });
 
   test('float4 after the tenant is ready: still no code and the baseline result', async () => {

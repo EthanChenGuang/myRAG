@@ -579,7 +579,7 @@ async function runMediaPipeline(
           );
         },
         collector,
-        { candidatesOut: (value) => value.length, detail: () => mediaStorage.code() },
+        { candidatesOut: (value) => value.length, detail: () => mediaStorage.code(), counts: () => mediaStorage.counts() },
       ),
       'search',
     );
@@ -776,7 +776,7 @@ async function runOverviewPipeline(
           );
         },
         collector,
-        { candidatesOut: (value) => value.length, detail: () => overviewStorage.code() },
+        { candidatesOut: (value) => value.length, detail: () => overviewStorage.code(), counts: () => overviewStorage.counts() },
       ),
       'search',
     );
@@ -1199,7 +1199,7 @@ async function runPipeline(input: RunRetrievalInput, collector: TraceCollector, 
           return evalProfileId ? runSearch(embedding) : withStaleProfileRetry(input.query, embedding, stageSignal, runSearch);
         },
         collector,
-        { candidatesOut: (value) => value.results.length, detail: (value) => withStorageCode(value.retrievalStrategy, chatStorage.code()) },
+        { candidatesOut: (value) => value.results.length, detail: (value) => withStorageCode(value.retrievalStrategy, chatStorage.code()), counts: () => chatStorage.counts() },
       ),
       'search',
     );
@@ -1461,7 +1461,7 @@ async function runVoicePipeline(input: RunRetrievalInput, collector: TraceCollec
           return rows.map((row) => toVoiceChunk(row, scope));
         },
         collector,
-        { candidatesOut: (value) => value.length, detail: () => voiceStorage.code() },
+        { candidatesOut: (value) => value.length, detail: () => voiceStorage.code(), counts: () => voiceStorage.counts() },
       ),
       'search',
     );

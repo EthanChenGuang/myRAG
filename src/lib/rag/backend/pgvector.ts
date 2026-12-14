@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
 import type { RagConfig } from '../config';
-import { dropHalfvecReady, halfvecReady } from '../halfvec/readiness';
+import { dropHalfvecReady, halfvecReadiness } from '../halfvec/readiness';
 import { dropLexstatsReady, lexstatsReadiness } from '../lexical/stats';
 import { accessRpcArgs, sameAccessFilter, type ScopeAccessFilter } from '../tenant/access-filter';
 import { assertTenantScope, scopeKey } from '../tenant/scope';
@@ -19,6 +19,7 @@ import type {
   BackendSearchRequest,
   BackendTranslationSearchRequest,
   DenseStorageOutcome,
+  DenseStorageReason,
   LexicalDfOutcome,
   LexicalScoringOutcome,
   LexicalScoringRequest,
@@ -465,8 +466,8 @@ async function searchWithBm25(
   return withScoring({ ...dense, lexical }, bm25.fallback, bm25.df);
 }
 
-function withDenseStorage(legs: BackendLegs, outcome: DenseStorageOutcome): BackendLegs {
-  return { ...legs, meta: { denseMode: legs.meta?.denseMode ?? null, ...legs.meta, denseStorage: outcome } };
+function withDenseStorage(legs: BackendLegs, outcome: DenseStorageOutcome, reason: DenseStorageReason): BackendLegs {
+  return { ...legs, meta: { denseMode: legs.meta?.denseMode ?? null, ...legs.meta, denseStorage: outcome, denseStorageReason: reason } };
 }
 
 /** VEC-05: the halfvec read applies to a legacy-profile request with a query vector while RAG_DENSE_STORAGE=halfvec. */
@@ -506,16 +507,16 @@ export function createPgvectorBackend(deps: PgvectorBackendDeps): RetrievalBacke
       if (!(await wantsHalfvec(req, config))) return run(scan);
       // D-19: a tenant that is not ready is served by today's arguments; a refusal drops the cached readiness and retries once without it.
       const tenantKey = scopeKey(req.scope);
-      const ready = await halfvecReady(rpcClient, tenantKey, Date.now(), req.signal);
+      const readiness = await halfvecReadiness(rpcClient, tenantKey, Date.now(), req.signal);
       req.signal.throwIfAborted();
-      if (!ready) return withDenseStorage(await run(scan), 'unavailable');
+      if (!readiness.ready) return withDenseStorage(await run(scan), 'unavailable', readiness.reason);
       try {
-        return withDenseStorage(await run({ ...scan, denseStorage: 'halfvec' }), 'halfvec');
+        return withDenseStorage(await run({ ...scan, denseStorage: 'halfvec' }), 'halfvec', 'ready');
       } catch (error) {
         if (!(error instanceof HalfvecNotReadyError)) throw error;
         dropHalfvecReady(tenantKey);
         logger.warn('Document Search', 'halfvec copy not ready; float4 serves', { tenant: tenantHash(tenantKey), code: 'dense_storage_unavailable', rpc: error.rpc });
-        return withDenseStorage(await run(scan), 'unavailable');
+        return withDenseStorage(await run(scan), 'unavailable', 'refused');
       }
     },
     async searchTranslations(req: BackendTranslationSearchRequest): Promise<TranslationHit[]> {
