@@ -29,3 +29,4 @@ deployment lock: taken
 | 18 | 2026-12-13T23:23Z | CUTOFF 2 | runner probe (1 item, cut-ref) | rag-med preview; the medical site's database through the app | ok; every enabled stage ok; about $0.002 |
 | 19 | 2026-12-13T23:40Z | CUTOFF 2 | runner sample (20 items, cut-ref); Management API GET billing/addons (read) | rag-med preview; the medical site's database through the app | healthy; compute Small; about $0.04 |
 | 20 | 2026-12-13T23:42Z | CUTOFF 2 | runner CUT-REF.1 first launch, stopped by the session within seconds (its watcher would have ended the run at 30 minutes); no trace written, under $0.01; relaunched as a 2-hour background job | rag-med preview | stopped; relaunched |
+| 21 | 2026-12-13T23:42Z-00:04Z | CUTOFF 2 | runner CUT-REF.1, CUT-REF.2, CUT-REF.3 (320 items each, cut-ref); baseline record-reports --allow-spread (local) | rag-med preview; the medical site's database through the app | three valid runs; baseline 5ac7da0f…; about $1.71 |

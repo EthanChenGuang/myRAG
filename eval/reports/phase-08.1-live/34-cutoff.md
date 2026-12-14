@@ -145,3 +145,28 @@ CUT-REF search health inputs: requests=20 errors=0 timeouts=0 search_p50=900 sea
 ## The reference runs
 
 - Owner's words in this session, 2026-12-13: 「放行 CUT-REF.1–3，上限 $2.5」 (a limit of USD 2.50 for the three runs, inside the label's cap of USD 5.00). The three runs go one after another; the session stops before a run whose cost, at the measured cost of the run before it, would take the spend past USD 2.50.
+
+CUT-REF.1 run: id=6722e33d-52ea-48f0-8f25-02e3a3a78088 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=018c62fab21d841516deae0cc1d69762b97e217c6acabcfbca5a0901994fb363 effective_config_hash=12de30e0075bc854b4eb8edfb1d130236b5cda2ca755db917b20094e9c018593 items=320 valid=yes
+CUT-REF.1 injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+CUT-REF.1 cutoff: requests=320 dropped=0 kept=0 unavailable=0 small_corpus=0 tokens_dropped=0
+CUT-REF.2 run: id=42bb3172-b12e-479a-afde-88a17ddf44fa golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=018c62fab21d841516deae0cc1d69762b97e217c6acabcfbca5a0901994fb363 effective_config_hash=12de30e0075bc854b4eb8edfb1d130236b5cda2ca755db917b20094e9c018593 items=320 valid=yes
+CUT-REF.2 injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+CUT-REF.3 run: id=54288f4e-5651-432e-bc02-1c40d2183791 golden_sha256=70c6ae4c9a6058c91c58851f5e800be6f8c78fc70f80ab2e781b26c1e1bb42ca run_config_hash=018c62fab21d841516deae0cc1d69762b97e217c6acabcfbca5a0901994fb363 effective_config_hash=12de30e0075bc854b4eb8edfb1d130236b5cda2ca755db917b20094e9c018593 items=320 valid=yes
+CUT-REF.3 injection: traces checked=320 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+CUT-REF search health inputs: requests=960 errors=0 timeouts=0 search_p50=385 search_p95=731 at=runs
+search health CUT-REF: pass
+search stage budget CUT-REF: inside (400 ms)
+CUT-REF baseline: sha256 5ac7da0fbc0affbad18e4aac815e95646c1bb1245f879ee94d81dcbaeaf4460c
+CUT-REF run-to-run: differs
+CUT-REF spread: recall_at_5=0.000000 recall_at_10=0.000000 mrr=0.000181 correct_refusal_rate=0.000000 false_refusal_rate=0.000000
+CUT-REF items differing between runs: 36 of 320
+CUT-REF stability: stable
+CUT-REF latency spread: p50=53 p95=17
+CUT-REF latency mean: p50=1052 p95=1480
+
+- Runs 2026-12-13 23:42Z to 2026-12-14 00:04Z on `dpl_Hmj5cTEL…` (state `cut-ref`, `706f1106`), database on `Small` compute; each 320 of 320 traces, every enabled stage `ok`, dense 75 of 75 and lexical leg served on every request, reranker served on 960 of 960, no cutoff detail on any trace (the switch is off). Overall, identical across the three runs but MRR: recall@5 0.697, recall@10 0.723, MRR 0.587-0.588, correct refusal 0.648 (54 no-answer items), false refusal 0.109 (266 answerable).
+- The baseline needed `--allow-spread`: MRR on `category:general` differs by at most 0.0004 between the three runs, as in plans 08.1-07 and 08.1-31. Private file `eval/out/phase-08.1/34-runs/cut-ref-baseline.json`.
+- Measured cost: about $0.57 a run from Voyage's reported rerank tokens; step 2 about $1.75 with the probe and the sample, inside the owner's USD 2.50 for these runs.
+- The search stage's latency limits for the arm, by the sequence's latency condition: p50 at most 1105 ms and p95 at most 2000 ms on the retrieval total.
+
+CUTOFF step 2 actual: $1.75
