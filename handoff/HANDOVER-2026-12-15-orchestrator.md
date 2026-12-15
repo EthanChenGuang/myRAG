@@ -128,7 +128,7 @@ Supabase：medical fsgaeysipkukqoocgzbx、finance muqcvcufvtfwhmrhqdjc、legal q
 
 ## 6. Owner 待办（给链接）
 
-1. **重置 medical 数据库密码**（之前在聊天里贴过）：https://supabase.com/dashboard/project/fsgaeysipkukqoocgzbx/settings/database
+1. ~~重置 medical 数据库密码~~：owner 12-15 ~12:15Z 说已完成。https://supabase.com/dashboard/project/fsgaeysipkukqoocgzbx/settings/database
 2. **08.1-40**：rag-med Preview 分支 owner-test/08.1-09-rebase 设 RAG_EVAL_SECRET：https://vercel.com/chenguangregis-gmailcoms-projects/rag-med/settings/environment-variables ；跑 `sign-0801-40-downloads.sh` 给 4 个链接。
 3. **12-13**：登录 https://rag-leg.laoxiang.app 问一句（见 §4）。
 4. **11-11**：在执行会话里亲口说开始任务 1；重签财务链接（`sign-1111-downloads.sh`）。
