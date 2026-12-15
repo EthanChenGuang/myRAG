@@ -102,7 +102,7 @@ Supabase：medical fsgaeysipkukqoocgzbx、finance muqcvcufvtfwhmrhqdjc、legal q
 | 计划 | 分支 @ sha | 状态 | 下一步 | 交接说明 |
 |---|---|---|---|---|
 | 08.1-40 医疗 BM25 延迟验证 | exec/08.1-40 @ 81e49f7b | 任务 1–2 完成，任务 3 已开始；BM25LAT 锁已拿（85093bf8）；花费 $0 / cap $1.00（估 $0.82） | 等 owner：rag-med Preview 分支 owner-test/08.1-09-rebase 设新 RAG_EVAL_SECRET（≥32 字符），同值填进 af8de3 别名主机的凭据表单（header x-rag-eval-secret），再给 4 个签名链接（`handoff/owner-scripts/sign-0801-40-downloads.sh`）。然后 BM25ISO arm，任务 4 | `.planning/proposed/v6.0-domain-sites/phases/08.1-medical-site-tuning/handoffs/08.1-40-owner-desk.md`（含不跑时如何释放锁） |
-| 12-13 halfvec 上线 | exec/12-13 @ c0fc37d2 | 法务 halfvec copy 已载入，等一次法务搜索 | owner 登录 rag-leg 问一句（例：`Qual è il termine ordinario di prescrizione dei diritti secondo il Codice civile?`），然后按 SUMMARY 里的只读 SQL 判 SERVED / NOT SERVED（基线 copy HNSW 298、float4 2,460、copy seq 625）。SERVED 后才提 S12-5（删 float4 HNSW） | `.planning/proposed/v6.0-domain-sites/phases/12-halfvec-vector-storage/12-13-SUMMARY.md` |
+| 12-13 halfvec 上线 | exec/12-13 @ 8704b33d | 法务 halfvec copy 已载入，等一次法务搜索 | owner 登录 rag-leg 问一句（例：`Qual è il termine ordinario di prescrizione dei diritti secondo il Codice civile?`），然后按 SUMMARY 里的只读 SQL 判 SERVED / NOT SERVED（基线 copy HNSW 298、float4 2,460、copy seq 625）。SERVED 后才提 S12-5（删 float4 HNSW） | `.planning/proposed/v6.0-domain-sites/phases/12-halfvec-vector-storage/12-13-SUMMARY.md` |
 | 11-11 财务 rerank 阶梯 | exec/11-11-r6 @ 07f25d57 | 任务 0 完成（self-test 457/457）；锁未拿；$0 | 任务 1 会写 rag-fin Preview（env、一个部署、owner-test/11-11）——要 owner 在执行会话里亲口说开始。决定已有：17 approve、18 (b)、site-rerank cap $5.00。付费 arms 要 owner 的 `start finance rerank arms`。旧签名链接 12-15 22:02Z 过期，要用 `handoff/owner-scripts/sign-1111-downloads.sh` 重签 | `.planning/proposed/v6.0-domain-sites/phases/11-finance-domain-site/11-11-SUMMARY.md`（5 个 owner 事项原文） |
 | 06-59 查询改写 A/B | exec/06-59 @ ecb71abb | 完成，结果 owner_decides：Recall@10 O vs K 全 0 差；答案正确率 −0.010（CI −0.024~+0.003）；无切片变差；O p95 2525 ms（预算 3200）；花费约 $1.80 / $3.50；锁已释放，生产未变 | owner 已选 keep_2000（12-15 ~12:10Z，在调度员会话，已转述给 skbnBbiy 记录）；owner 删 rag-med 里 4 个限定分支 exec/06-59 的 Preview 变量。建议：keep_2000（无收益） | `.planning/phases/06-query-layer-llamaindex-langchain/06-59-SUMMARY.md` |
 | 08-29 检索侧车上 AWS | exec/08-29 @ 4ecb6f47 | 任务 1 准备好；$1/月上限已批准；未部署 | owner 按 `rag-sidecar/deploy/retrieval-service.md` 在 AWS 构建部署、设 4 个 Lambda 变量、设 $1 预算，回复 done。任务 3 的 Vercel 变量要单独批准 | `.planning/phases/08-python-retrieval-service/08-29-HANDOFF.md` |
@@ -117,7 +117,7 @@ Supabase：medical fsgaeysipkukqoocgzbx、finance muqcvcufvtfwhmrhqdjc、legal q
 
 ## 5. 新账号的建议顺序
 
-1. **Merge train 102b**（opus builder，基于 main beba5a29）：exec/06-59 ecb71abb、exec/12-13 c0fc37d2、exec/08.1-40 81e49f7b、exec/11-11-r6 07f25d57、exec/08-29 4ecb6f47、exec/quick-halfvec-isolation da73139e（若未进 main），exec/08.1-09（只取自己的提交）。全绿才合并。注意：12-13、08.1-40、11-11 还在进行，合并的只是记录和工具；合并后执行会话从新 main 继续即可。
+1. **Merge train 102b**（opus builder，基于 main beba5a29）：exec/06-59 ecb71abb、exec/12-13 8704b33d、exec/08.1-40 81e49f7b、exec/11-11-r6 07f25d57、exec/08-29 4ecb6f47、exec/quick-halfvec-isolation da73139e（若未进 main），exec/08.1-09（只取自己的提交）。全绿才合并。注意：12-13、08.1-40、11-11 还在进行，合并的只是记录和工具；合并后执行会话从新 main 继续即可。
 2. **法务 halfvec 验证**：owner 问完一句后，开一个 opus 会话，按 12-13 SUMMARY 的只读 SQL 判定，报告 SERVED / NOT SERVED。
 3. owner 给了 08.1-40 的密钥和链接 → 开 opus 会话从 exec/08.1-40 接任务 3（cap $1.00）。
 4. owner 说开始 11-11 任务 1 → 开 opus 会话从 exec/11-11-r6 接。

@@ -2805,3 +2805,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-15 ~12:10Z owner in dispatcher: "06-59 选 keep_2000" -> relayed to skbnBbiy for READ record. Handover doc updated.
 - 2026-12-15 ~12:15Z owner: "1, done; 3; done" -> medical DB password reset done (owner word). Read "3" as legal question asked; asked smviFyaa for read-only SERVED check. rag-med exec/06-59 Preview entries still present at 12:16Z (4: RAG_QUERY_LLM_MODEL, SITE_PREVIEW_ALLOW, RAG_QUERY_LAYER, RAG_EVAL_SECRET).
 - 2026-12-15 20:58Z skbnBbiy: READ 06-59 keep_2000 recorded (relayed), exec/06-59 ecb71abb. 21:00Z the 4 exec/06-59 Preview entries in rag-med are still present (owner item).
+- 2026-12-15 21:00Z smviFyaa: NO NEW SEARCH on rag-leg (counters = baselines 298/2,460/625; no chat request in legal logs since 09:00Z). Halfvec check still open; exec/12-13 8704b33d.
