@@ -27,6 +27,27 @@ egress E-01: allowed
 egress E-02: allowed
 egress E-04: allowed
 
+## Inputs (task 1, step 3)
+
+Restored 2026-12-15T20:58Z from the private bucket `eval-artifacts` through five addresses the owner signed (R6-9), each call logged in `operations-11-11.md`. Archive hashes equal the recorded ones (`exp/11-07/results-11-07.tar.gz` 79e153f5…, `carry/corpus-carry.tar.gz` 12ba5ccd…, `SHA256SUMS` 7a2e6085…). Only the DEV half file and the corpus manifest were taken; the TEST half and the whole golden file were not fetched.
+
+arm-0 ranks sha256: 80b900613dc4da35cedd73162bcc97fd89672b7d011d8e6d610a88cf55ef00bc
+
+## State of R before any run (task 1, step 4; G6-15, G6-5)
+
+Read 2026-12-15 with the registered queries `newer-migrations`, `index-state` and `tenant-documents` (Management API, read only); requests and answers saved unedited under `PRIV/site-ladder/state/`.
+
+migration 1026: applied
+migration 1027: applied
+migration 1028: applied
+migration 1029: applied
+migration 1030: applied
+migration 1031: applied
+migration 1032: applied
+migration 1033: applied
+R before: 42994 chunks, lexical version 2, legacy vectors 42167, profile vectors 0, statistics none, active profile openai-3-small-1536
+tenant documents of R: 212
+
 ## Waits (rule V-8)
 
 answered: decision 17 (2026-12-14, line above)
