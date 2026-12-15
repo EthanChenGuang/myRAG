@@ -26,6 +26,15 @@ interface Tenant {
 const A: Tenant = { key: `u:${TWO_TENANT_IDS.userA}`, userId: TWO_TENANT_IDS.userA };
 const B: Tenant = { key: `u:${TWO_TENANT_IDS.userB}`, userId: TWO_TENANT_IDS.userB };
 
+const FAKE_KEY = 'sk-or-v1-0123456789abcdef0123456789abcdef';
+
+/** Shaped like an OpenAI SDK APIError: status, code and a vendor message that echoes the key. */
+function vendorError(status: 401 | 429): Error {
+  const code = status === 401 ? 'invalid_api_key' : 'credit_balance_exhausted';
+  const text = status === 401 ? `API key expired: ${FAKE_KEY} (Authorization: Bearer ${FAKE_KEY})` : 'Your credit balance is exhausted';
+  return Object.assign(new Error(`${status} ${text}`), { status, code, error: { code, message: text } });
+}
+
 function vector(dims: number, hot: number): number[] {
   return Array.from({ length: dims }, (_, index) => (index === hot % dims ? 1 : 0));
 }
@@ -69,7 +78,7 @@ describe('rechunk job (src/lib/rag/ingest/rechunk)', () => {
   let childEnv: Record<string, string> = {};
   let store: import('../helpers/fake-object-store').FakeObjectStore;
   let embeddedTexts: string[] = [];
-  let embedMode: 'ok' | 'throw' = 'ok';
+  let embedMode: 'ok' | 'throw' | 'http401' | 'http429' = 'ok';
   const outbound: string[] = [];
   const realFetch = globalThis.fetch;
   const docs: { a1: string; a2: string; b1: string; legacyA: string; generalA: string } = { a1: '', a2: '', b1: '', legacyA: '', generalA: '' };
@@ -89,6 +98,7 @@ describe('rechunk job (src/lib/rag/ingest/rechunk)', () => {
       ingestEnv: () => env,
       embedDocuments: async (texts) => {
         if (embedMode === 'throw') throw new Error('vendor unavailable');
+        if (embedMode === 'http401' || embedMode === 'http429') throw vendorError(embedMode === 'http401' ? 401 : 429);
         embeddedTexts.push(...texts);
         return texts.map((text, index) => vector(1536, text.length + index));
       },
@@ -502,11 +512,52 @@ describe('rechunk job (src/lib/rag/ingest/rechunk)', () => {
     assert.equal((await runRow(failed.runId)).status, 'failed');
     assert.equal(await profileStatus(), 'building');
 
+    assert.equal(failed.failureCause?.host, 'openai');
+    assert.equal(failed.failureCause?.status, null, 'a non-HTTP error has no status');
+    assert.equal(failed.failureCause?.message, 'vendor unavailable');
+
     embedMode = 'ok';
     const resumed = await rechunk.runRechunk({ db: db(), resumeRunId: failed.runId, scopeFor });
     assert.equal(resumed.resumed, true);
     assert.equal(resumed.documentsWritten, 3);
     assert.equal(resumed.status, 'incomplete');
+  });
+
+  test('an HTTP provider failure keeps embed_failed and carries the status, code and host, with the key redacted', async () => {
+    const warned: unknown[][] = [];
+    const realWarn = console.warn;
+    console.warn = (...args: unknown[]) => void warned.push(args);
+    try {
+      embedMode = 'http401';
+      const unauthorized = await rechunk.runRechunk({ db: db(), profileId: PROFILE, scopeFor });
+      assert.equal(unauthorized.status, 'failed');
+      assert.equal(unauthorized.reason, 'embed_failed');
+      assert.equal(unauthorized.failureCause?.status, 401);
+      assert.equal(unauthorized.failureCause?.code, 'invalid_api_key');
+      assert.equal(unauthorized.failureCause?.host, 'openai');
+      assert.match(unauthorized.failureCause?.message ?? '', /API key expired/);
+      const line = warned.find((args) => args[0] === '[RAG Rechunk] run failed');
+      assert.ok(line, 'the run failed line is logged');
+      const logged = JSON.stringify(line);
+      assert.match(logged, /"status":401/);
+      assert.ok(!logged.includes(FAKE_KEY) && !logged.includes('0123456789abcdef'), 'the key never reaches the log');
+      assert.ok(!JSON.stringify(unauthorized).includes('0123456789abcdef'), 'the key never reaches the report');
+
+      embedMode = 'http429';
+      const exhausted = await rechunk.runRechunk({ db: db(), resumeRunId: unauthorized.runId, scopeFor });
+      assert.equal(exhausted.reason, 'embed_failed');
+      assert.equal(exhausted.failureCause?.status, 429);
+      assert.equal(exhausted.failureCause?.code, 'credit_balance_exhausted');
+      assert.equal((await filled()).length, 0);
+
+      embedMode = 'ok';
+      const resumed = await rechunk.runRechunk({ db: db(), resumeRunId: unauthorized.runId, scopeFor });
+      assert.equal(resumed.resumed, true);
+      assert.equal(resumed.failureCause, undefined);
+      assert.equal(resumed.documentsWritten, 3);
+    } finally {
+      console.warn = realWarn;
+    }
   });
 
   test('each document is written under the scope of its own tenant: a wrong or refused scope leaves the document as a failed gap', async () => {
@@ -595,8 +646,14 @@ describe('rechunk job (src/lib/rag/ingest/rechunk)', () => {
     const failed = await cli(['--profile', PROFILE], { scopeFor });
     assert.equal(failed.code, 1, failed.output);
     const runId = String((await rows('SELECT id FROM chunking_build_runs'))[0]?.id);
-    assert.match(failed.output, /embed_failed/);
+    assert.match(failed.output, /embed_failed \(host=openai message="vendor unavailable"\)/);
     assert.match(failed.output, new RegExp(`--resume ${runId}`));
+
+    embedMode = 'http401';
+    const unauthorized = await cli(['--resume', runId], { scopeFor });
+    assert.equal(unauthorized.code, 1, unauthorized.output);
+    assert.match(unauthorized.output, /failed: embed_failed \(host=openai status=401 code=invalid_api_key message="401 API key expired: sk-\[redacted\]/);
+    assert.ok(!unauthorized.output.includes('0123456789abcdef'), 'no key material in the output');
 
     embedMode = 'ok';
     const resumed = await cli(['--resume', runId], { scopeFor });

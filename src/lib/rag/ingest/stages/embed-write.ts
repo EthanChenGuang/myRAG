@@ -1,4 +1,5 @@
 import { isMissingPhase4Function, markV2Unavailable, resolveEffectivePipeline } from '../../v2/readiness';
+import { embedFailureCauseFor } from '../../embeddings/failure-host';
 import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { ProfileUnavailableError, type EmbeddingProfile } from '../../embeddings/active-profile';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
@@ -226,7 +227,7 @@ function logTargetFailure(target: EmbeddingTarget, failure: TargetFailure): void
     profile: target.profile.id,
     role: target.role,
     reason: failure.reason,
-    ...(cause instanceof Error ? { error: cause.name } : {}),
+    ...(cause instanceof Error ? { error: cause.name, cause: embedFailureCauseFor(cause, { provider: target.profile.provider, legacyColumn: target.profile.storage === 'legacy_column' }) } : {}),
   });
 }
 

@@ -101,6 +101,11 @@ export interface BackendSearchRequest {
   access: ScopeAccessFilter;
   /** D-28: set by the search stage on every lexical call while RAG_LEXICAL_SCORING=bm25 is in effect; absent means ts_rank_cd. */
   lexicalScoring?: LexicalScoringRequest;
+  /**
+   * Plan 08.1-34 (D-60): set by variantSearchRequest only while RAG_LEXICAL_DF_CUTOFF is effective: the lexical forms the common-term
+   * cutoff never drops (protected and additive tokens of the variant). The search stage removes it before the backend sees the request.
+   */
+  commonTermKeep?: string[];
   signal: AbortSignal;
 }
 
@@ -119,6 +124,12 @@ export type LexicalDfOutcome = 'cluster' | 'cluster_unavailable';
 /** D-25: how a request with lexicalScoring was served; bm25 by the BM25 function, the others by the unchanged ts_rank_cd leg. */
 export type LexicalScoringOutcome = 'bm25' | 'stats_unavailable' | 'bm25_failed';
 
+/** VEC-05 (D-19): how a RAG_DENSE_STORAGE=halfvec request on the legacy profile was served; unavailable is today's float4 read. */
+export type DenseStorageOutcome = 'halfvec' | 'unavailable';
+
+/** VEC-05: why a halfvec request was served as it was: the readiness read's reason, or refused (the SQL answered halfvec_not_ready). */
+export type DenseStorageReason = 'ready' | 'not_ready' | 'rpc_error' | 'rpc_threw' | 'invalid_reply' | 'refused';
+
 export interface BackendLegsMeta {
   denseMode: 'ann' | 'exact' | null;
   /** External backends (D-10): store ids that failed re-validation in this request. */
@@ -134,6 +145,10 @@ export interface BackendLegsMeta {
   lexicalScoring?: LexicalScoringOutcome;
   /** Present only when a dfMode cluster request was served by the BM25 function. */
   lexicalDfMode?: LexicalDfOutcome;
+  /** Present only while RAG_DENSE_STORAGE=halfvec on a legacy-profile request with a query vector. */
+  denseStorage?: DenseStorageOutcome;
+  /** Present with denseStorage. */
+  denseStorageReason?: DenseStorageReason;
 }
 
 export interface BackendLegs {

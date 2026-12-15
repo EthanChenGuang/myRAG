@@ -54,6 +54,7 @@ const PHASE42_V2_FIELDS = [
   'lexicalScoring',
   'rerankLocalStats',
   'rerankLocalIdf',
+  'lexicalDfCutoff',
 ];
 
 // Plan 09-02: the Phase 9 switch fields; later snapshots leave them out like the Phase 4.2 fields.
@@ -610,6 +611,7 @@ describe('Phase 3.2 typed switches (D-47)', () => {
         refusalThreshold: false,
         refusalFloor: 'similarity',
         refusalFloorTranslated: false,
+        refusalFloorHistoryFallback: false,
         refusalFloorCalibrated: false,
         edgeOrder: false,
         compression: false,
@@ -1060,6 +1062,7 @@ describe('Phase 4.2 tuning switches (D-04, D-40, D-42, D-53)', () => {
       refusalThreshold: false,
       refusalFloor: 'similarity',
       refusalFloorTranslated: false,
+      refusalFloorHistoryFallback: false,
       refusalFloorCalibrated: false,
       edgeOrder: false,
       compression: false,
@@ -1662,6 +1665,54 @@ describe('RAG_RERANK_LOCAL_STATS (04.4-20, D-54, D-55)', () => {
   });
 });
 
+describe('RAG_LEXICAL_DF_CUTOFF (08.1-34, D-60)', () => {
+  const ON = { RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true', RAG_LEXICAL_DF_CUTOFF: 'on' };
+  const OFF = { effective: false, share: 0.2, keep: 2, minChunks: 1000 };
+  const cutoffWarnings = () => configWarnings().filter((line) => line.includes('RAG_LEXICAL_DF_CUTOFF'));
+
+  test('unset, empty or off is off without a warning; the three values are not read while off', () => {
+    expect(loadRagConfig({}).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF: '' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF: 'off', RAG_LEXICAL_DF_CUTOFF_SHARE: '9' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('on under v2 with lexical search is effective with the registered defaults', () => {
+    expect(loadRagConfig(ON).v2.lexicalDfCutoff).toEqual({ effective: true, share: 0.2, keep: 2, minChunks: 1000 });
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF_SHARE: '0.30', RAG_LEXICAL_DF_CUTOFF_KEEP: '3', RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '0' }).v2.lexicalDfCutoff).toEqual({
+      effective: true,
+      share: 0.3,
+      keep: 3,
+      minChunks: 0,
+    });
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('on under legacy or without lexical search warns once and stays off', () => {
+    expect(loadRagConfig({ ...ON, RAG_PIPELINE: 'legacy' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(cutoffWarnings()).toHaveLength(1);
+    expect(cutoffWarnings()[0]).toContain('RAG_PIPELINE');
+    resetRagConfigForTests();
+    warn.mockClear();
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_SEARCH: 'false' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(cutoffWarnings()).toHaveLength(1);
+    expect(cutoffWarnings()[0]).toContain('RAG_LEXICAL_SEARCH');
+  });
+
+  test('an invalid value of the switch or of a bound falls back with one warning each', () => {
+    expect(loadRagConfig({ ...ON, RAG_LEXICAL_DF_CUTOFF: 'yes' }).v2.lexicalDfCutoff).toEqual(OFF);
+    expect(cutoffWarnings()).toHaveLength(1);
+    resetRagConfigForTests();
+    warn.mockClear();
+    for (const [key, value] of [['RAG_LEXICAL_DF_CUTOFF_SHARE', '0.005'], ['RAG_LEXICAL_DF_CUTOFF_SHARE', '0.91'], ['RAG_LEXICAL_DF_CUTOFF_KEEP', '65'], ['RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS', '100000001']]) {
+      resetRagConfigForTests();
+      warn.mockClear();
+      expect(loadRagConfig({ ...ON, [key]: value }).v2.lexicalDfCutoff).toEqual({ effective: true, share: 0.2, keep: 2, minChunks: 1000 });
+      expect(cutoffWarnings()).toHaveLength(1);
+    }
+  });
+});
+
 describe('RAG_RERANK_LOCAL_IDF (04.4-24, D-60)', () => {
   const V2 = { RAG_PIPELINE: 'v2' };
   const idfWarnings = () => configWarnings().filter((line) => line.includes('RAG_RERANK_LOCAL_IDF'));
@@ -1991,5 +2042,41 @@ describe('Phase 9 stages (09-02, D-40, D-41)', () => {
     expect(keys.has('reference_expand')).toBe(true);
     const expand = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_REFERENCE_KEYS: 'true', RAG_REFERENCE_EXPANSION: 'on' }).disabledStages;
     for (const stage of PHASE9_STAGES) expect(expand.has(stage as never), stage).toBe(false);
+  });
+});
+
+describe('Phase 12 dense storage read switch (12-03, VEC-02, D-05)', () => {
+  test.each([[undefined], [''], ['float4'], [' float4 ']])('RAG_DENSE_STORAGE=%j reads float4 with no warning', (value) => {
+    const env = value === undefined ? {} : { RAG_DENSE_STORAGE: value };
+    expect(loadRagConfig(env).denseStorage).toBe('float4');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test('halfvec reads halfvec under both pipelines with no warning', () => {
+    expect(loadRagConfig({ RAG_DENSE_STORAGE: 'halfvec' }).denseStorage).toBe('halfvec');
+    expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_DENSE_STORAGE: 'halfvec' }).denseStorage).toBe('halfvec');
+    expect(configWarnings()).toEqual([]);
+  });
+
+  test.each([['HALFVEC'], ['half'], ['float16'], ['zz-bad-value']])('RAG_DENSE_STORAGE=%j reads float4 with one warning naming the variable, not the value', (value) => {
+    expect(loadRagConfig({ RAG_DENSE_STORAGE: value }).denseStorage).toBe('float4');
+    const warnings = configWarnings();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('RAG_DENSE_STORAGE');
+    expect(warnings[0]).not.toContain(value);
+  });
+
+  test('readRagEnvInput mirrors the variable', () => {
+    const before = process.env.RAG_DENSE_STORAGE;
+    try {
+      process.env.RAG_DENSE_STORAGE = 'halfvec';
+      resetRagDepsForTests();
+      expect(getRagDeps().ragEnv().RAG_DENSE_STORAGE).toBe('halfvec');
+      expect(loadRagConfig(getRagDeps().ragEnv()).denseStorage).toBe('halfvec');
+    } finally {
+      if (before === undefined) delete process.env.RAG_DENSE_STORAGE;
+      else process.env.RAG_DENSE_STORAGE = before;
+      resetRagDepsForTests();
+    }
   });
 });

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "set_id": "cap-fixture",
-  "version": 2,
+  "version": 3,
   "items": [
     {
       "id": "cap-en-exp-001",
@@ -689,12 +689,12 @@
     },
     {
       "id": "cap-zh-exp-003",
-      "item_sha256": "ad16724eb5db311c65ad8f17d8644be2cf320351751597971e293636c58760d7",
+      "item_sha256": "32c6e33cedd83852884bfce1e08acd16c2980064a2b7e36181be0de77edbbb3f",
       "status": "active",
       "stale_reason": null,
       "stale_since": null,
       "retire_reason": null,
-      "last_reviewed_at": "2026-12-08"
+      "last_reviewed_at": "2026-12-12"
     },
     {
       "id": "cap-zh-exp-005",
@@ -1142,7 +1142,17 @@
       "changed": [],
       "retired": [],
       "stale": []
+    },
+    {
+      "version": 3,
+      "date": "2026-12-12",
+      "added": [],
+      "changed": [
+        "cap-zh-exp-003"
+      ],
+      "retired": [],
+      "stale": []
     }
   ],
-  "manifest_sha256": "27c50eaa96c194a1c09b300b9899f7c992bd5aa76699830ec8d888d88f4a2320"
+  "manifest_sha256": "1b55da7c3fd568810b4f1b904aeef465755e4bbf8bb4091b942253fedef38dba"
 }

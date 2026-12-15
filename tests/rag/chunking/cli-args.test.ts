@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseChunkingArgs, USAGE } from '@/lib/rag/chunking/cli';
+import { denseIndexLines, parseChunkingArgs, USAGE } from '@/lib/rag/chunking/cli';
 import type { ChunkingUsageGroup } from '@/lib/rag/chunking/purge-ops';
 import { usageLines } from '@/lib/rag/chunking/purge-report';
 
@@ -285,5 +285,41 @@ describe('purgeChunkingScope with a fake RPC', () => {
 
     const quiet = purgeReportLines({ ...base, tenants: [tenant(T, 0, 2)], storage: storage(0, 0, 0) });
     expect(quiet.filter((line) => line.includes('effect:'))).toEqual([]);
+  });
+});
+
+describe('rag:chunking dense-index (1051)', () => {
+  it('parses dense-index without options and refuses options', () => {
+    expect(parseChunkingArgs(['dense-index'])).toEqual({ ok: true, command: 'dense-index' });
+    expect(parseChunkingArgs(['dense-index', '--profile', 'p-rp-a'])).toMatchObject({ ok: false });
+    expect(USAGE).toContain('rag:chunking -- dense-index');
+  });
+
+  it('prints the psql statements for a missing or invalid index only', () => {
+    const base = { indexName: 'idx_dc_emb_p_x', scopeOn: true, createSql: 'CREATE INDEX CONCURRENTLY x;', dropSql: 'DROP INDEX CONCURRENTLY x;' };
+    const lines = denseIndexLines([
+      { ...base, profileId: 'legacy', present: true, valid: true },
+      { ...base, profileId: 'p-missing', present: false, valid: false },
+      { ...base, profileId: 'p-invalid', present: true, valid: false },
+    ]);
+    expect(lines).toEqual([
+      '[RAG Chunking]   profile legacy dense index idx_dc_emb_p_x: valid',
+      '[RAG Chunking]   profile p-missing dense index idx_dc_emb_p_x: missing',
+      '[RAG Chunking]     run from psql: CREATE INDEX CONCURRENTLY x;',
+      '[RAG Chunking]   profile p-invalid dense index idx_dc_emb_p_x: invalid',
+      '[RAG Chunking]     run from psql: DROP INDEX CONCURRENTLY x;',
+      '[RAG Chunking]     run from psql: CREATE INDEX CONCURRENTLY x;',
+    ]);
+  });
+
+  it('labels the halfvec copy indexes (1052)', () => {
+    const lines = denseIndexLines(
+      [{ indexName: 'idx_hv_emb_p_x', scopeOn: true, createSql: 'CREATE INDEX CONCURRENTLY y;', dropSql: 'DROP INDEX CONCURRENTLY y;', profileId: 'legacy', present: false, valid: false }],
+      'halfvec copy index',
+    );
+    expect(lines).toEqual([
+      '[RAG Chunking]   profile legacy halfvec copy index idx_hv_emb_p_x: missing',
+      '[RAG Chunking]     run from psql: CREATE INDEX CONCURRENTLY y;',
+    ]);
   });
 });

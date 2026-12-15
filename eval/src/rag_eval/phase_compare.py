@@ -1009,6 +1009,9 @@ def materialise_run_config(run: RunSpec, profiles: list[dict[str, Any]]) -> dict
     config["overrides"] = overrides or None
     if base.get("generator_model") is not None:
         config["generator_model"] = base["generator_model"]
+    # Plan 12-09: the fixture preparation key of the phase 12 runs (halfvec-not-ready); absent everywhere else.
+    if base.get("halfvec_prepare") is not None:
+        config["halfvec_prepare"] = base["halfvec_prepare"]
     return config
 
 
@@ -1535,15 +1538,32 @@ class CategoryNoiseSpec(_Model):
         return "category_noise"
 
 
+class GainOnlyItem(_Model):
+    id: str = Field(min_length=1)
+    cause: str = Field(min_length=1)
+
+
 class RetrievalUnchangedSpec(_Model):
-    """retrieval_unchanged over the items outside `exclude_categories`."""
+    """retrieval_unchanged over the items outside `exclude_categories`.
+
+    Items of `gain_only_categories` and the items of `gain_only_items` (each with its stated cause) are compared item by item
+    with the run `reference` instead: none of their Recall@5, Recall@10 or MRR may be lower; every other item stays equal."""
 
     kind: Literal["retrieval_unchanged"]
     exclude_categories: list[str] = Field(default_factory=list)
+    gain_only_categories: list[str] = Field(default_factory=list)
+    gain_only_items: list[GainOnlyItem] = Field(default_factory=list)
+    reference: str | None = None
 
     @model_validator(mode="after")
     def _exclude(self) -> RetrievalUnchangedSpec:
         _categories(self.exclude_categories, "retrieval_unchanged exclude_categories")
+        _categories(self.gain_only_categories, "retrieval_unchanged gain_only_categories")
+        if (self.gain_only_categories or self.gain_only_items) and self.reference is None:
+            raise ValueError("retrieval_unchanged gain-only lists need a reference run")
+        ids = [item.id for item in self.gain_only_items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("retrieval_unchanged gain_only_items repeat an id")
         return self
 
     @property
@@ -1842,6 +1862,10 @@ class SwitchComparisonSpec(_Model):
                         raise ValueError(f"run {run.name}: {check.name} must name an earlier run")
                     if reference.cache_pairs or reference.fixture_mode != run.fixture_mode:
                         raise ValueError(f"run {run.name}: {check.name} must name an item run of fixture mode {run.fixture_mode}")
+                if isinstance(check, RetrievalUnchangedSpec) and check.reference is not None:
+                    reference = earlier.get(check.reference)
+                    if reference is None or reference.cache_pairs or reference.fixture_mode != run.fixture_mode:
+                        raise ValueError(f"run {run.name}: retrieval_unchanged reference must name an earlier item run of fixture mode {run.fixture_mode}")
                 if isinstance(check, LatencyBudgetSpec) and check.against is not None:
                     reference = earlier.get(check.against)
                     if reference is None or reference.cache_pairs or reference.fixture_mode != run.fixture_mode:
@@ -1956,20 +1980,65 @@ def paired_all_zero_check(output: RunOutput, baseline: Baseline, noise: NoiseCon
 
 
 def retrieval_unchanged_check(
-    output: RunOutput, baseline: Baseline, noise: NoiseConfig, *, exclude_categories: list[str] | None = None
+    output: RunOutput,
+    baseline: Baseline,
+    noise: NoiseConfig,
+    *,
+    exclude_categories: list[str] | None = None,
+    check: RetrievalUnchangedSpec | None = None,
+    reference: RunOutput | None = None,
 ) -> CheckResult:
     """Every Recall@5, Recall@10 and MRR paired difference is zero; answer-only request options may differ (gate.ANSWER_ONLY_OPTIONS).
 
-    exclude_categories leaves those items out of every paired cell (for example injection items whose attack documents a defense drops)."""
+    exclude_categories leaves those items out of every paired cell (for example injection items whose attack documents a defense drops).
+    With a spec carrying gain-only lists, those items leave the paired cells and are compared with `reference` item by item: a lower
+    value on any retrieval metric fails."""
     report = output.report
-    if exclude_categories:
-        excluded = set(exclude_categories)
-        report = report.model_copy(update={"items": [item for item in report.items if item.category not in excluded]})
+    excluded = set(exclude_categories or [])
+    if check is not None:
+        excluded |= set(check.exclude_categories)
+    gain_categories = set(check.gain_only_categories) if check is not None else set()
+    gain_ids = {item.id for item in check.gain_only_items} if check is not None else set()
+    gain_only = [item for item in report.items if item.category in gain_categories or item.item_id in gain_ids]
+    gain_only_ids = {item.item_id for item in gain_only}
+    if excluded or gain_only_ids:
+        report = report.model_copy(
+            update={"items": [item for item in report.items if item.category not in excluded and item.item_id not in gain_only_ids]}
+        )
     gate = evaluate_gate(report, baseline, noise)
     nonzero = _paired_cells(gate, RETRIEVAL_METRICS)
-    passed = gate.paired is not None and not gate.mismatches and not nonzero
-    detail = [*gate.mismatches, *nonzero] or ([] if gate.paired is not None else ["no paired comparison"])
-    return CheckResult(name="retrieval_unchanged", passed=passed, detail=detail)
+    lost: list[str] = []
+    gained = 0
+    measures: dict[str, float | None] = {}
+    if gain_categories or gain_ids:
+        if reference is None:
+            lost.append("gain-only lists need the reference run's report")
+        else:
+            off_by_id = {item.item_id: item for item in reference.report.items}
+            for item in gain_only:
+                off = off_by_id.get(item.item_id)
+                if off is None:
+                    lost.append(f"{item.item_id}: not in the reference run")
+                    continue
+                on_values, off_values = item_metrics(item), item_metrics(off)
+                drops = [
+                    f"{metric} {off_values[metric]:.4f} -> {on_values[metric]:.4f}"
+                    for metric in RETRIEVAL_METRICS
+                    if on_values[metric] is not None and off_values[metric] is not None and on_values[metric] < off_values[metric]
+                ]
+                if drops:
+                    lost.append(f"{item.item_id}: lower {'; '.join(drops)}")
+                elif any(
+                    on_values[metric] is not None and off_values[metric] is not None and on_values[metric] > off_values[metric]
+                    for metric in RETRIEVAL_METRICS
+                ):
+                    gained += 1
+            missing = sorted(gain_ids - {item.item_id for item in report.items} - gain_only_ids)
+            lost.extend(f"{item_id}: listed gain-only item not in this run" for item_id in missing)
+        measures = {"gain_only_items": float(len(gain_only)), "gain_only_gained": float(gained), "gain_only_lost": float(len(lost))}
+    passed = gate.paired is not None and not gate.mismatches and not nonzero and not lost
+    detail = [*gate.mismatches, *nonzero, *lost] or ([] if gate.paired is not None else ["no paired comparison"])
+    return CheckResult(name="retrieval_unchanged", passed=passed, detail=detail, measures=measures)
 
 
 def no_slice_drop_check(output: RunOutput, baseline: Baseline, noise: NoiseConfig) -> CheckResult:
@@ -2667,7 +2736,15 @@ def run_switch_comparison(
             elif isinstance(check, CategoryNoiseSpec):
                 checks.append(category_noise_check(output, baseline, noise, exclude=list(check.exclude)))
             elif isinstance(check, RetrievalUnchangedSpec):
-                checks.append(retrieval_unchanged_check(output, baseline, noise, exclude_categories=list(check.exclude_categories)))
+                checks.append(
+                    retrieval_unchanged_check(
+                        output,
+                        baseline,
+                        noise,
+                        check=check,
+                        reference=item_outputs[check.reference] if check.reference is not None else None,
+                    )
+                )
             elif isinstance(check, LatencyBudgetSpec):
                 budgets = _read_model(LatencyBudgets, check.budgets, "latency budgets")
                 reference = item_outputs[check.against] if check.against is not None else None

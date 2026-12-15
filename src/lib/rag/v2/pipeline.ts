@@ -2,7 +2,7 @@ import { logger } from '@/lib/logger';
 import { describeStageCause } from '../stage-error-cause';
 import { RetrievalBackendError } from '../backend/supabase-rpc';
 import { isMissingPhase4Function, markV2Unavailable, resolveEffectivePipeline, V2_UNAVAILABLE } from './readiness';
-import { loadRagConfig, retrievalRuntimeFor } from '../config';
+import { historyFallbackFloorFor, loadRagConfig, retrievalRuntimeFor } from '../config';
 import { getRagDeps } from '../deps';
 import { evalReferenceNow } from '../eval-clock';
 import { LEGACY_PROFILE } from '../embeddings/active-profile';
@@ -482,6 +482,8 @@ async function runV2PipelineBody(
       ...(query.queryLayer?.asOfProposal ? { asOfProposal: query.queryLayer.asOfProposal } : {}),
       // Phase 6 D-06 revision 1: the translated floor value is computed only while the switch is effective under the layer.
       ...(query.queryLayer && config.v2.refusalFloorTranslated ? { trackTranslated: true } : {}),
+      // Phase 6 D-06 revision 2: the history-fallback floor value is computed only while historyFallbackFloorFor holds for the profile.
+      ...(query.queryLayer && historyFallbackFloorFor(config, profile) ? { trackHistoryFallback: true } : {}),
       ...(speculation.handle ? { speculative: speculation.handle } : {}),
       ...(query.queryLayer?.searchDelegate ? { searchDelegate: query.queryLayer.searchDelegate } : {}),
       filters: query.filters,

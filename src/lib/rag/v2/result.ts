@@ -2,7 +2,7 @@ import { selectedBackendId } from '../backend/factory';
 import type { CalibratedFloorState } from '../refusal/calibrated-floor';
 import { backendIndexParams } from '../backend/index-params';
 import { getRetrievalBackend } from '../backend/registry';
-import { CORE_STAGES, QUERY_LAYER_STAGES, effectiveLexicalVersion, terminologyDenseFor, translatedFloorHashSwitch, type RagConfig } from '../config';
+import { CORE_STAGES, QUERY_LAYER_STAGES, effectiveLexicalVersion, historyFallbackFloorHashSwitch, terminologyDenseFor, translatedFloorHashSwitch, type RagConfig } from '../config';
 import { getActiveChunkingProfiles } from '../chunking/active';
 import { LEGACY_PROFILE } from '../embeddings/active-profile';
 import type { QueryEmbedding } from '../embeddings/query-embedding';
@@ -30,6 +30,7 @@ import {
   computeRetrievalConfigHash,
   lexicalScoringHashBlock,
   rerankLocalIdfHashBlock,
+  lexicalDfCutoffHashBlock,
   rerankLocalStatsHashBlock,
   securityHashComponent,
   answerRulesHashComponent,
@@ -194,6 +195,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
       ...(config.monolingual ? { monolingual: true as const } : {}),
       ...(config.sourceRecheck ? { sourceRecheck: true as const } : {}),
       ...translatedFloorHashSwitch(config),
+      ...historyFallbackFloorHashSwitch(config),
     },
     security: securityHashComponent(security, {
       multiTenant: isMultiTenant(),
@@ -216,6 +218,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
     lexicalScoring: lexicalScoringHashBlock(config),
     ...rerankLocalStatsHashBlock(config),
     ...rerankLocalIdfHashBlock(config),
+    ...lexicalDfCutoffHashBlock(config),
     glossary: glossaryHashBlock(ctx.glossary ?? { enabled: false }),
     calibratedFloor: calibratedFloorHashBlock(config.v2.refusalFloorCalibrated, ctx.calibratedFloor),
     ...(reference ? { reference } : {}),

@@ -237,6 +237,14 @@ describe('pinned eval env', () => {
     expect(() => parseRunConfig({ name: 'bad-floor', env: { RAG_REFUSAL_FLOOR_TRANSLATED: 'on' } }, 'inline')).toThrow(RunConfigError);
   });
 
+  test('pins RAG_REFUSAL_FLOOR_HISTORY_FALLBACK off and lets a run config set it to true or false only (Phase 6 D-06 revision 2)', () => {
+    const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
+    expect(pinned.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK).toBe('false');
+    expect(RUN_CONFIG_ENV_ALLOWLIST).toContain('RAG_REFUSAL_FLOOR_HISTORY_FALLBACK');
+    expect(parseRunConfig({ name: 'floor-history-fallback', env: { RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'true' } }, 'inline').env).toEqual({ RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'true' });
+    expect(() => parseRunConfig({ name: 'bad-floor', env: { RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'on' } }, 'inline')).toThrow(RunConfigError);
+  });
+
   test('pins RAG_REFUSAL_FLOOR_CALIBRATED off and lets a run config set it to true or false only (D-34)', () => {
     const pinned = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'eval/config/rag-eval-env.json'), 'utf8'));
     expect(pinned.RAG_REFUSAL_FLOOR_CALIBRATED).toBe('false');

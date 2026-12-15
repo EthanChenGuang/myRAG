@@ -275,6 +275,8 @@ export interface V2Config {
   refusalFloor: RefusalFloorPolicy;
   /** Phase 6 D-06 revision 1: effective only with RAG_PIPELINE=v2, the query layer on and a translate transform in some profile. */
   refusalFloorTranslated: boolean;
+  /** Phase 6 D-06 revision 2: effective only with the query layer on and RAG_QUERY_HISTORY_FALLBACK effective; read per request through historyFallbackFloorFor. */
+  refusalFloorHistoryFallback: boolean;
   /** D-34: effective only with RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity. */
   refusalFloorCalibrated: boolean;
   edgeOrder: boolean;
@@ -290,6 +292,8 @@ export interface V2Config {
   rerankLocalStats: RerankLocalStatsMode;
   /** D-60: effective; lucene only with RAG_PIPELINE=v2, and it acts only on a local_bm25 rerank. */
   rerankLocalIdf: RerankLocalIdfMode;
+  /** Plan 08.1-34 (D-60): the common-term cutoff of the lexical leg; effective only with RAG_PIPELINE=v2 and RAG_LEXICAL_SEARCH=true. */
+  lexicalDfCutoff: LexicalDfCutoffConfig;
   /** D-15: the terminology stage; acts only inside the v2 graph. */
   terminology: boolean;
   /** D-18: the dense terminology variant; requires terminology, never in voice (see terminologyDenseFor). */
@@ -420,6 +424,7 @@ export interface RagEnvInput {
   RAG_REFUSAL_THRESHOLD?: string;
   RAG_REFUSAL_FLOOR?: string;
   RAG_REFUSAL_FLOOR_TRANSLATED?: string;
+  RAG_REFUSAL_FLOOR_HISTORY_FALLBACK?: string;
   RAG_REFUSAL_FLOOR_CALIBRATED?: string;
   RAG_CONTEXT_EDGE_ORDER?: string;
   RAG_CONTEXT_COMPRESSION?: string;
@@ -433,11 +438,16 @@ export interface RagEnvInput {
   RAG_LEXICAL_DICTIONARY?: string;
   RAG_LEXICAL_STEM_IT?: string;
   RAG_LEXICAL_SCORING?: string;
+  RAG_DENSE_STORAGE?: string;
   RAG_LEXICAL_BM25_K1?: string;
   RAG_LEXICAL_BM25_B?: string;
   RAG_LEXICAL_DF_MODE?: string;
   RAG_RERANK_LOCAL_STATS?: string;
   RAG_RERANK_LOCAL_IDF?: string;
+  RAG_LEXICAL_DF_CUTOFF?: string;
+  RAG_LEXICAL_DF_CUTOFF_SHARE?: string;
+  RAG_LEXICAL_DF_CUTOFF_KEEP?: string;
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS?: string;
   RAG_VERSION_SCOPE?: string;
   RAG_REFERENCE_KEYS?: string;
   RAG_REFERENCE_EXPANSION?: string;
@@ -548,6 +558,9 @@ export interface LangConfig {
   confidence: LangConfidenceMode;
 }
 
+export const DENSE_STORAGE_MODES = ['float4', 'halfvec'] as const;
+export type DenseStorageMode = (typeof DENSE_STORAGE_MODES)[number];
+
 export interface RagConfig {
   pipeline: 'legacy' | 'v2';
   /** D-07: 'explicit' when RAG_PIPELINE is set and non-empty, 'default' when the shipped default applies. */
@@ -572,6 +585,8 @@ export interface RagConfig {
   docAttributes: boolean;
   /** Phase 9: the requested RAG_IMPORT_VALIDITY flag, read only for the hash key; ingestion reads the effective IngestConfig.importValidity. */
   importValidity: boolean;
+  /** Phase 12 (D-05): which dense copy the read legs search, on every pipeline; halfvec applies only to tenants whose copy is ready. */
+  denseStorage: DenseStorageMode;
   docTranslation: 'off' | 'on';
   bgeM3Serving: BgeM3Serving;
   bgeM3Via: BgeM3Via;
@@ -682,6 +697,16 @@ function parseNamedChoice<T extends string>(name: string, raw: string | undefine
   if (match !== undefined) return match;
   problem(warnings, `${name}:${value}`, `Unsupported ${name} value, using ${fallback}`, { value });
   return fallback;
+}
+
+/** Exact, case-sensitive match; the warning names the variable and never echoes the value (T-12-13, T-12-14). */
+function parseDenseStorage(raw: string | undefined, warnings: string[]): DenseStorageMode {
+  const value = (raw ?? '').trim();
+  if (value === '') return 'float4';
+  const match = DENSE_STORAGE_MODES.find((candidate) => candidate === value);
+  if (match !== undefined) return match;
+  problem(warnings, 'dense-storage:invalid', 'Unsupported RAG_DENSE_STORAGE value, using float4', { variable: 'RAG_DENSE_STORAGE' });
+  return 'float4';
 }
 
 function parsePositiveInt(name: string, raw: string | undefined, fallback: number, warnings: string[]): number {
@@ -911,6 +936,44 @@ function parseRerankLocalIdf(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnin
     return 'classic';
   }
   return 'lucene';
+}
+
+/** Plan 08.1-34: the defaults of the four RAG_LEXICAL_DF_CUTOFF* values (G34-2). */
+export const LEXICAL_DF_CUTOFF_DEFAULTS = { share: 0.2, keep: 2, minChunks: 1000 } as const;
+
+export interface LexicalDfCutoffConfig {
+  effective: boolean;
+  share: number;
+  keep: number;
+  minChunks: number;
+}
+
+const LEXICAL_DF_CUTOFF_OFF: LexicalDfCutoffConfig = { effective: false, ...LEXICAL_DF_CUTOFF_DEFAULTS };
+
+/**
+ * Plan 08.1-34 (D-60): off unless RAG_LEXICAL_DF_CUTOFF=on under RAG_PIPELINE=v2 with RAG_LEXICAL_SEARCH=true (one warning otherwise);
+ * the three values are read only then, an invalid one falls back to its default with one warning.
+ */
+function parseLexicalDfCutoff(env: RagEnvInput, pipeline: 'legacy' | 'v2', lexicalSearch: boolean, warnings: string[]): LexicalDfCutoffConfig {
+  const requested = parseNamedChoice<'off' | 'on'>('RAG_LEXICAL_DF_CUTOFF', env.RAG_LEXICAL_DF_CUTOFF, ['off', 'on'], 'off', warnings);
+  if (requested !== 'on') return LEXICAL_DF_CUTOFF_OFF;
+  if (pipeline !== 'v2') {
+    problem(warnings, 'lexical-df-cutoff-needs-v2', 'RAG_LEXICAL_DF_CUTOFF=on needs RAG_PIPELINE=v2; the cutoff stays off', { RAG_PIPELINE: pipeline });
+    return LEXICAL_DF_CUTOFF_OFF;
+  }
+  if (!lexicalSearch) {
+    problem(warnings, 'lexical-df-cutoff-needs-lexical', 'RAG_LEXICAL_DF_CUTOFF=on needs RAG_LEXICAL_SEARCH=true; the cutoff stays off', {
+      RAG_LEXICAL_SEARCH: 'false',
+    });
+    return LEXICAL_DF_CUTOFF_OFF;
+  }
+  const d = LEXICAL_DF_CUTOFF_DEFAULTS;
+  return {
+    effective: true,
+    share: parseBoundedDecimal(env.RAG_LEXICAL_DF_CUTOFF_SHARE, d.share, 0.01, 0.9, 'RAG_LEXICAL_DF_CUTOFF_SHARE', warnings),
+    keep: parseBoundedInt(env.RAG_LEXICAL_DF_CUTOFF_KEEP, d.keep, 1, 64, 'RAG_LEXICAL_DF_CUTOFF_KEEP', warnings),
+    minChunks: parseBoundedInt(env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS, d.minChunks, 0, 100_000_000, 'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS', warnings),
+  };
 }
 
 function parseOnOff(raw: string | undefined, name: string, warnings: string[]): boolean {
@@ -1316,6 +1379,22 @@ function parseRefusalFloorTranslated(env: RagEnvInput, queryLayer: QueryLayerCon
   return false;
 }
 
+/** Phase 6 D-06 revision 2: an unmet need resolves to false with one warning that names the need, never a query. */
+function parseRefusalFloorHistoryFallback(env: RagEnvInput, queryLayer: QueryLayerConfig, queryAdditions: QueryAdditionsConfig, warnings: string[]): boolean {
+  if (!parseNamedFlag('RAG_REFUSAL_FLOOR_HISTORY_FALLBACK', env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK, warnings)) return false;
+  let need: 'query_layer' | 'history_fallback' | null = null;
+  if (!queryLayer.enabled) need = 'query_layer';
+  else if (!queryAdditions.effective.historyFallback) need = 'history_fallback';
+  if (need === null) return true;
+  problem(
+    warnings,
+    `refusal-floor-history-fallback:${need}`,
+    'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK needs RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and RAG_QUERY_HISTORY_FALLBACK=true, using false',
+    { need },
+  );
+  return false;
+}
+
 /** D-34: an unmet need resolves to false with one warning that names the need only. */
 function parseRefusalFloorCalibrated(
   env: RagEnvInput,
@@ -1577,6 +1656,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_REFUSAL_THRESHOLD ?? '',
     env.RAG_REFUSAL_FLOOR ?? '',
     env.RAG_REFUSAL_FLOOR_TRANSLATED ?? '',
+    env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK ?? '',
     env.RAG_REFUSAL_FLOOR_CALIBRATED ?? '',
     env.RAG_CONTEXT_EDGE_ORDER ?? '',
     env.RAG_CONTEXT_COMPRESSION ?? '',
@@ -1588,11 +1668,16 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_LEXICAL_DICTIONARY ?? '',
     env.RAG_LEXICAL_STEM_IT ?? '',
     env.RAG_LEXICAL_SCORING ?? '',
+    env.RAG_DENSE_STORAGE ?? '',
     env.RAG_LEXICAL_BM25_K1 ?? '',
     env.RAG_LEXICAL_BM25_B ?? '',
     env.RAG_LEXICAL_DF_MODE ?? '',
     env.RAG_RERANK_LOCAL_STATS ?? '',
     env.RAG_RERANK_LOCAL_IDF ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_SHARE ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_KEEP ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS ?? '',
     env.RAG_VERSION_SCOPE ?? '',
     env.RAG_REFERENCE_KEYS ?? '',
     env.RAG_REFERENCE_EXPANSION ?? '',
@@ -1734,6 +1819,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     refusalThreshold: parseBooleanSwitch(env.RAG_REFUSAL_THRESHOLD, false, 'refusal-threshold', warnings),
     refusalFloor,
     refusalFloorTranslated: parseRefusalFloorTranslated(env, queryLayer, warnings),
+    refusalFloorHistoryFallback: parseRefusalFloorHistoryFallback(env, queryLayer, queryAdditions, warnings),
     refusalFloorCalibrated: parseRefusalFloorCalibrated(env, pipeline, refusalFloor, warnings),
     edgeOrder: parseBooleanSwitch(env.RAG_CONTEXT_EDGE_ORDER, false, 'edge-order', warnings),
     compression: parseBooleanSwitch(env.RAG_CONTEXT_COMPRESSION, false, 'compression', warnings),
@@ -1745,6 +1831,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     lexicalScoring: parseLexicalScoring(env, pipeline, lexicalSearch, warnings),
     rerankLocalStats: parseRerankLocalStats(env, pipeline, warnings),
     rerankLocalIdf: parseRerankLocalIdf(env, pipeline, warnings),
+    lexicalDfCutoff: parseLexicalDfCutoff(env, pipeline, lexicalSearch, warnings),
     terminology,
     terminologyDense: parseTerminologyDense(env, terminology, warnings),
     terminologyMining: parseBooleanSwitch(env.RAG_TERMINOLOGY_MINING, false, 'terminology-mining', warnings),
@@ -1780,6 +1867,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     scopeTags: parseNamedFlag('RAG_SCOPE_TAGS', env.RAG_SCOPE_TAGS, warnings),
     docAttributes,
     importValidity: parseNamedFlag('RAG_IMPORT_VALIDITY', env.RAG_IMPORT_VALIDITY, warnings),
+    denseStorage: parseDenseStorage(env.RAG_DENSE_STORAGE, warnings),
     docTranslation: parseNamedChoice('RAG_DOC_TRANSLATION', env.RAG_DOC_TRANSLATION, ['off', 'on'], 'off', warnings),
     bgeM3Serving: parseNamedChoice('RAG_BGE_M3_SERVING', env.RAG_BGE_M3_SERVING, ['hosted', 'sidecar'], 'hosted', warnings),
     bgeM3Via: parseNamedChoice('RAG_BGE_M3_VIA', env.RAG_BGE_M3_VIA, ['deepinfra', 'openrouter'], 'deepinfra', warnings),
@@ -1837,9 +1925,19 @@ export function translatedFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { tran
   return config.v2.refusalFloorTranslated ? { translatedFloor: true } : {};
 }
 
+/** Phase 6 D-06 revision 2: the retrieval-config hash entry, present only while the history-fallback floor is effective, so the off hash keeps its value. */
+export function historyFallbackFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { historyFallbackFloor?: true } {
+  return config.v2.refusalFloorHistoryFallback ? { historyFallbackFloor: true } : {};
+}
+
 /** D-18, D-19: the dense terminology variant never runs in voice and needs the stage switch. */
 export function terminologyDenseFor(config: RagConfig, profile: Profile): boolean {
   return config.v2.terminology && config.v2.terminologyDense && profile !== 'voice';
+}
+
+/** Phase 6 D-06 revision 2: the history-fallback floor covers chat, embed and eval only; voice and media never. */
+export function historyFallbackFloorFor(config: Pick<RagConfig, 'v2'>, profile: Profile): boolean {
+  return config.v2.refusalFloorHistoryFallback && (profile === 'chat' || profile === 'embed' || profile === 'eval');
 }
 
 /** D-26: the scope gate never runs in voice until a voice latency measurement within budget is recorded. */

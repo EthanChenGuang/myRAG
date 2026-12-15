@@ -131,4 +131,17 @@ describe('retrieval log python_runtime derived key (plan 08-28, D-06)', () => {
     );
     expect(latency).toEqual({ embed: 40, python_runtime: 0, python_runtime_unsupported: 0, search: 120, fuse: 3 });
   });
+
+  // Plan 06.2-60: the history-fallback floor refusal logs the same existing key, a number, and no code-specific key or text.
+  it('a disabled record runtime_unsupported:refusal_floor_history_fallback adds only python_runtime_unsupported, a number', async () => {
+    const row = await loggedRow(collectorWith({ status: 'disabled', detail: 'runtime_unsupported:refusal_floor_history_fallback', ms: 0 }));
+    const latency = stageLatencyOf(row);
+    expect(latency).toEqual({ embed: 40, python_runtime: 0, python_runtime_unsupported: 0, search: 120, fuse: 3 });
+    expect(typeof latency.python_runtime_unsupported).toBe('number');
+    expect(Object.keys(latency).filter((key) => key.startsWith('python_runtime_'))).toEqual(['python_runtime_unsupported']);
+    const serialized = JSON.stringify(row);
+    expect(serialized).not.toContain('refusal_floor_history_fallback');
+    expect(serialized).not.toContain('history_fallback');
+    expect(serialized).not.toContain(QUERY);
+  });
 });

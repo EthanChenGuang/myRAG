@@ -10,6 +10,13 @@
 //   node scripts/ci/test-shards.mjs --measure=scripts/ci/test-durations.json [--jobs=3] <files...>
 //     runs each file alone (`node --import tsx --test <file>`, `--jobs` at a time, as many as the CI runner's node:test workers) and
 //     writes the wall-clock seconds per file into the durations file, keeping entries for files not measured in this call.
+//   node scripts/ci/test-shards.mjs --shard=2/3 --vitest --file-overhead=0.5 --durations=scripts/ci/vitest-durations.json tests/**/*.test.ts
+//     the same split for the ts-vitest job; --file-overhead adds seconds to every file's weight (module import, which vitest's
+//     per-file times leave out). Vitest reads each file argument as a case-insensitive substring filter, so with --vitest the
+//     planner refuses a file list where one path is contained in another (that file would also run in the other path's shard).
+//   node scripts/ci/test-shards.mjs --vitest-logs=scripts/ci/vitest-durations.json <job logs...>
+//     reads the per-file lines of vitest's default reporter (`✓ tests/x.test.ts (12 tests) 345ms`) from downloaded CI job logs and
+//     writes each file's seconds (the largest over the logs given), keeping entries for files absent from the logs.
 //
 // Node's own --test-shard splits by file index, so a few slow neighbouring files can land in one shard (one ts-db shard ran 24 min
 // while another ran 4 min on the same commit). Exit 1 on a bad argument or when a shard would get no file: an empty file list would
@@ -47,13 +54,14 @@ function median(values) {
 }
 
 /** Splits files into `total` shards by weight; returns [{ files, seconds }] with each shard's files longest first, ties in path order. */
-export function planShards(files, total, durations) {
+/** `fileOverhead` adds fixed seconds per file (vitest's per-file times leave out module import, about 0.5 s a file on CI). */
+export function planShards(files, total, durations, fileOverhead = 0) {
   const unique = [...new Set(files.map((file) => file.split(path.sep).join('/')))];
   if (unique.length === 0) throw new Error('no test files given');
   if (total > unique.length) throw new Error(`${total} shards for ${unique.length} files: a shard would run no file`);
   const known = unique.map((file) => durations[file]).filter((value) => typeof value === 'number' && value >= 0);
   const fallback = median(known);
-  const weight = (file) => (typeof durations[file] === 'number' && durations[file] >= 0 ? durations[file] : fallback);
+  const weight = (file) => fileOverhead + (typeof durations[file] === 'number' && durations[file] >= 0 ? durations[file] : fallback);
   const ordered = unique.sort((a, b) => weight(b) - weight(a) || (a < b ? -1 : a > b ? 1 : 0));
   const shards = Array.from({ length: total }, () => ({ files: [], seconds: 0 }));
   for (const file of ordered) {
@@ -64,6 +72,36 @@ export function planShards(files, total, durations) {
   }
   // Longest first: node --test starts files in the order given, so a slow file never starts last and runs alone.
   return shards;
+}
+
+/** Pairs [inner, outer] where vitest's substring filter for `inner` would also select `outer`. */
+export function findFilterOverlaps(files) {
+  const lower = [...new Set(files.map((file) => file.split(path.sep).join('/')))].map((file) => [file, file.toLowerCase()]);
+  const overlaps = [];
+  for (const [inner, innerLower] of lower) {
+    for (const [outer, outerLower] of lower) if (inner !== outer && outerLower.includes(innerLower)) overlaps.push([inner, outer]);
+  }
+  return overlaps;
+}
+
+const VITEST_FILE_LINE = /^(?:\S+Z)?\s*[✓↓×❯] (\S+\.test\.[cm]?[jt]sx?) \(\d+ tests?[^)]*\)(?:\s+(\d+(?:\.\d+)?)(ms|s|m)\b)?/u;
+
+/** Seconds per test file from vitest default-reporter output (ANSI colours and Actions timestamps allowed); largest value wins. */
+export function parseVitestLog(text, into = {}) {
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\u001b\[[0-9;]*m/g, '').trimEnd();
+    const match = VITEST_FILE_LINE.exec(line);
+    if (!match) continue;
+    const unit = { ms: 0.001, s: 1, m: 60 }[match[3]] ?? 0;
+    const seconds = match[2] === undefined ? 0 : Math.round(Number(match[2]) * unit * 10) / 10;
+    into[match[1]] = Math.max(into[match[1]] ?? 0, seconds);
+  }
+  return into;
+}
+
+function writeDurations(out, seconds, note) {
+  const sorted = Object.fromEntries(Object.entries(seconds).sort(([a], [b]) => (a < b ? -1 : 1)));
+  fs.writeFileSync(out, `${JSON.stringify({ note, seconds: sorted }, null, 2)}\n`);
 }
 
 function runOne(file) {
@@ -88,9 +126,7 @@ async function measure(files, out, jobs) {
   await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
   const seconds = { ...readDurations(out) };
   for (const result of results) seconds[result.file] = Math.round(result.seconds * 10) / 10;
-  const sorted = Object.fromEntries(Object.entries(seconds).sort(([a], [b]) => (a < b ? -1 : 1)));
-  const note = 'Wall-clock seconds per node:test file, each run alone with 3 files at a time. Written by node scripts/ci/test-shards.mjs --measure; only the ratios matter for sharding.';
-  fs.writeFileSync(out, `${JSON.stringify({ note, seconds: sorted }, null, 2)}\n`);
+  writeDurations(out, seconds, 'Wall-clock seconds per node:test file, each run alone with 3 files at a time. Written by node scripts/ci/test-shards.mjs --measure; only the ratios matter for sharding.');
   return results.filter((result) => result.code !== 0);
 }
 
@@ -98,29 +134,47 @@ async function main(argv) {
   const options = {};
   const files = [];
   for (const arg of argv) {
-    const match = /^--(shard|plan|measure|jobs|durations)=(.*)$/.exec(arg);
+    const match = /^--(shard|plan|measure|jobs|durations|vitest-logs|file-overhead)=(.*)$/.exec(arg);
     if (match) options[match[1]] = match[2];
+    else if (arg === '--vitest') options.vitest = true;
     else if (arg.startsWith('--')) throw new Error(`unknown option ${arg}`);
     else files.push(arg);
   }
-  const modes = ['shard', 'plan', 'measure'].filter((mode) => mode in options);
-  if (modes.length !== 1) throw new Error('give exactly one of --shard=k/N, --plan=N or --measure=<durations.json>');
+  const modes = ['shard', 'plan', 'measure', 'vitest-logs'].filter((mode) => mode in options);
+  if (modes.length !== 1) throw new Error('give exactly one of --shard=k/N, --plan=N, --measure=<durations.json> or --vitest-logs=<durations.json>');
+  if (options['vitest-logs']) {
+    if (files.length === 0) throw new Error('--vitest-logs needs at least one log file');
+    const parsed = {};
+    for (const log of files) parseVitestLog(fs.readFileSync(log, 'utf8'), parsed);
+    if (Object.keys(parsed).length === 0) throw new Error('no vitest file lines found in the logs given');
+    writeDurations(options['vitest-logs'], { ...readDurations(options['vitest-logs']), ...parsed }, 'Seconds per vitest file (test time from the default reporter of ts-vitest CI jobs, largest over the logs read). Written by node scripts/ci/test-shards.mjs --vitest-logs; only the ratios matter for sharding.');
+    console.error(`[Test Shards] ${Object.keys(parsed).length} vitest files recorded in ${options['vitest-logs']}`);
+    return;
+  }
+  if (options.vitest) {
+    const overlaps = findFilterOverlaps(files);
+    if (overlaps.length) {
+      throw new Error(`vitest would select ${overlaps[0][1]} with the filter ${overlaps[0][0]} (${overlaps.length} such pairs); rename the file so no path contains another`);
+    }
+  }
   if (options.measure) {
     const failed = await measure(files.map((file) => file.split(path.sep).join('/')), options.measure, Number(options.jobs ?? 3));
     if (failed.length) console.error(`[Test Shards] ${failed.length} files exited non-zero; their times are recorded anyway`);
     return;
   }
   const durations = readDurations(options.durations ?? DEFAULT_DURATIONS);
+  const overhead = Number(options['file-overhead'] ?? 0);
+  if (!Number.isFinite(overhead) || overhead < 0) throw new Error(`--file-overhead must be a non-negative number, got ${options['file-overhead']}`);
   if (options.plan) {
     const total = Number(options.plan);
     if (!Number.isInteger(total) || total < 1) throw new Error(`--plan must be a positive integer, got ${options.plan}`);
-    planShards(files, total, durations).forEach((shard, i) => {
-      console.log(`${i + 1}/${total}\t${shard.seconds.toFixed(0)}s\t${shard.files.length} files`);
+    planShards(files, total, durations, overhead).forEach((shard, i) => {
+      console.log(`${i + 1}/${total}\t${shard.seconds.toFixed(0)}s\t${(shard.seconds / 60).toFixed(1)} min\t${shard.files.length} files`);
     });
     return;
   }
   const { index, total } = parseShard(options.shard);
-  const shard = planShards(files, total, durations)[index - 1];
+  const shard = planShards(files, total, durations, overhead)[index - 1];
   process.stdout.write(`${shard.files.join('\n')}\n`);
 }
 

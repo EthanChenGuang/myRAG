@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createFakeQueryLlm } from '../../../eval/harness/fake-query-llm.mts';
 import { resetRetrievalBackendForTests } from '@/lib/rag/backend/registry';
 import { loadRagConfig, resetRagConfigForTests, retrievalRuntimeFor } from '@/lib/rag/config';
 import { resetActiveChunkingProfilesForTests } from '@/lib/rag/chunking/active';
@@ -6,7 +7,7 @@ import { setRagDepsForTests } from '@/lib/rag/deps';
 import { runRetrieval } from '@/lib/rag';
 import { stageSpec } from '@/lib/rag/pipeline';
 import { mintScope } from '@/lib/rag/tenant/scope';
-import type { Profile, RetrievalResult, StageRecord } from '@/lib/rag/types';
+import type { HistoryTurn, Profile, RetrievalResult, StageRecord } from '@/lib/rag/types';
 import { pythonRuntimeHopTimeoutMs } from '@/lib/rag/v2/python-core';
 import { callPythonRetrieve } from '@/lib/rag/v2/python-runtime-client';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
@@ -217,6 +218,140 @@ describe('python runtime hand-off (plan 08-25)', () => {
       expect(pythonRuntimeHopTimeoutMs(search)).toBeGreaterThan(0);
     }
     expect(pythonRuntimeHopTimeoutMs(1)).toBe(1);
+  });
+});
+
+// Plan 06.2-60 (Phase 6 D-06 revision 2): a request whose refusal floor reads the history-fallback value is served by TS with the
+// declared code; every other request still reaches Python with an unchanged payload.
+describe('the history-fallback floor on the production hand-off (plan 06.2-60)', () => {
+  const PREVIOUS_USER = 'Tell me about the neutral sample service.';
+  const HISTORY: HistoryTurn[] = [
+    { role: 'user', content: PREVIOUS_USER },
+    { role: 'assistant', content: 'The neutral sample service routes synthetic requests between modules.' },
+  ];
+  const FOLLOW_UP = 'What does it log?';
+  const LAYER_ENV = {
+    RAG_QUERY_LAYER: 'true',
+    RAG_QUERY_HISTORY_FALLBACK: 'true',
+    RAG_QUERY_EXPAND: 'false',
+    RAG_QUERY_DECOMPOSE: 'false',
+    RAG_QUERY_TRANSLATE: 'false',
+    RAG_QUERY_DATE_NORMALIZE: 'false',
+  } as const;
+  const FLOOR_ON = { ...LAYER_ENV, RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'true' } as const;
+  const FLOOR_OFF = { ...LAYER_ENV, RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'false' } as const;
+
+  /**
+   * The stub sidecar's reply, completed as the real core answers a layer request: one dense mode per variant and, when the request
+   * names tracking, every fused hit with its standalone similarity (the stub's fixture hit is found by the dense leg of variant 0).
+   * The stub records the call unchanged.
+   */
+  function trackingAware(inner: typeof fetch): typeof fetch {
+    return (async (url: unknown, init?: RequestInit) => {
+      const response = await inner(url as never, init);
+      const body = JSON.parse(String(init?.body ?? '{}')) as { payload?: string };
+      const payload = body.payload ? (JSON.parse(body.payload) as { tracking?: unknown; variants?: unknown[] }) : {};
+      if (response.status !== 200) return response;
+      const reply = (await response.json()) as {
+        fused_hits: Array<{ hit: { similarity: number | null } } & Record<string, unknown>>;
+        dense_modes: string[];
+      };
+      reply.dense_modes = (payload.variants ?? [null]).map(() => 'exact');
+      if (payload.tracking) reply.fused_hits = reply.fused_hits.map((row) => ({ ...row, standalone_similarity: row.hit.similarity }));
+      return new Response(JSON.stringify(reply), { status: 200 });
+    }) as unknown as typeof fetch;
+  }
+
+  /** Installs the deps with an in-memory query LLM whose condense of the follow-up fails with error (no network, USD 0). */
+  function installLayer(env: Record<string, string | undefined>): void {
+    install(env);
+    const fake = createFakeQueryLlm({ table: { version: 1, entries: [{ transform: 'condense', query: FOLLOW_UP, fail: 'error' }] } });
+    setRagDepsForTests({ fetch: trackingAware(sidecar.fetch), queryLlm: () => fake });
+  }
+
+  async function turn(profile: Profile, query: string, history?: HistoryTurn[]): Promise<RetrievalResult> {
+    await verifyV2Startup();
+    return runRetrieval({ scope, query, profile, options: {}, signal: new AbortController().signal, ...(history ? { history } : {}) });
+  }
+
+  /** The decision a user sees: status, refusal decision, candidate ids and the ids kept in the context. */
+  function decision(result: RetrievalResult) {
+    return {
+      status: result.status,
+      reason: result.reason,
+      refusal: result.refusal ?? null,
+      candidates: result.candidates.map((candidate) => candidate.chunk_id),
+      kept: result.kept.map((chunk) => chunk.chunk_id),
+    };
+  }
+
+  const withoutRequestId = (payload: Record<string, unknown>) => {
+    const { request_id: _id, ...rest } = payload;
+    return rest;
+  };
+
+  it.each(['chat', 'embed'] as const)(
+    '%s follow-up with a skipped condense: no call, one disabled record runtime_unsupported:refusal_floor_history_fallback, TS serves as TS-only',
+    async (profile) => {
+      installLayer({ ...PYTHON_RUNTIME_ENV, ...FLOOR_ON });
+      const result = await turn(profile, FOLLOW_UP, HISTORY);
+      expect(sidecar.calls).toHaveLength(0);
+      expect(sidecar.stray).toHaveLength(0);
+      expect(searchCalls()).toBeGreaterThan(0);
+      expect(runtimeRecords(result)).toEqual([
+        expect.objectContaining({ status: 'disabled', detail: 'runtime_unsupported:refusal_floor_history_fallback' }),
+      ]);
+      expect(result.stages.filter((stage) => stage.name === 'search')).toHaveLength(1);
+
+      installLayer(FLOOR_ON);
+      const ts = await turn(profile, FOLLOW_UP, HISTORY);
+      expect(runtimeRecords(ts)).toHaveLength(0);
+      expect(decision(result)).toEqual(decision(ts));
+      expect(visible(result)).toEqual(visible(ts));
+      expect(stageShape(result.stages.filter((stage) => stage.name !== 'python_runtime'))).toEqual(stageShape(ts.stages));
+    },
+  );
+
+  it('narrow: a first-turn question is still handed to Python, its payload equal to the payload with the switch off', async () => {
+    installLayer({ ...PYTHON_RUNTIME_ENV, ...FLOOR_ON });
+    const on = await turn('chat', 'neutral sample question');
+    expect(sidecar.calls).toHaveLength(1);
+    expect(runtimeRecords(on)).toEqual([expect.objectContaining({ status: 'ok' })]);
+    const onPayload = sidecar.calls[0]!.payload;
+
+    installLayer({ ...PYTHON_RUNTIME_ENV, ...FLOOR_OFF });
+    const off = await turn('chat', 'neutral sample question');
+    expect(sidecar.calls).toHaveLength(1);
+    const offPayload = sidecar.calls[0]!.payload;
+    expect(withoutRequestId(onPayload)).toEqual(withoutRequestId(offPayload));
+    expect(onPayload.tracking).toEqual(offPayload.tracking);
+    expect(visible(on)).toEqual(visible(off));
+  });
+
+  it('narrow: the same follow-up with the floor switch off is handed to Python', async () => {
+    installLayer({ ...PYTHON_RUNTIME_ENV, ...FLOOR_OFF });
+    const result = await turn('chat', FOLLOW_UP, HISTORY);
+    expect(sidecar.calls).toHaveLength(1);
+    expect(runtimeRecords(result)).toEqual([expect.objectContaining({ status: 'ok' })]);
+  });
+
+  it('RAG_QUERY_HISTORY_FALLBACK=false: the floor switch is not effective and the follow-up is handed to Python as today', async () => {
+    installLayer({ ...PYTHON_RUNTIME_ENV, ...FLOOR_ON, RAG_QUERY_HISTORY_FALLBACK: 'false' });
+    const result = await turn('chat', FOLLOW_UP, HISTORY);
+    expect(sidecar.calls).toHaveLength(1);
+    expect(searchCalls()).toBe(0);
+    expect(runtimeRecords(result)).toEqual([expect.objectContaining({ status: 'ok' })]);
+  });
+
+  it('voice: served by TS under its profile rule as today, no call and no python_runtime record', async () => {
+    installLayer({ ...PYTHON_RUNTIME_ENV, ...FLOOR_ON });
+    const mint = vi.spyOn(tokens, 'mintRetrieveToken');
+    const result = await turn('voice', FOLLOW_UP, HISTORY);
+    expect(sidecar.calls).toHaveLength(0);
+    expect(mint).not.toHaveBeenCalled();
+    expect(runtimeRecords(result)).toHaveLength(0);
+    const config = loadRagConfig({ ...BASE_ENV, ...PYTHON_RUNTIME_ENV, ...FLOOR_ON });
+    expect(retrievalRuntimeFor(config, 'voice')).toBe('ts');
   });
 });
 

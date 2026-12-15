@@ -599,7 +599,9 @@ export async function seedRunLexicalStats(fixture: {
   const scoring = v2.lexicalScoring;
   // 04.4-22 (D-58): the local reranker's tenant statistics are the same tables, so a tenant-mode run builds them as a bm25 run does.
   const rerankTenant = v2.rerankLocalStats === 'tenant';
-  if (scoring.mode !== 'bm25' && !rerankTenant) return null;
+  // Plan 08.1-34: the common-term cutoff reads the same tables, so a run with the cutoff on builds them as a bm25 run does.
+  const cutoff = v2.lexicalDfCutoff.effective;
+  if (scoring.mode !== 'bm25' && !rerankTenant && !cutoff) return null;
   const { fixtureTenantKeys, seedFixtureLexicalStats } = await import('./lexical-stats.mts');
   const seedOptions = scoring.dfMode === 'cluster' ? { cluster: true } : {};
   const tenants = await seedFixtureLexicalStats(fixture.db, await fixtureTenantKeys(fixture.db), seedOptions);
@@ -611,6 +613,7 @@ export async function seedRunLexicalStats(fixture: {
   if (scoring.mode === 'bm25') fixture.sqlSha256['lexical_stats:bm25'] = sha256Hex('bm25');
   if (scoring.dfMode === 'cluster') fixture.sqlSha256['lexical_stats:cluster'] = sha256Hex('cluster');
   if (rerankTenant) fixture.sqlSha256['lexical_stats:rerank_tenant'] = sha256Hex('rerank_tenant');
+  if (cutoff) fixture.sqlSha256['lexical_stats:df_cutoff'] = sha256Hex('df_cutoff');
   return {
     k1: scoring.k1,
     b: scoring.b,
@@ -619,6 +622,99 @@ export async function seedRunLexicalStats(fixture: {
     ...(rerankTenant ? { rerankLocalStats: 'tenant' as const } : {}),
     tenants,
   };
+}
+
+/** Phase 12 (plan 12-09): `ready` converts and marks every fixture tenant ready; `not_ready` stops after the conversion (state converting). */
+export type HalfvecPrepare = 'ready' | 'not_ready';
+
+export const HALFVEC_PREPARE_VALUES: readonly HalfvecPrepare[] = ['ready', 'not_ready'];
+
+/** What the half-precision preparation did for a run (counts only); null when the run's effective RAG_DENSE_STORAGE is float4. */
+export interface RunHalfvecReport {
+  prepare: HalfvecPrepare;
+  tenants: number;
+  converted_rows: number;
+}
+
+const HALFVEC_CONVERT_BATCH = 500;
+
+/**
+ * Plan 12-09: enable, convert (batches of 500 from the stored cursor until has_more is false) and, unless `not_ready`, mark ready each
+ * tenant through the 1050 functions, the calls `npm run rag:halfvec` makes. A tenant already in the asked state is left as it is.
+ * Returns the rows the conversion wrote or refreshed.
+ */
+export async function prepareFixtureHalfvec(db: PGlite, tenantKeys: readonly string[], prepare: HalfvecPrepare = 'ready'): Promise<number> {
+  if (!HALFVEC_PREPARE_VALUES.includes(prepare)) throw new Error('[Fixture DB] halfvec preparation is ready or not_ready');
+  let converted = 0;
+  for (const tenantKey of tenantKeys) {
+    const state = await db.query<{ status: string; converted_at: string | null; convert_cursor: string | null }>(
+      `SELECT s.status, s.converted_at, s.convert_cursor
+         FROM (SELECT 1) one LEFT JOIN public.rag_halfvec_state s ON s.tenant_key = $1`,
+      [tenantKey],
+    );
+    const row = state.rows[0];
+    if (row?.status === 'ready') {
+      if (prepare === 'not_ready') throw new Error('[Fixture DB] a ready tenant cannot be prepared not_ready');
+      continue;
+    }
+    if (prepare === 'not_ready' && row?.status === 'converting' && row.converted_at !== null) continue;
+    await db.query('SELECT * FROM public.rag_halfvec_enable($1)', [tenantKey]);
+    let after: string | null = row?.status === 'converting' ? row.convert_cursor : null;
+    for (;;) {
+      const batch = (
+        await db.query<{ to_insert: string | number; to_update: string | number; has_more: boolean; next_after: string | null }>(
+          'SELECT * FROM public.rag_halfvec_convert_batch($1, $2::uuid, $3, true)',
+          [tenantKey, after, HALFVEC_CONVERT_BATCH],
+        )
+      ).rows[0];
+      if (!batch) throw new Error('[Fixture DB] rag_halfvec_convert_batch returned no row');
+      converted += Number(batch.to_insert) + Number(batch.to_update);
+      if (batch.has_more !== true) break;
+      after = batch.next_after;
+    }
+    if (prepare === 'ready') await db.query('SELECT * FROM public.rag_halfvec_mark_ready($1)', [tenantKey]);
+  }
+  return converted;
+}
+
+/**
+ * Plan 12-09: when the run's effective RAG_DENSE_STORAGE (the app config under the run's environment) is halfvec, prepare every fixture
+ * tenant after seeding, in both fixture modes: the tenants of the main database and of the isolated table_split, q62, dominant-language,
+ * compare and cap databases. Records the input `halfvec:<prepare>`. At float4 nothing is read or written and the inputs are unchanged.
+ */
+export async function seedRunHalfvec(
+  fixture: {
+    db: PGlite;
+    sqlSha256: Record<string, string>;
+    tableSplitTenants?: ReadonlyArray<{ db: PGlite; tenantKey: string }>;
+    q62Tenant?: { db: PGlite; tenantKey: string };
+    dominantLanguageTenant?: { db: PGlite; tenantKey: string };
+    q62CompareTenant?: { db: PGlite; tenantKey: string };
+  },
+  options: { prepare?: HalfvecPrepare; extraTenants?: ReadonlyArray<{ db: PGlite; tenantKey: string } | undefined> } = {},
+): Promise<RunHalfvecReport | null> {
+  const { loadRagConfig } = await import('@/lib/rag/config');
+  const { getRagDeps } = await import('@/lib/rag/deps');
+  if (loadRagConfig(getRagDeps().ragEnv()).denseStorage !== 'halfvec') return null;
+  const prepare = options.prepare ?? 'ready';
+  const { fixtureTenantKeys } = await import('./lexical-stats.mts');
+  const mainKeys = await fixtureTenantKeys(fixture.db);
+  let converted = await prepareFixtureHalfvec(fixture.db, mainKeys, prepare);
+  let tenants = mainKeys.length;
+  const isolated = [
+    ...(fixture.tableSplitTenants ?? []),
+    fixture.q62Tenant,
+    fixture.dominantLanguageTenant,
+    fixture.q62CompareTenant,
+    ...(options.extraTenants ?? []),
+  ];
+  for (const tenant of isolated) {
+    if (!tenant) continue;
+    converted += await prepareFixtureHalfvec(tenant.db, [tenant.tenantKey], prepare);
+    tenants += 1;
+  }
+  fixture.sqlSha256[`halfvec:${prepare}`] = sha256Hex(prepare);
+  return { prepare, tenants, converted_rows: converted };
 }
 
 export async function createFixtureDatabase(options: {

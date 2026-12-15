@@ -22,7 +22,7 @@ const PURGE_STEPS = [
   'chats',
   'nango_sync_records',
 ];
-const CASCADES = ['chunk_embeddings', 'embedding_backfill_gaps', 'document_parents', 'chunking_build_gaps'];
+const CASCADES = ['chunk_embeddings', 'embedding_backfill_gaps', 'document_parents', 'chunking_build_gaps', 'rag_chunk_halfvec'];
 const EXEMPT = ['rag_purge_audit', 'rag_admin_audit', 'vector_sync_outbox', 'rag_upload_approval_exemptions', 'ingestion_batches', 'rag_identifier_patterns'];
 
 // Every public table that references a document, chunk or parent: by foreign key, or by a column named

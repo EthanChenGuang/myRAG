@@ -28,6 +28,13 @@ export interface RunConfig {
   entryProfile?: 'voice';
   /** Phase 6.2 D-19, D-20: the model selection (an id or auto) every answered request sends; absent keeps today's model. */
   selectedModel?: string;
+  /** Plan 06.2-62: one named scenario of the fake query LLM table applied in process; absent keeps the base table. */
+  queryLlmScenario?: string;
+  /**
+   * Plan 12-09: how the harness prepares the fixture tenants' half-precision copy under RAG_DENSE_STORAGE=halfvec (JSON key
+   * halfvec_prepare): ready (the default when absent) converts and marks ready, not_ready stops after the conversion.
+   */
+  halfvecPrepare?: 'ready' | 'not_ready';
 }
 
 /** The Phase 5.1 SEC switches (D-14) and the values each accepts; keys, acks, regions and endpoints are never among them. */
@@ -60,10 +67,17 @@ const PHASE44_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> 
   RAG_LEXICAL_DF_MODE: ['raw', 'cluster'],
   RAG_RERANK_LOCAL_STATS: ['pool', 'tenant'],
   RAG_RERANK_LOCAL_IDF: ['classic', 'lucene'],
+  RAG_LEXICAL_DF_CUTOFF: ['off', 'on'],
+  RAG_LEXICAL_DF_CUTOFF_SHARE: null,
+  RAG_LEXICAL_DF_CUTOFF_KEEP: null,
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: null,
 };
 const PHASE44_DECIMAL_BOUNDS: Readonly<Record<string, readonly [number, number]>> = {
   RAG_LEXICAL_BM25_K1: [0.5, 3],
   RAG_LEXICAL_BM25_B: [0, 1],
+  RAG_LEXICAL_DF_CUTOFF_SHARE: [0.01, 0.9],
+  RAG_LEXICAL_DF_CUTOFF_KEEP: [1, 64],
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: [0, 100_000_000],
 };
 const DECIMAL_RE = /^\d+(\.\d+)?$/;
 
@@ -111,6 +125,7 @@ const PHASE62_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> 
   RAG_WHATSAPP_HISTORY: BOOLEAN_VALUES,
   RAG_SCOPE_GATE: BOOLEAN_VALUES,
   RAG_REFUSAL_FLOOR_TRANSLATED: BOOLEAN_VALUES,
+  RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: BOOLEAN_VALUES,
   RAG_REFUSAL_FLOOR_CALIBRATED: BOOLEAN_VALUES,
   RAG_SCOPE_TAGS: BOOLEAN_VALUES,
 };
@@ -185,6 +200,11 @@ const PHASE9_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
   RAG_VERSION_SCOPE_DENSE: ['off', 'query_time'],
 };
 
+/** Phase 12 (12-03, D-05): the dense storage read switch takes only the two values its reader accepts. */
+const PHASE12_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
+  RAG_DENSE_STORAGE: ['float4', 'halfvec'],
+};
+
 /**
  * Vendor settings a run config may set, each only to one of the listed values (Phase 4.1 D-22): a key is empty, the proxy
  * placeholder or the token `fixture` (keep the fake edge's placeholder key); a base URL is empty or the vendor's own host.
@@ -245,12 +265,25 @@ export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
   ...Object.keys(PHASE7_SWITCH_VALUES),
   ...Object.keys(PHASE54_SWITCH_VALUES),
   ...Object.keys(PHASE9_SWITCH_VALUES),
+  ...Object.keys(PHASE12_SWITCH_VALUES),
 ];
 
 export const RUN_CONFIG_REJECT_MESSAGE =
   '[Eval Harness] run-config may only set RAG_PIPELINE, Phase 4 RAG_* switches, the Phase 5.1 SEC switches, the Phase 5.4 red-team arm switches and the Phase 6 query-layer and semantic-cache switches';
 
-const TOP_LEVEL_KEYS = new Set(['name', 'env', 'overrides', 'chunking_profiles', 'generator_model', 'entry_profile', 'selected_model']);
+const TOP_LEVEL_KEYS = new Set([
+  'name',
+  'env',
+  'overrides',
+  'chunking_profiles',
+  'generator_model',
+  'entry_profile',
+  'selected_model',
+  'query_llm_scenario',
+  'halfvec_prepare',
+]);
+const HALFVEC_PREPARE_VALUES = new Set(['ready', 'not_ready']);
+const QUERY_LLM_SCENARIO_RE = /^[a-z0-9_]{1,64}$/;
 const ENTRY_PROFILES = new Set(['eval', 'voice']);
 /** The trace contract's generator_model pattern. */
 const GENERATOR_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
@@ -281,6 +314,8 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     generator_model: rawGeneratorModel,
     entry_profile: rawEntryProfile,
     selected_model: rawSelectedModel,
+    query_llm_scenario: rawQueryLlmScenario,
+    halfvec_prepare: rawHalfvecPrepare,
   } = raw;
   if (typeof name !== 'string' || !NAME_RE.test(name)) {
     throw new RunConfigError(`[Eval Harness] run-config ${source} needs a name of lowercase letters, digits, dot, dash or underscore`);
@@ -319,6 +354,7 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...PHASE7_SWITCH_VALUES,
     ...PHASE54_SWITCH_VALUES,
     ...PHASE9_SWITCH_VALUES,
+    ...PHASE12_SWITCH_VALUES,
   })) {
     if (!allowed) continue;
     // A malformed SEC, Phase 6, Phase 3.3, Phase 5.2 or Phase 5.2.1 value would silently fall back to off in the app; the run config fails instead (the value is never echoed).
@@ -367,6 +403,20 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     throw new RunConfigError(`[Eval Harness] run-config ${source} selected_model needs an answered entry; the voice entry measures retrieval only`);
   }
 
+  if (rawQueryLlmScenario !== undefined && (typeof rawQueryLlmScenario !== 'string' || !QUERY_LLM_SCENARIO_RE.test(rawQueryLlmScenario))) {
+    throw new RunConfigError(`[Eval Harness] run-config ${source} query_llm_scenario must be a scenario name of lowercase letters, digits and underscores`);
+  }
+
+  if (Object.hasOwn(raw, 'halfvec_prepare')) {
+    // The value is never echoed: a malformed key would otherwise prepare the fixture as ready without saying so.
+    if (typeof rawHalfvecPrepare !== 'string' || !HALFVEC_PREPARE_VALUES.has(rawHalfvecPrepare)) {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} halfvec_prepare must be ready or not_ready`);
+    }
+    if (env.RAG_DENSE_STORAGE !== 'halfvec') {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} halfvec_prepare needs RAG_DENSE_STORAGE=halfvec (nothing is prepared at float4)`);
+    }
+  }
+
   return {
     name,
     env,
@@ -375,6 +425,8 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...(rawGeneratorModel !== undefined ? { generatorModel: rawGeneratorModel } : {}),
     ...(rawEntryProfile === 'voice' ? { entryProfile: 'voice' as const } : {}),
     ...(rawSelectedModel !== undefined ? { selectedModel: rawSelectedModel } : {}),
+    ...(rawQueryLlmScenario !== undefined ? { queryLlmScenario: rawQueryLlmScenario } : {}),
+    ...(rawHalfvecPrepare !== undefined ? { halfvecPrepare: rawHalfvecPrepare as 'ready' | 'not_ready' } : {}),
   };
 }
 

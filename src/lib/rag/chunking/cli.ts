@@ -12,6 +12,7 @@ export interface CliIo {
 
 export type ParsedChunkingArgs =
   | { ok: true; command: 'status' }
+  | { ok: true; command: 'dense-index' }
   | { ok: true; command: 'create'; input: CreateChunkingProfileInput }
   | { ok: true; command: 'record-decision'; decisionPath: string }
   | { ok: true; command: 'activate'; profileId: string; docType: string | null; actor: string | null }
@@ -48,6 +49,7 @@ const PARENT_MODES = ['none', 'structure', 'fixed'] as const;
 
 export const USAGE = [
   'usage: npm run rag:chunking -- status',
+  '       npm run rag:chunking -- dense-index',
   '       npm run rag:chunking -- create <id> --doc-type <type> --preset 128/512|256/1024|256/2048',
   '       npm run rag:chunking -- create <id> --doc-type <type> --preset custom --child-tokens <n> [--parent-mode none|structure|fixed] [--parent-tokens <n>]',
   '       npm run rag:chunking -- record-decision <decision.json>',
@@ -114,8 +116,8 @@ function profileTarget(
 }
 
 /** --dry-run and --apply exclude each other; --apply needs --database-host. Report only unless --apply. */
-function applyMode(
-  parsed: Extract<ParsedFlags, { ok: true }>,
+export function applyMode(
+  parsed: { values: Map<string, string>; flags: Set<string> },
 ): { ok: true; apply: boolean; databaseHost: string | null } | { ok: false; error: string } {
   if (parsed.flags.has('--dry-run') && parsed.flags.has('--apply')) return { ok: false, error: '--dry-run and --apply exclude each other' };
   const databaseHost = parsed.values.get('--database-host') ?? null;
@@ -134,6 +136,8 @@ function parseActor(values: Map<string, string>): { ok: true; actor: string | nu
 export function parseChunkingArgs(argv: string[]): ParsedChunkingArgs {
   const [command, ...rest] = argv;
   switch (command) {
+    case 'dense-index':
+      return rest.length === 0 ? { ok: true, command: 'dense-index' } : { ok: false, error: 'dense-index takes no option' };
     case 'status':
       return rest.length === 0 ? { ok: true, command: 'status' } : { ok: false, error: 'status takes no arguments' };
     case 'record-decision':
@@ -335,6 +339,18 @@ function deploymentModeName(): 'single-tenant' | 'multi-tenant' {
   return mode === 'multi-tenant' ? 'multi-tenant' : 'single-tenant';
 }
 
+/** One line per profile: its partial HNSW index state and, when it is missing or invalid, the statements the owner runs from psql. */
+export function denseIndexLines(indexes: import('./profile-ops').DenseProfileIndex[], label = 'dense index'): string[] {
+  const lines: string[] = [];
+  for (const row of indexes) {
+    const state = row.valid ? 'valid' : row.present ? 'invalid' : 'missing';
+    lines.push(`[RAG Chunking]   profile ${row.profileId} ${label} ${row.indexName}: ${state}`);
+    if (row.present && !row.valid) lines.push(`[RAG Chunking]     run from psql: ${row.dropSql}`);
+    if (!row.valid) lines.push(`[RAG Chunking]     run from psql: ${row.createSql}`);
+  }
+  return lines;
+}
+
 const consoleIo: CliIo = { out: (line) => console.log(line), err: (line) => console.error(line) };
 
 function percent(withChildren: number, ready: number): string {
@@ -432,6 +448,22 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
       return 0;
     }
 
+    if (parsed.command === 'dense-index') {
+      const indexes = await ops.listDenseProfileIndexes(options);
+      if (indexes === null) {
+        io.out('[RAG Chunking] dense profile scope: not installed (migration 1051 missing)');
+        return 0;
+      }
+      io.out(`[RAG Chunking] dense profile scope: ${indexes.some((row) => row.scopeOn) ? 'on' : 'off'}`);
+      for (const line of denseIndexLines(indexes)) io.out(line);
+      const copies = await ops.listHalfvecProfileIndexes(options);
+      if (copies !== null) {
+        io.out(`[RAG Chunking] halfvec copy: ${copies.some((row) => row.copyInUse) ? 'in use' : 'not in use'}`);
+        for (const line of denseIndexLines(copies, 'halfvec copy index')) io.out(line);
+      }
+      return 0;
+    }
+
     if (parsed.command === 'activate') {
       const result = await ops.activateChunkingProfile(parsed.profileId, { ...options, ...(parsed.docType ? { docType: parsed.docType } : {}), actor: parsed.actor });
       io.out(
@@ -509,6 +541,14 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
           },
         },
       );
+      if (scope.scope === 'profile') {
+        const indexes = await ops.listDenseProfileIndexes(options);
+        const own = indexes?.find((row) => row.profileId === scope.profileId && row.present) ?? null;
+        if (own) io.out(`[RAG Chunking] dense index of ${own.profileId}: present; after the purge the owner drops it from psql: ${own.dropSql}`);
+        const copies = await ops.listHalfvecProfileIndexes(options);
+        const copy = copies?.find((row) => row.profileId === scope.profileId && row.present) ?? null;
+        if (copy) io.out(`[RAG Chunking] halfvec copy index of ${copy.profileId}: present; after the purge the owner drops it from psql: ${copy.dropSql}`);
+      }
       if (parsed.apply && !hostMatches) {
         io.err('[RAG Chunking] --database-host does not match the host of the report: nothing written');
         return 2;
@@ -567,6 +607,16 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
   } catch (error) {
     if (error instanceof ops.ChunkingRefusal) {
       io.err(`[RAG Chunking] refused: ${error.reason}`);
+      if (error.reason === 'dense_profile_index_missing' && parsed.command === 'activate') {
+        const wanted = ops.denseIndexProfilesFor(parsed.profileId);
+        const indexes = (await ops.listDenseProfileIndexes(options).catch(() => null)) ?? [];
+        for (const line of denseIndexLines(indexes.filter((row) => wanted.includes(row.profileId) && !row.valid))) io.err(line);
+      }
+      if (error.reason === 'halfvec_profile_index_missing' && parsed.command === 'activate') {
+        const wanted = ops.denseIndexProfilesFor(parsed.profileId);
+        const copies = (await ops.listHalfvecProfileIndexes(options).catch(() => null)) ?? [];
+        for (const line of denseIndexLines(copies.filter((row) => wanted.includes(row.profileId) && !row.valid), 'halfvec copy index')) io.err(line);
+      }
       if (error.detail !== `chunking_${error.kind}_refused:${error.reason}`) io.err(`[RAG Chunking] detail: ${error.detail}`);
       return 3;
     }

@@ -189,6 +189,30 @@ TRANSLATION_KEY_LABEL = 'rag-fin-translation'
 DECISION_VALUES = {'17': ('approve', 'change', 'reject'), '18': ('a', 'b'), '19': ('a', 'b', 'c'), '20': ('a', 'b'),
                    '21': ('a', 'b', 'c'), '22': ('yes', 'no'), '23': ('a', 'b', 'c'), '24': ('a', 'b'), '25': ('a', 'b'),
                    '26': ('a', 'b'), '27': ('a', 'b', 'c'), '28': ('yes', 'no'), '29': ('a', 'b', 'c')}
+
+# Revision 4 of 11-GATES.md (group G10, organisation L; plan 11-21, Amendment 7): two steps, one cap, one word, decision
+# 30, and the four phase outcomes plan 11-21 may write. They stand beside the tables above; no earlier entry moves, and
+# LATER_WAVE_STEPS keeps its 21 ids. Wherever the helper treats a later-wave step by kind (start lines beside a not-run
+# reading, the cap line read from the step's own record), the two steps are treated the same (REGISTERED_LATER_STEPS).
+REVISION_4_STEPS = frozenset({'OS-21-1', 'OS-21-2'})
+REGISTERED_LATER_STEPS = LATER_WAVE_STEPS | REVISION_4_STEPS
+# Revision 6 of 11-GATES.md (section G6-R6; plan 11-11, Amendment 8): the four steps of plan 11-11 run through the
+# Preview deployment of rag-fin. They stay later-wave steps (a subset of LATER_WAVE_STEPS); their caps, words and
+# readings are unchanged.
+REVISION_6_STEPS = frozenset({'OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'})
+# Revision 7 of 11-GATES.md (section G6-R7; Amendment 9): the 17 steps of plans 11-12, 11-13, 11-14, 11-16, 11-18 and 11-21
+# run through the Preview deployment of rag-fin and the owner desk. They stay registered later steps (a subset of
+# REGISTERED_LATER_STEPS); their caps, words and readings are unchanged.
+REVISION_7_STEPS = frozenset({'OS-12-1', 'OS-12-2', 'OS-13-1', 'OS-13-2', 'OS-14-1', 'OS-14-2', 'OS-14-3', 'OS-14-4', 'OS-16-1', 'OS-16-2',
+                              'OS-16-3', 'OS-18-1', 'OS-18-2', 'OS-18-3', 'OS-18-4', 'OS-21-1', 'OS-21-2'})
+CAP_USD.update({'index-l': 3.00})
+STEP_CAPS.update({'OS-21-1': ['4/index-l'], 'OS-21-2': ['4/index-l']})
+CAP_HOME.update({'index-l': ('site-l-index.md',)})
+STEP_WORDS.update({'OS-21-1': 'start finance index L'})
+NO_GENERATION.update({'OS-21-1': 'a backfill of Markdown files under the baseline switches calls the embedding model only',
+                      'OS-21-2': HARNESS_LINE})
+DECISION_VALUES.update({'30': ('a', 'b')})
+G10_OUTCOMES = ('organisation L declined, owner decision 30', 'cap not approved, owner decision 4: index-l', 'G10-2 FAIL', 'G10-3 FAIL')
 FAILS = []
 
 
@@ -276,8 +300,20 @@ def last_commit(*paths):
 # Revision 3 (plan 11-10) registered the later waves before any of their runs: every commit of 11-GATES.md after
 # 50ec1f8d (f0e18bdb the oldest) names the 21 steps of LATER_WAVE_STEPS, so a later-wave step starts from a checkout that
 # holds the newest of them; the steps that closed before it keep the gates they ran under.
+# Revision 4 (plan 11-21, Amendment 7) registered group G10 before any of its runs: every commit of 11-GATES.md after
+# a2252a33 on origin/plan/11-21 (55414d05 the oldest) names OS-21-1 and OS-21-2 alone, so every step that started before
+# it keeps its saved preflight, and OS-21-1 and OS-21-2 start from a checkout that holds the newest of them.
+# Revision 6 (plan 11-11, Amendment 8) moved the runs of plan 11-11 to the Preview deployment of rag-fin before any of
+# them ran: every commit of 11-GATES.md on origin/plan/11-11-preview that is not on origin/main at 49a59238 (dcac9c89
+# alone) names OS-11-1 to OS-11-4 alone, so every step that started before it keeps its saved preflight, and the four
+# steps of plan 11-11 start from a checkout that holds the newest of them.
+# Revision 7 (Amendment 9) moved the runs of plans 11-12, 11-13, 11-14, 11-16, 11-18 and 11-21 to the Preview deployment
+# of rag-fin and their database commands to the owner desk before any of them ran: every commit of 11-GATES.md on
+# origin/plan/11-finance-preview that is not on origin/plan/11-11-preview at 24d8139a (43d3dbd9 alone) names the 17
+# steps of REVISION_7_STEPS alone, so every step that started before it keeps its saved preflight, and those 17 steps
+# start from a checkout that holds the newest of them.
 # One line, which the self-test rewrites in its fixture repository.
-GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS}
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS, 'dcac9c8955dd82504d0c2d87a6b3addb160c8b32': REVISION_6_STEPS, '43d3dbd9f5be93839a5a334741125fcb637ea2b0': REVISION_7_STEPS}
 
 
 def gates_commit(step=None):
@@ -591,6 +627,16 @@ LATER_NOT_RUN = {
     'OS-18-2': [[('document translation: not run', None)], [('translation arms: not run', None)]],
     'OS-18-3': [[('target zh: not run', None)]], 'OS-18-4': [[('target zh: not run', None)]],
 }
+# Revision 4 (group G10): a step of plan 11-21 never started when the record carries one of the plan's phase outcomes that
+# precede it, and that outcome's cause holds there (decision 30 (b); the cap line `index-l` not approved; `G10-2: FAIL`
+# before step OS-21-2). `G10-3 FAIL` follows step OS-21-2 and is no not-run reading of either step.
+_G10_PREFIX = 'finance scorecard: not built'
+LATER_CAUSES.update({
+    (_G10_PREFIX, G10_OUTCOMES[0]): lambda b: later_reads(b, '30', 'b', ('site-l-index.md',)),
+    (_G10_PREFIX, G10_OUTCOMES[1]): lambda b: cap_not_approved(b, 'index-l'),
+    (_G10_PREFIX, G10_OUTCOMES[2]): lambda b: any_line(b, r'G10-2: FAIL \(', 'site-l-index.md'),
+})
+LATER_NOT_RUN.update({'OS-21-1': [[(_G10_PREFIX, G10_OUTCOMES[:2])]], 'OS-21-2': [[(_G10_PREFIX, G10_OUTCOMES[:3])]]})
 
 
 def reading_reason(body, prefix):
@@ -1157,6 +1203,14 @@ def cmd_preflight(args):
         elif (state == 'uncertain' or amount >= AUTO_LIMIT or waits) and not owner_line(record, args.step):
             why = f'the automatic step {waits} cost USD 3.00 or more' if waits else ('its estimate is uncertain' if state == 'uncertain' else f'its estimate is ${amount:.2f}')
             fail(f'step {args.step} waits for the owner ({why}): no line "owner started {args.step}: <UTC time>" (rule V-7); nothing is sent')
+    if args.step in REVISION_4_STEPS:
+        # Rule G10-7 (Revision 4): both steps spend under the cap index-l; an estimate at or above the cap starts nothing
+        # (`waiting for the owner: OS-21-1 (estimate above the cap index-l)`); the planning estimate precedes the preflight.
+        state, amount = step_estimate(text(args.prices), args.step) if args.prices else ('missing', None)
+        if state != 'estimated':
+            fail(f'step {args.step}: no usable estimate in {args.prices or "(no --prices)"} ({state}); rule G10-7 reads it against the cap index-l')
+        elif amount >= CAP_USD['index-l']:
+            fail(f'step {args.step}: its estimate ${amount:.2f} is at or above the cap index-l ${CAP_USD["index-l"]:.2f}: waiting for the owner: {args.step} (estimate above the cap index-l) (rule G10-7)')
     if args.step == 'OS-04-1':
         # Rules GS-7 (11-CONTEXT A-02) and GS-6 (D-13): the release push waits for Legal's first deployment, and the pair
         # of commits is in the record, committed and on the remote before it.
@@ -1941,10 +1995,28 @@ SQL.update({
                             "(select distinct unnest(s2.target_languages) as code from public.rag_translation_settings s2 where s2.tenant_key = '{tenant}') x), '') as targets "
                             "from public.rag_translation_settings s where s.tenant_key = '{tenant}'",
 })
+# Revision 4 (group G10, rule V-15): two read queries of plan 11-21. Row reads only; the texts above are unchanged.
+_CURRENT_READY = "d.is_current and d.status = 'ready'"
+SQL.update({
+    # Rule G10-2 (f): the ingest fingerprints of one organisation's current, ready documents against a reference
+    # organisation's (0801 documents.ingest_fingerprint); a missing value is one value of its own.
+    'ingest-fingerprint': "select (select count(*) from public.documents d where d.tenant_key = '{tenant}' and " + _CURRENT_READY + ") as documents, "
+                          "(select count(distinct coalesce(d.ingest_fingerprint, '')) from public.documents d where d.tenant_key = '{tenant}' and " + _CURRENT_READY + ") as fingerprints, "
+                          "(select count(distinct coalesce(d.ingest_fingerprint, '')) from public.documents d where d.tenant_key = '{reference}' and " + _CURRENT_READY + ") as reference_fingerprints, "
+                          "(select count(*) from public.documents d where d.tenant_key = '{tenant}' and " + _CURRENT_READY + " and not exists "
+                          "(select 1 from public.documents r where r.tenant_key = '{reference}' and r.is_current and r.status = 'ready' "
+                          "and r.ingest_fingerprint is not distinct from d.ingest_fingerprint)) as not_in_reference",
+    # Write run W-21-2 on: the failed ingest jobs of one organisation (0351 ingestion_jobs), by error class in name order.
+    'ingest-jobs-failed': "select count(*) as failed, coalesce((select string_agg(x.error_class || ' ' || x.jobs, ', ' order by x.error_class) from "
+                          "(select coalesce(f.error_class, 'none') as error_class, count(*) as jobs from public.ingestion_jobs f "
+                          "where f.tenant_key = '{tenant}' and f.kind = 'ingest' and f.status = 'failed' group by 1) x), '') as error_classes "
+                          "from public.ingestion_jobs j where j.tenant_key = '{tenant}' and j.kind = 'ingest' and j.status = 'failed'",
+})
 # A query that answers one row per layer is read by its own command, never by `sql-expect`.
 MULTI_ROW_SQL = ('term-layers',)
 PROFILE_ID = r'[a-z0-9][a-z0-9.-]{0,62}'
-SQL_PARTS = {'tenant': TENANT, 'user': UUID, 'owner': UUID, 'org_r': UUID, 'org_l': UUID, 'org_e': UUID, 'profile': PROFILE_ID, 'run': UUID}
+SQL_PARTS = {'tenant': TENANT, 'user': UUID, 'owner': UUID, 'org_r': UUID, 'org_l': UUID, 'org_e': UUID, 'profile': PROFILE_ID, 'run': UUID,
+             'reference': TENANT}
 
 
 def sql_pattern(name):
@@ -1991,12 +2063,15 @@ def cmd_sql(args):
     """Prints the exact text of a registered read query (rule V-15); it sends nothing."""
     values = {'tenant': args.tenant or '', 'user': args.user or '', 'owner': args.owner or '',
               'org_r': args.org_r or '', 'org_l': args.org_l or '', 'org_e': args.org_e or '',
-              'profile': args.profile or '', 'run': args.run or ''}
+              'profile': args.profile or '', 'run': args.run or '', 'reference': args.reference or ''}
+    if args.name == 'ingest-fingerprint' and args.tenant == args.reference:
+        fail('query ingest-fingerprint reads one organisation against another: --tenant and --reference differ')
+        return
     query = SQL[args.name]
     for key, part in values.items():
         query = query.replace('{' + key + '}', part)
     if not re.fullmatch(sql_pattern(args.name), query):
-        fail(f'query {args.name} needs its parameters in their registered form (--tenant <tenant key>, --user <user id>, --owner <user id>, --org-r, --org-l, --org-e <organisation id>, --profile <profile id>, --run <run id>)')
+        fail(f'query {args.name} needs its parameters in their registered form (--tenant <tenant key>, --user <user id>, --owner <user id>, --org-r, --org-l, --org-e <organisation id>, --profile <profile id>, --run <run id>, --reference <tenant key>)')
         return
     if args.name == 'site-tenants' and len({args.org_r, args.org_l, args.org_e}) != 3:
         fail('query site-tenants needs three different organisation ids')
@@ -2430,7 +2505,7 @@ def cmd_owner_started(args):
             # A registered not-run reading: the step has no start line and no preflight, and a start line beside it is a contradiction.
             if owner_line(body, step):
                 fail(f'{args.record}: step {step} is recorded as not run and carries an "owner started" line')
-            elif step in LATER_WAVE_STEPS and step_opened([body], step, args.preflight_dir or os.path.join(PRIV, 'preflight')):
+            elif step in REGISTERED_LATER_STEPS and step_opened([body], step, args.preflight_dir or os.path.join(PRIV, 'preflight')):
                 fail(f'{args.record}: step {step} is recorded as not run beside a start line or a passed preflight of the step (Revision 3)')
             continue
         if not owner_line(body, step):
@@ -2493,7 +2568,7 @@ def cmd_auto_step(args):
         if not_run(record, step):
             if any(line.get('step') == step for line in usage):
                 fail(f'{args.record}: step {step} is recorded as not run, yet the usage file holds a line for it')
-            if step in LATER_WAVE_STEPS and step_opened([record], step, args.preflight_dir or os.path.join(PRIV, 'preflight')):
+            if step in REGISTERED_LATER_STEPS and step_opened([record], step, args.preflight_dir or os.path.join(PRIV, 'preflight')):
                 fail(f'{args.record}: step {step} is recorded as not run beside a start line or a passed preflight of the step (Revision 3)')
             continue
         # Rule V-7 (Revision 3, R-6): a step without a registered not-run reading is checked on its preflight and its estimate.
@@ -3687,7 +3762,8 @@ def cmd_readings(args):
     Plan 11-25 (R-9): `--rules g8` the readings of rules G8-13 to G8-16 (`readings_g8`); `--rules g9e` every kind maps to
     `G9-4`, with `G9-4 <arm>: upper bound, report only` for an arm with `report_only: true` and no `worth a database profile`
     line; `--rules g9t` every kind maps to `G9-9`, with `G9-9 target <code>` (rule G9-9) and `G9-10 zh condition` for an arm
-    with targets `en`, `it`; `--cells` also prints and requires the line of each of the nine cells."""
+    with targets `en`, `it`; `--cells` also prints and requires the line of each of the nine cells. Amendment 7 (Revision 4):
+    `--rules g10` the readings of rules G10-3, G10-4 and G10-8 (`readings_g10`)."""
     if args.rules == 'g8':
         readings_g8(args)
         return
@@ -3696,6 +3772,9 @@ def cmd_readings(args):
         return
     if args.rules in ('g7', 'g7b', 'g7s'):
         readings_g7_family(args)
+        return
+    if args.rules == 'g10':
+        readings_g10(args)
         return
     results = json_file(args.results)
     arms, reference = (results or {}).get('arms'), (results or {}).get('reference')
@@ -3913,41 +3992,47 @@ def registered_doc_type(decision_file):
     return None
 
 
-def cmd_doc_type(args):
-    """Rule G2-6: every backfill manifest line carries the registered doc type, and so does every stored document."""
-    wanted = registered_doc_type(args.decision_file)
-    lines = [line for path in args.manifest for line in rows(path)]
+def doc_type_problems(wanted, lines, got=None, response=''):
+    """Rule G2-6 (shared with rule G10-2 (d)): the manifest lines and the stored ready documents that do not carry the
+    registered doc type, as messages."""
+    problems = []
     if not lines:
-        fail('the backfill manifests hold no line')
+        problems.append('the backfill manifests hold no line')
     if wanted == 'financial_report':
         off = sum(1 for line in lines if line.get('doc_type') != wanted)
     else:
         off = sum(1 for line in lines if line.get('doc_type') not in (None, '', 'general')) if wanted else 0
     if off:
-        fail(f'{off} of {len(lines)} backfill manifest lines do not carry doc type {wanted} (G2-6)')
-    if args.response:
-        _, got = sql_rows('tenant-documents', args.request or '', args.response)
+        problems.append(f'{off} of {len(lines)} backfill manifest lines do not carry doc type {wanted} (G2-6)')
+    if got is not None:
         stored = [row for row in got if row.get('status') == 'ready']
         if not stored:
-            fail(f'{args.response}: no stored document is ready: no positive control')
+            problems.append(f'{response}: no stored document is ready: no positive control')
         wrong = sum(1 for row in stored if row.get('doc_type') != wanted)
         if wrong:
-            fail(f'{wrong} of {len(stored)} stored documents do not carry doc type {wanted} (G2-6)')
+            problems.append(f'{wrong} of {len(stored)} stored documents do not carry doc type {wanted} (G2-6)')
+    return problems
+
+
+def cmd_doc_type(args):
+    """Rule G2-6: every backfill manifest line carries the registered doc type, and so does every stored document."""
+    wanted = registered_doc_type(args.decision_file)
+    lines = [line for path in args.manifest for line in rows(path)]
+    got = sql_rows('tenant-documents', args.request or '', args.response)[1] if args.response else None
+    for problem in doc_type_problems(wanted, lines, got, args.response):
+        fail(problem)
     if args.record and wanted and plain(value(args.record, 'doc type')) != wanted:
         fail(f'{args.record}: "doc type" is not {wanted}')
 
 
-def cmd_ingest_check(args):
-    """Rules G2-3 and G2-4: completeness, identity and version lineages (D-31) of the baseline ingest, recomputed from the
-    manifest and the saved answer of the registered query `tenant-documents`."""
-    manifest = manifest_rows(args.manifest)
-    _, got = sql_rows('tenant-documents', args.request, args.response)
+def ingest_counts(manifest, got):
+    """Rules G2-3 and G2-4 (shared with rule G10-2 (c)): completeness, identity and version lineages (D-31) of one
+    organisation's stored documents against the corpus manifest. None when the manifest or the answer is empty."""
     hashes = {row['sha256_md'] for row in manifest}
     ready = [row for row in got if row.get('status') == 'ready']
     stored = {row.get('file_sha256') for row in ready}
     if not manifest or not ready:
-        fail('the manifest is empty or the saved answer holds no ready document')
-        return
+        return None
     done = len(hashes & stored)
     rate = done / len(hashes)
     foreign = sorted(str(row.get('filename')) for row in got if row.get('file_sha256') not in hashes)
@@ -3963,11 +4048,26 @@ def cmd_ingest_check(args):
         current = [rank for rank, digest in held if digest in is_current]
         two_current += len(current) > 1
         stale += len(current) == 1 and bool(held) and current[0] != held[-1][0]
-    for label, amount in (('manifest files', len(hashes)), ('files ready', done), ('stored documents outside the manifest', len(foreign)), ('files stored twice as current', doubled),
-                          ('version lineages', len(versioned)), ('version lineages with two current versions', two_current)):
+    return {'files': len(hashes), 'ready': done, 'rate': rate, 'foreign': foreign, 'doubled': doubled, 'versioned': len(versioned),
+            'two_current': two_current, 'stale': stale}
+
+
+def cmd_ingest_check(args):
+    """Rules G2-3 and G2-4: completeness, identity and version lineages (D-31) of the baseline ingest, recomputed from the
+    manifest and the saved answer of the registered query `tenant-documents`."""
+    manifest = manifest_rows(args.manifest)
+    _, got = sql_rows('tenant-documents', args.request, args.response)
+    counts = ingest_counts(manifest, got)
+    if counts is None:
+        fail('the manifest is empty or the saved answer holds no ready document')
+        return
+    files, done, rate, foreign, doubled = counts['files'], counts['ready'], counts['rate'], counts['foreign'], counts['doubled']
+    two_current, stale = counts['two_current'], counts['stale']
+    for label, amount in (('manifest files', files), ('files ready', done), ('stored documents outside the manifest', len(foreign)), ('files stored twice as current', doubled),
+                          ('version lineages', counts['versioned']), ('version lineages with two current versions', two_current)):
         if integer(args.record, label) != amount:
             fail(f'{args.record}: "{label}" differs from the recomputed {amount}')
-    reading_agrees(args.record, 'G2-3', [] if rate >= 0.99 else [f'{done} of {len(hashes)} manifest files are ready ({rate:.4f}), at least 0.99 needed'])
+    reading_agrees(args.record, 'G2-3', [] if rate >= 0.99 else [f'{done} of {files} manifest files are ready ({rate:.4f}), at least 0.99 needed'])
     reading_agrees(args.record, 'G2-4', ([f'{len(foreign)} stored document(s) are not a manifest file'] if foreign else []) + ([f'{doubled} manifest file(s) are stored twice as current'] if doubled else [])
                    + ([f'{two_current} version lineage(s) are stored with two current versions (D-31)'] if two_current else [])
                    + ([f'{stale} version lineage(s) have an older version as the current one (D-31)'] if stale else []))
@@ -4099,7 +4199,7 @@ G6_EXTRA_PAIRS = (('f5vf-voyage-lite', 'f5v-voyage-rerank'), ('f5v-voyage-rerank
 G6_SEED, G6_RESAMPLES, G6_METRIC = 20261128, 10_000, 'recall_at_10'
 G6_FIXED = {'G6-13': 'reported only; no threshold proposed (D-32)',
             'no activation': 'no profile, binding, chunking profile, default or site variable was changed (D-32)',
-            'G6-16': 'local process, report only; no budget read'}
+            'G6-16': 'preview deployment, report only; no budget read'}  # Revision 6 (G6-R6)
 G6_READINGS = ('not run (lexical version of R)', 'not run (owner decision 18 (b))', 'not run (write W-11-1 not made)', 'not run (statistics not ready)',
                'not proven (BM25 serving)', 'not run (host not reachable)', 'not run (cap)', 'not run (cap not approved)', 'not run (owner decision 11)',
                'not run (no price line)')
@@ -4455,7 +4555,12 @@ def index_line(row):
 def cmd_index_state(args):
     """Rules G6-5 and G6-14 (R-1): the registered query `index-state` read before and after: the same organisation, every
     column equal but the statistics state (and the profile vectors by `--added-vectors-label`), one lexical version; the
-    record lines carry the answers' values; the statistics state changes only with the default labels and `owner go W-11-1`."""
+    record lines carry the answers' values; the statistics state changes only with the default labels and `owner go W-11-1`.
+    Revision 4, rule G10-1: `--not-compared profile_vectors` prints that column of both reads and does not compare it; every
+    other column, the statistics state among them, must agree (R before and after plan 11-21)."""
+    if args.not_compared and args.added_vectors_label:
+        fail('--not-compared profile_vectors and --added-vectors-label exclude each other (rule G10-1 does not compare the column)')
+        return
     read = []
     for label, request, response in ((args.before_label, args.before_request, args.before_response), (args.after_label, args.after_request, args.after_response)):
         found, got = sql_rows('index-state', request, response)
@@ -4477,6 +4582,14 @@ def cmd_index_state(args):
     for column in INDEX_COLUMNS:
         if str(before.get(column)) != str(after.get(column)):
             fail(f'{column} changed between the two reads ({before.get(column)} to {after.get(column)})')
+    if args.not_compared:
+        print(f'profile vectors (not compared, rule G10-1): {before.get("profile_vectors")} before, {after.get("profile_vectors")} after')
+        if before.get('stats_state') != after.get('stats_state'):
+            fail(f'the statistics state changed ({before.get("stats_state")} to {after.get("stats_state")}): rule G10-1 compares it')
+        said = plain(value(args.record, args.pass_label) or '')
+        if said != 'PASS':
+            fail(f'{args.record}: no line "{args.pass_label}: PASS"')
+        return
     added = 0
     if args.added_vectors_label:
         added = integer(args.record, args.added_vectors_label)
@@ -5005,7 +5118,10 @@ G7_ACTIVE_PROFILE = 'openai-3-small-1536'
 # Rule G7-4: the ceiling, the bytes of a row at 1024 dimensions, the factor from the second profile on, the reserve for L.
 G7_CEILING_MB, G7_ROW_BYTES, G7_ROW_FACTOR = 4096, 8192, 1.25
 G7_RESERVE_MB = {'R': 1500, 'L': 0}
-G7_LATENCY_FIXED = "local process through the session proxy; not the site's latency"
+# Revision 7 (R7-5, Amendment 9): the fixed line of rule G7-12 names the Preview deployment; the former line is refused.
+# The registered words "(local)" of G7_FITS, G7_SLOW and "not proposed (latency, local)" are kept as registered.
+G7_LATENCY_FIXED = "preview deployment; not the site's latency"
+G7_LATENCY_FORMER = "local process through the session proxy; not the site's latency"
 G7_FITS, G7_SLOW = 'fits the chat rerank timeout (local)', 'does not fit (local)'
 G7_EMBED_FIXED = 'not a setting now (activation waits for the scorecard, D-32)'
 G7_SMOKE_SOURCE = 'answered with a source'
@@ -5293,6 +5409,8 @@ def cmd_latency(args):
         print(f'{label}: {said}')
         if args.record:
             require_line(args.record, label, said)
+    if args.record and has_line(text(args.record), re.escape(f'{args.stage} latency: {G7_LATENCY_FORMER}') + r'`?\s*$'):
+        fail(f'{args.record}: the former line "{args.stage} latency: {G7_LATENCY_FORMER}" stands; Revision 7 (R7-5) names the Preview deployment')
 
 
 def site_entries(path):
@@ -5853,6 +5971,9 @@ def readings_g7s(args, results):
         fail('--rules g7s needs --ladder-record')
         return lines
     ladder = text(args.ladder_record)
+    lines.append(('rerank latency', G7_LATENCY_FIXED, False))  # Revision 7 (R7-5)
+    if has_line(body, re.escape('rerank latency: ' + G7_LATENCY_FORMER) + r'`?\s*$'):
+        fail(f'{args.record}: the former line "rerank latency: {G7_LATENCY_FORMER}" stands; Revision 7 (R7-5) names the Preview deployment')
     leader = first_word(args.ladder_record, 'leader')
     caps = [f'f7s-{G7S_CAP_NAME[leader]}-cap{size}' for size in (50, 25)] if leader in G7S_CAP_NAME else []
     arms = {}
@@ -7046,11 +7167,342 @@ def cmd_translation_legs(args):
     require_lines(args.record, lines)
 
 
+# ---------------------------------------------------------------- group G10: organisation L (Revision 4; Amendment 7, plan 11-21)
+
+G10_EXTRA_MB = 1150
+G10_DISK_MB = 4096
+G10_VECTORS_LINE = ('candidate vectors of plan 11-12 are not in this projection: at most 988 MB more for three profiles '
+                    '(rule G7-4 projects each at its write)')
+G10_FIXED = 'organisation L after plan 11-21: the corpus of R and its lexical statistics rows only; nothing activated (D-32, D-33)'
+G10_LEXICAL_VERSION = SITE_LEXICAL_VERSION
+G10_PARTS = ('completeness', 'identity', 'doc type', 'lexical version', 'fingerprint', 'candidate vectors')
+G10_MAX_PROJECTION = CAP_USD['index-l']
+
+
+def org_line(row):
+    """Rule G10-6: the line form of one organisation's state from a saved `index-state` row."""
+    lexical = row.get('lexical_min')
+    return (f'{row.get("chunks")} chunks, lexical version {"none" if lexical is None else lexical}, legacy vectors {row.get("legacy_vectors")}, '
+            f'profile vectors {row.get("profile_vectors")}, statistics {row.get("stats_state")}, active profile {row.get("active_profile")}')
+
+
+def index_state_row(request, response):
+    """The one row of a saved `index-state` answer and the tenant its request names; (tenant, None) on any other answer."""
+    found, got = sql_rows('index-state', request, response)
+    if len(got) != 1:
+        fail(f'{response}: one row is expected, {len(got)} returned')
+        return found.get('tenant'), None
+    row = got[0]
+    if row.get('lexical_min') != row.get('lexical_max'):
+        fail(f'{response}: the chunks of the organisation carry more than one lexical version')
+    return found.get('tenant'), row
+
+
+def cmd_org_state(args):
+    """Rule G10-6: the saved `index-state` pair of one organisation and its record line `<label>: <line form>`; `--empty`
+    (the line `L before`): 0 documents, 0 chunks, lexical version none, no vector, no statistics, else `L not empty`;
+    `--lexical-version` and `--profile-vectors` require those values (rule G10-2 (e) and (g))."""
+    _, row = index_state_row(args.request, args.response)
+    if row is None:
+        return
+    wanted = org_line(row)
+    print(f'{args.label}: {wanted}')
+    said = value(args.record, args.label, need=False)
+    if said is None or plain(said) != wanted:
+        fail(f'{args.record}: "{args.label}: {plain(said)}" does not carry the answer\'s values "{wanted}"' if said is not None else f'{args.record}: no line "{args.label}: {wanted}"')
+    if args.empty:
+        held = [column for column in ('documents', 'chunks', 'legacy_vectors', 'profile_vectors') if number(row.get(column)) != 0]
+        if held or row.get('lexical_min') is not None or row.get('stats_state') != 'none':
+            fail(f'{args.response}: the organisation is not empty ({", ".join(held) or "lexical version or statistics"}): plan 11-21 stopped: L not empty (rule G10-6)')
+    if args.lexical_version is not None and number(row.get('lexical_min')) != args.lexical_version:
+        fail(f'{args.response}: lexical version {row.get("lexical_min")}, {args.lexical_version} expected (rule G10-2 (e))')
+    if args.profile_vectors is not None and number(row.get('profile_vectors')) != args.profile_vectors:
+        fail(f'{args.response}: {row.get("profile_vectors")} profile vectors, {args.profile_vectors} expected (rule G10-2 (g))')
+
+
+def cmd_l_projection(args):
+    """Rule G10-6 (storage, for decision 30): from the saved `db-size` answer, the line `storage projection (L): <now> MB
+    now, <now + 1150> MB with L, of 4096` (MiB, rounded) and the fixed line on the candidate vectors of plan 11-12."""
+    _, got = sql_rows('db-size', args.request, args.response)
+    size = number(got[0].get('bytes')) if len(got) == 1 else None
+    if size is None or size < 0:
+        fail(f'{args.response}: one row with a whole number of bytes is expected')
+        return
+    now = round(size / MIB)
+    require_lines(args.record, [('storage projection (L)', f'{now} MB now, {now + G10_EXTRA_MB} MB with L, of {G10_DISK_MB}')])
+    print(G10_VECTORS_LINE)
+    if not has_line(text(args.record), re.escape(G10_VECTORS_LINE) + r'`?\s*$'):
+        fail(f'{args.record}: no line "{G10_VECTORS_LINE}"')
+
+
+def money(said):
+    match = re.match(r'^\$?([0-9]+(?:\.[0-9]+)?)$', plain(said or ''))
+    return float(match.group(1)) if match else None
+
+
+def cmd_l_ingest(args):
+    """Rule G10-2 (a) and (c) to (h): the ingest of organisation L recomputed from the corpus manifest, the rank files,
+    decision 12 and the saved answers of `tenant-documents`, `ingest-fingerprint` and `index-state` (after the ingest).
+    Completeness and identity are those of rules G2-3 and G2-4 (`ingest_counts`), the doc type that of rule G2-6
+    (`doc_type_problems`). The record carries the recomputed lines and `G10-2: PASS` or `G10-2: FAIL (<parts>)`; a FAIL
+    that the record states passes this check. Prints counts only, no id."""
+    projection = money(value(args.record, 'L dry-run projection', need=False))
+    if projection is None:
+        fail(f'{args.record}: no line "L dry-run projection: $<amount>" (rule G10-2 (a))')
+    elif projection > G10_MAX_PROJECTION + 1e-9:
+        fail(f'{args.record}: "L dry-run projection" ${projection:.2f} is above the cap index-l ${G10_MAX_PROJECTION:.2f}: nothing more is ingested (rule G10-2 (a))')
+    manifest = manifest_rows(args.manifest)
+    found, got = sql_rows('tenant-documents', args.tenant_request, args.tenant_documents)
+    fingerprint, answer = sql_rows('ingest-fingerprint', args.fingerprint_request, args.fingerprint_response)
+    state_tenant, state = index_state_row(args.state_request, args.state_response)
+    tenant = found.get('tenant')
+    if not tenant or tenant != fingerprint.get('tenant') or tenant != state_tenant:
+        fail('the saved answers of tenant-documents, ingest-fingerprint and index-state do not name one organisation')
+    if fingerprint.get('reference') and fingerprint.get('reference') == tenant:
+        fail('the fingerprint is read against the organisation itself, not against R')
+    counts = ingest_counts(manifest, got)
+    if counts is None or state is None or len(answer) != 1:
+        fail('the manifest is empty, the saved tenant-documents answer holds no ready document, or a one-row answer is missing')
+        return
+    wanted = registered_doc_type(args.decision_file)
+    rank_lines = [line for path in args.rank for line in rows(path)]
+    parts = []
+    if counts['rate'] < 0.99:
+        parts.append('completeness')
+    if counts['foreign'] or counts['doubled'] or counts['two_current'] or counts['stale']:
+        parts.append('identity')
+    if doc_type_problems(wanted, rank_lines, got, args.tenant_documents):
+        parts.append('doc type')
+    if number(state.get('lexical_min')) != G10_LEXICAL_VERSION or number(state.get('lexical_max')) != G10_LEXICAL_VERSION:
+        parts.append('lexical version')
+    same = number(answer[0].get('not_in_reference')) == 0
+    if not same:
+        parts.append('fingerprint')
+    if number(state.get('profile_vectors')) != 0:
+        parts.append('candidate vectors')
+    require_lines(args.record, [
+        ('L documents', f'{counts["ready"]} of {counts["files"]} manifest files ready'),
+        ('stored documents outside the manifest (L)', str(len(counts['foreign']))),
+        ('files stored twice as current (L)', str(counts['doubled'])),
+        ('version lineages (L)', str(counts['versioned'])),
+        ('version lineages with two current versions (L)', str(counts['two_current'])),
+        ('doc type (L)', str(wanted)),
+        ('ingest fingerprint of L equals R', 'yes' if same else 'no'),
+        ('G10-2', 'PASS' if not parts else f'FAIL ({", ".join(parts)})'),
+    ])
+
+
+def scopes_of(env_path):
+    """The tenant keys `RAG_EVAL_ALLOWED_SCOPES` names in a run's `env.sh` (comma or space separated)."""
+    said = None
+    for raw in text(env_path).splitlines():
+        found = re.match(r'^\s*(?:export\s+)?RAG_EVAL_ALLOWED_SCOPES=(.*)$', raw)
+        if found:
+            said = found.group(1).strip().strip('"\'')
+    return None if said is None else [one for one in re.split(r'[,\s]+', said) if one]
+
+
+def cmd_org_proof(args):
+    """Rule G10-5 (DOM-14): the wrapper of plan 11-11 with `P11_ORG=<org>`. Every run below the root scopes the eval route to
+    the id of that organisation alone (its `env.sh`), traces each item of the item file once, holds at least one candidate,
+    and every candidate document is a document of that organisation's saved `tenant-documents` answer. Prints and requires
+    `wrapper on L: proven (P11_ORG=L, <n> of <n> traces, every candidate a document of L)`; prints no id."""
+    orgs = organisations(args.tenants)
+    if args.org not in orgs:
+        return
+    key = 'o:' + orgs[args.org]
+    tenant, documents, _ = tenant_documents(args.tenant_request, args.tenant_documents)
+    if tenant != key:
+        fail(f'{args.tenant_documents}: the saved answer is not that of organisation {args.org}')
+    items = [str(item.get('id')) for item in rows(args.items)]
+    runs = find_runs(None, [args.runs_under])
+    if not runs or not items:
+        fail(f'{args.runs_under}: no run directory, or {args.items} holds no item (rule G10-5)')
+        return
+    for folder in runs:
+        name = os.path.basename(folder)
+        scopes = scopes_of(os.path.join(folder, 'env.sh'))
+        if scopes != [key]:
+            fail(f'{name}: env.sh does not scope the eval route to organisation {args.org} alone (RAG_EVAL_ALLOWED_SCOPES names {len(scopes or [])} key(s), rule G10-5)')
+        traces = traces_of(folder)
+        ids = [str(trace.get('item_id')) for trace in traces]
+        if len(ids) != len(set(ids)) or sorted(ids) != sorted(items):
+            fail(f'{name}: {len(traces)} traces; one trace per item of the item file ({len(items)}) is expected (rule G10-5)')
+        if not any(trace.get('candidates') for trace in traces):
+            fail(f'{name}: no trace holds a candidate (rule G10-5)')
+        outside = sum(1 for trace in traces for one in trace.get('candidates') or [] if str(one.get('document_id')) not in documents)
+        if outside:
+            fail(f'{name}: {outside} candidate(s) name a document outside the saved answer of organisation {args.org} (rule G10-5)')
+    require_lines(args.record, [(f'wrapper on {args.org}', f'proven (P11_ORG={args.org}, {len(items)} of {len(items)} traces, every candidate a document of {args.org})')])
+
+
+def answer_rows(path):
+    """The rows of a saved answer file (a list, or `result` / `rows` of an object)."""
+    got = json_file(path)
+    if isinstance(got, dict):
+        got = got.get('result') if isinstance(got.get('result'), list) else got.get('rows')
+    if not isinstance(got, list) or not all(isinstance(row, dict) for row in got):
+        fail(f'{path}: not a list of rows')
+        return []
+    return got
+
+
+def g10_pair(results_path, per_item_path, dev, sizes, reference, arm):
+    """One paired reading of `site_score.py score` (rule G6-9's form): `arm` against `reference` on the DEV half. Returns
+    (words per set, per-item rows of the arm by item, per-item rows of the reference by item), or None."""
+    results = json_file(results_path)
+    if not isinstance(results, dict):
+        fail(f'{results_path}: not a results file')
+        return None
+    for key, wanted in (('seed', G6_SEED), ('resamples', G6_RESAMPLES), ('metric', G6_METRIC)):
+        if results.get(key) != wanted:
+            fail(f'{results_path}: {key} is {results.get(key)!r}; rule G10-3 registers {wanted!r} (Common definitions)')
+    if (results.get('sets') or {}) != sizes:
+        fail(f'{results_path}: the sizes of its sets differ from the answerable items of the DEV file')
+    if results.get('reference') != reference:
+        fail(f'{results_path}: the reference is {results.get("reference")!r}, {reference} expected')
+    found = next((one for one in results.get('arms') or [] if one.get('name') == arm), None)
+    if not found or found.get('status') != 'run':
+        fail(f'{results_path}: no arm {arm} that was run')
+        return None
+    per_item = rows(per_item_path)
+    items = {str(item.get('id')): item for item in dev}
+    dev_ids = sorted(items)
+    mine = {name: {str(row.get('item_id')): row for row in per_item if row.get('arm') == name} for name in (arm, reference)}
+    for name, got in mine.items():
+        if sorted(got) != dev_ids or sum(1 for row in per_item if row.get('arm') == name) != len(dev_ids):
+            fail(f'{per_item_path}: the rows of {name} are not the DEV items, each once')
+            return None
+    words = {}
+    for set_name in POOLED + CELLS:
+        cell = (found.get('sets') or {}).get(set_name) or {}
+        chosen = [row for item_id, row in mine[arm].items() if row.get('answerable') is True and in_set(items[item_id], set_name)]
+        mean = (cell.get('mean') or {}).get(G6_METRIC)
+        if chosen and (not isinstance(mean, (int, float)) or abs(sum(1 for row in chosen if row.get('hit10')) / len(chosen) - mean) > 1e-6):
+            fail(f'{results_path}: arm {arm}, set {set_name}: the mean differs from the per-item rows')
+        if sizes.get(set_name, 0) < MIN_CELL:
+            words[set_name] = f'not read (cell below {MIN_CELL})'
+            continue
+        word = g6_word(cell, 'diff')
+        if word is None or cell.get('n') != sizes[set_name]:
+            fail(f'{results_path}: arm {arm}, set {set_name}: no interval, or its n is not the size of the set')
+            continue
+        words[set_name] = word
+    return words, mine[arm], mine[reference]
+
+
+def equivalence_arm(ladder):
+    """Rule G10-3: the ladder's leader, or the base arm of a hosted leader (group G6 table); (arm, line value) or (None, None)."""
+    leader = plain(value(ladder, 'leader', need=False) or '').split(' ')[0]
+    if leader not in G6_ARMS:
+        fail(f'{ladder}: no line "leader: <arm of rule G6-8> (...)"')
+        return None, None
+    if leader in G6_HOSTED:
+        base = G6_ARMS[leader][0]
+        return base, f'{base} (base of the hosted leader {leader})'
+    return leader, f'{leader} (leader)'
+
+
+def g10_rung_reading(body, ladder_body):
+    """Rule G10-4 without rung files: the registered reading its cause supports, or None."""
+    if has_line(ladder_body, r'lexical arms: not run \(lexical version of R\)'):
+        return [('BM25 rung on L', 'not run (lexical arms not run on R)')]
+    if later_reads(ladder_body, '18', 'a'):
+        return [('BM25 rung on L', 'not run (measured on R, decision 18 (a))')]
+    if not later_reads(ladder_body, '18', 'b'):
+        fail('decision 18 is not answered (a) or (b) in the ladder record: waiting for the owner: decision 18 (rule G10-4)')
+        return []
+    if has_line(body, r'write W-21-1: not made \(owner skipped\)'):
+        return [('f4-bm25 (L)', 'not run (write W-21-1 not made)'), ('lexical rung (L)', 'f3-lexical')]
+    if has_line(body, r'lexstats check \(L\): not ready'):
+        return [('f4-bm25 (L)', 'not run (statistics not ready)')]
+    if has_line(body, r'BM25 rung on L: not proven \(BM25 serving\)'):
+        return [('BM25 rung on L', 'not proven (BM25 serving)')]
+    return None
+
+
+def readings_g10(args):
+    """Rules G10-3, G10-4 and G10-8: the equivalence arm from the ladder's `leader`; the paired reading of that arm on L
+    against the ladder's run of it on R (`<arm>@L` against the reference `<arm>@R`), set sizes, seed, resamples and means
+    against the per-item rows; the six `G10-3 <arm> L vs R <set>` lines, the nine cells, `G10-3: PASS | FAIL (<sets>)` and
+    the three shown lines; the join table holds exactly the rows of the two saved `tenant-documents` answers (R, then L);
+    with the rung files the `G10-4` lines and `lexical rung (L)`, without them the reading rule G10-4 registers for its
+    cause; the fixed line of rule G10-8."""
+    record, ladder = text(args.record), text(args.ladder_record or '')
+    answers = list(args.tenant_documents or [])
+    if len(answers) != 2:
+        fail('readings --rules g10 takes --tenant-documents twice: the saved answer of R, then that of L')
+        return
+    first, second = answer_rows(answers[0]), answer_rows(answers[1])
+    canonical = lambda rows_: sorted(json.dumps(row, sort_keys=True) for row in rows_)
+    join = json_file(args.join)
+    if not isinstance(join, list) or canonical(join) != canonical(first + second):
+        fail(f'{args.join}: the join table does not hold exactly the rows of the two saved tenant-documents answers (rule G10-3)')
+    if {str(row.get('document_id')) for row in first} & {str(row.get('document_id')) for row in second}:
+        fail('the two saved tenant-documents answers share a document: they are not two organisations')
+    arm, said = equivalence_arm(args.ladder_record)
+    if not arm:
+        return
+    lines = [('equivalence arm', said, False)]
+    dev = rows(args.items)
+    sizes = set_sizes({cell: sum(1 for item in dev if item.get('answerable') is True and item_cell(item) == cell) for cell in CELLS})
+    pair = g10_pair(args.results, args.per_item, dev, sizes, arm + '@R', arm + '@L')
+    if pair is None:
+        return
+    words, on_l, on_r = pair
+    for set_name in sorted(one for one in sizes if sizes[one] < MIN_CELL):
+        lines.append((f'not read (cell below {MIN_CELL})', set_name, True))
+    for set_name in POOLED + CELLS:
+        if set_name in words:
+            lines.append((f'G10-3 {arm} L vs R {set_name}', words[set_name], False))
+    apart = [set_name for set_name in POOLED if words.get(set_name) != 'no difference shown']
+    lines.append(('G10-3', 'PASS' if not apart else f'FAIL ({", ".join(apart)})', False))
+    both = [item_id for item_id in on_l if on_l[item_id].get('answerable') is True]
+    if both:
+        mean = lambda field: sum(float(on_l[k].get(field) or 0) - float(on_r[k].get(field) or 0) for k in both) / len(both)
+        lines.append(('re-ingest difference (recall_at_10, all)', f'{mean("hit10"):.4f}', False))
+        lines.append(('re-ingest difference (mrr, all)', f'{mean("rr"):.4f}', False))
+        changed = sum(1 for k in both if bool(on_l[k].get('hit10')) != bool(on_r[k].get('hit10')))
+        lines.append(('items whose hit at 10 changed (L vs R)', f'{changed} of {len(both)}', False))
+    if args.rung_results or args.rung_per_item:
+        if not (args.rung_results and args.rung_per_item):
+            fail('--rung-results and --rung-per-item go together')
+            return
+        if not later_reads(ladder, '18', 'b'):
+            fail('rung files are given, and decision 18 in the ladder record does not read (b) (rule G10-4)')
+        rung = g10_pair(args.rung_results, args.rung_per_item, dev, sizes, 'f3-lexical@L', 'f4-bm25@L')
+        if rung is None:
+            return
+        rung_words = rung[0]
+        for set_name in POOLED:
+            lines.append((f'G10-4 f4-bm25 vs f3-lexical (L) {set_name}', rung_words.get(set_name), False))
+        proven = not has_line(record, r'BM25 rung on L: not proven')
+        lines.append(('lexical rung (L)', 'f4-bm25' if proven and rung_words.get('all') != 'shown worse' else 'f3-lexical', False))
+    else:
+        reading = g10_rung_reading(record, ladder)
+        if reading is None:
+            fail('decision 18 reads (b), statistics of L stand and no rung files are given: the BM25 rung is read on L (rule G10-4)')
+        lines += [(label, said, False) for label, said in reading or []]
+    lines.append((G10_FIXED, None, True))
+    for label, said, bare in lines:
+        print(f'{label}: {said}' if said is not None else label)
+        if bare and said is None:
+            if not has_line(record, re.escape(label) + r'`?\s*$'):
+                fail(f'{args.record}: no line "{label}"')
+        elif bare:
+            if not has_line(record, re.escape(label) + ': ' + re.escape(said) + r'`?\s*$'):
+                fail(f'{args.record}: no line "{label}: {said}"')
+        else:
+            found = value(args.record, label, need=False)
+            if found is None or plain(found) != said:
+                fail(f'{args.record}: "{label}: {plain(found)}" does not follow the results, which give "{said}"' if found is not None else f'{args.record}: no line "{label}: {said}"')
+
+
 def build_parser():
     """The command-line parser: one sub-command per check. Also used to check the verify lines of the plans for syntax."""
     parser = argparse.ArgumentParser(description='Phase 11 (Finance) check commands: read-only, no network, standard library. '
                                      'Each command prints `ok <command>` and exits 0, or prints `FAIL <command>` with the failed checks and exits 1.',
-                                     epilog='Rules: 11-GATES.md (Revision 3 for the later waves). Arguments, inputs and callers of each command: checks/README.md (Amendment 4: plan 11-10; Amendment 5: plan 11-24; Amendment 6: plan 11-25).')
+                                     epilog='Rules: 11-GATES.md (Revision 3 for the later waves). Arguments, inputs and callers of each command: checks/README.md (Amendment 4: plan 11-10; Amendment 5: plan 11-24; Amendment 6: plan 11-25; Amendment 7: plan 11-21).')
     sub = parser.add_subparsers(dest='command', required=True, metavar='<command>')
 
     def command(name, function, about, *options):
@@ -7155,12 +7607,13 @@ def build_parser():
             path('--overlap', required=True), path('--record', required=True))
     command('exp1-cells', cmd_exp1_cells, 'questions asked and kept per cell, with the floor readings (G1-1)', path('--questions', required=True), path('--record', required=True))
     command('readings', cmd_readings, 'reading lines recomputed from a results file and the sizes of its sets (G1-4 to G1-8, G4-2 to G4-5)',
-            path('--rules', required=True, choices=('g1', 'g4', 'g6', 'g7', 'g7b', 'g7s', 'g8', 'g9e', 'g9t')), path('--results', required=True), path('--questions'), path('--items'),
+            path('--rules', required=True, choices=('g1', 'g4', 'g6', 'g7', 'g7b', 'g7s', 'g8', 'g9e', 'g9t', 'g10')), path('--results', required=True), path('--questions'), path('--items'),
             path('--record', required=True), path('--exp1'), path('--per-item'), path('--ranks'), path('--ladder-record'), path('--ladder-results'),
-            path('--cells', action='store_true'), path('--build-record'), path('--runs'))
+            path('--cells', action='store_true'), path('--build-record'), path('--runs'), path('--join'), path('--tenant-documents', action='append'),
+            path('--rung-results'), path('--rung-per-item'))
     command('sql', cmd_sql, 'prints the exact text of a registered read query; sends nothing (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--tenant'), path('--user'), path('--owner'),
-            path('--org-r'), path('--org-l'), path('--org-e'), path('--profile'), path('--run'))
+            path('--org-r'), path('--org-l'), path('--org-e'), path('--profile'), path('--run'), path('--reference'))
     command('sql-expect', cmd_sql_expect, 'a saved registered-query answer: one row with the expected values (V-15)',
             path('--name', required=True, choices=sorted(SQL)), path('--request', required=True), path('--response', required=True),
             path('--expect', action='append'), path('--min', action='append'), path('--lines', action='append'), path('--equals-label', action='append'),
@@ -7215,7 +7668,21 @@ def build_parser():
     command('index-state', cmd_index_state, 'the index state of an organisation read before and after: equal but the statistics state (G6-5, G6-14, R-1)',
             path('--before-request', required=True), path('--before-response', required=True), path('--after-request', required=True),
             path('--after-response', required=True), path('--record', required=True), path('--before-label', default='R before'),
-            path('--after-label', default='R after'), path('--pass-label', default='G6-5'), path('--added-vectors-label'))
+            path('--after-label', default='R after'), path('--pass-label', default='G6-5'), path('--added-vectors-label'),
+            path('--not-compared', choices=('profile_vectors',)))
+    command('org-state', cmd_org_state, 'the saved index-state pair of one organisation and its record line; --empty: an empty organisation (G10-6, Revision 4)',
+            path('--request', required=True), path('--response', required=True), path('--record', required=True), path('--label', required=True),
+            path('--empty', action='store_true'), path('--lexical-version', type=int), path('--profile-vectors', type=int))
+    command('l-projection', cmd_l_projection, 'the storage projection of organisation L from the saved db-size answer, and the fixed line on candidate vectors (G10-6)',
+            path('--request', required=True), path('--response', required=True), path('--record', required=True))
+    command('l-ingest', cmd_l_ingest, 'the ingest of organisation L: completeness, identity, doc type, lexical version, fingerprint, candidate vectors and the G10-2 line (G10-2)',
+            path('--manifest', required=True), path('--rank', nargs='+', required=True), path('--tenant-request', required=True),
+            path('--tenant-documents', required=True), path('--fingerprint-request', required=True), path('--fingerprint-response', required=True),
+            path('--state-request', required=True), path('--state-response', required=True), path('--record', required=True),
+            path('--decision-file', default=readme))
+    command('org-proof', cmd_org_proof, 'the wrapper on one organisation: scope of that organisation alone, one trace per item, candidates of its documents only (G10-5)',
+            path('--runs-under', required=True), path('--items', required=True), path('--tenants', required=True), path('--org', required=True, choices=('L',)),
+            path('--tenant-request', required=True), path('--tenant-documents', required=True), path('--record', required=True))
     command('migration-state', cmd_migration_state, 'migrations 1026 to 1033 from the saved newer-migrations answer; 1028 to 1031 applied (G6-15)',
             path('--request', required=True), path('--response', required=True), path('--record', required=True))
     command('probe-a', cmd_probe_a, 'the Reference A probe line against its traces (G6-7)',

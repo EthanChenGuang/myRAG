@@ -1442,7 +1442,8 @@ export async function POST(req: NextRequest) {
         ...(chunk.fused_score !== undefined ? { fused_score: chunk.fused_score } : {}),
         ...(chunk.legs !== undefined ? { legs: chunk.legs } : {}),
         ...(chunk.language !== undefined ? { language: chunk.language } : {}),
-        // Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
+        // Phase 6 D-06 revisions 1 and 2: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is
+        // effective or the request tracks RAG_REFUSAL_FLOOR_HISTORY_FALLBACK.
         ...(chunk.floorSimilarity !== undefined ? { floor_similarity: chunk.floorSimilarity } : {}),
       });
       const trace = {

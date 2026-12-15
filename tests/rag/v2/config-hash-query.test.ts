@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
+import { historyFallbackFloorHashSwitch, loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
 import { queryLayerHashComponent, queryPromptVersions, SWITCH_GATED_PROMPT_IDS } from '@/lib/rag/query/hash-part';
 import { effectiveQueryParams } from '@/lib/rag/query/query-params';
 import type { RetrievalParams } from '@/lib/rag-eval/contracts.generated';
@@ -200,5 +200,26 @@ describe('query-addition switches in the query-layer hash (06.2 G5)', () => {
   it('each non-default switch gives its own hash', () => {
     const hashes = NAMES.map((name) => hashOf(component({ ...DEFAULTS, [name]: !DEFAULTS[name] })));
     expect(new Set(hashes).size).toBe(NAMES.length);
+  });
+});
+
+describe('history-fallback floor key in the retrieval config hash (Phase 6 D-06 revision 2)', () => {
+  const NAME = 'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK';
+  function hashFor(env: Record<string, string>): string {
+    resetRagConfigForTests();
+    const config = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', ...env });
+    resetRagConfigForTests();
+    const base = literalHashInput();
+    return computeRetrievalConfigHash({ ...base, switches: { ...base.switches, ...historyFallbackFloorHashSwitch(config) } });
+  }
+
+  it('unset and false leave the pinned Phase 4 hash unchanged', () => {
+    expect(hashFor({})).toBe(PINNED_PHASE4_HASH);
+    expect(hashFor({ [NAME]: 'false' })).toBe(PINNED_PHASE4_HASH);
+  });
+
+  it('true and effective changes the hash; true but not effective does not', () => {
+    expect(hashFor({ [NAME]: 'true' })).not.toBe(PINNED_PHASE4_HASH);
+    expect(hashFor({ [NAME]: 'true', RAG_QUERY_HISTORY_FALLBACK: 'false' })).toBe(PINNED_PHASE4_HASH);
   });
 });

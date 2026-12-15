@@ -53,7 +53,10 @@ export interface Candidate {
   language?: string | null;
   /** Query layer only: the dense similarity under the standalone variant's list (0 when that list missed the chunk). */
   standaloneSimilarity?: number;
-  /** Phase 6 D-06 revision 1, only while RAG_REFUSAL_FLOOR_TRANSLATED is effective: the value the refusal floor read. */
+  /**
+   * Phase 6 D-06 revisions 1 and 2, only while RAG_REFUSAL_FLOOR_TRANSLATED is effective or the request tracks
+   * RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: the value the refusal floor read.
+   */
   floorSimilarity?: number;
 }
 

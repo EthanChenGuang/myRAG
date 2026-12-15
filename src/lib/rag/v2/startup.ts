@@ -3,6 +3,7 @@ import { getChunkingCoverage, listChunkingProfiles, type ChunkingCoverageRow } f
 import { loadRagConfig, type RagConfig, type RagEnvInput } from '../config';
 import { getRagDeps } from '../deps';
 import { icuSegmentsChinese } from '../lexical/icu-check';
+import { countReadyHalfvecTenants } from '../halfvec/readiness';
 import { countReadyClusterLexstatsTenants, countReadyLexstatsTenants } from '../lexical/stats';
 import { resolveEffectivePipeline } from './readiness';
 
@@ -305,6 +306,16 @@ async function runChecks(deps: V2StartupDeps): Promise<V2StartupVerdict> {
       'lexical_df_cluster',
       'warn',
       `RAG_LEXICAL_DF_MODE=cluster: tenants with ready cluster statistics: ${ready ?? 'unknown'}; any other tenant is served by raw BM25 document frequency`,
+    );
+  }
+
+  // VEC-05 (D-19): informational only; a tenant without a ready copy is served by float4. A count, never a tenant key.
+  if (config.denseStorage === 'halfvec' && admin) {
+    const ready = await countReadyHalfvecTenants(admin);
+    logOnce(
+      'dense_storage_halfvec',
+      'warn',
+      `RAG_DENSE_STORAGE=halfvec: tenants with a ready halfvec copy: ${ready ?? 'unknown'}; any other tenant is served by float4 until npm run rag:halfvec prepares it`,
     );
   }
 

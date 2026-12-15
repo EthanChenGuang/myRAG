@@ -1406,6 +1406,332 @@ def run_local_idf_gates(
     return result
 
 
+# ---------- plan 08.1-34: the common-term cutoff of the lexical leg (D-60, spec variant "lexical_df_cutoff")
+
+DF_CUTOFF_VARIANT = "lexical_df_cutoff"
+DF_CUTOFF_VAR = "RAG_LEXICAL_DF_CUTOFF"
+DF_CUTOFF_KEYS = frozenset({DF_CUTOFF_VAR, "RAG_LEXICAL_DF_CUTOFF_SHARE", "RAG_LEXICAL_DF_CUTOFF_KEEP", "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS"})
+DF_CUTOFF_GATE_NAMES = ("off_identity", "wiring")
+DF_CUTOFF_OUTCOMES = ("dropped", "kept", "unavailable", "small_corpus")
+DF_CUTOFF_NOTE = (
+    "Fixture corpus only: the spec, its runs and both gates were committed and pushed on the phase branch before any run of the cutoff "
+    "(gates paragraph 62, G34-4). The wiring gate proves that the switch reaches the backend request; the paired on-against-off "
+    "readings are report only. fixture readings: wiring proof only (no verdict)."
+)
+CutoffState = Literal["absent", "off", "on"]
+
+
+class DfCutoffRun(_Model):
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$")
+    base: str | None = None
+    fixture_mode: FixtureMode
+    cutoff: CutoffState
+    share: str | None = None
+
+    @model_validator(mode="after")
+    def _share(self) -> DfCutoffRun:
+        if (self.cutoff == "on") != (self.share is not None):
+            raise ValueError(f"run {self.name}: a share is named exactly for an on run")
+        if self.base is None and self.cutoff != "absent":
+            raise ValueError(f"run {self.name}: a default run (no base) names no cutoff key")
+        return self
+
+
+class DfCutoffBaselineRun(_Model):
+    run: str
+    baseline: BaselineKind
+
+
+class DfCutoffOffIdentityGate(_Model):
+    rule: str = Field(min_length=1)
+    description: str
+    baseline_runs: list[DfCutoffBaselineRun] = Field(min_length=1)
+    off_pairs: list[RunPair] = Field(min_length=1)
+
+
+class DfCutoffMainRun(_Model):
+    run: str
+    mode: FixtureMode
+
+
+class DfCutoffWiringGate(_Model):
+    rule: str = Field(min_length=1)
+    description: str
+    main_runs: list[DfCutoffMainRun] = Field(min_length=1)
+    dropped_code: Literal["lexical_common_terms_dropped"]
+    failing_codes: list[Literal["lexical_common_terms_unavailable", "lexical_common_terms_small_corpus"]] = Field(min_length=2, max_length=2)
+
+
+class DfCutoffReportOnly(_Model):
+    rule: str = Field(min_length=1)
+    description: str
+    pairs: list[RunPair] = Field(min_length=1)
+
+
+class DfCutoffGates(_Model):
+    off_identity: DfCutoffOffIdentityGate
+    wiring: DfCutoffWiringGate
+    paired_report_only: DfCutoffReportOnly
+
+
+class DfCutoffShares(_Model):
+    main: str
+    report_only: list[str] = Field(default_factory=list)
+
+
+class DfCutoffGateSpec(_Model):
+    schema_version: Literal[1] = 1
+    phase: str = Field(min_length=1)
+    plan: str = Field(min_length=1)
+    variant: Literal["lexical_df_cutoff"]
+    noise: str
+    budgets: str = "eval/config/latency-budgets.json"
+    no_slice_drop_rule: SliceGateRule = Field(default_factory=SliceGateRule)
+    baselines: dict[BaselineKind, str]
+    lexical_env: dict[str, str]
+    off_env: dict[str, str]
+    on_env: dict[str, str]
+    share_key: Literal["RAG_LEXICAL_DF_CUTOFF_SHARE"]
+    shares: DfCutoffShares
+    runs: list[DfCutoffRun] = Field(min_length=1)
+    gates: DfCutoffGates
+    readings: Literal["wiring proof only (no verdict)"]
+
+    @model_validator(mode="after")
+    def _consistent(self) -> DfCutoffGateSpec:
+        if self.off_env != {DF_CUTOFF_VAR: "off"} or self.on_env.get(DF_CUTOFF_VAR) != "on":
+            raise ValueError(f"off_env must be {{{DF_CUTOFF_VAR}: off}} and on_env must set {DF_CUTOFF_VAR}=on")
+        if not set(self.on_env) <= DF_CUTOFF_KEYS or self.share_key in self.on_env:
+            raise ValueError("on_env may name only the cutoff keys, and not the share (each on run names its own)")
+        if DF_CUTOFF_KEYS & set(self.lexical_env):
+            raise ValueError("lexical_env must not name a cutoff key")
+        names = [run.name for run in self.runs]
+        if len(names) != len(set(names)):
+            raise ValueError("run names must be unique")
+        by_name = {run.name: run for run in self.runs}
+        shares = {self.shares.main, *self.shares.report_only}
+        for run in self.runs:
+            if run.share is not None and run.share not in shares:
+                raise ValueError(f"run {run.name}: share {run.share} is not a registered share")
+        g = self.gates
+        referenced = [
+            *(e.run for e in g.off_identity.baseline_runs),
+            *(n for pair in [*g.off_identity.off_pairs, *g.paired_report_only.pairs] for n in (pair.run, pair.reference)),
+            *(e.run for e in g.wiring.main_runs),
+        ]
+        missing = sorted({n for n in referenced if n not in by_name})
+        if missing:
+            raise ValueError(f"gates name unknown runs: {', '.join(missing)}")
+        for entry in g.off_identity.baseline_runs:
+            run = by_name[entry.run]
+            if run.base is not None or run.cutoff != "absent" or entry.baseline not in self.baselines or entry.baseline != run.fixture_mode:
+                raise ValueError(f"baseline run {entry.run} must be a default run of its baseline's mode")
+        for pair in [*g.off_identity.off_pairs, *g.paired_report_only.pairs]:
+            run, ref = by_name[pair.run], by_name[pair.reference]
+            if (run.base, run.fixture_mode) != (ref.base, ref.fixture_mode):
+                raise ValueError(f"pair {pair.run}/{pair.reference} differs in base or mode")
+        for pair in g.off_identity.off_pairs:
+            if (by_name[pair.run].cutoff, by_name[pair.reference].cutoff) != ("off", "absent"):
+                raise ValueError(f"off pair {pair.run}/{pair.reference} must pair an explicit-off run with its run without the key")
+        for pair in g.paired_report_only.pairs:
+            if (by_name[pair.run].cutoff, by_name[pair.reference].cutoff) != ("on", "off"):
+                raise ValueError(f"report-only pair {pair.run}/{pair.reference} must pair an on run with an off run")
+        for entry in g.wiring.main_runs:
+            run = by_name[entry.run]
+            if run.cutoff != "on" or run.share != self.shares.main or run.fixture_mode != entry.mode:
+                raise ValueError(f"wiring run {entry.run} must be an on run at the main share in mode {entry.mode}")
+        return self
+
+
+def is_df_cutoff_spec(path: Path) -> bool:
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return isinstance(raw, dict) and raw.get("variant") == DF_CUTOFF_VARIANT
+
+
+def df_cutoff_env(spec: DfCutoffGateSpec, run: DfCutoffRun) -> dict[str, str]:
+    """The run's env: nothing for a default run; the lexical env, then the off or on env with the run's share, for a based run."""
+    if run.base is None:
+        return {}
+    env = dict(spec.lexical_env)
+    if run.cutoff == "off":
+        env.update(spec.off_env)
+    elif run.cutoff == "on":
+        env.update({**spec.on_env, spec.share_key: run.share or spec.shares.main})
+    return env
+
+
+def df_cutoff_run_config(spec: DfCutoffGateSpec, run: DfCutoffRun) -> dict[str, Any]:
+    env = df_cutoff_env(spec, run)
+    if run.base is None:
+        return {"name": run.name, "env": env, "overrides": None}
+    path = resolve_cli_path(run.base)
+    if not path.is_file():
+        raise ComparisonError(f"run {run.name}: run config {run.base} does not exist")
+    config = materialise_run_config(CompareRunSpec(name=run.name, base=run.base, fixture_mode=run.fixture_mode, env=env), [])
+    cutoff_keys = sorted(DF_CUTOFF_KEYS & set(config.get("env") or {}))
+    if run.cutoff == "absent" and cutoff_keys:
+        raise ComparisonError(f"run {run.name}: its base run config names {', '.join(cutoff_keys)}")
+    return config
+
+
+def cutoff_outcomes(output: RunOutput) -> dict[str, int]:
+    """Requests by the cutoff's one outcome, read from the search stage counts of the traces (counts only)."""
+    counts = {outcome: 0 for outcome in DF_CUTOFF_OUTCOMES}
+    counts["tokens_seen"] = 0
+    counts["tokens_dropped"] = 0
+    counts["requests"] = len(output.traces)
+    for trace in output.traces:
+        search = trace.stage_counts.get("search", {})
+        for outcome in DF_CUTOFF_OUTCOMES:
+            counts[outcome] += int(search.get(f"common_terms_request_{outcome}", 0))
+        counts["tokens_seen"] += int(search.get("common_terms_tokens_seen", 0))
+        counts["tokens_dropped"] += int(search.get("common_terms_tokens_dropped", 0))
+    return counts
+
+
+def run_pair_differences(run: RunOutput, reference: RunOutput) -> list[str]:
+    """Item-level differences of two runs: the item set, every paired metric and refusal, and the retrieval config hash per item."""
+    lines: list[str] = []
+    a = {item.item_id: item for item in run.report.items}
+    b = {item.item_id: item for item in reference.report.items}
+    if set(a) != set(b):
+        lines.append(f"item sets differ ({len(set(a) ^ set(b))} items)")
+    for item_id in sorted(set(a) & set(b)):
+        if item_metrics(a[item_id]) != item_metrics(b[item_id]) or a[item_id].refused != b[item_id].refused:
+            lines.append(f"item {item_id}: paired metrics differ")
+    ha = {trace.item_id: trace.retrieval_config_hash for trace in run.traces}
+    hb = {trace.item_id: trace.retrieval_config_hash for trace in reference.traces}
+    differing = sorted(item for item in set(ha) & set(hb) if ha[item] != hb[item])
+    if differing or set(ha) != set(hb):
+        lines.append(f"retrieval config hash differs on {len(differing) or len(set(ha) ^ set(hb))} items")
+    return lines
+
+
+def run_df_cutoff_gates(
+    spec_path: Path,
+    out: Path,
+    runner: Runner = default_runner,
+    *,
+    reuse: Path | None = None,
+    check_registration: bool = True,
+) -> LocalStatsResult:
+    spec = _read_model(DfCutoffGateSpec, str(spec_path), "gate spec")
+    commit = registration_commit(Path(spec_path)) if check_registration else None
+    noise = with_min_gate_n(_read_model(NoiseConfig, spec.noise, "noise config"), spec.no_slice_drop_rule.min_gate_n)
+    configs = {run.name: df_cutoff_run_config(spec, run) for run in spec.runs}
+    baselines = {kind: _read_model(Baseline, path, f"{kind} baseline") for kind, path in spec.baselines.items()}
+    out_dir = Path(out)
+    run_root = (Path(reuse) if reuse is not None else out_dir) / HARNESS_DIR
+    outputs: dict[str, RunOutput] = {}
+    for run in spec.runs:
+        if reuse is not None:
+            outputs[run.name] = load_run(run_root / run.name)
+            continue
+        print(f"[Phase 4.4 Gates] run {run.name} ({run.fixture_mode})", file=sys.stderr)
+        outputs[run.name] = runner(RunRequest(name=run.name, run_config=configs[run.name], fixture_mode=run.fixture_mode, out_dir=run_root / run.name))
+    g = spec.gates
+    outcomes = {run.name: cutoff_outcomes(outputs[run.name]) for run in spec.runs}
+
+    offenders: list[str] = []
+    numbers: dict[str, Number] = {}
+    for entry in g.off_identity.baseline_runs:
+        check = paired_all_zero_check(outputs[entry.run], baselines[entry.baseline], noise)
+        numbers[f"{entry.run}.nonzero_cells"] = 0 if check.passed else len(check.detail)
+        if not check.passed:
+            offenders += [f"{entry.run} vs {entry.baseline} baseline: {d}" for d in check.detail or ["paired differences not all zero"]]
+    for pair in g.off_identity.off_pairs:
+        lines = run_pair_differences(outputs[pair.run], outputs[pair.reference])
+        numbers[f"{pair.run}.differences"] = len(lines)
+        offenders += [f"{pair.run} vs {pair.reference}: {line}" for line in lines]
+    for run in spec.runs:
+        if run.cutoff != "on":
+            seen = sum(outcomes[run.name][o] for o in DF_CUTOFF_OUTCOMES) + outcomes[run.name]["tokens_seen"]
+            if seen:
+                offenders.append(f"{run.name}: a run without the cutoff carries cutoff counts")
+    off = _outcome(
+        "off_identity",
+        g.off_identity.rule,
+        [*(e.run for e in g.off_identity.baseline_runs), *(n for p in g.off_identity.off_pairs for n in (p.run, p.reference))],
+        numbers,
+        offenders,
+    )
+
+    w_offenders: list[str] = []
+    w_numbers: dict[str, Number] = {}
+    for entry in g.wiring.main_runs:
+        dropped = outcomes[entry.run]["dropped"]
+        w_numbers[f"{entry.mode}_dropped"] = dropped
+        if dropped < 1:
+            w_offenders.append(f"{entry.run}: no request shows {g.wiring.dropped_code}")
+    unavailable = sum(outcomes[name]["unavailable"] for name in outcomes)
+    small = sum(outcomes[name]["small_corpus"] for name in outcomes)
+    w_numbers["unavailable"] = unavailable
+    w_numbers["small_corpus"] = small
+    if unavailable:
+        w_offenders.append(f"{unavailable} requests show lexical_common_terms_unavailable")
+    if small:
+        w_offenders.append(f"{small} requests show lexical_common_terms_small_corpus")
+    wiring = _outcome("wiring", g.wiring.rule, [e.run for e in g.wiring.main_runs], w_numbers, w_offenders)
+
+    report_only: list[ReportOnlyOutcome] = []
+    for pair in g.paired_report_only.pairs:
+        drops = drop_offenders(outputs[pair.run], outputs[pair.reference], noise, reference_name=pair.reference)
+        pair_numbers: dict[str, Number] = {f"cutoff.{k}": v for k, v in outcomes[pair.run].items()}
+        for metric in ("recall_at_5", "recall_at_10", "mrr"):
+            pair_numbers[f"{pair.run}.{metric}"] = getattr(outputs[pair.run].report.overall, metric).value
+            pair_numbers[f"{pair.reference}.{metric}"] = getattr(outputs[pair.reference].report.overall, metric).value
+        report_only.append(
+            ReportOnlyOutcome(run=pair.run, reference=pair.reference, note="report only (G34-4)", numbers=pair_numbers, moves=drops)
+        )
+
+    gates = [off, wiring]
+    runs = [
+        RunSummary(
+            name=run.name,
+            fixture_mode=run.fixture_mode,
+            env=dict(configs[run.name].get("env") or {}),
+            run_config_hash=outputs[run.name].report.run_config_hash,
+            overall=outputs[run.name].report.overall,
+        )
+        for run in spec.runs
+    ]
+    result = LocalStatsResult(
+        phase=spec.phase,
+        variant=spec.variant,
+        passed=all(gate.passed for gate in gates),
+        spec=repo_relative(Path(spec_path)),
+        spec_sha256=hashlib.sha256(Path(spec_path).read_bytes()).hexdigest(),
+        registration_commit=commit,
+        noise_floor=noise.floor,
+        noise_k=noise.k,
+        gates=gates,
+        report_only=report_only,
+        runs=runs,
+        notes=[DF_CUTOFF_NOTE],
+    )
+    _write_text(out_dir / JSON_NAME, json.dumps(result.model_dump(mode="json"), sort_keys=True, indent=2) + "\n")
+    _write_text(
+        out_dir / MARKDOWN_NAME,
+        render_markdown(
+            Phase44Gates(
+                phase=f"{spec.phase} ({spec.variant})",
+                passed=result.passed,
+                selected=list(DF_CUTOFF_GATE_NAMES),
+                noise_floor=noise.floor,
+                noise_k=noise.k,
+                gates=gates,
+                report_only=report_only,
+                runs=runs,
+                notes=[f"Spec {result.spec} sha256 {result.spec_sha256}, registered in commit {commit or 'not checked'}.", *result.notes],
+            )
+        ),
+    )
+    return result
+
+
 # ---------- command line
 
 
@@ -1415,6 +1741,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--only", action="append", metavar="GATE", help=f"repeatable; one of {', '.join(GATE_NAMES)}")
     parser.add_argument("--reuse", type=Path, help="read finished runs from <dir>/harness/<run> instead of running the harness")
+    parser.add_argument(
+        "--no-registration-check",
+        action="store_true",
+        help="lexical_df_cutoff only: the spec is registered on another branch (a phase branch); its hash is still recorded",
+    )
     args = parser.parse_args(argv)
     if is_local_stats_spec(resolve_cli_path(args.spec)):
         if args.only:
@@ -1439,6 +1770,30 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[Phase 4.4 Gates]   {offender}")
         print(f"[Phase 4.4 Gates] {'PASS' if local.passed else 'FAIL'}: {repo_relative(resolve_cli_path(args.out))}/{JSON_NAME}")
         return EXIT_PASS if local.passed else EXIT_FAIL
+    if is_df_cutoff_spec(resolve_cli_path(args.spec)):
+        if args.only:
+            print("error: --only is not available for the lexical_df_cutoff spec (every pre-registered gate runs)", file=sys.stderr)
+            return EXIT_USAGE
+        try:
+            cut = run_df_cutoff_gates(
+                resolve_cli_path(args.spec),
+                resolve_cli_path(args.out),
+                runner=default_runner,
+                reuse=resolve_cli_path(args.reuse) if args.reuse is not None else None,
+                check_registration=not args.no_registration_check,
+            )
+        except ComparisonError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_USAGE
+        except HarnessError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_HARNESS
+        for gate in cut.gates:
+            print(f"[Phase 4.4 Gates] {gate.name}: {'PASS' if gate.passed else 'FAIL'}")
+            for offender in gate.offenders:
+                print(f"[Phase 4.4 Gates]   {offender}")
+        print(f"[Phase 4.4 Gates] {'PASS' if cut.passed else 'FAIL'}: {repo_relative(resolve_cli_path(args.out))}/{JSON_NAME}")
+        return EXIT_PASS if cut.passed else EXIT_FAIL
     if is_local_idf_spec(resolve_cli_path(args.spec)):
         if args.only:
             print("error: --only is not available for the local_rerank_idf spec (every pre-registered gate runs)", file=sys.stderr)

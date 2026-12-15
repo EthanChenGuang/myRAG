@@ -42,7 +42,23 @@
       "baseline_run": "main-cap-reference-prechunked",
       "checks": [
         "gate",
-        "retrieval_unchanged",
+        {
+          "kind": "retrieval_unchanged",
+          "reference": "main-cap-reference-prechunked",
+          "gain_only_categories": [
+            "version_compare"
+          ],
+          "gain_only_items": [
+            {
+              "id": "it-general-007",
+              "cause": "a chunk of a superseded version of versioned-note ranks higher under RAG_VERSION_SCOPE_DENSE=query_time (owner amendment 2 of 2026-12-12)"
+            },
+            {
+              "id": "zh-general-008",
+              "cause": "a chunk of a superseded version of versioned-note ranks higher under RAG_VERSION_SCOPE_DENSE=query_time (owner amendment 2 of 2026-12-12)"
+            }
+          ]
+        },
         {
           "kind": "refusals_unchanged",
           "reference": "main-cap-reference-prechunked"
@@ -80,7 +96,23 @@
       "baseline_run": "main-cap-reference-ingest",
       "checks": [
         "gate",
-        "retrieval_unchanged",
+        {
+          "kind": "retrieval_unchanged",
+          "reference": "main-cap-reference-ingest",
+          "gain_only_categories": [
+            "version_compare"
+          ],
+          "gain_only_items": [
+            {
+              "id": "it-general-007",
+              "cause": "a chunk of a superseded version of versioned-note ranks higher under RAG_VERSION_SCOPE_DENSE=query_time (owner amendment 2 of 2026-12-12)"
+            },
+            {
+              "id": "zh-general-008",
+              "cause": "a chunk of a superseded version of versioned-note ranks higher under RAG_VERSION_SCOPE_DENSE=query_time (owner amendment 2 of 2026-12-12)"
+            }
+          ]
+        },
         {
           "kind": "refusals_unchanged",
           "reference": "main-cap-reference-ingest"

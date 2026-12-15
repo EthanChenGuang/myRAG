@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { NextRequest } from 'next/server';
 import { RagTraceSchema } from '@/lib/rag-eval/contracts.generated';
 import { installChatPipeline, retrievalWith } from '../helpers/chat-route-fakes';
@@ -138,6 +139,26 @@ describe('eval route trace candidate floor_similarity (Phase 6 D-06 revision 1)'
       expect('floor_similarity' in candidate).toBe(false);
       expect(Object.keys(candidate).sort().join(',')).toBe(TODAY_KEYS.join(','));
     }
+  });
+
+  it('a request tracking the history-fallback floor (revision 2): floor_similarity carries the larger value the floor read', async () => {
+    // Stands in for a request with RAG_REFUSAL_FLOOR_HISTORY_FALLBACK effective and a history_fallback variant.
+    h.floorValues = { 'chunk-1': 0.93, 'chunk-2': 0.8 };
+    const { status, trace } = await runTrace();
+    expect(status).toBe(200);
+    const byId = new Map(trace.candidates.map((candidate) => [candidate.chunk_id, candidate]));
+    expect(byId.get('chunk-1')?.floor_similarity).toBe(0.93);
+    expect(byId.get('chunk-2')?.floor_similarity).toBe(0.8);
+    expect(Object.keys(byId.get('chunk-1') ?? {}).sort()).toEqual([...TODAY_KEYS, 'floor_similarity'].sort());
+  });
+
+  it('the route names both switches at its floor_similarity line', () => {
+    const source = readFileSync('src/app/api/internal/rag/run/route.ts', 'utf8');
+    const at = source.indexOf('floor_similarity: chunk.floorSimilarity');
+    expect(at).toBeGreaterThan(0);
+    const comment = source.slice(Math.max(0, at - 400), at);
+    expect(comment).toContain('RAG_REFUSAL_FLOOR_TRANSLATED');
+    expect(comment).toContain('RAG_REFUSAL_FLOOR_HISTORY_FALLBACK');
   });
 
   it('the generated trace candidate schema accepts a candidate with and without floor_similarity', () => {
