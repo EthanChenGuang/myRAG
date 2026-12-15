@@ -132,7 +132,7 @@ Supabase：medical fsgaeysipkukqoocgzbx、finance muqcvcufvtfwhmrhqdjc、legal q
 2. **08.1-40**：rag-med Preview 分支 owner-test/08.1-09-rebase 设 RAG_EVAL_SECRET：https://vercel.com/chenguangregis-gmailcoms-projects/rag-med/settings/environment-variables ；跑 `sign-0801-40-downloads.sh` 给 4 个链接。
 3. **12-13**：登录 https://rag-leg.laoxiang.app 问一句（见 §4）。
 4. **11-11**：在执行会话里亲口说开始任务 1；重签财务链接（`sign-1111-downloads.sh`）。
-5. **06-59**：已选 keep_2000；还需删 rag-med 中限定分支 exec/06-59 的 4 个 Preview 变量（同上链接）。
+5. ~~**06-59**~~：已选 keep_2000；4 个 Preview 变量已删（12-15 21:05Z 核实为 0）。原待办：删 rag-med 中限定分支 exec/06-59 的 4 个 Preview 变量（同上链接）。
 6. **08-29**：AWS 部署 + 4 个 Lambda 变量 + $1 预算（`rag-sidecar/deploy/retrieval-service.md`）。
 7. **Vercel 升级 Pro**（07-32 建议）：https://vercel.com/teams/chenguangregis-gmailcoms-projects/settings/billing
 8. **Voyage 花费上限**：没有硬上限；建议用带月限额的虚拟卡，并看用量 https://dashboard.voyageai.com/organization/usage 。rerank-3 每账号 200M 免费 token，之后约 $0.05/1M token，医疗约 $0.0017/题。
