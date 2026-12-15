@@ -48,8 +48,27 @@ migration 1033: applied
 R before: 42994 chunks, lexical version 2, legacy vectors 42167, profile vectors 0, statistics none, active profile openai-3-small-1536
 tenant documents of R: 212
 
+## Vehicle (task 1, step 5; G6-R6, R6-1, R6-2, R6-4)
+
+Free reads of Vercel project `rag-fin` (team `team_tHRDIP8AtALXIH4nKvMjUBwg`) through the Vercel connector, each logged; answers saved under `PRIV/site-ladder/vercel/` (names, types, targets and plain values; no Sensitive value was decrypted). Names hash form: SHA-256 of the sorted lines `<NAME>=<plain value or set>` over the entries whose target holds the environment.
+
+stack commit: 07f25d57b91600b8c48e0cc7eab77fef0a1edb1e
+supabase paths that differ from the schema commit: 12
+production deployment: id=dpl_3bWSFCYJSxWzWpHMD6UbFgMCxj4o commit=c6ca5041e83a03bba279485684d1ca41e1570c9d
+production values read: 30 names sha256 aeb6cdf789565fe06580007a20dd37fc423194b7b15d8da60aadcf37f36b68e9
+preview deployments before: not reported by the connector's project read; the ten latest deployments are all Production
+vercel protection: SSO on every deployment except custom domains; the project's only custom domain is the site's (rag-fin.laoxiang.app), so no exempt domain is free for the vehicle
+preview names needed (R6-7): SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, OPENROUTER_API_KEY all set on Preview
+transition check: clear (2026-12-15T21:01)
+preview values recorded: 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41
+VOYAGE_API_KEY on Preview before: not set
+RAG_EVAL_SECRET on Preview: not set
+deployment lock: held for the wait (2026-12-15T21:01)
+
 ## Waits (rule V-8)
 
 answered: decision 17 (2026-12-14, line above)
 answered 2026-12-14T22:02Z (owner signed five download addresses, valid to 2026-12-15T22:02Z): OS-11-1 (private inputs not reachable: no signed bucket URL for golden/11-06, site/11-04, exp/11-07 in this session; the 11-17 signed URL expired, HTTP 400)
 answered: OS-11-1 (local application process) by `route: Preview deployment of rag-fin (Revision 6)`
+waiting for the owner: OS-11-1 (RAG_EVAL_SECRET not set on Preview)
+waiting for the owner: OS-11-1 (the Preview deployment is behind Vercel protection)
