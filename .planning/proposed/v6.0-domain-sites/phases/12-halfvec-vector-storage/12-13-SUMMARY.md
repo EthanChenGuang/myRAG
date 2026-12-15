@@ -39,6 +39,10 @@ SELECT now() AS t,
 - NOT SERVED: copy_hnsw stays 298 while f4_hnsw rises; read the `[RAG Halfvec]` reason line in the legal runtime logs (Vercel project of the legal site, since the question's time) for the cause.
 - Nothing else may run searches on the legal database between the baseline and the read (this plan's own dense-leg tool is finished; EXPLAIN runs also move the counters).
 
+### Reading 2026-12-15T21:00Z: no new search
+
+The owner reported the legal question as asked (about 12:15Z, relayed by the dispatcher). The check at 21:00:03Z reads copy_hnsw 298, f4_hnsw 2,460, copy_seq 625, all equal to the baselines, and the legal Vercel project's runtime logs since 09:00Z hold no chat or search request (only `/`, config routes, two eval POSTs answered 404 before 09:20Z, and `/.well-known/security.txt` after 11:00Z). So no search reached the legal database: the question did not land on rag-leg.laoxiang.app (or was answered without retrieval). Verdict: neither SERVED nor NOT SERVED; the check is still open and repeats unchanged after a question that shows up in those logs as a chat request.
+
 ## Rollback
 
 Immediate: promote deployment `dpl_C2pRze6Zyi9sUK1o93CNfvvnCGGT` (commit a613f911, pre-halfvec code, so float4 serves whatever the env says), or set RAG_DENSE_STORAGE=float4 and redeploy. Database side, if wanted: `npm run rag:halfvec -- disable --all --apply --database-host <host>` (reads fall back to float4; the copy stays). Nothing in the database has to be undone for either rollback.
