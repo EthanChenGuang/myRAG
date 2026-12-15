@@ -13,9 +13,9 @@ Append-only. One row per call this plan makes to the finance project (storage of
 | 2026-12-15T20:59 | POST | management api: database/query (read_only) | 11-11 state: newer-migrations | 201 |
 | 2026-12-15T20:59 | POST | management api: database/query (read_only) | 11-11 state: index-state.before | 201 |
 | 2026-12-15T20:59 | POST | management api: database/query (read_only) | 11-11 state: tenant-documents | 201 |
-| 2026-12-15T21:10 | GET | vercel: rag-fin read | 11-11 vehicle: project read (protection, domains, latest deployment) | 200 |
-| 2026-12-15T21:10 | GET | vercel: rag-fin read | 11-11 vehicle: variable names and plain values of Production and Preview, not decrypted | 200 |
-| 2026-12-15T21:10 | GET | vercel: rag-fin read | 11-11 vehicle: deployment list (10) | 200 |
+| 2026-12-15T21:00 | GET | vercel: rag-fin read | 11-11 vehicle: project read (protection, domains, latest deployment) | 200 |
+| 2026-12-15T21:00 | GET | vercel: rag-fin read | 11-11 vehicle: variable names and plain values of Production and Preview, not decrypted | 200 |
+| 2026-12-15T21:00 | GET | vercel: rag-fin read | 11-11 vehicle: deployment list (10) | 200 |
 
 11-11 calls logged: 12 of 12
 
