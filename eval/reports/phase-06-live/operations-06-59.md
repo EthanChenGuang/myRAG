@@ -31,3 +31,6 @@ deployment lock: taken
 - S1 probe (1 item, K runner): run_id df3026a1-dcfa-4393-bbdb-135ec835b87f, query-layer record present, generator google/gemini-2.5-flash-lite, search served
 - runs OFF, K, O on dpl_3cPMsE6w (25 items each, answers on): exit 0 each
 - vercel rag-med, POST env RAG_SPECULATIVE_RETRIEVAL=true (Preview, gitBranch exec/06-59, id cm1FRVmt1Qs2ZF7c) = state S2; branch build triggered by the next push
+- judge (rag_eval.judge.run, openai/gpt-5-mini via OpenRouter) on K, O, OFF: exit 0 each; key usage read before O and OFF 30.006502 USD, after 31.125945 (O+OFF judge about 1.12)
+- vercel rag-med: preview dpl_5f1uZwdQGA1WjPCu2YmfksBnNMWJ (4c20969c) READY = state S2; P probe run_id d1e035cb-a8f5-49f8-b9c4-004811f03fe7: no speculative record. The Preview runs RAG_LEXICAL_SCORING=bm25, and speculative retrieval applies only under the default lexical scoring (speculativeSearchApplies, D-21/P-29). P: not run (speculation does not apply on this site).
+- vercel rag-med, PATCH env cm1FRVmt1Qs2ZF7c: RAG_SPECULATIVE_RETRIEVAL entry changed to RAG_QUERY_LLM_MODEL=openai/gpt-oss-120b (Preview, gitBranch exec/06-59) = state S3 (arm M2)
