@@ -142,3 +142,10 @@ This account's quota is near its end; another Claude account will take over and 
 ## 2026-12-08 (new account, owner in orchestrator session_01X342shLsAZx6PYph2vA7hc)
 - "Fatte i compiti in autonomia, non me lo chiedo se riesce a fare da solo. Ricordati queste regole." -> Do every task the orchestrator can do alone without asking: design, technical and UX-defect fixes are decided and dispatched, recorded as "orchestrator decision under standing authority, owner may overturn", and reported in one line. Still ask only for what only the owner can do or approve: production deploys (per site), DB writes (owner says 执行/esegui in the owner desk), money >= $3, secrets/credentials, signatures, Supabase support/tickets, real product direction.
 - Owner decisions 12-08: do NOT enable RAG_MODEL_ROUTING on medical (eval 261208-rte); keep-warm ON for medical; cache-hit Telegram alert to be applied on medical via owner desk; gather limit ticket "approved" (GRANT not landed yet at 10:54Z).
+
+## 2026-12-14 / 12-15 (owner, in orchestrator session_01X342shLsAZx6PYph2vA7hc)
+- Relay amendment, verbatim: "想以后少点这些手动步骤，可以改那条“只算执行会话里亲口说的话”的规则，允许你转述。我明确说这一句，我照新规则做" -> the orchestrator may relay the owner's exact words (with UTC time) to a child. A child may still refuse a relay for outside writes; then the owner types it in that child.
+- "好的，费用超过 $3 再问我。 记住，我很忙。以后能自己执行的，你要先自己执行，实在不行再问我。"
+- "上面的这些问题，你都按照你的建议来执行，别一个一个问我了。"
+- "需要我做的，请给我链接，我直接点进去操作。" / "其他的需要我做的，给我链接和详细的步骤。能做的，你先帮我做；实在不行，再问我。"
+- 2026-12-15: "从现在起，不要开新的赛事了。" then "你把现在未完成的工作继续完成，在这个账号里面，不要启动新的任务。把目前正的工作都结束以后，再写交接提示词，我转到下一个账号接手做。" -> handover in handoff/HANDOVER-2026-12-15-orchestrator.md. The no-new-sessions rule was for the old account's quota; the new account starts with normal speed unless the owner says otherwise.
