@@ -151,3 +151,14 @@ The diff check before the first run and before the readings is now `git diff --e
 A3-1: `ship_one_step` requires answer correctness (O against K) shown better (interval above zero and mean above the noise band). Recall@10 must not be shown worse, but a Recall@10 gain alone does not count as a gain. With every other condition met and no answer-correctness gain, the outcome is `owner_decides`. The `stop` conditions and the 3200 ms limit are unchanged. The open reading of A2-2 is closed by this amendment.
 
 A3-2: the substitute generator `google/gemini-2.5-flash-lite` is accepted (dispatcher). The cap is put to the owner. Task 3 starts only on `CAP 06-59 $<n>.<nn>` and `START 06-59 <date>` typed by the owner in the executing 06-59 session.
+
+## Amendment 4 (2026-12-15, before any run)
+
+Provenance: the dispatcher's decision (session_01X342shLsAZx6PYph2vA7hc, 2026-12-15T11:08Z) under the owner's standing authority, answering the question put to the owner in this session. Found when the golden files were read: all 113 evidence documents of golden v1 are VERDICT (test-group) documents, so section 4's rule left 0 answerable items. No run had taken place.
+
+A4-1, subset: 25 items drawn from the items of golden v1 labelled `split: dev` (the 320 of plan 08.1's selection population: 266 answerable, 54 no-answer); items labelled `test` (156) are never used, and no line is added to the test-split ledger. Draw: `random.Random(20261214)`, 5 of the sorted no-answer line numbers, then 20 of the sorted answerable line numbers, kept in file order. No dev item carries a conversation, so `condense: not exercised (no history items)`.
+A4-2, harness: the items are all `review_status: draft`, so every run passes `--include-drafts`. The scope is the eval organisation of `RAG_EVAL_ALLOWED_SCOPES` that holds the corpus (1,015 current documents; id kept privately).
+
+golden v1 freeze check: golden-v1.jsonl sha256 a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f, GoldenItem file sha256 a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0
+subset sha256: 7cd7db0186417e253d37ce6ab392963c0d4cb4bc8d975c4be60354a7aaa05e80
+subset ids (25): it-test-0018,it-test-0021,it-test-0023,it-test-0043,it-test-0045,it-test-0056,it-test-0071,it-test-0073,it-test-0077,it-test-0080,it-test-0121,it-test-0125,it-test-0133,it-test-0134,it-test-0143,it-test-0157,it-test-0184,it-test-0235,it-test-0311,it-test-0396,it-test-0400,it-test-0402,it-test-0420,it-test-0422,it-test-0473

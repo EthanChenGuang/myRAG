@@ -24,5 +24,5 @@ REWRITE-AB owner start: 2026-12-14
 - golden-read: golden v1 (GoldenItem file, sha256 a6548201…) and the VERDICT document list are in the private bucket; reading them needs the owner (see the run sheet).
 - The run sheet's Preview changes, probes, runs and restore need the owner's start or typed delegation.
 
-subset sha256: (open)
+subset sha256: 7cd7db0186417e253d37ce6ab392963c0d4cb4bc8d975c4be60354a7aaa05e80 (amendment 4: dev-labelled items, seed 20261214)
 REWRITE-AB run sheet: delegated to the session by the owner (2026-12-14)
