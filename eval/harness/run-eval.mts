@@ -1471,8 +1471,10 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   }
   const requestOptions: EvalRequestOptions = { ...(options.requestOptions ?? {}) };
   const groundedness = options.groundedness === true;
+  // Plan 06-59: a run-config include_answer against --base-url answers with the deployment's generator.
+  const runConfigLive = options.generator === undefined && runConfig?.includeAnswer === true && Boolean(baseUrl);
   const resolved = resolveAnswerGenerator({
-    ...(options.generator !== undefined ? { generator: options.generator } : {}),
+    ...(options.generator !== undefined ? { generator: options.generator } : runConfigLive ? { generator: 'live' as const } : {}),
     citations: options.citations === true,
     groundedness,
     includeAnswer: options.includeAnswer === true || runConfig?.includeAnswer === true,
@@ -2046,6 +2048,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     ...(groundedness ? { groundedness: true } : {}),
     ...(requestOptions.entry_profile ? { entry_profile: requestOptions.entry_profile } : {}),
     ...(requestOptions.selected_model ? { selected_model: requestOptions.selected_model } : {}),
+    ...(runConfig?.requestOptions ?? {}),
   };
   const embedder = baseUrl
     ? null
@@ -2057,8 +2060,6 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
         env: runConfig.env,
         overrides: runConfig.overrides,
         ...(runConfig.chunkingProfiles?.length ? { chunking_profiles: runConfig.chunkingProfiles } : {}),
-        ...(runConfig.requestOptions ? { request_options: runConfig.requestOptions } : {}),
-        ...(runConfig.includeAnswer ? { include_answer: true } : {}),
       }
     : null;
   // D-06: the in-process session records what it served; a --base-url run serves the deployment's real store.

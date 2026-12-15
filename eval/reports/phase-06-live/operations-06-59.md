@@ -26,3 +26,8 @@ deployment lock: taken
 - subset draw stopped: all 113 evidence documents of golden v1 are VERDICT (test-group) documents, so the registered rule ("evidence in no TEST group") leaves 0 answerable items (54 no-answer). Items by label: dev 266 answerable + 54 no-answer (the 08.1 selection population of 320), test 141 + 15. Nothing drawn; waiting for the owner.
 - 2026-12-15 subset drawn by amendment 4 (sha256 7cd7db01…, 25 ids recorded in the registration); eval organisation = the allowed scope holding 1,015 current documents (supabase fsgaeysipkukqoocgzbx read-only count)
 - vercel rag-med: builds of exec/06-59 were cancelled by the ignored build step (deploy/vercel-ignore-build.sh: not a release or owner-test branch); POST env SITE_PREVIEW_ALLOW=1 (Preview, gitBranch exec/06-59, id 7mwn0LMhxtGelBHe; remove at restore)
+- vercel rag-med: preview dpl_3cPMsE6w12bKHdafgds9Kw7R9bN7 (5e7fb2a7) READY = state S1
+- harness fix (local, eval/harness/run-eval.mts): a run-config include_answer against --base-url answers with the live generator; the run-config query options are echoed in the manifest's request_options. No arm, runner, rule or subset file changed.
+- S1 probe (1 item, K runner): run_id df3026a1-dcfa-4393-bbdb-135ec835b87f, query-layer record present, generator google/gemini-2.5-flash-lite, search served
+- runs OFF, K, O on dpl_3cPMsE6w (25 items each, answers on): exit 0 each
+- vercel rag-med, POST env RAG_SPECULATIVE_RETRIEVAL=true (Preview, gitBranch exec/06-59, id cm1FRVmt1Qs2ZF7c) = state S2; branch build triggered by the next push
