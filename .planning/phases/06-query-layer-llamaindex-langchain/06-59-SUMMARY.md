@@ -3,7 +3,7 @@
 06-59 registration: commit=470d026b2d1a1689a762ce2c4315206e6e24be11
 06-59 spend: $1.80
 06-59 proposal: owner_decides
-06-59 owner reading: no answer
+06-59 owner reading: keep_2000
 
 ## Result
 
@@ -27,3 +27,7 @@ Not exercised: condense (no golden item carries a conversation), translate and e
   1. Reading of the outcome: `READ 06-59 <keep_2000|confirm_larger|plan_flip>` (keep one_step means no change to plan 06-55's choice).
   2. Delete the four branch entries above in the rag-med environment settings (Vercel, Settings, Environment Variables, filter branch exec/06-59).
 - Findings for later plans: rag-med runs `RAG_SUPPORTED_LANGUAGES=it,en` (not monolingual) and `RAG_LEXICAL_SCORING=bm25` on Preview; golden v1's evidence lies entirely in VERDICT documents; non-release branches of rag-med build only with a branch-scoped `SITE_PREVIEW_ALLOW=1`; a `--base-url` run-config with `include_answer` needed the harness fix of 4c20969c.
+
+## Owner reading
+
+READ 06-59 keep_2000, relayed by the dispatcher (session_01X342shLsAZx6PYph2vA7hc, relay rule, ledger 8bfe75f0): the owner wrote "06-59 选 keep_2000" in the dispatcher session at about 2026-12-15T12:10Z. Not typed in the executing session. No file under src/, eval/config/ or config/ was changed by this plan; returning the shipped timeouts to keep_2000 (plan 06-55 recorded one_step) is a later plan.
