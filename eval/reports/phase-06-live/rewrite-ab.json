@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "plan": "06-59",
+  "subset_sha256": "7cd7db0186417e253d37ce6ab392963c0d4cb4bc8d975c4be60354a7aaa05e80",
+  "runs": [
+    {
+      "arm": "OFF",
+      "run_id": "e34b360c-9179-433e-abb5-be36977dd695",
+      "deployment": "dpl_3cPMsE6w12bKHdafgds9Kw7R9bN7",
+      "items": 25,
+      "valid": true,
+      "effective_config_hash": "5bca8b8c57321f16a11d15637ac30e75341af97259c04a2c98bfffca16902b8b",
+      "pre_generation_chat": {
+        "p50_ms": 1002.0,
+        "p95_ms": 2655.0,
+        "n": 19
+      },
+      "completion": null
+    },
+    {
+      "arm": "K",
+      "run_id": "99c61cf0-8224-48a8-a5e2-02ffdf97adac",
+      "deployment": "dpl_3cPMsE6w12bKHdafgds9Kw7R9bN7",
+      "items": 25,
+      "valid": true,
+      "effective_config_hash": "5bca8b8c57321f16a11d15637ac30e75341af97259c04a2c98bfffca16902b8b",
+      "pre_generation_chat": {
+        "p50_ms": 751.0,
+        "p95_ms": 2011.0,
+        "n": 19
+      },
+      "completion": {
+        "condense": null,
+        "translate": null,
+        "decompose": 0.428571,
+        "expand": null
+      }
+    },
+    {
+      "arm": "O",
+      "run_id": "413dbcc5-f58d-471a-9eec-1f77effff772",
+      "deployment": "dpl_3cPMsE6w12bKHdafgds9Kw7R9bN7",
+      "items": 25,
+      "valid": true,
+      "effective_config_hash": "5bca8b8c57321f16a11d15637ac30e75341af97259c04a2c98bfffca16902b8b",
+      "pre_generation_chat": {
+        "p50_ms": 732.0,
+        "p95_ms": 2525.0,
+        "n": 19
+      },
+      "completion": {
+        "condense": null,
+        "translate": null,
+        "decompose": 1.0,
+        "expand": null
+      }
+    },
+    {
+      "arm": "M",
+      "run_id": "50b93de0-410d-44d7-b039-1da68961a7bd",
+      "deployment": "dpl_5QP14gYZs8ZMKaY9WMDv9F86gfHc",
+      "items": 25,
+      "valid": true,
+      "effective_config_hash": "3927fb508dcca30c4052ec427a2ad06640b8a8b1ed270d3eeded1a7186af0c16",
+      "pre_generation_chat": {
+        "p50_ms": 881.0,
+        "p95_ms": 2099.0,
+        "n": 19
+      },
+      "completion": {
+        "condense": null,
+        "translate": null,
+        "decompose": 0.285714,
+        "expand": null
+      }
+    }
+  ],
+  "not_run": {
+    "P": "speculation does not apply: the Preview runs RAG_LEXICAL_SCORING=bm25"
+  },
+  "paired": {
+    "O_vs_K": {
+      "recall_at_10": {
+        "n": 20,
+        "n_nonzero": 0,
+        "mean_d": 0,
+        "ci_low": 0,
+        "ci_high": 0
+      },
+      "answer_correctness": {
+        "n": 19,
+        "n_nonzero": 18,
+        "mean_d": -0.010031841859870664,
+        "ci_low": -0.02401678045273108,
+        "ci_high": 0.0033707191566104745
+      }
+    },
+    "K_vs_OFF": {
+      "recall_at_10": {
+        "n": 20,
+        "n_nonzero": 0,
+        "mean_d": 0,
+        "ci_low": 0,
+        "ci_high": 0
+      }
+    }
+  },
+  "rule": {
+    "tool": "eval/harness/rewrite-ab-rule.mts",
+    "rule_version": 3,
+    "input_sha256": "8817472893dbcd3d63d06422524a3677c58c2061054bf34e701f3050c8201e86",
+    "outcome": "owner_decides",
+    "conditions": {
+      "recall_at_10_better": false,
+      "answer_correctness_better": false,
+      "recall_at_10_not_worse": true,
+      "answer_correctness_not_worse": true,
+      "no_slice_worse": true,
+      "latency_within_budget": true
+    },
+    "cuts": {
+      "P": {
+        "run": false,
+        "completes_more": "not_measured",
+        "latency_not_worse": "not_measured",
+        "recall_not_worse": "not_measured"
+      },
+      "M": {
+        "run": true,
+        "completes_more": false,
+        "latency_not_worse": false,
+        "recall_not_worse": true
+      }
+    },
+    "budget_pre_generation_p95_ms": 3200
+  },
+  "spend_usd_estimate": 1.8
+}

@@ -34,3 +34,9 @@ deployment lock: taken
 - judge (rag_eval.judge.run, openai/gpt-5-mini via OpenRouter) on K, O, OFF: exit 0 each; key usage read before O and OFF 30.006502 USD, after 31.125945 (O+OFF judge about 1.12)
 - vercel rag-med: preview dpl_5f1uZwdQGA1WjPCu2YmfksBnNMWJ (4c20969c) READY = state S2; P probe run_id d1e035cb-a8f5-49f8-b9c4-004811f03fe7: no speculative record. The Preview runs RAG_LEXICAL_SCORING=bm25, and speculative retrieval applies only under the default lexical scoring (speculativeSearchApplies, D-21/P-29). P: not run (speculation does not apply on this site).
 - vercel rag-med, PATCH env cm1FRVmt1Qs2ZF7c: RAG_SPECULATIVE_RETRIEVAL entry changed to RAG_QUERY_LLM_MODEL=openai/gpt-oss-120b (Preview, gitBranch exec/06-59) = state S3 (arm M2)
+- vercel rag-med: preview dpl_5QP14gYZs8ZMKaY9WMDv9F86gfHc (87beec03) READY = state S3; M probe run_id 23e561d0-33b7-4fcd-8d18-cb2ca4387e6c; M run 50b93de0-410d-44d7-b039-1da68961a7bd (25 items)
+- readings and rule tool (local): outcome owner_decides; OpenRouter key usage after the judges 31.209483
+- vercel rag-med, PATCH protection-bypass revoke: none left
+- vercel rag-med, PATCH env 7mwn0LMhxtGelBHe SITE_PREVIEW_ALLOW=0 (branch exec/06-59 no longer builds)
+- vercel rag-med, GET env list (no decrypt) and GET production deployment: production dpl_HVdNCm23BVJFQUkjD4YoCjt4VNMQ unchanged, production names 42 sha256 acfc4fda… equal, all-branch Preview names 45 sha256 844ba03c… equal, no pre-existing entry edited; 4 entries on branch exec/06-59 remain for the owner to delete (no delete tool)
+deployment lock: released
