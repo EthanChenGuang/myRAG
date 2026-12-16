@@ -82,3 +82,8 @@ state re-read 2026-12-16T18:21 (read only): migrations 1026 to 1033 applied; R a
 names re-read 2026-12-16T18:24: Production 30 names sha256 aeb6cdf789565fe06580007a20dd37fc423194b7b15d8da60aadcf37f36b68e9 and Preview 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41, equal to the values recorded at the lock
 vehicle domain: a non-production project domain bound to git branch owner-test/11-11 (added 2026-12-16T18:33; its name is in `$V`, removed at the restore)
 restore limit: the Vercel connector offers no delete of an environment variable and no removal of a project domain; edited entries are put back by the session, created entries and the domain are removed by the owner at the restore (list in `PRIV/site-ladder/vercel/preview-writes.jsonl`)
+
+## Tracer preparation (task 1, steps 6 and 7)
+
+scripts: `eval-finance/arm.sh` and `eval-finance/site_score.py` on `ops/orchestrator-briefs`
+tracer subset sha256: e92b765863c761e3ee9d139ec61aa1189dc3ea51bc08736779666927923efd05
