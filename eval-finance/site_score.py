@@ -4,7 +4,7 @@
   subset      --items DEV --out subset-20.jsonl                  (G6-6 a, the helper's registered selection)
   probe-items --items DEV --out items-5.jsonl                    (G6-7)
   score       --arms <arm list> --items DEV --manifest <csv> --tenant-documents <response.json>
-              --rank-source twin-kept|candidates --out per-item.jsonl
+              --rank-source twin-kept|candidates|twin-candidates --out per-item.jsonl
   report      --arms <arm list> --items DEV --per-item <file> --reference <arm> [--second-reference <arm>]
               --rank-source <mode> --out <dir>                    (results.json, tables.json)
 """
@@ -92,9 +92,11 @@ def gold_docs(manifest, tenant_documents):
 
 
 def rank_list(trace, mode):
+    """G6-6 (c) with Amendment 3: the kept list of the twin run under twin-kept; the candidate list of the twin run under
+    twin-candidates and of the arm run under candidates; the first 10 entries."""
     if mode == 'twin-kept':
-        return trace.get('kept') or []
-    return trace.get('candidates') or []
+        return (trace.get('kept') or [])[:10]
+    return (trace.get('candidates') or [])[:10]
 
 
 def cmd_score(a):
@@ -142,7 +144,7 @@ def main(argv=None):
     s = sub.add_parser('score')
     for name in ('--arms', '--items', '--manifest', '--tenant-documents', '--out'):
         s.add_argument(name, required=True)
-    s.add_argument('--rank-source', required=True, choices=('twin-kept', 'candidates'))
+    s.add_argument('--rank-source', required=True, choices=('twin-kept', 'candidates', 'twin-candidates'))
     a = p.parse_args(argv)
     {'subset': cmd_subset, 'probe-items': cmd_probe_items, 'score': cmd_score}[a.cmd](a)
 
