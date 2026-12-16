@@ -149,3 +149,5 @@ This account's quota is near its end; another Claude account will take over and 
 - "上面的这些问题，你都按照你的建议来执行，别一个一个问我了。"
 - "需要我做的，请给我链接，我直接点进去操作。" / "其他的需要我做的，给我链接和详细的步骤。能做的，你先帮我做；实在不行，再问我。"
 - 2026-12-15: "从现在起，不要开新的赛事了。" then "你把现在未完成的工作继续完成，在这个账号里面，不要启动新的任务。把目前正的工作都结束以后，再写交接提示词，我转到下一个账号接手做。" -> handover in handoff/HANDOVER-2026-12-15-orchestrator.md. The no-new-sessions rule was for the old account's quota; the new account starts with normal speed unless the owner says otherwise.
+
+- 2026-12-16 OWNER (orchestrator session_01Jf64a4whAqBZZohmEdvkMm, verbatim): "选 A，nightly 搁置" -> no nightly / release-gate dispatch; plans 05.3-58 and 05.3-59 on hold; nightly_absolute stays report-only. Reopen only on the owner's word.
