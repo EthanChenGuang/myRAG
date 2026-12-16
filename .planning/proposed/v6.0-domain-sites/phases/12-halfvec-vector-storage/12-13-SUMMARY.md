@@ -53,6 +53,20 @@ The owner reported the legal question as asked (about 12:15Z, relayed by the dis
 - Why: legal is multi-tenant; the only halfvec state row is tenant hash `83a700e513c6` (`o:`, status `ready`), which also holds all 62,797 chunks; the test account is owner of that organization (and of two others). The personal workspace has no ready copy, so the fallback to float4 is the designed behaviour and searched nothing.
 - Verdict: neither SERVED nor NOT SERVED for the ready tenant. Fallback for a not-ready tenant confirmed working (`dense_storage_unavailable` path, no refusal caused by it). The check repeats unchanged with one question sent in the organization workspace (`data.organizationId` = the organization of tenant hash `83a700e513c6`, as the UI sends when that workspace is selected).
 
+### Reading 2026-12-16T17:09Z: SERVED
+
+Second question, approved by the dispatcher (session_01Jf64a4whAqBZZohmEdvkMm, 17:08:16Z): the same text, sent once at 17:08:35Z with `data.organizationId` set to the organization of tenant hash `83a700e513c6` (the test account is its owner).
+
+- Before (17:08:34Z): copy_hnsw 298, f4_hnsw 2,460, copy_seq 625.
+- Request `58s7p-1797440915992-0b17a133689c`, deployment dpl_CwyMJM7919ipLWk2cJvWB5KT3nkf, trace `2effb53b88644512b46500ccdb4bb66c`: HTTP 200, full generated stream (187 text deltas, about 742 answer characters, finish event), status `ok`/`ok`.
+- Search stage: tenant `o:` hash `83a700e513c6`, counts `dense 75`, `lexical 0`, `dense_storage_requested 1`, `dense_storage_served_halfvec 1`, `dense_storage_reason_ready 1`; refusal `answered 1`; 8 selected for assembly. No `[RAG Halfvec]` not-ready line in the legal runtime logs since 17:08:30Z.
+- After (17:09:08Z): copy_hnsw **299** (+1), f4_hnsw 2,460 (unchanged), copy_seq 625 (unchanged).
+- Verdict: **HALFVEC SERVED on legal** (2026-12-16T17:08:35Z). Condition 1 of S12-5 is met for this single question; "served real traffic for a while" is not yet shown.
+- Observation (not a gate): search stage latency 6,355 ms (embed 558 ms) on this first organization request; one sample only, inside the 15 s search budget. Worth reading again on later traffic before S12-5.
+- Total spend of the two questions: one refusal (embedding only) and one generated answer, about $0.01.
+
+S12-5 recommendation (not done, database write, owner step): wait for a few days of organization traffic with no not-ready lines and a second latency reading, then follow "What S12-5 needs" below (removal report exit 0, owner backup note, `DROP INDEX CONCURRENTLY` from psql).
+
 ## Rollback
 
 Immediate: promote deployment `dpl_C2pRze6Zyi9sUK1o93CNfvvnCGGT` (commit a613f911, pre-halfvec code, so float4 serves whatever the env says), or set RAG_DENSE_STORAGE=float4 and redeploy. Database side, if wanted: `npm run rag:halfvec -- disable --all --apply --database-host <host>` (reads fall back to float4; the copy stays). Nothing in the database has to be undone for either rollback.
