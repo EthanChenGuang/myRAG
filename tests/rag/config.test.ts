@@ -89,11 +89,11 @@ const CHAT_DEFAULTS = {
   compress: 1000,
   injection_check: 400,
   query_gate: 50,
-  condense: 600,
+  condense: 2250,
   normalize_dates: 50,
-  expand: 700,
+  expand: 2000,
   hyde: 900,
-  decompose: 800,
+  decompose: 1950,
   semantic_cache: 150,
   table_lookup: 1000,
   diversify: 1000,
@@ -876,13 +876,13 @@ describe('query layer', () => {
     expect(loadRagConfig({ RAG_QUERY_TRANSLATE_DISABLED_PROFILES: 'synthetic-profile-c' }).queryLayer.translateDisabledProfiles).toEqual(['synthetic-profile-c']);
   });
 
-  test('profile timeouts follow D-27 and RAG_STAGE_TIMEOUTS overrides only the named profile', () => {
+  test('profile timeouts follow A-12 and RAG_STAGE_TIMEOUTS overrides only the named profile', () => {
     const config = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_STAGE_TIMEOUTS: 'chat.condense=400' });
-    for (const profile of ['chat', 'embed'] as const) {
+    for (const profile of ['chat', 'embed', 'media'] as const) {
       expect(config.timeouts[profile]).toMatchObject({
-        translate: 600,
-        expand: 700,
-        decompose: 800,
+        translate: 1750,
+        expand: 2000,
+        decompose: 1950,
         hyde: 900,
         semantic_cache: 150,
         query_gate: 50,
@@ -890,10 +890,20 @@ describe('query layer', () => {
       });
     }
     expect(config.timeouts.chat.condense).toBe(400);
-    expect(config.timeouts.embed.condense).toBe(600);
+    expect(config.timeouts.embed.condense).toBe(2250);
+    expect(config.timeouts.media.condense).toBe(2250);
     expect(config.timeouts.voice).toMatchObject({ condense: 300, query_gate: 50, normalize_dates: 50, translate: 250 });
     for (const stage of [...QUERY_LAYER_STAGES, 'translate'] as const) expect(config.timeouts.eval[stage]).toBe(60000);
     expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_STAGE_TIMEOUTS: 'translate=900' }).timeouts.chat.translate).toBe(900);
+  });
+
+  test('A-12: with the layer off translate keeps the Phase 4 value and voice keeps its numbers', () => {
+    const off = loadRagConfig({ RAG_PIPELINE: 'v2' });
+    expect(off.timeouts.chat.translate).toBe(1000);
+    expect(off.timeouts.embed.translate).toBe(1000);
+    const on = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' });
+    expect(on.timeouts.voice).toMatchObject({ condense: 300, translate: 250 });
+    expect(PROFILE_STAGE_DEFAULTS.voice.condense).toBe(300);
   });
 
   test('the cache distance is capped at 0.2 and TTLs are bounded', () => {
