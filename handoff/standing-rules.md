@@ -162,3 +162,13 @@ This account's quota is near its end; another Claude account will take over and 
 
 ## Asking the owner for a key (owner 2026-12-16 ~20:50Z)
 Every time the orchestrator or a child asks the owner for a key or secret, the ask must name exactly which key it is (service, project, environment such as Production or Preview, variable name) and give a clickable link to the page where the owner copies it, with the steps to get there. Never ask for the value in chat; the owner enters it only in the secure form or the settings page.
+
+# Environment topology and staging isolation (v6.0 Phase 8, plan v6-08-01; pasted 2026-12-16T22:10Z by orchestrator)
+- No executor session holds an account-level token of the account that owns general production (`ppvywaxrycaxrtrrditl`); writes to general production happen only with the owners
+
+# Environment topology and staging isolation (v6.0 Phase 8, plan v6-08-01; pasted 2026-12-16T22:10Z by orchestrator)
+- No executor session holds an account-level token of the account that owns general production (`ppvywaxrycaxrtrrditl`); writes to general production happen only with the owner's word in the executing session.
+- Staging work (`myrag-staging`) runs only in the staging-only cloud environment, whose sole Supabase credentials are the staging-scoped token and the staging service-role key; no production connector and no Pro-organisation token there. [PENDING owner decisions E-1..E-5 (esp. E-5): until the owner answers, the owner rule "永不使用 SUPABASE_SERVICE_ROLE_KEY" stands unchanged and no service-role key is used anywhere.]
+- Before every operation on a non-production Supabase project, run `node scripts/ops/env-guard.mjs assert --env <slug> --ref <ref> --op <word> --log <file>` and stop on a non-zero exit; it refuses the general production reference by name.
+- Call the medical project "the medical site" (`rag-med` on `myrag-medical`), never "EVAL"; keep "eval" only for evaluation runs. The medical site is medical's pre-launch environment, not a general test environment.
+- The release gate and nightly are not part of the staging path: a release moves `main` -> `staging-release` on `myrag-staging` -> a site release branch, with the owner approving each production deploy. Environments, lifecycle and domain map: `.planning/ENVIRONMENTS.md`. (Nightly and release gate stay parked; they reopen only on the owner's own word.)
