@@ -104,3 +104,41 @@ for (const mode of ['single-tenant', 'multi-tenant'] as MigrationMode[]) {
     });
   });
 }
+
+describe('go-live catalog checks can fail', () => {
+  test('C-1, C-2, C-3, C-5 and C-7 count a violation planted on a clean build', async () => {
+    const { checks } = loadChecks();
+    const byId = new Map(checks.map((check) => [check.id, check]));
+    const read = async (db: PGlite, id: string): Promise<unknown> => {
+      const check = byId.get(id);
+      assert.ok(check, `${id} exists`);
+      const { rows } = await db.query<Record<string, unknown>>(check.sql, (check.params ?? []).map((name) => PARAMS[name]));
+      return rows[0]?.[Object.keys(check.expect)[0] as string];
+    };
+    const mode: MigrationMode = 'multi-tenant';
+    const db = await cleanBuild(mode, listedMigrations(mode));
+    try {
+      const matched = await db.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND has_function_privilege('anon', p.oid, 'EXECUTE')",
+      );
+      assert.ok((matched.rows[0]?.n ?? 0) > 0, 'some allow-listed definers are executable by anon, so C-7 matches signatures');
+      await db.exec(`
+        CREATE FUNCTION public.go_live_probe(a integer, b timestamp with time zone) RETURNS integer LANGUAGE sql SECURITY DEFINER AS 'SELECT 1';
+        GRANT EXECUTE ON FUNCTION public.go_live_probe(integer, timestamp with time zone) TO anon, authenticated;
+        INSERT INTO auth.users (id, email) VALUES ('00000000-0000-4000-8000-000000000001', 'probe@example.invalid');
+      `);
+      assert.equal(await read(db, 'C-1'), 1);
+      assert.equal(await read(db, 'C-3'), 1);
+      assert.equal(await read(db, 'C-7'), 1);
+      assert.equal(await read(db, 'C-5'), 1);
+      await db.exec("ALTER FUNCTION public.go_live_probe(integer, timestamp with time zone) SET search_path = ''; REVOKE EXECUTE ON FUNCTION public.go_live_probe(integer, timestamp with time zone) FROM PUBLIC, anon");
+      assert.equal(await read(db, 'C-1'), 0);
+      assert.equal(await read(db, 'C-7'), 0);
+      assert.equal(await read(db, 'C-3'), 1, 'authenticated still executes an unlisted definer');
+      await db.exec('CREATE TABLE public.go_live_probe_table (id int)');
+      assert.equal(await read(db, 'C-2'), 1);
+    } finally {
+      await db.close();
+    }
+  });
+});
