@@ -57,8 +57,10 @@ Append-only. One row per call this plan makes to the finance project (storage of
 | 2026-12-16T21:45 | GET | vercel: rag-fin read | 11-11 vehicle: deployment READY, alias on the vehicle domain | 200 |
 | 2026-12-16T21:46 | POST | arm run | 11-11 OS-11-1 tracer f2-v2-dense-twin (20 requests to the vehicle) | ok |
 | 2026-12-16T21:48 | GET | vercel: rag-fin runtime log | 11-11 process.log of f2-v2-dense-twin | 200 |
+| 2026-12-16T21:49 | POST | storage: object create (x-upsert false, proxy-injected key) | 11-11 backup stop1: site-ladder/11-11/priv-11-11-stop1.tar.gz | 200 |
+| 2026-12-16T21:49 | GET | storage: authenticated object download (proxy-injected key) | 11-11 backup stop1 read back: size and sha256 equal | 200 |
 
-11-11 calls logged: 53 of 53
+11-11 calls logged: 55 of 55
 
 transition check: clear (2026-12-15T21:01)
 deployment lock: taken
@@ -67,3 +69,4 @@ deployment lock: resumed under the same lock (2026-12-16T18:21), first Preview w
 deployment lock: held for the wait (2026-12-16T19:52): OS-11-1 (the Preview deployment is behind Vercel protection), reply `bypass in the proxy`
 deployment lock: held for the wait (2026-12-16T21:18): OS-11-1 (eval secret not in the proxy for the vehicle's host)
 plan 11-11 stopped: G6-6 (no rank source) at 2026-12-16T21:50; deployment lock still taken; restore per R6-2 pending decision 16 and the owner's deletions
+deployment lock: held for the revision of decision 16 (a) (2026-12-16T21:50)
