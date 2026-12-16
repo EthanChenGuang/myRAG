@@ -6921,6 +6921,12 @@
                                                 <input type="text" id="RAG_QUERY_LLM_MODEL" name="RAG_QUERY_LLM_MODEL" placeholder="openai/gpt-4.1-nano…" autocomplete="off" spellcheck="false" translate="no"
                                                     class="input input-bordered w-full">
                                             </div>
+                                            <div class="form-control">
+                                                <label class="label" for="RAG_QUERY_LLM_PROVIDER_ORDER"><span class="label-text">Query model provider order</span></label>
+                                                <input type="text" id="RAG_QUERY_LLM_PROVIDER_ORDER" name="RAG_QUERY_LLM_PROVIDER_ORDER" placeholder="Empty: latency-sorted routing…" autocomplete="off" spellcheck="false" translate="no"
+                                                    class="input input-bordered w-full" aria-describedby="rag-query-llm-provider-order-help">
+                                                <p id="rag-query-llm-provider-order-help" class="text-sm text-base-content/70 mt-1 min-w-0">Comma-separated OpenRouter provider slugs, tried in order with no fallback; data collection stays denied.</p>
+                                            </div>
                                         </div>
 
                                         <div class="border border-base-300 rounded-lg p-4 mb-4 space-y-3">

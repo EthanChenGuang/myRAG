@@ -80,14 +80,31 @@ def test_the_committed_price_table_loads_and_copies_only_in_repo_prices():
     catalog = (REPO / "src" / "lib" / "rag" / "embeddings" / "catalog.ts").read_text(encoding="utf-8")
     listed = {float(value) for value in re.findall(r"usdPerMillionTokens:\s*([0-9.]+)", catalog)}
     routing = json.loads((REPO / "config" / "rag" / "parse-routing.json").read_text(encoding="utf-8"))["costs"]["tier"]
+    raw = {entry["id"]: entry for entry in json.loads(PRICE_TABLE_PATH.read_text(encoding="utf-8"))["entries"]}
     for key, usd in table.prices.items():
         kind, _, name = key.partition(":")
         if kind == "embedding":
             assert usd in listed, key
         elif kind == "parse":
             assert usd == routing[name]["usd_per_page"], key
+        elif _has_recorded_public_source(raw[key]):
+            assert usd is not None, key
         else:
             assert usd is None, f"{key} has no in-repo price source and must stay null"
+
+
+def _has_recorded_public_source(entry: dict) -> bool:
+    source = str(entry.get("source") or "")
+    return bool(re.search(r"https://\S+", source)) and bool(re.search(r"\bread \d{4}-\d{2}-\d{2}\b", source))
+
+
+def test_a_price_without_a_recorded_public_source_must_stay_null():
+    assert not _has_recorded_public_source({"source": "no in-repo price"})
+    assert not _has_recorded_public_source({"source": "https://example.invalid/models"})
+    assert not _has_recorded_public_source({"source": "read 2026-12-14 from memory"})
+    assert _has_recorded_public_source(
+        {"source": "https://example.invalid/api/v1/models (public model list), read 2026-12-14 for plan 00-00"}
+    )
 
 
 def test_the_basis_sha_changes_when_the_table_changes(tmp_path):

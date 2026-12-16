@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "plan": "06-59",
+  "proposal_file": "eval/reports/phase-06-live/query-timeout-proposal.json",
+  "proposal_sha256": "d249d0e8705c9e1dee2ee61954bcb351cee16b8fd136f34d2d83a98a889f0418",
+  "budgets_file": "eval/config/latency-budgets.json",
+  "budgets_sha256": "61542fb00d23f031c7c14c746fe862dd5de4ed50a939aa0e582c2b0cba23547c",
+  "noise_file": "eval/config/noise.json",
+  "noise_sha256": "d3d6534ac383888f369829ff0a88c3d115f334fc90310e9dc07feb2cd1bc57b7",
+  "states": {
+    "S1": {
+      "preview_values": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true"
+      },
+      "preview_unset": [
+        "RAG_SPECULATIVE_RETRIEVAL",
+        "RAG_QUERY_LLM_PROVIDER_ORDER"
+      ]
+    },
+    "S2": {
+      "preview_values": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true",
+        "RAG_SPECULATIVE_RETRIEVAL": "true"
+      },
+      "preview_unset": [
+        "RAG_QUERY_LLM_PROVIDER_ORDER"
+      ]
+    },
+    "S3": {
+      "preview_values": {
+        "RAG_PIPELINE": "v2",
+        "RAG_QUERY_LAYER": "true"
+      },
+      "preview_unset": [
+        "RAG_SPECULATIVE_RETRIEVAL"
+      ],
+      "model_arm": "M1 sets RAG_QUERY_LLM_PROVIDER_ORDER to the chosen endpoint slug of openai/gpt-4.1-nano; M2 sets RAG_QUERY_LLM_MODEL to the chosen model id; chosen at run time by the model arm rule of the registration"
+    }
+  },
+  "arms": {
+    "OFF": {
+      "state": "S1",
+      "query_layer": false,
+      "answers": "judge",
+      "runner": "eval/config/rewrite-ab/harness/off.json"
+    },
+    "K": {
+      "state": "S1",
+      "query_layer": true,
+      "transforms": {
+        "condense": true,
+        "translate": true,
+        "decompose": true,
+        "expand": true,
+        "hyde": false
+      },
+      "query_deadline_profile": "chat",
+      "timeouts_ms": {
+        "condense": 1050,
+        "translate": 1050,
+        "decompose": 1050,
+        "expand": 1050
+      },
+      "group_deadline_ms": 1050,
+      "query_budget_ms": 1200,
+      "answers": "judge",
+      "runner": "eval/config/rewrite-ab/harness/k.json"
+    },
+    "O": {
+      "state": "S1",
+      "query_layer": true,
+      "transforms": {
+        "condense": true,
+        "translate": true,
+        "decompose": true,
+        "expand": true,
+        "hyde": false
+      },
+      "query_deadline_profile": "chat",
+      "timeouts_ms": {
+        "condense": 2250,
+        "translate": 1750,
+        "decompose": 1950,
+        "expand": 2000
+      },
+      "group_deadline_ms": 2000,
+      "query_budget_ms": 2400,
+      "answers": "judge",
+      "runner": "eval/config/rewrite-ab/harness/o.json"
+    },
+    "P": {
+      "state": "S2",
+      "base": "K",
+      "query_layer": true,
+      "transforms": {
+        "condense": true,
+        "translate": true,
+        "decompose": true,
+        "expand": true,
+        "hyde": false
+      },
+      "query_deadline_profile": "chat",
+      "timeouts_ms": {
+        "condense": 1050,
+        "translate": 1050,
+        "decompose": 1050,
+        "expand": 1050
+      },
+      "group_deadline_ms": 1050,
+      "query_budget_ms": 1200,
+      "answers": "timing",
+      "runner": "eval/config/rewrite-ab/harness/p.json"
+    },
+    "M": {
+      "state": "S3",
+      "base": "K",
+      "query_layer": true,
+      "transforms": {
+        "condense": true,
+        "translate": true,
+        "decompose": true,
+        "expand": true,
+        "hyde": false
+      },
+      "query_deadline_profile": "chat",
+      "timeouts_ms": {
+        "condense": 1050,
+        "translate": 1050,
+        "decompose": 1050,
+        "expand": 1050
+      },
+      "group_deadline_ms": 1050,
+      "query_budget_ms": 1200,
+      "answers": "timing",
+      "runner": "eval/config/rewrite-ab/harness/m.json"
+    }
+  },
+  "drop_order": [
+    "answers:OFF",
+    "arm:M",
+    "arm:P",
+    "answers:all"
+  ],
+  "subset": {
+    "golden": "golden v1 (medical, private bucket)",
+    "golden_sha256": "a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f",
+    "size": 25,
+    "seed": 20261214,
+    "max_multi_turn": 8,
+    "no_answer": 5,
+    "exclude": "items whose evidence lies in a TEST group"
+  },
+  "generator": {
+    "model": "google/gemini-2.5-flash-lite",
+    "kind": "substitute",
+    "site_default_in_repo": "anthropic/claude-sonnet-4.5",
+    "rule": "amendment 2: the repo default generator puts the whole estimate above USD 0.90, so the cheapest generator listed in NEXT_PUBLIC_OPENROUTER_MODELS with a price line answers every arm"
+  },
+  "judge": {
+    "model": "openai/gpt-5-mini",
+    "config": "eval/config/judge.json"
+  },
+  "latency_limit": {
+    "source": "options.one_step.pre_generation_p95_ms",
+    "ms": 3200
+  }
+}

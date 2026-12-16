@@ -65,6 +65,7 @@ const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
   RAG_LEXICAL_DF_CUTOFF_KEEP: '2', // plan 08.1-34 (common-term cutoff)
   RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '1000', // plan 08.1-34 (common-term cutoff)
   RAG_LEXICAL_DF_CUTOFF_SHARE: '0.20', // plan 08.1-34 (common-term cutoff)
+  RAG_QUERY_LLM_PROVIDER_ORDER: '', // plan 06-59 (query model provider order)
   RAG_REFERENCE_EXPANSION: 'off', // plan 09-02 (Phase 9 switches)
   RAG_REFERENCE_KEYS: 'false', // plan 09-02 (Phase 9 switches)
   RAG_REFUSAL_FLOOR_CALIBRATED: 'false', // plan 04-49 (calibrated similarity floor switch)

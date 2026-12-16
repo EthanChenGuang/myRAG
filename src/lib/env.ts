@@ -310,6 +310,7 @@ class EnvironmentConfig {
       RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER || 'false',
       RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK || 'llamaindex',
       RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL || 'openai/gpt-4.1-nano',
+      RAG_QUERY_LLM_PROVIDER_ORDER: process.env.RAG_QUERY_LLM_PROVIDER_ORDER || '',
       RAG_QUERY_CONDENSE: process.env.RAG_QUERY_CONDENSE || 'true',
       RAG_QUERY_EXPAND: process.env.RAG_QUERY_EXPAND || 'true',
       RAG_QUERY_DECOMPOSE: process.env.RAG_QUERY_DECOMPOSE || 'true',

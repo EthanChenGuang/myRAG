@@ -217,6 +217,10 @@ export interface RetrievalConfigHashQueryLayer {
   transforms: Record<string, boolean>;
   /** 06.2 G5: present only while a query-addition switch differs from its default (queryAdditionsHashBlock). */
   additions?: Record<string, boolean>;
+  /** Plan 06-59: present only while RAG_QUERY_LLM_PROVIDER_ORDER names providers. */
+  providerOrder?: string[];
+  /** Plan 06-59: present only on an eval request that names query_deadline_profile. */
+  deadlineProfile?: 'chat' | 'embed';
 }
 
 /** D-34: only the entries of the Phase 4.2 switches that are on; absent while every switch is off. */

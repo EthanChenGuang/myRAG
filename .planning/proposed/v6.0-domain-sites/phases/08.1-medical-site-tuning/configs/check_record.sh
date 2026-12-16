@@ -194,6 +194,10 @@
 #   each <file> <PATTERN with %L> <LABEL>...   exactly one line per label
 #   copied [--last] <copy> <source> <PATTERN>...   one line in the copy, equal to the source's one (or last) line;
 #                                       each stands alone for its key (the source's unless --last is given)
+#                                       Every read of exactly one line ("one", "copied", ...): two lines of the key
+#                                       "baseline ref-a sha256" or "baseline ref-b sha256" count as the lower one
+#                                       when the one line "baselines rebuilt: REBASE (amendment paragraph 64)" stands
+#                                       between them; any other repeat of those keys fails (amendment paragraph 64)
 #   order <file> <PATTERN> <PATTERN>... each pattern matches a line, and every line of a pattern lies above every
 #                                       line of the next pattern
 #   committed-before [--last] <file> <later file>   the later file exists nowhere (working tree, history of HEAD),
@@ -313,6 +317,10 @@ NO_ANSWER_REGRESSION = "slice_regression_category_no_answer"  # the ship check's
 # (R0-11), a record gets a new gates commit and hash line after an amendment (R0-3), an operations log holds the lock
 # taken and released (R0-6).
 KEY_REPEATS = re.compile(r"(?:[A-Za-z0-9][A-Za-z0-9._-]* (?:cap approved|owner start)|gates commit|gates file sha256|SHA256SUMS sha256|deployment lock|slice below 51)\Z")
+# Keys whose last line counts after a rebuild of the baselines (amendment paragraph 64): a record may hold two lines of
+# such a key only with the one marker line between them; the line below the marker is the one every check reads.
+LAST_COUNTS = re.compile(r"baseline ref-[ab] sha256\Z")
+REBUILT = "baselines rebuilt: REBASE (amendment paragraph 64)"
 _logs = []  # the line lists of the two registers: a decisions log keeps every line of a row (G01-1, G01-2)
 # The normal form of a line (amendment paragraph 16). Registered keys that differ by case alone: the experiment label
 # of the tracer, whose not-run line is 'TRACER: not run (<reason>)', and the key of its result line 'tracer: pass'.
@@ -702,6 +710,19 @@ def hits(lines, pattern):
     return found
 
 
+def effective(lines, pattern, found):
+    """The lines a check reads (amendment paragraph 64). Two lines of one key of LAST_COUNTS count as the lower one when
+    the marker line REBUILT stands once in the file, below the first and above the second; any other repeat of such a
+    key fails. Every other pattern reads what it found."""
+    keys = {keyform(line.partition(": ")[0]) for line in found}
+    if len(found) < 2 or len(keys) != 1 or not LAST_COUNTS.match(next(iter(keys))):
+        return found
+    rows, marks = hit_rows(lines, pattern), [index for index, line in enumerate(lines) if line == REBUILT]
+    if len(found) != 2 or len(marks) != 1 or not rows[0] < marks[0] < rows[1]:
+        fail("'%s' repeats without the one line '%s' between its two lines (amendment paragraph 64)" % (next(iter(keys)), REBUILT))
+    return found[1:]
+
+
 def hit_rows(lines, pattern):
     rx = whole(pattern)
     found = [index for index, line in enumerate(lines) if rx.match(line)]
@@ -783,7 +804,7 @@ def matched(lines, pattern):
 
 
 def one_line(lines, pattern, what=None):
-    found = hits(lines, pattern)
+    found = effective(lines, pattern, hits(lines, pattern))
     if len(found) != 1:
         fail("%s: expected exactly one line, found %d" % (what or pattern, len(found)))
     return alone(lines, pattern, found)[0]
@@ -1430,7 +1451,7 @@ def mode_line(mode, args):
     need(args, 2, "%s <file> <PATTERN>..." % mode)
     lines = lines_of(args[0])
     for pattern in args[1:]:
-        count = len(present(lines, pattern) if mode == "absent" else hits(lines, pattern))
+        count = len(present(lines, pattern) if mode == "absent" else effective(lines, pattern, hits(lines, pattern)) if mode == "one" else hits(lines, pattern))
         if (mode == "line" and count < 1) or (mode == "one" and count != 1) or (mode == "absent" and count):
             fail("%s: found %d line(s): %s" % (mode, count, pattern))
         if mode != "absent":
@@ -1453,7 +1474,7 @@ def mode_copied(args):
     args = need(args[1:] if last else args, 3, "copied [--last] <copy> <source> <PATTERN>...")
     copy, source = lines_of(args[0], "copy"), lines_of(args[1], "source")
     for pattern in args[2:]:
-        found = hits(source, pattern)
+        found = effective(source, pattern, hits(source, pattern))
         if not found or (len(found) != 1 and not last):
             fail("the source holds %d line(s): %s" % (len(found), pattern))
         if not last:

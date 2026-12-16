@@ -1,0 +1,6 @@
+{
+  "name": "v1b-bm25-refb",
+  "overrides": {
+    "rerank_model": "rerank-3"
+  }
+}

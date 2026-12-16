@@ -157,6 +157,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_QUERY_HYDE` | Hypothetical answer (HyDE) variant | bool | `false` | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_LAYER` | Query layer | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_QUERY_LLM_MODEL` | Query model | string | `openai/gpt-4.1-nano` | - | `RAG_QUERY_LAYER=true` |
+| `RAG_QUERY_LLM_PROVIDER_ORDER` | Query model provider order | string | (empty) | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_SUBQ_FILTERS` | Sub-question filters | bool | `false` | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_TRANSLATE` | Translate for cross-language search | bool | `true` | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_TRANSLATE_DISABLED_PROFILES` | Profiles without translation | string | (empty) | - | `RAG_QUERY_LAYER=true` |

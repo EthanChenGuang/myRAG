@@ -101,6 +101,7 @@ class StageTimeoutsMs(_Contract):
     voice_keyword_fallback: _TimeoutMs | None = None
     local_rerank: _TimeoutMs | None = None
     injection_check: _TimeoutMs | None = None
+    translate: _TimeoutMs | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
     query_gate: _TimeoutMs | None = None
     condense: _TimeoutMs | None = None
     normalize_dates: _TimeoutMs | None = None
@@ -139,6 +140,21 @@ class RagRunOptions(_Contract):
     selected_model: str | None = Field(
         default=None, min_length=1, max_length=200, exclude_if=_omit_none, json_schema_extra=omit_none_schema
     )
+    # Plan 06-59: eval only. The query layer's group deadline follows this profile's rule from the request's own numbers.
+    query_deadline_profile: Literal["chat", "embed"] | None = Field(
+        default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema
+    )
+
+    @model_validator(mode="after")
+    def _deadline_profile_numbers(self) -> "RagRunOptions":
+        profile = self.query_deadline_profile
+        if profile is None:
+            return self
+        params = self.query_params
+        budget = params.query_budget_ms if params else None
+        if params is None or params.group_deadline_ms is None or budget is None or getattr(budget, profile) is None:
+            raise ValueError("query_deadline_profile needs query_params.group_deadline_ms and query_params.query_budget_ms for its profile")
+        return self
 
 
 class RagRunRequest(_Contract):

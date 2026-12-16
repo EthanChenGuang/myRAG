@@ -1,0 +1,8 @@
+{
+  "name": "rewrite-ab-off",
+  "generator_model": "google/gemini-2.5-flash-lite",
+  "request_options": {
+    "query_layer": false
+  },
+  "include_answer": true
+}

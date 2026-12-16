@@ -804,6 +804,7 @@ ${fullValues.RAG_CONTEXT_OVERFLOW !== undefined ? `RAG_CONTEXT_OVERFLOW=${fullVa
 ${fullValues.RAG_QUERY_LAYER !== undefined ? `RAG_QUERY_LAYER=${fullValues.RAG_QUERY_LAYER}` : 'RAG_QUERY_LAYER=false'}
 ${fullValues.RAG_QUERY_FRAMEWORK !== undefined ? `RAG_QUERY_FRAMEWORK=${fullValues.RAG_QUERY_FRAMEWORK}` : 'RAG_QUERY_FRAMEWORK=llamaindex'}
 ${fullValues.RAG_QUERY_LLM_MODEL !== undefined ? `RAG_QUERY_LLM_MODEL=${fullValues.RAG_QUERY_LLM_MODEL}` : 'RAG_QUERY_LLM_MODEL=openai/gpt-4.1-nano'}
+${fullValues.RAG_QUERY_LLM_PROVIDER_ORDER !== undefined ? `RAG_QUERY_LLM_PROVIDER_ORDER=${fullValues.RAG_QUERY_LLM_PROVIDER_ORDER}` : 'RAG_QUERY_LLM_PROVIDER_ORDER='}
 ${fullValues.RAG_QUERY_CONDENSE !== undefined ? `RAG_QUERY_CONDENSE=${fullValues.RAG_QUERY_CONDENSE}` : 'RAG_QUERY_CONDENSE=true'}
 ${fullValues.RAG_QUERY_EXPAND !== undefined ? `RAG_QUERY_EXPAND=${fullValues.RAG_QUERY_EXPAND}` : 'RAG_QUERY_EXPAND=true'}
 ${fullValues.RAG_QUERY_DECOMPOSE !== undefined ? `RAG_QUERY_DECOMPOSE=${fullValues.RAG_QUERY_DECOMPOSE}` : 'RAG_QUERY_DECOMPOSE=true'}
@@ -1897,6 +1898,7 @@ RAG_CONTEXT_OVERFLOW=${getEnvValue('RAG_CONTEXT_OVERFLOW') || 'truncate'}
 RAG_QUERY_LAYER=${getEnvValue('RAG_QUERY_LAYER') || 'false'}
 RAG_QUERY_FRAMEWORK=${getEnvValue('RAG_QUERY_FRAMEWORK') || 'llamaindex'}
 RAG_QUERY_LLM_MODEL=${getEnvValue('RAG_QUERY_LLM_MODEL') || 'openai/gpt-4.1-nano'}
+RAG_QUERY_LLM_PROVIDER_ORDER=${getEnvValue('RAG_QUERY_LLM_PROVIDER_ORDER') || ''}
 RAG_QUERY_CONDENSE=${getEnvValue('RAG_QUERY_CONDENSE') || 'true'}
 RAG_QUERY_EXPAND=${getEnvValue('RAG_QUERY_EXPAND') || 'true'}
 RAG_QUERY_DECOMPOSE=${getEnvValue('RAG_QUERY_DECOMPOSE') || 'true'}
@@ -2483,6 +2485,7 @@ RAG_CONTEXT_OVERFLOW=${getEnvValue('RAG_CONTEXT_OVERFLOW') || 'truncate'}
 RAG_QUERY_LAYER=${getEnvValue('RAG_QUERY_LAYER') || 'false'}
 RAG_QUERY_FRAMEWORK=${getEnvValue('RAG_QUERY_FRAMEWORK') || 'llamaindex'}
 RAG_QUERY_LLM_MODEL=${getEnvValue('RAG_QUERY_LLM_MODEL') || 'openai/gpt-4.1-nano'}
+RAG_QUERY_LLM_PROVIDER_ORDER=${getEnvValue('RAG_QUERY_LLM_PROVIDER_ORDER') || ''}
 RAG_QUERY_CONDENSE=${getEnvValue('RAG_QUERY_CONDENSE') || 'true'}
 RAG_QUERY_EXPAND=${getEnvValue('RAG_QUERY_EXPAND') || 'true'}
 RAG_QUERY_DECOMPOSE=${getEnvValue('RAG_QUERY_DECOMPOSE') || 'true'}

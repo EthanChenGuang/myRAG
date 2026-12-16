@@ -537,6 +537,8 @@ RAG_QUERY_LAYER=false
 RAG_QUERY_FRAMEWORK=llamaindex
 # Query model
 RAG_QUERY_LLM_MODEL=openai/gpt-4.1-nano
+# Query model provider order
+RAG_QUERY_LLM_PROVIDER_ORDER=
 # Condense follow-up questions
 RAG_QUERY_CONDENSE=true
 # Expand with paraphrases
