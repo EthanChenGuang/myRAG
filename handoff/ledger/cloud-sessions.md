@@ -2819,3 +2819,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-16 10:34Z self-check: PR #254 head 29fb1f16 CI running (2 success, 31 in progress/queued, 0 failed).
 - 2026-12-16 11:01Z PR #254 head 29fb1f16 RED: ts-tsx 3/3 (defaults-equal-phase54 + phase9: new eval pin RAG_QUERY_LLM_PROVIDER_ORDER from 06-59 not registered) and ts-vitest 3/3 (env-template-groups: init-env label line has extra text). Sent to builder priority now: register as later pin addition, fix label, quick record.
 - 2026-12-16 11:08Z train 102b builder pushed fix 7afc2027 (LATER_PIN_ADDITIONS in phase54/phase9 tests, init-env label, eval-env pin regen, release-costs test); local vitest 434, tsc 0; quick 261216-t2b. CI re-running.
+- 2026-12-16 11:46Z Train 102b MERGED (verified): PR #254 34/34 green, main 1c81a67df273b1c06cb29630971ef13e35c0ca9f. No new migrations. In-train fixes from 06-59 (quick 261216-t2b). Builder session_01Jf64a5b5hqdRpXgxcvJyo2 archived (unpushed_work=false).
+- 2026-12-16 11:46Z opened session_01Jf64a4VULYcrS4fPAHAYf8 (opus) train 103: ci/merge-train-103 from main 1c81a67d + exec/05.3-57 2a8c9f08.
+- 2026-12-16 11:47Z deploy question to owner: recommend myrag only after train 103; rag-fin no (11-11 lock), rag-med wait (08.1-40 lock), rag-leg wait (12-13 halfvec check).
