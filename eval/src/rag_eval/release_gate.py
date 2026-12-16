@@ -82,9 +82,9 @@ _run_nightly = run_nightly_tier
 # Owner decision 2026-11-28: nightly_absolute is report-only until the live ceilings are ratified (05.3 measurement
 # record, nightly-live report-only); judge_floors is read from the same absolute rows and keeps gating.
 NIGHTLY_ABSOLUTE_MODE = "report"
-# Plan 05.3-57 names the registered tier run config here after its registration is pushed (D-63);
-# None runs the tier without a run config.
-NIGHTLY_RUN_CONFIG: Path | None = None
+# The registered tier run config (D-61, D-63): registration in
+# .planning/phases/05.3-evaluation-gates-and-online-monitoring/05.3-57-GATES.md; a change needs an amendment there first.
+NIGHTLY_RUN_CONFIG: Path | None = CONFIG_DIR / "runs" / "nightly-prod.json"
 
 
 class _ApiError(Exception):
