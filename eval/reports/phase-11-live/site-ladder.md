@@ -62,7 +62,7 @@ preview names needed (R6-7): SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL
 transition check: clear (2026-12-15T21:01)
 preview values recorded: 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41
 VOYAGE_API_KEY on Preview before: not set
-RAG_EVAL_SECRET on Preview: not set
+RAG_EVAL_SECRET on Preview: not set (2026-12-15); set by the owner, Sensitive, Preview only, not branch-scoped (read by name 2026-12-16T18:24)
 deployment lock: held for the wait (2026-12-15T21:01)
 
 ## Waits (rule V-8)
@@ -70,5 +70,15 @@ deployment lock: held for the wait (2026-12-15T21:01)
 answered: decision 17 (2026-12-14, line above)
 answered 2026-12-14T22:02Z (owner signed five download addresses, valid to 2026-12-15T22:02Z): OS-11-1 (private inputs not reachable: no signed bucket URL for golden/11-06, site/11-04, exp/11-07 in this session; the 11-17 signed URL expired, HTTP 400)
 answered: OS-11-1 (local application process) by `route: Preview deployment of rag-fin (Revision 6)`
-waiting for the owner: OS-11-1 (RAG_EVAL_SECRET not set on Preview)
-waiting for the owner: OS-11-1 (the Preview deployment is behind Vercel protection)
+answered 2026-12-16 (owner relay "secret set", orchestrator session 01Jf64a4whAqBZZohmEdvkMm, ~17:50Z): OS-11-1 (RAG_EVAL_SECRET not set on Preview)
+answered 2026-12-16 (owner relay "同意" for a non-production custom domain, orchestrator session 01Jf64a4whAqBZZohmEdvkMm, ~17:50Z): OS-11-1 (the Preview deployment is behind Vercel protection), reply read as `domain added`
+
+## Resume 2026-12-16 (new executor session, same lock)
+
+Private files of the earlier session were in its scratch and are gone; they were restored and re-read, each call logged.
+
+inputs restored again 2026-12-16T18:21 from `eval-artifacts` through the proxy-injected finance storage credential named by the orchestrator (no signed address; the session holds no key value); the five objects' hashes equal the recorded ones, and `items`, `sha` (manifest, arm-0 ranks) pass
+state re-read 2026-12-16T18:21 (read only): migrations 1026 to 1033 applied; R as `R before` above (42994 chunks, lexical version 2, legacy vectors 42167, statistics none, active profile openai-3-small-1536)
+names re-read 2026-12-16T18:24: Production 30 names sha256 aeb6cdf789565fe06580007a20dd37fc423194b7b15d8da60aadcf37f36b68e9 and Preview 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41, equal to the values recorded at the lock
+vehicle domain: a non-production project domain bound to git branch owner-test/11-11 (added 2026-12-16T18:33; its name is in `$V`, removed at the restore)
+restore limit: the Vercel connector offers no delete of an environment variable and no removal of a project domain; edited entries are put back by the session, created entries and the domain are removed by the owner at the restore (list in `PRIV/site-ladder/vercel/preview-writes.jsonl`)
