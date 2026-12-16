@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 
-// 1054: a signed-in owner (single-tenant) or organization member (multi-tenant) cannot change documents.version_label (0941) through the
+// 1055: a signed-in owner (single-tenant) or organization member (multi-tenant) cannot change documents.version_label (0941) through the
 // table; service_role and the rag_set_document_version_label setter still can, and ordinary edits of the owner still work. Neutral rows.
 
 type Role = 'authenticated' | 'service_role';
@@ -85,8 +85,8 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
       assert.equal(await label(db), 'v-setter');
     });
 
-    test('1054 is idempotent', async () => {
-      const sql = fs.readFileSync(new URL('../../supabase/migrations/1054_version_label_guard.sql', import.meta.url), 'utf8');
+    test('1055 is idempotent', async () => {
+      const sql = fs.readFileSync(new URL('../../supabase/migrations/1055_version_label_guard.sql', import.meta.url), 'utf8');
       await db.exec(sql);
       await db.exec(sql);
       const triggers = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'rag_guard_version_label'");

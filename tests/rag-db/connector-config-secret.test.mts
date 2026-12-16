@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 
-// 1055: connector_config.oauth_client_secret is not readable by anon or authenticated (the connector_config_read policy is USING (true));
+// 1054: connector_config.oauth_client_secret is not readable by anon or authenticated (the connector_config_read policy is USING (true));
 // the other columns stay readable by both, and service_role (the only role the app reads connector_config with) still reads every column.
 
 type Role = 'anon' | 'authenticated' | 'service_role';
@@ -68,8 +68,8 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
       assert.equal(result.rows[0]?.oauth_client_secret, PLACEHOLDER_SECRET);
     });
 
-    test('1055 is idempotent', async () => {
-      const sql = fs.readFileSync(new URL('../../supabase/migrations/1055_connector_secret_column.sql', import.meta.url), 'utf8');
+    test('1054 is idempotent', async () => {
+      const sql = fs.readFileSync(new URL('../../supabase/migrations/1054_connector_secret_column.sql', import.meta.url), 'utf8');
       await db.exec(sql);
       await db.exec(sql);
       const named = await attempt(db, 'anon', 'SELECT oauth_client_secret FROM connector_config');
