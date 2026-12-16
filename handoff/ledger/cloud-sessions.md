@@ -2840,3 +2840,4 @@ Signatures were NOT covered by this; they are asked for separately.
   - request_credential failed: med alias host > 64 chars; rag-fin-eval form save refused (session too long) -> owner adds both network secrets in env settings.
   - rag-fin domain add refused: branch owner-test/11-11 not yet pushed -> delegated to 11-11 session after it pushes the branch (owner consent relayed).
 - 2026-12-16 18:20Z opened (opus): session_01Jf64a1bvwpDmkGriYbP5q9 exec/10-14 (relayed "after outcome: run 10-14", stop at decision 39); session_01Jf64a2rDDd6seVThBjnRA9 exec/11-11-r6 resume (relayed "secret set; 同意"); session_01Jf64a3xiQok9TRLPX9VSXS exec/08.1-40 resume (task 3, cap $1.00).
+- 2026-12-16T19:2xZ self-check: myrag no runtime errors (2h). 08.1-40 blocked on permission prompt (protection bypass), 11-11 blocked on permission prompt (rag-fin preview create_deployment) + connector needs_auth; 10-14 idle at decision 39. Owner asked to approve in child sessions.
