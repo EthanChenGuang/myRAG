@@ -2834,3 +2834,9 @@ Signatures were NOT covered by this; they are asked for separately.
 - 17:04Z opened session_01Jf64a4e3n6R8hVmJcoBwhu (opus) 12-13 S12-4 SERVED check: test account (VERIFY_*) asks the legal question on rag-leg, read-only SQL before/after; exec/12-13 from main 2a31f3ac. Orchestrator decision under owner's do-it-yourself instruction.
 - 17:09Z 12-13 S12-4 legal HALFVEC SERVED (exec/12-13 d4cd9d3e): org-scoped test question 17:08:35Z, copy_hnsw 298->299, f4 2460 unchanged, served_halfvec 1, reason_ready 1; search 6.4 s on first org request (one sample). ~$0.01. S12-5 (drop float4 HNSW) not done: owner-desk item after a few days of traffic + second latency reading. Personal-workspace request falls back to float4 by design. Branch -> next train.
 - 17:43Z self-check: myrag 0 runtime errors in 5h since deploy; no running children; waiting on owner items.
+- 2026-12-16 ~17:50Z OWNER (verbatim, this session): "1.删了； 2. after outcome: run 10-14 3. secret set; 同意 4. RAG_EVAL_SECRET is set for the preview of the branch. where is the script?"
+  - 1: verified ANTHROPIC_API_KEY and SUPABASE_SERVICE_ROLE_KEY gone from env myRAG.
+  - 4: signed-URL script not needed: proxy "Medical storage read" key reads the 4 eval-artifacts objects directly (HTTP 200 checked by orchestrator, metadata only).
+  - request_credential failed: med alias host > 64 chars; rag-fin-eval form save refused (session too long) -> owner adds both network secrets in env settings.
+  - rag-fin domain add refused: branch owner-test/11-11 not yet pushed -> delegated to 11-11 session after it pushes the branch (owner consent relayed).
+- 2026-12-16 18:20Z opened (opus): session_01Jf64a1bvwpDmkGriYbP5q9 exec/10-14 (relayed "after outcome: run 10-14", stop at decision 39); session_01Jf64a2rDDd6seVThBjnRA9 exec/11-11-r6 resume (relayed "secret set; 同意"); session_01Jf64a3xiQok9TRLPX9VSXS exec/08.1-40 resume (task 3, cap $1.00).
