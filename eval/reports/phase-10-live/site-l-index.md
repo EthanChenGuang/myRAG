@@ -9,4 +9,32 @@ registered before run
 ## Task 1: storage projection and owner decision 39
 
 Start check (2026-12-07T09:07 UTC, head 789f50a2): `stop-answers --plan 10-14` FAIL: `real-set.md` (plan 10-13) carries the phase outcome `legal scorecard: not built (no real set, G14)`; the owner's answer under it, `after outcome: run 10-12 2026-12-06T12:00`, does not name plan 10-14 (rule G16-12). No Management API call, no process and no provider call was made; the price file, `env.sh`, `stack.sh`, the storage projection and the row counts of R and E were not written. Caps read from the README: `decision 25 (index-l)` approved, `decision 25 (site-arms)` approved. Spend: $0.00.
-waiting for the owner: after outcome
+
+## Task 1 continuation (2026-12-16)
+
+Owner answer relayed (rule G16-12; relay rule of 2026-12-14): `after outcome: run 10-14 2026-12-16T17:50` written under the question line of `real-set.md` (owner 2026-12-16 ~17:50Z in orchestrator session_01Jf64a4whAqBZZohmEdvkMm, words "after outcome: run 10-14", relayed by the orchestrator). Branch `exec/10-14` at `3950fb63` merged with main `2a31f3ac` (orchestrator-authorized). Start check 2026-12-16T18:1x: `stop-answers --plan 10-14`: ok.
+
+Target check 2026-12-16T18:21: the project reference hashes to `aa0159ea` (the legal reference of plan 10-01) and is neither off-limits reference: passed. `phase10_checks.py pushed`: ok. Caps (`decisions 25/index-l=approved 25/site-arms=approved`): ok.
+
+egress E-01: allowed
+egress E-02: allowed
+egress E-04: allowed
+
+### Storage projection (read only, Management API)
+
+Database size now: 1,688,745,651 bytes (`pg_database_size`, query pair `t1-size`). Disk: `size_gb` 8 (gp3), file system 8,416,882,688 bytes, used 2,505,646,080 (`config/disk`, `config/disk/util`, 2026-12-16T18:21:42Z).
+Size of the reference index's stores (total relation size with indexes, query pair `t1-table-sizes`): `document_chunks` 1,257.1 MB, `rag_chunk_halfvec` 352.0 MB, `documents` 24.1 MB, `ingestion_jobs` 2.7 MB, `rag_parse_cache` 0.9 MB; sum 1,636,786,176 bytes. Organisation L holds no row today, so a second full index of the same manifest is projected at this sum (upper bound: the leader is not a BM25 leader, so no lexical statistics are added for L).
+storage projection: 1.69 GB now, 3.33 GB with L
+Projected share of the 8 GB included disk: database 41.6%; file system used 2.51 GB now, about 4.14 GB with L (51.8% of 7.84 GB).
+
+### Organisations R and E before (query pair `t1-tenant-rows`, matched by tenant-key hash)
+
+R: `documents` 699, `document_chunks` 62,797, `ingestion_jobs` 748. E: 0, 0, 0. L: 0, 0, 0.
+R rows before: 64244
+E rows before: 0
+
+`env.sh` and `stack.sh` written in the scratch directory as plan 10-05 task 1 defines them (multi-tenant mode, baseline switches, `P10_TENANT_L` exported, keys injected by the session proxy, no key value); `stack.sh start` refuses without `preflight-OS-14-1.txt` ending `ok preflight`. Note: `env.sh` carries `RAG_SECTION_PATH_FIT=true` as the baseline's last `env.sh` did (owner decision of 2026-12-05 for A09/B117); 694 documents of R were ingested before that switch, so L will carry the later ingest fingerprint on every document (a recorded difference for rule G9-3, not a change of the leader).
+
+No process was started and no provider was called by this task. Spend: $0.00.
+
+waiting for the owner: decision 39 (projection sent to the orchestrator 2026-12-16)
