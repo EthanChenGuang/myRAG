@@ -110,7 +110,7 @@ def test_init_writes_query_params_with_sorted_keys_and_d08_defaults(root: Path):
     assert list(payload) == sorted(payload)
     assert payload["max_sub_questions"] == 4
     assert payload["max_searches"] == 8
-    assert payload["query_budget_ms"] == {"chat": 1200, "embed": 1200, "voice": 300}
+    assert payload["query_budget_ms"] == {"chat": 2400, "embed": 2400, "voice": 300}
     first = path.read_bytes()
     assert init_configs() == 0
     assert path.read_bytes() == first
