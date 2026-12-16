@@ -1676,3 +1676,9 @@ No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
 Branches (merged `--no-ff` onto main `0c33d0a0`, in this order): `exec/quick-vendor-pstack` @ `f9a8813a` (quick `261206-psk`, SUMMARY), `fix/entity-mismatch-paths` @ `468e9253` (quick `261206-emp`, SUMMARY), `fix/chat-input-send-paste` @ `ba421b12` (debug record, status resolved), `fix/verify-ime-enter` @ `a402090a`, `fix/verify-send-debounce-drop` @ `f952178c`, `fix/verify-long-input-blank` @ `e875f706`, `fix/verify-embed-contrast` @ `ccbb458c`, `fix/verify-embed-input-lock` @ `7f52d4dc`, `fix/verify-account-menu-a11y` @ `b3d6110e`, `fix/verify-settings-escape` @ `f1146a9a` (verification session branches: RED-then-fix commits and debug records, accepted as-is by the orchestrator), `exec/10-07` @ `3a55c145` (`10-07-SUMMARY.md`), `exec/11-07` @ `8eccf6f8` (`11-07-SUMMARY.md`), `fix/cross-lingual-floor` @ `a27ba21b` (debug record, status resolved; docs and probes only), `plan/f2-refusal-reading` @ `280d8a69` (plan only). Conflicts in `chat-input.tsx` imports, `chat-composer-state.ts` (both helpers kept) and the embed window `<input>` resolved as instructed; `tests/ui/chat-long-input.test.ts` follows the `isRefusedComposerValue` guard.
 
 No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 103: no migrations
+
+Branch (merged `--no-ff` onto main `1c81a67d`): `exec/05.3-57` @ `2a8c9f08` (`05.3-57-SUMMARY.md`; release gate nightly tier registered and activated, `eval/config/runs/nightly-prod.json`). No conflicts.
+
+No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
