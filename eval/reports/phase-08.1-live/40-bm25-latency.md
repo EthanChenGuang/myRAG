@@ -158,3 +158,15 @@ G40-5: (a) recall@10 vs REF-B shown better: pass; (b) recall@10 0.757 >= 0.747: 
 
 BM25LAT eligible: yes
 follows: the bound removes the added BM25 latency (search stage p50 988 -> 399 ms, p95 2082 -> 712 ms, back inside REF-B's range) with V1b's recall gain unchanged; G40-6: nothing changes in production; turning BM25 with the row on for production is the owner's decision through the ship check.
+
+## Restore and spend
+
+Restore: the 5 branch-scoped entries are back at the general Preview values; the branch was redeployed (dpl_2YzSs44PDT8K49h9zBD1XacJW43H) and the restore probe served those values (reranker disabled). The BM25LAT bypass is revoked (none left). General Preview and Production entries were not changed by this label. The row bm25_first_pass_limit=1 stays on medical (production serves ts_rank_cd and does not read it) until the owner says otherwise. Left for the owner: the branch's RAG_EVAL_SECRET entry holds a session-held value (rotated on the owner's approval); delete or re-set it.
+
+deployment restored: yes
+
+BM25LAT spend: $0.81 (upper bound USD 0.8088: 478 embedded queries USD 0.0003, 477 Voyage-reranked queries USD 0.8085; cap $1.00)
+
+## Off switch (task 4, step 3)
+
+off switch exercised: pending (owner desk). The off switch is `DELETE FROM public.rag_runtime_settings WHERE key = 'bm25_first_pass_limit';`, then the cell `bm25_unset` of `configs/bm25lat/owner-desk-read.sql` again. It is a database write, so it is the owner's; this session wrote no database row. The record gets `off switch exercised: yes (<ms>)` when the owner runs it, or `off switch kept by owner decision`.

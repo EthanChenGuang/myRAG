@@ -79,3 +79,11 @@ deployment lock: taken
 - 2026-12-16 vercel rag-med, dpl_DAK3Bz5f READY (waited about 25 min in the team build queue)
 - 2026-12-16 runner BM25LAT probe (1 item, dpl_DAK3Bz5f): effective_config_hash 37eef139 (equals V1b, G40-4); search detail lexical_scoring_bm25; rerank Voyage; injection mode drop, 0 detectors unavailable; about $0.002
 - 2026-12-16 cap check before the run: spend so far about $0.002 + $0.82 (upper bound) <= $1.00
+- 2026-12-16 runner V1c (476 items, dpl_DAK3Bz5f): valid; lexical_scoring_bm25 on 476 of 476, rerank Voyage rerank-3 on every item, injection mode drop, 0 detectors unavailable; local: rag_eval.paired against ref-b.json and ref-a.json (private)
+- 2026-12-16 vercel rag-med, PATCH 5 branch-scoped entries back to the general Preview values (RAG_CITATIONS true, RAG_RERANKER none, RAG_SUPPORTED_LANGUAGES it,en, RAG_PRIMARY_LANGUAGE it, RAG_QUERY_TRANSLATE false); redeploy of dpl_DAK3Bz5f -> dpl_2YzSs44PDT8K49h9zBD1XacJW43H (restore state)
+- 2026-12-16 runner restore probe (1 item, dpl_2YzSs44P): served values equal to the step-1 read (reranker disabled, citations true, languages it,en / it, translate false)
+- 2026-12-16 vercel rag-med, PATCH protection-bypass: the BM25LAT bypass revoked (none left)
+- 2026-12-16 Supabase fsgaeysipkukqoocgzbx, Management API read_only: rag_runtime_settings holds one row bm25_first_pass_limit=1 after the run
+- 2026-12-16 usage (as BM25ISO's basis): 478 embedded queries (USD 0.0003) and 477 Voyage-reranked queries at the 75-candidate cap of about 452 tokens at USD 0.05 per million (USD 0.8085, upper bound); total USD 0.8088
+- 2026-12-16 left for the owner's cleanup: rag-med Preview RAG_EVAL_SECRET (branch owner-test/08.1-09-rebase, entry 0XLJviujBjPjzBKH) holds the session-held value: delete or re-set it
+deployment lock: released
