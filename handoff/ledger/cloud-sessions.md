@@ -2823,3 +2823,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-16 11:46Z opened session_01Jf64a4VULYcrS4fPAHAYf8 (opus) train 103: ci/merge-train-103 from main 1c81a67d + exec/05.3-57 2a8c9f08.
 - 2026-12-16 11:47Z deploy question to owner: recommend myrag only after train 103; rag-fin no (11-11 lock), rag-med wait (08.1-40 lock), rag-leg wait (12-13 halfvec check).
 - 2026-12-16 12:25Z OWNER (in this orchestrator session, verbatim): "同意，train 103 合并后部署 myrag" -> deploy myrag (prod-site-release fast-forward to main) after train 103 merges. Other three sites unchanged.
+- 2026-12-16 12:50Z Train 103 MERGED (verified): PR #255 all green, main 2a31f3ac6521c82205f7980b79f7777a7ec63229 (exec/05.3-57 2a8c9f08; no migrations; no fixes). Builder session_01Jf64a4VULYcrS4fPAHAYf8 archived. Nightly tier activation now on main -> first registered run = owner manual dispatch (H-14).
+- 2026-12-16 12:52Z DEPLOY myrag (owner approved 12:25Z): prod-site-release 6e9b5058 -> b8253eab (merge main 2a31f3ac; tree == main). Rollback: promote previous prod deployment.
