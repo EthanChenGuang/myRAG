@@ -19,7 +19,7 @@ export interface SourceRecheckResult extends SourceRecheckMarker {
 export interface SourceRecheckOptions {
   client: RpcClient;
   signal: AbortSignal;
-  /** D-47: the request's version scope; a non-current one also keeps the superseded versions it admits (1054). Absent: the argument is left out. */
+  /** D-47: the request's version scope; a non-current one also keeps the superseded versions it admits (1056). Absent: the argument is left out. */
   versionScope?: VersionScope;
 }
 
@@ -29,7 +29,7 @@ const RPC_NAME = 'rag_source_recheck';
 
 /**
  * The ids among chunkIds whose chunk and document are in the scope's tenant, current and ready (D-19), and, while access groups are
- * on, visible to the scope's access set (1023); under a non-current version scope also the readable superseded versions it admits (1054).
+ * on, visible to the scope's access set (1023); under a non-current version scope also the readable superseded versions it admits (1056).
  * The tenant key is the scope's and nothing else; no ids, no call.
  */
 export async function sourceRecheck(scope: TenantScope, chunkIds: readonly string[], options: SourceRecheckOptions): Promise<SourceRecheckResult> {

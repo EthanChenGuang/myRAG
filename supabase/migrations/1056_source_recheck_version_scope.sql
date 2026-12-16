@@ -1,4 +1,4 @@
--- 1054: rag_source_recheck keeps superseded versions admitted by the request's version scope (debug d47-recheck-version-scope, D-47).
+-- 1056: rag_source_recheck keeps superseded versions admitted by the request's version scope (debug d47-recheck-version-scope, D-47).
 -- The 1023 body gains p_version_scope jsonb DEFAULT NULL, the argument hybrid_search_chunks takes (validated the same way: an object with
 -- mode current, all or range, range dates YYYY-MM-DD, from not later than to; 22023 otherwise). NULL or mode current returns exactly what
 -- 1023 returned. With mode all or range a chunk of a superseded version is also returned when it is not current, not provisional, ready (or
@@ -18,7 +18,7 @@ BEGIN
      OR pg_catalog.to_regprocedure('public.rag_access_enforced()') IS NULL
      OR pg_catalog.to_regprocedure('public.rag_version_history_ok(uuid,text)') IS NULL
      OR pg_catalog.to_regprocedure('public.rag_version_period_ok(uuid,text,date,date)') IS NULL THEN
-    RAISE EXCEPTION '1054: apply 0856 and 0920-0922 first' USING ERRCODE = '55000';
+    RAISE EXCEPTION '1056: apply 0856 and 0920-0922 first' USING ERRCODE = '55000';
   END IF;
 END
 $source_recheck_version_scope_precheck$;

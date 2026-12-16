@@ -32,7 +32,7 @@ request's own scope is treated as a stale index row.
 
 ## Fix
 
-- Migration `1054_source_recheck_version_scope.sql` (common file, service role only, SECURITY DEFINER as before, idempotent, not folded):
+- Migration `1056_source_recheck_version_scope.sql` (common file, service role only, SECURITY DEFINER as before, idempotent, not folded):
   `rag_source_recheck` gains `p_version_scope jsonb DEFAULT NULL`, validated like `hybrid_search_chunks`. NULL/`current` = the 1023 result.
   `all`/`range` also keep a not-current, not-provisional, ready (or variant) chunk whose document passes `rag_version_history_ok`
   (ready, not provisional, superseded by other content) and, for `range`, `rag_version_period_ok`. Deleted, quarantined, pending, failed
@@ -45,10 +45,10 @@ request's own scope is treated as a stale index row.
 
 ## Re-run rule
 
-After re-running 0723, 1023 or a setup file that defines `rag_source_recheck`, re-run 1054 and then 0410 (recorded in AGENTS.md).
+After re-running 0723, 1023 or a setup file that defines `rag_source_recheck`, re-run 1056 and then 0410 (recorded in AGENTS.md).
 
 ## Tests
 
 - RED then GREEN: `tests/rag-db/source-recheck-version-scope.test.mts` (both modes; fails on base: the function has no `p_version_scope`),
   `tests/rag/v2/search-recheck-version-scope.test.ts` (2 assertion failures on base).
-- Updated: `tests/rag-db/source-recheck.test.mts` pins the 1054 signature (catalog check and the degraded-drop test).
+- Updated: `tests/rag-db/source-recheck.test.mts` pins the 1056 signature (catalog check and the degraded-drop test).

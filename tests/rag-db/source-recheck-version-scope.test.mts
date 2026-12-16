@@ -1,4 +1,4 @@
-// D-47 (debug d47-recheck-version-scope): rag_source_recheck keeps a superseded version that the request's version scope admits (1054),
+// D-47 (debug d47-recheck-version-scope): rag_source_recheck keeps a superseded version that the request's version scope admits (1056),
 // while deleted, quarantined, pending and failed versions are still dropped and a NULL or current scope returns what 1023 returned.
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
