@@ -67,7 +67,7 @@ def _query_fixture() -> tuple[list[GoldenItem], list[RagTrace]]:
                 _transform("hyde", "disabled", "disabled"),
                 _transform("expand", "skipped", "timeout"),
             ],
-            {"query_gate": 1.0, "condense": 500.0, "expand": 700.0, "normalize_dates": 2.0},
+            {"query_gate": 1.0, "condense": 500.0, "expand": 1900.0, "normalize_dates": 2.0},
         ),
         (
             _plan(["R1_PRONOUN"], skipped=[{"transform": "translate", "reason": "protected_token_lost"}], lang="it"),
@@ -128,11 +128,11 @@ def test_query_stage_latency_against_the_query_budget_per_language_and_category(
     golden, traces = _query_fixture()
     layer = _build(golden, traces, budgets=load_latency_budgets(BUDGETS_PATH)).query_layer
     assert layer.budget_profile == "chat"
-    assert (layer.query_budget.p50_ms, layer.query_budget.p95_ms) == (600, 1200)
-    # Sequential gate + condense + cache plus the slowest parallel transform: 401, 1201, 501, 1, 1, 1.
-    assert layer.query_latency.latency.p95_ms == 1201.0
+    assert (layer.query_budget.p50_ms, layer.query_budget.p95_ms) == (1100, 2400)
+    # Sequential gate + condense + cache plus the slowest parallel transform: 401, 2401, 501, 1, 1, 1.
+    assert layer.query_latency.latency.p95_ms == 2401.0
     assert layer.query_latency.status == "over"
-    assert layer.query_latency_by_language["en"].latency.p95_ms == 1201.0
+    assert layer.query_latency_by_language["en"].latency.p95_ms == 2401.0
     assert layer.query_latency_by_language["en"].status == "over"
     assert layer.query_latency_by_language["it"].latency.p95_ms == 501.0
     assert layer.query_latency_by_language["it"].status == "within"
