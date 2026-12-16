@@ -69,3 +69,6 @@ S4 (W, first pass unbounded): 339 ms, shared hit 358,440 buffers. S5 (W, bounded
 
 - 2026-12-14 transition check (arm procedure step a): registration ok at gates commit 6e430e78; no operations log on any origin branch ends with an open `deployment lock: taken` (all origin branches scanned)
 deployment lock: taken
+- 2026-12-16 storage fsgaeysipkukqoocgzbx, GET 4 objects of eval-artifacts/medical/phase-08.1 (golden-v1.jsonl, golden-v1.goldenitem.jsonl, baselines/ref-a.json, ref-b.json) through the proxy-held read credential, to git-ignored paths: hashes a98e513b, a6548201, c8f0d6ba, fc5268f4 as registered
+- 2026-12-16 vercel rag-med, GET env list for branch owner-test/08.1-09-rebase (no decrypt): 30 entries, equal in names and values to the BM25ISO restore state; RAG_EVAL_SECRET updated by the owner (value not read)
+- 2026-12-16 vercel rag-med, PATCH protection-bypass: automation bypass generated (note 08.1-40 BM25LAT; value private); to be revoked after the run
