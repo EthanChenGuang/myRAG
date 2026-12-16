@@ -2816,3 +2816,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-16 10:02Z 07-33 not started: Tasks 1-3 are human-verify checkpoints (live keys, hosted Supabase, Docker) -> owner list. 12-13 / 08.1-40 / 11-11 resume sessions wait on owner items.
 - 2026-12-16 10:21Z 05.3-57 DONE exec/05.3-57 2a8c9f08 -> train 103. Nightly tier registered + activated (activation 91731ff1, day 2026-12-16), NIGHTLY_ABSOLUTE_MODE report; $0; gates green. 2 deviations under standing authority (precondition grep 2 vs 1; carry-forward reads result_missing). First registered run = owner manual dispatch after merge (H-14, 05.3-58). Archived.
 - 2026-12-16 10:21Z train 102b: PR #254 open, head 2ea80c5d (in-train test fix: price-table invariant allows dated public-source lines). CI pending.
+- 2026-12-16 10:34Z self-check: PR #254 head 29fb1f16 CI running (2 success, 31 in progress/queued, 0 failed).
