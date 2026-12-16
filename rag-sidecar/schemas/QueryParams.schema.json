@@ -25,14 +25,14 @@
       "additionalProperties": false,
       "properties": {
         "chat": {
-          "default": 1200,
+          "default": 2400,
           "maximum": 60000,
           "minimum": 1,
           "title": "Chat",
           "type": "integer"
         },
         "embed": {
-          "default": 1200,
+          "default": 2400,
           "maximum": 60000,
           "minimum": 1,
           "title": "Embed",
@@ -66,7 +66,7 @@
       "title": "Config Hash"
     },
     "group_deadline_ms": {
-      "default": 900,
+      "default": 2000,
       "maximum": 60000,
       "minimum": 1,
       "title": "Group Deadline Ms",

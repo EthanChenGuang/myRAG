@@ -156,7 +156,7 @@ describe('query-layer transforms fail soft (D-27, D-28)', () => {
     }
   }
 
-  it('three slow transforms in the parallel group are cut at the group deadline and the layer stays under 1,250 ms', async () => {
+  it('three slow transforms in the parallel group end at their own limit or the group deadline, within the query budget', async () => {
     const query = 'Compare it with the alpha module';
     await install(
       [
@@ -172,8 +172,9 @@ describe('query-layer transforms fail soft (D-27, D-28)', () => {
     expect(stage('condense')?.status).toBe('ok');
     for (const name of ['expand', 'hyde', 'decompose']) {
       expect(stage(name)).toMatchObject({ status: 'skipped', reason: 'timeout' });
-      // Group deadline: min(cap, budget - 550 elapsed), shorter than every per-transform timeout.
-      expect(stage(name)!.endedAt - stage(name)!.startedAt).toBe(Math.min(GROUP_DEADLINE_CAP_MS, QUERY_BUDGET_MS.chat! - 550));
+      // Group deadline: min(cap, budget - 550 elapsed); a transform whose own timeout is shorter ends there.
+      const group = Math.min(GROUP_DEADLINE_CAP_MS, QUERY_BUDGET_MS.chat! - 550);
+      expect(stage(name)!.endedAt - stage(name)!.startedAt).toBe(Math.min(CHAT[name as Transform]!, group));
     }
     expect(layerSpan(stages)).toBeLessThanOrEqual(QUERY_BUDGET_MS.chat!);
     expect(result.status).toBe('degraded');
