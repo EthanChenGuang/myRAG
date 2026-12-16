@@ -2186,6 +2186,17 @@ class RunCommand(RunCase):
         self.assertEqual(self.check()[0], 1)
         self.assertEqual(self.check('--request-option', 'embedding_profile=qwen3-8b-1024')[0], 1)
 
+    def test_null_request_options_are_not_held(self):
+        """Amendment 10 (2026-12-16): a harness that writes the G7 keys with null values holds no option."""
+        self.rf.run_dir(self.root, 'f2-v2-dense', options={'embedding_profile': None, 'embedding_bindings': None, 'domain_control_leg': None})
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_non_null_request_option_beside_nulls_still_fails(self):
+        self.rf.run_dir(self.root, 'f6-v2-dense-profiles', options={'embedding_profile': 'voyage-4-large-1024', 'embedding_bindings': None, 'domain_control_leg': None})
+        self.assertEqual(self.check()[0], 1)
+        self.assertEqual(self.check('--request-option', 'embedding_profile=voyage-4-large-1024')[0], 0)
+
     def test_option_from_a_record_line(self):
         record = self.rf.record('site-embedding.md', 'kept profile: none [rule G7-9]\n')
         self.assertEqual(self.check('--request-option', f'embedding_profile=@{record}::kept profile')[0], 0)

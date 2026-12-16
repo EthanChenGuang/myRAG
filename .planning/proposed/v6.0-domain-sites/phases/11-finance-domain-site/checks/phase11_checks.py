@@ -4448,7 +4448,7 @@ def cmd_run(args):
         if traces is None:
             continue
         manifest = json_or_none(os.path.join(folder, 'run.json')) or {}
-        held = {k: v for k, v in (manifest.get('request_options') or {}).items() if k in REQUEST_OPTIONS}
+        held = {k: v for k, v in (manifest.get('request_options') or {}).items() if k in REQUEST_OPTIONS and v is not None}
         held = {k: ('financial_report:' + str(v.get('financial_report')) if k == 'embedding_bindings' and isinstance(v, dict) else str(v)) for k, v in held.items()}
         if held != options:
             fail(f'{name}: run.json carries the request options {sorted(held)} beside the organisation, {sorted(options)} given (rule G7)')
