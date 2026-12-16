@@ -40,7 +40,8 @@ describe('effectiveQueryParams (D-08)', () => {
     const defaults = QueryParamsSchema.parse({});
     const params = effectiveQueryParams('chat');
     for (const field of LIMIT_FIELDS) expect(params[field]).toBe(defaults[field]);
-    expect(params.query_budget_ms).toEqual({ chat: 1200, embed: 1200, voice: 300 });
+    expect(params.query_budget_ms).toEqual({ chat: 2400, embed: 2400, voice: 300 });
+    expect(params.group_deadline_ms).toBe(2000);
     expect(params).toEqual(QueryParamsSchema.parse(committedFile()));
     expect(queryLayerWarnings()).toHaveLength(0);
   });
@@ -55,7 +56,7 @@ describe('effectiveQueryParams (D-08)', () => {
 
   test('nested query budget overrides change only the named entry profile', () => {
     const params = effectiveQueryParams('eval', { query_budget_ms: { chat: 2000, embed: null, voice: null } });
-    expect(params.query_budget_ms).toEqual({ chat: 2000, embed: 1200, voice: 300 });
+    expect(params.query_budget_ms).toEqual({ chat: 2000, embed: 2400, voice: 300 });
   });
 
   test('an invalid override keeps the previous valid value and logs one [Query Layer] warning', () => {
@@ -69,7 +70,7 @@ describe('effectiveQueryParams (D-08)', () => {
 
   test('an invalid nested budget override keeps the previous value', () => {
     const params = effectiveQueryParams('eval', { query_budget_ms: { chat: 0, embed: 900, voice: null } });
-    expect(params.query_budget_ms).toEqual({ chat: 1200, embed: 900, voice: 300 });
+    expect(params.query_budget_ms).toEqual({ chat: 2400, embed: 900, voice: 300 });
     expect(queryLayerWarnings()).toHaveLength(1);
   });
 
@@ -79,7 +80,7 @@ describe('effectiveQueryParams (D-08)', () => {
     if (first.query_budget_ms) first.query_budget_ms.chat = 1;
     const second = effectiveQueryParams('chat');
     expect(second.max_searches).toBe(8);
-    expect(second.query_budget_ms?.chat).toBe(1200);
+    expect(second.query_budget_ms?.chat).toBe(2400);
   });
 
   test('an invalid committed file falls back to the QueryParams defaults with one warning', () => {
