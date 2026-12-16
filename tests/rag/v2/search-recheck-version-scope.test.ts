@@ -9,7 +9,7 @@ import { mintScope } from '@/lib/rag/tenant/scope';
 import type { Profile } from '@/lib/rag/types';
 import { resetV2StartupForTests, verifyV2Startup } from '@/lib/rag/v2/startup';
 import { effectiveRetrievalParams } from '@/lib/rag/v2/retrieval-params';
-import { runSearchStages } from '@/lib/rag/v2/stages/search';
+import { recheckVersionScope, runSearchStages } from '@/lib/rag/v2/stages/search';
 import { hit } from '../fusion/helpers';
 import { adminWithRpc, fakeAssemblyAdmin, fakeEmbedder, installDeps, uninstallDeps } from '../helpers/pipeline-fakes';
 
@@ -139,5 +139,14 @@ describe('runSearchStages source recheck under a version scope (D-47)', () => {
     const { output } = await run(env, 'chat', { versionScope: 'all' });
     for (const call of recheckCalls(h)) expect('p_version_scope' in call.args).toBe(false);
     expect(ids(output)).toEqual(['current']);
+  });
+});
+
+describe('recheckVersionScope (D-47)', () => {
+  it('none, one shared scope, or all when sub-questions differ', () => {
+    expect(recheckVersionScope(undefined, [undefined, 'current'])).toBeUndefined();
+    expect(recheckVersionScope({ from: '2026-01-01' }, [{ from: '2026-01-01' }])).toEqual({ from: '2026-01-01' });
+    expect(recheckVersionScope(undefined, [undefined, { to: '2025-12-31' }])).toEqual({ to: '2025-12-31' });
+    expect(recheckVersionScope(undefined, [{ to: '2025-12-31' }, { from: '2026-01-01' }])).toBe('all');
   });
 });
