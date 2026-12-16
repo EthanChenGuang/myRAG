@@ -67,6 +67,13 @@ assert v0_diff == {
 }, v0_diff
 assert all(k in v0 for k in ref_b.env)
 
+# V1b (gates amendment paragraph 67): REF-B with only BM25 lexical scoring added, to separate the latency of BM25 from
+# that of the language settings V1 also changes.
+v1b = RegressionRunConfig.model_validate_json((d / "v1b-bm25-refb.json").read_text()).env
+v1b_diff = {k: v for k, v in v1b.items() if ref_b.env.get(k) != v}
+assert v1b_diff == {"RAG_LEXICAL_SCORING": "bm25", "RAG_LEXICAL_BM25_B": "0.75", "RAG_LEXICAL_BM25_K1": "1.2"}, v1b_diff
+assert all(k in v1b for k in ref_b.env)
+
 # The control DEP (gates amendment paragraph 29, owner decision D-53): the medical deployment as the inventory of plan
 # 08.1-02 recorded it. It carries V0's keys and differs from V0 in four values: the two of the backbone (no lexical leg,
 # no reranker) and the two security values, which the deployment has at their defaults. No override. It is a control and
@@ -280,6 +287,55 @@ if CUT.exists():
     assert dec["not_read_reasons"] == ["no baseline", "invalid run", "no run", "no answer reading"]
     assert (dec["proposed_cap_usd"], dec["report_only_cap_usd"], dec["fixture_min_chunks"]) == (5.00, 6.50, 0)
     assert dec["medical_values"] == dict(zip(CUT_KEYS, ("on", "0.20", "2", "1000")))
+
+# The bounded BM25 leg of plan 08.1-40 (section G40, label BM25LAT): v1c-bm25-bounded carries V1b's application values
+# byte for byte but for its name (candidates A and A2 change a database row only); v1c-bm25-cut020 is v1c plus the four
+# cutoff values of cut-020 (candidates B and A+B); bm25lat/ holds exactly the decision file and the owner-desk read.
+LAT = d / "bm25lat"
+if LAT.exists():
+    v1b_text = (d / "v1b-bm25-refb.json").read_text()
+    assert (d / "v1c-bm25-bounded.json").read_text() == v1b_text.replace('"name": "v1b-bm25-refb"', '"name": "v1c-bm25-bounded"'), "v1c-bm25-bounded.json"
+    v1c = json.loads((d / "v1c-bm25-bounded.json").read_text())
+    c20 = json.loads((d / "v1c-bm25-cut020.json").read_text())
+    LAT_CUT = ("RAG_LEXICAL_DF_CUTOFF", "RAG_LEXICAL_DF_CUTOFF_SHARE", "RAG_LEXICAL_DF_CUTOFF_KEEP", "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS")
+    cut020_env = json.loads((d / "cut-020.json").read_text())["env"]
+    assert c20["name"] == "v1c-bm25-cut020" and c20["overrides"] == v1c["overrides"], "v1c-bm25-cut020.json"
+    assert c20["env"] == {**v1c["env"], **{k: cut020_env[k] for k in LAT_CUT}}, "v1c-bm25-cut020.json"
+    assert {k: c20["env"][k] for k in LAT_CUT} == dict(zip(LAT_CUT, ("on", "0.20", "2", "1000"))), "v1c-bm25-cut020.json"
+    for stem in ("v1c-bm25-bounded", "v1c-bm25-cut020"):
+        assert json.loads((d / "harness" / f"{stem}.json").read_text()) == {"name": stem, "overrides": {"rerank_model": "rerank-3"}}, stem
+    assert sorted(p.name for p in LAT.iterdir()) == ["decision.json", "owner-desk-read.sql"], "bm25lat/"
+    sql = (LAT / "owner-desk-read.sql").read_text()
+    body = [x.strip() for x in sql.splitlines() if x.strip() and not x.strip().startswith("--")]
+    assert body[0] == "BEGIN ISOLATION LEVEL READ COMMITTED;" and body[-1] == "ROLLBACK;", "owner-desk-read.sql: one transaction"
+    code = "\n".join(body)
+    outside_do = code.split("DO $bm25lat$", 1)[0] + code.split("$bm25lat$;", 1)[1]
+    assert "SET TRANSACTION READ ONLY;" in body and not re.search(r"^(COMMIT|END)( WORK| TRANSACTION)?;$", code, re.M | re.I), "owner-desk-read.sql: no COMMIT"
+    assert not re.search(r"\b(ALTER|INSERT|UPDATE|DELETE|TRUNCATE|GRANT|REVOKE|CREATE|DROP|COPY)\b", outside_do, re.I), "owner-desk-read.sql: S1, S3 to S5 read only"
+    dec = json.loads((LAT / "decision.json").read_text())
+    assert (dec["schema_version"], dec["phase"], dec["plan"], dec["rule"], dec["label"]) == (1, "08.1", "08.1-40", "G40", "BM25LAT")
+    assert [(c["order"], c["id"], c["cell"], c["arm"], c["runtime_row"]) for c in dec["candidates"]] == [
+        (1, "A", "3_bm25_fp_cap", "v1c-bm25-bounded.json", {"key": "bm25_first_pass_limit", "value": "1"}),
+        (2, "A2", "4_bm25_fp_2000", "v1c-bm25-bounded.json", {"key": "bm25_first_pass_limit", "value": "2000"}),
+        (3, "B", "6_bm25_unset_cut020", "v1c-bm25-cut020.json", None),
+        (4, "A+B", "7_bm25_fp_cap_cut020", "v1c-bm25-cut020.json", {"key": "bm25_first_pass_limit", "value": "1"})], "candidates"
+    ch = dec["choice"]
+    assert (ch["statistic"], ch["warmup_calls"], ch["timed_calls"], ch["ts_cell"], ch["unset_cell"]) == ("median", 1, 5, "1_ts_rank_cd", "2_bm25_unset")
+    assert (ch["W"], ch["M"], ch["none_line"]) == ({"max_ratio_to_ts": 2.0, "max_ratio_to_unset": 0.5}, {"max_ratio_to_ts": 2.0}, "BM25LAT chosen: none")
+    assert dec["run_preconditions"]["effective_config_hash_A_A2"] == "37eef1396b84c39876372eee0286fa6931c84ead1d073c32b3415f1594fa7c39"
+    e = dec["eligibility"]
+    assert (e["recall_at_10_vs_ref_b"], e["v1b_recall_at_10"], e["recall_at_10_margin"], e["recall_at_10_min"]) == ("shown better", 0.757, 0.010, 0.747)
+    assert e["paired_recall_at_10_vs_v1b_not"] == "shown worse" and e["refusals_equal_v1b"] == {"correct_refusal_rate": 0.648, "false_refusal_rate": 0.109}
+    assert (e["search_stage_ratio"], e["ref_b_search_stage_upper_ms"]) == (1.3, {"p50": 406, "p95": 761})
+    assert (e["search_stage_p50_max_ms"], e["search_stage_p95_max_ms"], e["retrieval_p95_max_ms"]) == (528, 989, 2000)
+    assert e["search_stage_p50_max_ms"] == round(1.3 * 406) and e["search_stage_p95_max_ms"] == round(1.3 * 761)
+    assert e["retrieval_p50_report_only"] == {"ref_b_ms": [1105, 1146], "budget_ms": 1000}
+    pr = dec["proposals"]
+    assert pr["C"] == {"index": "idx_document_chunks_lexical_tenant_profile", "migration": "1045", "w_gather_over_own_matches_min": 1.3}
+    assert pr["E"] == {"minuend": "3_bm25_fp_cap", "subtrahend": "5_bm25_fp_cap_cand100", "share_of_minuend_min": 0.40}
+    assert dec["population"] == {"golden": "v1", "items": 476, "golden_sha256": "a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0"}
+    assert dec["money"] == {"proposed_cap_usd": 1.00, "estimate_usd": 0.82, "runs": 1}
+    assert dec["medical_cut020_values"] == {k: cut020_env[k] for k in LAT_CUT}
 
 harness = sorted((d / "harness").glob("*.json"))
 for p in harness:
