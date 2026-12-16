@@ -5,6 +5,7 @@
 # to this wrapper as saved answers in the run directory: env.sh (state sheet, read back), deployment.json (READY vehicle).
 # The wrapper holds no key value, no token and no plain reference. RAG_EVAL_SECRET is a 32-character placeholder; the
 # session's proxy puts the owner's value into x-rag-eval-secret for the vehicle's host.
+# Optional: P11_BYPASS_FILE (private file of an automation bypass; bypass-preload.cjs adds the header for the vehicle's host only).
 # Optional: P11_LOG (default PRIV/site-ladder), P11_ORG (organisation letter, default R), P11_PLUS (delta file of configs/).
 # Environment: P11_STACK (stack checkout), P11_VEHICLE (private vehicle.json).
 set -u
@@ -67,6 +68,7 @@ PY
 START=$(now)
 (cd "$STACK" && env -u SUPABASE_SERVICE_ROLE_KEY -u NEXT_PUBLIC_SUPABASE_URL -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u FT_ANTHROPIC_API_KEY \
   RAG_EVAL_SECRET=p11-placeholder-not-a-secret-000000 NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt \
+  ${P11_BYPASS_FILE:+P11_BYPASS_FILE="$P11_BYPASS_FILE" P11_VEHICLE_HOST="${BASE#https://}" NODE_OPTIONS="--require $(dirname "$0")/bypass-preload.cjs"} \
   npx tsx eval/harness/run-smoke.mts --golden "$ITEMS" --base-url "$BASE" --org "$ORG_ID" \
   --run-config "$RUN/run-config.json" --no-gate --out "$RUN") > "$RUN/harness.out" 2>&1
 CODE=$?
