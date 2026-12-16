@@ -34,11 +34,20 @@ Append-only. One row per call this plan makes to the finance project (storage of
 | 2026-12-16T18:33 | POST | vercel: rag-fin project domain | 11-11 vehicle domain rag-fin-eval.laoxiang.app, git branch owner-test/11-11, no redirect, not Production (owner "同意" relayed) | 200 |
 | 2026-12-16T18:34 | GET | vercel: rag-fin read | 11-11 vehicle: deployment list | 200 |
 | 2026-12-16T18:35 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: preview deployment of owner-test/11-11 at 07f25d57 | 200 |
-| 2026-12-16T19:47 | GET | vercel: rag-fin read | 11-11 vehicle: deployment state (QUEUED) | 200 |
+| 2026-12-16T19:47 | GET | vercel: rag-fin read | 11-11 vehicle: deployment state (QUEUED behind other team builds) | 200 |
+| 2026-12-16T19:3x | PATCH | vercel: rag-fin Preview write | 11-11 state f2-v2-dense: RAG_INGEST_ASYNC target production+preview -> production (Production value unchanged) | 200 |
+| 2026-12-16T19:3x | POST | vercel: rag-fin Preview write | 11-11 state f2-v2-dense: RAG_INGEST_ASYNC=on, target preview only (site constant of rule V-13) | 200 |
+| 2026-12-16T19:3x | PATCH | vercel: rag-fin preview deployment | 11-11 vehicle: first preview deployment cancelled before READY (built before the last state write) | 200 |
+| 2026-12-16T19:3x | POST | vercel: rag-fin preview deployment | 11-11 vehicle: preview deployment of owner-test/11-11 at 07f25d57, state f2-v2-dense | 200 |
+| 2026-12-16T19:4x | GET | vercel: rag-fin read | 11-11 vehicle: variable names read back after the state write | 200 |
+| 2026-12-16T19:5x | GET | vercel: rag-fin read | 11-11 vehicle: deployment READY, alias of the vehicle domain assigned | 200 |
+| 2026-12-16T19:5x | POST | vehicle: eval route without the secret header | 11-11 reach (R6-4): Vercel Authentication answer, not the application's | 401 |
+| 2026-12-16T19:5x | POST | vehicle: eval route with the placeholder header | 11-11 reach (R6-4): Vercel Authentication answer | 401 |
 
-11-11 calls logged: 31 of 31
+11-11 calls logged: 39 of 39
 
 transition check: clear (2026-12-15T21:01)
 deployment lock: taken
 deployment lock: held for the wait (2026-12-15T21:01): RAG_EVAL_SECRET on Preview and the vehicle's protection
 deployment lock: resumed under the same lock (2026-12-16T18:21), first Preview write 2026-12-16T18:30
+deployment lock: held for the wait (2026-12-16T19:52): OS-11-1 (the Preview deployment is behind Vercel protection), reply `bypass in the proxy`

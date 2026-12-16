@@ -87,3 +87,13 @@ restore limit: the Vercel connector offers no delete of an environment variable 
 
 scripts: `eval-finance/arm.sh` and `eval-finance/site_score.py` on `ops/orchestrator-briefs`
 tracer subset sha256: e92b765863c761e3ee9d139ec61aa1189dc3ea51bc08736779666927923efd05
+
+## Vehicle, 2026-12-16 (task 1, step 5)
+
+preview deployment: id=dpl_4sKk1RoKW8vzrxxjviwDto68h2NE commit=07f25d57b91600b8c48e0cc7eab77fef0a1edb1e
+preview deployments before: enabled (the connector's project read does not report the flag; a preview of owner-test/11-11 was created and built, so previews are not disabled; nothing set)
+state f2-v2-dense on Preview: 41 names sha256 e1d106a3371d7c7713884f5c3926951545c9d667acb1814c813e0edc57165826 (read back 2026-12-16; the state sheet passes `env-sh`)
+deviation (decision under standing authority, owner may overturn): `RAG_INGEST_ASYNC` is `off` on the site and `on` in rule V-13; every trace records it and rules G6-2 (b) and `env-sh` require the V-13 value, so the Preview state carries `on` for the lock (no ingestion runs on the vehicle); Production keeps `off`
+vehicle reachable: no (2026-12-16T19:52): the non-production project domain answers with Vercel Authentication (HTTP 401, not the application's JSON); the project's protection exempts production custom domains only
+waiting for the owner: OS-11-1 (the Preview deployment is behind Vercel protection) — remaining reply `bypass in the proxy` (`domain added` was given and did not exempt the vehicle)
+deployment lock: held for the wait (2026-12-16T19:52)
