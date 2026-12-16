@@ -201,6 +201,7 @@ export const ko = {
   sendPrompt: "프롬프트 전송",
   searchingStatus: "지식 베이스 검색 중…",
   stopGenerating: "생성 중지",
+  responseStopped: "응답이 중지되었습니다.",
   useVoice: "받아쓰기",
   stopRecording: "녹음 중지",
   processing: "처리 중...",
@@ -209,6 +210,10 @@ export const ko = {
   documentReady: "문서 준비됨",
   processingDocument: "문서 처리 중...",
   errorProcessingDocument: "문서 처리 오류",
+  tempDocNotAttached: "문서가 메시지에 추가되지 않았습니다. 다시 시도하거나 다른 파일을 선택하세요.",
+  tempDocPlainTextOnly: "여기서는 일반 텍스트(.txt) 파일만 임시 문서로 첨부할 수 있습니다. 문서가 메시지에 추가되지 않았습니다.",
+  attachmentUploadFailed: "이미지를 업로드하지 못했습니다. 다시 시도하거나 다른 파일을 선택하세요.",
+  tempDocPlainTextHint: "일반 텍스트(.txt)만",
   imageReady: "이미지 준비됨",
   
   // 3D generation
@@ -305,6 +310,7 @@ export const ko = {
   deleteFolderWithChats: "이 폴더의 모든 채팅도 삭제",
   deleteFolderKeepChats: "채팅이 루트 레벨로 이동됩니다",
   chats: "채팅",
+  chatSingular: "채팅",
   
   // Disclaimer
   disclaimer: `${getAppName()}은(는) 실수를 할 수 있습니다. 중요한 정보는 확인해 주세요.`,
@@ -470,6 +476,7 @@ export const ko = {
   
   // Relative time
   justNow: "방금 전",
+  oneMinuteAgo: "1분 전",
   minutesAgo: "분 전",
   oneHourAgo: "1시간 전",
   hoursAgo: "시간 전",
@@ -505,7 +512,7 @@ export const ko = {
   whatsAppModalTitle: "WhatsApp 연결",
   whatsAppModalDescription: "휴대폰의 WhatsApp으로 이 QR 코드를 스캔하여 연결하세요",
   whatsAppStatusTitle: "WhatsApp 연결됨",
-  whatsAppStatusDescription: "WhatsApp이 myRAG에 성공적으로 연결되었습니다",
+  whatsAppStatusDescription: `WhatsApp이 ${getAppName()}에 성공적으로 연결되었습니다`,
   whatsAppInstructions1: "1. 휴대폰에서 WhatsApp을 엽니다",
   whatsAppInstructions2: "2. 메뉴 또는 설정을 탭합니다",
   whatsAppInstructions3: "3. 연결된 기기를 탭합니다",
@@ -519,7 +526,7 @@ export const ko = {
   whatsAppStatus: "상태",
   whatsAppActive: "활성",
   whatsAppConnectedFor: "연결 시간",
-  whatsAppWorkingMessage: "모든 것이 정상적으로 작동하고 있습니다. WhatsApp으로 전송된 메시지는 myRAG에서 자동으로 처리됩니다.",
+  whatsAppWorkingMessage: `모든 것이 정상적으로 작동하고 있습니다. WhatsApp으로 전송된 메시지는 ${getAppName()}에서 자동으로 처리됩니다.`,
   whatsAppDisconnect: "WhatsApp 연결 해제",
   whatsAppDisconnecting: "연결 해제 중...",
   whatsAppConfirmDisconnect: "연결 해제 확인",

@@ -496,4 +496,10 @@ describe('defaults equal Phase 3: every write path with all Phase 3.1 switches a
     assert.equal(rag.loadRagConfig({ RAG_PIPELINE: 'v2' }).v2.rerankLocalIdf, 'classic');
     assert.equal(rag.loadRagConfig({ RAG_PIPELINE: 'v2', RAG_RERANK_LOCAL_IDF: 'classic' }).v2.rerankLocalIdf, 'classic');
   });
+
+  test('with default settings the common-term cutoff of the lexical leg is off (08.1-34, D-60)', () => {
+    assert.equal(process.env.RAG_LEXICAL_DF_CUTOFF, undefined, 'the run leaves RAG_LEXICAL_DF_CUTOFF unset');
+    assert.equal(rag.loadRagConfig({}).v2.lexicalDfCutoff.effective, false);
+    assert.equal(rag.loadRagConfig({ RAG_PIPELINE: 'v2', RAG_LEXICAL_SEARCH: 'true' }).v2.lexicalDfCutoff.effective, false);
+  });
 });

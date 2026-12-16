@@ -200,6 +200,7 @@ export const hr = {
   sendPrompt: "Pošalji upit",
   searchingStatus: "Pretraživanje baze znanja…",
   stopGenerating: "Zaustavi generiranje",
+  responseStopped: "Odgovor je zaustavljen.",
   useVoice: "Diktiraj",
   stopRecording: "Zaustavi snimanje",
   processing: "Obrada...",
@@ -208,6 +209,10 @@ export const hr = {
   documentReady: "Dokument spreman",
   processingDocument: "Obrada dokumenta...",
   errorProcessingDocument: "Greška pri obradi dokumenta",
+  tempDocNotAttached: "Dokument nije dodan u vašu poruku. Pokušajte ponovno ili odaberite drugu datoteku.",
+  tempDocPlainTextOnly: "Ovdje se kao privremeni dokumenti mogu priložiti samo datoteke s običnim tekstom (.txt). Dokument nije dodan u vašu poruku.",
+  attachmentUploadFailed: "Slika nije prenesena. Pokušajte ponovno ili odaberite drugu datoteku.",
+  tempDocPlainTextHint: "Samo običan tekst (.txt)",
   imageReady: "Slika spremna",
 
   // 3D generation
@@ -304,6 +309,7 @@ export const hr = {
   deleteFolderWithChats: "Također obriši sve razgovore u ovoj mapi",
   deleteFolderKeepChats: "Razgovori će biti premješteni na korijensku razinu",
   chats: "razgovori",
+  chatSingular: "razgovor",
 
   // Disclaimer
   disclaimer: `${getAppName()} može napraviti greške. Razmotrite provjeru važnih informacija.`,
@@ -471,6 +477,7 @@ export const hr = {
 
   // Relative time
   justNow: "Upravo sad",
+  oneMinuteAgo: "prije 1 minutu",
   minutesAgo: "minuta prije",
   oneHourAgo: "prije 1 sat",
   hoursAgo: "sati prije",
@@ -506,7 +513,7 @@ export const hr = {
   whatsAppModalTitle: "Poveži WhatsApp",
   whatsAppModalDescription: "Skenirajte ovaj QR kod s WhatsAppom na vašem telefonu za povezivanje",
   whatsAppStatusTitle: "WhatsApp povezan",
-  whatsAppStatusDescription: "Vaš WhatsApp je uspješno povezan s myRAG",
+  whatsAppStatusDescription: `Vaš WhatsApp je uspješno povezan s ${getAppName()}`,
   whatsAppInstructions1: "1. Otvorite WhatsApp na svom telefonu",
   whatsAppInstructions2: "2. Dodirnite izbornik ili postavke",
   whatsAppInstructions3: "3. Dodirnite povezane uređaje",
@@ -520,7 +527,7 @@ export const hr = {
   whatsAppStatus: "Status",
   whatsAppActive: "Aktivan",
   whatsAppConnectedFor: "Povezan",
-  whatsAppWorkingMessage: "Sve radi ispravno. Poruke poslane na vaš WhatsApp automatski će biti obrađene od strane myRAG.",
+  whatsAppWorkingMessage: `Sve radi ispravno. Poruke poslane na vaš WhatsApp automatski će biti obrađene od strane ${getAppName()}.`,
   whatsAppDisconnect: "Prekini vezu s WhatsApp",
   whatsAppDisconnecting: "Prekidanje veze...",
   whatsAppConfirmDisconnect: "Potvrdi prekid veze",

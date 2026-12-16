@@ -6,8 +6,9 @@ import type { z } from 'zod/v3';
 import { RetrieveResultSchema, type RetrieveResult, type RetrieveSearchPayloadSchema } from '../../rag-eval/contracts.generated';
 import type { BackendSearchRequest, RankedHit, RetrievalFilters } from '../backend/types';
 import type { FusedHit } from '../fusion/rrf';
-import { StageError, stageSpec } from '../pipeline';
-import { effectiveVersionScope } from '../query/filters';
+import { bufferedCollector, StageError, stageSpec } from '../pipeline';
+import { callPythonRetrieve, pythonRetrieveSettings, type PythonRetrieveEnv, type PythonRetrieveFailure } from './python-runtime-client';
+import { effectiveVersionScope, isCurrentVersionScope } from '../query/filters';
 import { scopeAccessFilter } from '../tenant/access';
 import type { TenantScope } from '../tenant/scope';
 import { sanitizeStageCounts, type TraceCollector } from '../trace/collector';
@@ -60,8 +61,9 @@ export type RetrievalCoreDelegate = (
 ) => Promise<RetrievalCoreReply>;
 
 /**
- * The closed refusal list (plan 08-04): the 13 conditions a member of SearchStagesInput drives, then the 7 the configuration drives,
- * in the order assertStage1Supported checks them. Stage 4 gives every code a disposition; a code leaves only when Python performs it
+ * The closed refusal list (plan 08-04): the 15 conditions a member of SearchStagesInput drives, then the 8 the configuration drives,
+ * in the order assertStage1Supported checks them (plan 06.2-59 added refusal_floor_history_fallback: Python's fuse stage does not
+ * compute the history-fallback floor value). Stage 4 gives every code a disposition; a code leaves only when Python performs it
  * (plan 08-21: lexical search, several variants, variant filters with their retries, standalone and translated tracking, the BM25
  * ladder).
  */
@@ -76,15 +78,19 @@ export const PYTHON_CORE_UNSUPPORTED_CODES = [
   'terminology',
   'lexical_options',
   'attributes',
+  'reference_keys',
   'speculative',
   'rollout',
   'stage_overrides',
+  'refusal_floor_history_fallback',
   'backend_not_pgvector',
   'lexical_icu_unavailable',
   'identifier_filter',
   'table_lookup',
   'exact_id_lookup',
   'source_recheck',
+  'dense_storage_halfvec',
+  'lexical_df_cutoff',
   'stage_disabled',
 ] as const;
 
@@ -112,6 +118,7 @@ export const SEARCH_INPUT_DISPOSITION = {
   filters: ['filters_missing'],
   trackStandalone: 'sent',
   trackTranslated: 'sent',
+  trackHistoryFallback: ['refusal_floor_history_fallback'],
   bindings: ['bindings'],
   searchDelegate: ['search_delegate'],
   translations: ['translations'],
@@ -124,6 +131,8 @@ export const SEARCH_INPUT_DISPOSITION = {
   speculative: ['speculative'],
   rolloutChunkingOverride: ['rollout'],
   rolloutDetail: ['rollout'],
+  references: ['reference_keys'],
+  asOfProposal: ['version_scope'],
 } as const satisfies Record<keyof SearchStagesInput, SearchInputDisposition>;
 
 /** The request needs a branch of runSearchStages the stage-1 Python core does not perform; nothing was sent. */
@@ -199,44 +208,66 @@ function refuse(code: PythonCoreUnsupportedCode): never {
 /**
  * The closed refusal list (PYTHON_CORE_UNSUPPORTED_CODES, in this order): every branch of runSearchStages other than the per-variant
  * search (filters, retries, the lexical ts_rank_cd leg), list building, RRF with standalone tracking, and dedupe on pgvector. A
- * condition is refused whenever TS would run or record something for it.
+ * condition is refused whenever TS would run or record something for it. Pure: returns the first refused code, or null (plan 08-24:
+ * pythonRuntimeSupports reads it).
  */
-export function assertStage1Supported(ctx: SearchStagesInput): void {
+export function stage1UnsupportedCode(ctx: SearchStagesInput): PythonCoreUnsupportedCode | null {
   const { input, config, profile, stageOverrides } = ctx;
   const variants = requestVariants(ctx);
 
-  if (ctx.filters === undefined) refuse('filters_missing');
-  if (variants.length === 0 || variants.length > MAX_CORE_VARIANTS) refuse('multiple_variants');
-  if (variants.some((variant) => variant.kind === 'terminology')) refuse('variant_kind');
+  if (ctx.filters === undefined) return 'filters_missing';
+  if (variants.length === 0 || variants.length > MAX_CORE_VARIANTS) return 'multiple_variants';
+  if (variants.some((variant) => variant.kind === 'terminology')) return 'variant_kind';
   const versions = effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel);
   // An ignored ask (RAG_VERSION_SCOPE off) reads the current versions and only adds versions_ignored; requestVariants drops an
   // ignored variant scope. A scope TS honours reads superseded versions, which the Python core does not perform.
-  if (versions.scope !== 'current' || variants.some((variant) => variant.versionScope !== undefined)) refuse('version_scope');
-  if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) refuse('bindings');
-  if (ctx.searchDelegate !== undefined) refuse('search_delegate');
-  if (hasTranslationWork(ctx.translations)) refuse('translations');
-  if (ctx.terminology !== undefined && ctx.terminology !== null) refuse('terminology');
-  if (ctx.lexical !== undefined) refuse('lexical_options');
-  if (ctx.attributes !== undefined) refuse('attributes');
-  if (ctx.speculative !== undefined) refuse('speculative');
-  if (ctx.rolloutChunkingOverride !== undefined || ctx.rolloutDetail !== undefined) refuse('rollout');
+  // Plan 08-26: a sub-question variant scoped to 'current' reads what no scope reads (runSearchStages' scopeForVariant drops it).
+  if (versions.scope !== 'current' || variants.some((variant) => !isCurrentVersionScope(variant.versionScope))) return 'version_scope';
+  // Plan 09-22: an as-of ask, honoured or not, adds TS-only trace codes (as_of, as_of_ignored) and the as-of check.
+  if (config.v2.asOfFilter && input.retrievalFilters?.asOf !== undefined) return 'version_scope';
+  // Plan 09-24: a proposed as-of date (D-37) runs the same TS-only as-of state and check.
+  if (ctx.asOfProposal !== undefined) return 'version_scope';
+  if (ctx.bindings && hasBindingWork(ctx.bindings.plan)) return 'bindings';
+  if (ctx.searchDelegate !== undefined) return 'search_delegate';
+  if (hasTranslationWork(ctx.translations)) return 'translations';
+  if (ctx.terminology !== undefined && ctx.terminology !== null) return 'terminology';
+  if (ctx.lexical !== undefined) return 'lexical_options';
+  if (ctx.attributes !== undefined) return 'attributes';
+  // CAP-08: TS builds list ref:0 from resolved rows (chat, embed, eval); the Python core does not, so such a request stays on TS.
+  if (ctx.config.v2.referenceKeys && ctx.references !== undefined && ctx.references.rows.length > 0) return 'reference_keys';
+  if (ctx.speculative !== undefined) return 'speculative';
+  if (ctx.rolloutChunkingOverride !== undefined || ctx.rolloutDetail !== undefined) return 'rollout';
   // Plan 08-22c: the eval seam admits retrieval overrides whose defined keys are only the rank keys (they reach pythonRankPlan, never
   // the search payload); any other key is refused. Plan 08-25's production hand-off must re-check this allowance.
   if (!rankOverridesOnly(stageOverrides?.retrievalOverrides) || !rankOverridesOnly(input.stageOverrides?.retrievalOverrides)) {
-    refuse('stage_overrides');
+    return 'stage_overrides';
   }
+  // Plan 06.2-59 (Phase 6 D-06 revision 2): TS computes the history-fallback floor value in its fuse stage; Python does not.
+  if (ctx.trackHistoryFallback && variants.some((variant) => variant.kind === 'history_fallback')) return 'refusal_floor_history_fallback';
 
   const resolved = resolveRetrievalBackend(profile, config, stageOverrides?.retrievalOverrides);
-  if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') refuse('backend_not_pgvector');
+  if (resolved.choice !== 'pgvector' || resolved.backend.id !== 'pgvector') return 'backend_not_pgvector';
   // TS records a lexical search without ICU as a degraded search run without a stage timeout, which the Python core does not perform.
-  if (config.v2.lexicalSearch && !getV2StartupVerdict().icuAvailable) refuse('lexical_icu_unavailable');
-  if (config.v2.identifierFilter) refuse('identifier_filter');
-  if (config.v2.tableLookup) refuse('table_lookup');
-  if (config.exactIdLookup) refuse('exact_id_lookup');
-  if (sourceRecheckDecision('pgvector', config.sourceRecheck).run) refuse('source_recheck');
+  if (config.v2.lexicalSearch && !getV2StartupVerdict().icuAvailable) return 'lexical_icu_unavailable';
+  if (config.v2.identifierFilter) return 'identifier_filter';
+  if (config.v2.tableLookup) return 'table_lookup';
+  if (config.exactIdLookup) return 'exact_id_lookup';
+  if (sourceRecheckDecision('pgvector', config.sourceRecheck).run) return 'source_recheck';
+  // VEC-05 (D-20): the core forwards resolved scan arguments and has no readiness ladder, so a halfvec read that met a refusal would
+  // fail with no fallback; such a request stays on TS.
+  if (config.denseStorage === 'halfvec') return 'dense_storage_halfvec';
+  // Plan 08.1-34: the common-term cutoff cuts tokens in the TS search stage; Python sends them uncut, so the request stays on TS.
+  if (config.v2.lexicalDfCutoff.effective) return 'lexical_df_cutoff';
   for (const name of CORE_STAGE_NAMES) {
-    if (!stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).enabled) refuse('stage_disabled');
+    if (!stageSpec(config, profile, name, name === 'dedupe' ? 'skip' : 'throw', stageOverrides).enabled) return 'stage_disabled';
   }
+  return null;
+}
+
+/** The eval arm's form of stage1UnsupportedCode: throws PythonCoreUnsupportedError with the first refused code. */
+export function assertStage1Supported(ctx: SearchStagesInput): void {
+  const code = stage1UnsupportedCode(ctx);
+  if (code !== null) refuse(code);
 }
 
 function wireFilters(filters: RetrievalFilters): RetrievalCoreFilters {
@@ -696,4 +727,108 @@ function rankCount(rank: PythonRankDecision | undefined, unserved: string | unde
 /** The observed(...) rule of applyRefusal: the floor key is named while the translated floor is effective and the floor decided. */
 function floorKeyObserved(rankPlan: PythonRankPlan | null, reply: RetrievalCoreReply): boolean {
   return rankPlan !== null && rankPlan.translatedFloor && reply.rank?.refusal?.gate.decision === 'not_applied';
+}
+
+/** Plan 08-25: the reason codes of a python_runtime record with status skipped (D-35); the record's detail carries one of them. */
+export type PythonRuntimeFallbackReason = PythonRetrieveFailure | 'failed';
+
+/** A failed /v1/retrieve hop; its reason is the python_runtime record's detail. Exported for the eval harness's forced failure. */
+export class PythonRuntimeHopError extends Error {
+  constructor(readonly reason: PythonRetrieveFailure) {
+    super(`[Python Runtime] ${reason}`);
+    this.name = 'PythonRuntimeHopError';
+  }
+}
+
+/** The hop's share of the profile's search timeout: a cold or slow sidecar ends in the TS fallback within the search budget. */
+const HOP_TIMEOUT_SHARE = 0.8;
+
+export function pythonRuntimeHopTimeoutMs(searchTimeoutMs: number): number {
+  return Math.max(1, Math.floor(searchTimeoutMs * HOP_TIMEOUT_SHARE));
+}
+
+export interface PythonRuntimeInput {
+  search: SearchStagesInput;
+  rank: PythonRankDecision;
+  /** The server settings; the sidecar URL and both secrets are read from it through pythonRetrieveSettings, nothing else. */
+  env: PythonRetrieveEnv;
+  fetch?: typeof fetch;
+}
+
+function fallbackReason(error: unknown): PythonRuntimeFallbackReason {
+  if (error instanceof PythonRuntimeHopError) return error.reason;
+  if (error instanceof PythonCoreReplyError) return 'invalid_reply';
+  return 'failed';
+}
+
+/**
+ * PYR-04 (plan 08-25; D-02, D-23, D-35): the production hand-off of chat and embed retrieval to POST /v1/retrieve. Returns the
+ * search output (with Python's rank stages when it served them), or null when TS must serve the request:
+ * - the effective request is not supported: one python_runtime record, status disabled, detail runtime_unsupported:<code>, no call;
+ * - the hop failed (timeout, non-200, capability mismatch, invalid reply, ...): Python's stage records are discarded and one
+ *   python_runtime record, status skipped, detail <reason>, is kept; one [Python Runtime] log line with the trace id and the reason.
+ * The record never enters the status derivation (statusRecords), so a fallback never changes what the user is told.
+ */
+export async function runPythonRuntime(runtime: PythonRuntimeInput): Promise<PythonRetrievalCoreOutput | null> {
+  const ctx = runtime.search;
+  const { collector, config, profile, stageOverrides } = ctx;
+  // Imported here: python-capabilities reads this module's code list at load.
+  const { pythonRuntimeSupports } = await import('./python-capabilities');
+  const verdict = pythonRuntimeSupports({ search: ctx, rank: runtime.rank });
+  if (!verdict.supported) {
+    const at = collector.now();
+    collector.record({
+      name: PYTHON_RUNTIME_STAGE,
+      status: 'disabled',
+      reason: 'disabled',
+      startedAt: at,
+      endedAt: at,
+      detail: `runtime_unsupported:${verdict.code}`,
+    });
+    return null;
+  }
+
+  const timeoutMs = pythonRuntimeHopTimeoutMs(stageSpec(config, profile, 'search', 'throw', stageOverrides).timeoutMs);
+  const tokenProfile = profile === 'embed' ? 'embed' : 'chat';
+  const delegate: RetrievalCoreDelegate = async (request, { signal, scope }) => {
+    const outcome = await callPythonRetrieve({
+      scope,
+      profile: tokenProfile,
+      payload: request,
+      ...pythonRetrieveSettings(runtime.env),
+      signal,
+      timeoutMs,
+      ...(runtime.fetch ? { fetch: runtime.fetch } : {}),
+    });
+    if (!outcome.ok) throw new PythonRuntimeHopError(outcome.reason);
+    return outcome.result;
+  };
+
+  return runPythonCoreOrFallback(ctx, delegate, runtime.rank);
+}
+
+/**
+ * The fallback of runPythonRuntime (plan 08-25), shared with the eval seam's forced-failure arm (plan 08-26): Python's stage records
+ * are buffered and committed only on success; on any failure they are dropped, one python_runtime record with status skipped and
+ * detail <reason> is kept, one [Python Runtime] line is logged, and null tells the caller to run the TS search stages.
+ */
+export async function runPythonCoreOrFallback(
+  ctx: SearchStagesInput,
+  delegate: RetrievalCoreDelegate,
+  rank: PythonRankDecision | undefined,
+): Promise<PythonRetrievalCoreOutput | null> {
+  const { collector, profile } = ctx;
+  const attempt = bufferedCollector(collector);
+  const startedAt = collector.now();
+  try {
+    const output = await runPythonRetrievalCore({ ...ctx, collector: attempt }, delegate, rank);
+    attempt.commit();
+    return output;
+  } catch (error) {
+    const reason = ctx.signal.aborted ? 'aborted' : fallbackReason(error);
+    collector.record({ name: PYTHON_RUNTIME_STAGE, status: 'skipped', startedAt, endedAt: collector.now(), detail: reason });
+    // One line per fallback (the shared logger would fold repeats): ids, the reason code and counts only.
+    console.warn('[Python Runtime] fallback to TS retrieval', { traceId: collector.traceId, profile, reason });
+    return null;
+  }
 }

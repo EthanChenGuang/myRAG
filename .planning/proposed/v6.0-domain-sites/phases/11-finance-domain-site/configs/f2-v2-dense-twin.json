@@ -1,0 +1,30 @@
+{
+  "env": {
+    "RAG_BEHAVIOR_MODE": "strict",
+    "RAG_CITATIONS": "false",
+    "RAG_CONTEXT_COMPRESSION": "false",
+    "RAG_CONTEXT_EDGE_ORDER": "false",
+    "RAG_CONTEXT_TAGGING": "false",
+    "RAG_DISABLED_STAGES": "refusal",
+    "RAG_GROUNDEDNESS": "false",
+    "RAG_HNSW_ITERATIVE_SCAN": "off",
+    "RAG_INGEST_PIPELINE": "unified",
+    "RAG_INJECTION_CHECK": "off",
+    "RAG_LEXICAL_SEARCH": "false",
+    "RAG_LEXICAL_TRANSLATION": "false",
+    "RAG_PARENT_CHILD": "false",
+    "RAG_PIPELINE": "v2",
+    "RAG_QUERY_FRAMEWORK": "llamaindex",
+    "RAG_QUERY_HYDE": "false",
+    "RAG_QUERY_LAYER": "false",
+    "RAG_REFUSAL_FLOOR": "similarity",
+    "RAG_REFUSAL_THRESHOLD": "false",
+    "RAG_RERANKER": "none",
+    "RAG_SEMANTIC_CACHE": "off",
+    "RAG_SUPPORTED_LANGUAGES": "zh,en,it"
+  },
+  "name": "f2-v2-dense-twin",
+  "overrides": {
+    "final_top_k": 10
+  }
+}

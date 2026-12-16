@@ -38,6 +38,9 @@ const DERIVED_TABLES = [
   'rag_semantic_cache',
   'rag_golden_evidence_index',
   'rag_scope_centroids',
+  'rag_reference_keys',
+  // Phase 12 (1047, plan 12-10, rule G12-X-2): the half-precision copy of every tenant's dense vectors; its readers join document_chunks.
+  'rag_chunk_halfvec',
 ];
 
 const FILTERED_COMMON = [
@@ -58,6 +61,9 @@ const FILTERED_COMMON = [
   'rag_tenant_doc_types',
   'rag_voice_keyword_candidates',
   'rag_source_recheck',
+  'rag_reference_lookup',
+  'rag_reference_cited',
+  'rag_as_of_valid_chunks',
 ];
 
 const FILTERED: Record<DeploymentMode, string[]> = {
@@ -152,6 +158,8 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_fingerprint_backfill_write',
       'rag_online_judge_scores_record',
       'rag_query_cluster_assign',
+      'rag_write_reference_keys',
+      'rag_reference_key_state_for',
     ],
   },
   {
@@ -263,6 +271,18 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     functions: ['rag_chunking_retire_check', 'rag_chunking_tenants', 'rag_chunking_usage_page', 'rag_chunking_storage', 'rag_chunking_purge_batch'],
   },
   {
+    reason:
+      'Half-precision copy conversion (1050, plan 12-06): service_role only, operator CLI (npm run rag:halfvec) only, tenant-checked where tenant-scoped; returns counts, byte sizes, states, chunk ids as a paging cursor, index definitions and tenant keys, never chunk text or a vector.',
+    functions: [
+      'rag_halfvec_convert_batch',
+      'rag_halfvec_orphan_batch',
+      'rag_halfvec_check',
+      'rag_halfvec_mark_ready',
+      'rag_halfvec_clear_batch',
+      'rag_halfvec_removal_report',
+    ],
+  },
+  {
     reason: 'Phase 4.3 access or visibility helper: it applies or reports the labels itself (0922, 0921).',
     functions: [
       'rag_chunks_visible',
@@ -276,8 +296,12 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     ],
   },
   {
-    reason: 'Phase 7 catalog-only readiness report (0748): reads pg_catalog only and returns reason codes and function or table names, no row of a content table.',
-    functions: ['rag_vector_sync_access_readiness'],
+    reason: 'Catalog-only report: Phase 7 readiness (0748) and the dense profile index reports (1051, 1052) read pg_catalog and the chunking profile registry and return codes, names, flags and DDL text, no row of a content table.',
+    functions: ['rag_vector_sync_access_readiness', 'rag_dense_profile_indexes', 'rag_dense_tenant_index', 'rag_halfvec_profile_indexes', 'rag_halfvec_tenant_index'],
+  },
+  {
+    reason: 'Dense query text builder (1051, 1052): returns SQL text for hybrid_search_chunks, which applies the access filter; it reads pg_index and the request temp table and names rag_chunk_halfvec only as a regclass, no row of a content table.',
+    functions: ['rag_dense_hits_sql'],
   },
   {
     reason: 'Semantic cache store side: resolves the sources of an answer being stored; the lookup rag_cache_check is FILTERED (0931).',
@@ -369,6 +393,20 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_vector_sync_document_rows',
       'rag_vector_sync_expand',
       'rag_vector_sync_reconcile_summary',
+    ],
+  },
+  {
+    reason:
+      'Reference tenant data (Phase 9, role 1): service_role only; the admin functions take p_actor and admit only an admin of the tenant; they read and write tenant rule sets and aliases, never a content table; listed so that a later body that joins a content table is named by this test.',
+    functions: [
+      'rag_reference_rule_sets_list',
+      'rag_reference_rule_set_upsert',
+      'rag_reference_rule_set_delete',
+      'rag_reference_aliases_list',
+      'rag_reference_alias_upsert',
+      'rag_reference_alias_delete',
+      'rag_reference_rules_for',
+      'rag_reference_tenant_data_delete',
     ],
   },
 ];
@@ -542,6 +580,8 @@ for (const mode of MODES) {
         rag_semantic_cache: 'tenant_key',
         rag_golden_evidence_index: 'item_id',
         rag_scope_centroids: 'group_key',
+        rag_reference_keys: 'doc_key',
+        rag_chunk_halfvec: 'chunk_id::text',
       };
       assert.deepEqual(Object.keys(column).sort(), [...DERIVED_TABLES].sort());
       for (const table of DERIVED_TABLES) {

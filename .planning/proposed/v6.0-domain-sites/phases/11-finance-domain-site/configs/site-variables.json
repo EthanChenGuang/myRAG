@@ -165,6 +165,111 @@
       "kind": "secret",
       "set_by": "owner",
       "time": "run"
+    },
+    {
+      "name": "RAG_LEXICAL_SEARCH",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "true"
+      ],
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_LEXICAL_SCORING",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "ts_rank_cd",
+        "bm25"
+      ],
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_LEXICAL_BM25_K1",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "1.2"
+      ],
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_LEXICAL_BM25_B",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "0.75"
+      ],
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_RERANKER",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "local_bm25",
+        "voyage"
+      ],
+      "hosted": [
+        "voyage"
+      ],
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_RERANK_TIER_CHAT",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "quality",
+        "fast"
+      ],
+      "hosted_only": true,
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_RERANK_LOCAL_STATS",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "pool"
+      ],
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_RETRIEVAL_PARAMS_OVERRIDE",
+      "plan": "11-14",
+      "kind": "candidate",
+      "pattern": "^cap=(25|50)$",
+      "hosted_only": true,
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "RAG_REGISTRY_TEXTS",
+      "plan": "11-14",
+      "kind": "candidate",
+      "values": [
+        "true"
+      ],
+      "set_by": "session",
+      "time": "run"
+    },
+    {
+      "name": "VOYAGE_API_KEY",
+      "plan": "11-14",
+      "kind": "secret",
+      "hosted_only": true,
+      "optional": true,
+      "set_by": "owner",
+      "time": "run"
     }
   ],
   "absent": [
@@ -179,7 +284,6 @@
     "RAG_LEXICAL_TRANSLATION",
     "RAG_DOC_TRANSLATION",
     "RAG_EMBEDDING_PROFILES",
-    "RAG_REGISTRY_TEXTS",
     "RAG_DOMAIN_EXPERT_REVIEW"
   ]
 }

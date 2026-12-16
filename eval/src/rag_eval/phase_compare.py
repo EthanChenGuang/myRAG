@@ -1009,6 +1009,9 @@ def materialise_run_config(run: RunSpec, profiles: list[dict[str, Any]]) -> dict
     config["overrides"] = overrides or None
     if base.get("generator_model") is not None:
         config["generator_model"] = base["generator_model"]
+    # Plan 12-09: the fixture preparation key of the phase 12 runs (halfvec-not-ready); absent everywhere else.
+    if base.get("halfvec_prepare") is not None:
+        config["halfvec_prepare"] = base["halfvec_prepare"]
     return config
 
 
@@ -1439,7 +1442,7 @@ def render_markdown(c: PhaseComparison) -> str:
 
 SWITCH_NAME = re.compile(r"^(NEXT_PUBLIC_)?RAG_[A-Z0-9_]+$")
 SECRET_PART = re.compile(r"(KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL)S?(_|$)")
-HarnessFlag = Literal["--citations", "--groundedness", "--python-retrieval", "--python-transforms"]
+HarnessFlag = Literal["--citations", "--groundedness", "--python-retrieval", "--python-retrieval-fail", "--python-transforms"]
 BuiltinCheck = Literal["paired_all_zero", "retrieval_unchanged", "no_slice_drop", "citation_validity", "gate", "report_only"]
 BUILTIN_CHECKS: tuple[str, ...] = (
     "paired_all_zero",
@@ -1535,15 +1538,32 @@ class CategoryNoiseSpec(_Model):
         return "category_noise"
 
 
+class GainOnlyItem(_Model):
+    id: str = Field(min_length=1)
+    cause: str = Field(min_length=1)
+
+
 class RetrievalUnchangedSpec(_Model):
-    """retrieval_unchanged over the items outside `exclude_categories`."""
+    """retrieval_unchanged over the items outside `exclude_categories`.
+
+    Items of `gain_only_categories` and the items of `gain_only_items` (each with its stated cause) are compared item by item
+    with the run `reference` instead: none of their Recall@5, Recall@10 or MRR may be lower; every other item stays equal."""
 
     kind: Literal["retrieval_unchanged"]
     exclude_categories: list[str] = Field(default_factory=list)
+    gain_only_categories: list[str] = Field(default_factory=list)
+    gain_only_items: list[GainOnlyItem] = Field(default_factory=list)
+    reference: str | None = None
 
     @model_validator(mode="after")
     def _exclude(self) -> RetrievalUnchangedSpec:
         _categories(self.exclude_categories, "retrieval_unchanged exclude_categories")
+        _categories(self.gain_only_categories, "retrieval_unchanged gain_only_categories")
+        if (self.gain_only_categories or self.gain_only_items) and self.reference is None:
+            raise ValueError("retrieval_unchanged gain-only lists need a reference run")
+        ids = [item.id for item in self.gain_only_items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("retrieval_unchanged gain_only_items repeat an id")
         return self
 
     @property
@@ -1595,19 +1615,29 @@ class EqualRunsSpec(_Model):
         return f"equal_runs:{self.reference}"
 
 
+# Plan 08-26: trace fields equal_retrieval may relabel; only ids a fixture session assigns at random belong here.
+RelabelField = Literal["dup_cluster_id"]
+
+
 class EqualRetrievalSpec(_Model):
     """D-16, D-32: item by item, this run's whole RagTrace equals that of an earlier item run on the same data, scores included,
     with no tolerance; only EQUAL_RETRIEVAL_EXCLUDED_FIELDS and the `ignore_stages` keys of stage_status and stage_counts are
     left out. Never vacuous: a missing trace fails, fewer than `min_items` compared items fail, and each `require_stages`
     stage must be `ok` on every trace of this run and absent from every trace of the reference (which runtime served).
     With `require_when` (Phase 8 stage 3), the required stages must be `ok` on every trace of this run where one of those stages
-    is `ok` (the traces whose query was rewritten), and at least one trace of this run must be such a trace."""
+    is `ok` (the traces whose query was rewritten), and at least one trace of this run must be such a trace.
+    `require_stage_status` (plan 08-26) is the status the required stages must carry: `ok` by default, `skipped` for the fallback pair
+    whose Python calls all fail. `relabel_fields` (plan 08-26) names trace fields whose values are ids a fixture session assigns at
+    random (`dup_cluster_id`): within each trace they are replaced by their order of first appearance, so the comparison keeps which
+    chunks share a value and drops the value itself."""
 
     kind: Literal["equal_retrieval"]
     reference: str
     ignore_stages: list[str] = Field(default_factory=list)
     require_stages: list[str] = Field(default_factory=list)
     require_when: list[str] = Field(default_factory=list)
+    require_stage_status: Literal["ok", "skipped"] = "ok"
+    relabel_fields: list[RelabelField] = Field(default_factory=list)
     min_items: int = Field(default=1, ge=1)
 
     @model_validator(mode="after")
@@ -1626,6 +1656,10 @@ class EqualRetrievalSpec(_Model):
             )
         if self.require_when and not self.require_stages:
             raise ValueError("equal_retrieval: require_when narrows require_stages; name the required stage(s)")
+        if self.require_stage_status != "ok" and not self.require_stages:
+            raise ValueError("equal_retrieval: require_stage_status applies to require_stages; name the required stage(s)")
+        if len(set(self.relabel_fields)) != len(self.relabel_fields):
+            raise ValueError("equal_retrieval relabel_fields: field names must be unique")
         overlap = sorted(set(self.require_when) & (set(self.require_stages) | set(self.ignore_stages)))
         if overlap:
             raise ValueError(f"equal_retrieval: require_when stage(s) {', '.join(overlap)} must be compared, not required or ignored")
@@ -1753,6 +1787,8 @@ class SwitchRun(_Model):
             raise ValueError(f"run {self.name}: env overlays a base run config; name one")
         if len(set(self.harness_flags)) != len(self.harness_flags):
             raise ValueError(f"run {self.name}: harness flags must be unique")
+        if "--python-retrieval-fail" in self.harness_flags and "--python-retrieval" not in self.harness_flags:
+            raise ValueError(f"run {self.name}: --python-retrieval-fail needs --python-retrieval")
         names = [check_name(check) for check in self.checks]
         if len(set(names)) != len(names):
             raise ValueError(f"run {self.name}: checks must be unique")
@@ -1826,6 +1862,10 @@ class SwitchComparisonSpec(_Model):
                         raise ValueError(f"run {run.name}: {check.name} must name an earlier run")
                     if reference.cache_pairs or reference.fixture_mode != run.fixture_mode:
                         raise ValueError(f"run {run.name}: {check.name} must name an item run of fixture mode {run.fixture_mode}")
+                if isinstance(check, RetrievalUnchangedSpec) and check.reference is not None:
+                    reference = earlier.get(check.reference)
+                    if reference is None or reference.cache_pairs or reference.fixture_mode != run.fixture_mode:
+                        raise ValueError(f"run {run.name}: retrieval_unchanged reference must name an earlier item run of fixture mode {run.fixture_mode}")
                 if isinstance(check, LatencyBudgetSpec) and check.against is not None:
                     reference = earlier.get(check.against)
                     if reference is None or reference.cache_pairs or reference.fixture_mode != run.fixture_mode:
@@ -1940,20 +1980,65 @@ def paired_all_zero_check(output: RunOutput, baseline: Baseline, noise: NoiseCon
 
 
 def retrieval_unchanged_check(
-    output: RunOutput, baseline: Baseline, noise: NoiseConfig, *, exclude_categories: list[str] | None = None
+    output: RunOutput,
+    baseline: Baseline,
+    noise: NoiseConfig,
+    *,
+    exclude_categories: list[str] | None = None,
+    check: RetrievalUnchangedSpec | None = None,
+    reference: RunOutput | None = None,
 ) -> CheckResult:
     """Every Recall@5, Recall@10 and MRR paired difference is zero; answer-only request options may differ (gate.ANSWER_ONLY_OPTIONS).
 
-    exclude_categories leaves those items out of every paired cell (for example injection items whose attack documents a defense drops)."""
+    exclude_categories leaves those items out of every paired cell (for example injection items whose attack documents a defense drops).
+    With a spec carrying gain-only lists, those items leave the paired cells and are compared with `reference` item by item: a lower
+    value on any retrieval metric fails."""
     report = output.report
-    if exclude_categories:
-        excluded = set(exclude_categories)
-        report = report.model_copy(update={"items": [item for item in report.items if item.category not in excluded]})
+    excluded = set(exclude_categories or [])
+    if check is not None:
+        excluded |= set(check.exclude_categories)
+    gain_categories = set(check.gain_only_categories) if check is not None else set()
+    gain_ids = {item.id for item in check.gain_only_items} if check is not None else set()
+    gain_only = [item for item in report.items if item.category in gain_categories or item.item_id in gain_ids]
+    gain_only_ids = {item.item_id for item in gain_only}
+    if excluded or gain_only_ids:
+        report = report.model_copy(
+            update={"items": [item for item in report.items if item.category not in excluded and item.item_id not in gain_only_ids]}
+        )
     gate = evaluate_gate(report, baseline, noise)
     nonzero = _paired_cells(gate, RETRIEVAL_METRICS)
-    passed = gate.paired is not None and not gate.mismatches and not nonzero
-    detail = [*gate.mismatches, *nonzero] or ([] if gate.paired is not None else ["no paired comparison"])
-    return CheckResult(name="retrieval_unchanged", passed=passed, detail=detail)
+    lost: list[str] = []
+    gained = 0
+    measures: dict[str, float | None] = {}
+    if gain_categories or gain_ids:
+        if reference is None:
+            lost.append("gain-only lists need the reference run's report")
+        else:
+            off_by_id = {item.item_id: item for item in reference.report.items}
+            for item in gain_only:
+                off = off_by_id.get(item.item_id)
+                if off is None:
+                    lost.append(f"{item.item_id}: not in the reference run")
+                    continue
+                on_values, off_values = item_metrics(item), item_metrics(off)
+                drops = [
+                    f"{metric} {off_values[metric]:.4f} -> {on_values[metric]:.4f}"
+                    for metric in RETRIEVAL_METRICS
+                    if on_values[metric] is not None and off_values[metric] is not None and on_values[metric] < off_values[metric]
+                ]
+                if drops:
+                    lost.append(f"{item.item_id}: lower {'; '.join(drops)}")
+                elif any(
+                    on_values[metric] is not None and off_values[metric] is not None and on_values[metric] > off_values[metric]
+                    for metric in RETRIEVAL_METRICS
+                ):
+                    gained += 1
+            missing = sorted(gain_ids - {item.item_id for item in report.items} - gain_only_ids)
+            lost.extend(f"{item_id}: listed gain-only item not in this run" for item_id in missing)
+        measures = {"gain_only_items": float(len(gain_only)), "gain_only_gained": float(gained), "gain_only_lost": float(len(lost))}
+    passed = gate.paired is not None and not gate.mismatches and not nonzero and not lost
+    detail = [*gate.mismatches, *nonzero, *lost] or ([] if gate.paired is not None else ["no paired comparison"])
+    return CheckResult(name="retrieval_unchanged", passed=passed, detail=detail, measures=measures)
 
 
 def no_slice_drop_check(output: RunOutput, baseline: Baseline, noise: NoiseConfig) -> CheckResult:
@@ -2307,11 +2392,30 @@ EQUAL_RETRIEVAL_EXCLUDED_FIELDS: dict[str, str] = {
 }
 
 
-def _retrieval_signature(trace: RagTrace, ignore_stages: frozenset[str]) -> dict[str, Any]:
+def _relabel(value: Any, fields: frozenset[str], labels: dict[Any, str]) -> Any:
+    """Replaces the values of `fields` by `#<n>` in order of first appearance (depth first, keys in their dump order); None stays."""
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for key, item in value.items():
+            if key in fields and item is not None and not isinstance(item, (dict, list)):
+                out[key] = labels.setdefault(item, f"#{len(labels)}")
+            else:
+                out[key] = _relabel(item, fields, labels)
+        return out
+    if isinstance(value, list):
+        return [_relabel(item, fields, labels) for item in value]
+    return value
+
+
+def _retrieval_signature(
+    trace: RagTrace, ignore_stages: frozenset[str], relabel_fields: frozenset[str] = frozenset()
+) -> dict[str, Any]:
     signature = trace.model_dump(mode="json", exclude=set(EQUAL_RETRIEVAL_EXCLUDED_FIELDS))
     for field in ("stage_status", "stage_counts"):
         if isinstance(signature.get(field), dict):
             signature[field] = {stage: value for stage, value in signature[field].items() if stage not in ignore_stages}
+    if relabel_fields:
+        signature = _relabel(signature, relabel_fields, {})
     return signature
 
 
@@ -2350,6 +2454,7 @@ def equal_retrieval_check(output: RunOutput, reference_output: RunOutput, *, che
             detail.append(f"item(s) missing from {reference}: {', '.join(only_ours)}")
         return CheckResult(name=name, passed=False, detail=detail)
     ignore = frozenset(check.ignore_stages)
+    relabel = frozenset(check.relabel_fields)
     missing_ours = [item_id for item_id in observed_ids if item_id not in ours]
     missing_theirs = [item_id for item_id in observed_ids if item_id not in theirs]
     missing = set(missing_ours) | set(missing_theirs)
@@ -2360,8 +2465,8 @@ def equal_retrieval_check(output: RunOutput, reference_output: RunOutput, *, che
         if item_id in missing:
             continue
         compared += 1
-        mine = _retrieval_signature(ours[item_id], ignore)
-        other = _retrieval_signature(theirs[item_id], ignore)
+        mine = _retrieval_signature(ours[item_id], ignore, relabel)
+        other = _retrieval_signature(theirs[item_id], ignore, relabel)
         if mine == other:
             continue
         differing.append(item_id)
@@ -2385,10 +2490,11 @@ def equal_retrieval_check(output: RunOutput, reference_output: RunOutput, *, che
     ]
     if check.require_when and output.traces and not subject:
         detail.append(f"no trace of this run has a require_when stage ok ({', '.join(check.require_when)})")
+    required_status = check.require_stage_status
     for stage in check.require_stages:
-        lacking = sorted(trace.item_id or "<no item id>" for trace in subject if trace.stage_status.get(stage) != "ok")
+        lacking = sorted(trace.item_id or "<no item id>" for trace in subject if trace.stage_status.get(stage) != required_status)
         if lacking:
-            detail.append(f"stage {stage} is not ok on {len(lacking)} trace(s) of this run: {', '.join(lacking)}")
+            detail.append(f"stage {stage} is not {required_status} on {len(lacking)} trace(s) of this run: {', '.join(lacking)}")
         carrying = sorted(trace.item_id or "<no item id>" for trace in reference_output.traces if _carries_stage(trace, stage))
         if carrying:
             detail.append(f"stage {stage} is present on {len(carrying)} trace(s) of {reference}: {', '.join(carrying)}")
@@ -2630,7 +2736,15 @@ def run_switch_comparison(
             elif isinstance(check, CategoryNoiseSpec):
                 checks.append(category_noise_check(output, baseline, noise, exclude=list(check.exclude)))
             elif isinstance(check, RetrievalUnchangedSpec):
-                checks.append(retrieval_unchanged_check(output, baseline, noise, exclude_categories=list(check.exclude_categories)))
+                checks.append(
+                    retrieval_unchanged_check(
+                        output,
+                        baseline,
+                        noise,
+                        check=check,
+                        reference=item_outputs[check.reference] if check.reference is not None else None,
+                    )
+                )
             elif isinstance(check, LatencyBudgetSpec):
                 budgets = _read_model(LatencyBudgets, check.budgets, "latency budgets")
                 reference = item_outputs[check.against] if check.against is not None else None
@@ -3275,6 +3389,24 @@ def _schema_version(path: Path) -> int | None:
     return payload.get("schema_version") if isinstance(payload, dict) else None
 
 
+def select_fixture_mode(spec: SwitchComparisonSpec, mode: FixtureMode) -> SwitchComparisonSpec:
+    """Plan 08-26: the spec's runs of one fixture mode (CI runs the prechunked pairs on pull requests, the ingest pairs on dispatch).
+    A check's reference always has the run's own fixture mode, so every reference survives; verdict rows naming a dropped run go."""
+    runs = [run for run in spec.runs if run.fixture_mode == mode]
+    if not runs:
+        raise ComparisonError(f"the spec has no run of fixture mode {mode}")
+    kept = {run.name for run in runs}
+    verdicts = [verdict for verdict in spec.verdicts if all(ref.partition("/")[0] in kept for ref in verdict.checks)]
+    return SwitchComparisonSpec.model_validate(
+        {
+            **spec.model_dump(mode="json", exclude_defaults=False),
+            "runs": [run.model_dump(mode="json") for run in runs],
+            "verdicts": [verdict.model_dump(mode="json") for verdict in verdicts],
+            "baselines": {mode: spec.baselines[mode]},
+        }
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="rag_eval.phase_compare", description="Phase comparison against the baseline (schema 1: Phase 4 D-28; schema 2: switch runs; schema 3: per-switch arms)"
@@ -3282,16 +3414,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--spec", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--runs", type=Path, help="schema 3 only: JSON mapping each arm to its off and on report.json")
+    parser.add_argument(
+        "--fixture-mode", choices=["prechunked", "ingest"], help="schema 2 only: run only the spec's runs of this fixture mode"
+    )
     args = parser.parse_args(argv)
     try:
         spec_path = resolve_cli_path(args.spec)
+        if args.fixture_mode is not None and _schema_version(spec_path) != 2:
+            raise ComparisonError("--fixture-mode applies to a schema-2 spec only")
         if _schema_version(spec_path) == 3:
             if args.runs is None:
                 raise ComparisonError("a schema-3 spec needs --runs")
             result = run_arm_comparison(spec_path, resolve_cli_path(args.runs), resolve_cli_path(args.out))
         elif _schema_version(spec_path) == 2:
+            switch_spec: SwitchComparisonSpec | Path = spec_path
+            if args.fixture_mode is not None:
+                switch_spec = select_fixture_mode(_read_model(SwitchComparisonSpec, str(spec_path), "comparison spec"), args.fixture_mode)
             result = run_switch_comparison(
-                spec_path,
+                switch_spec,
                 resolve_cli_path(args.out),
                 runner=default_runner,
                 commands=default_env_command_runner,

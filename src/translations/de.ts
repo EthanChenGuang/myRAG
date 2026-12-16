@@ -208,6 +208,7 @@ export const de = {
   sendPrompt: "Eingabe senden",
   searchingStatus: "Wissensdatenbank wird durchsucht…",
   stopGenerating: "Generierung stoppen",
+  responseStopped: "Antwort gestoppt.",
   useVoice: "Diktieren",
   stopRecording: "Aufnahme stoppen",
   processing: "Wird verarbeitet...",
@@ -216,6 +217,10 @@ export const de = {
   documentReady: "Dokument bereit",
   processingDocument: "Dokument wird verarbeitet...",
   errorProcessingDocument: "Fehler beim Verarbeiten des Dokuments",
+  tempDocNotAttached: "Das Dokument wurde Ihrer Nachricht nicht hinzugefügt. Versuchen Sie es erneut oder wählen Sie eine andere Datei.",
+  tempDocPlainTextOnly: "Hier können nur Nur-Text-Dateien (.txt) als temporäre Dokumente angehängt werden. Das Dokument wurde Ihrer Nachricht nicht hinzugefügt.",
+  attachmentUploadFailed: "Das Bild wurde nicht hochgeladen. Versuchen Sie es erneut oder wählen Sie eine andere Datei.",
+  tempDocPlainTextHint: "Nur reiner Text (.txt)",
   imageReady: "Bild bereit",
   
   // 3D generation
@@ -312,6 +317,7 @@ export const de = {
   deleteFolderWithChats: "Auch alle Chats in diesem Ordner löschen",
   deleteFolderKeepChats: "Chats werden auf die Stammebene verschoben",
   chats: "Chats",
+  chatSingular: "Chat",
   
   // Disclaimer
   disclaimer: `${getAppName()} kann Fehler machen. Überprüfen Sie wichtige Informationen.`,
@@ -477,6 +483,7 @@ export const de = {
   
   // Relative time
   justNow: "Gerade eben",
+  oneMinuteAgo: "vor 1 Minute",
   minutesAgo: "Minuten her",
   oneHourAgo: "vor 1 Stunde",
   hoursAgo: "Stunden her",
@@ -512,7 +519,7 @@ export const de = {
   whatsAppModalTitle: "WhatsApp verbinden",
   whatsAppModalDescription: "Scannen Sie diesen QR-Code mit WhatsApp auf Ihrem Telefon, um sich zu verbinden",
   whatsAppStatusTitle: "WhatsApp verbunden",
-  whatsAppStatusDescription: "Ihr WhatsApp ist erfolgreich mit myRAG verbunden",
+  whatsAppStatusDescription: `Ihr WhatsApp ist erfolgreich mit ${getAppName()} verbunden`,
   whatsAppInstructions1: "1. Öffnen Sie WhatsApp auf Ihrem Telefon",
   whatsAppInstructions2: "2. Tippen Sie auf Menü oder Einstellungen",
   whatsAppInstructions3: "3. Tippen Sie auf Verknüpfte Geräte",
@@ -526,7 +533,7 @@ export const de = {
   whatsAppStatus: "Status",
   whatsAppActive: "Aktiv",
   whatsAppConnectedFor: "Verbunden seit",
-  whatsAppWorkingMessage: "Alles funktioniert einwandfrei. An Ihr WhatsApp gesendete Nachrichten werden automatisch von myRAG verarbeitet.",
+  whatsAppWorkingMessage: `Alles funktioniert einwandfrei. An Ihr WhatsApp gesendete Nachrichten werden automatisch von ${getAppName()} verarbeitet.`,
   whatsAppDisconnect: "WhatsApp trennen",
   whatsAppDisconnecting: "Trennung...",
   whatsAppConfirmDisconnect: "Trennung bestätigen",

@@ -214,6 +214,12 @@ TRACER cap approved: $6.00 (2026-12-06)
 
 QUERY cap approved: $1.00 (2026-11-30)
 
+REBASE cap approved: $3.00 (2026-12-14)
+
+BM25ISO cap approved: $1.00 (2026-12-14)
+
+BM25LAT cap approved: $1.00 (2026-12-14)
+
 MEMORY cap approved: $4.00 (2026-11-30)
 
 STRUCT-DATA cap approved: $1.00 (2026-11-30)

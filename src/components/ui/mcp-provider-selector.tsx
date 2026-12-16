@@ -3,6 +3,7 @@
 import { Check } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 import { useLanguage } from '@/components/providers/language-provider';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useState, useEffect } from 'react';
 
 // MCP Provider options
@@ -65,9 +66,13 @@ export function useMcpProvider() {
   const [availableTools, setAvailableTools] = useState<{
     zapier: string[];
   }>({ zapier: [] });
+  // Signed out, /api/mcp/tools answers 401: nothing to load until a user is there
+  const { user, isAuthEnabled } = useAuth();
+  const canLoadTools = !isAuthEnabled || !!user;
 
   // Fetch available tools on mount
   useEffect(() => {
+    if (!canLoadTools) return;
     const fetchTools = async () => {
       try {
         const response = await fetch('/api/mcp/tools');
@@ -90,7 +95,7 @@ export function useMcpProvider() {
     };
     
     fetchTools();
-  }, []);
+  }, [canLoadTools]);
 
   const setSelectedProvider = (providerId: string) => {
     setSelectedProviderState(providerId);

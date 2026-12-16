@@ -43,6 +43,7 @@ import {
   groundednessEligibility,
   IDENTIFIER_NOT_FOUND,
   contentIdentifierNorms,
+  currentAsOfFilter,
   currentAttributeFilterMode,
   currentLexicalVersion,
   hashSystemPromptTemplate,
@@ -108,6 +109,7 @@ import {
   PromptOrderError,
   type BudgetMessage,
   type PromptBudgetPlan,
+  referenceKeysParams,
   toStageRetrievalOverrides,
 } from '@/lib/rag';
 import { RagRunRequestSchema, RagTraceSchema, type RagRunRequest, type RagTrace } from '@/lib/rag-eval/contracts.generated';
@@ -166,6 +168,7 @@ function toFilterBody(input: NonNullable<RetrievalFiltersInput>): Record<string,
   if (input.scopes != null) body.scopes = input.scopes;
   if (input.include_untagged === true) body.includeUntagged = true;
   if (input.versions != null) body.versions = input.versions;
+  if (input.as_of != null) body.asOf = input.as_of;
   if (input.attributes != null) body.attributes = input.attributes;
   return body;
 }
@@ -237,6 +240,7 @@ function toQueryLayerOverrides(options: RagRunRequest['options']): QueryLayerOve
     if (Object.keys(budgetParams).length > 0) params.query_budget_ms = budgetParams;
     if (Object.keys(params).length > 0) out.queryParams = params;
   }
+  if (options.query_deadline_profile) out.deadlineProfile = options.query_deadline_profile;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -325,6 +329,59 @@ function attributeFilterTrace(stages: RetrievalResult['stages'], mode: 'off' | '
       too_broad: (counts.too_broad ?? 0) > 0,
     },
   };
+}
+
+/**
+ * CAP-08: the reference block of the eval trace (TraceReference, plan 09-03), from the reference_resolve, reference_lookup, dedupe,
+ * reference_expand and assemble records; counts and chunk ids only. Absent while reference_resolve did not run or was disabled.
+ */
+function referenceTrace(result: RetrievalResult): { reference: NonNullable<RagTrace['reference']> } | undefined {
+  const resolve = result.stages.find((stage) => stage.name === 'reference_resolve');
+  if (!resolve || resolve.status === 'disabled') return undefined;
+  const counts = resolve.counts ?? {};
+  const count = (value: number | undefined) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0);
+  const block: NonNullable<RagTrace['reference']> = {
+    resolve: {
+      matched: count(counts.matched),
+      resolved: count(counts.resolved),
+      unresolved: count(counts.unresolved),
+      ambiguous: count(counts.ambiguous),
+      doc_only: count(counts.doc_only),
+      capped: count(counts.capped),
+      ...(count(counts.timeouts) > 0 ? { timed_out: true } : {}),
+    },
+  };
+  const lookup = result.stages.find((stage) => stage.name === 'reference_lookup');
+  if (lookup) {
+    const chunkIds = result.candidates
+      .filter((candidate) => typeof candidate.legs?.['ref:0'] === 'number')
+      .sort((a, b) => (a.legs!['ref:0'] as number) - (b.legs!['ref:0'] as number))
+      .map((candidate) => candidate.chunk_id)
+      .slice(0, 50);
+    const reserved = result.stages.find((stage) => stage.name === 'dedupe')?.counts?.ref_reserved;
+    block.leg = {
+      chunk_ids: chunkIds,
+      leg_only: count(lookup.counts?.leg_only),
+      reserved: count(reserved),
+      ...(lookup.status === 'disabled' && lookup.detail ? { stood_down: lookup.detail } : {}),
+    };
+  }
+  if (result.stages.some((stage) => stage.name === 'reference_expand')) {
+    const appended: string[] = [];
+    // referencedBy arrives with plan 09-16, hence the `in` check.
+    for (const contextBlock of result.blocks ?? []) {
+      if (!('referencedBy' in contextBlock)) continue;
+      const first = contextBlock.chunkIds[0];
+      if (typeof first === 'string') appended.push(first);
+      if (appended.length >= 10) break;
+    }
+    block.expansion = {
+      appended_chunk_ids: appended,
+      appended_tokens: count(result.stages.find((stage) => stage.name === 'assemble')?.counts?.referenced_tokens),
+      budget_tokens: referenceKeysParams().expansionTokenBudget,
+    };
+  }
+  return { reference: block };
 }
 
 function v2TraceFields(result: RetrievalResult) {
@@ -720,6 +777,32 @@ export async function POST(req: NextRequest) {
     return parsed.response;
   }
   const { query, conversation, options, rag_mode: ragMode, item_id: itemId, include_answer: includeAnswer } = parsed.data;
+  // Phase 9 G9-OFF-3: while RAG_AS_OF_FILTER is not effective, as_of keeps the pre-phase contract refusal, byte for byte.
+  if (options?.retrieval_filters?.as_of != null && !currentAsOfFilter()) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Invalid request data',
+        details: [{ path: 'options.retrieval_filters', message: "Unrecognized key(s) in object: 'as_of'" }],
+      },
+      { status: 400 },
+    );
+  }
+  // Plan 06-59: the contract's model validator, which the generated schema does not carry.
+  const deadlineProfile = options?.query_deadline_profile ?? null;
+  if (
+    deadlineProfile !== null &&
+    (options?.query_params?.group_deadline_ms == null || options.query_params.query_budget_ms?.[deadlineProfile] == null)
+  ) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Invalid request data',
+        details: [{ path: 'options.query_deadline_profile', message: 'needs query_params.group_deadline_ms and query_params.query_budget_ms for its profile' }],
+      },
+      { status: 400 },
+    );
+  }
   // Plan-check B2: a caller-supplied answer is never accepted on a production server, before any retrieval, check or store.
   if (options?.cache_seed_answer != null && process.env.NODE_ENV === 'production') {
     return NextResponse.json({ error: 'cache_seed_answer_not_allowed' }, { status: 403 });
@@ -1375,7 +1458,8 @@ export async function POST(req: NextRequest) {
         ...(chunk.fused_score !== undefined ? { fused_score: chunk.fused_score } : {}),
         ...(chunk.legs !== undefined ? { legs: chunk.legs } : {}),
         ...(chunk.language !== undefined ? { language: chunk.language } : {}),
-        // Phase 6 D-06 revision 1: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective.
+        // Phase 6 D-06 revisions 1 and 2: the value the refusal floor read; present only while RAG_REFUSAL_FLOOR_TRANSLATED is
+        // effective or the request tracks RAG_REFUSAL_FLOOR_HISTORY_FALLBACK.
         ...(chunk.floorSimilarity !== undefined ? { floor_similarity: chunk.floorSimilarity } : {}),
       });
       const trace = {
@@ -1419,6 +1503,7 @@ export async function POST(req: NextRequest) {
         ...(v2Result ? v2TraceFields(result) : {}),
         ...(v2Result && backendTrace ? { retrieval_backend: backendTrace } : {}),
         ...(v2Result ? (attributeFilterTrace(result.stages, currentAttributeFilterMode()) ?? {}) : {}),
+        ...(v2Result ? (referenceTrace(result) ?? {}) : {}),
         ...(Object.keys(stageCounts).length > 0 ? { stage_counts: stageCounts } : {}),
         // Phase 6.2 D-26, D-21, D-23: scores, timings and counts only, each absent while its stage did not run.
         ...(result.scopeGate ? { scope_gate: result.scopeGate } : {}),

@@ -30,3 +30,19 @@ def test_an_empty_cache_raises_without_any_connection(monkeypatch: pytest.Monkey
     assert "TIKTOKEN_CACHE_DIR" in str(error)
     assert "fill-tiktoken-cache" in str(error)
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.fixture(scope="module")
+def _module_scoped_load_attempt() -> BaseException | None:
+    try:
+        tiktoken.load.read_file("https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken")
+    except Exception as caught:  # noqa: BLE001 - the test inspects whatever the read raised
+        return caught
+    return None
+
+
+def test_a_module_scoped_fixture_cannot_download_an_encoding_either(_module_scoped_load_attempt) -> None:
+    # A module-scoped fixture is set up before function-scoped autouse fixtures; the guard must already be active there,
+    # or a recorder fixture fills an empty cache over the network and only the tests that ran before it fail.
+    assert isinstance(_module_scoped_load_attempt, RuntimeError), repr(_module_scoped_load_attempt)
+    assert "fill-tiktoken-cache" in str(_module_scoped_load_attempt)

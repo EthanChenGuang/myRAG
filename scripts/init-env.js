@@ -197,7 +197,7 @@ RESEND_API_KEY=
 
 # Custom SMTP Settings (optional)
 NEXT_PUBLIC_CUSTOM_SMTP_ENABLED=false
-NEXT_PUBLIC_SMTP_FROM_NAME=myRAG Support
+NEXT_PUBLIC_SMTP_FROM_NAME=Proof Support
 NEXT_PUBLIC_SMTP_FROM_EMAIL=support@example.com
 
 # -----------------------------
@@ -224,11 +224,11 @@ NEXT_PUBLIC_POLAR_CHECKOUT_ENTERPRISE=
 # -----------------------------
 # BRANDING
 # -----------------------------
-NEXT_PUBLIC_APP_NAME=myRAG
+NEXT_PUBLIC_APP_NAME=Proof
 NEXT_PUBLIC_SITE_TITLE=
 NEXT_PUBLIC_FAVICON_URL=/favicon.svg
 NEXT_PUBLIC_HEADER_LOGO_TYPE=text
-NEXT_PUBLIC_HEADER_LOGO_TEXT=myRAG
+NEXT_PUBLIC_HEADER_LOGO_TEXT=Proof
 NEXT_PUBLIC_HEADER_LOGO_URL=
 NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT=
 NEXT_PUBLIC_SIDEBAR_BUTTON_URL=
@@ -496,6 +496,9 @@ RAG_PAGE_BOILERPLATE=off
 # Store schema-checked attributes with documents and chunks (needs the unified ingest pipeline): true | false
 # Document attributes
 RAG_DOC_ATTRIBUTES=false
+# Store validity dates supplied with an import alongside each document version (needs the unified ingest pipeline): true | false
+# Import-supplied validity
+RAG_IMPORT_VALIDITY=false
 # Add the rendered attribute header line to embedding and keyword text (needs RAG_DOC_ATTRIBUTES=true): true | false
 # Attribute header in search text
 RAG_ATTRIBUTE_HEADER=false
@@ -534,6 +537,8 @@ RAG_QUERY_LAYER=false
 RAG_QUERY_FRAMEWORK=llamaindex
 # Query model
 RAG_QUERY_LLM_MODEL=openai/gpt-4.1-nano
+# Query model provider order
+RAG_QUERY_LLM_PROVIDER_ORDER=
 # Condense follow-up questions
 RAG_QUERY_CONDENSE=true
 # Expand with paraphrases
@@ -642,12 +647,42 @@ RAG_RERANK_LOCAL_STATS=pool
 # Local reranker idf: classic (today), or lucene to add 1 inside the logarithm so a common shared term still scores above zero (needs RAG_PIPELINE=v2)
 # Local reranker idf
 RAG_RERANK_LOCAL_IDF=classic
+# Common-term cutoff: off (today), or on to drop lexical query words found in more than RAG_LEXICAL_DF_CUTOFF_SHARE of the tenant's chunks (needs RAG_PIPELINE=v2, RAG_LEXICAL_SEARCH=true and the tenant's lexical statistics)
+# Common-term cutoff
+RAG_LEXICAL_DF_CUTOFF=off
+# Common-term cutoff: share of the tenant's chunks above which a query word is dropped, from 0.01 to 0.90
+# Common-term cutoff share
+RAG_LEXICAL_DF_CUTOFF_SHARE=0.20
+# Common-term cutoff: the rarest words kept whatever their share, from 1 to 64
+# Common-term cutoff keep
+RAG_LEXICAL_DF_CUTOFF_KEEP=2
+# Common-term cutoff: below this many chunks in the tenant nothing is dropped
+# Common-term cutoff minimum chunks
+RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS=1000
 # Requests may ask for earlier document versions (needs RAG_LEXICAL_SEARCH=true)
 # Version scope filter
 RAG_VERSION_SCOPE=false
 # Embedded chat may request earlier versions only while this and RAG_VERSION_SCOPE are on
 # Version scope in embedded chat
 RAG_EMBED_VERSION_SCOPE=false
+# Resolve references in questions to stored units through tenant reference rules (needs RAG_PIPELINE=v2): true | false
+# Reference keys
+RAG_REFERENCE_KEYS=false
+# Add the units a resolved reference points to as one more retrieval list (needs RAG_REFERENCE_KEYS=true): off | on
+# Reference expansion
+RAG_REFERENCE_EXPANSION=off
+# Requests may ask for the document versions valid on a given date (needs RAG_VERSION_SCOPE=true): true | false
+# As-of version filter
+RAG_AS_OF_FILTER=false
+# Propose an as-of date taken from the question (needs RAG_AS_OF_FILTER=true, RAG_QUERY_LAYER=true and RAG_QUERY_DATE_NORMALIZE=true): true | false
+# As-of date from the question
+RAG_AS_OF_PROPOSE=false
+# Score superseded versions the lexical search found with a query-time embedding under a non-current version scope (needs RAG_VERSION_SCOPE=true): off | query_time
+# Version scope dense scoring
+RAG_VERSION_SCOPE_DENSE=off
+# Dense vector search storage; halfvec applies only to tenants whose half-precision copy is ready (npm run rag:halfvec): float4 | halfvec
+# Dense vector storage
+RAG_DENSE_STORAGE=float4
 # Structured table row lookup (needs the table-rows backfill)
 # Table row lookup
 RAG_TABLE_LOOKUP=false
@@ -710,6 +745,9 @@ RAG_REFUSAL_FLOOR=similarity
 # Let the refusal floor accept a match found by the translated question (query layer only)
 # Translated refusal floor
 RAG_REFUSAL_FLOOR_TRANSLATED=false
+# In strict mode, when condensing a follow-up was skipped, let the refusal floor accept a match found by the previous question plus the follow-up (query layer only)
+# History-fallback refusal floor
+RAG_REFUSAL_FLOOR_HISTORY_FALLBACK=false
 # Use the value recorded for the embedding profile as the refusal floor (RAG_REFUSAL_FLOOR=similarity only)
 # Calibrated refusal floor
 RAG_REFUSAL_FLOOR_CALIBRATED=false

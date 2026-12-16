@@ -2302,6 +2302,31 @@ t P34-f7 FAIL "above it in the same log" "the probe line in another log does not
 { echo "probe: $sprobe"; echo "$uph"; echo "$ups"; upr "$upp/a.json" "$ha" "$sput"; } > "$rec/p34-u10.md"
 t P34-f8 FAIL "above it in the same log" "the probe line with a label in front: not the registered line" chk uploads "$rec/p34-u10.md"
 
+# ---- amendment paragraph 64: the rebuilt baselines (last line counts below the one marker line) ---------------------
+mk='baselines rebuilt: REBASE (amendment paragraph 64)'
+pa='baseline ref-a sha256: [a-f0-9]{64}'
+pb='baseline ref-b sha256: [a-f0-9]{64}'
+printf 'baseline ref-a sha256: %s\nbaseline ref-b sha256: %s\n' "$ha" "$hb" > "$rec/r64-old.md"
+{ cat "$rec/r64-old.md"; echo "$mk"; printf 'baseline ref-a sha256: %s\nbaseline ref-b sha256: %s\n' "$hc" "$hv"; } > "$rec/r64-new.md"
+printf 'baseline ref-a sha256: %s\nbaseline ref-b sha256: %s\n' "$hc" "$hv" > "$rec/r64-copy-new.md"
+{ cat "$rec/r64-old.md"; printf 'baseline ref-a sha256: %s\nbaseline ref-b sha256: %s\n' "$hc" "$hv"; } > "$rec/r64-nomark.md"
+{ echo "$mk"; cat "$rec/r64-old.md"; printf 'baseline ref-a sha256: %s\nbaseline ref-b sha256: %s\n' "$hc" "$hv"; } > "$rec/r64-markabove.md"
+{ cat "$rec/r64-new.md"; echo "$mk"; printf 'baseline ref-a sha256: %s\n' "$hb"; } > "$rec/r64-three.md"
+{ cat "$rec/r64-old.md"; echo "$mk"; echo "$mk"; printf 'baseline ref-a sha256: %s\nbaseline ref-b sha256: %s\n' "$hc" "$hv"; } > "$rec/r64-twomarks.md"
+{ cat "$rec/r64-old.md"; echo "- $mk"; printf 'baseline ref-a sha256: %s\nbaseline ref-b sha256: %s\n' "$hc" "$hv"; } > "$rec/r64-badmark.md"
+t R64-1 PASS "ok one" "one baseline line of each key, no rebuild: unchanged" chk one "$rec/r64-old.md" "$pa" "$pb"
+t R64-2 PASS "ok one" "two lines of each key with the marker between: the lower counts" chk one "$rec/r64-new.md" "$pa" "$pb"
+t R64-3 PASS "ok copied" "a copy of the rebuilt line passes" chk copied "$rec/r64-copy-new.md" "$rec/r64-new.md" "$pa" "$pb"
+t R64-4 FAIL "the copied line differs from its source" "a copy of the superseded line fails" chk copied "$rec/r64-old.md" "$rec/r64-new.md" "$pa" "$pb"
+t R64-5 FAIL "repeats without the one line" "two lines of a key without the marker" chk one "$rec/r64-nomark.md" "$pa"
+t R64-6 FAIL "repeats without the one line" "the marker above both lines" chk one "$rec/r64-markabove.md" "$pa"
+t R64-7 FAIL "repeats without the one line" "three lines of a key (a second rebuild needs a new paragraph)" chk one "$rec/r64-three.md" "$pa"
+t R64-8 FAIL "repeats without the one line" "the marker written twice" chk one "$rec/r64-twomarks.md" "$pa"
+t R64-9 FAIL "repeats without the one line" "a marker not written exactly in its form" chk one "$rec/r64-badmark.md" "$pa"
+t R64-10 FAIL "repeats without the one line" "copied reads a repeated source without the marker as a failure" chk copied "$rec/r64-copy-new.md" "$rec/r64-nomark.md" "$pa"
+{ printf 'golden v1 sha256: %s\n' "$ha"; echo "$mk"; printf 'golden v1 sha256: %s\n' "$hb"; } > "$rec/r64-other.md"
+t R64-11 FAIL "found 2 line(s)" "another key repeated around the marker still fails (only the two baseline keys)" chk one "$rec/r64-other.md" 'golden v1 sha256: [a-f0-9]{64}'
+
 # ---- the scratch repository was not harmed, and the phase directory was not touched ---------------------------------
 t Z-1 PASS "ok registration" "the scratch registration still passes after every scenario" chk registration "$rec/reg.md"
 

@@ -187,6 +187,47 @@ describe('eval route query-layer overrides (D-38)', () => {
     expect(input.stageOverrides?.queryLayer).toEqual({ enabled: true, transforms: { expand: false } });
   });
 
+  it('plan 06-59: maps query_deadline_profile and a translate timeout into the eval stage overrides', async () => {
+    const route = await loadRoute();
+    const response = await route.POST(
+      evalRequest({
+        query_layer: true,
+        query_deadline_profile: 'chat',
+        stage_timeouts_ms: { translate: 1750, condense: 2250 },
+        query_params: { group_deadline_ms: 2000, query_budget_ms: { chat: 2400 } },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const input = h.runSpy.mock.calls[0][0];
+    expect(input.stageOverrides?.timeouts).toEqual({ translate: 1750, condense: 2250 });
+    expect(input.stageOverrides?.queryLayer).toEqual({
+      enabled: true,
+      queryParams: { group_deadline_ms: 2000, query_budget_ms: { chat: 2400 } },
+      deadlineProfile: 'chat',
+    });
+  });
+
+  it('plan 06-59: refuses query_deadline_profile without both numbers before any retrieval', async () => {
+    const route = await loadRoute();
+    for (const options of [
+      { query_layer: true, query_deadline_profile: 'chat' },
+      { query_layer: true, query_deadline_profile: 'chat', query_params: { group_deadline_ms: 1050 } },
+      { query_layer: true, query_deadline_profile: 'embed', query_params: { group_deadline_ms: 1050, query_budget_ms: { chat: 1200 } } },
+    ]) {
+      const response = await route.POST(evalRequest(options));
+      expect(response.status).toBe(400);
+      expect(((await response.json()) as { details: Array<{ path: string }> }).details[0]?.path).toBe('options.query_deadline_profile');
+    }
+    expect(h.runSpy).not.toHaveBeenCalled();
+  });
+
+  it('plan 06-59: without query_deadline_profile the overrides carry no deadline profile', async () => {
+    const route = await loadRoute();
+    await route.POST(evalRequest({ query_layer: true, query_params: { group_deadline_ms: 1050 } }));
+    expect(h.runSpy.mock.calls[0][0].stageOverrides?.queryLayer).toEqual({ enabled: true, queryParams: { group_deadline_ms: 1050 } });
+  });
+
   it('maps the framework, every transform name, the cache backend and the query params', async () => {
     const route = await loadRoute();
     const response = await route.POST(

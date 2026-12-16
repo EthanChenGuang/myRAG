@@ -104,6 +104,40 @@ for (const mode of MODES) {
       ]);
     });
 
+    // Phase 9 readers (1038): optional names registered before they exist; an unfiltered stand-in is named, an absent one is skipped.
+    for (const name of ['rag_reference_lookup', 'rag_reference_cited', 'rag_as_of_valid_chunks']) {
+      test(`an unfiltered ${name} is named by readiness (Phase 9 optional reader)`, async () => {
+        const answer = await inRollback(
+          `${await completeCatalog()};
+           DO $drop$ DECLARE r record; BEGIN
+             FOR r IN SELECT p.oid::regprocedure AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                      WHERE n.nspname = 'public' AND p.proname = '${name}' LOOP
+               EXECUTE 'DROP FUNCTION ' || r.sig;
+             END LOOP;
+           END $drop$;
+           CREATE FUNCTION public.${name}(p_tenant_key text)
+           RETURNS SETOF text LANGUAGE sql STABLE SET search_path = '' AS 'SELECT NULL::text WHERE false'`,
+          readiness,
+        );
+        assert.equal(answer.ready, false);
+        assert.deepEqual(pairs(answer).sort(), [`function_missing_access_parameters:${name}`, `function_missing_guard:${name}`]);
+      });
+    }
+
+    test('the Phase 9 readers are optional: with all three absent the catalog is ready', async () => {
+      const answer = await inRollback(
+        `${await completeCatalog()};
+         DO $drop$ DECLARE r record; BEGIN
+           FOR r IN SELECT p.oid::regprocedure AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                    WHERE n.nspname = 'public' AND p.proname IN ('rag_reference_lookup', 'rag_reference_cited', 'rag_as_of_valid_chunks') LOOP
+             EXECUTE 'DROP FUNCTION ' || r.sig;
+           END LOOP;
+         END $drop$`,
+        readiness,
+      );
+      assert.deepEqual(answer, { ready: true, reasons: [], objects: [] });
+    });
+
     test('a complete catalog is ready with no reasons', async () => {
       const answer = await inRollback(await completeCatalog(), readiness);
       assert.deepEqual(answer, { ready: true, reasons: [], objects: [] });

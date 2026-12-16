@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { isMultiTenant } from '@/lib/deployment-mode';
+import { unfileChatsInOtherWorkspaceFolders } from '@/lib/folder-workspace';
 
 export async function GET(request: NextRequest) {
   try {
@@ -41,6 +43,15 @@ export async function GET(request: NextRequest) {
     if (error) {
       console.error('Database error in /api/chats:', error);
       return NextResponse.json({ error: 'Database error' }, { status: 500 });
+    }
+
+    // Multi-tenant: a chat filed in another workspace's folder is listed unfiled (that folder is not listed here)
+    if (data && isMultiTenant()) {
+      try {
+        await unfileChatsInOtherWorkspaceFolders(supabase, user.id, data);
+      } catch (folderError) {
+        console.error('Folder lookup error in /api/chats:', folderError);
+      }
     }
 
     // Clean up existing titles (keep this UI-only cleanup)

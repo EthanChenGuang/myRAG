@@ -125,6 +125,11 @@
   },
   "additionalProperties": false,
   "properties": {
+    "as_of": {
+      "format": "date",
+      "title": "As Of",
+      "type": "string"
+    },
     "attributes": {
       "maxProperties": 30,
       "minProperties": 1,

@@ -37,6 +37,8 @@ export interface RetrievalConfigHashSwitches {
   sourceRecheck?: true;
   /** Phase 6 D-06 revision 1: present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective (translatedFloorHashSwitch). */
   translatedFloor?: true;
+  /** Phase 6 D-06 revision 2: present only while RAG_REFUSAL_FLOOR_HISTORY_FALLBACK is effective (historyFallbackFloorHashSwitch). */
+  historyFallbackFloor?: true;
 }
 
 /** The prompt-injection defense configuration a result was built under (D-18). */
@@ -215,6 +217,10 @@ export interface RetrievalConfigHashQueryLayer {
   transforms: Record<string, boolean>;
   /** 06.2 G5: present only while a query-addition switch differs from its default (queryAdditionsHashBlock). */
   additions?: Record<string, boolean>;
+  /** Plan 06-59: present only while RAG_QUERY_LLM_PROVIDER_ORDER names providers. */
+  providerOrder?: string[];
+  /** Plan 06-59: present only on an eval request that names query_deadline_profile. */
+  deadlineProfile?: 'chat' | 'embed';
 }
 
 /** D-34: only the entries of the Phase 4.2 switches that are on; absent while every switch is off. */
@@ -229,6 +235,18 @@ export interface RetrievalConfigHashTuning {
   lexical_dictionary_version?: string;
   /** RET-15: the tenant's identifier patterns fingerprint while RAG_IDENTIFIER_INDEX is on (IDENTIFIER_PATTERNS_UNAVAILABLE when not loaded). */
   identifier_patterns?: string;
+  /**
+   * Phase 9 (09-02, D-19): each present only at a non-default effective value. RAG_REFERENCE_KEYS has no key here; it contributes
+   * through the per-request reference block, so an unresolved reference keeps the keys-off hash (rule G9-C-3).
+   */
+  as_of_filter?: true;
+  as_of_propose?: true;
+  reference_expansion?: 'on';
+  import_validity?: true;
+  /** Plan 09-34: present only while RAG_VERSION_SCOPE_DENSE=query_time is effective. */
+  version_scope_dense?: 'query_time';
+  /** Phase 12 (12-03, D-05): present only while RAG_DENSE_STORAGE reads halfvec, so the float4 hash keeps its value. */
+  dense_storage?: 'halfvec';
 }
 
 export const LEXICAL_DICTIONARY_UNAVAILABLE = 'lexical_dictionary:unavailable';
@@ -282,6 +300,20 @@ export type AttributeFilterHashStage = { enabled: false } | { enabled: true; sta
 export const ATTRIBUTE_STATE_NONE = 'attribute:none';
 export const ATTRIBUTE_STATE_SKIPPED = 'attribute:skipped';
 
+/** CAP-08 (D-40, Pitfall 12): the reference state a request was retrieved with; present only for a resolved or unfinished resolve. */
+export interface RetrievalConfigHashReference {
+  /** reference:sha256:<64 hex> (resolved) or REFERENCE_STATE_SKIPPED (enabled, not finished). */
+  state: string;
+  /** The numbers-file version (referenceKeysParamsVersion). */
+  params_version: string;
+}
+
+/** The reference_resolve stage as the hash sees it: disabled for the request, or enabled with the state it ended with. */
+export type ReferenceHashStage = { enabled: false } | { enabled: true; state: string };
+
+export const REFERENCE_STATE_NONE = 'reference:none';
+export const REFERENCE_STATE_SKIPPED = 'reference:skipped';
+
 export interface RetrievalConfigHashInput {
   backendId: string;
   /** D-24: an external backend's index parameters (backendIndexParams); absent for pgvector, so its hash keeps its value. */
@@ -322,10 +354,14 @@ export interface RetrievalConfigHashInput {
   rerank_local_stats?: 'tenant';
   /** 04.4-24 D-60: present only while the effective RAG_RERANK_LOCAL_IDF is lucene (rerankLocalIdfHashBlock). */
   rerank_local_idf?: 'lucene';
+  /** Plan 08.1-34 (D-60): present only while RAG_LEXICAL_DF_CUTOFF is effective (lexicalDfCutoffHashBlock). */
+  lexical_df_cutoff?: RetrievalConfigHashLexicalDfCutoff;
   /** D-14: present only while RAG_TRANSLATION_GLOSSARY is effective for the request (glossaryHashBlock). */
   glossary?: RetrievalConfigHashGlossary | null;
   /** D-34: present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective (calibratedFloorHashBlock). */
   calibratedFloor?: RetrievalConfigHashCalibratedFloor | null;
+  /** CAP-08: present only for a resolved or unfinished reference_resolve (referenceHashBlock). */
+  reference?: RetrievalConfigHashReference | null;
 }
 
 export interface RetrievalConfigHashLexicalScoring {
@@ -353,6 +389,18 @@ export function rerankLocalStatsHashBlock(config: Pick<RagConfig, 'v2'>): { rera
 /** D-60 (the D-08 rule): empty while the effective idf is classic, so every pre-plan hash keeps its value. */
 export function rerankLocalIdfHashBlock(config: Pick<RagConfig, 'v2'>): { rerank_local_idf?: 'lucene' } {
   return config.v2.rerankLocalIdf === 'lucene' ? { rerank_local_idf: 'lucene' } : {};
+}
+
+export interface RetrievalConfigHashLexicalDfCutoff {
+  share: number;
+  keep: number;
+  min_chunks: number;
+}
+
+/** Plan 08.1-34 (the D-08 rule): empty while the cutoff is off, so every pre-plan hash keeps its value. */
+export function lexicalDfCutoffHashBlock(config: Pick<RagConfig, 'v2'>): { lexical_df_cutoff?: RetrievalConfigHashLexicalDfCutoff } {
+  const cutoff = config.v2.lexicalDfCutoff;
+  return cutoff.effective ? { lexical_df_cutoff: { share: cutoff.share, keep: cutoff.keep, min_chunks: cutoff.minChunks } } : {};
 }
 
 function sortKeys(value: unknown): unknown {
@@ -409,6 +457,15 @@ export function attributeFilterHashBlock(
   return { mode, rules_version: config.rules_version, soft_weight: config.soft_weight, id_cap: config.id_cap, state: stage.state };
 }
 
+/**
+ * D-40, rule G9-C-3: the only builder of the reference block. Undefined while the stage is disabled for the request and for the none
+ * state (no reference matched or resolved, or no rule set), so such a request keeps the hash of the switch-off run.
+ */
+export function referenceHashBlock(stage: ReferenceHashStage, paramsVersion: string): RetrievalConfigHashReference | undefined {
+  if (!stage.enabled || stage.state === REFERENCE_STATE_NONE) return undefined;
+  return { state: stage.state, params_version: paramsVersion };
+}
+
 function chunkingForHash(profiles: Record<string, string> | null): unknown {
   if (profiles === null) return 'chunking:unavailable';
   return profiles;
@@ -440,8 +497,10 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.lexicalScoring ? { lexical_scoring: input.lexicalScoring } : {}),
     ...(input.rerank_local_stats ? { rerank_local_stats: input.rerank_local_stats } : {}),
     ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
+    ...(input.lexical_df_cutoff ? { lexical_df_cutoff: input.lexical_df_cutoff } : {}),
     ...(input.glossary ? { glossary: input.glossary } : {}),
     ...(input.calibratedFloor ? { calibrated_floor: input.calibratedFloor } : {}),
+    ...(input.reference ? { reference_state: input.reference } : {}),
   };
 }
 

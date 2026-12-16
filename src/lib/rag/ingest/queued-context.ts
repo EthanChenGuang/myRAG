@@ -21,6 +21,7 @@ import {
 } from './types';
 import { createIngestWriter } from './writer';
 import { ATTRIBUTE_KEY_PATTERN, ATTRIBUTE_LIMITS } from './attributes/validate';
+import type { ImportValidity } from './versions/import-validity';
 
 /** Written by enqueue next to the original: what the callbacks need of the upload and of the identify outcome, with no bytes. */
 export const QUEUED_INPUT_ARTIFACT = 'queued-input.json';
@@ -30,6 +31,13 @@ const QueuedAttributeValueSchema = z.string().refine((value) => codePoints(value
 const QueuedAttributesSchema = z
   .record(z.union([QueuedAttributeValueSchema, z.array(QueuedAttributeValueSchema).max(ATTRIBUTE_LIMITS.maxListValues)]))
   .refine((values) => Object.keys(values).length <= ATTRIBUTE_LIMITS.maxDefinitions && Object.keys(values).every((key) => ATTRIBUTE_KEY_PATTERN.test(key)));
+
+/** Shapes only; the calendar and window checks are validateImportValidity's at begin. */
+const QueuedIsoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const QueuedImportValiditySchema = z
+  .object({ effectiveFrom: QueuedIsoDateSchema, effectiveTo: QueuedIsoDateSchema, versionLabel: z.string().max(40) })
+  .partial()
+  .strict();
 
 const RecordSchema = z.object({
   v: z.literal(1),
@@ -41,6 +49,7 @@ const RecordSchema = z.object({
   docType: z.string().optional(),
   scopes: z.array(z.string().max(80)).max(20).optional(),
   attributes: QueuedAttributesSchema.optional(),
+  importValidity: QueuedImportValiditySchema.optional(),
   replacesDocumentId: z.string().uuid().optional(),
   accessKeys: z
     .array(z.string().regex(/^(all|[gu]:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/))
@@ -64,6 +73,8 @@ export interface QueuedInputRecord {
   scopes?: string[];
   /** The upload's explicit attribute values (D-23), for a version the progressive final begin starts; never in the job snapshot. */
   attributes?: IngestAttributeValues;
+  /** The imported validity (CAP-04), for a version the progressive final begin starts; validated again before it is written. */
+  importValidity?: ImportValidity;
   /** The document the upload replaces (D-41), for the publish of a queued run. */
   replacesDocumentId?: string;
   /** The upload's access label (D-16), already on the version at enqueue; a version the progressive final begin starts gets it again. */
@@ -193,6 +204,7 @@ export async function buildQueuedContext(input: BuildQueuedContextInput): Promis
     ...(record.docType ? { docType: record.docType as DocType | 'auto' } : {}),
     ...(record.scopes && record.scopes.length > 0 ? { scopes: record.scopes } : {}),
     ...(record.attributes !== undefined ? { attributes: record.attributes } : {}),
+    ...(record.importValidity !== undefined ? { importValidity: record.importValidity } : {}),
     ...(record.replacesDocumentId ? { replacesDocumentId: record.replacesDocumentId } : {}),
     ...(record.accessKeys ? { accessKeys: record.accessKeys } : {}),
     ...(record.options !== undefined ? { options: record.options } : {}),

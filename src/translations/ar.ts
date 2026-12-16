@@ -206,6 +206,7 @@ export const ar = {
   sendPrompt: "إرسال الطلب",
   searchingStatus: "جارٍ البحث في قاعدة المعرفة…",
   stopGenerating: "إيقاف التوليد",
+  responseStopped: "تم إيقاف الرد.",
   useVoice: "الإملاء",
   stopRecording: "إيقاف التسجيل",
   processing: "جاري المعالجة...",
@@ -214,6 +215,10 @@ export const ar = {
   documentReady: "المستند جاهز",
   processingDocument: "جاري معالجة المستند...",
   errorProcessingDocument: "خطأ في معالجة المستند",
+  tempDocNotAttached: "لم تتم إضافة المستند إلى رسالتك. حاول مرة أخرى أو اختر ملفًا آخر.",
+  tempDocPlainTextOnly: "يمكن هنا إرفاق ملفات النص العادي (.txt) فقط كمستندات مؤقتة. لم تتم إضافة المستند إلى رسالتك.",
+  attachmentUploadFailed: "لم يتم رفع الصورة. حاول مرة أخرى أو اختر ملفًا آخر.",
+  tempDocPlainTextHint: "نص عادي فقط (.txt)",
   imageReady: "الصورة جاهزة",
   
   // 3D generation
@@ -310,6 +315,7 @@ export const ar = {
   deleteFolderWithChats: "حذف جميع المحادثات في هذا المجلد أيضًا",
   deleteFolderKeepChats: "سيتم نقل المحادثات إلى المستوى الجذر",
   chats: "محادثات",
+  chatSingular: "محادثة",
   
   // Disclaimer
   disclaimer: `قد يرتكب ${getAppName()} أخطاء. فكر في التحقق من المعلومات المهمة.`,
@@ -475,6 +481,7 @@ export const ar = {
   
   // Relative time
   justNow: "الآن",
+  oneMinuteAgo: "منذ دقيقة واحدة",
   minutesAgo: "دقائق مضت",
   oneHourAgo: "منذ ساعة واحدة",
   hoursAgo: "ساعات مضت",
@@ -510,7 +517,7 @@ export const ar = {
   whatsAppModalTitle: "ربط WhatsApp",
   whatsAppModalDescription: "امسح رمز QR هذا باستخدام WhatsApp على هاتفك للاتصال",
   whatsAppStatusTitle: "WhatsApp متصل",
-  whatsAppStatusDescription: "تم ربط WhatsApp الخاص بك بنجاح مع myRAG",
+  whatsAppStatusDescription: `تم ربط WhatsApp الخاص بك بنجاح مع ${getAppName()}`,
   whatsAppInstructions1: "1. افتح WhatsApp على هاتفك",
   whatsAppInstructions2: "2. انقر على القائمة أو الإعدادات",
   whatsAppInstructions3: "3. انقر على الأجهزة المرتبطة",
@@ -524,7 +531,7 @@ export const ar = {
   whatsAppStatus: "الحالة",
   whatsAppActive: "نشط",
   whatsAppConnectedFor: "متصل منذ",
-  whatsAppWorkingMessage: "كل شيء يعمل بشكل صحيح. سيتم معالجة الرسائل المرسلة إلى WhatsApp الخاص بك تلقائياً بواسطة myRAG.",
+  whatsAppWorkingMessage: `كل شيء يعمل بشكل صحيح. سيتم معالجة الرسائل المرسلة إلى WhatsApp الخاص بك تلقائياً بواسطة ${getAppName()}.`,
   whatsAppDisconnect: "قطع اتصال WhatsApp",
   whatsAppDisconnecting: "جارٍ قطع الاتصال...",
   whatsAppConfirmDisconnect: "تأكيد قطع الاتصال",

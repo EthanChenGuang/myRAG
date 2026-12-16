@@ -55,6 +55,10 @@
       "destination": "/404"
     },
     {
+      "source": "/config-ui",
+      "destination": "/404"
+    },
+    {
       "source": "/config-ui/(.*)",
       "destination": "/404"
     }

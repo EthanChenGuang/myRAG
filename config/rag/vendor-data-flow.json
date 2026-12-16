@@ -23,7 +23,7 @@
     },
     {
       "vendor": "cohere",
-      "name": "Cohere rerank (RAG_RERANKER=cohere, or auto with COHERE_API_KEY set)",
+      "name": "Cohere rerank (RAG_RERANKER=cohere, or auto with COHERE_API_KEY set), from the app or the sidecar (RAG_RETRIEVAL_RUNTIME=python)",
       "hosts": [
         "api.cohere.com"
       ],
@@ -309,7 +309,7 @@
     },
     {
       "vendor": "voyage",
-      "name": "Voyage rerank and embedding profiles",
+      "name": "Voyage rerank and embedding profiles; rerank from the app or the sidecar (RAG_RETRIEVAL_RUNTIME=python)",
       "hosts": [
         "api.voyageai.com"
       ],

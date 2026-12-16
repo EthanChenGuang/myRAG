@@ -201,6 +201,7 @@ export const yo = {
   sendPrompt: "Firánṣẹ́ ìtọ́nisọ́nà",
   searchingStatus: "Ń ṣàwárí nínú ibi ìpamọ́ ìmọ̀…",
   stopGenerating: "Dá ìpilẹ̀ṣẹ̀ dúró",
+  responseStopped: "A ti dá ìdáhùn dúró.",
   useVoice: "Lo ohùn",
   stopRecording: "Dá gbígbasilẹ̀ dúró",
   processing: "Ìṣiṣẹ́ ń lọ...",
@@ -209,6 +210,10 @@ export const yo = {
   documentReady: "Ìwé ti ṣetán",
   processingDocument: "Ìṣiṣẹ́ ìwé ń lọ...",
   errorProcessingDocument: "Àṣìṣe ìṣiṣẹ́ ìwé",
+  tempDocNotAttached: "A kò fi ìwé náà kún ìfiránṣẹ́ rẹ. Gbìyànjú lẹ́ẹ̀kan sí i tàbí yan fáìlì mìíràn.",
+  tempDocPlainTextOnly: "Fáìlì ọ̀rọ̀ lásán (.txt) nìkan ni a lè so mọ́ bí ìwé ìgbà díẹ̀ níbí. A kò fi ìwé náà kún ìfiránṣẹ́ rẹ.",
+  attachmentUploadFailed: "A kò gbé àwòrán náà sókè. Gbìyànjú lẹ́ẹ̀kan sí i tàbí yan fáìlì mìíràn.",
+  tempDocPlainTextHint: "Ọ̀rọ̀ lásán (.txt) nìkan",
   imageReady: "Àwòrán ti ṣetán",
   
   // 3D generation
@@ -305,6 +310,7 @@ export const yo = {
   deleteFolderWithChats: "Pàápàá pa gbogbo àwọn ìfọ̀rọ̀wérọ̀ nínú fóldà yìí rẹ́",
   deleteFolderKeepChats: "A ó gbé àwọn ìfọ̀rọ̀wérọ̀ lọ sí ipele gbòǹgbò",
   chats: "àwọn ìfọ̀rọ̀wérọ̀",
+  chatSingular: "ìfọ̀rọ̀wérọ̀",
   
   // Disclaimer
   disclaimer: `${getAppName()} lè ṣe àṣìṣe. Rò nípa ìyẹ̀wò àlàyé pàtàkì.`,
@@ -472,6 +478,7 @@ export const yo = {
   
   // Relative time
   justNow: "Ẹ̀ṣẹ̀ṣẹ̀",
+  oneMinuteAgo: "ìṣẹ́jú kan sẹ́yìn",
   minutesAgo: "àwọn ìṣẹ́jú sẹ́yìn",
   oneHourAgo: "wákàtí kan sẹ́yìn",
   hoursAgo: "àwọn wákàtí sẹ́yìn",
@@ -507,7 +514,7 @@ export const yo = {
   whatsAppModalTitle: "Sopọ̀ WhatsApp",
   whatsAppModalDescription: "Ṣàyẹ̀wò koodu QR yìí pẹ̀lú WhatsApp lórí fóònù rẹ láti sopọ̀",
   whatsAppStatusTitle: "WhatsApp Ti Sopọ̀",
-  whatsAppStatusDescription: "WhatsApp rẹ ti sopọ̀ ní àṣeyọrí sí myRAG",
+  whatsAppStatusDescription: `WhatsApp rẹ ti sopọ̀ ní àṣeyọrí sí ${getAppName()}`,
   whatsAppInstructions1: "1. Ṣí WhatsApp lórí fóònù rẹ",
   whatsAppInstructions2: "2. Tẹ Àkójọ tàbí Ètò",
   whatsAppInstructions3: "3. Tẹ Àwọn Ẹ̀rọ tí a sopọ̀",
@@ -521,7 +528,7 @@ export const yo = {
   whatsAppStatus: "Ipo",
   whatsAppActive: "Ń ṣiṣẹ́",
   whatsAppConnectedFor: "Ti sopọ̀ fún",
-  whatsAppWorkingMessage: "Ohun gbogbo ń ṣiṣẹ́ dáadáa. Àwọn ifiránṣẹ́ tí a fi ránṣẹ́ sí WhatsApp rẹ ni myRAG yóò ṣe láìfọwọ́yí.",
+  whatsAppWorkingMessage: `Ohun gbogbo ń ṣiṣẹ́ dáadáa. Àwọn ifiránṣẹ́ tí a fi ránṣẹ́ sí WhatsApp rẹ ni ${getAppName()} yóò ṣe láìfọwọ́yí.`,
   whatsAppDisconnect: "Gé WhatsApp kúrò",
   whatsAppDisconnecting: "Ìgéekúrò ń lọ...",
   whatsAppConfirmDisconnect: "Jẹ́rìí Ìgéekúrò",

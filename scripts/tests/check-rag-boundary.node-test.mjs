@@ -64,6 +64,7 @@ test('exports a rule list with unique ids and an allow-list naming every exempti
   assert.ok(allowed.includes('eval/harness/'));
   assert.ok(allowed.includes('scripts/tests/'));
   assert.ok(allowed.includes('scripts/rag/reprocess-documents.js'));
+  assert.ok(allowed.includes('scripts/rag/bench/lexical-scale-cutoff-mix.mts'));
 });
 
 test('embeddings-call: flagged outside src/lib/rag and allowed inside', () => {

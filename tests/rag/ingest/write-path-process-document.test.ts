@@ -532,13 +532,14 @@ describe('process-document write path: unified chat_upload', () => {
     state.session = { id: ADMIN_A };
     state.admins = [ADMIN_A];
     const POST = await loadPost('unified');
-    const response = await POST(upload({ upload_source: 'config_upload' }, { temporary: true, cookie: adminCookie(ADMIN_A) }));
+    // A PDF: plain-text temporary attachments are read locally (verify-medical-temp-txt-attachment) and make no parse call.
+    const response = await POST(upload({ upload_source: 'config_upload' }, { temporary: true, cookie: adminCookie(ADMIN_A), name: 'notes.pdf', type: 'application/pdf' }));
     expect(response.status).toBe(200);
     expect(state.llamaCalls).toBeGreaterThan(0);
     expect(ingestSpy).not.toHaveBeenCalled();
     expect(state.inserts).toEqual([]);
     expect(state.checkAdminCalls).toBe(0);
-    expect(await response.json()).toMatchObject({ name: 'notes.txt', text: 'Placeholder document body text.' });
+    expect(await response.json()).toMatchObject({ name: 'notes.pdf', text: 'Placeholder document body text.' });
   });
 
   it('single-tenant: the owner-or-admin rule still refuses a non-admin while read_only_doc_dashboard is on, before ingest', async () => {

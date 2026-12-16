@@ -2,6 +2,7 @@ import { ExtendedMessage, ContentPart, Attachment } from '@/types/chat';
 import { BaileysMessage, KoyebWebhookPayload } from './types';
 import { nanoid } from 'nanoid';
 import { logger } from '@/lib/logger';
+import { getAppName } from '@/lib/env';
 
 /**
  * Converts messages between WhatsApp and myRAG formats
@@ -128,12 +129,12 @@ export class WhatsAppMessageConverter {
 
         case 'generated_video':
           if (part.generated_videos && part.generated_videos.length > 0) {
-            textParts.push('[Generated video - please view in myRAG]');
+            textParts.push(`[Generated video - please view in ${getAppName()}]`);
           }
           break;
 
         case 'generated_3d_model':
-          textParts.push('[3D model generated - please view in myRAG]');
+          textParts.push(`[3D model generated - please view in ${getAppName()}]`);
           break;
 
         case 'document_reference':
@@ -143,7 +144,7 @@ export class WhatsAppMessageConverter {
           break;
 
         case 'tool_result':
-          textParts.push('[Tool execution result - see myRAG for details]');
+          textParts.push(`[Tool execution result - see ${getAppName()} for details]`);
           break;
 
         default:

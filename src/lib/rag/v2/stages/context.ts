@@ -6,16 +6,22 @@ import {
   IMAGE_EXTENSIONS,
   type AssembleInput,
   type AssembleOutput,
+  type AssembleReferencedUnit,
   type AssemblyDocumentRow,
   type TableRowAttachment,
 } from '../../context/assemble';
-import { selectWithinBudget, type BudgetOptions, type RenderEstimate } from '../../context/budget';
+import { countContextTokens, selectWithinBudget, type BudgetOptions, type RenderEstimate } from '../../context/budget';
 import { compressChunks, type CompressibleChunk } from '../../context/compress';
 import { documentBudgetOf, fitRendered, packUnitKey } from '../../context/pack';
 import { edgeOrder } from '../../context/edge-order';
 import { fetchVersionColumns, type AssemblyRows } from '../../context/fetch-rows';
 import { fetchVersionPairs, versionConflictAttributes } from '../../context/version-conflicts';
 import { readAnswerConfig } from '../../generation/answer-config';
+import { effectiveAsOf, effectiveOnFor } from '../../query/filters';
+import { evalReferenceNow } from '../../eval-clock';
+import { fetchCitedUnits, referencedMarkerLine, selectReferencedUnits, type ReferencedUnit } from '../../references/expand';
+import { referenceKeysParams } from '../../references/params';
+import { requestChunkingOverride } from '../overrides';
 import { mergeAdjacent, type AdjacentChunk } from '../../context/merge-adjacent';
 import { getRagDeps } from '../../deps';
 import { countTokens } from '../../ingest/text/tokens';
@@ -287,6 +293,9 @@ export function placeFlaggedGroups(groupIds: string[], flagged: ReadonlySet<stri
 interface AssembleStageValue {
   output: AssembleOutput<Candidate>;
   selected: Candidate[];
+  /** CAP-09: the appended units of the chosen attempt (empty without a pool). */
+  referenced: AssembleReferencedUnit[];
+  referencedTokens: number;
   parentChunkIds: Set<string>;
   groupOrder: string[];
   blockRuns: Map<string, string>;
@@ -316,6 +325,40 @@ export function evalResultCap(profile: Profile, input: RunRetrievalInput): numbe
 export function evalFinalTopK(profile: Profile, input: RunRetrievalInput, finalTopK: number): number {
   const cap = evalResultCap(profile, input);
   return cap === null ? finalTopK : Math.min(finalTopK, cap);
+}
+
+/** D-41: voice has its own assembly and media none; only these profiles expand references. */
+const REFERENCE_EXPANSION_PROFILES: ReadonlySet<Profile> = new Set<Profile>(['chat', 'embed', 'eval']);
+
+function metadataSectionPath(metadata: Record<string, unknown> | null | undefined): string[] | null {
+  const path = metadata?.section_path;
+  if (!Array.isArray(path)) return null;
+  const parts = path.filter((part): part is string => typeof part === 'string' && part.length > 0);
+  return parts.length > 0 ? parts : null;
+}
+
+interface ReferenceExpandValue {
+  pool: ReferencedUnit[];
+  documents: Map<string, AssemblyDocumentRow>;
+  chunkMetadata: Map<string, Record<string, unknown> | null>;
+  citedRows: number;
+  citing: number;
+}
+
+/** An appended unit as an injection-check candidate: its own text, outside the retrieved list. */
+function unitCandidate(unit: ReferencedUnit): Candidate {
+  return {
+    chunk_id: unit.chunkId,
+    document_id: unit.documentId,
+    content: unit.content,
+    similarity: 0,
+    metadata: unit.metadata,
+    temporal_score: 0,
+    financial_score: 0,
+    final_score: 0,
+    match_reason: 'referenced',
+    parent_id: null,
+  };
 }
 
 export async function runContextStages(ctx: ContextStagesInput): Promise<ContextStagesOutput> {
@@ -365,6 +408,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
     runs: Map<string, string>;
     chunkIds: Map<string, string[]>;
     labeler?: CitationLabeler;
+    referenced?: readonly AssembleReferencedUnit[];
   }
 
   const assemblyInput = (list: Candidate[], groupOrder: string[], blocks?: BlockShape): AssembleInput<Candidate> => ({
@@ -387,6 +431,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
     ...(injectionMarks ? { injectionMarks } : {}),
     ...(versionLabels ? { versionLabels } : {}),
     ...(rows.versionPairs ? { versionPairs: rows.versionPairs } : {}),
+    ...(blocks?.referenced && blocks.referenced.length > 0 ? { referencedUnits: blocks.referenced } : {}),
   });
 
   const render = (list: Candidate[], groupOrder: string[], blocks?: BlockShape): AssembleOutput<Candidate> => {
@@ -460,6 +505,100 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
   // The list the parent selection was made from, so a document budget can select again at a lower packing budget.
   let parentPool: Parameters<typeof selectWithParents>[0] | null = parentSelection && !expansion.skipped ? expansion.value.expanded : null;
 
+  // CAP-09 (D-27, D-40, D-41): the call site is inside the switch test; a refused request reaches here with no candidate.
+  let referencePool: ReferencedUnit[] = [];
+  let referencePoolProduced = false;
+  if (config.v2.referenceExpansion === 'on' && REFERENCE_EXPANSION_PROFILES.has(profile) && candidates.length > 0) {
+    const numbers = referenceKeysParams();
+    const citing = candidates.slice(0, numbers.expansionTopResults);
+    const expandedRefs = await runStage(
+      spec('reference_expand', 'skip'),
+      signal,
+      async (stageSignal): Promise<ReferenceExpandValue> => {
+        if (!input.scope) throw new Error('[RAG Context] reference_expand needs a tenant scope');
+        const admin = getRagDeps().adminClient() as RpcClient | null;
+        if (!admin) throw new Error('[RAG Context] admin client unavailable');
+        const chunkingOverride = requestChunkingOverride(profile, stageOverrides?.retrievalOverrides, undefined);
+        const effectiveOn = config.effectiveDates
+          ? effectiveOnFor(config, evalReferenceNow(input, getRagDeps().now), effectiveAsOf(config, profile, input.retrievalFilters, input.channel).asOf)
+          : undefined;
+        const cited = await fetchCitedUnits({
+          client: admin,
+          scope: input.scope,
+          access: ctx.access,
+          chunkIds: citing.map((candidate) => candidate.chunk_id),
+          limit: Math.min(50, Math.max(1, 4 * numbers.expansionMaxUnits)),
+          ...(ctx.versionScope ? { versionScope: ctx.versionScope } : {}),
+          ...(effectiveOn ? { effectiveOn } : {}),
+          ...(chunkingOverride ? { chunkingOverride } : {}),
+          signal: stageSignal,
+        });
+        const citingById = new Map(citing.map((candidate, index) => [candidate.chunk_id, { candidate, index }]));
+        const candidateIds = new Set(candidates.map((candidate) => candidate.chunk_id));
+        const ordered = cited
+          .map((row, index) => ({ row, index }))
+          .filter(({ row }) => citingById.has(row.citing_chunk_id))
+          .sort((a, b) => citingById.get(a.row.citing_chunk_id)!.index - citingById.get(b.row.citing_chunk_id)!.index || a.index - b.index);
+        const pool: ReferencedUnit[] = [];
+        const documents = new Map<string, AssemblyDocumentRow>();
+        const chunkMetadata = new Map<string, Record<string, unknown> | null>();
+        const seen = new Set<string>();
+        for (const { row } of ordered) {
+          if (candidateIds.has(row.chunk_id) || seen.has(row.chunk_id)) continue;
+          seen.add(row.chunk_id);
+          const citingCandidate = citingById.get(row.citing_chunk_id)!.candidate;
+          const sectionPath = metadataSectionPath(citingCandidate.metadata) ?? hitById.get(citingCandidate.chunk_id)?.sectionPath ?? null;
+          pool.push({
+            chunkId: row.chunk_id,
+            documentId: row.document_id,
+            content: row.content,
+            metadata: row.metadata,
+            dupClusterId: row.dup_cluster_id,
+            citingChunkId: citingCandidate.chunk_id,
+            citingDocumentId: citingCandidate.document_id,
+            marker: referencedMarkerLine({ documentName: filenameOf(citingCandidate.document_id), sectionPath }),
+          });
+          if (!rows.documents.has(row.document_id) && !documents.has(row.document_id)) {
+            documents.set(row.document_id, {
+              id: row.document_id,
+              filename: row.document_filename ?? 'Unknown Document',
+              created_at: row.document_created_at,
+              content: row.document_content_preview || null,
+              metadata: row.document_metadata,
+              ...(typeof row.document_version === 'number' ? { version: row.document_version } : {}),
+            });
+          }
+          chunkMetadata.set(row.chunk_id, row.metadata);
+        }
+        // D-49: the version columns of the appended documents, read the same way as the retrieved ones, only while labels are on.
+        if (readAnswerConfig().versionLabels && documents.size > 0) {
+          const columns = await fetchVersionColumns(admin as unknown as SupabaseClient, [...documents.keys()], {
+            tenantKey: scopeKey(input.scope),
+            signal: stageSignal,
+            access: ctx.access,
+          });
+          for (const [documentId, values] of columns) {
+            const row = documents.get(documentId);
+            if (row) documents.set(documentId, { ...row, ...values });
+          }
+        }
+        return { pool, documents, chunkMetadata, citedRows: cited.length, citing: citing.length };
+      },
+      collector,
+      {
+        candidatesIn: citing.length,
+        candidatesOut: (value) => value.pool.length,
+        counts: (value) => ({ cited_rows: value.citedRows, new_units: value.pool.length, citing: value.citing }),
+      },
+    );
+    if (!expandedRefs.skipped) {
+      referencePool = expandedRefs.value.pool;
+      referencePoolProduced = referencePool.length > 0;
+      for (const [documentId, row] of expandedRefs.value.documents) if (!rows.documents.has(documentId)) rows.documents.set(documentId, row);
+      for (const [chunkId, metadata] of expandedRefs.value.chunkMetadata) if (!rows.chunkMetadata.has(chunkId)) rows.chunkMetadata.set(chunkId, metadata);
+    }
+  }
+
   // injection_check sits after expand_parents and before budget selection and aliasing (D-06, R3): it sees the
   // candidates with their expanded parent text, captions and referenced sections, so nothing dropped is budgeted or cited.
   let injection: InjectionSummary | undefined;
@@ -468,12 +607,16 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
     const expandedList = expansion.skipped ? null : expansion.value.expanded;
     const parentTextById = new Map<string, string>();
     for (const entry of expandedList ?? []) if (entry.parent) parentTextById.set(entry.chunk_id, entry.parent.content);
-    const checkedTexts = candidates.map((candidate) => {
+    // CAP-09 (D-27): appended units are checked in the same call as the retrieved candidates; with no pool the call is today's.
+    const poolCandidates = referencePool.map(unitCandidate);
+    const poolIds = new Set(poolCandidates.map((candidate) => candidate.chunk_id));
+    const checkedCandidates = poolCandidates.length > 0 ? [...candidates, ...poolCandidates] : candidates;
+    const checkedTexts = checkedCandidates.map((candidate) => {
       const parentText = parentTextById.get(candidate.chunk_id);
       return parentText === undefined ? candidate : { ...candidate, content: `${candidate.content}\n${parentText}` };
     });
     // D-21: the semantic verdict is recorded for the chunk's own content, so the items carry it only while the detector is on.
-    const ownContent = security.semantic ? new Map(candidates.map((candidate) => [candidate.chunk_id, candidate.content])) : null;
+    const ownContent = security.semantic ? new Map(checkedCandidates.map((candidate) => [candidate.chunk_id, candidate.content])) : null;
     const run = await runInjectionStage({
       spec: spec('injection_check', 'skip'),
       signal,
@@ -483,7 +626,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       security,
       mode: security.injectionCheck,
       items: ownContent ? injectionItems(checkedTexts, rows.chunkMetadata, referenced, ownContent) : injectionItems(checkedTexts, rows.chunkMetadata, referenced),
-      candidates,
+      candidates: checkedCandidates,
       referenced,
       // Released rule ids come only from the document rows this request's scoped search returned (D-10).
       released: releasedRulesFromRows(rows.documents),
@@ -495,9 +638,17 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       injection = run.applied.summary;
       const dropped = injectionDropped(run.applied.summary);
       const flaggedChunks = run.applied.marks?.chunkIds ?? null;
+      const appliedRetrieved = poolIds.size > 0 ? run.applied.candidates.filter((candidate) => !poolIds.has(candidate.chunk_id)) : run.applied.candidates;
+      if (poolIds.size > 0) {
+        // Drop removes; downweight and flag move flagged units after the clean ones (they already sit after every retrieved block).
+        const unitById = new Map(referencePool.map((unit) => [unit.chunkId, unit]));
+        const kept = run.applied.candidates.filter((candidate) => poolIds.has(candidate.chunk_id)).map((candidate) => unitById.get(candidate.chunk_id)!);
+        const flaggedUnits = run.applied.marks?.chunkIds;
+        referencePool = flaggedUnits ? [...kept.filter((unit) => !flaggedUnits.has(unit.chunkId)), ...kept.filter((unit) => flaggedUnits.has(unit.chunkId))] : kept;
+      }
       if (dropped || flaggedChunks) {
-        const survivors = new Set(run.applied.candidates.map((candidate) => candidate.chunk_id));
-        candidates = run.applied.candidates;
+        const survivors = new Set(appliedRetrieved.map((candidate) => candidate.chunk_id));
+        candidates = appliedRetrieved;
         referenced = run.applied.referenced;
         injectionMarks = run.applied.marks;
         const keep = <C extends ParentBudgetCandidate>(list: C[]): C[] => {
@@ -610,6 +761,47 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
     }
 
     const output = render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds });
+    // Measured as the request gets it: labelled when a labeler is set, with the suggestion line after the passages.
+    const labeler = input.citationLabeler;
+    const line = ctx.identifierSuggestionLine ?? '';
+    const withLine = (context: string) => (line.length === 0 ? context : context.length > 0 ? `${context}\n\n${line}` : line);
+    const renderedWith = (units: readonly AssembleReferencedUnit[], plain: AssembleOutput<Candidate>) =>
+      withLine(labeler ? render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds, labeler, referenced: units }).context : plain.context);
+    const retrievedRendered = documentBudget === null ? '' : renderedWith([], output);
+    // CAP-09 (D-27, decision 2): the second pass reads only what the retrieved selection left; the retrieved rendering is never changed.
+    let referenced: AssembleReferencedUnit[] = [];
+    let referencedTokens = 0;
+    let withReferenced = output;
+    if (referencePool.length > 0) {
+      const numbers = referenceKeysParams();
+      const documentRoom = documentBudget === null ? Number.POSITIVE_INFINITY : documentBudget - countContextTokens(retrievedRendered);
+      const chosen = selectReferencedUnits({
+        pool: referencePool,
+        roomTokens: Math.max(0, Math.min(numbers.expansionTokenBudget, packBudget - selection.usedTokens, documentRoom)),
+        maxUnits: numbers.expansionMaxUnits,
+        countTokens: countContextTokens,
+        presentChunkIds: new Set(topHits.map((row) => row.hit.chunkId)),
+        presentClusterIds: new Set(topHits.map((row) => row.hit.dupClusterId).filter((id): id is string => typeof id === 'string' && id.length > 0)),
+        selectedCitingIds: new Set(selected.map((candidate) => candidate.chunk_id)),
+      });
+      referenced = chosen.units.map((unit) => ({
+        chunkId: unit.chunkId,
+        documentId: unit.documentId,
+        documentName: filenameOf(unit.documentId),
+        content: unit.content,
+        metadata: unit.metadata,
+        marker: unit.marker,
+        referencedBy: { chunkId: unit.citingChunkId, documentId: unit.citingDocumentId },
+      }));
+      const tokensOf = new Map(chosen.units.map((unit) => [unit.chunkId, countContextTokens(`${unit.marker}\n${unit.content}`)]));
+      while (referenced.length > 0) {
+        withReferenced = render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds, referenced });
+        if (documentBudget === null || countContextTokens(renderedWith(referenced, withReferenced)) <= documentBudget) break;
+        referenced = referenced.slice(0, -1);
+        withReferenced = output;
+      }
+      referencedTokens = referenced.reduce((sum, unit) => sum + (tokensOf.get(unit.chunkId) ?? 0), 0);
+    }
     const kept = output.kept.map((row) => {
       const dupClusterId = hitById.get(row.chunk_id)?.dupClusterId;
       const dropped = ctx.alsoIn?.get(row.chunk_id);
@@ -626,8 +818,10 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       };
     });
     const value: AssembleStageValue = {
-      output: { ...output, kept },
+      output: { ...withReferenced, kept },
       selected,
+      referenced,
+      referencedTokens,
       parentChunkIds: parentAt?.parentChunkIds ?? new Set<string>(),
       groupOrder,
       blockRuns,
@@ -637,12 +831,8 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
       groups: groupIds.length,
       ...(documentBudget === null ? {} : { packing: packingSummary(budgetInput, selection.selected, tokenBudget) }),
     };
-    if (documentBudget === null) return { value, rendered: '' };
-    // Measured as the request gets it: labelled when a labeler is set, with the suggestion line after the passages.
-    const labeler = input.citationLabeler;
-    const context = labeler ? render(selected, groupOrder, { runs: blockRuns, chunkIds: blockChunkIds, labeler }).context : output.context;
-    const line = ctx.identifierSuggestionLine ?? '';
-    return { value, rendered: line.length === 0 ? context : context.length > 0 ? `${context}\n\n${line}` : line };
+    // fitRendered keeps choosing the attempt from the retrieved-only rendering, exactly as with the switch off.
+    return { value, rendered: retrievedRendered };
   };
 
   const assembled = await runStage(
@@ -667,6 +857,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
         ...tableAttachedCount(value.selected, tableAttached),
         ...redundancyCount(value.output.kept),
         ...(clusterSources ? { also_in_sources: [...clusterSources.values()].reduce((sum, list) => sum + list.length, 0) } : {}),
+        ...(referencePoolProduced ? { referenced_appended: value.referenced.length, referenced_tokens: value.referencedTokens } : {}),
       }),
       ...(versionLookupFailed || clusterSourcesFailed
         ? {
@@ -716,7 +907,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
         savedTokens += Math.max(countTokens(candidate.content) - countTokens(next), 0);
         return { ...candidate, content: next };
       });
-      const output = render(rewritten, base.groupOrder, { runs: base.blockRuns, chunkIds: base.blockChunkIds });
+      const output = render(rewritten, base.groupOrder, { runs: base.blockRuns, chunkIds: base.blockChunkIds, referenced: base.referenced });
       return { output, selected: rewritten, compressed: changed, savedTokens };
     },
     collector,
@@ -740,7 +931,7 @@ export async function runContextStages(ctx: ContextStagesInput): Promise<Context
   if (!labeler) {
     return { assembly: provenance(withSuggestionLine(withAlsoIn(withVersionFields(final.output, versionInfo)), line)), candidates, ...injectionOut, ...packingOut };
   }
-  const labelled = render(final.selected, base.groupOrder, { runs: base.blockRuns, chunkIds: base.blockChunkIds, labeler });
+  const labelled = render(final.selected, base.groupOrder, { runs: base.blockRuns, chunkIds: base.blockChunkIds, labeler, referenced: base.referenced });
   return {
     assembly: provenance(
       withSuggestionLine(withAlsoIn(withVersionFields({ ...final.output, context: labelled.context, blocks: labelled.blocks }, versionInfo)), line),

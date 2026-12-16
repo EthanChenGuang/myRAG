@@ -102,6 +102,11 @@ export function legacyLlamaparseLanguages(): string[] {
   return llamaparseCodes(getLanguageSettings());
 }
 
+/** LlamaParse reads `language` as a list: one form field per code. A comma-joined value is refused with 422. */
+export function appendLlamaparseLanguages(form: { append(name: string, value: string): void }, codes: readonly string[]): void {
+  for (const code of codes) form.append('language', code);
+}
+
 /**
  * D-17, D-19, D-22: the one place the effective ingestion settings are decided. Docling and the snapshot get language codes in registry
  * order, never in the typed order, so parse-cache keys do not depend on it (research Pitfall 3); LlamaParse gets its own codes with the

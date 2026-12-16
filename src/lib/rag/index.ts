@@ -18,7 +18,7 @@ export { queryTurnInputs, ragTurnMetadataFromPlan } from './query/turn-metadata'
 export type { QueryTurnInputs, RagTurnMetadata } from './query/turn-metadata';
 export { loadRagConfig, effectiveLexicalVersion, CORE_STAGES, OPTIONAL_STAGES, PROFILE_STAGE_DEFAULTS } from './config';
 export type { RagConfig, StageName } from './config';
-export { currentAttributeFilterMode, currentContextTokenBudget, currentLexicalVersion, currentModelRouting, currentModelRoutingConfig } from './deps';
+export { currentAsOfFilter, currentAttributeFilterMode, currentContextTokenBudget, currentLexicalVersion, currentModelRouting, currentModelRoutingConfig } from './deps';
 export { createTraceCollector } from './trace/collector';
 export type { TraceCollector, StageEntry } from './trace/collector';
 export { isTraceId } from './trace/collector';
@@ -147,6 +147,34 @@ export type {
   UploadAccessResult,
 } from './tenant/access';
 export type { ScopeAccessFilter } from './tenant/access';
+export { invalidateReferenceRules, loadReferenceRules } from './references/load';
+export { referenceKeysParams } from './references/params';
+export type { LoadedReferenceRules, LoadReferenceRulesOptions } from './references/load';
+export { getTerminologyAliasMap } from './terminology/aliases';
+export type { TerminologyAliasMap } from './terminology/aliases';
+export {
+  deleteReferenceAlias,
+  deleteReferenceRules,
+  deleteTenantReferenceData,
+  getReferenceRules,
+  importReferenceAliases,
+  listReferenceAliases,
+  referenceFailureAnswer,
+  referenceKeysEnabled,
+  saveReferenceRules,
+  testReferenceRules,
+} from './references/service';
+export type {
+  ReferenceAdminInput,
+  ReferenceAliasCursor,
+  ReferenceAliasImportCounts,
+  ReferenceAliasItem,
+  ReferenceFailure,
+  ReferenceLimitName,
+  ReferenceTestResult,
+  StoredReferenceRules,
+  TenantReferenceDataDeleteResult,
+} from './references/service';
 export { getTerminologyLexicon, TerminologyUnavailableError } from './terminology/lexicon';
 export type { TerminologyLexicon, TerminologyLexiconOptions } from './terminology/lexicon';
 export {
@@ -325,6 +353,12 @@ export {
 export { defaultQueryContext } from './query/temporal-query-detector';
 export { deriveVoiceKeywords } from './voice/keyword-fallback';
 export { createEnhancedRAGPrompt } from './generation/prompt';
+export {
+  extractTemporaryDocuments,
+  withTemporaryDocuments,
+  TEMPORARY_DOCUMENT_MAX_CHARS,
+  type TemporaryDocument,
+} from './generation/temporary-documents';
 export { answerStructureFor, answerStructureStage, decomposedAnswerEffective, decomposedAnswerFor } from './generation/decomposed-turn';
 export { isOutOfScopeResult, scopeGateNoticeFor, type ScopeNotice } from './generation/scope-notice';
 export {
@@ -497,7 +531,8 @@ export {
   legacyWriteRefused,
 } from './ingest/approval/legacy-refusal';
 export { assertCloudAllowed, CloudRefused } from './ingest/guard/cloud-budget';
-export { legacyLlamaparseLanguages } from './ingest/routing/effective-settings';
+export { strictPlainText } from './ingest/parsers/plain-text';
+export { appendLlamaparseLanguages, legacyLlamaparseLanguages } from './ingest/routing/effective-settings';
 export {
   LANGUAGE_AWARE_REQUIRES_UNIFIED,
   LanguageAwareIngestError,
@@ -619,6 +654,7 @@ export type {
   RecordExtractedEffectiveDatesResult,
   StoredEffectiveDateProposal,
 } from './ingest/versions/effective-dates';
+export { checkUploadValidity, uploadValidityOutsideIngest, validateImportValidity, type ImportValidity } from './ingest/versions/import-validity';
 export { getTranslationSettings, languageDocumentCounts, setTranslationSettings, translationCoverage, validateTranslationTargets, MAX_TRANSLATION_TARGETS } from './ingest/translate/settings';
 export type {
   LanguageDocumentCount,

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Check, Loader2 } from "lucide-react";
 import { useRouter } from 'next/navigation';
+import { getAppName } from '@/lib/env';
 
 interface Plan {
   name: string;
@@ -20,7 +21,7 @@ const plans: Plan[] = [
     price: "9",
     description: "Perfect for trying out the RAG chatbot",
     features: [
-      "Basic myRAG functionality",
+      `Basic ${getAppName()} functionality`,
       "Limited to 10 messages per day",
       "Public documents only",
       "Community support"

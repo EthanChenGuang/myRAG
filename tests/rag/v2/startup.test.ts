@@ -9,6 +9,7 @@ const DEFAULT_DEPS = {
   icuSegmentsChinese: () => true,
   pgvectorVersion: async () => '0.8.7',
   chunkingCoverage: async () => [],
+  activeNonLegacyChunkingProfile: async () => true,
 };
 
 function coverage(docType: string, profileId: string, isActive: boolean, total: number, withChildren: number) {
@@ -147,6 +148,39 @@ describe('verifyV2Startup', () => {
     });
     expect(verdict.chunkingCoverage).toEqual({ state: 'coverage_unchecked', missing: {} });
     expect((seen as AbortSignal | null)?.aborted).toBe(true);
+  });
+
+  it('v2 startup skips the coverage read when every active chunking profile is legacy (medical-search-timeout)', async () => {
+    const chunkingCoverage = vi.fn(async () => [coverage('general', 'p128-512', true, 10, 0)]);
+    const verdict = await verifyV2Startup({ ...DEFAULT_DEPS, activeNonLegacyChunkingProfile: async () => false, chunkingCoverage });
+    expect(chunkingCoverage).not.toHaveBeenCalled();
+    expect(verdict.chunkingCoverage).toEqual({ state: 'checked', missing: {} });
+    expect(chunkingWarnings()).toEqual([]);
+  });
+
+  it('v2 startup reads the coverage when the profile registry read fails', async () => {
+    const chunkingCoverage = vi.fn(async () => [coverage('contract_legal', 'p256-1024', true, 5, 2)]);
+    const verdict = await verifyV2Startup({
+      ...DEFAULT_DEPS,
+      activeNonLegacyChunkingProfile: async () => {
+        throw new Error('registry read failed');
+      },
+      chunkingCoverage,
+    });
+    expect(chunkingCoverage).toHaveBeenCalledTimes(1);
+    expect(verdict.chunkingCoverage).toEqual({ state: 'checked', missing: { contract_legal: 3 } });
+  });
+
+  it('v2 startup reads the coverage when the profile registry read outlasts its bound', async () => {
+    const chunkingCoverage = vi.fn(async () => []);
+    const verdict = await verifyV2Startup({
+      ...DEFAULT_DEPS,
+      chunkingCoverageTimeoutMs: 20,
+      activeNonLegacyChunkingProfile: () => new Promise<boolean>(() => undefined),
+      chunkingCoverage,
+    });
+    expect(chunkingCoverage).toHaveBeenCalledTimes(1);
+    expect(verdict.chunkingCoverage).toEqual({ state: 'checked', missing: {} });
   });
 
   it('v2 startup without the service role key does not read the coverage', async () => {

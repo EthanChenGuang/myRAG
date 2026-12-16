@@ -374,12 +374,13 @@ describe('GET /api/livekit/token', () => {
     expect(livekit.created).toHaveLength(0);
   });
 
-  test('a missing LiveKit key or secret gives 500', async () => {
+  test('a missing LiveKit key or secret gives a structured 503', async () => {
     session.user = { id: USER_A };
     mutableEnv.LIVEKIT_API_KEY = '';
     const res = await GET(request());
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(503);
     const body = await res.json();
+    expect(body).toEqual({ error: 'voice_unavailable', reason: 'livekit_not_configured' });
     expect(body.token).toBeUndefined();
   });
 

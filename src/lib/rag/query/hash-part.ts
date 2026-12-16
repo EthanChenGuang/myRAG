@@ -76,7 +76,7 @@ export function queryAdditionsHashBlock(switches: QueryAdditionHashSwitches | un
 export function queryLayerHashComponent(
   layer: QueryLayerConfig,
   params: QueryParams,
-  gated: { subqFilters?: boolean; additions?: QueryAdditionHashSwitches } = {},
+  gated: { subqFilters?: boolean; additions?: QueryAdditionHashSwitches; deadlineProfile?: 'chat' | 'embed' } = {},
 ): RetrievalConfigHashQueryLayer {
   const additions = queryAdditionsHashBlock(gated.additions);
   return {
@@ -86,5 +86,7 @@ export function queryLayerHashComponent(
     prompts: { ...queryPromptVersions(), ...(gated.subqFilters === true ? { [sharedSubqFilters.id]: sharedSubqFilters.version } : {}) },
     transforms: { ...layer.transforms },
     ...(additions ? { additions } : {}),
+    ...(layer.providerOrder.length > 0 ? { providerOrder: [...layer.providerOrder] } : {}),
+    ...(gated.deadlineProfile ? { deadlineProfile: gated.deadlineProfile } : {}),
   };
 }

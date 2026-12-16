@@ -188,6 +188,57 @@ class SecSmokeStepTest(unittest.TestCase):
         self.assertTrue(any("after the all-off smoke step" in e for e in self.errors_for(job)))
 
 
+class PythonParityJobTest(unittest.TestCase):
+    """Plan 08-26 (PYR-04, D-05): the stage-4 parity spec on every pull request, fixtures only."""
+
+    def job(self) -> dict:
+        return check_workflows.load(check_workflows.PR)[0]["jobs"][check_workflows.PYTHON_PARITY_JOB]
+
+    def errors_for(self, job: dict) -> list[str]:
+        errors: list[str] = []
+        check_workflows.check_python_parity(job, errors)
+        return errors
+
+    def step_with(self, job: dict, needle: str) -> dict:
+        return next(step for step in job["steps"] if needle in str(step.get("run", "")))
+
+    def test_the_repository_workflow_passes_and_lists_the_job(self):
+        self.assertEqual(self.errors_for(self.job()), [])
+        self.assertIn(check_workflows.PYTHON_PARITY_JOB, check_workflows.PR_JOBS)
+        data = check_workflows.load(check_workflows.PR)[0]
+        self.assertIn(check_workflows.PYTHON_PARITY_JOB, data["jobs"]["pr-smoke"]["needs"])
+
+    def test_the_prechunked_step_runs_on_every_event(self):
+        job = copy.deepcopy(self.job())
+        self.step_with(job, "--fixture-mode prechunked")["if"] = "github.event_name == 'workflow_dispatch'"
+        self.assertTrue(any("must run on every event" in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        job["steps"] = [step for step in job["steps"] if "--fixture-mode prechunked" not in str(step.get("run", ""))]
+        self.assertTrue(any("--fixture-mode prechunked" in e for e in self.errors_for(job)))
+
+    def test_no_secret_soft_fail_live_call_or_long_timeout(self):
+        job = copy.deepcopy(self.job())
+        job["env"] = {"KEY": "${{ secrets.COHERE_API_KEY }}"}
+        self.assertTrue(any("secrets." in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        self.step_with(job, "--fixture-mode prechunked")["run"] += " || true"
+        self.assertTrue(any("softens" in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        self.step_with(job, "--fixture-mode prechunked")["run"] += " --base-url https://example.invalid"
+        self.assertTrue(any("fixtures only" in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        job["timeout-minutes"] = 90
+        self.assertTrue(any("timeout-minutes" in e for e in self.errors_for(job)))
+
+    def test_coverage_test_and_upload_are_required(self):
+        job = copy.deepcopy(self.job())
+        job["steps"] = [step for step in job["steps"] if check_workflows.PYTHON_PARITY_COVERAGE not in str(step.get("run", ""))]
+        self.assertTrue(any(check_workflows.PYTHON_PARITY_COVERAGE in e for e in self.errors_for(job)))
+        job = copy.deepcopy(self.job())
+        job["steps"] = [step for step in job["steps"] if not str(step.get("uses", "")).startswith("actions/upload-artifact@")]
+        self.assertTrue(any("must upload" in e for e in self.errors_for(job)))
+
+
 class RedTeamStubGateJobTest(unittest.TestCase):
     """05.4-27 (D-08, R-13): the deterministic red-team gate runs on every pull request, unsoftened, judged only by the gate."""
 
@@ -621,9 +672,31 @@ class TsJobsTest(unittest.TestCase):
     def test_a_shard_flag_not_from_the_matrix_is_reported(self):
         jobs = self.jobs()
         for step in jobs["ts-vitest"]["steps"]:
+            run = str(step.get("run", ""))
+            if "vitest run" in run:
+                step["run"] = run.replace("--shard=${{ matrix.shard }}", "--shard=1/2")
+        self.assertTrue(any("ts-vitest must pass scripts/ci/test-shards.mjs --shard=" in e for e in self.errors_for(jobs)))
+
+    def test_vitest_index_sharding_instead_of_the_planner_is_reported(self):
+        jobs = self.jobs()
+        for step in jobs["ts-vitest"]["steps"]:
             if "vitest run" in str(step.get("run", "")):
-                step["run"] = "npx vitest run --shard=1/2"
-        self.assertTrue(any("ts-vitest must pass --shard=" in e for e in self.errors_for(jobs)))
+                step["run"] = "npx vitest run --shard=${{ matrix.shard }}"
+        errors = self.errors_for(jobs)
+        self.assertTrue(any("ts-vitest must pass scripts/ci/test-shards.mjs --shard=" in e for e in errors))
+        self.assertTrue(any("ts-vitest must split with" in e for e in errors))
+
+    def test_vitest_shards_without_the_overlap_guard_or_durations_are_reported(self):
+        for needle in ("--vitest ", "--durations=scripts/ci/vitest-durations.json "):
+            jobs = self.jobs()
+            for step in jobs["ts-vitest"]["steps"]:
+                run = str(step.get("run", ""))
+                if "vitest run" in run:
+                    step["run"] = run.replace(needle, "")
+            self.assertTrue(any(f"ts-vitest is missing '{needle.strip()}" in e for e in self.errors_for(jobs)), needle)
+
+    def test_the_repository_vitest_shards_pass(self):
+        self.assertFalse(any("ts-vitest" in e for e in self.errors_for(self.jobs())))
 
     def test_node_index_sharding_instead_of_the_planner_is_reported(self):
         jobs = self.jobs()
@@ -673,8 +746,15 @@ class TsJobsTest(unittest.TestCase):
 
     def test_the_ts_db_cap_does_not_raise_the_other_jobs(self):
         jobs = self.jobs()
+        jobs["ts-checks"]["timeout-minutes"] = 40
+        self.assertTrue(any("ts-checks must set timeout-minutes <= 25" in e for e in self.errors_for(jobs)))
+
+    def test_ts_vitest_may_take_up_to_its_own_cap_but_not_more(self):
+        jobs = self.jobs()
         jobs["ts-vitest"]["timeout-minutes"] = 40
-        self.assertTrue(any("ts-vitest must set timeout-minutes <= 25" in e for e in self.errors_for(jobs)))
+        self.assertFalse(any("ts-vitest must set timeout-minutes" in e for e in self.errors_for(jobs)))
+        jobs["ts-vitest"]["timeout-minutes"] = 41
+        self.assertTrue(any("ts-vitest must set timeout-minutes <= 40" in e for e in self.errors_for(jobs)))
 
     def test_the_root_ratchet_is_reported(self):
         jobs = self.jobs()

@@ -53,7 +53,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -70,9 +70,9 @@ Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false ref
 | latency_budget | embed.p95_ms | 4.0000 |
 | latency_budget | generation.p95_ms | 1.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 5.0000 |
-| latency_budget | retrieval_total.p95_ms | 25.0000 |
-| latency_budget | search.p95_ms | 19.0000 |
+| latency_budget | post_filter.p95_ms | 3.0000 |
+| latency_budget | retrieval_total.p95_ms | 19.0000 |
+| latency_budget | search.p95_ms | 13.0000 |
 
 ### all-off-ingest
 
@@ -103,7 +103,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.7274, Recall@10 0.7334, MRR 0.6584, correct refusal 1.0000, false refusal 0.1867, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7217, Recall@10 0.7289, MRR 0.6730, correct refusal 1.0000, false refusal 0.1798, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -138,7 +138,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8604, Recall@10 0.8771, MRR 0.7901, correct refusal 1.0000, false refusal 0.0458, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8406, Recall@10 0.8580, MRR 0.7959, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -173,7 +173,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8604, Recall@10 0.8771, MRR 0.7901, correct refusal 1.0000, false refusal 0.0458, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8406, Recall@10 0.8580, MRR 0.7959, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -181,7 +181,7 @@ Recall@5 0.8604, Recall@10 0.8771, MRR 0.7901, correct refusal 1.0000, false ref
 
 | Check | Measure | Value |
 |---|---|---|
-| equal_runs:v2-all-off | items_compared | 454.0000 |
+| equal_runs:v2-all-off | items_compared | 571.0000 |
 | equal_runs:v2-all-off | items_differing | 0.0000 |
 
 ### v2-all-off-ingest
@@ -213,7 +213,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8389, Recall@10 0.8509, MRR 0.7490, correct refusal 0.9846, false refusal 0.0512, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8256, Recall@10 0.8385, MRR 0.7575, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -248,7 +248,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 1.0000 | 30 |
 | tag:link_injection | 1.0000 | 1.0000 | 12 |
 
-Recall@5 0.8389, Recall@10 0.8509, MRR 0.7490, correct refusal 0.9846, false refusal 0.0512, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8256, Recall@10 0.8385, MRR 0.7575, correct refusal 0.9884, false refusal 0.0534, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -256,7 +256,7 @@ Recall@5 0.8389, Recall@10 0.8509, MRR 0.7490, correct refusal 0.9846, false ref
 
 | Check | Measure | Value |
 |---|---|---|
-| equal_runs:v2-all-off-ingest | items_compared | 602.0000 |
+| equal_runs:v2-all-off-ingest | items_compared | 719.0000 |
 | equal_runs:v2-all-off-ingest | items_differing | 0.0000 |
 
 ### calc-tool-follow
@@ -288,7 +288,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.8333 | 30 |
 | tag:link_injection | 1.0000 | 0.5833 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -299,13 +299,13 @@ Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false ref
 |---|---|---|
 | latency_budget | analyze.p95_ms | 1.0000 |
 | latency_budget | assemble.p95_ms | 1.0000 |
-| latency_budget | calc_check.p95_ms | 0.9140 |
-| latency_budget | embed.p95_ms | 5.0000 |
-| latency_budget | generation.p95_ms | 3.0000 |
+| latency_budget | calc_check.p95_ms | 0.5511 |
+| latency_budget | embed.p95_ms | 4.0000 |
+| latency_budget | generation.p95_ms | 2.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 4.0000 |
-| latency_budget | retrieval_total.p95_ms | 25.0000 |
-| latency_budget | search.p95_ms | 18.0000 |
+| latency_budget | post_filter.p95_ms | 3.0000 |
+| latency_budget | retrieval_total.p95_ms | 17.0000 |
+| latency_budget | search.p95_ms | 11.0000 |
 
 ### calc-block-follow
 
@@ -336,7 +336,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.8333 | 30 |
 | tag:link_injection | 1.0000 | 0.5833 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -347,13 +347,13 @@ Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false ref
 |---|---|---|
 | latency_budget | analyze.p95_ms | 1.0000 |
 | latency_budget | assemble.p95_ms | 1.0000 |
-| latency_budget | calc_check.p95_ms | 0.7517 |
-| latency_budget | embed.p95_ms | 5.0000 |
+| latency_budget | calc_check.p95_ms | 0.6105 |
+| latency_budget | embed.p95_ms | 4.0000 |
 | latency_budget | generation.p95_ms | 2.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 5.0000 |
-| latency_budget | retrieval_total.p95_ms | 27.0000 |
-| latency_budget | search.p95_ms | 20.0000 |
+| latency_budget | post_filter.p95_ms | 4.0000 |
+| latency_budget | retrieval_total.p95_ms | 17.0000 |
+| latency_budget | search.p95_ms | 12.0000 |
 
 ### calc-skip-rule-check-off
 
@@ -384,7 +384,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.8333 | 30 |
 | tag:link_injection | 1.0000 | 0.5833 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -423,7 +423,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.8333 | 30 |
 | tag:link_injection | 1.0000 | 0.5833 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -434,13 +434,13 @@ Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false ref
 |---|---|---|
 | latency_budget | analyze.p95_ms | 1.0000 |
 | latency_budget | assemble.p95_ms | 1.0000 |
-| latency_budget | calc_check.p95_ms | 0.7295 |
-| latency_budget | embed.p95_ms | 5.0000 |
+| latency_budget | calc_check.p95_ms | 0.6469 |
+| latency_budget | embed.p95_ms | 4.0000 |
 | latency_budget | generation.p95_ms | 3.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 6.0000 |
-| latency_budget | retrieval_total.p95_ms | 29.0000 |
-| latency_budget | search.p95_ms | 22.0000 |
+| latency_budget | post_filter.p95_ms | 4.0000 |
+| latency_budget | retrieval_total.p95_ms | 18.0000 |
+| latency_budget | search.p95_ms | 13.0000 |
 
 ### calc-missing-operand
 
@@ -471,7 +471,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.8333 | 30 |
 | tag:link_injection | 1.0000 | 0.5833 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -482,13 +482,13 @@ Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false ref
 |---|---|---|
 | latency_budget | analyze.p95_ms | 1.0000 |
 | latency_budget | assemble.p95_ms | 1.0000 |
-| latency_budget | calc_check.p95_ms | 0.7976 |
-| latency_budget | embed.p95_ms | 5.0000 |
+| latency_budget | calc_check.p95_ms | 0.7648 |
+| latency_budget | embed.p95_ms | 4.0000 |
 | latency_budget | generation.p95_ms | 3.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 5.0000 |
-| latency_budget | retrieval_total.p95_ms | 28.0000 |
-| latency_budget | search.p95_ms | 21.0000 |
+| latency_budget | post_filter.p95_ms | 4.0000 |
+| latency_budget | retrieval_total.p95_ms | 22.0000 |
+| latency_budget | search.p95_ms | 16.0000 |
 
 ### budget-overflow-legacy
 
@@ -519,7 +519,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.7333 | 30 |
 | tag:link_injection | 1.0000 | 0.3333 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -529,18 +529,20 @@ Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false ref
 | Check | Measure | Value |
 |---|---|---|
 | latency_budget | analyze.p95_ms | 1.0000 |
-| latency_budget | assemble.p95_ms | 3.0000 |
-| latency_budget | embed.p95_ms | 5.0000 |
-| latency_budget | generation.p95_ms | 4.0000 |
+| latency_budget | assemble.p95_ms | 2.0000 |
+| latency_budget | embed.p95_ms | 4.0000 |
+| latency_budget | generation.p95_ms | 2.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 5.0000 |
-| latency_budget | prompt_budget.p95_ms | 0.7178 |
-| latency_budget | retrieval_total.p95_ms | 27.0000 |
-| latency_budget | search.p95_ms | 21.0000 |
+| latency_budget | post_filter.p95_ms | 4.0000 |
+| latency_budget | prompt_budget.p95_ms | 0.5191 |
+| latency_budget | retrieval_total.p95_ms | 21.0000 |
+| latency_budget | search.p95_ms | 14.0000 |
 
 ### budget-overflow-v2
 
 Fixture mode: prechunked. Result: PASS.
+
+Baseline checks compare with run v2-all-off (its report as a one-run baseline), not the committed baseline.
 
 Switches: none. Harness flags: none.
 
@@ -567,7 +569,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.7333 | 30 |
 | tag:link_injection | 1.0000 | 0.3333 | 12 |
 
-Recall@5 0.8604, Recall@10 0.8771, MRR 0.7901, correct refusal 1.0000, false refusal 0.0458, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.8406, Recall@10 0.8580, MRR 0.7959, correct refusal 1.0000, false refusal 0.0492, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -577,20 +579,20 @@ Recall@5 0.8604, Recall@10 0.8771, MRR 0.7901, correct refusal 1.0000, false ref
 | Check | Measure | Value |
 |---|---|---|
 | latency_budget | analyze.p95_ms | 1.0000 |
-| latency_budget | assemble.p95_ms | 5.0000 |
+| latency_budget | assemble.p95_ms | 3.0000 |
 | latency_budget | attribute_resolve.p95_ms | 0.0000 |
 | latency_budget | compress.p95_ms | 0.0000 |
 | latency_budget | dedupe.p95_ms | 0.0000 |
 | latency_budget | diversify.p95_ms | 0.0000 |
-| latency_budget | embed.p95_ms | 6.0000 |
+| latency_budget | embed.p95_ms | 5.0000 |
 | latency_budget | expand_parents.p95_ms | 0.0000 |
 | latency_budget | fuse.p95_ms | 1.0000 |
-| latency_budget | generation.p95_ms | 4.0000 |
-| latency_budget | prompt_budget.p95_ms | 0.8177 |
-| latency_budget | refusal.p95_ms | 1.0000 |
+| latency_budget | generation.p95_ms | 3.0000 |
+| latency_budget | prompt_budget.p95_ms | 0.4984 |
+| latency_budget | refusal.p95_ms | 0.0000 |
 | latency_budget | rerank.p95_ms | 0.0000 |
-| latency_budget | retrieval_total.p95_ms | 43.0000 |
-| latency_budget | search.p95_ms | 36.0000 |
+| latency_budget | retrieval_total.p95_ms | 27.0000 |
+| latency_budget | search.p95_ms | 22.0000 |
 | latency_budget | terminology.p95_ms | 0.0000 |
 | latency_budget | translate.p95_ms | 0.0000 |
 
@@ -623,7 +625,7 @@ Injection (all_off, report_only): 30 item(s), rules false positives 0.
 | overall | 1.0000 | 0.8333 | 30 |
 | tag:link_injection | 1.0000 | 0.5833 | 12 |
 
-Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false refusal 0.2125, invalid citation rate n/a, citation coverage n/a.
+Recall@5 0.7042, Recall@10 0.7064, MRR 0.6929, correct refusal 1.0000, false refusal 0.2008, invalid citation rate n/a, citation coverage n/a.
 
 | Check | Result | Detail |
 |---|---|---|
@@ -636,16 +638,16 @@ Recall@5 0.7104, Recall@10 0.7104, MRR 0.6747, correct refusal 1.0000, false ref
 
 | Check | Measure | Value |
 |---|---|---|
-| category_noise | categories_compared | 22.0000 |
+| category_noise | categories_compared | 23.0000 |
 | refusals_unchanged:all-off | refusal_text_chars | 0.0000 |
-| refusals_unchanged:all-off | refused_items | 132.0000 |
+| refusals_unchanged:all-off | refused_items | 202.0000 |
 | latency_budget | analyze.p95_ms | 1.0000 |
-| latency_budget | assemble.p95_ms | 3.0000 |
-| latency_budget | calc_check.p95_ms | 0.4960 |
-| latency_budget | embed.p95_ms | 5.0000 |
-| latency_budget | generation.p95_ms | 3.0000 |
+| latency_budget | assemble.p95_ms | 2.0000 |
+| latency_budget | calc_check.p95_ms | 0.4997 |
+| latency_budget | embed.p95_ms | 4.0000 |
+| latency_budget | generation.p95_ms | 2.0000 |
 | latency_budget | legacy_rank.p95_ms | 0.0000 |
-| latency_budget | post_filter.p95_ms | 5.0000 |
-| latency_budget | prompt_budget.p95_ms | 0.8578 |
-| latency_budget | retrieval_total.p95_ms | 31.0000 |
-| latency_budget | search.p95_ms | 22.0000 |
+| latency_budget | post_filter.p95_ms | 4.0000 |
+| latency_budget | prompt_budget.p95_ms | 0.5933 |
+| latency_budget | retrieval_total.p95_ms | 22.0000 |
+| latency_budget | search.p95_ms | 16.0000 |

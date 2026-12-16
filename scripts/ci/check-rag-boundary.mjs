@@ -13,6 +13,7 @@ export const ALLOWLIST = [
   { path: 'scripts/tests/', reason: 'CI script self-tests carry rule fixtures as literals' },
   { path: 'eval/harness/', reason: 'the evaluation harness drives retrieval backends directly' },
   { path: 'scripts/rag/reprocess-documents.js', reason: 'offline re-embed ingestion script' },
+  { path: 'scripts/rag/bench/lexical-scale-cutoff-mix.mts', reason: 'offline bench script that calls the pure selectCommonTermDrops (plan 08.1-34)' },
 ];
 
 // Dependency-free CommonJS files the config server requires (Phase 5.3 O-3 item 5); app code uses @/lib/rag.
@@ -178,6 +179,9 @@ export const TABLE_LOOKUP_RPCS = [
   'rag_identifier_candidates',
   'rag_document_versions',
   'rag_dup_cluster_sources',
+  'rag_reference_lookup',
+  'rag_reference_cited',
+  'rag_as_of_valid_chunks',
 ];
 // D-05: a caller's access is resolved only in the tenant module; label, visibility and admin RPCs stay inside src/lib/rag/.
 export const ACCESS_SCOPE_BINDINGS = ['mintAccessScope', 'withAccess'];

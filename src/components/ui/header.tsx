@@ -20,6 +20,7 @@ import Image from 'next/image';
 import { PortalTooltip } from '@/components/ui/portal-tooltip';
 import { WhatsAppConnectionButton } from './whatsapp-connection-button';
 import { useGhostModeStore } from '@/lib/ghost-mode-store';
+import { getAppName } from '@/lib/env';
 
 interface HeaderProps {
   onNewChat?: () => void;
@@ -41,7 +42,7 @@ export function Header({ onNewChat, onToggleSidebar, isSidebarOpen }: HeaderProp
 
   const { isAdmin } = useAdmin();
   const [headerLogoType, setHeaderLogoType] = useState<string>('text');
-  const [headerLogoText, setHeaderLogoText] = useState<string>('myRAG');
+  const [headerLogoText, setHeaderLogoText] = useState<string>(getAppName());
   const [headerLogoUrl, setHeaderLogoUrl] = useState<string | null>(null);
 
   // Show TextSizeSlider whenever there's a current chat (saved or ghost)
@@ -77,6 +78,9 @@ export function Header({ onNewChat, onToggleSidebar, isSidebarOpen }: HeaderProp
           if (textData.value) {
             setHeaderLogoText(textData.value);
             localStorage.setItem('HEADER_LOGO_TEXT', textData.value);
+          } else {
+            setHeaderLogoText(getAppName());
+            localStorage.removeItem('HEADER_LOGO_TEXT');
           }
         }
 

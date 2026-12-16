@@ -395,7 +395,7 @@ describe('hybrid_search_chunks und language rule (0802, D-14)', () => {
       const current: Row[][] = [];
       for (const call of calls) current.push(await search(db, call));
       await db.exec(
-        'DROP FUNCTION public.hybrid_search_chunks(text, text, vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date, jsonb, text[], text[], boolean)',
+        'DROP FUNCTION public.hybrid_search_chunks(text, text, vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date, jsonb, text[], text[], boolean, text)',
       );
       await db.exec(fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations/0602_hybrid_include_undated.sql'), 'utf8'));
       try {

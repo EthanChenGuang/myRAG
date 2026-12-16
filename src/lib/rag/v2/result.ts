@@ -2,7 +2,7 @@ import { selectedBackendId } from '../backend/factory';
 import type { CalibratedFloorState } from '../refusal/calibrated-floor';
 import { backendIndexParams } from '../backend/index-params';
 import { getRetrievalBackend } from '../backend/registry';
-import { CORE_STAGES, QUERY_LAYER_STAGES, effectiveLexicalVersion, terminologyDenseFor, translatedFloorHashSwitch, type RagConfig } from '../config';
+import { CORE_STAGES, QUERY_LAYER_STAGES, effectiveLexicalVersion, historyFallbackFloorHashSwitch, terminologyDenseFor, translatedFloorHashSwitch, type RagConfig } from '../config';
 import { getActiveChunkingProfiles } from '../chunking/active';
 import { LEGACY_PROFILE } from '../embeddings/active-profile';
 import type { QueryEmbedding } from '../embeddings/query-embedding';
@@ -25,9 +25,12 @@ import type { SecurityConfig } from '../security/config';
 import { readAnswerConfig } from '../generation/answer-config';
 import {
   attributeFilterHashBlock,
+  referenceHashBlock,
+  type ReferenceHashStage,
   computeRetrievalConfigHash,
   lexicalScoringHashBlock,
   rerankLocalIdfHashBlock,
+  lexicalDfCutoffHashBlock,
   rerankLocalStatsHashBlock,
   securityHashComponent,
   answerRulesHashComponent,
@@ -44,6 +47,7 @@ import {
 } from './config-hash';
 import { attributeFilterConfig } from '../retrieval/attribute-filter-config';
 import { terminologyParams } from '../terminology/expand';
+import { referenceKeysParamsVersion } from '../references/params';
 import { recordMiss } from '../terminology/miss-log';
 import { effectiveRetrievalParams } from './retrieval-params';
 import { effectiveTuningParams, tuningHashComponent } from './tuning-params';
@@ -57,6 +61,8 @@ import type { SearchIdentifiers } from './stages/search';
 
 /** D-31: the refusal reason of a strict request whose asked identifiers do not exist in the tenant (RagTrace.refusal_reason). */
 export const IDENTIFIER_NOT_FOUND = 'identifier_not_found';
+/** Plan 09-34 (D-28): a refusal decided while the query-time scoring of superseded versions failed or was late; never empty. */
+export const VERSION_DENSE_INCOMPLETE = 'version_dense_incomplete';
 
 export interface BuildV2ResultInput {
   input: RunRetrievalInput;
@@ -112,8 +118,11 @@ export interface BuildV2ResultInput {
   calibratedFloor?: CalibratedFloorState;
   /** D-46: the source_recheck marker from the search stages; absent when the stage did not run or did not complete. */
   sourceRecheck?: { checked: number; dropped: number };
+  /** Plan 09-34: the search output's flag; a refusal then reads degraded with VERSION_DENSE_INCOMPLETE. */
+  versionDenseIncomplete?: boolean;
   /** LANG-11: the candidate chunking profiles of the tenant's rollout arm, for the hash. */
-  rolloutChunkingOverride?: Record<string, string>;
+  rolloutChunkingOverride?: Record<string, string>;  /** CAP-08: how the reference_resolve stage ended; absent reads as disabled. */
+  reference?: ReferenceHashStage;
 }
 
 export interface RequestConfigHashInput {
@@ -141,7 +150,8 @@ export interface RequestConfigHashInput {
   /** D-34: the request's one calibrated floor resolution; read only while RAG_REFUSAL_FLOOR_CALIBRATED is effective. */
   calibratedFloor?: CalibratedFloorState;
   /** LANG-11: the candidate chunking profiles of the tenant's rollout arm; absent keeps the hash unchanged. */
-  rolloutChunkingOverride?: Record<string, string>;
+  rolloutChunkingOverride?: Record<string, string>;  /** CAP-08: how the reference_resolve stage ended; absent reads as disabled, so the hash keeps its value. */
+  reference?: ReferenceHashStage;
 }
 
 /** The request's retrieval-config hash; the result and the semantic-cache key both use it, so they never disagree. */
@@ -155,6 +165,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
   const attributeFilter = attributeStage.enabled
     ? attributeFilterHashBlock(attributeStage, config.v2.attributeFilter, attributeFilterConfig())
     : undefined;
+  const reference = ctx.reference?.enabled ? referenceHashBlock(ctx.reference, referenceKeysParamsVersion()) : undefined;
   // D-24: the configured backend of this entry point; pgvector keeps the registry id and no index block, so its hash is unchanged.
   const backendChoice = selectedBackendId(profile, config, input.stageOverrides?.retrievalOverrides);
   const backendIndex = backendIndexParams(backendChoice, ctx.embeddingProfileId);
@@ -184,6 +195,7 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
       ...(config.monolingual ? { monolingual: true as const } : {}),
       ...(config.sourceRecheck ? { sourceRecheck: true as const } : {}),
       ...translatedFloorHashSwitch(config),
+      ...historyFallbackFloorHashSwitch(config),
     },
     security: securityHashComponent(security, {
       multiTenant: isMultiTenant(),
@@ -206,8 +218,10 @@ export async function requestRetrievalConfigHash(ctx: RequestConfigHashInput): P
     lexicalScoring: lexicalScoringHashBlock(config),
     ...rerankLocalStatsHashBlock(config),
     ...rerankLocalIdfHashBlock(config),
+    ...lexicalDfCutoffHashBlock(config),
     glossary: glossaryHashBlock(ctx.glossary ?? { enabled: false }),
     calibratedFloor: calibratedFloorHashBlock(config.v2.refusalFloorCalibrated, ctx.calibratedFloor),
+    ...(reference ? { reference } : {}),
   });
 }
 
@@ -236,8 +250,11 @@ const CORE_STAGE_NAMES: ReadonlySet<string> = new Set(CORE_STAGES);
  * transform cannot turn a legitimate empty answer into a degraded one. The records themselves stay in the trace.
  */
 export function statusRecords(records: readonly StageRecord[], survivors: number, layerTranslate = false): StageRecord[] {
-  // Phase 6.2 D-26: like semantic_cache, a scope_gate failure is unsure and never changes the status.
-  const withoutCache = records.filter((record) => record.name !== 'semantic_cache' && record.name !== 'scope_gate');
+  // Phase 6.2 D-26: like semantic_cache, a scope_gate failure is unsure and never changes the status. Plan 08-25 (D-35): neither
+  // does the python_runtime marker; after a fallback TS decides the status, so a strict refusal stays a refusal.
+  const withoutCache = records.filter(
+    (record) => record.name !== 'semantic_cache' && record.name !== 'scope_gate' && record.name !== 'python_runtime',
+  );
   if (survivors > 0) return withoutCache;
   const core = records.filter((record) => CORE_STAGE_NAMES.has(record.name));
   const coreOk = core.length > 0 && core.every((record) => record.status === 'ok');
@@ -380,8 +397,9 @@ export async function buildV2Result(ctx: BuildV2ResultInput): Promise<RetrievalR
         : injectionReason(records, injectionStalled);
 
   if (refusal?.decision === 'refuse') {
-    status = 'empty';
-    reason = refusedReason(refusal);
+    // Plan 09-34 (D-28): unscored past text could have answered, so an incomplete scoring is an outage, never "information not available".
+    status = ctx.versionDenseIncomplete ? 'degraded' : 'empty';
+    reason = ctx.versionDenseIncomplete ? VERSION_DENSE_INCOMPLETE : refusedReason(refusal);
   }
 
   const identifiers = ctx.identifiers;
@@ -407,6 +425,7 @@ export async function buildV2Result(ctx: BuildV2ResultInput): Promise<RetrievalR
     ...(ctx.glossary ? { glossary: ctx.glossary } : {}),
     ...(ctx.calibratedFloor ? { calibratedFloor: ctx.calibratedFloor } : {}),
     ...(ctx.rolloutChunkingOverride ? { rolloutChunkingOverride: ctx.rolloutChunkingOverride } : {}),
+    ...(ctx.reference ? { reference: ctx.reference } : {}),
   });
 
   const base = {

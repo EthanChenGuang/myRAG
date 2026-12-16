@@ -143,7 +143,7 @@ function withLanguage(recorded: Field[], codes: string): Field[] {
   for (const [name, value] of recorded) {
     if (name === 'output_config') {
       out.push([name, '{"result_type":"markdown"}']);
-      out.push(['language', codes]);
+      for (const code of codes.split(',')) out.push(['language', code]);
     } else {
       out.push([name, value]);
     }

@@ -3005,6 +3005,96 @@
           "p_access_all": true
         }
       }
+    },
+    {
+      "name": "dense_storage_halfvec",
+      "input": {
+        "tenant": "u:00000000-0000-4000-8000-0000000000a1",
+        "access": {
+          "mode": "off",
+          "keys": []
+        },
+        "scan": {
+          "iterative_scan": "off",
+          "exact_scan_cutoff": 0,
+          "dense_storage": "halfvec"
+        },
+        "variant": {
+          "index": 0,
+          "embedding_profile_id": "openai-3-small-1536",
+          "dense_vector": [
+            0.1,
+            0.2,
+            0.3
+          ],
+          "lexical_tokens": [
+            "term"
+          ],
+          "lexical_languages": null,
+          "dense_limit": 5,
+          "lexical_limit": 5,
+          "filters": {
+            "current_only": true
+          },
+          "chunking_profile_override": null,
+          "version_scope": null,
+          "identifiers_norm": null
+        }
+      },
+      "expected": {
+        "keys": [
+          "p_tenant_key",
+          "p_profile_id",
+          "p_query_embedding",
+          "p_lexical_tokens",
+          "p_dense_limit",
+          "p_lexical_limit",
+          "p_date_from",
+          "p_date_to",
+          "p_sources",
+          "p_document_ids",
+          "p_doc_types",
+          "p_languages",
+          "p_iterative_scan",
+          "p_exact_scan_cutoff",
+          "p_lexical_languages",
+          "p_supplier",
+          "p_amount_min",
+          "p_amount_max",
+          "p_currency",
+          "p_chunking_override",
+          "p_dense_storage"
+        ],
+        "args": {
+          "p_tenant_key": "u:00000000-0000-4000-8000-0000000000a1",
+          "p_profile_id": "openai-3-small-1536",
+          "p_query_embedding": [
+            0.1,
+            0.2,
+            0.3
+          ],
+          "p_lexical_tokens": [
+            "term"
+          ],
+          "p_dense_limit": 5,
+          "p_lexical_limit": 5,
+          "p_date_from": null,
+          "p_date_to": null,
+          "p_sources": null,
+          "p_document_ids": null,
+          "p_doc_types": null,
+          "p_languages": null,
+          "p_iterative_scan": "off",
+          "p_exact_scan_cutoff": 0,
+          "p_lexical_languages": null,
+          "p_supplier": null,
+          "p_amount_min": null,
+          "p_amount_max": null,
+          "p_currency": null,
+          "p_chunking_override": null,
+          "p_dense_storage": "halfvec"
+        }
+      }
     }
   ]
 }

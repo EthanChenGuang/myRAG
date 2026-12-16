@@ -1,7 +1,8 @@
 """POST /v1/retrieve (PYR-04, D-02, D-10 to D-12, D-34 retrieve-only): the retrieval core behind the shared secret and the signed token.
 
-Order inside the handler: the token secret is configured (else 503), the body is a RetrieveRequest (else 422), the token verifies
-for the exact payload string (else 401, or 503 for an unusable secret), and only then is the payload parsed. The tenant key and the
+Order inside the handler: the capability header names the declared version (else 409 capability_mismatch, plan 08-24), the token
+secret is configured (else 503), the body is a RetrieveRequest (else 422), the token verifies for the exact payload string (else 401,
+or 503 for an unusable secret), and only then is the payload parsed. The tenant key and the
 access arguments come from the verified claims and from nowhere else: neither the request nor the payload has a field for them.
 
 The one module that builds the retrieval RPC client with the allow_remote opt-in (T-08-45), one shared client per app instance
@@ -25,6 +26,12 @@ from rag_sidecar.contracts.retrieve import (
     RetrieveSearchPayload,
 )
 from rag_sidecar.retrieval.args import UnsupportedArgumentError
+from rag_sidecar.retrieval.capabilities import (
+    RuntimeCapabilities,
+    build_capabilities_route,
+    capability_mismatch,
+    runtime_capabilities,
+)
 from rag_sidecar.retrieval.core import run_core
 from rag_sidecar.retrieval.models import AccessFilter, CoreRequest
 from rag_sidecar.retrieval.rerank_client import RerankClients
@@ -113,13 +120,20 @@ def build_retrieve_router(
     *,
     clock: Callable[[], float] = time.time,
     rerank_factory: Callable[[], RerankClients | None] | None = None,
+    capabilities: RuntimeCapabilities | None = None,
 ) -> APIRouter:
     """`clock` gives epoch seconds for the token's expiry check (tests pin it to the shared vectors' time). `rerank_factory` gives
-    the hosted rerank clients (plan 08-22c); without it a call action is answered `unserved: rerank_unconfigured`."""
+    the hosted rerank clients (plan 08-22c); without it a call action is answered `unserved: rerank_unconfigured`. `capabilities`
+    (plan 08-24) defaults to the committed declaration; a request whose capability header differs is answered 409 first."""
     router = APIRouter()
+    declared = capabilities if capabilities is not None else runtime_capabilities()
+    build_capabilities_route(router, declared)
 
     @router.post(RETRIEVE_PATH)
     async def retrieve(request: Request) -> JSONResponse:
+        mismatch = capability_mismatch(request, declared.version)
+        if mismatch is not None:
+            return mismatch
         if not settings.retrieve_token_secret_configured or settings.retrieve_token_secret is None:
             return _error(503, "secret_not_configured")
         body = await _read_body(request)

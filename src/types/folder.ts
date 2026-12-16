@@ -1,6 +1,7 @@
 export interface Folder {
   id: string;
   user_id: string;
+  organization_id?: string | null;
   name: string;
   color: string;
   pinned: boolean;

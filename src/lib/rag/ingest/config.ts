@@ -51,6 +51,7 @@ export interface IngestEnvInput {
   RAG_SECTION_PATH_FIT?: string;
   RAG_PAGE_BOILERPLATE?: string;
   RAG_DOC_ATTRIBUTES?: string;
+  RAG_IMPORT_VALIDITY?: string;
   RAG_ATTRIBUTE_HEADER?: string;
   RAG_INGEST_EMBED_CHECKPOINT?: string;
   RAG_CHUNKING_PUBLISH_WRITE?: string;
@@ -96,6 +97,8 @@ export interface IngestConfig {
   pageBoilerplate: PageBoilerplateMode;
   docAttributes: boolean;
   attributeHeader: boolean;
+  /** Phase 9 RAG_IMPORT_VALIDITY: effective only under the unified ingest pipeline; otherwise false with one [RAG Config] warning. */
+  importValidity: boolean;
   /**
    * RAG_INGEST_EMBED_CHECKPOINT: a queued slice stores each embedded batch before its chunk write and reuses it when the slice is retried,
    * and a slice the worker aborted leaves the version processing for that retry. Off: today's behaviour.
@@ -154,6 +157,7 @@ const ENV_NAMES = [
   'RAG_PAGE_BOILERPLATE',
   'RAG_DOC_ATTRIBUTES',
   'RAG_ATTRIBUTE_HEADER',
+  'RAG_IMPORT_VALIDITY',
   'RAG_INGEST_EMBED_CHECKPOINT',
   'RAG_CHUNKING_PUBLISH_WRITE',
 ] as const satisfies readonly (keyof IngestEnvInput)[];
@@ -230,6 +234,7 @@ interface TemplatedCollectionSwitches {
   pageBoilerplate: PageBoilerplateMode;
   docAttributes: boolean;
   attributeHeader: boolean;
+  importValidity: boolean;
 }
 
 /** D-03: an unmet need logs one [RAG Config] warning and the switch takes its default; consumers read only these values. */
@@ -238,6 +243,7 @@ function parseTemplatedCollection(env: IngestEnvInput, pipeline: IngestPipeline,
   const boilerplateRequested = parseChoice('RAG_PAGE_BOILERPLATE', env.RAG_PAGE_BOILERPLATE, ['off', 'detect', 'rules', 'both'], 'off', warnings);
   const attributesRequested = parseFlag('RAG_DOC_ATTRIBUTES', env.RAG_DOC_ATTRIBUTES, warnings);
   const headerRequested = parseFlag('RAG_ATTRIBUTE_HEADER', env.RAG_ATTRIBUTE_HEADER, warnings);
+  const validityRequested = parseFlag('RAG_IMPORT_VALIDITY', env.RAG_IMPORT_VALIDITY, warnings);
   const unified = pipeline === 'unified';
   const needsUnified = (name: string, value: string): void => {
     problem(warnings, `${name}:needs-unified`, `${name} needs RAG_INGEST_PIPELINE=unified; the switch stays off`, { [name]: value, RAG_INGEST_PIPELINE: pipeline }, '[RAG Config]');
@@ -245,6 +251,7 @@ function parseTemplatedCollection(env: IngestEnvInput, pipeline: IngestPipeline,
   if (!unified && sectionRequested !== 'off') needsUnified('RAG_SECTION_RULES', sectionRequested);
   if (!unified && boilerplateRequested !== 'off') needsUnified('RAG_PAGE_BOILERPLATE', boilerplateRequested);
   if (!unified && attributesRequested) needsUnified('RAG_DOC_ATTRIBUTES', 'true');
+  if (!unified && validityRequested) needsUnified('RAG_IMPORT_VALIDITY', 'true');
   const docAttributes = unified && attributesRequested;
   if (headerRequested && !docAttributes) {
     problem(
@@ -260,6 +267,7 @@ function parseTemplatedCollection(env: IngestEnvInput, pipeline: IngestPipeline,
     pageBoilerplate: unified ? boilerplateRequested : 'off',
     docAttributes,
     attributeHeader: headerRequested && docAttributes,
+    importValidity: unified && validityRequested,
   };
 }
 

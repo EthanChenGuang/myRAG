@@ -32,6 +32,19 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+// Radix closes on Escape unless the event is defaultPrevented, so prevent only while a nested portal (select) is open.
+export function handleDialogEscapeKeyDown(
+  event: KeyboardEvent,
+  hasActivePortal: boolean,
+  onEscapeKeyDown?: DialogPrimitive.DialogContentProps["onEscapeKeyDown"]
+): void {
+  if (hasActivePortal) {
+    event.preventDefault();
+    return;
+  }
+  onEscapeKeyDown?.(event);
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
@@ -133,19 +146,7 @@ const DialogContent = React.forwardRef<
           "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
           className
         )}
-        onEscapeKeyDown={(e) => {
-          // Don't close if a portal is active
-          if (hasActivePortal) {
-            e.preventDefault();
-            return;
-          }
-          
-          // Ensure escape key works properly
-          e.preventDefault();
-          if (props.onEscapeKeyDown) {
-            props.onEscapeKeyDown(e);
-          }
-        }}
+        onEscapeKeyDown={(e) => handleDialogEscapeKeyDown(e, hasActivePortal, props.onEscapeKeyDown)}
         onPointerDownOutside={(e) => {
           // Don't close if a portal (like select dropdown) is active
           if (hasActivePortal) {

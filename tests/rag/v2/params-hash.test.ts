@@ -14,12 +14,15 @@ import {
   computeRetrievalConfigHash,
   lexicalScoringHashBlock,
   rerankLocalIdfHashBlock,
+  lexicalDfCutoffHashBlock,
   rerankLocalStatsHashBlock,
   securityHashComponent,
   type RetrievalConfigHashInput,
 } from '@/lib/rag/v2/config-hash';
 import { readSecurityConfig } from '@/lib/rag/security/config';
 import { requestRetrievalConfigHash } from '@/lib/rag/v2/result';
+import { REFERENCE_STATE_NONE, REFERENCE_STATE_SKIPPED } from '@/lib/rag/v2/config-hash';
+import { setReferenceKeysParamsForTests } from '@/lib/rag/references/params';
 import { effectiveTuningParams, tuningHashComponent } from '@/lib/rag/v2/tuning-params';
 import { resetRetrievalBackendForTests, setRetrievalBackendForTests } from '@/lib/rag/backend/registry';
 import type { RetrievalBackend } from '@/lib/rag/backend/types';
@@ -579,6 +582,40 @@ describe('requestRetrievalConfigHash with every Phase 4.2 switch off (04.2-06, D
     for (const env of envs) hashes.push(await requestRetrievalConfigHash(requestInput(env)));
     expect(new Set(hashes).size).toBe(envs.length + 1);
   });
+
+  it('reference block (09-13, D-40, G9-C-3): disabled and none keep the pinned hash', async () => {
+    const keysOn = requestInput({ RAG_REFERENCE_KEYS: 'true' });
+    expect(keysOn.config.v2.referenceKeys).toBe(true);
+    expect(await requestRetrievalConfigHash(keysOn)).toBe(PINNED_REQUEST_OFF_HASH);
+    expect(await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: false } })).toBe(PINNED_REQUEST_OFF_HASH);
+    expect(await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: REFERENCE_STATE_NONE } })).toBe(PINNED_REQUEST_OFF_HASH);
+  });
+
+  it('reference block (09-13, Pitfall 12): each digest and the skipped state give their own hash', async () => {
+    const keysOn = requestInput({ RAG_REFERENCE_KEYS: 'true' });
+    const digestA = `reference:sha256:${'a'.repeat(64)}`;
+    const digestB = `reference:sha256:${'b'.repeat(64)}`;
+    const a = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: digestA } });
+    const b = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: digestB } });
+    const skipped = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: REFERENCE_STATE_SKIPPED } });
+    expect(new Set([PINNED_REQUEST_OFF_HASH, a, b, skipped]).size).toBe(4);
+    expect(await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state: digestA } })).toBe(a);
+  });
+
+  it('reference block (09-13): a change of the numbers-file version changes a digest hash', async () => {
+    const keysOn = requestInput({ RAG_REFERENCE_KEYS: 'true' });
+    const state = `reference:sha256:${'c'.repeat(64)}`;
+    const before = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state } });
+    const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/rag/reference-keys.json'), 'utf8')) as Record<string, unknown>;
+    try {
+      setReferenceKeysParamsForTests({ ...raw, lookup_rows_per_reference: 11 });
+      const after = await requestRetrievalConfigHash({ ...keysOn, reference: { enabled: true, state } });
+      expect(after).not.toBe(before);
+      expect(await requestRetrievalConfigHash(keysOn)).toBe(PINNED_REQUEST_OFF_HASH);
+    } finally {
+      setReferenceKeysParamsForTests(null);
+    }
+  });
 });
 
 describe('computeRetrievalConfigHash tuning block (04.2-06, D-34, D-42)', () => {
@@ -867,6 +904,38 @@ describe('requestRetrievalConfigHash lexical scoring block (04.4-01, D-08)', () 
       resetRagConfigForTests();
       const both = await requestRetrievalConfigHash(requestFor({ ...env, RAG_RERANK_LOCAL_STATS: 'tenant', RAG_RERANK_LOCAL_IDF: 'lucene' }));
       expect(new Set([PINNED_REQUEST_OFF_HASH, lucene, tenant, both]).size).toBe(4);
+    });
+  });
+
+  describe('RAG_LEXICAL_DF_CUTOFF (08.1-34, D-60)', () => {
+    const env = { RAG_PIPELINE: 'v2', RAG_CONTEXT_TOKEN_BUDGET: '7500', RAG_CONTEXT_COMPRESSION: 'true', RAG_RERANK_TIER_CHAT: 'quality', RAG_RERANK_TIER_VOICE: 'fast', RAG_LEXICAL_SEARCH: 'true' };
+
+    it('unset, empty, off or an invalid value keeps the pinned hashes and adds no key', async () => {
+      for (const mode of [undefined, '', 'off', 'maybe']) {
+        resetRagConfigForTests();
+        const withMode = mode === undefined ? env : { ...env, RAG_LEXICAL_DF_CUTOFF: mode, RAG_LEXICAL_DF_CUTOFF_SHARE: '0.5' };
+        expect(await requestRetrievalConfigHash(requestFor(withMode))).toBe(PINNED_REQUEST_OFF_HASH);
+        resetRagConfigForTests();
+        expect(await requestRetrievalConfigHash(requestFor({ ...withMode, RAG_LEXICAL_SCORING: 'bm25' }))).toBe(PINNED_REQUEST_BM25_RAW_HASH);
+        expect(lexicalDfCutoffHashBlock(loadRagConfig(withMode))).toEqual({});
+      }
+    });
+
+    it('on under legacy or without lexical search adds nothing to the hash', () => {
+      expect(lexicalDfCutoffHashBlock(loadRagConfig({ RAG_PIPELINE: 'legacy', RAG_LEXICAL_DF_CUTOFF: 'on' }))).toEqual({});
+      expect(lexicalDfCutoffHashBlock(loadRagConfig({ ...env, RAG_LEXICAL_SEARCH: 'false', RAG_LEXICAL_DF_CUTOFF: 'on' }))).toEqual({});
+    });
+
+    it('effective on adds one block, and each of its three values moves the hash', async () => {
+      const on = { ...env, RAG_LEXICAL_DF_CUTOFF: 'on' };
+      expect(lexicalDfCutoffHashBlock(loadRagConfig(on))).toEqual({ lexical_df_cutoff: { share: 0.2, keep: 2, min_chunks: 1000 } });
+      const hashes = [PINNED_REQUEST_OFF_HASH];
+      const extras: Record<string, string>[] = [{}, { RAG_LEXICAL_DF_CUTOFF_SHARE: '0.3' }, { RAG_LEXICAL_DF_CUTOFF_KEEP: '3' }, { RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '10' }];
+      for (const extra of extras) {
+        resetRagConfigForTests();
+        hashes.push(await requestRetrievalConfigHash(requestFor({ ...on, ...extra })));
+      }
+      expect(new Set(hashes).size).toBe(5);
     });
   });
 });

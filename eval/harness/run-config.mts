@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import { z } from 'zod/v3';
 import {
   ChunkingProfileSchema,
+  RagRunRequestSchema,
   RetrievalOverridesSchema,
   type ChunkingProfile,
   type RetrievalOverrides,
@@ -28,7 +30,41 @@ export interface RunConfig {
   entryProfile?: 'voice';
   /** Phase 6.2 D-19, D-20: the model selection (an id or auto) every answered request sends; absent keeps today's model. */
   selectedModel?: string;
+  /** Plan 06.2-62: one named scenario of the fake query LLM table applied in process; absent keeps the base table. */
+  queryLlmScenario?: string;
+  /**
+   * Plan 12-09: how the harness prepares the fixture tenants' half-precision copy under RAG_DENSE_STORAGE=halfvec (JSON key
+   * halfvec_prepare): ready (the default when absent) converts and marks ready, not_ready stops after the conversion.
+   */
+  halfvecPrepare?: 'ready' | 'not_ready';
+  /** Plan 06-59: eval request options sent with every request (query-layer keys only); absent when the key is. */
+  requestOptions?: RunConfigRequestOptions;
+  /** Plan 06-59: every request asks for an answer (a --base-url run answers with the deployment's generator); absent when the key is. */
+  includeAnswer?: true;
 }
+
+type PickableSchema = { pick(mask: Record<string, true>): { strict(): z.ZodTypeAny } };
+
+/** The options object of RagRunRequest, unwrapped from its default or optional wrapper (duck-typed: module copies differ under tsx). */
+function runOptionsObject(): PickableSchema {
+  let schema = RagRunRequestSchema.shape.options as unknown as { _def?: { innerType?: unknown }; pick?: unknown };
+  while (schema && typeof schema.pick !== 'function' && schema._def?.innerType) schema = schema._def.innerType as typeof schema;
+  if (!schema || typeof schema.pick !== 'function') throw new Error('[Eval Harness] RagRunRequest options is not an object schema');
+  return schema as unknown as PickableSchema;
+}
+
+let requestOptionsSchema: z.ZodTypeAny | null = null;
+
+/** Plan 06-59: the request options a run-config may carry; a live runner file needs them because it carries no env block. */
+export function runConfigRequestOptionsSchema(): z.ZodTypeAny {
+  requestOptionsSchema ??= runOptionsObject()
+    .pick({ query_layer: true, query_transforms: true, query_params: true, stage_timeouts_ms: true, query_deadline_profile: true })
+    .strict();
+  return requestOptionsSchema;
+}
+export type RunConfigRequestOptions = Partial<
+  Pick<NonNullable<import('../../src/lib/rag-eval/contracts.generated.ts').RagRunRequest['options']>, 'query_layer' | 'query_transforms' | 'query_params' | 'stage_timeouts_ms' | 'query_deadline_profile'>
+>;
 
 /** The Phase 5.1 SEC switches (D-14) and the values each accepts; keys, acks, regions and endpoints are never among them. */
 const SEC_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
@@ -60,10 +96,17 @@ const PHASE44_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> 
   RAG_LEXICAL_DF_MODE: ['raw', 'cluster'],
   RAG_RERANK_LOCAL_STATS: ['pool', 'tenant'],
   RAG_RERANK_LOCAL_IDF: ['classic', 'lucene'],
+  RAG_LEXICAL_DF_CUTOFF: ['off', 'on'],
+  RAG_LEXICAL_DF_CUTOFF_SHARE: null,
+  RAG_LEXICAL_DF_CUTOFF_KEEP: null,
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: null,
 };
 const PHASE44_DECIMAL_BOUNDS: Readonly<Record<string, readonly [number, number]>> = {
   RAG_LEXICAL_BM25_K1: [0.5, 3],
   RAG_LEXICAL_BM25_B: [0, 1],
+  RAG_LEXICAL_DF_CUTOFF_SHARE: [0.01, 0.9],
+  RAG_LEXICAL_DF_CUTOFF_KEEP: [1, 64],
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: [0, 100_000_000],
 };
 const DECIMAL_RE = /^\d+(\.\d+)?$/;
 
@@ -111,6 +154,7 @@ const PHASE62_SWITCH_VALUES: Readonly<Record<string, readonly string[] | null>> 
   RAG_WHATSAPP_HISTORY: BOOLEAN_VALUES,
   RAG_SCOPE_GATE: BOOLEAN_VALUES,
   RAG_REFUSAL_FLOOR_TRANSLATED: BOOLEAN_VALUES,
+  RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: BOOLEAN_VALUES,
   RAG_REFUSAL_FLOOR_CALIBRATED: BOOLEAN_VALUES,
   RAG_SCOPE_TAGS: BOOLEAN_VALUES,
 };
@@ -175,6 +219,21 @@ const PHASE54_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
   RAG_INJECTION_SEMANTIC: BOOLEAN_VALUES,
 };
 
+/** Phase 9 (09-02, 09-34, D-42): the six structure, time and reference switches take only the values their readers accept. */
+const PHASE9_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
+  RAG_REFERENCE_KEYS: BOOLEAN_VALUES,
+  RAG_REFERENCE_EXPANSION: ['off', 'on'],
+  RAG_AS_OF_FILTER: BOOLEAN_VALUES,
+  RAG_AS_OF_PROPOSE: BOOLEAN_VALUES,
+  RAG_IMPORT_VALIDITY: BOOLEAN_VALUES,
+  RAG_VERSION_SCOPE_DENSE: ['off', 'query_time'],
+};
+
+/** Phase 12 (12-03, D-05): the dense storage read switch takes only the two values its reader accepts. */
+const PHASE12_SWITCH_VALUES: Readonly<Record<string, readonly string[]>> = {
+  RAG_DENSE_STORAGE: ['float4', 'halfvec'],
+};
+
 /**
  * Vendor settings a run config may set, each only to one of the listed values (Phase 4.1 D-22): a key is empty, the proxy
  * placeholder or the token `fixture` (keep the fake edge's placeholder key); a base URL is empty or the vendor's own host.
@@ -234,12 +293,28 @@ export const RUN_CONFIG_ENV_ALLOWLIST: readonly string[] = [
   ...Object.keys(PHASE43_SWITCH_VALUES),
   ...Object.keys(PHASE7_SWITCH_VALUES),
   ...Object.keys(PHASE54_SWITCH_VALUES),
+  ...Object.keys(PHASE9_SWITCH_VALUES),
+  ...Object.keys(PHASE12_SWITCH_VALUES),
 ];
 
 export const RUN_CONFIG_REJECT_MESSAGE =
   '[Eval Harness] run-config may only set RAG_PIPELINE, Phase 4 RAG_* switches, the Phase 5.1 SEC switches, the Phase 5.4 red-team arm switches and the Phase 6 query-layer and semantic-cache switches';
 
-const TOP_LEVEL_KEYS = new Set(['name', 'env', 'overrides', 'chunking_profiles', 'generator_model', 'entry_profile', 'selected_model']);
+const TOP_LEVEL_KEYS = new Set([
+  'name',
+  'env',
+  'overrides',
+  'chunking_profiles',
+  'generator_model',
+  'entry_profile',
+  'selected_model',
+  'query_llm_scenario',
+  'halfvec_prepare',
+  'request_options',
+  'include_answer',
+]);
+const HALFVEC_PREPARE_VALUES = new Set(['ready', 'not_ready']);
+const QUERY_LLM_SCENARIO_RE = /^[a-z0-9_]{1,64}$/;
 const ENTRY_PROFILES = new Set(['eval', 'voice']);
 /** The trace contract's generator_model pattern. */
 const GENERATOR_MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/;
@@ -270,6 +345,10 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     generator_model: rawGeneratorModel,
     entry_profile: rawEntryProfile,
     selected_model: rawSelectedModel,
+    query_llm_scenario: rawQueryLlmScenario,
+    halfvec_prepare: rawHalfvecPrepare,
+    request_options: rawRequestOptions,
+    include_answer: rawIncludeAnswer,
   } = raw;
   if (typeof name !== 'string' || !NAME_RE.test(name)) {
     throw new RunConfigError(`[Eval Harness] run-config ${source} needs a name of lowercase letters, digits, dot, dash or underscore`);
@@ -307,6 +386,8 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     ...PHASE43_SWITCH_VALUES,
     ...PHASE7_SWITCH_VALUES,
     ...PHASE54_SWITCH_VALUES,
+    ...PHASE9_SWITCH_VALUES,
+    ...PHASE12_SWITCH_VALUES,
   })) {
     if (!allowed) continue;
     // A malformed SEC, Phase 6, Phase 3.3, Phase 5.2 or Phase 5.2.1 value would silently fall back to off in the app; the run config fails instead (the value is never echoed).
@@ -355,14 +436,53 @@ export function parseRunConfig(raw: unknown, source: string): RunConfig {
     throw new RunConfigError(`[Eval Harness] run-config ${source} selected_model needs an answered entry; the voice entry measures retrieval only`);
   }
 
+  if (rawQueryLlmScenario !== undefined && (typeof rawQueryLlmScenario !== 'string' || !QUERY_LLM_SCENARIO_RE.test(rawQueryLlmScenario))) {
+    throw new RunConfigError(`[Eval Harness] run-config ${source} query_llm_scenario must be a scenario name of lowercase letters, digits and underscores`);
+  }
+
+  if (Object.hasOwn(raw, 'halfvec_prepare')) {
+    // The value is never echoed: a malformed key would otherwise prepare the fixture as ready without saying so.
+    if (typeof rawHalfvecPrepare !== 'string' || !HALFVEC_PREPARE_VALUES.has(rawHalfvecPrepare)) {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} halfvec_prepare must be ready or not_ready`);
+    }
+    if (env.RAG_DENSE_STORAGE !== 'halfvec') {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} halfvec_prepare needs RAG_DENSE_STORAGE=halfvec (nothing is prepared at float4)`);
+    }
+  }
+
+  let requestOptions: RunConfigRequestOptions | undefined;
+  if (rawRequestOptions !== undefined) {
+    const parsed = runConfigRequestOptionsSchema().safeParse(rawRequestOptions);
+    if (!parsed.success || !isPlainObject(rawRequestOptions) || Object.keys(rawRequestOptions).length === 0) {
+      throw new RunConfigError(
+        `[Eval Harness] run-config ${source} request_options may only hold query_layer, query_transforms, query_params, stage_timeouts_ms and query_deadline_profile`,
+      );
+    }
+    requestOptions = JSON.parse(JSON.stringify(rawRequestOptions)) as RunConfigRequestOptions;
+    const profile = requestOptions.query_deadline_profile;
+    if (profile && (requestOptions.query_params?.group_deadline_ms == null || requestOptions.query_params.query_budget_ms?.[profile] == null)) {
+      throw new RunConfigError(`[Eval Harness] run-config ${source} query_deadline_profile needs query_params.group_deadline_ms and query_params.query_budget_ms.${profile}`);
+    }
+  }
+  if (rawIncludeAnswer !== undefined && rawIncludeAnswer !== true) {
+    throw new RunConfigError(`[Eval Harness] run-config ${source} include_answer may only be true`);
+  }
+  if (rawIncludeAnswer === true && rawEntryProfile === 'voice') {
+    throw new RunConfigError(`[Eval Harness] run-config ${source} include_answer needs an answered entry; the voice entry measures retrieval only`);
+  }
+
   return {
     name,
     env,
     overrides,
+    ...(requestOptions ? { requestOptions } : {}),
+    ...(rawIncludeAnswer === true ? { includeAnswer: true as const } : {}),
     ...(chunkingProfiles ? { chunkingProfiles } : {}),
     ...(rawGeneratorModel !== undefined ? { generatorModel: rawGeneratorModel } : {}),
     ...(rawEntryProfile === 'voice' ? { entryProfile: 'voice' as const } : {}),
     ...(rawSelectedModel !== undefined ? { selectedModel: rawSelectedModel } : {}),
+    ...(rawQueryLlmScenario !== undefined ? { queryLlmScenario: rawQueryLlmScenario } : {}),
+    ...(rawHalfvecPrepare !== undefined ? { halfvecPrepare: rawHalfvecPrepare as 'ready' | 'not_ready' } : {}),
   };
 }
 

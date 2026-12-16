@@ -62,6 +62,56 @@ export function pythonRetrievalAccountingProblem(accounting: PythonRetrievalAcco
   return null;
 }
 
+/**
+ * Plan 08-26: the accounting of a --python-retrieval-fail run (the fallback pair), written to the same file. Every retrieve call is
+ * forced to answer 500, so the run fails unless worker_calls === 0, python_traces === 0, forced_failures > 0,
+ * skipped_traces === forced_failures and search_without_python === 0: every searched trace was served by TS after one failed call.
+ */
+export interface PythonRetrievalFallbackAccounting {
+  mode: 'forced_failure';
+  /** retrieve calls the worker served (must be 0). */
+  worker_calls: number;
+  /** retrieve calls answered with the forced 500. */
+  forced_failures: number;
+  /** traces whose stage_status.python_runtime is ok (must be 0). */
+  python_traces: number;
+  /** traces whose stage_status.python_runtime is skipped. */
+  skipped_traces: number;
+  /** traces with a search stage and no python_runtime stage. */
+  search_without_python: number;
+}
+
+/** Counts the traces of a --python-retrieval-fail run; the call counts come from the worker. */
+export function pythonRetrievalFallbackAccounting(
+  workerCalls: number,
+  forcedFailures: number,
+  traces: Iterable<{ stage_status?: Record<string, string> | undefined }>,
+): PythonRetrievalFallbackAccounting {
+  const base = pythonRetrievalAccounting(workerCalls, traces);
+  let skipped = 0;
+  for (const trace of traces) if (trace.stage_status?.python_runtime === 'skipped') skipped += 1;
+  return {
+    mode: 'forced_failure',
+    worker_calls: base.worker_calls,
+    forced_failures: forcedFailures,
+    python_traces: base.python_traces,
+    skipped_traces: skipped,
+    search_without_python: base.search_without_python,
+  };
+}
+
+/** The reason the fallback accounting fails the run, or null when TS served every searched trace after one forced failure. */
+export function pythonRetrievalFallbackAccountingProblem(accounting: PythonRetrievalFallbackAccounting): string | null {
+  if (accounting.worker_calls > 0) return `the Python worker served ${accounting.worker_calls} call(s) in a forced-failure run`;
+  if (accounting.python_traces > 0) return `${accounting.python_traces} trace(s) carry python_runtime ok in a forced-failure run`;
+  if (accounting.forced_failures === 0) return 'no retrieve call reached the forced failure';
+  if (accounting.skipped_traces !== accounting.forced_failures) {
+    return `skipped_traces ${accounting.skipped_traces} != forced_failures ${accounting.forced_failures}`;
+  }
+  if (accounting.search_without_python > 0) return `${accounting.search_without_python} trace(s) searched without python_runtime`;
+  return null;
+}
+
 /** The accounting file of a --python-transforms run (Phase 8 stage 3), written beside traces.jsonl; counts only. */
 export const PYTHON_TRANSFORMS_ACCOUNTING_FILE = 'python-transforms.json';
 
@@ -149,6 +199,10 @@ export interface PythonRetrievalWorker {
   url: string;
   /** Successful retrieve calls served so far. */
   calls(): number;
+  /** Plan 08-26: retrieve calls answered with the forced 500 so far (always 0 unless started with failRetrieve). */
+  forcedFailures(): number;
+  /** Plan 08-26: started with failRetrieve; installPythonRetrieval then turns on the eval seam's TS fallback. */
+  failRetrieve: boolean;
   delegate: RetrievalCoreDelegate;
   /** Phase 8 stage 3: the worker's condense and group transform calls (fake query LLM only). */
   transforms: PythonTransformCall;
@@ -227,14 +281,21 @@ export async function startPythonRetrievalWorker(options: {
   serviceKey: string;
   requestTimeoutMs?: number;
   rerankEnv?: Record<string, string>;
+  /** Plan 08-25: the shared secret and the token secret, for a test that calls the worker through the production hand-off. */
+  secrets?: { sidecar: string; token: string };
+  /**
+   * Plan 08-26 (--python-retrieval-fail): every retrieve call answers HTTP 500 without reaching the worker, so the fallback pair proves
+   * the degraded path; the transform calls are unchanged.
+   */
+  failRetrieve?: boolean;
 }): Promise<PythonRetrievalWorker> {
   assertLoopback(options.edgeUrl);
   const requestTimeoutMs = options.requestTimeoutMs ?? 120_000;
   const port = await freePort();
   // Imported here, not at module load: the app modules read the env once, at first import, after the session applied its own.
   const { callPythonRetrieve, RETRIEVE_TOKEN_SECRET_ENV } = await import('../../src/lib/rag/v2/python-runtime-client.ts');
-  const secret = crypto.randomBytes(32).toString('hex');
-  const tokenSecret = crypto.randomBytes(32).toString('hex');
+  const secret = options.secrets?.sidecar ?? crypto.randomBytes(32).toString('hex');
+  const tokenSecret = options.secrets?.token ?? crypto.randomBytes(32).toString('hex');
   const childEnv = buildChildEnv({
     // Plan 08-22c: only the four rerank names, whatever the caller passed; the worker's own variables below cannot be overridden.
     ...pythonWorkerRerankEnv(options.rerankEnv ?? {}),
@@ -330,6 +391,14 @@ export async function startPythonRetrievalWorker(options: {
   }
 
   let served = 0;
+  let forced = 0;
+  const failRetrieve = options.failRetrieve === true;
+  const forcedFailureFetch: typeof fetch = async () => {
+    forced += 1;
+    return new Response(JSON.stringify({ error: 'forced_failure' }), { status: 500, headers: { 'content-type': 'application/json' } });
+  };
+  // Imported here for the same reason as the client: the app modules read the env once, at first import.
+  const { PythonRuntimeHopError } = failRetrieve ? await import('../../src/lib/rag/v2/python-core.ts') : { PythonRuntimeHopError: null };
   // The eval profile measures the chat path; the token's profile claim admits chat and embed only.
   const delegate: RetrievalCoreDelegate = async (request, ctx): Promise<RetrievalCoreReply> => {
     const outcome = await callPythonRetrieve({
@@ -341,7 +410,10 @@ export async function startPythonRetrievalWorker(options: {
       tokenSecret,
       signal: ctx.signal,
       timeoutMs: requestTimeoutMs,
+      ...(failRetrieve ? { fetch: forcedFailureFetch } : {}),
     });
+    // The forced failure carries the client's reason code (http_500) to the python_runtime record, as in production.
+    if (!outcome.ok && PythonRuntimeHopError) throw new PythonRuntimeHopError(outcome.reason);
     if (!outcome.ok) {
       const status = /^http_(\d+)$/.exec(outcome.reason);
       throw new PythonRetrievalWorkerError(status ? Number(status[1]) : 0, outcome.reason);
@@ -391,6 +463,8 @@ export async function startPythonRetrievalWorker(options: {
   return {
     url,
     calls: () => served,
+    forcedFailures: () => forced,
+    failRetrieve,
     delegate,
     transforms,
     transformCalls: () => currentTransformCounts().worker_calls,
@@ -400,12 +474,13 @@ export async function startPythonRetrievalWorker(options: {
 }
 
 /** Installs the worker as RagDeps.retrievalCore and returns the restore function (the previous value, normally absent). */
-export async function installPythonRetrieval(worker: Pick<PythonRetrievalWorker, 'delegate'>): Promise<() => void> {
+export async function installPythonRetrieval(worker: Pick<PythonRetrievalWorker, 'delegate'> & { failRetrieve?: boolean }): Promise<() => void> {
   const depsModule = await import('../../src/lib/rag/deps.ts');
   const previous = depsModule.getRagDeps().retrievalCore;
-  depsModule.setRagDepsForTests({ retrievalCore: worker.delegate });
+  const previousFallback = depsModule.getRagDeps().retrievalCoreFallback;
+  depsModule.setRagDepsForTests({ retrievalCore: worker.delegate, retrievalCoreFallback: worker.failRetrieve === true ? true : undefined });
   return () => {
-    depsModule.setRagDepsForTests({ retrievalCore: previous });
+    depsModule.setRagDepsForTests({ retrievalCore: previous, retrievalCoreFallback: previousFallback });
   };
 }
 

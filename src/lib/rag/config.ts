@@ -36,6 +36,9 @@ export const OPTIONAL_STAGES = [
   'attribute_resolve',
   'scope_gate',
   'source_recheck',
+  'reference_resolve',
+  'reference_lookup',
+  'reference_expand',
 ] as const;
 
 /** Phase 6 query-layer stages (D-05); translate is the shared Phase 4 slot and is not listed here. */
@@ -160,13 +163,21 @@ const SCOPE_GATE_TIMEOUTS: Partial<Record<Profile, StageTimeouts>> = {
   eval: { scope_gate: 60000 },
 };
 
+/** Phase 9 D-40, D-41: the reference stages; voice has no entry because they never run there. */
+const REFERENCE_STAGE_TIMEOUTS: Partial<Record<Profile, StageTimeouts>> = {
+  chat: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  embed: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  media: { reference_resolve: 1000, reference_lookup: 1000, reference_expand: 1000 },
+  eval: { reference_resolve: 60000, reference_lookup: 60000, reference_expand: 60000 },
+};
+
 function mergeProfileDefaults(legacy: StageTimeouts, v2: StageTimeouts, extra?: StageTimeouts): StageTimeouts {
   return { ...legacy, ...v2, ...extra };
 }
 
 export const PROFILE_STAGE_DEFAULTS: Record<Profile, StageTimeouts> = {
-  chat: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.chat, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.chat }),
-  embed: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.embed, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.embed }),
+  chat: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.chat, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.chat, ...REFERENCE_STAGE_TIMEOUTS.chat }),
+  embed: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.embed, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.embed, ...REFERENCE_STAGE_TIMEOUTS.embed }),
   eval: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, {
     ...V2_EVAL,
     translate: 1000,
@@ -178,8 +189,9 @@ export const PROFILE_STAGE_DEFAULTS: Record<Profile, StageTimeouts> = {
     injection_check: INJECTION_CHECK_TIMEOUTS.eval,
     ...QUERY_EVAL,
     ...SCOPE_GATE_TIMEOUTS.eval,
+    ...REFERENCE_STAGE_TIMEOUTS.eval,
   }),
-  media: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.media, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.media }),
+  media: mergeProfileDefaults(LEGACY_STANDARD, V2_STANDARD, { injection_check: INJECTION_CHECK_TIMEOUTS.media, ...QUERY_STANDARD, ...SCOPE_GATE_TIMEOUTS.media, ...REFERENCE_STAGE_TIMEOUTS.media }),
   voice: {
     ...mergeProfileDefaults(
       {
@@ -263,6 +275,8 @@ export interface V2Config {
   refusalFloor: RefusalFloorPolicy;
   /** Phase 6 D-06 revision 1: effective only with RAG_PIPELINE=v2, the query layer on and a translate transform in some profile. */
   refusalFloorTranslated: boolean;
+  /** Phase 6 D-06 revision 2: effective only with the query layer on and RAG_QUERY_HISTORY_FALLBACK effective; read per request through historyFallbackFloorFor. */
+  refusalFloorHistoryFallback: boolean;
   /** D-34: effective only with RAG_PIPELINE=v2 and RAG_REFUSAL_FLOOR=similarity. */
   refusalFloorCalibrated: boolean;
   edgeOrder: boolean;
@@ -278,6 +292,8 @@ export interface V2Config {
   rerankLocalStats: RerankLocalStatsMode;
   /** D-60: effective; lucene only with RAG_PIPELINE=v2, and it acts only on a local_bm25 rerank. */
   rerankLocalIdf: RerankLocalIdfMode;
+  /** Plan 08.1-34 (D-60): the common-term cutoff of the lexical leg; effective only with RAG_PIPELINE=v2 and RAG_LEXICAL_SEARCH=true. */
+  lexicalDfCutoff: LexicalDfCutoffConfig;
   /** D-15: the terminology stage; acts only inside the v2 graph. */
   terminology: boolean;
   /** D-18: the dense terminology variant; requires terminology, never in voice (see terminologyDenseFor). */
@@ -304,6 +320,16 @@ export interface V2Config {
   lexicalQuantity: boolean;
   /** D-42: LEXICAL_VERSION plus 1 for the dictionary, 2 for Italian stemming and 4 for quantity tokens. */
   lexicalVersion: number;
+  /** Phase 9 D-19: effective; true only with RAG_REFERENCE_KEYS=true and RAG_PIPELINE=v2. */
+  referenceKeys: boolean;
+  /** Phase 9 D-19: effective; 'on' only with RAG_REFERENCE_EXPANSION=on and an effective referenceKeys. */
+  referenceExpansion: 'off' | 'on';
+  /** Phase 9 D-19: effective; true only with RAG_AS_OF_FILTER=true and an effective versionScope. */
+  asOfFilter: boolean;
+  /** Phase 9 D-37: effective; true only with an effective asOfFilter, the query layer on and date normalisation on. */
+  asOfPropose: boolean;
+  /** Phase 9 plan 09-34: effective; 'query_time' only with RAG_VERSION_SCOPE_DENSE=query_time and an effective versionScope. */
+  versionScopeDense: 'off' | 'query_time';
 }
 
 export type QueryFramework = 'llamaindex' | 'langchain';
@@ -324,6 +350,8 @@ export interface QueryLayerConfig {
   enabled: boolean;
   framework: QueryFramework;
   model: string;
+  /** Plan 06-59: OpenRouter provider slugs for the query LLM; empty keeps today's latency-sorted routing. */
+  providerOrder: string[];
   transforms: QueryTransformSwitches;
   /** Embedding-profile ids (D-24), not pipeline profiles. */
   translateDisabledProfiles: string[];
@@ -398,6 +426,7 @@ export interface RagEnvInput {
   RAG_REFUSAL_THRESHOLD?: string;
   RAG_REFUSAL_FLOOR?: string;
   RAG_REFUSAL_FLOOR_TRANSLATED?: string;
+  RAG_REFUSAL_FLOOR_HISTORY_FALLBACK?: string;
   RAG_REFUSAL_FLOOR_CALIBRATED?: string;
   RAG_CONTEXT_EDGE_ORDER?: string;
   RAG_CONTEXT_COMPRESSION?: string;
@@ -411,12 +440,23 @@ export interface RagEnvInput {
   RAG_LEXICAL_DICTIONARY?: string;
   RAG_LEXICAL_STEM_IT?: string;
   RAG_LEXICAL_SCORING?: string;
+  RAG_DENSE_STORAGE?: string;
   RAG_LEXICAL_BM25_K1?: string;
   RAG_LEXICAL_BM25_B?: string;
   RAG_LEXICAL_DF_MODE?: string;
   RAG_RERANK_LOCAL_STATS?: string;
   RAG_RERANK_LOCAL_IDF?: string;
+  RAG_LEXICAL_DF_CUTOFF?: string;
+  RAG_LEXICAL_DF_CUTOFF_SHARE?: string;
+  RAG_LEXICAL_DF_CUTOFF_KEEP?: string;
+  RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS?: string;
   RAG_VERSION_SCOPE?: string;
+  RAG_REFERENCE_KEYS?: string;
+  RAG_REFERENCE_EXPANSION?: string;
+  RAG_AS_OF_FILTER?: string;
+  RAG_AS_OF_PROPOSE?: string;
+  RAG_VERSION_SCOPE_DENSE?: string;
+  RAG_IMPORT_VALIDITY?: string;
   RAG_EMBED_VERSION_SCOPE?: string;
   RAG_TABLE_LOOKUP?: string;
   RAG_DUP_CLUSTERS?: string;
@@ -447,6 +487,7 @@ export interface RagEnvInput {
   /** Third-party LangChain/LangSmith tracing switches (research P-10); read only to keep the langchain framework off. */
   [tracing: `LANGSMITH_${string}` | `LANGCHAIN_TRACING${string}`]: string | undefined;
   RAG_QUERY_LLM_MODEL?: string;
+  RAG_QUERY_LLM_PROVIDER_ORDER?: string;
   RAG_QUERY_CONDENSE?: string;
   RAG_QUERY_EXPAND?: string;
   RAG_QUERY_DECOMPOSE?: string;
@@ -520,6 +561,9 @@ export interface LangConfig {
   confidence: LangConfidenceMode;
 }
 
+export const DENSE_STORAGE_MODES = ['float4', 'halfvec'] as const;
+export type DenseStorageMode = (typeof DENSE_STORAGE_MODES)[number];
+
 export interface RagConfig {
   pipeline: 'legacy' | 'v2';
   /** D-07: 'explicit' when RAG_PIPELINE is set and non-empty, 'default' when the shipped default applies. */
@@ -542,6 +586,10 @@ export interface RagConfig {
   scopeTags: boolean;
   /** The raw RAG_DOC_ATTRIBUTES flag; v2.attributeFilter carries the effective filter. */
   docAttributes: boolean;
+  /** Phase 9: the requested RAG_IMPORT_VALIDITY flag, read only for the hash key; ingestion reads the effective IngestConfig.importValidity. */
+  importValidity: boolean;
+  /** Phase 12 (D-05): which dense copy the read legs search, on every pipeline; halfvec applies only to tenants whose copy is ready. */
+  denseStorage: DenseStorageMode;
   docTranslation: 'off' | 'on';
   bgeM3Serving: BgeM3Serving;
   bgeM3Via: BgeM3Via;
@@ -652,6 +700,16 @@ function parseNamedChoice<T extends string>(name: string, raw: string | undefine
   if (match !== undefined) return match;
   problem(warnings, `${name}:${value}`, `Unsupported ${name} value, using ${fallback}`, { value });
   return fallback;
+}
+
+/** Exact, case-sensitive match; the warning names the variable and never echoes the value (T-12-13, T-12-14). */
+function parseDenseStorage(raw: string | undefined, warnings: string[]): DenseStorageMode {
+  const value = (raw ?? '').trim();
+  if (value === '') return 'float4';
+  const match = DENSE_STORAGE_MODES.find((candidate) => candidate === value);
+  if (match !== undefined) return match;
+  problem(warnings, 'dense-storage:invalid', 'Unsupported RAG_DENSE_STORAGE value, using float4', { variable: 'RAG_DENSE_STORAGE' });
+  return 'float4';
 }
 
 function parsePositiveInt(name: string, raw: string | undefined, fallback: number, warnings: string[]): number {
@@ -881,6 +939,44 @@ function parseRerankLocalIdf(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnin
     return 'classic';
   }
   return 'lucene';
+}
+
+/** Plan 08.1-34: the defaults of the four RAG_LEXICAL_DF_CUTOFF* values (G34-2). */
+export const LEXICAL_DF_CUTOFF_DEFAULTS = { share: 0.2, keep: 2, minChunks: 1000 } as const;
+
+export interface LexicalDfCutoffConfig {
+  effective: boolean;
+  share: number;
+  keep: number;
+  minChunks: number;
+}
+
+const LEXICAL_DF_CUTOFF_OFF: LexicalDfCutoffConfig = { effective: false, ...LEXICAL_DF_CUTOFF_DEFAULTS };
+
+/**
+ * Plan 08.1-34 (D-60): off unless RAG_LEXICAL_DF_CUTOFF=on under RAG_PIPELINE=v2 with RAG_LEXICAL_SEARCH=true (one warning otherwise);
+ * the three values are read only then, an invalid one falls back to its default with one warning.
+ */
+function parseLexicalDfCutoff(env: RagEnvInput, pipeline: 'legacy' | 'v2', lexicalSearch: boolean, warnings: string[]): LexicalDfCutoffConfig {
+  const requested = parseNamedChoice<'off' | 'on'>('RAG_LEXICAL_DF_CUTOFF', env.RAG_LEXICAL_DF_CUTOFF, ['off', 'on'], 'off', warnings);
+  if (requested !== 'on') return LEXICAL_DF_CUTOFF_OFF;
+  if (pipeline !== 'v2') {
+    problem(warnings, 'lexical-df-cutoff-needs-v2', 'RAG_LEXICAL_DF_CUTOFF=on needs RAG_PIPELINE=v2; the cutoff stays off', { RAG_PIPELINE: pipeline });
+    return LEXICAL_DF_CUTOFF_OFF;
+  }
+  if (!lexicalSearch) {
+    problem(warnings, 'lexical-df-cutoff-needs-lexical', 'RAG_LEXICAL_DF_CUTOFF=on needs RAG_LEXICAL_SEARCH=true; the cutoff stays off', {
+      RAG_LEXICAL_SEARCH: 'false',
+    });
+    return LEXICAL_DF_CUTOFF_OFF;
+  }
+  const d = LEXICAL_DF_CUTOFF_DEFAULTS;
+  return {
+    effective: true,
+    share: parseBoundedDecimal(env.RAG_LEXICAL_DF_CUTOFF_SHARE, d.share, 0.01, 0.9, 'RAG_LEXICAL_DF_CUTOFF_SHARE', warnings),
+    keep: parseBoundedInt(env.RAG_LEXICAL_DF_CUTOFF_KEEP, d.keep, 1, 64, 'RAG_LEXICAL_DF_CUTOFF_KEEP', warnings),
+    minChunks: parseBoundedInt(env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS, d.minChunks, 0, 100_000_000, 'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS', warnings),
+  };
 }
 
 function parseOnOff(raw: string | undefined, name: string, warnings: string[]): boolean {
@@ -1145,6 +1241,23 @@ function checkLangChainFramework(env: RagEnvInput, warnings: string[]): QueryFra
   return 'langchain';
 }
 
+const PROVIDER_SLUG_PATTERN = /^[a-z0-9][a-z0-9._/-]{0,63}$/;
+const MAX_PROVIDER_ORDER = 8;
+
+/** Plan 06-59: comma-separated OpenRouter provider slugs; empty or invalid gives [] (invalid with one warning). */
+export function parseProviderOrder(raw: string | undefined, warnings: string[]): string[] {
+  const value = (raw ?? '').trim();
+  if (value === '') return [];
+  const slugs = value.split(',').map((entry) => entry.trim().toLowerCase());
+  const valid =
+    slugs.length <= MAX_PROVIDER_ORDER && slugs.every((slug) => PROVIDER_SLUG_PATTERN.test(slug)) && new Set(slugs).size === slugs.length;
+  if (!valid) {
+    problem(warnings, 'query-llm-provider-order-invalid', 'Invalid RAG_QUERY_LLM_PROVIDER_ORDER, using the default provider routing', { length: value.length });
+    return [];
+  }
+  return slugs;
+}
+
 function parseQueryLayer(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: string[]): QueryLayerConfig {
   const requested = parsePrefixedBoolean('RAG_QUERY_LAYER', env.RAG_QUERY_LAYER, false, '[Query Layer]', warnings);
   if (requested && pipeline !== 'v2') {
@@ -1167,6 +1280,7 @@ function parseQueryLayer(env: RagEnvInput, pipeline: 'legacy' | 'v2', warnings: 
     enabled: requested && pipeline === 'v2',
     framework,
     model,
+    providerOrder: parseProviderOrder(env.RAG_QUERY_LLM_PROVIDER_ORDER, warnings),
     transforms: {
       condense: flag('RAG_QUERY_CONDENSE', env.RAG_QUERY_CONDENSE, true),
       expand: flag('RAG_QUERY_EXPAND', env.RAG_QUERY_EXPAND, true),
@@ -1286,6 +1400,22 @@ function parseRefusalFloorTranslated(env: RagEnvInput, queryLayer: QueryLayerCon
   return false;
 }
 
+/** Phase 6 D-06 revision 2: an unmet need resolves to false with one warning that names the need, never a query. */
+function parseRefusalFloorHistoryFallback(env: RagEnvInput, queryLayer: QueryLayerConfig, queryAdditions: QueryAdditionsConfig, warnings: string[]): boolean {
+  if (!parseNamedFlag('RAG_REFUSAL_FLOOR_HISTORY_FALLBACK', env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK, warnings)) return false;
+  let need: 'query_layer' | 'history_fallback' | null = null;
+  if (!queryLayer.enabled) need = 'query_layer';
+  else if (!queryAdditions.effective.historyFallback) need = 'history_fallback';
+  if (need === null) return true;
+  problem(
+    warnings,
+    `refusal-floor-history-fallback:${need}`,
+    'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK needs RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and RAG_QUERY_HISTORY_FALLBACK=true, using false',
+    { need },
+  );
+  return false;
+}
+
 /** D-34: an unmet need resolves to false with one warning that names the need only. */
 function parseRefusalFloorCalibrated(
   env: RagEnvInput,
@@ -1334,6 +1464,11 @@ function applyV2DisabledStages(v2: V2Config, disabled: Set<StageName>): void {
   }
   if (!v2.terminology) disabled.add('terminology');
   if (v2.attributeFilter === 'off') disabled.add('attribute_resolve');
+  if (!v2.referenceKeys) {
+    disabled.add('reference_resolve');
+    disabled.add('reference_lookup');
+  }
+  if (v2.referenceExpansion === 'off') disabled.add('reference_expand');
 }
 
 /** D-42: the version stored with lexical text and refusal cells; LEXICAL_VERSION (2) itself never changes. */
@@ -1435,6 +1570,76 @@ function parseAttributeFilter(env: RagEnvInput, pipeline: 'legacy' | 'v2', docAt
 }
 
 
+type Phase9Switches = Pick<V2Config, 'referenceKeys' | 'referenceExpansion' | 'asOfFilter' | 'asOfPropose' | 'versionScopeDense'>;
+
+/** Phase 9 D-19, D-37: each unmet need logs one warning and turns that feature off; consumers read only the effective fields. */
+function parsePhase9Switches(
+  env: RagEnvInput,
+  pipeline: 'legacy' | 'v2',
+  tuning: Pick<V2Config, 'versionScope'>,
+  queryLayer: QueryLayerConfig,
+  warnings: string[],
+): Phase9Switches {
+  const raw = (value: string | undefined, fallback: string): string => (value ?? '').trim() || fallback;
+  const keysRequested = parseBooleanSwitch(env.RAG_REFERENCE_KEYS, false, 'reference-keys', warnings);
+  if (keysRequested && pipeline !== 'v2') {
+    problem(warnings, 'reference-keys-needs-v2', 'RAG_REFERENCE_KEYS needs RAG_PIPELINE=v2; reference keys stay off', { RAG_PIPELINE: pipeline });
+  }
+  const referenceKeys = keysRequested && pipeline === 'v2';
+
+  const expansionRequested = parseNamedChoice('RAG_REFERENCE_EXPANSION', env.RAG_REFERENCE_EXPANSION, ['off', 'on'] as const, 'off', warnings);
+  if (expansionRequested === 'on' && !referenceKeys) {
+    problem(warnings, 'reference-expansion-needs-keys', 'RAG_REFERENCE_EXPANSION needs an effective RAG_REFERENCE_KEYS=true; expansion stays off', {
+      RAG_REFERENCE_EXPANSION: 'on',
+      RAG_REFERENCE_KEYS: raw(env.RAG_REFERENCE_KEYS, 'false'),
+    });
+  }
+
+  const asOfRequested = parseBooleanSwitch(env.RAG_AS_OF_FILTER, false, 'as-of-filter', warnings);
+  if (asOfRequested && !tuning.versionScope) {
+    problem(warnings, 'as-of-filter-needs-version-scope', 'RAG_AS_OF_FILTER needs an effective RAG_VERSION_SCOPE=true; the as-of filter stays off', {
+      RAG_AS_OF_FILTER: 'true',
+      RAG_VERSION_SCOPE: raw(env.RAG_VERSION_SCOPE, 'false'),
+    });
+  }
+  const asOfFilter = asOfRequested && tuning.versionScope;
+
+  const proposeRequested = parseBooleanSwitch(env.RAG_AS_OF_PROPOSE, false, 'as-of-propose', warnings);
+  const layerReady = queryLayer.enabled && queryLayer.transforms.normalizeDates;
+  if (proposeRequested && !asOfFilter) {
+    problem(warnings, 'as-of-propose-needs-as-of-filter', 'RAG_AS_OF_PROPOSE needs an effective RAG_AS_OF_FILTER=true; the proposal stays off', {
+      RAG_AS_OF_PROPOSE: 'true',
+      RAG_AS_OF_FILTER: raw(env.RAG_AS_OF_FILTER, 'false'),
+    });
+  }
+  if (proposeRequested && !layerReady) {
+    problem(
+      warnings,
+      'as-of-propose-needs-query-layer',
+      'RAG_AS_OF_PROPOSE needs RAG_QUERY_LAYER=true and RAG_QUERY_DATE_NORMALIZE=true; the proposal stays off',
+      { RAG_AS_OF_PROPOSE: 'true', RAG_QUERY_LAYER: raw(env.RAG_QUERY_LAYER, 'false'), RAG_QUERY_DATE_NORMALIZE: raw(env.RAG_QUERY_DATE_NORMALIZE, 'true') },
+    );
+  }
+
+  const denseRequested = parseNamedChoice('RAG_VERSION_SCOPE_DENSE', env.RAG_VERSION_SCOPE_DENSE, ['off', 'query_time'] as const, 'off', warnings);
+  if (denseRequested === 'query_time' && !tuning.versionScope) {
+    problem(
+      warnings,
+      'version-scope-dense-needs-version-scope',
+      'RAG_VERSION_SCOPE_DENSE needs an effective RAG_VERSION_SCOPE=true; the query-time scoring stays off',
+      { RAG_VERSION_SCOPE_DENSE: 'query_time', RAG_VERSION_SCOPE: raw(env.RAG_VERSION_SCOPE, 'false') },
+    );
+  }
+
+  return {
+    referenceKeys,
+    referenceExpansion: referenceKeys ? expansionRequested : 'off',
+    asOfFilter,
+    asOfPropose: proposeRequested && asOfFilter && layerReady,
+    versionScopeDense: tuning.versionScope ? denseRequested : 'off',
+  };
+}
+
 function parseTerminologyDense(env: RagEnvInput, terminology: boolean, warnings: string[]): boolean {
   const dense = parseBooleanSwitch(env.RAG_TERMINOLOGY_DENSE, false, 'terminology-dense', warnings);
   if (dense && !terminology) {
@@ -1472,6 +1677,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_REFUSAL_THRESHOLD ?? '',
     env.RAG_REFUSAL_FLOOR ?? '',
     env.RAG_REFUSAL_FLOOR_TRANSLATED ?? '',
+    env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK ?? '',
     env.RAG_REFUSAL_FLOOR_CALIBRATED ?? '',
     env.RAG_CONTEXT_EDGE_ORDER ?? '',
     env.RAG_CONTEXT_COMPRESSION ?? '',
@@ -1483,12 +1689,23 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_LEXICAL_DICTIONARY ?? '',
     env.RAG_LEXICAL_STEM_IT ?? '',
     env.RAG_LEXICAL_SCORING ?? '',
+    env.RAG_DENSE_STORAGE ?? '',
     env.RAG_LEXICAL_BM25_K1 ?? '',
     env.RAG_LEXICAL_BM25_B ?? '',
     env.RAG_LEXICAL_DF_MODE ?? '',
     env.RAG_RERANK_LOCAL_STATS ?? '',
     env.RAG_RERANK_LOCAL_IDF ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_SHARE ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_KEEP ?? '',
+    env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS ?? '',
     env.RAG_VERSION_SCOPE ?? '',
+    env.RAG_REFERENCE_KEYS ?? '',
+    env.RAG_REFERENCE_EXPANSION ?? '',
+    env.RAG_AS_OF_FILTER ?? '',
+    env.RAG_AS_OF_PROPOSE ?? '',
+    env.RAG_VERSION_SCOPE_DENSE ?? '',
+    env.RAG_IMPORT_VALIDITY ?? '',
     env.RAG_EMBED_VERSION_SCOPE ?? '',
     env.RAG_TABLE_LOOKUP ?? '',
     env.RAG_DUP_CLUSTERS ?? '',
@@ -1520,6 +1737,7 @@ function memoKey(env: RagEnvInput): string {
     env.RAG_QUERY_FRAMEWORK ?? '',
     enabledTracingVariables(env).join(','),
     env.RAG_QUERY_LLM_MODEL ?? '',
+    env.RAG_QUERY_LLM_PROVIDER_ORDER ?? '',
     env.RAG_QUERY_CONDENSE ?? '',
     env.RAG_QUERY_EXPAND ?? '',
     env.RAG_QUERY_DECOMPOSE ?? '',
@@ -1612,7 +1830,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
   warnTerminologyWithoutLexical(terminology, lexicalSearch, warnings);
   const docAttributes = parseNamedFlag('RAG_DOC_ATTRIBUTES', env.RAG_DOC_ATTRIBUTES, warnings);
   const refusalFloor = parseNamedChoice('RAG_REFUSAL_FLOOR', env.RAG_REFUSAL_FLOOR, REFUSAL_FLOOR_POLICIES, 'similarity', warnings);
-  const v2: V2Config = {
+  const v2Base: Omit<V2Config, keyof Phase9Switches> = {
     lexicalSearch,
     reranker: parseReranker(env.RAG_RERANKER, warnings),
     rerankTier: {
@@ -1623,6 +1841,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     refusalThreshold: parseBooleanSwitch(env.RAG_REFUSAL_THRESHOLD, false, 'refusal-threshold', warnings),
     refusalFloor,
     refusalFloorTranslated: parseRefusalFloorTranslated(env, queryLayer, warnings),
+    refusalFloorHistoryFallback: parseRefusalFloorHistoryFallback(env, queryLayer, queryAdditions, warnings),
     refusalFloorCalibrated: parseRefusalFloorCalibrated(env, pipeline, refusalFloor, warnings),
     edgeOrder: parseBooleanSwitch(env.RAG_CONTEXT_EDGE_ORDER, false, 'edge-order', warnings),
     compression: parseBooleanSwitch(env.RAG_CONTEXT_COMPRESSION, false, 'compression', warnings),
@@ -1634,6 +1853,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     lexicalScoring: parseLexicalScoring(env, pipeline, lexicalSearch, warnings),
     rerankLocalStats: parseRerankLocalStats(env, pipeline, warnings),
     rerankLocalIdf: parseRerankLocalIdf(env, pipeline, warnings),
+    lexicalDfCutoff: parseLexicalDfCutoff(env, pipeline, lexicalSearch, warnings),
     terminology,
     terminologyDense: parseTerminologyDense(env, terminology, warnings),
     terminologyMining: parseBooleanSwitch(env.RAG_TERMINOLOGY_MINING, false, 'terminology-mining', warnings),
@@ -1644,6 +1864,7 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     ...parseTuningSwitches(env, lexicalSearch, warnings),
     attributeFilter: parseAttributeFilter(env, pipeline, docAttributes, warnings),
   };
+  const v2: V2Config = { ...v2Base, ...parsePhase9Switches(env, pipeline, v2Base, queryLayer, warnings) };
 
   v2.lexicalScoring.dfMode = parseLexicalDfMode(env, v2.lexicalScoring.mode, v2.dupClusters, warnings);
 
@@ -1667,6 +1888,8 @@ export function loadRagConfig(env: RagEnvInput): RagConfig {
     effectiveDates: parseNamedFlag('RAG_EFFECTIVE_DATES', env.RAG_EFFECTIVE_DATES, warnings),
     scopeTags: parseNamedFlag('RAG_SCOPE_TAGS', env.RAG_SCOPE_TAGS, warnings),
     docAttributes,
+    importValidity: parseNamedFlag('RAG_IMPORT_VALIDITY', env.RAG_IMPORT_VALIDITY, warnings),
+    denseStorage: parseDenseStorage(env.RAG_DENSE_STORAGE, warnings),
     docTranslation: parseNamedChoice('RAG_DOC_TRANSLATION', env.RAG_DOC_TRANSLATION, ['off', 'on'], 'off', warnings),
     bgeM3Serving: parseNamedChoice('RAG_BGE_M3_SERVING', env.RAG_BGE_M3_SERVING, ['hosted', 'sidecar'], 'hosted', warnings),
     bgeM3Via: parseNamedChoice('RAG_BGE_M3_VIA', env.RAG_BGE_M3_VIA, ['deepinfra', 'openrouter'], 'deepinfra', warnings),
@@ -1724,9 +1947,19 @@ export function translatedFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { tran
   return config.v2.refusalFloorTranslated ? { translatedFloor: true } : {};
 }
 
+/** Phase 6 D-06 revision 2: the retrieval-config hash entry, present only while the history-fallback floor is effective, so the off hash keeps its value. */
+export function historyFallbackFloorHashSwitch(config: Pick<RagConfig, 'v2'>): { historyFallbackFloor?: true } {
+  return config.v2.refusalFloorHistoryFallback ? { historyFallbackFloor: true } : {};
+}
+
 /** D-18, D-19: the dense terminology variant never runs in voice and needs the stage switch. */
 export function terminologyDenseFor(config: RagConfig, profile: Profile): boolean {
   return config.v2.terminology && config.v2.terminologyDense && profile !== 'voice';
+}
+
+/** Phase 6 D-06 revision 2: the history-fallback floor covers chat, embed and eval only; voice and media never. */
+export function historyFallbackFloorFor(config: Pick<RagConfig, 'v2'>, profile: Profile): boolean {
+  return config.v2.refusalFloorHistoryFallback && (profile === 'chat' || profile === 'embed' || profile === 'eval');
 }
 
 /** D-26: the scope gate never runs in voice until a voice latency measurement within budget is recorded. */

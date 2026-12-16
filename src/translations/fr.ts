@@ -201,6 +201,7 @@ export const fr = {
   sendPrompt: "Envoyer la demande",
   searchingStatus: "Recherche dans la base de connaissances…",
   stopGenerating: "Arrêter la génération",
+  responseStopped: "Réponse interrompue.",
   useVoice: "Dicter",
   stopRecording: "Arrêter l'enregistrement",
   processing: "Traitement en cours...",
@@ -209,6 +210,10 @@ export const fr = {
   documentReady: "Document prêt",
   processingDocument: "Traitement du document...",
   errorProcessingDocument: "Erreur lors du traitement du document",
+  tempDocNotAttached: "Le document n'a pas été ajouté à votre message. Réessayez ou choisissez un autre fichier.",
+  tempDocPlainTextOnly: "Seuls les fichiers texte brut (.txt) peuvent être joints ici comme documents temporaires. Le document n'a pas été ajouté à votre message.",
+  attachmentUploadFailed: "L'image n'a pas été téléversée. Réessayez ou choisissez un autre fichier.",
+  tempDocPlainTextHint: "Texte brut (.txt) uniquement",
   imageReady: "Image prête",
   
   // 3D generation
@@ -305,6 +310,7 @@ export const fr = {
   deleteFolderWithChats: "Supprimer également toutes les conversations dans ce dossier",
   deleteFolderKeepChats: "Les conversations seront déplacées au niveau racine",
   chats: "conversations",
+  chatSingular: "conversation",
   
   // Disclaimer
   disclaimer: `${getAppName()} peut faire des erreurs. Pensez à vérifier les informations importantes.`,
@@ -470,6 +476,7 @@ export const fr = {
   
   // Relative time
   justNow: "À l'instant",
+  oneMinuteAgo: "il y a 1 minute",
   minutesAgo: "minutes plus tôt",
   oneHourAgo: "il y a 1 heure",
   hoursAgo: "heures plus tôt",
@@ -505,7 +512,7 @@ export const fr = {
   whatsAppModalTitle: "Connecter WhatsApp",
   whatsAppModalDescription: "Scannez ce code QR avec WhatsApp sur votre téléphone pour vous connecter",
   whatsAppStatusTitle: "WhatsApp Connecté",
-  whatsAppStatusDescription: "Votre WhatsApp est connecté avec succès à myRAG",
+  whatsAppStatusDescription: `Votre WhatsApp est connecté avec succès à ${getAppName()}`,
   whatsAppInstructions1: "1. Ouvrez WhatsApp sur votre téléphone",
   whatsAppInstructions2: "2. Appuyez sur Menu ou Paramètres",
   whatsAppInstructions3: "3. Appuyez sur Appareils liés",
@@ -519,7 +526,7 @@ export const fr = {
   whatsAppStatus: "Statut",
   whatsAppActive: "Actif",
   whatsAppConnectedFor: "Connecté depuis",
-  whatsAppWorkingMessage: "Tout fonctionne correctement. Les messages envoyés à votre WhatsApp seront traités automatiquement par myRAG.",
+  whatsAppWorkingMessage: `Tout fonctionne correctement. Les messages envoyés à votre WhatsApp seront traités automatiquement par ${getAppName()}.`,
   whatsAppDisconnect: "Déconnecter WhatsApp",
   whatsAppDisconnecting: "Déconnexion...",
   whatsAppConfirmDisconnect: "Confirmer la déconnexion",

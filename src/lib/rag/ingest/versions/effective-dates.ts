@@ -8,12 +8,13 @@ import { scheduleRedisvlInvalidation } from '../../cache/emit';
  * Effective dates (DATA-20, D-43, D-50). The dates are a filter column only: setting them copies them to the chunks and clears the
  * semantic cache rows of the document in one SQL transaction (0807), with no re-embed and no fingerprint change. An extracted date is
  * applied on its own only when its confidence is at least 0.8 and the document stays usable today; a date that would hide the document
- * waits for an admin, and an admin-set date always wins (the SQL setter enforces that too, whatever the order of arrival).
+ * waits for an admin, and an admin-set date always wins (the SQL setter enforces that too, whatever the order of arrival). A third
+ * origin, import (CAP-04, Phase 9), is written by the ingest pipeline from imported validity; an extraction never replaces it.
  * Only fixed reason words leave this module, never a database message; logs carry ids and counts only.
  */
-export type EffectiveDateDecision = 'apply' | 'await_confirmation' | 'ignore' | 'keep_admin';
+export type EffectiveDateDecision = 'apply' | 'await_confirmation' | 'ignore' | 'keep_admin' | 'keep_import';
 
-export type EffectiveDatesOrigin = 'extracted' | 'admin';
+export type EffectiveDatesOrigin = 'extracted' | 'admin' | 'import';
 
 export type EffectiveDatesFailure = 'not_found' | 'invalid_window' | 'invalid_argument' | 'no_proposal' | 'unavailable';
 
@@ -81,7 +82,7 @@ export type ListEffectiveDateProposalsResult =
 export type DismissEffectiveDateProposalResult = { ok: true; documentId: string } | EffectiveDatesError;
 
 export type RecordExtractedEffectiveDatesResult =
-  | { ok: true; decision: EffectiveDateDecision; outcome: 'applied' | 'stored' | 'kept_admin' | 'skipped' }
+  | { ok: true; decision: EffectiveDateDecision; outcome: 'applied' | 'stored' | 'kept_admin' | 'kept_import' | 'skipped' }
   | EffectiveDatesError;
 
 export const AUTO_APPLY_MIN_CONFIDENCE = 0.8;
@@ -137,6 +138,7 @@ export function decideEffectiveDateProposal(
   today: string,
 ): EffectiveDateDecision {
   if (current.origin === 'admin') return 'keep_admin';
+  if (current.origin === 'import') return 'keep_import';
   const { from, to, confidence } = proposal;
   if ((from !== null && !isIsoDate(from)) || (to !== null && !isIsoDate(to))) return 'ignore';
   if (from === null && to === null) return 'ignore';
@@ -225,7 +227,7 @@ function timeOf(value: unknown): string | null {
 }
 
 function originOf(value: unknown): EffectiveDatesOrigin | null {
-  return value === 'admin' || value === 'extracted' ? value : null;
+  return value === 'admin' || value === 'extracted' || value === 'import' ? value : null;
 }
 
 function proposalOf(value: unknown): StoredEffectiveDateProposal | null {
@@ -443,6 +445,7 @@ export async function recordExtractedEffectiveDates(input: {
   const decision = decideEffectiveDateProposal(input.proposal, input.current, todayUtc(input.now));
   const { from, to, confidence } = input.proposal;
   if (decision === 'keep_admin') return { ok: true, decision, outcome: 'kept_admin' };
+  if (decision === 'keep_import') return { ok: true, decision, outcome: 'kept_import' };
   const storable =
     (from === null || isIsoDate(from)) &&
     (to === null || isIsoDate(to)) &&
@@ -463,6 +466,7 @@ export async function recordExtractedEffectiveDates(input: {
     if (!result.ok) return result;
     const outcome = result.rows[0] ? text(result.rows[0], 'outcome') : null;
     if (outcome === 'kept_admin') return { ok: true, decision: 'keep_admin', outcome: 'kept_admin' };
+    if (outcome === 'kept_import') return { ok: true, decision: 'keep_import', outcome: 'kept_import' };
     if (outcome !== 'set') return { ok: false, reason: 'unavailable' };
     scheduleRedisvlInvalidation(input.tenantKey, [documentId]);
     return { ok: true, decision, outcome: 'applied' };
@@ -485,5 +489,6 @@ export async function recordExtractedEffectiveDates(input: {
   if (!result.ok) return result;
   const outcome = result.rows[0] ? text(result.rows[0], 'outcome') : null;
   if (outcome === 'kept_admin') return { ok: true, decision: 'keep_admin', outcome: 'kept_admin' };
+  if (outcome === 'kept_import') return { ok: true, decision: 'keep_import', outcome: 'kept_import' };
   return outcome === 'stored' ? { ok: true, decision, outcome: 'stored' } : { ok: false, reason: 'unavailable' };
 }

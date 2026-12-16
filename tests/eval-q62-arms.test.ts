@@ -100,6 +100,46 @@ describe('version-scope arms for SC2 and letter b (06.2-49, D-45)', () => {
   });
 });
 
+describe('follow-up floor arms (06.2-62, 06.2-58-GATES.md section B)', () => {
+  const ENV = { RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_QUERY_DECOMPOSE: 'false' };
+  const TABLE: [string, string, string | undefined][] = [
+    ['fu-condense-ok', 'false', undefined],
+    ['fu-skip-off', 'false', 'followup_condense_error'],
+    ['fu-skip-on', 'true', 'followup_condense_error'],
+    ['fu-inert', 'true', undefined],
+  ];
+
+  test.each(TABLE)('%s carries exactly the four registered env keys and its scenario', (name, fallback, scenario) => {
+    const config = load(name);
+    expect(config.name).toBe(`q62-${name}`);
+    expect(config.env).toEqual({ ...ENV, RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: fallback });
+    expect(Object.keys(config.env)).toHaveLength(4);
+    expect(config.overrides).toBeNull();
+    expect(config.selectedModel).toBeUndefined();
+    expect(config.entryProfile).toBeUndefined();
+    expect(config.chunkingProfiles).toBeUndefined();
+    expect(config.generatorModel).toBeUndefined();
+    expect(config.queryLlmScenario).toBe(scenario);
+    if (scenario === undefined) expect(config).not.toHaveProperty('queryLlmScenario');
+  });
+
+  test('the four arms differ only in the switch and the scenario', () => {
+    const strip = (name: string) => {
+      const { name: _name, queryLlmScenario, ...rest } = load(name);
+      return { ...rest, env: { ...rest.env, RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'x' }, scenario: queryLlmScenario };
+    };
+    const condenseOk = load('fu-condense-ok');
+    const skipOff = load('fu-skip-off');
+    const skipOn = load('fu-skip-on');
+    const inert = load('fu-inert');
+    expect({ ...skipOff, name: 'x' }).toEqual({ ...condenseOk, name: 'x', queryLlmScenario: 'followup_condense_error' });
+    expect({ ...skipOn, name: 'x' }).toEqual({ ...skipOff, name: 'x', env: { ...skipOff.env, RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'true' } });
+    expect({ ...inert, name: 'x' }).toEqual({ ...condenseOk, name: 'x', env: { ...condenseOk.env, RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: 'true' } });
+    const shared = TABLE.map(([name]) => ({ ...strip(name), scenario: undefined }));
+    for (const other of shared.slice(1)) expect(other).toEqual(shared[0]);
+  });
+});
+
 describe('run-config selected_model (D-19, D-20)', () => {
   test('accepts auto or a model id and is absent by default', () => {
     expect(parseRunConfig({ name: 'plain', env: {} }, 'test').selectedModel).toBeUndefined();

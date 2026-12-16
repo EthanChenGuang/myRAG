@@ -27,6 +27,9 @@ const V2_INTERNAL_STAGES = [
   'diversify',
   'identifier_resolve',
   'identifier_guard',
+  'reference_resolve',
+  'reference_lookup',
+  'reference_expand',
   'attribute_resolve',
   'source_recheck',
 ];

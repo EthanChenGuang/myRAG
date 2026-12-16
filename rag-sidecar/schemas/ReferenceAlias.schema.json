@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "description": "One alias and the document key it names; an alias naming two keys is ambiguous for the resolver, not refused.",
+  "properties": {
+    "alias": {
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Alias",
+      "type": "string"
+    },
+    "document_key": {
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Document Key",
+      "type": "string"
+    }
+  },
+  "required": [
+    "alias",
+    "document_key"
+  ],
+  "title": "ReferenceAlias",
+  "type": "object"
+}

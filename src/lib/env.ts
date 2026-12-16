@@ -47,9 +47,9 @@ class EnvironmentConfig {
       NEXT_PUBLIC_STRIPE_PRICE_ID_PRO: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_PRO || '',
       NEXT_PUBLIC_STRIPE_PRICE_ID_ENTERPRISE: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID_ENTERPRISE || '',
       NEXT_PUBLIC_CUSTOM_SMTP_ENABLED: process.env.NEXT_PUBLIC_CUSTOM_SMTP_ENABLED || 'false',
-      NEXT_PUBLIC_SMTP_FROM_NAME: process.env.NEXT_PUBLIC_SMTP_FROM_NAME || 'myRAG Support',
+      NEXT_PUBLIC_SMTP_FROM_NAME: process.env.NEXT_PUBLIC_SMTP_FROM_NAME || `${process.env.NEXT_PUBLIC_APP_NAME || 'Proof'} Support`,
       NEXT_PUBLIC_SMTP_FROM_EMAIL: process.env.NEXT_PUBLIC_SMTP_FROM_EMAIL || 'support@example.com',
-      NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME || 'myRAG',
+      NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME || 'Proof',
       NEXT_PUBLIC_SITE_TITLE: process.env.NEXT_PUBLIC_SITE_TITLE || '',
       NEXT_PUBLIC_FAVICON_URL: process.env.NEXT_PUBLIC_FAVICON_URL || '/favicon.ico',
       NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT: process.env.NEXT_PUBLIC_SIDEBAR_BUTTON_TEXT || '',
@@ -76,7 +76,7 @@ class EnvironmentConfig {
 
       // Embed widget configuration
       NEXT_PUBLIC_EMBED_ENABLED: process.env.NEXT_PUBLIC_EMBED_ENABLED || 'false',
-      NEXT_PUBLIC_EMBED_TITLE: process.env.NEXT_PUBLIC_EMBED_TITLE || 'myRAG Assistant',
+      NEXT_PUBLIC_EMBED_TITLE: process.env.NEXT_PUBLIC_EMBED_TITLE || `${process.env.NEXT_PUBLIC_APP_NAME || 'Proof'} Assistant`,
       NEXT_PUBLIC_EMBED_PRIMARY_COLOR: process.env.NEXT_PUBLIC_EMBED_PRIMARY_COLOR || '#FF6417',
       NEXT_PUBLIC_EMBED_POSITION: process.env.NEXT_PUBLIC_EMBED_POSITION || 'bottom-right',
       NEXT_PUBLIC_EMBED_AUTO_OPEN: process.env.NEXT_PUBLIC_EMBED_AUTO_OPEN || 'false',
@@ -187,6 +187,7 @@ class EnvironmentConfig {
       RAG_REFUSAL_THRESHOLD: process.env.RAG_REFUSAL_THRESHOLD || 'false',
       RAG_REFUSAL_FLOOR: process.env.RAG_REFUSAL_FLOOR || 'similarity',
       RAG_REFUSAL_FLOOR_TRANSLATED: process.env.RAG_REFUSAL_FLOOR_TRANSLATED || 'false',
+      RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: process.env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK || 'false',
       RAG_REFUSAL_FLOOR_CALIBRATED: process.env.RAG_REFUSAL_FLOOR_CALIBRATED || 'false',
       RAG_CONTEXT_EDGE_ORDER: process.env.RAG_CONTEXT_EDGE_ORDER || 'false',
       RAG_CONTEXT_COMPRESSION: process.env.RAG_CONTEXT_COMPRESSION || 'false',
@@ -204,8 +205,18 @@ class EnvironmentConfig {
       RAG_LEXICAL_DF_MODE: process.env.RAG_LEXICAL_DF_MODE || 'raw',
       RAG_RERANK_LOCAL_STATS: process.env.RAG_RERANK_LOCAL_STATS || 'pool',
       RAG_RERANK_LOCAL_IDF: process.env.RAG_RERANK_LOCAL_IDF || 'classic',
+      RAG_LEXICAL_DF_CUTOFF: process.env.RAG_LEXICAL_DF_CUTOFF || 'off',
+      RAG_LEXICAL_DF_CUTOFF_SHARE: process.env.RAG_LEXICAL_DF_CUTOFF_SHARE || '0.20',
+      RAG_LEXICAL_DF_CUTOFF_KEEP: process.env.RAG_LEXICAL_DF_CUTOFF_KEEP || '2',
+      RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: process.env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS || '1000',
       RAG_VERSION_SCOPE: process.env.RAG_VERSION_SCOPE || 'false',
       RAG_EMBED_VERSION_SCOPE: process.env.RAG_EMBED_VERSION_SCOPE || 'false',
+      RAG_REFERENCE_KEYS: process.env.RAG_REFERENCE_KEYS || 'false',
+      RAG_REFERENCE_EXPANSION: process.env.RAG_REFERENCE_EXPANSION || 'off',
+      RAG_AS_OF_FILTER: process.env.RAG_AS_OF_FILTER || 'false',
+      RAG_AS_OF_PROPOSE: process.env.RAG_AS_OF_PROPOSE || 'false',
+      RAG_VERSION_SCOPE_DENSE: process.env.RAG_VERSION_SCOPE_DENSE || 'off',
+      RAG_DENSE_STORAGE: process.env.RAG_DENSE_STORAGE || 'float4',
       RAG_TABLE_LOOKUP: process.env.RAG_TABLE_LOOKUP || 'false',
       RAG_DUP_CLUSTERS: process.env.RAG_DUP_CLUSTERS || 'false',
       RAG_RESULT_DIVERSITY: process.env.RAG_RESULT_DIVERSITY || 'off',
@@ -299,6 +310,7 @@ class EnvironmentConfig {
       RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER || 'false',
       RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK || 'llamaindex',
       RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL || 'openai/gpt-4.1-nano',
+      RAG_QUERY_LLM_PROVIDER_ORDER: process.env.RAG_QUERY_LLM_PROVIDER_ORDER || '',
       RAG_QUERY_CONDENSE: process.env.RAG_QUERY_CONDENSE || 'true',
       RAG_QUERY_EXPAND: process.env.RAG_QUERY_EXPAND || 'true',
       RAG_QUERY_DECOMPOSE: process.env.RAG_QUERY_DECOMPOSE || 'true',
@@ -398,6 +410,7 @@ class EnvironmentConfig {
       RAG_SECTION_PATH_FIT: process.env.RAG_SECTION_PATH_FIT || 'false',
       RAG_PAGE_BOILERPLATE: process.env.RAG_PAGE_BOILERPLATE || 'off',
       RAG_DOC_ATTRIBUTES: process.env.RAG_DOC_ATTRIBUTES || 'false',
+      RAG_IMPORT_VALIDITY: process.env.RAG_IMPORT_VALIDITY || 'false',
       RAG_ATTRIBUTE_HEADER: process.env.RAG_ATTRIBUTE_HEADER || 'false',
       RAG_ATTRIBUTE_FILTER: process.env.RAG_ATTRIBUTE_FILTER || 'off',
       RAG_LEXICAL_QUANTITY: process.env.RAG_LEXICAL_QUANTITY || 'false',
@@ -573,7 +586,12 @@ export const env = envConfig.getEnv();
 
 // Helper function to get the application name
 export function getAppName(): string {
-  return process.env.NEXT_PUBLIC_APP_NAME || env.NEXT_PUBLIC_APP_NAME || 'myRAG';
+  return process.env.NEXT_PUBLIC_APP_NAME || env.NEXT_PUBLIC_APP_NAME || 'Proof';
+}
+
+// Embed widget title (falls back to "<app name> Assistant")
+export function getEmbedTitle(): string {
+  return process.env.NEXT_PUBLIC_EMBED_TITLE || `${getAppName()} Assistant`;
 }
 
 // Helper function to get the site title (falls back to app name if not set)

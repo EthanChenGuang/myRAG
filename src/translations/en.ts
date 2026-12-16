@@ -213,6 +213,7 @@ export const en = {
   thinkingStatus: "Thinking",
   searchingStatus: "Searching the knowledge base…",
   stopGenerating: "Stop generating",
+  responseStopped: "Response stopped.",
   useVoice: "Dictate",
   stopRecording: "Stop recording",
   processing: "Processing...",
@@ -229,6 +230,10 @@ export const en = {
   documentReady: "Document ready",
   processingDocument: "Processing document...",
   errorProcessingDocument: "Error processing document",
+  tempDocNotAttached: "The document was not added to your message. Try again or choose another file.",
+  tempDocPlainTextOnly: "Only plain-text files (.txt) can be attached as temporary documents here. The document was not added to your message.",
+  attachmentUploadFailed: "The image was not uploaded. Try again or choose another file.",
+  tempDocPlainTextHint: "Plain text (.txt) only",
   imageReady: "Image ready",
 
   // 3D generation
@@ -325,6 +330,7 @@ export const en = {
   deleteFolderWithChats: "Also delete all chats in this folder",
   deleteFolderKeepChats: "Chats will be moved to the root level",
   chats: "chats",
+  chatSingular: "chat",
 
   // Disclaimer
   disclaimer: `${getAppName()} may make mistakes. Consider checking important information.`,
@@ -349,6 +355,7 @@ export const en = {
   docStatus: "Status",
   docSize: "Size",
   errorPrefix: "Error:",
+  chatSendFailed: "Your message could not be sent. Check your connection and try again.",
   uploadButton: "Upload",
 
   // Document Connectors
@@ -521,6 +528,7 @@ export const en = {
 
   // Relative time
   justNow: "Just now",
+  oneMinuteAgo: "1 minute ago",
   minutesAgo: "minutes ago",
   oneHourAgo: "1 hour ago",
   hoursAgo: "hours ago",
@@ -557,7 +565,7 @@ export const en = {
   whatsAppModalTitle: "Connect WhatsApp",
   whatsAppModalDescription: "Scan this QR code with WhatsApp on your phone to connect",
   whatsAppStatusTitle: "WhatsApp Connected",
-  whatsAppStatusDescription: "Your WhatsApp is successfully connected to myRAG",
+  whatsAppStatusDescription: `Your WhatsApp is successfully connected to ${getAppName()}`,
   whatsAppInstructions1: "1. Open WhatsApp on your phone",
   whatsAppInstructions2: "2. Tap Menu or Settings",
   whatsAppInstructions3: "3. Tap Linked Devices",
@@ -571,7 +579,7 @@ export const en = {
   whatsAppStatus: "Status",
   whatsAppActive: "Active",
   whatsAppConnectedFor: "Connected for",
-  whatsAppWorkingMessage: "Everything is working correctly. Messages sent to your WhatsApp will be processed by myRAG automatically.",
+  whatsAppWorkingMessage: `Everything is working correctly. Messages sent to your WhatsApp will be processed by ${getAppName()} automatically.`,
   whatsAppDisconnect: "Disconnect WhatsApp",
   whatsAppDisconnecting: "Disconnecting...",
   whatsAppConfirmDisconnect: "Confirm Disconnect",
@@ -591,4 +599,28 @@ export const en = {
   whatsAppDisconnected: "Disconnected",
   whatsAppReconnectMessage: "Connection lost. Please disconnect and reconnect WhatsApp to resume messaging.",
 
+  // Sign-in page
+  authWelcomeBack: "Welcome back",
+  authCreateAccount: "Create an account",
+  authSignInSubtitle: "Sign in to continue to",
+  authSignUpSubtitle: "Sign up to get started with",
+  authEmailLabel: "Email address",
+  authPasswordLabel: "Password",
+  authRememberMe: "Remember me for 14 days",
+  authSigningIn: "Signing in…",
+  authSigningUp: "Signing up…",
+  authSignIn: "Sign in",
+  authSignUp: "Sign up",
+  authOrContinueWith: "OR CONTINUE WITH",
+  authNoAccount: "Don't have an account? Sign up",
+  authHaveAccount: "Already have an account? Sign in",
+  authGenericError: "An error occurred",
+  authGoogleFailed: "Failed to sign in with Google",
+  authGithubFailed: "Failed to sign in with GitHub",
+
+  removeAttachment: "Remove attachment",
+  addDocumentUrl: "Add link",
+  editDocumentUrl: "Edit link",
+  documentActions: "Actions",
+  workspaceSettingsFor: "Settings for {name}",
 };

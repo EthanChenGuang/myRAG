@@ -28,10 +28,11 @@ export interface BackendRoute {
   reason?: BackendRouteReason;
 }
 
-function requiredCapabilities(request: Pick<BackendSearchRequest, 'versionScope' | 'identifiersNorm'>): (keyof BackendCapabilities)[] {
+function requiredCapabilities(request: Pick<BackendSearchRequest, 'versionScope' | 'identifiersNorm' | 'referenceKeys'>): (keyof BackendCapabilities)[] {
   const needed: (keyof BackendCapabilities)[] = [];
   if (request.versionScope !== undefined && request.versionScope !== 'current') needed.push('versionScope');
   if (request.identifiersNorm !== undefined) needed.push('identifierFilter');
+  if (request.referenceKeys === true) needed.push('referenceKeys');
   return needed;
 }
 
@@ -41,7 +42,7 @@ function requiredCapabilities(request: Pick<BackendSearchRequest, 'versionScope'
  * all, with reason backend_field_unsupported. A request without such a field always gets the selected backend.
  */
 export function backendForRequest(
-  request: Pick<BackendSearchRequest, 'versionScope' | 'identifiersNorm'>,
+  request: Pick<BackendSearchRequest, 'versionScope' | 'identifiersNorm' | 'referenceKeys'>,
   selected: RetrievalBackend = getRetrievalBackend(),
 ): BackendRoute {
   const needed = requiredCapabilities(request);

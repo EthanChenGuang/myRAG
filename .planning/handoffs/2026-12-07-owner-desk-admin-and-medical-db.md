@@ -1,0 +1,107 @@
+# Owner desk handoff, 2026-12-07: admin grants and the medical database
+
+Written by the owner desk session for whoever takes it over, including a session on another Claude account. Times are UTC.
+This file holds no email address, password, key or customer text. The test account is the one in `VERIFY_EMAIL` / `VERIFY_PASSWORD`; never print the password.
+
+## How to reach the four databases
+
+Read `.claude/rules/supabase-access.md` first (owner decision, 2026-12-07):
+
+| Site | Supabase project (ref) | Route |
+| --- | --- | --- |
+| general (myrag.laoxiang.app) | `myRAG` (`ppvywaxrycaxrtrrditl`) | Supabase connector, `execute_sql` |
+| medical (rag-med) | `myrag-medical` (`fsgaeysipkukqoocgzbx`) | Management API token on `api.supabase.com` |
+| legal (rag-leg) | `myrag-legal` (`qxtrsysycjypvnamozzt`) | Management API token |
+| finance (rag-fin) | `myrag-finance` (`muqcvcufvtfwhmrhqdjc`) | Management API token |
+
+- Token route: the session proxy injects the token, so send any placeholder bearer. SQL: `POST /v1/projects/<ref>/database/query`, body `{"query": "...", "read_only": true}`; leave out `read_only` only for an approved write.
+- `read_only: true` runs as `supabase_read_only_user`, which cannot EXECUTE service-role functions (`is_admin`, `hybrid_search_chunks`: 42501). Read the underlying tables instead.
+- Another Claude account only has these routes if it has the same Supabase connector and the same `api.supabase.com` token in its environment. Check with `list_projects` and `GET /v1/projects` before saying a site is unreachable.
+- Never read or use `SUPABASE_SERVICE_ROLE_KEY`.
+
+## Done
+
+### 1. Test account is admin on all four sites (owner approved: "执行")
+
+How admin works: single- and multi-tenant both check `public.admin_users` (`is_admin()`, `src/lib/admin-utils.ts`, the `rag_*` admin guards). The account is in no organization; no organization role was added.
+
+SQL used on each site (idempotent; only `admin_users` rows were touched):
+
+```sql
+insert into public.admin_users (id)
+select id from auth.users where lower(email) = lower('<VERIFY_EMAIL>')
+on conflict (id) do nothing;
+```
+
+| Site | Account exists | Email confirmed | Admin |
+| --- | --- | --- | --- |
+| general | yes | yes | added, re-read: `is_admin()` true |
+| medical | yes | yes | added, re-read: `is_admin()` true |
+| legal | yes | yes | added, re-read: `is_admin()` true |
+| finance | yes | yes | already present, no write |
+
+Finance follow-up: the finance verifier saw `GET /api/admin/check` answer `{"isAdmin":false}`. Re-checked read-only: one `auth.users` row for the email, and its id is in `admin_users`. The route (`src/app/api/admin/check/route.ts` → `requireAdminCookie`, `src/lib/admin-session.ts:109`) needs a signed `admin_session` cookie, minted only by `POST /api/admin/login`, plus a live Supabase session for the same user. Without the cookie it answers 200 `isAdmin:false`. A verifier must call `POST /api/admin/login` first. If that answers 503, the deployment lacks the admin-session signing key.
+
+### 2. Supabase SQL runs without prompts (owner decision)
+
+- `.claude/settings.json` → `permissions.allow`: `mcp__Supabase__execute_sql` and `mcp__a8b9d5f1-ee95-4101-a31b-59298f5833af__execute_sql`. **Not merged:** the owner decided in the orchestrator session (2026-12-07) that this allow rule stays off main; Supabase writes stay owner-approved per session.
+- The owner also set `execute_sql` to "Always allow" in the claude.ai Supabase connector settings (https://claude.ai/customize/connectors). That connector prompt is separate from the repository rule.
+- Both rules apply to every SQL statement on every project the accounts can see. Writes still need the owner's own words in the session.
+
+### 3. medical diagnostics (read-only, 2026-12-07 ~11:55)
+
+Script: `.planning/debug/medical-search-timeout-owner-desk.sql` on branch `fix/medical-search-timeout` (c5f78045), Q1–Q6. Q7/Q7b were skipped: the read-only role cannot call `hybrid_search_chunks`.
+
+- No pile-up of search calls. The only active app query was `rag_chunking_coverage()`, 22 s, waiting on `DataFileRead`.
+- `pg_stat_statements`: `rag_chunking_coverage()` 1,279 calls, mean 14.1 s, about 5 h total (the largest consumer). A search-shaped RPC: 357 calls, mean 33.5 s, max 77 s.
+- Heap cache hit 0.52, index 0.998.
+- `document_chunks` 8.6 GB (fillfactor 50), 288,579 rows. HNSW index 1.2 GB.
+- Search bodies carry 1026, 1035, 1036 and 1043. No `rag.*` setting is set, so the 1036 and 1043 bounds are inactive.
+- Role timeouts: authenticator and authenticated 8 s, service_role 300 s. The search functions have no function-level timeout.
+- Rows (tenant `o:83d6…`, medical team): served `legacy` profile 34,436 current rows. Variant profiles `med-b2-fixed2048`, `med-c2-struct2048`, `med-d2-qrd2048` hold about 170k current rows. Tenant `o:71bd…` adds about 47k variant rows. About 23k rows are failed or processing. Roughly 83% of the HNSW index is rows that no served search reads.
+- Owner dashboard: CPU is mostly IOwait, 25–80%, with user CPU under 20%. Disk 10 GB used of 18 GB. Read IOPS rising to about 1.4K.
+- Diagnosis: the Micro instance (1 GB RAM, sustained disk IO baseline 87 Mbps ≈ 11 MB/s) was reading at about 11.6 MB/s, which is at its baseline, so it was disk-bound.
+
+### 4. medical compute upgraded Micro → Medium (owner approved)
+
+- 2026-12-07 12:30: `PATCH /v1/projects/fsgaeysipkukqoocgzbx/billing/addons` `{"addon_type":"compute_instance","addon_variant":"ci_medium"}` → 200. RESIZING for about 1 min, then ACTIVE_HEALTHY.
+- Medium: 4 GB RAM, baseline disk IO 347 Mbps, about $60/month (+$50/month over Micro; the plan's $10 compute credit covers Micro).
+- After the upgrade: shared_buffers 1 GB, effective_cache_size 3 GB, work_mem 7 MB, max_connections 120.
+- Rollback: same call with `ci_small` (about $15/month) or `ci_micro`. Each change restarts the database for about a minute.
+
+## Planned, not done (each needs the owner's own words in the acting session)
+
+| # | What | Status / who decides |
+| --- | --- | --- |
+| P1b | `ALTER FUNCTION public.rag_chunking_coverage() SET statement_timeout = '5s';` on medical (from `.planning/debug/medical-search-timeout-proposed.sql`, branch `fix/medical-search-timeout`). Rollback: `... RESET statement_timeout`. | Proposed to the owner. Run only after the owner types "执行 P1b". |
+| Deploy | Code fix `a116a52b` on `fix/medical-search-timeout`: skip the startup coverage scan when no non-legacy chunking profile is active. | The orchestrator asks the owner for deploy consent for rag-med. |
+| Purge | Remove the about 23k failed/processing chunk rows, and possibly the three variant profiles (named by proposed plan 08.1-32, not in force). Then `REINDEX INDEX CONCURRENTLY idx_document_chunks_embedding` (76 min on Micro), then `VACUUM (ANALYZE)`. | The owner decides whether the variants go; the orchestrator confirms the route. Route: report first through the migration 1027 functions that `npm run rag:chunking -- retire/purge` uses, which keep the refusals (`held`, `rollout_active`, `rebuild_open`). No ad-hoc DELETE. No chunk data has been touched. |
+| Review | About 2026-12-14: re-run the read-only checks (pg_stat_statements for search and coverage, cache hit, purge state), then recommend staying on Medium or downgrading to Small. | A one-shot reminder (`trig_01GH6VfngGWKCfpmNPq7XhDH`, fires 2026-12-14 12:32Z) is bound to the original owner desk session only. A session on another account will not receive it, so put it on your own calendar. |
+| Merge | `.claude/rules/supabase-access.md` and this file into main via branch `ops/supabase-access-rule` (the settings allow rule is excluded by owner decision). | Orchestrator's merge train. |
+| Disk IO | Optional: re-read the dashboard after the upgrade (Reports → Database, 24–48 h: IOwait, Disk IO) to confirm the effect: https://supabase.com/dashboard/project/fsgaeysipkukqoocgzbx/reports/database | Owner or desk. |
+
+## Contacts at the time of writing
+
+- Orchestrator session: `session_01Jf64a4whAqBZZohmEdvkMm`. Report results there with `send_message`.
+- The medical debugger session `session_01Jf64a5iSjHYm1R32sgMYCS` is inactive; route medical findings through the orchestrator.
+- These session ids belong to the original account. A session on another account cannot message them; use the owner and this file instead.
+
+## Further optimisation options for medical (read-only analysis, 2026-12-07 ~12:50, after the Medium upgrade)
+
+Facts behind them:
+- `document_chunks`: heap 1.08 GB, TOAST 5.9 GB, indexes 1.5 GB. Average per row: `embedding` 6.1 KB (`vector(1536)`, storage external, so it sits in TOAST uncompressed), `lexical_tsv` 1.2 KB, `content` 0.6 KB, `metadata` 0.9 KB.
+- The keyword (GIN) index `idx_document_chunks_lexical_tsv` (71 MB) is used: 2,099 scans, but 280 M index tuples read, about 133k rows per search. It is not selective.
+- Why: in the served `legacy` profile of tenant `o:83d6…` (34k rows), common leaflet words match a large share of the rows: `medicinale` 11.9k, `dose` 11.6k, `effetti` 10.8k, `piu` 9.5k. The GIN index also covers every profile and every tenant (288k rows), so each search gathers matches from the variant copies too. Only `sono` of the 13 test tokens is in the Italian stopword list (50 words).
+- `idx_document_chunks_tenant_key`: 486 scans, 127 M tuples read (about 262k rows per scan; likely the coverage scan).
+- 10 indexes have 0 scans (about 100 MB: attributes/scopes/identifiers/access_groups GIN, trigram, organization_id, tenant_current_id, live_profile, tenant_content_hash). Most belong to switches that are off; keep them.
+- Extensions available, not installed: `btree_gin`, `rum`, `pg_prewarm`. pgvector 0.8.2 (iterative HNSW scan supported; `RAG_HNSW_ITERATIVE_SCAN=off`).
+
+Options, cheapest first (each is an owner decision; anything that changes retrieval results goes through the eval gate in AGENTS.md):
+1. Purge the variant / failed rows (see Purge above). It cuts the lexical gather and the HNSW graph about 6x for this tenant. Highest effect, no new code.
+2. Turn on the bounds that are already installed: `rag.lexical_gather_limit` (1043) and, for BM25, `rag.bm25_first_pass_limit` (1036). This is a role setting with RESET rollback. AGENTS.md: results may change above the bound, so an eval gate is needed first.
+3. Stopwords / common-term cutoff: grow the Italian lexical stopword list (`config/rag/language-packs.json` + sidecar copy), or drop query terms whose tenant df share is above a threshold (df is already in `rag_lexical_df`). Code + eval change; it shrinks the OR query.
+4. A narrower keyword index: a partial GIN `WHERE chunking_profile_id = 'legacy'`, or a `btree_gin` composite `(tenant_key, chunking_profile_id, lexical_tsv)`, so the index itself filters tenant and profile. It must not name `is_current` or `status` (migration 1033 rule, `tests/rag-db/publish-hot-flip.test.mts`). Needs a migration and a plan check that `hybrid_search_chunks` / `rag_bm25_search_chunks` use it. Mostly moot after option 1.
+5. `rum` index on `lexical_tsv`: ranks inside the index without reading `lexical_tsv` from TOAST. Bigger index and a function rewrite; consider only if 1–3 are not enough.
+6. `halfvec(1536)` for the embedding and the HNSW index: halves HNSW (1.2 GB → ~0.6 GB) and the TOAST vectors. It is an embedding-storage change: profile migration, re-index and eval.
+7. `pg_prewarm` the HNSW index after restarts (now that 4 GB RAM can hold it). Small, low risk.
+8. Code side: ship `a116a52b` (coverage scan) and add a per-request statement timeout on the search RPCs, so an abandoned request does not keep reading.

@@ -1924,6 +1924,67 @@
       "help": "The idf form of the local BM25 reranker: classic (today; a term in more than half the candidates counts below zero) or lucene (adds 1 inside the logarithm, so every shared term counts above zero)."
     },
     {
+      "name": "RAG_LEXICAL_DF_CUTOFF",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff",
+      "type": "enum",
+      "options": [
+        "off",
+        "on"
+      ],
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_LEXICAL_SEARCH=true"
+      ],
+      "default": "off",
+      "help": "Drops lexical query words that appear in more than the share of the tenant's chunks (read from the tenant's lexical statistics); protected and identifier words are kept. Off is today's lexical search."
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_SHARE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff share",
+      "type": "number",
+      "requires": [
+        "RAG_LEXICAL_DF_CUTOFF=on"
+      ],
+      "default": "0.20",
+      "help": "Share of the tenant's chunks, from 0.01 to 0.90, above which a query word is dropped. Used only with the cutoff on."
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_KEEP",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff keep",
+      "type": "number",
+      "requires": [
+        "RAG_LEXICAL_DF_CUTOFF=on"
+      ],
+      "default": "2",
+      "help": "The rarest words kept whatever their share, from 1 to 64, so a query never loses all its words. Used only with the cutoff on."
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Common-term cutoff minimum chunks",
+      "type": "number",
+      "requires": [
+        "RAG_LEXICAL_DF_CUTOFF=on"
+      ],
+      "default": "1000",
+      "help": "Below this many chunks in the tenant nothing is dropped, from 0 to 100000000. Used only with the cutoff on."
+    },
+    {
       "name": "RAG_MAX_OUTPUT_TOKENS",
       "status": "managed",
       "knownGaps": [],
@@ -2079,6 +2140,102 @@
         "RAG_VERSION_SCOPE=true"
       ],
       "default": "false"
+    },
+    {
+      "name": "RAG_REFERENCE_KEYS",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Reference keys",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2"
+      ],
+      "default": "false",
+      "help": "Resolves references in questions to stored units through the tenant's reference rules. Off by default; needs RAG_PIPELINE=v2."
+    },
+    {
+      "name": "RAG_REFERENCE_EXPANSION",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Reference expansion",
+      "type": "enum",
+      "options": [
+        "off",
+        "on"
+      ],
+      "requires": [
+        "RAG_REFERENCE_KEYS=true"
+      ],
+      "default": "off",
+      "help": "Adds the units a resolved reference points to as one more retrieval list. Off by default; needs RAG_REFERENCE_KEYS=true."
+    },
+    {
+      "name": "RAG_AS_OF_FILTER",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "As-of version filter",
+      "type": "bool",
+      "requires": [
+        "RAG_VERSION_SCOPE=true"
+      ],
+      "default": "false",
+      "help": "Lets a request ask for the document versions valid on a given date. Off by default; needs an effective RAG_VERSION_SCOPE."
+    },
+    {
+      "name": "RAG_AS_OF_PROPOSE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "As-of date from the question",
+      "type": "bool",
+      "requires": [
+        "RAG_AS_OF_FILTER=true",
+        "RAG_QUERY_LAYER=true",
+        "RAG_QUERY_DATE_NORMALIZE=true"
+      ],
+      "default": "false",
+      "help": "Proposes an as-of date taken from the question. Off by default; needs RAG_AS_OF_FILTER, RAG_QUERY_LAYER and RAG_QUERY_DATE_NORMALIZE."
+    },
+    {
+      "name": "RAG_VERSION_SCOPE_DENSE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Version scope dense scoring",
+      "type": "enum",
+      "options": [
+        "off",
+        "query_time"
+      ],
+      "requires": [
+        "RAG_VERSION_SCOPE=true"
+      ],
+      "default": "off",
+      "help": "Scores superseded versions the lexical search found with a query-time embedding when a request reads past versions. Off by default; needs RAG_VERSION_SCOPE=true. On sends the text of those versions to the embedding host of the serving profile."
+    },
+    {
+      "name": "RAG_DENSE_STORAGE",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "retrieval",
+      "label": "Dense vector storage",
+      "type": "enum",
+      "options": [
+        "float4",
+        "halfvec"
+      ],
+      "requires": [],
+      "default": "float4",
+      "help": "float4 keeps today's dense vector search. halfvec searches the half-precision copy of the embeddings, which uses about half the index memory; it has effect only for tenants whose copy is ready, and npm run rag:halfvec prepares them. Other tenants keep float4."
     },
     {
       "name": "RAG_TABLE_LOOKUP",
@@ -2607,6 +2764,20 @@
       "default": "openai/gpt-4.1-nano"
     },
     {
+      "name": "RAG_QUERY_LLM_PROVIDER_ORDER",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "description": "OpenRouter provider slugs for the query model, tried in order with no fallback; empty keeps latency-sorted routing (plan 06-59)",
+      "group": "query",
+      "label": "Query model provider order",
+      "type": "string",
+      "requires": [
+        "RAG_QUERY_LAYER=true"
+      ],
+      "default": ""
+    },
+    {
       "name": "RAG_QUERY_TRANSLATE",
       "status": "managed",
       "knownGaps": [],
@@ -2725,6 +2896,23 @@
       ],
       "default": "false",
       "help": "Off by default. Under the query layer, the refusal floor may also accept a match found by the translated question (needs RAG_QUERY_TRANSLATE=true or translate in RAG_QUERY_VOICE_TRANSFORMS)."
+    },
+    {
+      "name": "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK",
+      "status": "managed",
+      "knownGaps": [],
+      "description": "Lets the strict-mode refusal floor accept a match found by the previous question plus the follow-up when condensing the follow-up was skipped; inert unless RAG_PIPELINE=v2, RAG_QUERY_LAYER=true and RAG_QUERY_HISTORY_FALLBACK=true",
+      "ragAffecting": true,
+      "group": "ranking",
+      "label": "History-fallback refusal floor",
+      "type": "bool",
+      "requires": [
+        "RAG_PIPELINE=v2",
+        "RAG_QUERY_LAYER=true",
+        "RAG_QUERY_HISTORY_FALLBACK=true"
+      ],
+      "default": "false",
+      "help": "Off by default. In strict mode, when condensing a follow-up was skipped, the refusal floor may also accept a passage found by the previous question plus the follow-up. Chat and embedded chat only."
     },
     {
       "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
@@ -3456,6 +3644,20 @@
         "RAG_INGEST_PIPELINE=unified"
       ],
       "default": "false"
+    },
+    {
+      "name": "RAG_IMPORT_VALIDITY",
+      "status": "managed",
+      "knownGaps": [],
+      "ragAffecting": true,
+      "group": "data",
+      "label": "Import-supplied validity",
+      "type": "bool",
+      "requires": [
+        "RAG_INGEST_PIPELINE=unified"
+      ],
+      "default": "false",
+      "help": "Stores validity dates supplied with an import alongside each document version. Off by default; needs RAG_INGEST_PIPELINE=unified."
     },
     {
       "name": "RAG_ATTRIBUTE_HEADER",

@@ -20,3 +20,9 @@ export function isBlankAssistantMessage(message: { id?: string; role?: string; c
   if (message.id && IN_FLIGHT_IDS.has(message.id)) return false;
   return isBlankContent(message.content);
 }
+
+/** The user stopped this answer (it may be blank when Stop came before the first token); it stays on screen with a stopped note. */
+export function isStoppedAnswer(message: { id?: string; role?: string; content?: unknown; metadata?: unknown }): boolean {
+  if (message.role !== 'assistant' || !message.metadata || typeof message.metadata !== 'object') return false;
+  return (message.metadata as { stopped?: unknown }).stopped === true;
+}

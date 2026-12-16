@@ -16,7 +16,8 @@ import { isMultiTenant } from '@/lib/deployment-mode';
 import { useShallow } from 'zustand/react/shallow';
 import type { IngestJobState } from '@/lib/hooks/use-ingest-job-status';
 import { TrackedIngestStatusBadge } from '@/components/ui/ingest-status-badge';
-import { classifyUploadResponse } from '@/components/ui/ingest-document-rows';
+import { postTemporaryDocument } from '@/components/ui/temporary-document-upload';
+import { toast } from '@/components/ui/use-toast';
 
 export interface UnifiedUploadButtonProps {
   disabled?: boolean;
@@ -26,6 +27,8 @@ export interface UnifiedUploadButtonProps {
 
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const SUPPORTED_DOC_TYPES = ['.pdf', '.doc', '.docx', '.txt'];
+// With cloud parsing off the server reads only plain text locally (RAG_PARSER_ALLOW_CLOUD=false)
+const PLAIN_TEXT_DOC_TYPES = ['.txt'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingStateChange }: UnifiedUploadButtonProps) {
@@ -39,6 +42,28 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
   const isDarkMode = theme === 'dark' || resolvedTheme === 'dark';
   const { t, language } = useLanguage();
   const [queuedUpload, setQueuedUpload] = useState<{ jobId: string; name: string; organizationId: string | null } | null>(null);
+  // null until known: the menu then offers every type, as before
+  const [cloudParsing, setCloudParsing] = useState<boolean | null>(null);
+  const capabilityRequested = useRef(false);
+
+  const loadCapabilities = () => {
+    if (capabilityRequested.current) return;
+    capabilityRequested.current = true;
+    fetch('/api/process-document/capabilities', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { cloudParsing?: unknown } | null) => {
+        if (typeof data?.cloudParsing === 'boolean') setCloudParsing(data.cloudParsing);
+        else capabilityRequested.current = false;
+      })
+      .catch(() => {
+        capabilityRequested.current = false;
+      });
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (open) loadCapabilities();
+    setIsOpen(open);
+  };
 
   // Get current workspace context for multi-tenant document uploads
   const { currentOrganization, isPersonalMode } = useOrganizationStore(
@@ -94,30 +119,20 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
         }
 
         console.log('Sending request to process document...');
-        const response = await fetch('/api/process-document', {
-          method: 'POST',
-          body: formData,
-        });
+        const result = await postTemporaryDocument(formData);
 
-        if (!response.ok) {
-          throw new Error('Failed to process document');
-        }
-
-        console.log('Response received, parsing JSON...');
-        const processedDoc = await response.json();
-        if (processedDoc.error) {
-          throw new Error(processedDoc.error);
-        }
-
-        const outcome = classifyUploadResponse(response.status, processedDoc);
-        if (outcome.kind === 'queued') {
+        if (result.kind === 'failed') {
+          console.error('Error processing temporary document:', result.error);
+          toast({ title: t('errorProcessingDocument'), description: t(result.messageKey), variant: 'destructive' });
+          onProcessingStateChange?.({ isProcessing: false, error: result.error });
+        } else if (result.kind === 'queued') {
           // A queued knowledge-base upload is followed through its job status badge, not as a temporary document
           const organizationId = isMultiTenant() && !isPersonalMode && currentOrganization ? currentOrganization.id : null;
-          setQueuedUpload({ jobId: outcome.jobId, name: file.name, organizationId });
+          setQueuedUpload({ jobId: result.jobId, name: file.name, organizationId });
           onProcessingStateChange?.({ isProcessing: false });
         } else {
           console.log('Document processed successfully, calling onTempDocUpload');
-          onTempDocUpload?.(processedDoc);
+          onTempDocUpload?.(result.document);
 
           console.log('Setting processing state to false');
           // Set processing state to false when done
@@ -125,11 +140,6 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
 
           console.log('Document processing complete');
         }
-      } catch (error) {
-        console.error('Error processing temporary document:', error);
-        // Also set processing state to false on error
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error processing document';
-        onProcessingStateChange?.({ isProcessing: false, error: errorMessage });
       } finally {
         // Clear the safety timeout
         clearTimeout(safetyTimeout);
@@ -153,10 +163,10 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
         ref={docInputRef}
         onChange={handleTempDocUpload}
         className="hidden"
-        accept={SUPPORTED_DOC_TYPES.join(',')}
+        accept={cloudParsing === false ? PLAIN_TEXT_DOC_TYPES.join(',') : SUPPORTED_DOC_TYPES.join(',')}
         disabled={disabled}
       />
-      <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+      <DropdownMenu open={isOpen} onOpenChange={handleOpenChange}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -225,8 +235,13 @@ export function UnifiedUploadButton({ disabled, onTempDocUpload, onProcessingSta
                 color: textColor
               }}
             >
-              <FileText className="h-[18px] w-[18px] flex-shrink-0" style={{ color: iconColor }} />
-              <span>{t('uploadTemporaryDocument')}</span>
+              <FileText className="h-[18px] w-[18px] flex-shrink-0" style={{ color: iconColor }} aria-hidden="true" />
+              <span className="flex min-w-0 flex-col">
+                <span>{t('uploadTemporaryDocument')}</span>
+                {cloudParsing === false && (
+                  <span className="text-xs opacity-75">{t('tempDocPlainTextHint')}</span>
+                )}
+              </span>
             </div>
           </div>
         </DropdownMenuContent>

@@ -642,6 +642,7 @@ describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () 
     '`RAG_ROUTING_FAST_MODEL=anthropic/claude-haiku-5.5`',
     '`RAG_ROUTING_QUALITY_MODEL=anthropic/claude-sonnet-5.5`',
     '`RAG_REFUSAL_FLOOR_TRANSLATED=false`',
+    '`RAG_REFUSAL_FLOOR_HISTORY_FALLBACK=false`',
   ])('states %s with its default', (fragment) => {
     expect(block).toContain(fragment);
   });
@@ -683,10 +684,28 @@ describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () 
     expect(block).toContain('`eval/decisions/06.2-voice-refusal.md`');
   });
 
+  test('the history-fallback floor carries its rule, its record, its limits and the Part 2 consequence (06.2-65)', () => {
+    const line = block.split('\n').find((l) => l.includes('`RAG_REFUSAL_FLOOR_HISTORY_FALLBACK=false`')) ?? '';
+    expect(line).toContain('effective only with `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` and `RAG_QUERY_HISTORY_FALLBACK=true`');
+    expect(line).toContain("off reproduces today's refusal floor");
+    expect(line).toContain('never voice');
+    expect(line).toContain('`runtime_unsupported:refusal_floor_history_fallback`');
+    expect(line).toContain('`eval/decisions/06.2-followup-floor.json`');
+    expect(line).toContain('`python -m rag_eval.followup_gate evaluate`');
+    expect(line).toContain('not eligible');
+    expect(line).toContain('the default stays off until Phase 7 and the ship check');
+    expect(line).toContain('does not apply to a deployment that refuses through a calibrated rerank gate');
+    expect(line).toContain('`RAG_REFUSAL_FLOOR=legacy_rule`');
+    expect(line).toContain('the relevance rule still takes its query terms from the bare follow-up');
+    expect(line).toContain("when the previous turn's condense was itself skipped");
+    expect(AGENTS).not.toContain('stores the fallback text as its standalone query');
+    expect(line).not.toMatch(/stored standalone/i);
+  });
+
   test('the commands and the record it names exist', () => {
     const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
     expect(pkg.scripts['rag:scope-centroids']).toBeDefined();
-    for (const rel of ['eval/decisions/06.2-query-additions.json', 'eval/decisions/06.2-voice-refusal.md', 'src/lib/rag/lang/langid-client.ts']) {
+    for (const rel of ['eval/decisions/06.2-query-additions.json', 'eval/decisions/06.2-voice-refusal.md', 'src/lib/rag/lang/langid-client.ts', 'eval/decisions/06.2-followup-floor.json']) {
       expect(fs.existsSync(path.resolve(__dirname, '../..', rel)), rel).toBe(true);
     }
   });
@@ -894,5 +913,237 @@ describe('AGENTS.md names the chunking profile retire and purge command (plan 09
 
   test('section 16 holds the npm run rag:chunking row', () => {
     expect(section16).toContain('| `npm run rag:chunking` |');
+  });
+});
+
+describe('AGENTS.md reflects the Python retrieval runtime (Phase 8)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const start = section6.indexOf('### Python retrieval runtime (Phase 8)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+
+  test('section 6 has one Phase 8 block', () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(AGENTS.split('### Python retrieval runtime (Phase 8)').length - 1).toBe(1);
+  });
+
+  test.each([
+    '`RAG_RETRIEVAL_RUNTIME=ts`',
+    '`RAG_PIPELINE=v2`',
+    '`RAG_RETRIEVE_TOKEN_SECRET`',
+    'one `[RAG Config]` warning and `ts`',
+    'chat and embedded chat only',
+    'valid 60 seconds',
+    '`config/rag/python-runtime-capabilities.json`',
+    '`runtime_unsupported:<code>`',
+    '`python_runtime` record with status `skipped`',
+    '`[Python Runtime]`',
+    'never changes the result status',
+    '`eval/config/phase8-stage4-comparison.json`',
+    '`python-parity` job',
+    '`tests/rag/v2/python-capabilities-coverage.test.ts`',
+    'A retrieval change is made on both sides',
+    "the owner's signature",
+  ])('the Phase 8 block mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('section 16 lists the parity command', () => {
+    expect(section16).toContain('python -m rag_eval.phase_compare --spec eval/config/phase8-stage4-comparison.json');
+  });
+});
+
+describe('AGENTS.md reflects half-precision vector storage (Phase 12)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const start = section6.indexOf('### Half-precision vector storage (Phase 12)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+
+  test('section 6 has one Phase 12 block, directly after the Phase 4.4 block', () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(AGENTS.split('### Half-precision vector storage (Phase 12)').length - 1).toBe(1);
+    expect(section6.indexOf('### True BM25 lexical scoring (Phase 4.4)')).toBeLessThan(start);
+    expect(section6.slice(next, next + 50)).toContain('### Terminology dictionary (Phase 4.1.1)');
+  });
+
+  test('the RAG_DENSE_STORAGE default in the block equals src/lib/env.ts', () => {
+    const envSource = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+    const match = envSource.match(/RAG_DENSE_STORAGE: process\.env\.RAG_DENSE_STORAGE \|\| '([^']*)'/);
+    expect(match).not.toBeNull();
+    const stated = subsection.match(/`RAG_DENSE_STORAGE=([^`]*)`/);
+    expect(stated?.[1]).toBe(match?.[1]);
+  });
+
+  test.each([
+    '`dense_storage_unavailable`',
+    'never a refusal',
+    '`npm run rag:halfvec -- status|check (--tenant <key> | --all)`',
+    '`--database-host <host>`',
+    'Exit codes: 0 done, 1 database error or missing service key, 2 wrong arguments or report only, 3 refused by a gate.',
+    '`1047_halfvec_store.sql`',
+    '`1048_halfvec_search.sql`',
+    '`1049_halfvec_legacy_rpcs.sql`',
+    '`1050_halfvec_convert.sql`',
+    'after re-running 1046 (search function statement timeouts), re-run 1048 and 1049',
+    "`SET statement_timeout = '15s'`",
+    '`npm run rag:halfvec -- removal-report`',
+    'Clearing the float4 values (step 2) is not offered',
+    '`tests/rag-db/halfvec-reach.test.mts`',
+    'node --import tsx eval/harness/dense-leg-run.mts',
+    'python -m rag_eval.dense_compare',
+    '`exact_not_taken`',
+    '`halfvec_prepare`',
+    '`eval/reports/phase-12/proof.md`',
+  ])('the Phase 12 block mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('no sentence of section 6 names the 1043 body as the newest search body', () => {
+    expect(section6).not.toContain('builds on the 1043 body');
+    expect(section6.split('builds on the 1048 body').length - 1).toBe(3);
+  });
+
+  test('section 16 holds the npm run rag:halfvec row, and the command and the named files exist', () => {
+    expect(section16).toContain('| `npm run rag:halfvec` |');
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8')) as { scripts: Record<string, string> };
+    expect(pkg.scripts['rag:halfvec']).toBeDefined();
+    for (const file of [
+      'supabase/migrations/1047_halfvec_store.sql',
+      'supabase/migrations/1048_halfvec_search.sql',
+      'supabase/migrations/1049_halfvec_legacy_rpcs.sql',
+      'supabase/migrations/1049_halfvec_legacy_rpcs.single-tenant.sql',
+      'supabase/migrations/1049_halfvec_legacy_rpcs.multi-tenant.sql',
+      'supabase/migrations/1050_halfvec_convert.sql',
+      'tests/rag-db/halfvec-reach.test.mts',
+      'eval/harness/dense-leg-run.mts',
+      'eval/src/rag_eval/dense_compare.py',
+      'eval/config/runs/halfvec-on.json',
+      'eval/config/runs/v2-halfvec-on.json',
+      'eval/config/runs/halfvec-not-ready.json',
+      'eval/config/phase12-comparison.json',
+      'eval/reports/phase-12/proof.md',
+    ]) {
+      expect(fs.existsSync(path.resolve(__dirname, '../..', file)), file).toBe(true);
+    }
+  });
+});
+
+describe('AGENTS.md reflects the Phase 9 capabilities', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section14 = AGENTS.slice(AGENTS.indexOf('## 14. Behaviour to Preserve'), AGENTS.indexOf('## 15. Quality Checklist'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const start = section6.indexOf('### Structure, time and reference capabilities (Phase 9)');
+  const next = start === -1 ? -1 : section6.indexOf('\n### ', start + 1);
+  const subsection = start === -1 ? '' : section6.slice(start, next === -1 ? undefined : next);
+  const bulletOf = (prefix: string) => section6.split('\n').find((line) => line.startsWith(prefix)) ?? '';
+
+  test('section 6 has one Phase 9 subsection, the last of the section', () => {
+    expect(start).toBeGreaterThan(-1);
+    expect(AGENTS.split('### Structure, time and reference capabilities (Phase 9)').length - 1).toBe(1);
+    expect(next).toBe(-1);
+  });
+
+  test.each([
+    '`RAG_REFERENCE_KEYS=false`',
+    '`RAG_REFERENCE_EXPANSION=off`',
+    '`RAG_AS_OF_FILTER=false`',
+    '`RAG_AS_OF_PROPOSE=false`',
+    '`RAG_IMPORT_VALIDITY=false`',
+    '`[RAG Config]` warning',
+    '`document_key_attribute`',
+    '`unknown_attribute`',
+    '`RAG_DOC_ATTRIBUTES`',
+    '`without document key`',
+    'npm run rag:references -- import',
+    'npm run rag:reference-keys -- rebuild',
+    'npm run rag:validity',
+    '/api/rag/admin/reference-rules',
+    '/api/rag/admin/reference-aliases',
+    '`ref:0`',
+    '`reference_resolve`',
+    '`reference_lookup`',
+    '`reference_expand`',
+    '`as_of_ignored`',
+    '`as_of_proposed`',
+    '`superseded_dense_unavailable`',
+    '`backend_field_unsupported`',
+    '`validity_not_admin`',
+    'an undated version starts on its creation date',
+    'never counted as refusal evidence',
+    'a superseded version without a document key has no unit keys',
+    '`rag_import_document_attributes`',
+    'python -m rag_eval.phase9_gate',
+    'eval/config/phase9-comparison.json',
+    'eval/config/phase9-gates.json',
+    'eval/fixtures/cap-corpus/',
+    'eval/reports/phase-09/proof.md',
+    '09-HANDOFF-PHASE10.md',
+  ])('the Phase 9 subsection mentions %s', (fragment) => {
+    expect(subsection).toContain(fragment);
+  });
+
+  test('every switch default in the subsection defaults line matches src/lib/env.ts', () => {
+    const envSource = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+    const defaults = subsection.split('\n').find((line) => line.startsWith('- Every Phase 9 switch')) ?? '';
+    const stated = [...defaults.matchAll(/`(RAG_[A-Z0-9_]+)=([^`]*)`/g)].filter(([, name]) => envSource.includes(`${name}: process.env.${name} ||`));
+    expect(new Set(stated.map(([, name]) => name))).toEqual(
+      new Set(['RAG_REFERENCE_KEYS', 'RAG_REFERENCE_EXPANSION', 'RAG_AS_OF_FILTER', 'RAG_AS_OF_PROPOSE', 'RAG_IMPORT_VALIDITY']),
+    );
+    for (const [, name, value] of stated) {
+      const match = envSource.match(new RegExp(`${name}: process\\.env\\.${name} \\|\\| '([^']*)'`));
+      expect(`${name}=${match?.[1]}`).toBe(`${name}=${value}`);
+    }
+  });
+
+  test('the migrations line names the five Phase 9 files and no migration below 1037 as one of them', () => {
+    const line = subsection.split('\n').find((l) => l.startsWith('- Migrations')) ?? '';
+    for (const slug of ['1037_reference_tenant_data', '1038_reference_key_store', '1039_effective_dates_import_origin', '1040_reference_read_functions', '1041_as_of_valid_chunks']) {
+      expect(line).toContain(`\`${slug}.sql\``);
+      expect(fs.existsSync(path.resolve(__dirname, '../../supabase/migrations', `${slug}.sql`))).toBe(true);
+    }
+    const slugs = [...subsection.matchAll(/`(\d{4})_[a-z0-9_]+\.sql`/g)].map(([, n]) => Number(n));
+    expect(slugs.length).toBeGreaterThanOrEqual(5);
+    for (const n of slugs) {
+      expect(n).toBeGreaterThanOrEqual(1037);
+      expect(n).toBeLessThanOrEqual(1041);
+    }
+  });
+
+  test('the fold sentence and the 1031 rule name the Phase 9 migrations', () => {
+    expect(AGENTS).toContain('Phase 9 (1037–1041)');
+    expect(bulletOf('- Large-version writer timeouts (migration 1031')).toMatch(/1030, 1039 or a setup file\), re-run 1031/);
+  });
+
+  test('the newest-body sentences name the newest file that defines each search function', () => {
+    const dir = path.resolve(__dirname, '../../supabase/migrations');
+    const newest = (fn: string) =>
+      fs
+        .readdirSync(dir)
+        .filter((f) => f.endsWith('.sql') && fs.readFileSync(path.join(dir, f), 'utf8').includes(`FUNCTION public.${fn}(`))
+        .map((f) => f.slice(0, 4))
+        .sort()
+        .pop() ?? '';
+    const hybrid = newest('hybrid_search_chunks');
+    const bm25 = newest('rag_bm25_search_chunks');
+    expect(hybrid).toBe(bm25);
+    for (const prefix of ['- Migrations 0801–0822', '- Identifier filter (D-59)', '- New tables `rag_table_rows`']) {
+      const bullet = bulletOf(prefix);
+      expect(bullet).toContain(hybrid);
+      expect(bullet).toContain('1043');
+    }
+    expect(AGENTS.match(/then 0930–0933 \(the newest [^)]*\)/g) ?? []).toHaveLength(0);
+    for (const clause of AGENTS.match(/the newest search bodies are now [^;]*/g) ?? []) expect(clause).not.toMatch(/0936|0938/);
+    expect(AGENTS).not.toContain('rebases on 0936/0938');
+    expect(AGENTS).not.toContain('takes a number above 0936 and builds on its body');
+    expect(bulletOf('- Migrations 0801–0822')).toContain('0933 holds the newest `hybrid_search_translations` body');
+  });
+
+  test('section 14 says Phase 9 is additive and section 16 lists its commands', () => {
+    expect(section14).toContain('Phase 9 is additive');
+    for (const command of ['`npm run rag:references`', '`npm run rag:reference-keys`', '`npm run rag:validity`', 'python -m rag_eval.phase9_gate']) {
+      expect(section16).toContain(command);
+    }
   });
 });

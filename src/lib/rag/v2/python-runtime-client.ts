@@ -1,4 +1,5 @@
 import type { z } from 'zod/v3';
+import capabilities from '../../../../config/rag/python-runtime-capabilities.json';
 import { RetrieveResultSchema, type RetrieveResult, type RetrieveSearchPayloadSchema } from '../../rag-eval/contracts.generated';
 import { mintRetrieveToken, type RetrieveTokenProfile } from '../tenant/retrieve-token';
 import type { TenantScope } from '../tenant/scope';
@@ -11,6 +12,9 @@ import type { TenantScope } from '../tenant/scope';
 const RETRIEVE_PATH = '/v1/retrieve';
 const SECRET_HEADER = 'x-sidecar-secret';
 const CONTRACT_VERSION = 1;
+/** Plan 08-24: the sidecar answers 409 capability_mismatch, before reading the body, when this differs from its own copy's version. */
+export const CAPABILITY_VERSION_HEADER = 'x-rag-capability-version';
+const CAPABILITY_VERSION = String(capabilities.version);
 
 /** The env variable that holds the token secret, for callers that must hand it to a sidecar process (the eval worker). */
 export const RETRIEVE_TOKEN_SECRET_ENV = 'RAG_RETRIEVE_TOKEN_SECRET';
@@ -26,6 +30,7 @@ export type PythonRetrieveFailure =
   | 'aborted'
   | 'unreachable'
   | 'invalid_reply'
+  | 'capability_mismatch'
   | `http_${number}`;
 
 export type PythonRetrieveOutcome = { ok: true; result: RetrieveResult } | { ok: false; reason: PythonRetrieveFailure };
@@ -63,13 +68,14 @@ async function postOnce(
 ): Promise<RetrieveResult> {
   const response = await fetchImpl(endpoint, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', [SECRET_HEADER]: sidecarSecret },
+    headers: { 'content-type': 'application/json', [SECRET_HEADER]: sidecarSecret, [CAPABILITY_VERSION_HEADER]: CAPABILITY_VERSION },
     body,
     signal,
   });
   if (response.status !== 200) {
     await response.body?.cancel().catch(() => undefined);
-    throw new Failure(`http_${response.status}`);
+    // Plan 08-25: the retrieve route's only 409 is capability_mismatch (plan 08-24), answered before the body is read.
+    throw new Failure(response.status === 409 ? 'capability_mismatch' : `http_${response.status}`);
   }
   let raw: unknown;
   try {
@@ -81,6 +87,18 @@ async function postOnce(
   const parsed = RetrieveResultSchema.safeParse(raw);
   if (!parsed.success || parsed.data.request_id !== requestId) throw new Failure('invalid_reply');
   return parsed.data;
+}
+
+/** The three server settings the production hand-off (plan 08-25) reads, as RagEnvInput carries them. */
+export interface PythonRetrieveEnv {
+  RAG_SIDECAR_URL?: string;
+  RAG_SIDECAR_SECRET?: string;
+  RAG_RETRIEVE_TOKEN_SECRET?: string;
+}
+
+/** The URL and both secrets of a call, from the server settings; only this module names the token secret's variable (D-18). */
+export function pythonRetrieveSettings(env: PythonRetrieveEnv): Pick<CallPythonRetrieveInput, 'baseUrl' | 'sidecarSecret' | 'tokenSecret'> {
+  return { baseUrl: env.RAG_SIDECAR_URL, sidecarSecret: env.RAG_SIDECAR_SECRET, tokenSecret: env.RAG_RETRIEVE_TOKEN_SECRET };
 }
 
 /** POST /v1/retrieve with a token minted for this payload; { ok: true, result } only for a 200 whose body the generated schema accepts. */
@@ -107,6 +125,8 @@ export async function callPythonRetrieve(input: CallPythonRetrieveInput): Promis
   const signal = input.signal ? AbortSignal.any([input.signal, deadline]) : deadline;
   try {
     const result = await postOnce(`${baseUrl}${RETRIEVE_PATH}`, sidecarSecret, body, input.payload.request_id, signal, input.fetch ?? fetch);
+    // runStage's deadline rule: a value that resolves after the deadline fired is a timeout, as signal.throwIfAborted() makes it there.
+    signal.throwIfAborted();
     return { ok: true, result };
   } catch (error) {
     if (input.signal?.aborted) return { ok: false, reason: 'aborted' };

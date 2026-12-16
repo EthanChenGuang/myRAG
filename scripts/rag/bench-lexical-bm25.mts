@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { auto_explain } from '@electric-sql/pglite/contrib/auto_explain';
+import { btree_gin } from '@electric-sql/pglite/contrib/btree_gin';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { vector } from '@electric-sql/pglite-pgvector';
 import { applyMigrations } from '../../eval/harness/migrations.mts';
@@ -175,7 +176,7 @@ export function parseArgs(argv: string[]): BenchOptions {
 const PGLITE_RESET_SQL = 'SET auto_explain.log_min_duration = -1';
 
 async function openPglite(): Promise<SqlConnection> {
-  const db = new PGlite({ extensions: { vector, pg_trgm, auto_explain } });
+  const db = new PGlite({ extensions: { vector, pg_trgm, btree_gin, auto_explain } });
   await db.waitReady;
   try {
     await db.exec(SUPABASE_SHIM_SQL);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SystemPromptManager } from '@/lib/system-prompt-manager';
-import { Language } from '@/translations';
+import { isLanguage } from '@/translations/resolve';
 
 export async function GET(
   request: NextRequest,
@@ -8,11 +8,10 @@ export async function GET(
 ) {
   try {
     const { lang: langParam } = await params;
-    const lang = langParam as Language;
+    const lang = langParam;
     
     // Validate language code
-    const validLanguages: Language[] = ['en', 'es', 'pt', 'fr', 'de', 'ru', 'lt', 'zh', 'ja', 'ko', 'hi', 'ar'];
-    if (!validLanguages.includes(lang)) {
+    if (!isLanguage(lang)) {
       return NextResponse.json(
         { error: 'Invalid language code' },
         { status: 400 }

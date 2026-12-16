@@ -19,6 +19,7 @@ import { uploadScopesEnabled, writeUploadScopes } from '../scopes/upload';
 import { writeUploadAccess } from '../access-label';
 import { docAttributesEnabled } from '../attributes/schema';
 import { writeDocumentAttributes } from '../attributes/apply';
+import { importValidityEffective, importValidityFromSnapshot, validateImportValidity, writeImportValidity } from '../versions/import-validity';
 import { readParseResultForJob } from '../parse-cache';
 import { QUEUED_INPUT_ARTIFACT, buildQueuedContext, decodeQueuedInput, encodeQueuedInput } from '../queued-context';
 import { INGEST_STAGES, REGISTERED_STAGES, rehydrateFromStore, runIngestStages } from '../runner';
@@ -386,6 +387,13 @@ async function startProgressiveFinal(
   } else if (record.attributes !== undefined) {
     throw new IngestStageError('file_hash_dedup', 'attributes_not_enabled');
   }
+  // CAP-04: the imported validity goes on the final version before its chunks, as on the first; refused, never dropped, while off.
+  if (record.importValidity !== undefined) {
+    if (!importValidityEffective(ingestConfig)) throw new IngestStageError('file_hash_dedup', 'validity_not_enabled');
+    const checked = validateImportValidity(record.importValidity);
+    if (!checked.ok) throw new IngestStageError('file_hash_dedup', checked.reason);
+    await writeImportValidity(db, tenantKey, begun.documentId, record.importValidity, signal);
+  }
   await saveArtifact(to, QUEUED_INPUT_ARTIFACT, encodeQueuedInput({ ...record, state: { ...record.state, artifacts } }), 'application/json');
   return { kind: 'continue', job: await beginProgressiveFinal(job.id, workerId, begun.documentId, { signal }) };
 }
@@ -490,6 +498,7 @@ async function beginBackfillDocument(job: IngestionJob, workerId: string, scope:
   const documentScope = await backfillDocumentScope(scope, { signal });
   if (!documentScope) return failBegin(job, workerId, 'organization_owner_missing', scope, signal);
 
+  const importValidity = importValidityFromSnapshot(job.settings.import_validity);
   const input: IngestInput = {
     scope: documentScope,
     source: job.source,
@@ -499,6 +508,8 @@ async function beginBackfillDocument(job: IngestionJob, workerId: string, scope:
     docType: job.settings.doc_type,
     // D-16: the batch's --access-groups label, frozen on the job; set on the version before anything else is written.
     ...(job.settings.access_keys ? { accessKeys: job.settings.access_keys } : {}),
+    // CAP-04: the manifest row's validity, frozen on the job; file_hash_dedup validates it again and writes it before any chunk.
+    ...(importValidity ? { importValidity } : {}),
     file: original.bytes,
     signal,
   };

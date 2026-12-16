@@ -205,6 +205,7 @@ export const hi = {
   sendPrompt: "प्रॉम्प्ट भेजें",
   searchingStatus: "नॉलेज बेस में खोज रहे हैं…",
   stopGenerating: "जेनरेट करना बंद करें",
+  responseStopped: "जवाब रोक दिया गया।",
   useVoice: "श्रुतलेख",
   stopRecording: "रिकॉर्डिंग बंद करें",
   processing: "प्रोसेसिंग...",
@@ -213,6 +214,10 @@ export const hi = {
   documentReady: "दस्तावेज़ तैयार",
   processingDocument: "दस्तावेज़ प्रोसेसिंग...",
   errorProcessingDocument: "दस्तावेज़ प्रोसेसिंग में त्रुटि",
+  tempDocNotAttached: "दस्तावेज़ आपके संदेश में नहीं जोड़ा गया। फिर से कोशिश करें या कोई दूसरी फ़ाइल चुनें।",
+  tempDocPlainTextOnly: "यहाँ अस्थायी दस्तावेज़ के रूप में केवल सादा टेक्स्ट (.txt) फ़ाइलें जोड़ी जा सकती हैं। दस्तावेज़ आपके संदेश में नहीं जोड़ा गया।",
+  attachmentUploadFailed: "छवि अपलोड नहीं हुई। फिर से कोशिश करें या कोई दूसरी फ़ाइल चुनें।",
+  tempDocPlainTextHint: "केवल सादा टेक्स्ट (.txt)",
   imageReady: "छवि तैयार",
   
   // 3D generation
@@ -309,6 +314,7 @@ export const hi = {
   deleteFolderWithChats: "इस फ़ोल्डर में सभी चैट भी हटाएं",
   deleteFolderKeepChats: "चैट को रूट स्तर पर ले जाया जाएगा",
   chats: "चैट",
+  chatSingular: "चैट",
   
   // Disclaimer
   disclaimer: `${getAppName()} से गलतियां हो सकती हैं। महत्वपूर्ण जानकारी की जांच करने पर विचार करें।`,
@@ -474,6 +480,7 @@ export const hi = {
   
   // Relative time
   justNow: "अभी",
+  oneMinuteAgo: "1 मिनट पहले",
   minutesAgo: "मिनट पहले",
   oneHourAgo: "1 घंटे पहले",
   hoursAgo: "घंटे पहले",
@@ -509,7 +516,7 @@ export const hi = {
   whatsAppModalTitle: "WhatsApp कनेक्ट करें",
   whatsAppModalDescription: "कनेक्ट करने के लिए अपने फ़ोन पर WhatsApp से इस QR कोड को स्कैन करें",
   whatsAppStatusTitle: "WhatsApp कनेक्टेड",
-  whatsAppStatusDescription: "आपका WhatsApp myRAG से सफलतापूर्वक कनेक्ट हो गया है",
+  whatsAppStatusDescription: `आपका WhatsApp ${getAppName()} से सफलतापूर्वक कनेक्ट हो गया है`,
   whatsAppInstructions1: "1. अपने फ़ोन पर WhatsApp खोलें",
   whatsAppInstructions2: "2. मेनू या सेटिंग्स पर टैप करें",
   whatsAppInstructions3: "3. लिंक्ड डिवाइसेज़ पर टैप करें",
@@ -523,7 +530,7 @@ export const hi = {
   whatsAppStatus: "स्थिति",
   whatsAppActive: "सक्रिय",
   whatsAppConnectedFor: "कनेक्टेड",
-  whatsAppWorkingMessage: "सब कुछ ठीक से काम कर रहा है। आपके WhatsApp पर भेजे गए संदेश myRAG द्वारा स्वचालित रूप से प्रोसेस किए जाएंगे।",
+  whatsAppWorkingMessage: `सब कुछ ठीक से काम कर रहा है। आपके WhatsApp पर भेजे गए संदेश ${getAppName()} द्वारा स्वचालित रूप से प्रोसेस किए जाएंगे।`,
   whatsAppDisconnect: "WhatsApp डिस्कनेक्ट करें",
   whatsAppDisconnecting: "डिस्कनेक्ट हो रहा है...",
   whatsAppConfirmDisconnect: "डिस्कनेक्ट की पुष्टि करें",

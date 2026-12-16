@@ -1,9 +1,13 @@
 import type { QueryPlan } from '@/lib/rag-eval/contracts.generated';
-import type { QueryFramework } from '../config';
-import type { RetrievalFilters } from '../backend/types';
-import type { QueryVariant } from '../types';
+import type { QueryFramework, RagConfig } from '../config';
+import type { RetrievalFilterInput, RetrievalFilters } from '../backend/types';
+import type { Profile, QueryVariant, RunRetrievalInput, StageOverrides } from '../types';
+import { findDateSpans } from '../ingest/extractors/dates';
+import { stageSpec } from '../pipeline';
 import { denseDateSuffix } from './dates';
-import type { GateResult } from './rewrite-gate';
+import { effectiveVersionScope } from './filters';
+import { effectiveQueryLayerConfig, queryLayerOverrides } from './layer-config';
+import { matchRelativeTime, type GateResult } from './rewrite-gate';
 
 export type SkippedTransform = NonNullable<QueryPlan['skipped']>[number];
 
@@ -154,4 +158,46 @@ function specFilters(filter: SpecFilter | null): RetrievalFilters | null {
       .sort();
   }
   return Object.keys(out).length > 1 ? (out as RetrievalFilters) : null;
+}
+
+/** D-37: the one full calendar date the text names (the same date written twice counts once); null for none, two or an ambiguous one. */
+export function explicitAsOfDate(text: string): string | null {
+  const dates = new Set(findDateSpans(text).map((span) => span.iso));
+  return dates.size === 1 ? [...dates][0]! : null;
+}
+
+/** D-37: RAG_AS_OF_PROPOSE is effective and date normalisation is enabled for this request (stage spec and eval layer override). */
+export function asOfProposalEnabled(config: RagConfig, profile: Profile, stageOverrides: StageOverrides | undefined): boolean {
+  if (!config.v2.asOfPropose) return false;
+  if (!stageSpec(config, profile, 'normalize_dates', 'skip', stageOverrides).enabled) return false;
+  return effectiveQueryLayerConfig(config.queryLayer, queryLayerOverrides(profile, stageOverrides)).transforms.normalizeDates;
+}
+
+export interface AsOfProposalInput {
+  enabled: boolean;
+  profile: Profile;
+  channel?: RunRetrievalInput['channel'];
+  config: { v2: { versionScope: boolean; embedVersionScope: boolean } };
+  standalone: string;
+  original: string;
+  filters: RetrievalFilterInput | undefined;
+  callerVersionsCurrent: boolean;
+}
+
+/**
+ * D-37, CAP-05: the as-of date the layer proposes from one explicit date in the question, by rule and without a model call; null
+ * whenever the caller sent any version or date filter (D-28), the profile is voice (D-41), the request's own version scope would not
+ * read history, or the question holds a relative-time expression. Read from the standalone question, else from the original.
+ */
+export function asOfProposal(input: AsOfProposalInput): string | null {
+  if (!input.enabled) return null;
+  if (input.profile !== 'chat' && input.profile !== 'embed' && input.profile !== 'eval') return null;
+  const filters = input.filters;
+  if (filters?.asOf !== undefined || filters?.versionScope !== undefined || filters?.dateRange !== undefined) return null;
+  if (input.callerVersionsCurrent) return null;
+  const date = explicitAsOfDate(input.standalone) ?? (input.standalone !== input.original ? explicitAsOfDate(input.original) : null);
+  if (date === null) return null;
+  if (effectiveVersionScope(input.config, input.profile, { from: date, to: date }, input.channel).ignored) return null;
+  if (matchRelativeTime(input.standalone).length > 0 || matchRelativeTime(input.original).length > 0) return null;
+  return date;
 }

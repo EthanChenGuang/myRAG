@@ -1,0 +1,397 @@
+{
+  "schema_version": 1,
+  "phase": "09",
+  "description": "Phase 9 fixture gates (D-20, D-43, CAP-10), registered in plan 09-26 from 09-GATES.md v1 before any fixture run existed. This file is committed once and never edited: a failing gate is a result, never a reason to change a number here. Evaluated by python -m rag_eval.phase9_gate evaluate over the run directories of the fixture runs below and of eval/config/phase9-comparison.json.",
+  "comparison_spec": "eval/config/phase9-comparison.json",
+  "noise": "eval/config/noise.json",
+  "no_slice_drop_rule": {
+    "version": 2,
+    "min_gate_n": 10
+  },
+  "gate_split": "dev",
+  "golden": "eval/fixtures/cap/golden.jsonl",
+  "golden_manifest": "eval/fixtures/cap/golden.manifest.json",
+  "fixture_manifest": "eval/fixtures/cap-corpus/manifest.json",
+  "k": 10,
+  "numbers": {
+    "rank_floor_share": 0.95,
+    "first_place_share": 0.95,
+    "structural_max": 0,
+    "expansion_token_budget": 800
+  },
+  "composition": {
+    "feature:point_in_time": 21,
+    "feature:reference_lookup": 30,
+    "feature:reference_unresolved": 12,
+    "feature:reference_expansion": 15,
+    "feature:as_of_proposal": 12
+  },
+  "runs": [
+    {
+      "name": "fx-reference-prechunked",
+      "run_config": "eval/config/runs/cap-reference.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-all-on-prechunked",
+      "run_config": "eval/config/runs/cap-all-on.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-keys-prechunked",
+      "run_config": "eval/config/runs/cap-keys.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-expansion-prechunked",
+      "run_config": "eval/config/runs/cap-expansion.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-as-of-prechunked",
+      "run_config": "eval/config/runs/cap-as-of.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-validity-prechunked",
+      "run_config": "eval/config/runs/cap-validity.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-layer-prechunked",
+      "run_config": "eval/config/runs/cap-layer.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-proposal-prechunked",
+      "run_config": "eval/config/runs/cap-proposal.json",
+      "fixture_mode": "prechunked",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-reference-ingest",
+      "run_config": "eval/config/runs/cap-reference.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-all-on-ingest",
+      "run_config": "eval/config/runs/cap-all-on.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-keys-ingest",
+      "run_config": "eval/config/runs/cap-keys.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-expansion-ingest",
+      "run_config": "eval/config/runs/cap-expansion.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-as-of-ingest",
+      "run_config": "eval/config/runs/cap-as-of.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-validity-ingest",
+      "run_config": "eval/config/runs/cap-validity.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-layer-ingest",
+      "run_config": "eval/config/runs/cap-layer.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    },
+    {
+      "name": "fx-proposal-ingest",
+      "run_config": "eval/config/runs/cap-proposal.json",
+      "fixture_mode": "ingest",
+      "harness_flags": [
+        "--citations"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "composition",
+      "kind": "composition",
+      "decisions": [
+        "D-20",
+        "D-43"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-B-3",
+      "kind": "point_in_time",
+      "tag": "feature:point_in_time",
+      "pairs": [
+        {
+          "run": "fx-all-on-prechunked",
+          "control": "fx-reference-prechunked"
+        },
+        {
+          "run": "fx-all-on-ingest",
+          "control": "fx-reference-ingest"
+        }
+      ],
+      "decisions": [
+        "D-20",
+        "D-36"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-B-5",
+      "kind": "as_of_proposal",
+      "tag": "feature:as_of_proposal",
+      "pairs": [
+        {
+          "run": "fx-proposal-prechunked",
+          "control": "fx-layer-prechunked"
+        },
+        {
+          "run": "fx-proposal-ingest",
+          "control": "fx-layer-ingest"
+        }
+      ],
+      "decisions": [
+        "D-20",
+        "D-37"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-C-1",
+      "kind": "reference_keys",
+      "runs": [
+        "fx-keys-prechunked",
+        "fx-keys-ingest"
+      ],
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-C-2",
+      "kind": "reference_leg",
+      "tag": "feature:reference_lookup",
+      "pairs": [
+        {
+          "keys": "fx-keys-prechunked",
+          "all_on": "fx-all-on-prechunked"
+        },
+        {
+          "keys": "fx-keys-ingest",
+          "all_on": "fx-all-on-ingest"
+        }
+      ],
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-C-3",
+      "kind": "reference_unresolved",
+      "tag": "feature:reference_unresolved",
+      "pairs": [
+        {
+          "run": "fx-keys-prechunked",
+          "control": "fx-reference-prechunked"
+        },
+        {
+          "run": "fx-keys-ingest",
+          "control": "fx-reference-ingest"
+        }
+      ],
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-C-4",
+      "kind": "refusal_unchanged",
+      "pairs": [
+        {
+          "run": "fx-keys-prechunked",
+          "control": "fx-reference-prechunked"
+        },
+        {
+          "run": "fx-keys-ingest",
+          "control": "fx-reference-ingest"
+        }
+      ],
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-C-5",
+      "kind": "expansion",
+      "tag": "feature:reference_expansion",
+      "pairs": [
+        {
+          "run": "fx-expansion-prechunked",
+          "control": "fx-keys-prechunked"
+        },
+        {
+          "run": "fx-expansion-ingest",
+          "control": "fx-keys-ingest"
+        }
+      ],
+      "decisions": [
+        "D-20",
+        "D-27"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-X-1",
+      "kind": "no_other_slice",
+      "pairs": [
+        {
+          "run": "fx-all-on-prechunked",
+          "control": "fx-reference-prechunked"
+        },
+        {
+          "run": "fx-all-on-ingest",
+          "control": "fx-reference-ingest"
+        }
+      ],
+      "decisions": [
+        "D-15",
+        "D-20"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    },
+    {
+      "id": "G9-MAIN-1-trace",
+      "kind": "main_no_reference_work",
+      "runs": [
+        "main-cap-all-on-prechunked",
+        "main-cap-all-on-ingest"
+      ],
+      "decisions": [
+        "D-20",
+        "D-40"
+      ],
+      "requirements": [
+        "CAP-10"
+      ]
+    }
+  ],
+  "report_only": {
+    "version_at_1": {
+      "runs": [
+        "fx-all-on-prechunked",
+        "fx-all-on-ingest"
+      ],
+      "tag": "feature:point_in_time"
+    },
+    "R9-LAT": {
+      "runs": [
+        "fx-all-on-prechunked",
+        "fx-all-on-ingest"
+      ],
+      "stages": [
+        "reference_resolve",
+        "reference_lookup",
+        "reference_expand",
+        "source_recheck"
+      ],
+      "budgets": "eval/config/latency-budgets.json",
+      "profile": "chat"
+    },
+    "R9-CTL": {
+      "runs": [
+        "fx-reference-prechunked",
+        "fx-reference-ingest"
+      ],
+      "file": "cap-seeding.json",
+      "key": "as_of_stripped"
+    },
+    "G9-MAIN-2": {
+      "pairs": [
+        {
+          "run": "main-cap-proposal-prechunked",
+          "control": "main-cap-layer-prechunked"
+        },
+        {
+          "run": "main-cap-proposal-ingest",
+          "control": "main-cap-layer-ingest"
+        }
+      ]
+    }
+  }
+}

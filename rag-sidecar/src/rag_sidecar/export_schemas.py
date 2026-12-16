@@ -110,6 +110,7 @@ from rag_sidecar.contracts import (
     TranslateCallbackResponse,
     BackfillDryRunReport,
     BackfillManifestEntry,
+    ImportValidity,
     DetectVlmRequest,
     DetectVlmResponse,
     IngestionJob,
@@ -280,6 +281,7 @@ from rag_sidecar.contracts.config_change import (
     ConfigGateNotEvaluated,
     WeeklyGatesSection,
 )
+from rag_sidecar.contracts.references import ReferenceAlias, ReferenceRuleSet, TenantReferenceFile
 from rag_sidecar.contracts.templated import (
     AttributeDefinition,
     AttributeFilterConfig,
@@ -381,6 +383,7 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (TranslateCallbackRequest, "validation"),
     (TranslateCallbackResponse, "serialization"),
     (BackfillManifestEntry, "validation"),
+    (ImportValidity, "validation"),
     (BackfillDryRunReport, "serialization"),
     (ParserExpected, "validation"),
     (ParserEvalReport, "serialization"),
@@ -525,6 +528,9 @@ CONTRACTS: list[tuple[type[BaseModel], Mode]] = [
     (AttributeSchema, "validation"),
     (AttributeHeaderTemplate, "validation"),
     (TenantRulesFile, "validation"),
+    (ReferenceRuleSet, "validation"),
+    (ReferenceAlias, "validation"),
+    (TenantReferenceFile, "validation"),
     (AttributeImportRow, "validation"),
     (BoilerplateRulesConfig, "validation"),
     (AttributeFilterConfig, "validation"),

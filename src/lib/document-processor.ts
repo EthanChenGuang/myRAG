@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { storeDocument } from './supabase';
 import { env } from './env';
-import { embedText, embedBatch, CloudRefused, assertCloudAllowed, assertLegacyWriteAllowed, assertLegacySplitterAllowed, legacyLlamaparseLanguages, captionLegacyImage } from '@/lib/rag';
+import { embedText, embedBatch, CloudRefused, assertCloudAllowed, assertLegacyWriteAllowed, assertLegacySplitterAllowed, appendLlamaparseLanguages, legacyLlamaparseLanguages, captionLegacyImage } from '@/lib/rag';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -217,7 +217,7 @@ async function uploadAndParseDocument(filePath: string): Promise<{ chunks: strin
   } else {
     formData.append('parsing_config', JSON.stringify(parsing_config));
     formData.append('output_config', JSON.stringify({ result_type: "markdown" }));
-    formData.append('language', llamaparseLanguages.join(','));
+    appendLlamaparseLanguages(formData, llamaparseLanguages);
   }
 
   if (parse_mode === 'parse_page_with_agent') {

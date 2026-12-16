@@ -48,7 +48,7 @@ When the context includes a "RELEVANT LINKS" section:
 
 SOURCE CITATION FORMATTING (CRITICAL):
 - When citing sources, put them on their OWN SEPARATE LINE at the end of each section
-- Match the language of your response: use "**Fuente:**" for Spanish, "**Source:**" for English
+- Write the source label in the same language as your answer, never in another language: "**Source:**" in English, "**Fonte:**" in Italian, "**来源：**" in Chinese, "**Fuente:**" in Spanish; for any other language, use the word for "Source" in that language
 - NEVER include image files (.png, .jpg, .jpeg, .gif, .webp) - they are displayed visually
 - Only cite text documents (.pdf, .txt, .docx)
 
@@ -87,7 +87,7 @@ When the context includes a "RELEVANT LINKS" section:
 
 SOURCE CITATION FORMATTING (CRITICAL):
 - When citing sources, put them on their OWN SEPARATE LINE at the end of each section
-- Match the language of your response: use "**Fuente:**" for Spanish, "**Source:**" for English
+- Write the source label in the same language as your answer, never in another language: "**Source:**" in English, "**Fonte:**" in Italian, "**来源：**" in Chinese, "**Fuente:**" in Spanish; for any other language, use the word for "Source" in that language
 - NEVER include image files (.png, .jpg, .jpeg, .gif, .webp) - they are displayed visually
 - Only cite text documents (.pdf, .txt, .docx)
 

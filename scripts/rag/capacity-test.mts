@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { btree_gin } from '@electric-sql/pglite/contrib/btree_gin';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { auto_explain } from '@electric-sql/pglite/contrib/auto_explain';
 import { vector } from '@electric-sql/pglite-pgvector';
@@ -78,7 +79,7 @@ function sizeDir(size: string): string {
  * 10 documents in more than six minutes), so each size is built and measured in one process.
  */
 async function open(): Promise<PGlite> {
-  const db = new PGlite({ extensions: { vector, pg_trgm, auto_explain } });
+  const db = new PGlite({ extensions: { vector, pg_trgm, btree_gin, auto_explain } });
   await db.waitReady;
   return db;
 }

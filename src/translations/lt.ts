@@ -203,6 +203,7 @@ export const lt = {
   sendPrompt: "Siųsti užklausą",
   searchingStatus: "Ieškoma žinių bazėje…",
   stopGenerating: "Sustabdyti generavimą",
+  responseStopped: "Atsakymas sustabdytas.",
   useVoice: "Diktuoti",
   stopRecording: "Sustabdyti įrašymą",
   processing: "Apdorojama...",
@@ -211,6 +212,10 @@ export const lt = {
   documentReady: "Dokumentas paruoštas",
   processingDocument: "Apdorojamas dokumentas...",
   errorProcessingDocument: "Klaida apdorojant dokumentą",
+  tempDocNotAttached: "Dokumentas nebuvo pridėtas prie jūsų žinutės. Bandykite dar kartą arba pasirinkite kitą failą.",
+  tempDocPlainTextOnly: "Čia kaip laikinus dokumentus galima pridėti tik paprasto teksto (.txt) failus. Dokumentas nebuvo pridėtas prie jūsų žinutės.",
+  attachmentUploadFailed: "Paveikslėlis nebuvo įkeltas. Bandykite dar kartą arba pasirinkite kitą failą.",
+  tempDocPlainTextHint: "Tik paprastas tekstas (.txt)",
   imageReady: "Vaizdas paruoštas",
   
   // 3D generation
@@ -307,6 +312,7 @@ export const lt = {
   deleteFolderWithChats: "Taip pat ištrinti visus pokalbius šiame aplanke",
   deleteFolderKeepChats: "Pokalbiai bus perkelti į šakninį lygį",
   chats: "pokalbiai",
+  chatSingular: "pokalbis",
   
   // Disclaimer
   disclaimer: `${getAppName()} gali daryti klaidų. Apsvarstykite svarbios informacijos patikrinimą.`,
@@ -472,6 +478,7 @@ export const lt = {
   
   // Relative time
   justNow: "Ką tik",
+  oneMinuteAgo: "prieš 1 minutę",
   minutesAgo: "minutės atgal",
   oneHourAgo: "prieš 1 valandą",
   hoursAgo: "valandos atgal",
@@ -507,7 +514,7 @@ export const lt = {
   whatsAppModalTitle: "Prijungti WhatsApp",
   whatsAppModalDescription: "Nuskenuokite šį QR kodą su WhatsApp savo telefone, kad prisijungtumėte",
   whatsAppStatusTitle: "WhatsApp prijungtas",
-  whatsAppStatusDescription: "Jūsų WhatsApp sėkmingai prijungtas prie myRAG",
+  whatsAppStatusDescription: `Jūsų WhatsApp sėkmingai prijungtas prie ${getAppName()}`,
   whatsAppInstructions1: "1. Atidarykite WhatsApp savo telefone",
   whatsAppInstructions2: "2. Bakstelėkite Meniu arba Nustatymai",
   whatsAppInstructions3: "3. Bakstelėkite Susieti įrenginiai",
@@ -521,7 +528,7 @@ export const lt = {
   whatsAppStatus: "Būsena",
   whatsAppActive: "Aktyvus",
   whatsAppConnectedFor: "Prijungta",
-  whatsAppWorkingMessage: "Viskas veikia teisingai. Pranešimai, išsiųsti į jūsų WhatsApp, bus automatiškai apdorojami myRAG.",
+  whatsAppWorkingMessage: `Viskas veikia teisingai. Pranešimai, išsiųsti į jūsų WhatsApp, bus automatiškai apdorojami ${getAppName()}.`,
   whatsAppDisconnect: "Atsijungti nuo WhatsApp",
   whatsAppDisconnecting: "Atsijungiama...",
   whatsAppConfirmDisconnect: "Patvirtinti atsijungimą",

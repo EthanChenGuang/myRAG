@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   isRefusalControlHidden,
   isTraceId,
@@ -10,6 +11,7 @@ import {
   setSourcesMessage,
   shouldShowRefusalControl,
   sourceKeyOf,
+  sourceSignalTrace,
   sourcesMessage,
   traceForMessage,
 } from '@/lib/chat/refusal-feedback-client';
@@ -264,5 +266,30 @@ describe('refusal metadata', () => {
     expect(next[1]).toBe(messages[1]);
     expect(withRefusalFeedback(next, 'm1', SAVED)).toBe(next);
     expect(withRefusalFeedback(messages, 'missing', SAVED)).toBe(messages);
+  });
+});
+
+// A source-open signal is sent only for an answer whose server announced a log row for it (else every chip open was a 404).
+describe('sourceSignalTrace', () => {
+  const TRACE = 'a'.repeat(32);
+  it('returns the trace only when the answer metadata carries sourceSignal', () => {
+    expect(sourceSignalTrace({ ragTraceId: TRACE, sourceSignal: true })).toBe(TRACE);
+    expect(sourceSignalTrace({ ragTraceId: TRACE })).toBeUndefined();
+    expect(sourceSignalTrace({ ragTraceId: TRACE, sourceSignal: 'yes' })).toBeUndefined();
+    expect(sourceSignalTrace(undefined)).toBeUndefined();
+  });
+
+  it('the chat message registers only that trace for source signals', () => {
+    const message = readFileSync('src/components/ui/chat-message.tsx', 'utf8');
+    expect(message).toMatch(/const signalTraceId = isAI \? sourceSignalTrace\(metadataRecord\) : undefined/);
+    expect(message).toMatch(/registerMessageTrace\(message\.id, signalTraceId\)/);
+  });
+});
+
+describe('sourceSignal survives the stream metadata merge', () => {
+  it('keeps the flag only when it is true', async () => {
+    const { extractStreamAnswerMetadata } = await import('@/lib/chat/answer-metadata');
+    expect(extractStreamAnswerMetadata({ sourceSignal: true }).sourceSignal).toBe(true);
+    expect(extractStreamAnswerMetadata({ sourceSignal: 1 }).sourceSignal).toBeUndefined();
   });
 });

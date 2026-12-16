@@ -409,6 +409,12 @@ from rag_sidecar.contracts.config_change import (
     ConfigGateNotEvaluated,
     WeeklyGatesSection,
 )
+from rag_sidecar.contracts.references import (
+    ReferenceAlias,
+    ReferencePattern,
+    ReferenceRuleSet,
+    TenantReferenceFile,
+)
 from rag_sidecar.contracts.templated import (
     AttributeDefinition,
     AttributeFilterConfig,
@@ -456,6 +462,7 @@ from rag_sidecar.contracts.scopes import (
 from rag_sidecar.contracts.parse_eval import (
     BackfillDryRunReport,
     BackfillManifestEntry,
+    ImportValidity,
     ParseGateReport,
     ParserEvalReport,
     ParserExpected,
@@ -832,6 +839,11 @@ __all__ = [
     "TranslateCallbackResponse",
     "TranslateOutcome",
     "BackfillManifestEntry",
+    "ImportValidity",
+    "ReferenceAlias",
+    "ReferencePattern",
+    "ReferenceRuleSet",
+    "TenantReferenceFile",
     "BackfillDryRunReport",
     "ParserExpected",
     "ParserEvalReport",

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
 import { startFakeEdge, type FakeEdge } from '../../eval/harness/fake-edge.mts';
 import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
 
 /**
  * LEX-06 (D-31, D-32): every object of migrations 0900 to 0905 (and the 0938 search signature) is closed to the client roles in both deployment modes. anon goes through
@@ -15,9 +16,10 @@ const LEGACY = 'openai-3-small-1536';
 const ZERO_UUID = '00000000-0000-4000-8000-000000000000';
 const DOC_ID = '00000000-0000-4000-8000-0000000004a1';
 
-// 0932 (train 35, 04.3) appended p_access_keys text[] and p_access_all boolean to the 0904 signature; 0938 (04.4-17) appended p_df_mode text.
+// 0932 (train 35, 04.3) appended p_access_keys text[] and p_access_all boolean to the 0904 signature; 0938 (04.4-17) appended p_df_mode text;
+// 1048 (12-04) appended p_dense_storage text.
 const BM25_SIGNATURE =
-  'rag_bm25_search_chunks(text,text,vector,text[],integer,date,date,text[],uuid[],text[],text[],text[],text,numeric,numeric,text,jsonb,boolean,text[],boolean,date,jsonb,text[],double precision,double precision,integer,text[],boolean,text)';
+  'rag_bm25_search_chunks(text,text,vector,text[],integer,date,date,text[],uuid[],text[],text[],text[],text,numeric,numeric,text,jsonb,boolean,text[],boolean,date,jsonb,text[],double precision,double precision,integer,text[],boolean,text,text)';
 const TRIGGER_FUNCTIONS = ['rag_lexstats_chunks_delete()', 'rag_lexstats_chunks_insert()', 'rag_lexstats_chunks_update()'];
 /** The fourteen callable functions of the phase: rag_lexical_dl (0900), the eight of 0902 (with the unguarded compaction body), the hook (0903), the search (0904), cluster enable and disable (0905), the rerank statistics read (0906). */
 const RPC_SIGNATURES = [
@@ -179,7 +181,9 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       const normalised = rows.rows.map((row) => ({ ...row, sig: row.sig.replace(/\bpublic\./g, '').replace(/\s*,\s*/g, ',') }));
       assert.deepEqual(normalised.map((row) => row.sig).sort(), EXPECTED_FUNCTIONS);
       for (const row of normalised) {
-        const expected = TIMEOUT_FUNCTIONS.includes(row.sig) ? ['search_path=""', 'statement_timeout=120s'] : ['search_path=""'];
+        const expected = TIMEOUT_FUNCTIONS.includes(row.sig)
+          ? ['search_path=""', 'statement_timeout=120s']
+          : searchRpcConfig(row.sig.split('(')[0]!);
         assert.deepEqual([...(row.config ?? [])].sort(), expected, `${row.sig}: proconfig`);
         assert.equal(row.definer, TRIGGER_FUNCTIONS.includes(row.sig), `${row.sig}: prosecdef`);
       }

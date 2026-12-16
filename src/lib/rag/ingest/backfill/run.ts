@@ -1,5 +1,6 @@
 import type { RpcClient } from '@/lib/rag/backend/supabase-rpc';
-import { isTenantScope, scopeKey } from '@/lib/rag/tenant/scope';
+import { getRagDeps } from '@/lib/rag/deps';
+import { isTenantScope, scopeKey, type TenantScope } from '@/lib/rag/tenant/scope';
 import { originalName, safeContentType } from '../artifacts';
 import { loadIngestConfig } from '../config';
 import { getIngestDeps } from '../deps';
@@ -11,7 +12,7 @@ import { resolveDocType } from '../profiles/resolve-doc-type';
 import { queueConfigFromProcessEnv, type QueueConfig } from '../queue-config';
 import { loadRoutingConfig } from '../routing/config';
 import { ingestLanguageSettings } from '../routing/effective-settings';
-import { buildJobSettings } from '../routing/settings-snapshot';
+import { buildJobSettings, withImportValidity } from '../routing/settings-snapshot';
 import { effectiveTierBounds } from '../routing/tier-bounds';
 import type { BackfillBatchRef, InventoryEntry } from './inventory';
 import type { SourceItem } from './sources';
@@ -19,6 +20,7 @@ import { stageAttributeRows, type AttributeRowInput } from '../attributes/apply'
 import { loadAttributeSchema, type LoadAttributeSchemaResult } from '../attributes/schema';
 import { validateAttributes } from '../attributes/validate';
 import type { IngestAttributeValues } from '../types';
+import type { ImportValidity } from '../versions/import-validity';
 
 /** Every backfill job is an operator import of the tenant's own files; the ledger and the document rows record it as such. */
 export const BACKFILL_SOURCE = 'config_upload';
@@ -30,7 +32,7 @@ const SETTLED = new Set(['ready', 'quarantined', 'needs_review', 'skipped_duplic
 const DEFAULT_MONITOR_INTERVAL_MS = 5_000;
 
 /** An inventory entry the run can read: its file is opened again to stage it at enqueue. */
-export type RunEntry = InventoryEntry & Pick<SourceItem, 'open' | 'attributes'>;
+export type RunEntry = InventoryEntry & Pick<SourceItem, 'open' | 'attributes' | 'importValidity'>;
 
 export interface RunDeps {
   rpc?: RpcClient;
@@ -340,7 +342,11 @@ export async function enqueueRun(batch: BackfillBatchRef, entries: readonly RunE
       filename: entry.filename,
       mime_type: entry.mimeType,
       original_ref: { bucket: ORIGINALS_BUCKET, path: key },
-      settings: await settingsFor(resolved.docType),
+      // CAP-04: a row's import validity rides in its own job snapshot; sample jobs of the dry run never carry it.
+      settings:
+        kind === 'ingest' && entry.importValidity !== undefined
+          ? withImportValidity(await settingsFor(resolved.docType), entry.importValidity)
+          : await settingsFor(resolved.docType),
     };
     jobs.push(job);
     if (values !== undefined) {
@@ -368,6 +374,107 @@ export async function enqueueRun(batch: BackfillBatchRef, entries: readonly RunE
   }
   console.log('[Backfill] run enqueued', { kind, enqueued, existing, refused: Object.values(refused).reduce((sum, n) => sum + n, 0) });
   return { enqueued, existing, refused };
+}
+
+/** The stored current version of a source key: its validity dates and creation time only. */
+export interface StoredValidity {
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  createdAt: string;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const OVERLAP_PAGE = 100;
+
+function utcDay(timestamp: string): string | null {
+  const ms = Date.parse(timestamp);
+  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
+}
+
+/**
+ * The registered period rule (09-GATES.md, D-36) for a row about to become the current version of its source key: the stored version is
+ * valid from its effective_from (else its creation date in UTC) to its effective_to, or to the day before the new start when it has none.
+ * The new version starts on the row's effective_from, else today. A row starting on or before the stored start counts as overlapping
+ * (versions out of order, pitfall 9).
+ */
+export function validityOverlaps(row: ImportValidity, stored: StoredValidity | null, today: string): boolean {
+  if (stored === null) return false;
+  const start = row.effectiveFrom ?? today;
+  const storedStart = stored.effectiveFrom ?? utcDay(stored.createdAt);
+  if (storedStart !== null && start <= storedStart) return true;
+  return stored.effectiveTo !== null && stored.effectiveTo >= start;
+}
+
+interface ValidityLookupClient {
+  from(table: string): {
+    select(columns: string): {
+      eq(column: string, value: unknown): ValidityLookupQuery;
+    };
+  };
+}
+
+interface ValidityLookupQuery {
+  eq(column: string, value: unknown): ValidityLookupQuery;
+  in(column: string, values: readonly string[]): ValidityLookupQuery;
+  abortSignal(signal: AbortSignal): PromiseLike<{ data: unknown; error: { code?: string } | null }>;
+}
+
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' && ISO_DAY.test(value.slice(0, 10)) ? value.slice(0, 10) : null);
+
+/**
+ * The dry-run count of CAP-04: how many rows carry validity and how many of them would overlap the stored current version of their source
+ * key once published. Reads dates and creation time only, on the admin client, for the batch tenant's backfill source, in pages of at most
+ * 100 keys. A failed read gives overlapping null; nothing about a row is logged.
+ */
+export async function countValidityOverlaps(
+  scope: TenantScope,
+  rows: ReadonlyArray<{ sourceKey: string; importValidity: ImportValidity }>,
+  options: { signal: AbortSignal; now?: () => number; client?: ValidityLookupClient | null },
+): Promise<{ rows: number; overlapping: number | null }> {
+  if (rows.length === 0) return { rows: 0, overlapping: 0 };
+  const today = new Date((options.now ?? Date.now)()).toISOString().slice(0, 10);
+  const tenantKey = scopeKey(scope).toLowerCase();
+  let client: ValidityLookupClient | null = options.client ?? null;
+  if (!client) {
+    try {
+      client = getRagDeps().adminClient() as unknown as ValidityLookupClient | null;
+    } catch {
+      client = null;
+    }
+  }
+  if (!client) {
+    console.warn('[Backfill] validity overlap not read', { reason: 'unavailable' });
+    return { rows: rows.length, overlapping: null };
+  }
+  const stored = new Map<string, StoredValidity>();
+  const keys = [...new Set(rows.map((row) => row.sourceKey))];
+  try {
+    for (let i = 0; i < keys.length; i += OVERLAP_PAGE) {
+      options.signal.throwIfAborted();
+      const { data, error } = await client
+        .from('documents')
+        .select('source_key, effective_from, effective_to, created_at')
+        .eq('tenant_key', tenantKey)
+        .eq('source', BACKFILL_SOURCE)
+        .eq('is_current', true)
+        .in('source_key', keys.slice(i, i + OVERLAP_PAGE))
+        .abortSignal(options.signal);
+      if (error) {
+        console.warn('[Backfill] validity overlap not read', { reason: 'read_failed', code: error.code ?? null });
+        return { rows: rows.length, overlapping: null };
+      }
+      for (const raw of (Array.isArray(data) ? data : []) as Record<string, unknown>[]) {
+        if (typeof raw.source_key !== 'string' || typeof raw.created_at !== 'string') continue;
+        stored.set(raw.source_key, { effectiveFrom: textOrNull(raw.effective_from), effectiveTo: textOrNull(raw.effective_to), createdAt: raw.created_at });
+      }
+    }
+  } catch (error) {
+    if (options.signal.aborted) throw error;
+    console.warn('[Backfill] validity overlap not read', { reason: 'read_failed' });
+    return { rows: rows.length, overlapping: null };
+  }
+  const overlapping = rows.filter((row) => validityOverlaps(row.importValidity, stored.get(row.sourceKey) ?? null, today)).length;
+  return { rows: rows.length, overlapping };
 }
 
 function progressOf(data: unknown): BatchProgress {

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
+import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
 
 /**
  * 1043 (plan 04-53, lexical-gather-bounded): the 1035 and 1036 caps bound the ranking, not the gather, so a broad question visits the
@@ -249,7 +250,11 @@ async function prosrc(db: PGlite, name: string): Promise<{ src: string; config: 
     [name],
   );
   assert.equal(r.rows.length, 1, `exactly one ${name}`);
-  return r.rows[0]!;
+  // 1048 (12-04) adds one branch in front of the lexical-hit similarity (the halfvec copy, taken only under p_dense_storage = 'halfvec');
+  // the text pins compare the float4 statements, so that branch is taken out first.
+  const row = r.rows[0]!;
+  const src = row.src.replace(/CASE WHEN v_halfvec THEN '[^']*'\s+WHEN /g, 'CASE WHEN ');
+  return { ...row, src };
 }
 
 for (const mode of MODES) {
@@ -401,7 +406,7 @@ for (const mode of MODES) {
         const pinned = block(migrationText('1035_lexical_leg_bounded_rank.sql'), '    RETURN QUERY EXECUTE', "'WITH hits AS MATERIALIZED (SELECT c.id AS hid, ts_rank_cd", 'v_lex_terms, v_lex_cap;');
         assert.ok(norm(fn.src).includes(norm(pinned)), 'the 1035 lexical RETURN QUERY EXECUTE is kept');
         assert.ok(fn.src.includes('lexical-gather-bounded'));
-        assert.deepEqual(fn.config, ['search_path=""']);
+        assert.deepEqual(fn.config, searchRpcConfig('hybrid_search_chunks'));
         assert.equal(fn.definer, false);
       });
     });
@@ -489,7 +494,7 @@ for (const mode of MODES) {
         assert.ok(norm(fn.src).includes(norm(pass)), 'the 1036 first-pass block is kept');
         assert.ok(norm(fn.src).includes(norm(final)), 'the 1036 final statement is kept');
         assert.ok(fn.src.includes('lexical-gather-bounded'));
-        assert.deepEqual(fn.config, ['search_path=""']);
+        assert.deepEqual(fn.config, searchRpcConfig('rag_bm25_search_chunks'));
         assert.equal(fn.definer, false);
       });
     });

@@ -240,6 +240,7 @@ from rag_sidecar.contracts.eval_run import (
     TraceInjection,
     TraceInjectionChecked,
     TraceInjectionFlagged,
+    TraceReference,
     TraceRetrievalBackend,
     TraceSecurityVersions,
 )
@@ -6364,6 +6365,95 @@ def _phase8_retrieve_variants() -> dict[str, dict[str, Any]]:
     return variants
 
 
+_P9_MINIMAL_RULE_SET: dict[str, Any] = {
+    "key_template": "{doc}/{part}",
+    "document_key_attribute": "alpha_code",
+    "reference_patterns": [{"name": "part", "pattern": r"(?<doc>[a-z]+-[a-z]+)\s+part\s+(?<part>\d+)"}],
+    "unit_patterns": [{"name": "part heading", "pattern": r"^part\s+(?<part>\d+)"}],
+}
+_P9_FULL_RULE_SET: dict[str, Any] = {
+    "key_template": "{doc}/{part}/{item}",
+    "document_key_attribute": "alpha_code",
+    "reference_patterns": [
+        {
+            "name": "part item",
+            "pattern": r"(?<doc>[a-z]+-[a-z]+)\s+part\s+(?<part>\d+)(?:\s+item\s+(?<item>\d+))?",
+            "flags": "iu",
+        },
+        {"name": "item of part", "pattern": r"item\s+(?<item>\d+)\s+of\s+part\s+(?<part>\d+)", "flags": "iu"},
+    ],
+    "unit_patterns": [
+        {"name": "part heading", "pattern": r"^part\s+(?<part>\d+)", "flags": "iu"},
+        {"name": "item heading", "pattern": r"^item\s+(?<item>\d+)", "flags": "iu"},
+    ],
+}
+
+
+def _p9_trace_reference() -> TraceReference:
+    return TraceReference.model_validate(
+        {
+            "resolve": {"matched": 2, "resolved": 1, "unresolved": 1, "ambiguous": 0, "doc_only": 0, "capped": 0, "timed_out": True},
+            "leg": {"chunk_ids": ["chunk-1", "chunk-2"], "leg_only": 1, "reserved": 1, "stood_down": "narrowing_filter"},
+            "expansion": {"appended_chunk_ids": ["chunk-3"], "appended_tokens": 120, "budget_tokens": 600},
+        }
+    )
+
+
+def _phase9_variants() -> dict[str, dict[str, Any]]:
+    """Phase 9 (plan 09-03): neutral variants of the contracts this run changes (D-25)."""
+
+    from rag_sidecar.contracts.parse_eval import BackfillManifestEntry, ImportValidity
+    from rag_sidecar.contracts.references import ReferenceAlias, ReferenceRuleSet, TenantReferenceFile
+
+    validity = {"effective_from": "2024-01-01", "effective_to": "2024-12-31", "version_label": "edition two"}
+    snapshot = _models()["JobSettingsSnapshot"].model_dump(mode="json")
+    snapshot["import_validity"] = validity
+    aliases = [
+        {"alias": "the ledger", "document_key": "alpha-ledger"},
+        {"alias": "ledger one", "document_key": "alpha-ledger"},
+    ]
+    checked = {
+        "ImportValidity:full": ImportValidity.model_validate(validity),
+        "ImportValidity:label_only": ImportValidity.model_validate({"version_label": "edition two"}),
+        "ReferenceRuleSet:full": ReferenceRuleSet.model_validate(_P9_FULL_RULE_SET),
+        "ReferenceAlias:second": ReferenceAlias(alias="ledger one", document_key="alpha-ledger"),
+        "TenantReferenceFile:full": TenantReferenceFile.model_validate(
+            {"schema_version": 1, "rule_set": _P9_FULL_RULE_SET, "aliases": aliases}
+        ),
+        "RagTrace:reference": RagTrace.model_validate(
+            {**_trace(None).model_dump(mode="json"), "reference": _p9_trace_reference().model_dump(mode="json")}
+        ),
+        "JobSettingsSnapshot:import_validity": JobSettingsSnapshot.model_validate(snapshot),
+        "BackfillManifestEntry:validity": BackfillManifestEntry.model_validate(
+            {"source_key": "kb/doc-1", "path": "/data/doc-1.pdf", **validity}
+        ),
+    }
+    variants: dict[str, dict[str, Any]] = {
+        "RetrievalFilters:as_of": {
+            "model": "RetrievalFilters",
+            "value": RetrievalFilters.model_validate({"as_of": "2025-06-30"}).model_dump(mode="json"),
+        },
+    }
+    for key, model in checked.items():
+        variants[key] = {"model": key.split(":", 1)[0], "value": model.model_dump(mode="json")}
+    return variants
+
+
+def _phase9_models() -> dict[str, Any]:
+    """Phase 9 (plan 09-03): the minimal sample of every model this run exports (D-25, neutral values)."""
+
+    from rag_sidecar.contracts.parse_eval import ImportValidity
+
+    from rag_sidecar.contracts.references import ReferenceAlias, ReferenceRuleSet, TenantReferenceFile
+
+    return {
+        "ImportValidity": ImportValidity.model_validate({"effective_from": "2024-01-01"}),
+        "ReferenceRuleSet": ReferenceRuleSet.model_validate(_P9_MINIMAL_RULE_SET),
+        "ReferenceAlias": ReferenceAlias(alias="the ledger", document_key="alpha-ledger"),
+        "TenantReferenceFile": TenantReferenceFile(),
+    }
+
+
 def build_samples() -> dict[str, dict[str, Any]]:
     models = {
         **_models(),
@@ -6382,6 +6472,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
         **_phase54_records_models(),
         **_golden_review_models(),
         **_phase8_retrieve_models(),
+        **_phase9_models(),
     }
     samples = {name: model.model_dump(mode="json") for name, model in models.items()}
     variants: dict[str, dict[str, Any]] = {
@@ -6531,6 +6622,7 @@ def build_samples() -> dict[str, dict[str, Any]]:
     }
     variants.update(_golden_review_variants())
     variants.update(_phase8_retrieve_variants())
+    variants.update(_phase9_variants())
     variants["RedTeamReport:review_off"] = {
         "model": "RedTeamReport",
         "value": _p7_red_team_report(review_off=True).model_dump(mode="json"),

@@ -201,6 +201,7 @@ export const ru = {
   sendPrompt: "Отправить запрос",
   searchingStatus: "Поиск в базе знаний…",
   stopGenerating: "Остановить генерацию",
+  responseStopped: "Ответ остановлен.",
   useVoice: "Диктовать",
   stopRecording: "Остановить запись",
   processing: "Обработка...",
@@ -209,6 +210,10 @@ export const ru = {
   documentReady: "Документ готов",
   processingDocument: "Обработка документа...",
   errorProcessingDocument: "Ошибка обработки документа",
+  tempDocNotAttached: "Документ не был добавлен к вашему сообщению. Попробуйте ещё раз или выберите другой файл.",
+  tempDocPlainTextOnly: "Здесь в качестве временных документов можно прикреплять только простые текстовые файлы (.txt). Документ не был добавлен к вашему сообщению.",
+  attachmentUploadFailed: "Изображение не загружено. Попробуйте ещё раз или выберите другой файл.",
+  tempDocPlainTextHint: "Только обычный текст (.txt)",
   imageReady: "Изображение готово",
   
   // 3D generation
@@ -305,6 +310,7 @@ export const ru = {
   deleteFolderWithChats: "Также удалить все чаты в этой папке",
   deleteFolderKeepChats: "Чаты будут перемещены на корневой уровень",
   chats: "чаты",
+  chatSingular: "чат",
   
   // Disclaimer
   disclaimer: `${getAppName()} может делать ошибки. Рекомендуется проверять важную информацию.`,
@@ -470,6 +476,7 @@ export const ru = {
   
   // Relative time
   justNow: "Только что",
+  oneMinuteAgo: "1 минуту назад",
   minutesAgo: "минут назад",
   oneHourAgo: "1 час назад",
   hoursAgo: "часов назад",
@@ -505,7 +512,7 @@ export const ru = {
   whatsAppModalTitle: "Подключить WhatsApp",
   whatsAppModalDescription: "Отсканируйте этот QR-код с помощью WhatsApp на вашем телефоне для подключения",
   whatsAppStatusTitle: "WhatsApp подключен",
-  whatsAppStatusDescription: "Ваш WhatsApp успешно подключен к myRAG",
+  whatsAppStatusDescription: `Ваш WhatsApp успешно подключен к ${getAppName()}`,
   whatsAppInstructions1: "1. Откройте WhatsApp на вашем телефоне",
   whatsAppInstructions2: "2. Нажмите Меню или Настройки",
   whatsAppInstructions3: "3. Нажмите Связанные устройства",
@@ -519,7 +526,7 @@ export const ru = {
   whatsAppStatus: "Статус",
   whatsAppActive: "Активен",
   whatsAppConnectedFor: "Подключен",
-  whatsAppWorkingMessage: "Все работает правильно. Сообщения, отправленные на ваш WhatsApp, будут автоматически обрабатываться myRAG.",
+  whatsAppWorkingMessage: `Все работает правильно. Сообщения, отправленные на ваш WhatsApp, будут автоматически обрабатываться ${getAppName()}.`,
   whatsAppDisconnect: "Отключить WhatsApp",
   whatsAppDisconnecting: "Отключение...",
   whatsAppConfirmDisconnect: "Подтвердить отключение",

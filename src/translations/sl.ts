@@ -200,6 +200,7 @@ export const sl = {
   sendPrompt: "Pošlji sporočilo",
   searchingStatus: "Iskanje po zbirki znanja…",
   stopGenerating: "Ustavi generiranje",
+  responseStopped: "Odgovor je ustavljen.",
   useVoice: "Diktiraj",
   stopRecording: "Ustavi snemanje",
   processing: "Obdelava...",
@@ -208,6 +209,10 @@ export const sl = {
   documentReady: "Dokument pripravljen",
   processingDocument: "Obdelava dokumenta...",
   errorProcessingDocument: "Napaka pri obdelavi dokumenta",
+  tempDocNotAttached: "Dokument ni bil dodan vašemu sporočilu. Poskusite znova ali izberite drugo datoteko.",
+  tempDocPlainTextOnly: "Tukaj lahko kot začasne dokumente priložite samo datoteke z navadnim besedilom (.txt). Dokument ni bil dodan vašemu sporočilu.",
+  attachmentUploadFailed: "Slika ni bila naložena. Poskusite znova ali izberite drugo datoteko.",
+  tempDocPlainTextHint: "Samo navadno besedilo (.txt)",
   imageReady: "Slika pripravljena",
 
   // 3D generation
@@ -304,6 +309,7 @@ export const sl = {
   deleteFolderWithChats: "Izbriši tudi vse pogovore v tej mapi",
   deleteFolderKeepChats: "Pogovori bodo premaknjeni na korensko raven",
   chats: "pogovori",
+  chatSingular: "pogovor",
 
   // Disclaimer
   disclaimer: `${getAppName()} lahko naredi napake. Preverite pomembne informacije.`,
@@ -471,6 +477,7 @@ export const sl = {
 
   // Relative time
   justNow: "Pravkar",
+  oneMinuteAgo: "pred 1 minuto",
   minutesAgo: "minut nazaj",
   oneHourAgo: "pred 1 uro",
   hoursAgo: "ur nazaj",
@@ -506,7 +513,7 @@ export const sl = {
   whatsAppModalTitle: "Poveži WhatsApp",
   whatsAppModalDescription: "Skenirajte to QR kodo z WhatsAppom na vašem telefonu za povezavo",
   whatsAppStatusTitle: "WhatsApp povezan",
-  whatsAppStatusDescription: "Vaš WhatsApp je uspešno povezan s myRAG",
+  whatsAppStatusDescription: `Vaš WhatsApp je uspešno povezan s ${getAppName()}`,
   whatsAppInstructions1: "1. Odprite WhatsApp na svojem telefonu",
   whatsAppInstructions2: "2. Dotaknite se menija ali nastavitev",
   whatsAppInstructions3: "3. Dotaknite se povezanih naprav",
@@ -520,7 +527,7 @@ export const sl = {
   whatsAppStatus: "Status",
   whatsAppActive: "Aktiven",
   whatsAppConnectedFor: "Povezan",
-  whatsAppWorkingMessage: "Vse deluje pravilno. Sporočila, poslana na vaš WhatsApp, bodo samodejno obdelana s strani myRAG.",
+  whatsAppWorkingMessage: `Vse deluje pravilno. Sporočila, poslana na vaš WhatsApp, bodo samodejno obdelana s strani ${getAppName()}.`,
   whatsAppDisconnect: "Prekini povezavo z WhatsApp",
   whatsAppDisconnecting: "Prekinjanje povezave...",
   whatsAppConfirmDisconnect: "Potrdite prekinitev povezave",

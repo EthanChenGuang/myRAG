@@ -1,4 +1,5 @@
 import { rpcRows, type RpcClient } from '../../backend/supabase-rpc';
+import { deleteTenantReferenceData } from '../../references/service';
 import { invalidateAttributeLexicon } from '../../retrieval/attributes';
 import { invalidateHeaderTemplate } from '../attributes/header';
 import { invalidateAttributeSchema } from '../attributes/schema';
@@ -18,6 +19,11 @@ export type TenantRuleDataDeleteResult =
   | { ok: true; deleted: Record<string, number> }
   | { ok: false; reason: 'invalid_tenant_key' | 'unavailable' };
 
+/** Phase 9 D-26: the tenant's reference rule set and aliases go with its rule data, on the same client. */
+async function referenceDataDeleted(tenantKey: string, db: RpcClient, signal: AbortSignal | undefined): Promise<boolean> {
+  return (await deleteTenantReferenceData(tenantKey, { signal, client: db })).ok;
+}
+
 export async function deleteTenantRuleData(tenantKey: string, signal?: AbortSignal): Promise<TenantRuleDataDeleteResult> {
   if (typeof tenantKey !== 'string' || !TENANT_KEY.test(tenantKey)) return { ok: false, reason: 'invalid_tenant_key' };
   const db: RpcClient | null = getIngestDeps().db();
@@ -30,7 +36,9 @@ export async function deleteTenantRuleData(tenantKey: string, signal?: AbortSign
     if (response.error) {
       const code = (response.error as { code?: string }).code ?? null;
       // Without migration 1009 the five Phase 3.3 tables do not exist either: nothing to delete.
-      if (code === '42883' || code === 'PGRST202') return { ok: true, deleted: {} };
+      if (code === '42883' || code === 'PGRST202') {
+        return (await referenceDataDeleted(tenantKey, db, signal)) ? { ok: true, deleted: {} } : { ok: false, reason: 'unavailable' };
+      }
       console.error(`${LOG} tenant rule data delete failed`, { rpc: RPC, code: (response.error as { code?: string }).code ?? null });
       return { ok: false, reason: 'unavailable' };
     }
@@ -38,7 +46,7 @@ export async function deleteTenantRuleData(tenantKey: string, signal?: AbortSign
     for (const row of rpcRows(response.data) as Array<Record<string, unknown>>) {
       if (typeof row.relation === 'string') deleted[row.relation] = Number(row.deleted ?? 0);
     }
-    return { ok: true, deleted };
+    return (await referenceDataDeleted(tenantKey, db, signal)) ? { ok: true, deleted } : { ok: false, reason: 'unavailable' };
   } catch (error) {
     if (signal?.aborted) throw error;
     console.error(`${LOG} tenant rule data delete failed`, { rpc: RPC, error: error instanceof Error ? error.name : 'unknown' });

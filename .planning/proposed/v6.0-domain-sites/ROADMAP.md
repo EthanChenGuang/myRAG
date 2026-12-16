@@ -11,6 +11,7 @@
 - [ ] **Phase 9: Structure, Time & Reference Capabilities** (PROPOSED, optional: built as far as the Legal baseline confirms) - Addressable numbered units inside a section, validity dates supplied at import with point-in-time retrieval, canonical reference keys with an exact leg and one-hop expansion; domain-neutral, behind switches that default to off
 - [ ] **Phase 10: Legal Domain Site** (PROPOSED) - Italian-only site on its own Supabase and Vercel projects; licensed corpus, reviewed golden set, pre-registered arms, the legal scorecard against the general default, owner-decided settings, go-live checks; authoritative legal resources by Brief 2 (DOM-01 to DOM-14)
 - [ ] **Phase 11: Finance Domain Site** (SLOT) - Not planned. Same success rule: the finance scorecard against the general default. Chinese, Italian and English with cross-lingual retrieval; pre-launch and production projects in the Pro organisation "ChenGuang's Org"; planned after Legal; authoritative finance resources by Brief 3 (DOM-01 to DOM-14)
+- [ ] **Phase 12: Half-Precision Vector Storage** (PROPOSED, added 2026-12-08) - The 1536-dimension vectors of the current embedding model can be stored and searched as `halfvec(1536)` with an HNSW `halfvec_cosine_ops` index (m=64, ef_construction=200), filled from the stored float4 vectors without provider calls, behind a switch whose default is today's behaviour; recall against float4 is measured against gates registered first; dropping the float4 copy and each site's switch are owner decisions, medical recommended first (VEC-01 to VEC-08)
 
 ## Order
 
@@ -19,6 +20,8 @@ Phase 8 comes first in the milestone: it fixes what each environment is and how 
 Phase 8.1 is a decimal insertion after Phase 8 (GSD convention for work added between planned phases). It is numbered there, and not 9.1 or 10, because its only dependency inside the milestone is Phase 8's go-live checklist, it needs nothing from Phase 9 to start, and inserting it renumbers nothing: Legal keeps 10 and its plan files 10-01 to 10-07 keep their names and paths. A need that configuration cannot express is handed to Phase 9 as a domain-neutral capability (DOM-07), and only the arm that needs it waits. Its work before go-live needs only trunk and the existing medical pre-launch project, and runs in parallel with Phase 10 waves 1 to 4; the two phases share no file and no project.
 
 Phase 10 waves 1 to 4 need only trunk and run first, alongside or before Phase 9. Phase 9 is planned in detail (`/gsd-plan-phase 9`) after plan 10-07 delivers the baseline failure report (SITE-10). Phase 10's later waves that use a capability wait for it. Phase 9 sits before Phase 10 in numbering because its capabilities are shared by every domain phase; the dependency is on later waves only.
+
+Phase 12 (added on 2026-12-08 by `/gsd-phase` add rules: the next integer after 11) is domain-neutral storage work for every site and needs only trunk. Its number does not order it after Phase 11: it waits for no phase of this milestone, no phase waits for it, and it shares no plan file with 8.1, 9 or 10. It touches product code (migrations, retrieval functions, the embedding write path), which DOM-07 rules out inside Phase 8.1, so it is not an 8.1 plan. Its live steps run on one site at a time in the order the owner decides (medical is recommended first, because its vector storage is the largest and its HNSW index is closest to the instance's memory); a site's switch and the removal of its float4 copy are that site's owner decisions.
 
 Planning order (`briefs/DOMAIN-BRIEFS.md`): each domain phase is planned by its own `/gsd-plan-phase` run after the owner approves the briefs. Medical (8.1) is planned first: it already has a corpus, a golden set and experiment results, so it gives the first scorecard and tests the scorecard process. Legal (10) runs in parallel: its research and first plans are checked, and Brief 2 adds the authoritative resources. Finance (11) is last, as the owner decided earlier.
 
@@ -118,10 +121,51 @@ Plans:
   5. Patterns, templates, aliases and keys never cross tenants in either deployment mode; their functions are service-role only; every tenant pattern is validated when saved and runs only in the time-boxed worker; purge removes the new values.
   6. The synthetic fixture items for unit citation, point-in-time and reference lookup pass the pre-registered gates with the switches on, and no other slice drops beyond the noise band.
 **Live verification**: Apply the phase's migrations on the legal project and check grants; import the legal tenant's rule, pattern and alias files (kept outside the repository) and run the capability arms of Phase 10 on the real golden set.
-**Plans**: not planned yet. Estimated 20 to 28 plans; migration block to be claimed at planning time (the next free block above 1019 on trunk then).
+**Plans**: 33 plans: 09-01 (done) and 32 plans in 9 waves written by `/gsd-plan-phase 9` (09-02 to 09-33, see `phases/09-structure-time-reference-capabilities/09-PLAN-INDEX.md`); plan check passed at iteration 4 (`09-PLAN-CHECK-4.md`). Migrations: roles 1 to 5 claim 1037 to 1041 by each executor's scan (1042 and 1043 are on main, D-52). CAP-11 deferred and CAP-12 an owner decision (D-18). 09-25 and 09-33 are marked (human).
 
 Plans:
-- [ ] 09-01-PLAN.md: Chunking profile retire and purge command (CAP-13; Phase 9 request 22). Planned ahead of the phase on 2026-12-04 by the relayed owner decision C-S7. It depends on no other CAP requirement and none depends on it. Migration number 1027 is reserved for it. The live apply is an owner checkpoint. The other plans of the phase are not planned yet.
+- [x] 09-01-PLAN.md: Chunking profile retire and purge command (CAP-13; Phase 9 request 22). Planned ahead of the phase on 2026-12-04 by the relayed owner decision C-S7; executed and on main (09-01-SUMMARY.md); migration 1027. The live apply is an owner checkpoint.
+**Wave 1**
+- [ ] 09-02-PLAN.md — Switches of the run, inert
+- [ ] 09-03-PLAN.md — Contracts of the run: three optional fields and an order rule on the backfill manifest entry
+- [ ] 09-04-PLAN.md — Off reference
+- [ ] 09-05-PLAN.md — Fixture tenant wiring and tracer
+- [ ] 09-06-PLAN.md — Migration "reference tenant data"
+- [ ] 09-07-PLAN.md — Migration "reference key store and phase registration"
+- [ ] 09-08-PLAN.md — Reference rules core: template grammar, marker and document-key normalization, save-time validation on the existing validator…
+- [ ] 09-17-PLAN.md — Migration "import origin for effective dates"
+- [ ] 09-25-PLAN.md — Real-data readings of A, B and C (human: paid step S25-1 auto under USD 2.00; the upload needs the owner's go)
+**Wave 2**
+- [ ] 09-09-PLAN.md — Reference service, rule-set loader, admin routes (reference-rules, reference-rules/test, reference-aliases
+- [ ] 09-10-PLAN.md — Migration "reference read functions"
+- [ ] 09-18-PLAN.md — Import validity through ingestion
+- [ ] 09-19-PLAN.md — The as-of request
+- [ ] 09-26-PLAN.md — Gate registration files and gate module
+- [ ] 09-27-PLAN.md — Fixture corpus and tenant data: per language one document in three versions of one lineage and two single-version documents…
+**Wave 3**
+- [ ] 09-11-PLAN.md — The command rag:references with import and export (report first, the exit codes of rag:rules)
+- [ ] 09-12-PLAN.md — Key builder and ingest-time indexer
+- [ ] 09-13-PLAN.md — Resolve stage, lookup client, hash block, result summary
+- [ ] 09-20-PLAN.md — Backfill manifest validity
+- [ ] 09-21-PLAN.md — Upload routes
+- [ ] 09-28-PLAN.md — Fixture golden items in their own golden file, with manifest and split, in the composition of the gates file
+**Wave 4**
+- [ ] 09-14-PLAN.md — The command rag:reference-keys with rebuild (report first: exit 2 means stopped after the report, 64 means usage
+- [ ] 09-15-PLAN.md — Exact reference leg: list ref:0 at weight N9-1, built by a row builder of its own so that leg-only hits carry no similarity,…
+**Wave 5**
+- [ ] 09-16-PLAN.md — One-hop expansion
+- [ ] 09-22-PLAN.md — As-of on every leg: migration "as-of check for candidate chunks" (a SECURITY INVOKER function with its own grants, on the body…
+- [ ] 09-23-PLAN.md — Validity for stored versions
+- [ ] 09-29-PLAN.md — Fixture seeding in both modes
+**Wave 6**
+- [ ] 09-24-PLAN.md — Proposal of an as-of date from one explicit date in the question (own switch, D-37), computed once in the query layer and…
+- [ ] 09-30-PLAN.md — Isolation, access and purge sweep
+**Wave 7**
+- [ ] 09-31-PLAN.md — Proof run and record: off identity on the complete tree, the comparison on the main set, the gate runs on the fixture set,…
+**Wave 8**
+- [ ] 09-32-PLAN.md — Documentation and hand-off
+**Wave 9**
+- [ ] 09-33-PLAN.md — Live verification on the legal pre-launch project (human: live verification on the legal project)
 
 **UI hint**: yes (switch controls only)
 
@@ -162,12 +206,29 @@ Plans:
 **Scorecard principle and brief** (PROPOSED): Finance follows the scorecard principle in full (DOM-01 to DOM-14), as Medical and Legal do. Brief 3 (`briefs/DOMAIN-BRIEFS.md`) names the candidate finance resources; they are candidates until the phase research has verified each licence on its primary page. Phase 11 gets its own `/gsd-plan-phase 11` run after the owner approves the briefs, after Legal.
 **Plans**: none.
 
+### Phase 12: Half-Precision Vector Storage (PROPOSED)
+**Goal**: Every site can keep the vectors of its current embedding model (`text-embedding-3-small`, 1536 dimensions) as `halfvec(1536)` instead of float4, so that vector storage and the HNSW index take about half the space, without changing which answers users get: with the switch at its default nothing changes; with it on, retrieval quality against float4 stays inside a noise band registered before any run, and the float4 copy is removed only by an owner decision per site
+**Depends on**: v5.0 on trunk (embedding profiles and `chunk_embeddings` with halfvec storage, Phase 3; the EMB-05 activation gate; `hybrid_search_chunks` and `rag_bm25_search_chunks` newest bodies 1043; publish flips in place 1033; access groups 0920 to 0939; vector sync 0701 to 0748; the eval harness and `rag_eval.ship_check`). Migration numbers from 1046 (1044 and 1045 are reserved by `exec/quick-gather-limit-default` and `exec/quick-lexical-partial-gin`; each executor scans every origin branch and reserves its number with a pushed placeholder). Nothing in Phases 8.1, 9, 10 or 11
+**Requirements**: VEC-01, VEC-02, VEC-03, VEC-04, VEC-05, VEC-06, VEC-07, VEC-08
+**Success Criteria** (what must be TRUE):
+  1. A free read on each site has recorded, as numbers only, where its vector bytes are: vectors by row class, `document_chunks` heap, TOAST and index sizes, the share of TOAST that is live vectors versus reclaimable space, the HNSW size against the instance's memory, and the pgvector version; the expected saving of halfvec is computed from it before the design is fixed (VEC-01).
+  2. With the new switch at its default, chat, embed, voice and eval retrieve exactly as before (paired differences zero in both fixture modes and both tenancy modes), no halfvec row is written, and the switch is mirrored in every config location (`check-config` passes) (VEC-02).
+  3. Existing vectors are converted to `halfvec(1536)` by SQL cast, without an embedding call, in bounded and resumable batches per tenant that fit the statement timeouts, from a report-first command; new chunks are written in both forms while the switch asks for it (VEC-03).
+  4. The `halfvec_cosine_ops` HNSW index (m=64, ef_construction=200, pgvector in `public`) is built `CONCURRENTLY` on a live site by the owner from a run sheet (the Management API stops a statement after about two minutes), with a memory and time estimate before and a validity check after; an invalid index is detected and rebuilt (VEC-04).
+  5. With the switch on, every leg that reads the dense vector searches the halfvec copy with the same filters, tenant guard and access groups; a tenant whose copy is incomplete is answered from float4 and the trace says so (VEC-05).
+  6. Recall@k, MRR and nDCG of halfvec against float4 (and the top-k overlap of each against exact float4 search) were measured on the fixture and on each site's golden set against `12-GATES.md`, registered and pushed before any run, together with storage and per-leg p50/p95 latency; no default changes without the ship check and the owner's decision (VEC-06).
+  7. Switching back restores float4 search at once while the float4 vectors exist; removing the float4 copy is a separate report-first owner step per site, with a backup note, the way back (cast up from halfvec, or re-embed) and the VACUUM and REINDEX guidance with what each step locks (VEC-07).
+  8. Every new function is service-role only with the tenant guard, tests run in both tenancy modes, the purge and the vector sync reach the new store, and no tenant's vectors are readable through another tenant's search (VEC-08).
+**Live verification**: The backfill, the index build and the recall reading on each site's golden set, medical first if the owner so decides; every write to a site's database (migration, backfill, index build, switch, removal of the float4 copy) is an owner-started step from a run sheet. Never general production before the owner says so.
+**Plans**: 13 plans in 8 waves written by `/gsd-plan-phase 12` (12-01 to 12-13, see `phases/12-halfvec-vector-storage/12-PLAN-INDEX.md`); gates `12-GATES.md` registered before any run. 12-01 (free read on medical, then one blocking owner decision: storage option, lexical-hit similarity source, VEC-04 wording) gates the code plans; 12-13 (live steps, one site at a time) is (human). Migration candidates 1047 to 1050 (1046 is taken by `exec/quick-search-rpc-timeout`); redefined search functions keep `statement_timeout = '15s'`.
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 8. Environment Topology | 0/0 | Proposed, not planned | - |
 | 8.1 Medical Site Tuning | 0/23 (16 waves) | Proposed, plans written by `/gsd-plan-phase 8.1`; check record in the phase directory | - |
-| 9. Structure, Time & Reference Capabilities | 0/0 | Proposed, not planned | - |
+| 9. Structure, Time & Reference Capabilities | 1/33 | Planned (32 plans in 9 waves; 09-01 done) | - |
 | 10. Legal Domain Site | 0/7 (first four waves) | Proposed, plans written and checked; Brief 2 resources to be planned by `/gsd-plan-phase 10` | - |
 | 11. Finance Domain Site | 0/0 | Slot | - |
+| 12. Half-Precision Vector Storage | 0/13 (8 waves) | Proposed, plans written by `/gsd-plan-phase 12` | - |

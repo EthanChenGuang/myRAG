@@ -2,11 +2,16 @@ import { create } from 'zustand';
 import { supabase, type Chat } from './supabase';
 import { ExtendedMessage, DBMessage, toDBMessages } from '@/types/chat';
 import { StorageError } from '@supabase/storage-js';
-import { generateTitle, generateSmartTitle, generateBasicTitle, hasEnoughContentForTitle, cleanMarkdown } from './title-generator';
+import { generateTitle, generateSmartTitle, generateBasicTitle, hasEnoughContentForTitle, cleanMarkdown, titleToStore } from './title-generator';
 import { generateChatTitleFromToolCall, isToolApprovalRequest, extractToolCallInfo } from './chat-title-utils';
 import { v4 as uuidv4 } from 'uuid';
+import { isMultiTenant } from './deployment-mode';
+import { FOLDER_MOVE_REFUSAL_MESSAGES, folderMoveRefusal } from './folder-workspace';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { isInGhostMode } from './ghost-mode-store';
+import { useOrganizationStore } from '@/lib/stores/organization-store';
+import { getListWorkspace, isSameListWorkspace } from './active-organization';
+import { clearChatsCache } from '@/lib/chat/sidebar-chats-cache';
 
 import type { supabase as SupabaseClient } from './supabase';
 import type { ContentPart } from '@/types/chat';
@@ -198,7 +203,7 @@ function generateTitleWithToolCallSupport(
     : undefined;
 
   // No tool approval request found, use regular title generation with callback
-  return generateTitle(messages, titleCallback);
+  return generateTitle(messages, titleCallback, chatId ? { chatId } : {});
 }
 
 // Optimized state update with single mutation
@@ -240,6 +245,8 @@ function updateLocalChatState(set: any, updatedChat: Chat) {
 let isCreatingChat = false;
 let lastCreationTime = 0;
 
+let chatListRequestSeq = 0;
+
 export const useChatStore = create<ChatStore>((set, get) => ({
   chats: [],
   folders: [],
@@ -253,10 +260,19 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
   fetchChats: async (organizationId?: string | null) => {
     set({ isLoading: true, error: null });
+    // Without an explicit workspace, list the current one: the API reads a missing organization_id as the personal
+    // workspace, which in a team workspace is an empty list.
+    if (organizationId === undefined && isMultiTenant()) {
+      const { currentOrganization, isPersonalMode } = useOrganizationStore.getState();
+      organizationId = isPersonalMode ? null : currentOrganization?.id;
+    }
+    // Only the newest call may write the list: an older answer that lands later is stale.
+    const requestSeq = ++chatListRequestSeq;
     try {
-      // Build URL with organization context if provided
-      const orgParam = organizationId !== undefined
-        ? `&organization_id=${organizationId === null ? 'null' : organizationId}`
+      // Without an argument the list of the workspace selected now is loaded
+      const workspace = organizationId !== undefined ? organizationId : getListWorkspace();
+      const orgParam = workspace !== undefined
+        ? `&organization_id=${workspace === null ? 'null' : workspace}`
         : '';
       // Fetch initial page with higher limit for sidebar
       const response = await fetch(`/api/chats?page=1&limit=50${orgParam}`, {
@@ -266,13 +282,20 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       if (!response.ok) {
         const errorData = await response.json();
         if (response.status === 401) {
-          set({ chats: [], filteredChats: [] });
+          if (requestSeq === chatListRequestSeq) set({ chats: [], filteredChats: [] });
           return undefined;
         }
         throw new Error(errorData.error || 'Failed to fetch chats');
       }
 
       const { chats, pagination } = await response.json();
+      // A newer request owns the list; an older answer is not handed back either, so no caller caches another workspace's list
+      if (requestSeq !== chatListRequestSeq) return undefined;
+
+      // A caller holding an earlier workspace, or a switch while the request ran: never show another workspace's list
+      if (!isSameListWorkspace(workspace, getListWorkspace())) {
+        return undefined;
+      }
 
       // Debug: Logging chat IDs for verification
 
@@ -310,7 +333,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   fetchFolders: async () => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch('/api/folders', {
+      // Multi-tenant: the folders of the workspace selected now
+      const workspace = getListWorkspace();
+      const orgParam = workspace !== undefined ? `?organization_id=${workspace === null ? 'null' : workspace}` : '';
+      const response = await fetch(`/api/folders${orgParam}`, {
         credentials: 'include',
       });
 
@@ -324,6 +350,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       }
 
       const { folders } = await response.json();
+
+      // The user switched workspace while the request ran: never show another workspace's folders
+      if (!isSameListWorkspace(workspace, getListWorkspace())) {
+        return undefined;
+      }
 
       set({
         folders: folders || []
@@ -596,8 +627,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         updated_at: new Date().toISOString(),
       };
 
-      if (!hasPendingTitle) {
-        updateData.title = title;
+      const storedTitle = hasPendingTitle ? undefined : titleToStore(title, existingChat?.title);
+      if (storedTitle !== undefined) {
+        updateData.title = storedTitle;
       }
 
       const { data, error } = await supabase
@@ -816,11 +848,15 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      // Multi-tenant: the folder belongs to the workspace selected now (null = personal)
+      const workspace = getListWorkspace();
+
       const { data, error } = await supabase
         .from('folders')
         .insert([{
           ...input,
           user_id: user.id,
+          ...(workspace !== undefined ? { organization_id: workspace } : {}),
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         }])
@@ -829,9 +865,11 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
       if (error) throw error;
 
-      set((state) => ({
-        folders: [...state.folders, data]
-      }));
+      if (isSameListWorkspace(workspace, getListWorkspace())) {
+        set((state) => ({
+          folders: [...state.folders, data]
+        }));
+      }
 
       return data.id;
     } catch (error: any) {
@@ -941,6 +979,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
+      // Multi-tenant: a chat goes only into a folder of its own workspace
+      if (folderId && isMultiTenant()) {
+        const refusal = await folderMoveRefusal(supabase, user.id, folderId, [chatId]);
+        if (refusal) throw new Error(FOLDER_MOVE_REFUSAL_MESSAGES[refusal]);
+      }
+
       const { error } = await supabase
         .from('chats')
         .update({
@@ -970,6 +1014,12 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
+
+      // Multi-tenant: a chat goes only into a folder of its own workspace
+      if (folderId && isMultiTenant()) {
+        const refusal = await folderMoveRefusal(supabase, user.id, folderId, chatIds);
+        if (refusal) throw new Error(FOLDER_MOVE_REFUSAL_MESSAGES[refusal]);
+      }
 
       // Use the database function for batch operations
       const { data, error } = await supabase
@@ -1009,6 +1059,23 @@ export const useChatStore = create<ChatStore>((set, get) => ({
     return folders.filter(folder => !folder.pinned);
   }
 }));
+
+type WorkspaceState = { currentOrganization: { id: string } | null; isPersonalMode: boolean };
+const selectedWorkspace = (state: WorkspaceState): string | null =>
+  state.isPersonalMode ? null : state.currentOrganization?.id ?? null;
+
+/** On a workspace switch the previous workspace's chat list leaves memory and the session cache before the next render. */
+export function clearChatListOnWorkspaceSwitch(next: WorkspaceState, previous: WorkspaceState, storage?: Storage): void {
+  if (!isMultiTenant()) return;
+  const workspace = selectedWorkspace(next);
+  if (workspace === selectedWorkspace(previous)) return;
+  chatListRequestSeq++;
+  useChatStore.setState({ chats: [], filteredChats: [] });
+  const target = storage ?? (typeof window !== 'undefined' ? window.sessionStorage : undefined);
+  if (target) clearChatsCache(target, { keep: workspace });
+}
+
+useOrganizationStore.subscribe((state, previous) => clearChatListOnWorkspaceSwitch(state, previous));
 
 // Export standalone functions for compatibility with existing code
 export const createChat = (messages: DBMessage[], folderId?: string, organizationId?: string | null): Promise<string | null> => {

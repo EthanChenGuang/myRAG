@@ -10,6 +10,7 @@ import { applyMigrationFiles, migrationFiles } from '../../eval/harness/migratio
 import { FIXTURE_USER_ID, createEmptyFixtureDatabase, type DeploymentMode } from '../../eval/harness/pglite-supabase.mts';
 import { bm25Reference, type Bm25Stats } from '../helpers/bm25-reference.ts';
 import { lcg, neutralLexicalCorpus } from '../helpers/neutral-lexical-corpus.ts';
+import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
 
 /**
  * 0904 rag_bm25_search_chunks (D-13, D-22, D-23, D-25, D-32): scores equal an independent BM25 reference computed from the caller's own
@@ -599,7 +600,7 @@ for (const mode of MODES) {
                 p.prosecdef AS definer, p.proconfig AS config
          FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'rag_bm25_search_chunks'`,
       );
-      assert.deepEqual(acl.rows, [{ anon: false, authenticated: false, service_role: true, public_exec: false, definer: false, config: ['search_path=""'] }]);
+      assert.deepEqual(acl.rows, [{ anon: false, authenticated: false, service_role: true, public_exec: false, definer: false, config: searchRpcConfig('rag_bm25_search_chunks') }]);
       for (const role of ['anon', 'authenticated']) {
         await db.exec(`SET ROLE ${role}`);
         try {

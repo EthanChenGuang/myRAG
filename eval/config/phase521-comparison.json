@@ -169,6 +169,7 @@
       "name": "budget-overflow-v2",
       "fixture_mode": "prechunked",
       "base": "eval/config/runs/budget-overflow-v2.json",
+      "baseline_run": "v2-all-off",
       "checks": [
         "gate",
         {

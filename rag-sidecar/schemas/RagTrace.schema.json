@@ -2343,6 +2343,147 @@
       "title": "TraceQueryTransform",
       "type": "object"
     },
+    "TraceReference": {
+      "additionalProperties": false,
+      "description": "Phase 9 CAP-08, D-40: counts, fixed code words and chunk ids only; never a spelling, a key, an alias or text.",
+      "properties": {
+        "expansion": {
+          "$ref": "#/$defs/TraceReferenceExpansion"
+        },
+        "leg": {
+          "$ref": "#/$defs/TraceReferenceLeg"
+        },
+        "resolve": {
+          "$ref": "#/$defs/TraceReferenceResolve"
+        }
+      },
+      "required": [
+        "resolve"
+      ],
+      "title": "TraceReference",
+      "type": "object"
+    },
+    "TraceReferenceExpansion": {
+      "additionalProperties": false,
+      "description": "One-hop expansion: the appended chunk ids and the tokens they took against their budget.",
+      "properties": {
+        "appended_chunk_ids": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Appended Chunk Ids",
+          "type": "array"
+        },
+        "appended_tokens": {
+          "minimum": 0,
+          "title": "Appended Tokens",
+          "type": "integer"
+        },
+        "budget_tokens": {
+          "minimum": 0,
+          "title": "Budget Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "appended_chunk_ids",
+        "appended_tokens",
+        "budget_tokens"
+      ],
+      "title": "TraceReferenceExpansion",
+      "type": "object"
+    },
+    "TraceReferenceLeg": {
+      "additionalProperties": false,
+      "description": "The exact reference leg: the ordered chunk ids of list ref:0, counts and the code word of a stand-down.",
+      "properties": {
+        "chunk_ids": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Chunk Ids",
+          "type": "array"
+        },
+        "leg_only": {
+          "minimum": 0,
+          "title": "Leg Only",
+          "type": "integer"
+        },
+        "reserved": {
+          "minimum": 0,
+          "title": "Reserved",
+          "type": "integer"
+        },
+        "stood_down": {
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Stood Down",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chunk_ids",
+        "leg_only",
+        "reserved"
+      ],
+      "title": "TraceReferenceLeg",
+      "type": "object"
+    },
+    "TraceReferenceResolve": {
+      "additionalProperties": false,
+      "description": "D-40: what the reference resolve stage found, as counts; a resolve timeout is unresolved and recorded.",
+      "properties": {
+        "ambiguous": {
+          "minimum": 0,
+          "title": "Ambiguous",
+          "type": "integer"
+        },
+        "capped": {
+          "minimum": 0,
+          "title": "Capped",
+          "type": "integer"
+        },
+        "doc_only": {
+          "minimum": 0,
+          "title": "Doc Only",
+          "type": "integer"
+        },
+        "matched": {
+          "minimum": 0,
+          "title": "Matched",
+          "type": "integer"
+        },
+        "resolved": {
+          "minimum": 0,
+          "title": "Resolved",
+          "type": "integer"
+        },
+        "timed_out": {
+          "title": "Timed Out",
+          "type": "boolean"
+        },
+        "unresolved": {
+          "minimum": 0,
+          "title": "Unresolved",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "matched",
+        "resolved",
+        "unresolved",
+        "ambiguous",
+        "doc_only",
+        "capped"
+      ],
+      "title": "TraceReferenceResolve",
+      "type": "object"
+    },
     "TraceRefusal": {
       "additionalProperties": false,
       "properties": {
@@ -2900,6 +3041,9 @@
       },
       "title": "Query Transforms",
       "type": "array"
+    },
+    "reference": {
+      "$ref": "#/$defs/TraceReference"
     },
     "refusal": {
       "anyOf": [

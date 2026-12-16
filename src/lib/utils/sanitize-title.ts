@@ -35,61 +35,6 @@ export function sanitizeTitlePure(title: string): string {
       .trim();
   }
     
-  // Properly capitalize title
-  if (cleanTitle) {
-    // For questions, use a special capitalization approach
-    if (isQuestion) {
-      // Split into words
-      const words = cleanTitle.split(' ');
-      
-      // Capitalize first word always
-      if (words.length > 0) {
-        words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1).toLowerCase();
-      }
-      
-      // Capitalize proper nouns and key terms
-      for (let i = 1; i < words.length; i++) {
-        const word = words[i].toLowerCase();
-        
-        // Check if the word is a proper noun or key term
-        if (
-          // Acronyms (all caps)
-          words[i].toUpperCase() === words[i] && words[i].length > 1 ||
-          // Known proper nouns
-          ['javascript', 'typescript', 'python', 'react', 'node', 'api', 'html', 'css', 'sql', 'json', 'xml'].includes(word) ||
-          // Words that should be capitalized in titles
-          word.length > 3 && !['what', 'when', 'where', 'which', 'with', 'from', 'that', 'this', 'have', 'will', 'would', 'could', 'should'].includes(word)
-        ) {
-          words[i] = word.charAt(0).toUpperCase() + word.slice(1);
-        } else {
-          words[i] = word;
-        }
-      }
-      
-      cleanTitle = words.join(' ');
-    } else {
-      // For non-questions, use regular title case
-      cleanTitle = cleanTitle
-        .split(' ')
-        .map((word, index) => {
-          const lowerWord = word.toLowerCase();
-          
-          // Always capitalize first and last word
-          if (index === 0 || index === cleanTitle.split(' ').length - 1) {
-            return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-          }
-          
-          // Don't capitalize small words unless they're at the beginning
-          if (['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'in', 'nor', 'of', 'on', 'or', 'so', 'the', 'to', 'up', 'yet', 'with'].includes(lowerWord)) {
-            return lowerWord;
-          }
-          
-          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-        })
-        .join(' ');
-    }
-  }
-  
   // If the title is still empty after all processing, set a default
   if (!cleanTitle) {
     cleanTitle = 'New Chat';
@@ -100,7 +45,7 @@ export function sanitizeTitlePure(title: string): string {
     // Truncate at word boundary to avoid cutting mid-word
     const truncated = cleanTitle.substring(0, 67);
     const lastSpace = truncated.lastIndexOf(' ');
-    cleanTitle = (lastSpace > 50 ? truncated.substring(0, lastSpace) : truncated) + '...';
+    cleanTitle = (lastSpace > 50 ? truncated.substring(0, lastSpace) : truncated) + '…';
   }
   
   return cleanTitle;

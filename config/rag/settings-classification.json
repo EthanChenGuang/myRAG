@@ -22,6 +22,14 @@
       "side": "query"
     },
     {
+      "name": "RAG_AS_OF_FILTER",
+      "side": "query"
+    },
+    {
+      "name": "RAG_AS_OF_PROPOSE",
+      "side": "query"
+    },
+    {
       "name": "RAG_ATTRIBUTE_FILTER",
       "side": "query"
     },
@@ -118,6 +126,10 @@
     },
     {
       "name": "RAG_DECOMPOSED_ANSWER",
+      "side": "query"
+    },
+    {
+      "name": "RAG_DENSE_STORAGE",
       "side": "query"
     },
     {
@@ -382,6 +394,10 @@
       "mechanism": "reindex_identifiers"
     },
     {
+      "name": "RAG_IMPORT_VALIDITY",
+      "side": "query"
+    },
+    {
       "name": "RAG_INGEST_ASYNC",
       "side": "query"
     },
@@ -493,6 +509,22 @@
     },
     {
       "name": "RAG_LEXICAL_BM25_K1",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_KEEP",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_SHARE",
       "side": "query"
     },
     {
@@ -727,6 +759,10 @@
       "mechanism": "retranslate"
     },
     {
+      "name": "RAG_QUERY_LLM_PROVIDER_ORDER",
+      "side": "query"
+    },
+    {
       "name": "RAG_QUERY_SUBQ_FILTERS",
       "side": "query"
     },
@@ -751,6 +787,14 @@
       "side": "query"
     },
     {
+      "name": "RAG_REFERENCE_EXPANSION",
+      "side": "query"
+    },
+    {
+      "name": "RAG_REFERENCE_KEYS",
+      "side": "query"
+    },
+    {
       "name": "RAG_REFUSAL_FEEDBACK",
       "side": "query"
     },
@@ -760,6 +804,10 @@
     },
     {
       "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
+      "side": "query"
+    },
+    {
+      "name": "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK",
       "side": "query"
     },
     {
@@ -1044,6 +1092,10 @@
     },
     {
       "name": "RAG_VERSION_SCOPE",
+      "side": "query"
+    },
+    {
+      "name": "RAG_VERSION_SCOPE_DENSE",
       "side": "query"
     },
     {

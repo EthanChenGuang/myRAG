@@ -53,7 +53,10 @@ export interface Candidate {
   language?: string | null;
   /** Query layer only: the dense similarity under the standalone variant's list (0 when that list missed the chunk). */
   standaloneSimilarity?: number;
-  /** Phase 6 D-06 revision 1, only while RAG_REFUSAL_FLOOR_TRANSLATED is effective: the value the refusal floor read. */
+  /**
+   * Phase 6 D-06 revisions 1 and 2, only while RAG_REFUSAL_FLOOR_TRANSLATED is effective or the request tracks
+   * RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: the value the refusal floor read.
+   */
   floorSimilarity?: number;
 }
 
@@ -171,6 +174,8 @@ export interface ContextBlock {
   effectiveFrom?: string;
   /** Phase 6.2 D-11: the sub-questions (QueryPlan indexes) whose variants retrieved this block; absent without decomposition. */
   subQuestionIndexes?: number[];
+  /** CAP-09 (D-27): the chunk and document that cite this appended unit; absent on every retrieved block. */
+  referencedBy?: { chunkId: string; documentId: string };
 }
 
 export interface CitationLabel {
@@ -281,6 +286,8 @@ export interface QueryLayerOverrides {
   transforms?: Partial<QueryTransformSwitches>;
   semanticCache?: SemanticCacheBackend;
   queryParams?: QueryParamsOverrides;
+  /** Plan 06-59: the group deadline follows this profile's rule from the request's own numbers, without the code cap. */
+  deadlineProfile?: 'chat' | 'embed';
 }
 
 export interface StageOverrides {
@@ -321,6 +328,7 @@ export interface RunRetrievalInput {
   signal: AbortSignal;
   trace?: TraceCollector;
   stageOverrides?: StageOverrides;
+  /** The caller's filters; `asOf` (D-35) arrives only from parseRetrievalFilters, never set by a route itself. */
   retrievalFilters?: RetrievalFilterInput;
   /** Phase 6.2 P-35: the caller's retrievalFilters asked for versions current; a sub-question version proposal is then ignored. */
   callerVersionsCurrent?: true;
@@ -488,3 +496,6 @@ export interface IdentifierFilterSummary {
   fallback: boolean;
   nearMissDropped: number;
 }
+
+/** Phase 9 D-35: set by effectiveAsOf; recorded on the search stage detail by plan 09-22. */
+export type AsOfTraceCode = 'as_of' | 'as_of_ignored';

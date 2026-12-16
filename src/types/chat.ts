@@ -185,7 +185,7 @@ export interface DBMessage {
   name?: string;
   createdAt?: Date;
   attachments?: Attachment[];
-  metadata?: { ragTraceId?: string; rag?: RagTurnMetadata; usedDocumentIds?: string[] } & AnswerMessageMetadata & RefusalMessageMetadata;
+  metadata?: { ragTraceId?: string; sourceSignal?: true; rag?: RagTurnMetadata; usedDocumentIds?: string[] } & AnswerMessageMetadata & RefusalMessageMetadata;
 }
 
 interface AppMessageMetadata {
@@ -265,8 +265,9 @@ function persistedMetadataOf(metadata: Record<string, unknown> | undefined): DBM
   const rag = pickRagTurnMetadata(metadata?.rag);
   const answer = { ...pickAnswerMetadata(metadata), ...pickRefusalMetadata(metadata) };
   const usedDocumentIds = usedDocumentIdsOf(metadata);
+  const sourceSignal = ragTraceId && metadata?.sourceSignal === true ? { sourceSignal: true as const } : {};
   if (!ragTraceId && !rag && !usedDocumentIds && Object.keys(answer).length === 0) return undefined;
-  return { ...(ragTraceId ? { ragTraceId } : {}), ...(rag ? { rag } : {}), ...answer, ...(usedDocumentIds ? { usedDocumentIds } : {}) };
+  return { ...(ragTraceId ? { ragTraceId } : {}), ...sourceSignal, ...(rag ? { rag } : {}), ...answer, ...(usedDocumentIds ? { usedDocumentIds } : {}) };
 }
 
 /** D-22: the stored rag lives on the user message of its turn, so it moves off the assistant message. */

@@ -123,6 +123,16 @@ export async function postRefusalFeedback(
   return { ok: false, hidden: true };
 }
 
+/**
+ * The trace a source-open signal may name: only an answer whose server announced a log row for it (`sourceSignal`), so a
+ * deployment with the signal off never receives the POST.
+ */
+export function sourceSignalTrace(metadata: Record<string, unknown> | null | undefined): string | undefined {
+  if (!metadata || metadata.sourceSignal !== true) return undefined;
+  const traceId = metadata.ragTraceId;
+  return typeof traceId === 'string' && isTraceId(traceId) ? traceId : undefined;
+}
+
 /** D-12: chat-message records which trace a message belongs to, so a source of that message can be resolved; undefined removes it. */
 export function registerMessageTrace(messageId: string, traceId: string | undefined): void {
   if (traceId && isTraceId(traceId)) messageTraces.set(messageId, traceId);

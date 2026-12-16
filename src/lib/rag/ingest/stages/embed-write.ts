@@ -1,4 +1,5 @@
 import { isMissingPhase4Function, markV2Unavailable, resolveEffectivePipeline } from '../../v2/readiness';
+import { embedFailureCauseFor } from '../../embeddings/failure-host';
 import { EmbeddingProfileMismatch } from '../../embeddings/mrl';
 import { ProfileUnavailableError, type EmbeddingProfile } from '../../embeddings/active-profile';
 import { canonicalModelId, getEmbeddingProviderFor } from '../../embeddings/registry';
@@ -226,7 +227,7 @@ function logTargetFailure(target: EmbeddingTarget, failure: TargetFailure): void
     profile: target.profile.id,
     role: target.role,
     reason: failure.reason,
-    ...(cause instanceof Error ? { error: cause.name } : {}),
+    ...(cause instanceof Error ? { error: cause.name, cause: embedFailureCauseFor(cause, { provider: target.profile.provider, legacyColumn: target.profile.storage === 'legacy_column' }) } : {}),
   });
 }
 
@@ -630,19 +631,20 @@ async function writeCaptionLanguages(ctx: StageContext, documentId: string): Pro
 }
 
 /** RAG_TABLE_LOOKUP and RAG_IDENTIFIER_INDEX as the running process has them (the typed RAG configuration). */
-async function lookupIndexSwitches(): Promise<{ tables: boolean; identifiers: boolean }> {
+async function lookupIndexSwitches(): Promise<{ tables: boolean; identifiers: boolean; references: boolean }> {
   const [{ loadRagConfig }, { getRagDeps }] = await Promise.all([import('../../config'), import('../../deps')]);
   const { v2 } = loadRagConfig(getRagDeps().ragEnv());
-  return { tables: v2.tableLookup, identifiers: v2.identifierIndex };
+  // CAP-07 (D-19): reference keys are written only while RAG_REFERENCE_KEYS is effective (needs RAG_PIPELINE=v2).
+  return { tables: v2.tableLookup, identifiers: v2.identifierIndex, references: v2.referenceKeys };
 }
 
 /**
- * RET-12, RET-15 (D-15, D-28): with a switch on, the version's table rows and identifiers are written after its chunks, for every chunking
- * profile written at ingestion. Non-fatal: a failure leaves a warning code on the result and the backfills repair it; no new stage.
+ * RET-12, RET-15 (D-15, D-28), CAP-07: with a switch on, the version's table rows, identifiers and reference keys are written after its
+ * chunks, for every chunking profile written at ingestion. Non-fatal: a failure leaves a warning code on the result and the backfills repair it; no new stage.
  */
 async function indexForLookup(ctx: StageContext, documentId: string): Promise<void> {
   const switches = await lookupIndexSwitches();
-  if (!switches.tables && !switches.identifiers) return;
+  if (!switches.tables && !switches.identifiers && !switches.references) return;
   const report = await indexDocumentForLookup({ writer: ctx.writer, scope: ctx.input.scope, documentId, ...switches, signal: ctx.signal });
   for (const warning of report.warnings) if (!ctx.warnings.includes(warning)) ctx.warnings.push(warning);
 }

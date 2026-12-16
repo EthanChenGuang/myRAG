@@ -11,6 +11,7 @@ from rag_sidecar.contracts.ingest import DocType, OcrLanguage, ParseResult, chec
 from rag_sidecar.contracts.ingest_security import HiddenTextReport, UploadApproval
 from rag_sidecar.contracts.languages import Language
 from rag_sidecar.contracts.omit import OmitNoneModel, omit_none_schema
+from rag_sidecar.contracts.parse_eval import ImportValidity
 from rag_sidecar.contracts.routing import (
     DetectCounts,
     PageRange,
@@ -102,6 +103,11 @@ class JobSettingsSnapshot(_Contract):
     target_language: Language | None = None
     # Phase 4.3 D-16: the access label a backfill batch applies to each document (all, or g:<group> keys); None leaves the label untouched.
     access_keys: list[AccessKey] | None = Field(default=None, min_length=1, max_length=50)
+    # Phase 9 D-38: written only by a run with RAG_IMPORT_VALIDITY effective and a row that has values (plan 09-20), left out
+    # otherwise. An older sidecar rejects a snapshot carrying it (extra="forbid"): deploy the sidecar image first (step S33-4).
+    import_validity: ImportValidity | None = Field(
+        default=None, exclude_if=lambda value: value is None, json_schema_extra=omit_none_schema
+    )
 
     @model_validator(mode="after")
     def _tiers_are_ordered(self) -> JobSettingsSnapshot:

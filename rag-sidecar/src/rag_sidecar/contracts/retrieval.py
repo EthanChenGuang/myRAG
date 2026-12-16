@@ -317,11 +317,19 @@ class RetrievalFilters(_Contract):
         exclude_if=lambda value: value is None,
         json_schema_extra=_optional_object_schema,
     )
+    # Phase 9 D-36, D-35: the as-of calendar date; the HTTP body key is asOf (plan 09-19), the contract spells it as_of.
+    as_of: date | None = Field(default=None, exclude_if=_omit_none, json_schema_extra=omit_none_schema)
 
     @model_validator(mode="after")
     def _untagged_needs_scopes(self) -> "RetrievalFilters":
         if self.include_untagged and self.scopes is None:
             raise ValueError("include_untagged requires scopes")
+        return self
+
+    @model_validator(mode="after")
+    def _as_of_excludes_versions(self) -> "RetrievalFilters":
+        if self.as_of is not None and self.versions is not None:
+            raise ValueError("as_of and versions exclude each other")
         return self
 
     @field_validator("sources", mode="after")

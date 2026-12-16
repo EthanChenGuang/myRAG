@@ -5,6 +5,7 @@ import { originFields } from '../origin';
 import { applyDocumentAttributes } from '../attributes/apply';
 import { applyUploadScopes } from '../scopes/upload';
 import { applyUploadAccess } from '../access-label';
+import { applyImportValidity } from '../versions/import-validity';
 import {
   requireDocument,
   requireIdentity,
@@ -52,6 +53,8 @@ async function runFileHashDedup(ctx: StageContext): Promise<StageOutcome> {
   await applyUploadScopes(ctx);
   // D-23: the version's attributes (explicit, staged or inherited) also go on before any chunk; applyDocumentAttributes is a no-op while off.
   await applyDocumentAttributes(ctx);
+  // CAP-04: imported validity (dates with origin import, the label) goes on before any chunk, so the chunk writers copy the dates.
+  await applyImportValidity(ctx);
   return { kind: 'next' };
 }
 

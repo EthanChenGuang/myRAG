@@ -1,0 +1,16 @@
+{
+  "name": "cap-as-of",
+  "env": {
+    "RAG_PIPELINE": "v2",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_VERSION_SCOPE": "true",
+    "RAG_RERANKER": "none",
+    "RAG_QUERY_LAYER": "false",
+    "RAG_REFERENCE_KEYS": "false",
+    "RAG_REFERENCE_EXPANSION": "off",
+    "RAG_AS_OF_FILTER": "true",
+    "RAG_AS_OF_PROPOSE": "false",
+    "RAG_IMPORT_VALIDITY": "false"
+  },
+  "overrides": null
+}

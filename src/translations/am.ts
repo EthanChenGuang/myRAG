@@ -201,6 +201,7 @@ export const am = {
   sendPrompt: "ፕሮምፕት ላክ",
   searchingStatus: "የእውቀት ማከማቻውን በመፈለግ ላይ…",
   stopGenerating: "መፍጠር አቁም",
+  responseStopped: "ምላሹ ቆሟል።",
   useVoice: "ድምፅ ተጠቀም",
   stopRecording: "መመዝገብ አቁም",
   processing: "በሂደት ላይ...",
@@ -209,6 +210,10 @@ export const am = {
   documentReady: "ሰነድ ዝግጁ ነው",
   processingDocument: "ሰነድ በማስኬድ ላይ...",
   errorProcessingDocument: "ሰነድ ሲሰራ ስህተት ተፈጥሯል",
+  tempDocNotAttached: "ሰነዱ ወደ መልዕክትዎ አልታከለም። እንደገና ይሞክሩ ወይም ሌላ ፋይል ይምረጡ።",
+  tempDocPlainTextOnly: "እዚህ እንደ ጊዜያዊ ሰነድ ማያያዝ የሚቻለው ግልጽ ጽሑፍ (.txt) ፋይሎችን ብቻ ነው። ሰነዱ ወደ መልዕክትዎ አልታከለም።",
+  attachmentUploadFailed: "ምስሉ አልተሰቀለም። እንደገና ይሞክሩ ወይም ሌላ ፋይል ይምረጡ።",
+  tempDocPlainTextHint: "ግልጽ ጽሑፍ (.txt) ብቻ",
   imageReady: "ምስል ዝግጁ ነው",
   
   // 3D generation
@@ -305,6 +310,7 @@ export const am = {
   deleteFolderWithChats: "በዚህ ፎልደር ውስጥ ያሉ ሁሉንም ውይይቶች አስወግዱ",
   deleteFolderKeepChats: "ውይይቶች ወደ ስር ደረጃ ይገባሉ",
   chats: "ውይይቶች",
+  chatSingular: "ውይይት",
   
   // Disclaimer
   disclaimer: `${getAppName()} ስህተት ሊኖረው ይችላል። አስፈላጊ መረጃ ማረጋገጥ ይመከራል።`,
@@ -472,6 +478,7 @@ useDocumentContext: "የሰነድ አካባቢ ተጠቀም",
   
   // Relative time
   justNow: "አሁን አሁን",
+  oneMinuteAgo: "1 ደቂቃ በፊት",
   minutesAgo: "ደቂቃዎች በፊት",
   oneHourAgo: "1 ሰዓት በፊት",
   hoursAgo: "ሰዓታት በፊት",

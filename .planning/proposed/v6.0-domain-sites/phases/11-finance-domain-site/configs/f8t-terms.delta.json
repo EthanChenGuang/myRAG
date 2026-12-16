@@ -1,0 +1,11 @@
+{
+  "base": "leader of plan 11-11",
+  "env": {
+    "RAG_LEXICAL_DICTIONARY": "false",
+    "RAG_LEXICAL_SEARCH": "true",
+    "RAG_TERMINOLOGY": "true",
+    "RAG_TERMINOLOGY_DENSE": "false"
+  },
+  "name": "f8t-terms",
+  "overrides": {}
+}

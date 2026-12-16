@@ -172,6 +172,39 @@ describe('Query layer card: translated refusal floor (Phase 6 D-06 revision 1)',
   });
 });
 
+describe('Query layer card: history-fallback refusal floor (Phase 6 D-06 revision 2)', () => {
+  const ID = 'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK';
+
+  it('writes exactly one unchecked checkbox with id and name equal to the env name, a label and a wired help line', () => {
+    const section = card();
+    const tag = control(section, ID);
+    expect(attr(tag, 'name')).toBe(ID);
+    expect(attr(tag, 'autocomplete')).toBe('off');
+    expect(tag).toMatch(/type="checkbox"/);
+    expect(tag).toMatch(/class="checkbox checkbox-primary"/);
+    expect(/\bchecked\b/.test(tag)).toBe(false);
+    expect(html.split(`id="${ID}"`).length - 1).toBe(1);
+    const helpId = attr(tag, 'aria-describedby');
+    expect(helpId).toBe('rag-refusal-floor-history-fallback-help');
+    expect(block(section, ID)).toContain(`<span class="label-text min-w-0">`);
+    expect(block(section, ID)).toContain(`(<span translate="no">${ID}</span>)`);
+    const help = new RegExp(`<span class="label-text-alt min-w-0" id="${helpId}">([^<]+)</span>`).exec(section);
+    expect(help).not.toBeNull();
+    expect(help![1]).toMatch(/refusal floor/i);
+    expect(help![1]).toMatch(/previous question/i);
+    expect(help![1]).toMatch(/not voice/i);
+    expect(help![1]).toMatch(/off by default/i);
+  });
+
+  it('is a div.form-control.pl-8 directly after the RAG_QUERY_HISTORY_FALLBACK row', () => {
+    const section = card();
+    const parent = block(section, 'RAG_QUERY_HISTORY_FALLBACK');
+    const after = section.slice(section.indexOf(parent) + parent.length).trimStart();
+    expect(after.startsWith(block(section, ID))).toBe(true);
+    expect(block(section, ID).startsWith('<div class="form-control pl-8"')).toBe(true);
+  });
+});
+
 describe('Query layer card: calibrated refusal floor (D-34)', () => {
   const ID = 'RAG_REFUSAL_FLOOR_CALIBRATED';
 

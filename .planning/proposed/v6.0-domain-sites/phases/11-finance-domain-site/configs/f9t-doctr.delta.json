@@ -1,0 +1,8 @@
+{
+  "base": "base for translation arms (REC/site-ladder.md, plan 11-11)",
+  "env": {
+    "RAG_DOC_TRANSLATION": "on"
+  },
+  "name": "f9t-doctr",
+  "overrides": {}
+}

@@ -103,7 +103,7 @@ export function effectiveTuningParams(
  * dictionary version and the patterns fingerprint, each only while its switch is on.
  */
 export function tuningHashComponent(
-  config: Pick<RagConfig, 'v2'>,
+  config: Pick<RagConfig, 'v2' | 'importValidity' | 'denseStorage'>,
   params: TuningParams,
   lexicalStamp?: LexicalStamp,
 ): RetrievalConfigHashTuning | null {
@@ -122,6 +122,12 @@ export function tuningHashComponent(
     ...(v2.identifierIndex ? { identifier_index: true as const } : {}),
     ...(lexicalStamp && v2.lexicalDictionary ? { lexical_dictionary_version: lexicalStamp.dictVersion ?? LEXICAL_DICTIONARY_UNAVAILABLE } : {}),
     ...(lexicalStamp && v2.identifierIndex ? { identifier_patterns: lexicalStamp.patterns ?? IDENTIFIER_PATTERNS_UNAVAILABLE } : {}),
+    ...(v2.asOfFilter ? { as_of_filter: true as const } : {}),
+    ...(v2.asOfPropose ? { as_of_propose: true as const } : {}),
+    ...(v2.referenceExpansion === 'on' ? { reference_expansion: 'on' as const } : {}),
+    ...(v2.versionScopeDense === 'query_time' ? { version_scope_dense: 'query_time' as const } : {}),
+    ...(config.importValidity ? { import_validity: true as const } : {}),
+    ...(config.denseStorage === 'halfvec' ? { dense_storage: 'halfvec' as const } : {}),
   };
   return Object.keys(tuning).length > 0 ? tuning : null;
 }

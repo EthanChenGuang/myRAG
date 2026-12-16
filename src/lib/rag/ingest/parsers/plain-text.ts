@@ -72,6 +72,16 @@ export function decodeUtf8(bytes: Uint8Array): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
+/** The text of a txt, md or csv file read without a parser, or null when it is not one of them, holds a NUL byte or is not valid UTF-8. */
+export function strictPlainText(filename: string, mimeType: string, bytes: Uint8Array): string | null {
+  if (!isTextLike(filename, mimeType) || bytes.includes(0)) return null;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
 export function parsePlainText(input: { filename: string; mimeType: string; bytes: Uint8Array }): ParseResult {
   const text = decodeUtf8(input.bytes);
   return {

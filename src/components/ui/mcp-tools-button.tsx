@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { Hammer, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/components/providers/language-provider';
@@ -10,6 +11,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
+import { getAppName } from '@/lib/env';
 
 // Create a custom dialog content without the default close button
 const CustomDialogContent = React.forwardRef<
@@ -142,6 +144,9 @@ export function MCPToolsButton({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
+  // Signed out, /api/mcp/tools answers 401: nothing to load until a user is there
+  const { user, isAuthEnabled } = useAuth();
+  const canLoadTools = !isAuthEnabled || !!user;
 
   // Get API manager instance
   const apiManager = useMemo(() => McpToolsApiManager.getInstance(), []);
@@ -200,8 +205,9 @@ export function MCPToolsButton({
 
   // Fetch tools on mount with debouncing
   useEffect(() => {
+    if (!canLoadTools) return;
     debouncedFetchTools();
-  }, [debouncedFetchTools]);
+  }, [debouncedFetchTools, canLoadTools]);
 
   // Group tools by server with better server name mapping
   const groupedTools = useMemo(() => {
@@ -347,7 +353,7 @@ export function MCPToolsButton({
             </DialogPrimitive.Close>
             <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 pr-10">{t('availableMcpTools')}</h2>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-              myRAG can use tools provided by specialized servers using Model Context Protocol. 
+              <span translate="no" className="whitespace-nowrap">{getAppName()}</span> can use tools provided by specialized servers using Model Context Protocol.{' '}
               <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline ml-1">{t('learnMore')}</a>
             </p>
           </div>

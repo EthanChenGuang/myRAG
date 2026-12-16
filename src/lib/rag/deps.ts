@@ -7,7 +7,7 @@ import type { RawPipelineEnv } from './lang/resolve';
 import { getLanguageSettings } from './lang/settings';
 import type { EmbeddingProfile } from './embeddings/active-profile';
 import { EmbeddingProfileMismatch } from './embeddings/mrl';
-import { embedText } from './embeddings/openai';
+import { embedBatch, embedText } from './embeddings/openai';
 import { getEmbeddingProviderFor } from './embeddings/registry';
 import { isMultiTenant } from '@/lib/deployment-mode';
 import { readSecurityConfig, type SecurityConfig } from './security/config';
@@ -39,6 +39,15 @@ export interface ProfileQueryEmbedding {
   model: string;
 }
 
+/** Plan 09-34: document-side vectors and the model the provider reports (null for the legacy embedder, which reports none). */
+export interface DocumentEmbedding {
+  vectors: number[][];
+  model: string | null;
+}
+
+/** Plan 09-34: the group size of one provider request, as the ingest embed stage groups a document's chunks. */
+const DOCUMENT_EMBED_GROUP = 100;
+
 export interface RagDeps {
   adminClient: () => SupabaseClient | null;
   embedder: (text: string, opts: { signal: AbortSignal }) => Promise<number[]>;
@@ -49,6 +58,8 @@ export interface RagDeps {
     texts: string[],
     opts: { signal: AbortSignal; profile: EmbeddingProfile },
   ) => Promise<ProfileQueryEmbedding[] | null>;
+  /** Plan 09-34: the document side of the serving profile, used only by the version-scope dense scoring (never a query-side embedder). */
+  documentEmbedder: (texts: string[], opts: { signal: AbortSignal; profile: EmbeddingProfile | null }) => Promise<DocumentEmbedding>;
   now: () => number;
   randomId: () => string;
   ragEnv: () => RagEnvInput;
@@ -85,6 +96,11 @@ export interface RagDeps {
   semanticCacheAdmin: () => SemanticCache | null;
   /** Phase 8 D-31: eval harness only; absent in production. Serves the search, fuse and dedupe stages of eval requests. */
   retrievalCore?: RetrievalCoreDelegate;
+  /**
+   * Plan 08-26: eval harness only (--python-retrieval-fail); absent in production. A failed retrievalCore call falls back to the TS
+   * search stages as the production hand-off does (python_runtime skipped) instead of failing the request.
+   */
+  retrievalCoreFallback?: boolean;
   /**
    * Phase 8 stage 3 (PYR-03): eval harness only; absent in production. Builds the query transformer of each eval request
    * (getQueryTransformer); chat, embed, voice and media requests never read it.
@@ -144,6 +160,7 @@ function readRagEnvInput(): RagEnvInput {
     RAG_REFUSAL_THRESHOLD: process.env.RAG_REFUSAL_THRESHOLD ?? env.RAG_REFUSAL_THRESHOLD,
     RAG_REFUSAL_FLOOR: process.env.RAG_REFUSAL_FLOOR,
     RAG_REFUSAL_FLOOR_TRANSLATED: process.env.RAG_REFUSAL_FLOOR_TRANSLATED ?? env.RAG_REFUSAL_FLOOR_TRANSLATED,
+    RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: process.env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK ?? env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK,
     RAG_REFUSAL_FLOOR_CALIBRATED: process.env.RAG_REFUSAL_FLOOR_CALIBRATED ?? env.RAG_REFUSAL_FLOOR_CALIBRATED,
     RAG_CONTEXT_EDGE_ORDER: process.env.RAG_CONTEXT_EDGE_ORDER ?? env.RAG_CONTEXT_EDGE_ORDER,
     RAG_CONTEXT_COMPRESSION: process.env.RAG_CONTEXT_COMPRESSION ?? env.RAG_CONTEXT_COMPRESSION,
@@ -155,15 +172,26 @@ function readRagEnvInput(): RagEnvInput {
     RAG_LEXICAL_DICTIONARY: process.env.RAG_LEXICAL_DICTIONARY ?? env.RAG_LEXICAL_DICTIONARY,
     RAG_LEXICAL_STEM_IT: process.env.RAG_LEXICAL_STEM_IT ?? env.RAG_LEXICAL_STEM_IT,
     RAG_LEXICAL_SCORING: process.env.RAG_LEXICAL_SCORING ?? env.RAG_LEXICAL_SCORING,
+    RAG_DENSE_STORAGE: process.env.RAG_DENSE_STORAGE ?? env.RAG_DENSE_STORAGE,
     RAG_LEXICAL_BM25_K1: process.env.RAG_LEXICAL_BM25_K1 ?? env.RAG_LEXICAL_BM25_K1,
     RAG_LEXICAL_BM25_B: process.env.RAG_LEXICAL_BM25_B ?? env.RAG_LEXICAL_BM25_B,
     RAG_LEXICAL_DF_MODE: process.env.RAG_LEXICAL_DF_MODE ?? env.RAG_LEXICAL_DF_MODE,
     RAG_RERANK_LOCAL_STATS: process.env.RAG_RERANK_LOCAL_STATS ?? env.RAG_RERANK_LOCAL_STATS,
     RAG_RERANK_LOCAL_IDF: process.env.RAG_RERANK_LOCAL_IDF ?? env.RAG_RERANK_LOCAL_IDF,
+    RAG_LEXICAL_DF_CUTOFF: process.env.RAG_LEXICAL_DF_CUTOFF ?? env.RAG_LEXICAL_DF_CUTOFF,
+    RAG_LEXICAL_DF_CUTOFF_SHARE: process.env.RAG_LEXICAL_DF_CUTOFF_SHARE ?? env.RAG_LEXICAL_DF_CUTOFF_SHARE,
+    RAG_LEXICAL_DF_CUTOFF_KEEP: process.env.RAG_LEXICAL_DF_CUTOFF_KEEP ?? env.RAG_LEXICAL_DF_CUTOFF_KEEP,
+    RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: process.env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS ?? env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS,
     RAG_TERMINOLOGY: process.env.RAG_TERMINOLOGY,
     RAG_TERMINOLOGY_DENSE: process.env.RAG_TERMINOLOGY_DENSE,
     RAG_TERMINOLOGY_MINING: process.env.RAG_TERMINOLOGY_MINING,
     RAG_VERSION_SCOPE: process.env.RAG_VERSION_SCOPE ?? env.RAG_VERSION_SCOPE,
+    RAG_REFERENCE_KEYS: process.env.RAG_REFERENCE_KEYS ?? env.RAG_REFERENCE_KEYS,
+    RAG_REFERENCE_EXPANSION: process.env.RAG_REFERENCE_EXPANSION ?? env.RAG_REFERENCE_EXPANSION,
+    RAG_AS_OF_FILTER: process.env.RAG_AS_OF_FILTER ?? env.RAG_AS_OF_FILTER,
+    RAG_AS_OF_PROPOSE: process.env.RAG_AS_OF_PROPOSE ?? env.RAG_AS_OF_PROPOSE,
+    RAG_VERSION_SCOPE_DENSE: process.env.RAG_VERSION_SCOPE_DENSE ?? env.RAG_VERSION_SCOPE_DENSE,
+    RAG_IMPORT_VALIDITY: process.env.RAG_IMPORT_VALIDITY ?? env.RAG_IMPORT_VALIDITY,
     RAG_EMBED_VERSION_SCOPE: process.env.RAG_EMBED_VERSION_SCOPE ?? env.RAG_EMBED_VERSION_SCOPE,
     RAG_TABLE_LOOKUP: process.env.RAG_TABLE_LOOKUP ?? env.RAG_TABLE_LOOKUP,
     RAG_DUP_CLUSTERS: process.env.RAG_DUP_CLUSTERS ?? env.RAG_DUP_CLUSTERS,
@@ -195,6 +223,7 @@ function readRagEnvInput(): RagEnvInput {
     RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER ?? env.RAG_QUERY_LAYER,
     RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK ?? env.RAG_QUERY_FRAMEWORK,
     RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL ?? env.RAG_QUERY_LLM_MODEL,
+    RAG_QUERY_LLM_PROVIDER_ORDER: process.env.RAG_QUERY_LLM_PROVIDER_ORDER ?? env.RAG_QUERY_LLM_PROVIDER_ORDER,
     RAG_QUERY_CONDENSE: process.env.RAG_QUERY_CONDENSE ?? env.RAG_QUERY_CONDENSE,
     RAG_QUERY_EXPAND: process.env.RAG_QUERY_EXPAND ?? env.RAG_QUERY_EXPAND,
     RAG_QUERY_DECOMPOSE: process.env.RAG_QUERY_DECOMPOSE ?? env.RAG_QUERY_DECOMPOSE,
@@ -227,6 +256,7 @@ function readRagEnvInput(): RagEnvInput {
 }
 
 let defaultQueryLlm: QueryLlm | null = null;
+let defaultQueryLlmOrder = '';
 
 let defaultVerdictWriter: SemanticVerdictWriter | null = null;
 
@@ -255,8 +285,12 @@ function defaultSemanticVerdictWriter(): SemanticVerdictWriter {
 
 /** Built on first use for the configured RAG_QUERY_LLM_MODEL; the provider module itself loads on the first call. */
 function defaultQueryLlmClient(): QueryLlm {
-  const model = loadRagConfig(getRagDeps().ragEnv()).queryLayer.model;
-  if (!defaultQueryLlm || defaultQueryLlm.model !== model) defaultQueryLlm = createQueryLlm({ model });
+  const { model, providerOrder } = loadRagConfig(getRagDeps().ragEnv()).queryLayer;
+  const orderKey = providerOrder.join(',');
+  if (!defaultQueryLlm || defaultQueryLlm.model !== model || defaultQueryLlmOrder !== orderKey) {
+    defaultQueryLlm = createQueryLlm({ model, ...(providerOrder.length > 0 ? { providerOrder } : {}) });
+    defaultQueryLlmOrder = orderKey;
+  }
   return defaultQueryLlm;
 }
 
@@ -274,6 +308,20 @@ const defaults: RagDeps = {
     if (!provider.embedQueries) return null;
     const output = await provider.embedQueries(texts, { dims: profile.dims, signal });
     return output.vectors.map((vector) => ({ vector, model: output.model }));
+  },
+  // Only the provider the profile names: a sidecar-served profile fails with the provider's own error and never reaches another host.
+  documentEmbedder: async (texts, { signal, profile }) => {
+    if (profile === null || profile.storage === 'legacy_column') return { vectors: await embedBatch(texts, { signal }), model: null };
+    const provider = getEmbeddingProviderFor(profile.provider, profile.model);
+    const vectors: number[][] = [];
+    let model: string | null = null;
+    for (let start = 0; start < texts.length; start += DOCUMENT_EMBED_GROUP) {
+      signal.throwIfAborted();
+      const output = await provider.embedDocuments(texts.slice(start, start + DOCUMENT_EMBED_GROUP), { dims: profile.dims, signal });
+      vectors.push(...output.vectors);
+      model ??= output.model;
+    }
+    return { vectors, model };
   },
   now: () => Date.now(),
   randomId: () => randomUUID(),
@@ -350,6 +398,7 @@ export function verdictWriterDeps(): VerdictWriterDeps {
 export function resetRagDepsForTests(): void {
   overrides = {};
   defaultQueryLlm = null;
+  defaultQueryLlmOrder = '';
   wiredSemanticCall = null;
 }
 /** Phase 5.2.1 D-83: RAG_CONTEXT_TOKEN_BUDGET as the pipeline reads it, the document target of the prompt budget. */
@@ -383,4 +432,9 @@ export function currentModelRoutingConfig(): ModelRoutingConfig {
 /** D-29: the effective attribute filter mode ('off' unless RAG_ATTRIBUTE_FILTER, RAG_DOC_ATTRIBUTES and the v2 pipeline allow it). */
 export function currentAttributeFilterMode(): 'off' | 'hard' | 'soft' {
   return loadRagConfig(getRagDeps().ragEnv()).v2.attributeFilter;
+}
+
+/** D-35: true only while RAG_AS_OF_FILTER is effective (an effective RAG_VERSION_SCOPE under v2). */
+export function currentAsOfFilter(): boolean {
+  return loadRagConfig(getRagDeps().ragEnv()).v2.asOfFilter;
 }

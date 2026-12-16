@@ -1,0 +1,80 @@
+{
+  "plan": "EVAL-PLAN.md",
+  "h": 50000,
+  "items": 571,
+  "modes": {
+    "single-tenant": {
+      "chunks": 686,
+      "calls": 1142,
+      "differing_calls": 0,
+      "max_sigma": 467,
+      "metrics": {
+        "A:hybrid": {
+          "recall_at_10": 0.7387,
+          "mrr_at_20": 0.6224,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        },
+        "A:bm25": {
+          "recall_at_10": 0.7553,
+          "mrr_at_20": 0.6595,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        },
+        "B:hybrid": {
+          "recall_at_10": 0.7387,
+          "mrr_at_20": 0.6224,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        },
+        "B:bm25": {
+          "recall_at_10": 0.7553,
+          "mrr_at_20": 0.6595,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        }
+      }
+    },
+    "multi-tenant": {
+      "chunks": 686,
+      "calls": 1142,
+      "differing_calls": 0,
+      "max_sigma": 467,
+      "metrics": {
+        "A:hybrid": {
+          "recall_at_10": 0.7387,
+          "mrr_at_20": 0.6224,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        },
+        "A:bm25": {
+          "recall_at_10": 0.7553,
+          "mrr_at_20": 0.6595,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        },
+        "B:hybrid": {
+          "recall_at_10": 0.7387,
+          "mrr_at_20": 0.6224,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        },
+        "B:bm25": {
+          "recall_at_10": 0.7553,
+          "mrr_at_20": 0.6595,
+          "answerable": 421,
+          "unanswerable": 150,
+          "unanswerable_with_lexical_rows": 120
+        }
+      }
+    }
+  },
+  "verdict": "PASS"
+}

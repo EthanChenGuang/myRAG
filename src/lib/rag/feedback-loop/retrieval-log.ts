@@ -18,6 +18,8 @@ import {
 } from '@/lib/rag-eval/contracts.generated';
 import { calibratedQueryLanguageConfidence, loadLanguageConfidenceCalibration } from '../lang/confidence';
 import { effectiveLogMode, type EffectiveLogModeDeps } from './settings';
+import type { PythonRetrieveFailure } from '../v2/python-runtime-client';
+import type { StageRunStatus } from '../types';
 
 export type { LogContext } from '../types';
 export { queryFingerprint, toLanguageCode } from './query-codes';
@@ -40,6 +42,14 @@ export interface BuildRetrievalLogRowInput {
   languageConfidence?: LangConfidenceMode;
   /** The calibration file read under calibrated; defaults to eval/config/language-confidence-calibration.json. */
   calibrationFile?: string;
+  /** Plan 08-28: the python_runtime stage record, present only while the Python retrieval runtime is effective. */
+  pythonRuntime?: PythonRuntimeMarker;
+}
+
+export interface PythonRuntimeMarker {
+  status: StageRunStatus;
+  detail?: string;
+  latencyMs: number;
 }
 
 export const MAX_LOGGED_CANDIDATES = 50;
@@ -102,6 +112,37 @@ function stageLatency(raw: Record<string, number>): Record<string, number> {
     if (STAGE_KEY.test(name) && finite(value) && value >= 0) latency[name] = value;
   }
   return latency;
+}
+
+type FixedFallbackCode = Exclude<PythonRetrieveFailure, `http_${number}`> | 'failed';
+const FIXED_FALLBACK_CODES: ReadonlySet<string> = new Set<FixedFallbackCode>([
+  'not_configured',
+  'token_too_long',
+  'invalid_request',
+  'timeout',
+  'aborted',
+  'unreachable',
+  'invalid_reply',
+  'capability_mismatch',
+  'failed',
+]);
+const HTTP_FALLBACK_CODE = /^http_[1-5][0-9]{2}$/;
+
+export const PYTHON_RUNTIME_FALLBACK_KEY = 'python_runtime_fallback';
+export const PYTHON_RUNTIME_UNSUPPORTED_KEY = 'python_runtime_unsupported';
+
+/**
+ * Plan 08-28 (D-06, no migration): the log row keeps stage latency only, so the python_runtime record's status is carried as a
+ * derived key beside it: python_runtime_fallback_<reason> (skipped; the reason only from the PythonRetrieveFailure codes, a detail
+ * outside them gives the bare python_runtime_fallback) or python_runtime_unsupported (disabled). A served hop adds nothing.
+ */
+function pythonRuntimeKey(marker: PythonRuntimeMarker | undefined): Record<string, number> {
+  if (!marker || !finite(marker.latencyMs) || marker.latencyMs < 0) return {};
+  if (marker.status === 'disabled') return { [PYTHON_RUNTIME_UNSUPPORTED_KEY]: marker.latencyMs };
+  if (marker.status !== 'skipped') return {};
+  const detail = marker.detail;
+  const known = typeof detail === 'string' && (FIXED_FALLBACK_CODES.has(detail) || HTTP_FALLBACK_CODE.test(detail));
+  return { [known ? `${PYTHON_RUNTIME_FALLBACK_KEY}_${detail}` : PYTHON_RUNTIME_FALLBACK_KEY]: marker.latencyMs };
 }
 
 function languageConfidenceMode(explicit: LangConfidenceMode | undefined): LangConfidenceMode {
@@ -202,7 +243,7 @@ export function buildRetrievalLogRow(input: BuildRetrievalLogRowInput): Retrieva
     candidate_count: result.candidates.length,
     top_score: topScore(result),
     latency_ms: finite(input.latencyMs) && input.latencyMs >= 0 ? Math.round(input.latencyMs) : 0,
-    stage_latency: stageLatency(input.stageLatency),
+    stage_latency: { ...stageLatency(input.stageLatency), ...pythonRuntimeKey(input.pythonRuntime) },
     feedback_vote: null,
     feedback_kind: null,
     feedback_reasons: [],

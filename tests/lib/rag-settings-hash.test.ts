@@ -32,6 +32,7 @@ const NAME_TABLE: Array<[string, boolean]> = [
   ['RAG_CONTEXT_TOKEN_BUDGET', false],
   ['RAG_GROUNDEDNESS_MAX_PREMISE_TOKENS', false],
   ['RAG_MAX_KEY_TERMS', false],
+  ['RAG_REFERENCE_KEYS', false],
   ['MAX_COMPLETION_TOKENS', false],
   ['RAG_PIPELINE', false],
   ['NEXT_PUBLIC_AI_PROVIDER', false],

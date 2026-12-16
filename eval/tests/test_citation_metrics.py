@@ -217,3 +217,31 @@ def test_groundedness_counts_by_scorer_and_language():
         "hhem_2_1_open": {"en": GroundednessLabelCounts(verified=2, possibly_unreliable=1)},
         "none": {"it": GroundednessLabelCounts(not_checked=1)},
     }
+
+
+def _with_appended(trace: RagTrace, chunk_ids: list[str], alias: str) -> RagTrace:
+    payload = trace.model_dump(mode="json", exclude_none=True)
+    payload["context"] += f"\n[{alias}] {DOC}\n[Referenced context, cited by {DOC}]\nappended unit text"
+    payload["reference"] = {
+        "resolve": {"matched": 0, "resolved": 0, "unresolved": 0, "ambiguous": 0, "doc_only": 0, "capped": 0},
+        "expansion": {"appended_chunk_ids": chunk_ids, "appended_tokens": 12, "budget_tokens": 800},
+    }
+    return RagTrace.model_validate(payload)
+
+
+def test_a_citation_of_an_appended_referenced_block_is_valid():
+    """Plan 09-16 (D-48): an appended unit is labelled and citable, never kept; its chunk id is in reference.expansion."""
+    golden = [_item("a")]
+    base = _trace("a", citations=[_citation("S1", "c1", "chunk 1 text"), _citation("S3", "u1", "appended unit text", n=2)])
+    traces = [_with_appended(base, ["u1"], "S3")]
+    metrics = citation_metrics(traces, golden, requested=True)
+    assert metrics["invalid_citation_rate"].value == 0.0
+    assert metrics["invalid_citation_rate"].n == 2
+
+
+def test_a_chunk_neither_kept_nor_appended_stays_invalid():
+    golden = [_item("a")]
+    base = _trace("a", citations=[_citation("S3", "u9", "other text")])
+    traces = [_with_appended(base, ["u1"], "S3")]
+    metrics = citation_metrics(traces, golden, requested=True)
+    assert metrics["invalid_citation_rate"].value == 1.0
