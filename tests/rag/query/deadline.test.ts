@@ -3,6 +3,8 @@ import {
   GROUP_DEADLINE_CAP_MS,
   groupDeadlineMs,
   groupDeadlineSignal,
+  KB_SHARES_TIMEOUT_CAP_MS,
+  kbSharesTimeoutMs,
   QUERY_BUDGET_MS,
   transformAbortReason,
   transformSignal,
@@ -42,6 +44,21 @@ describe('groupDeadlineMs (A-7)', () => {
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 700.6, cacheTimeoutMs: 0 })).toBe(499);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 5000, cacheTimeoutMs: 150 })).toBe(0);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: Number.NaN, cacheTimeoutMs: 150 })).toBe(0);
+  });
+});
+
+describe('kbSharesTimeoutMs (A-12)', () => {
+  it('keeps the language-share read at min(translate timeout, 600 ms) for chat, embed, media and voice', () => {
+    expect(KB_SHARES_TIMEOUT_CAP_MS).toBe(600);
+    expect(kbSharesTimeoutMs('chat', 1750)).toBe(600);
+    expect(kbSharesTimeoutMs('embed', 1750)).toBe(600);
+    expect(kbSharesTimeoutMs('media', 1750)).toBe(600);
+    expect(kbSharesTimeoutMs('chat', 400)).toBe(400);
+    expect(kbSharesTimeoutMs('voice', 250)).toBe(250);
+  });
+
+  it('leaves the eval profile as it is', () => {
+    expect(kbSharesTimeoutMs('eval', 60000)).toBe(60000);
   });
 });
 
