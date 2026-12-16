@@ -5,13 +5,21 @@ Record of plan 11-11 (rules G6-1 to G6-18, V-1 to V-16). Counts, hashes, metric 
 gate commit: 49a592382e7ec2b7402b93dc0f8621b65958e6ac
 registered before run
 
+Revision 6 (2026-12-15): branch `exec/11-11-r6`, started from `main` at 92d3745d (train 101), which holds `exec/11-11` at 33a19d30, Revision 6 of `11-GATES.md` (dcac9c89) and the helper of task 0 (bb58a590).
+
+gate commit: bb58a5905aa0e38952364299acad0e6f964043c2
+route: Preview deployment of rag-fin (Revision 6)
+
 golden v1 review: machine read by claude-fable-5-2, no human review (Amendment 2)
 
 ## Decisions (rule V-12)
 
 decision 4 (site-ladder): approved [orchestrator rule of 2026-12-06 under the owner's standing authority relayed 2026-12-06T11:43Z; 11-CONTEXT A-21; the owner may overturn]
 
-No owner line was relayed for decision 17, decision 18 or the cap `site-rerank`; they carry no line here.
+decision 17: approve [owner 2026-12-14, delegated in executor session session_01X342si8Yndsz18JBPukcam with the words "你的建议是什么？按照你的建议执行。"; the executor recommended `17 approve`; relayed to the orchestrator session 01X342shLsAZx6PYph2vA7hc]
+decision 18: (b) [owner 2026-12-14T22:01Z, words "18选b, site-rerank的上限批准", relayed by the orchestrator session 01X342shLsAZx6PYph2vA7hc]
+decision 4 (site-rerank): approved [owner 2026-12-14T22:01Z, words "18选b, site-rerank的上限批准", cap $5.00, relayed by the orchestrator session 01X342shLsAZx6PYph2vA7hc]
+owner go for task 1 (Revision 6): 2026-12-15, words "开始任务 1", in executor session session_01X342si8Yndsz18JBPukcam
 
 ## Egress (rule V-11)
 
@@ -19,8 +27,48 @@ egress E-01: allowed
 egress E-02: allowed
 egress E-04: allowed
 
+## Inputs (task 1, step 3)
+
+Restored 2026-12-15T20:58Z from the private bucket `eval-artifacts` through five addresses the owner signed (R6-9), each call logged in `operations-11-11.md`. Archive hashes equal the recorded ones (`exp/11-07/results-11-07.tar.gz` 79e153f5…, `carry/corpus-carry.tar.gz` 12ba5ccd…, `SHA256SUMS` 7a2e6085…). Only the DEV half file and the corpus manifest were taken; the TEST half and the whole golden file were not fetched.
+
+arm-0 ranks sha256: 80b900613dc4da35cedd73162bcc97fd89672b7d011d8e6d610a88cf55ef00bc
+
+## State of R before any run (task 1, step 4; G6-15, G6-5)
+
+Read 2026-12-15 with the registered queries `newer-migrations`, `index-state` and `tenant-documents` (Management API, read only); requests and answers saved unedited under `PRIV/site-ladder/state/`.
+
+migration 1026: applied
+migration 1027: applied
+migration 1028: applied
+migration 1029: applied
+migration 1030: applied
+migration 1031: applied
+migration 1032: applied
+migration 1033: applied
+R before: 42994 chunks, lexical version 2, legacy vectors 42167, profile vectors 0, statistics none, active profile openai-3-small-1536
+tenant documents of R: 212
+
+## Vehicle (task 1, step 5; G6-R6, R6-1, R6-2, R6-4)
+
+Free reads of Vercel project `rag-fin` (team `team_tHRDIP8AtALXIH4nKvMjUBwg`) through the Vercel connector, each logged; answers saved under `PRIV/site-ladder/vercel/` (names, types, targets and plain values; no Sensitive value was decrypted). Names hash form: SHA-256 of the sorted lines `<NAME>=<plain value or set>` over the entries whose target holds the environment.
+
+stack commit: 07f25d57b91600b8c48e0cc7eab77fef0a1edb1e
+supabase paths that differ from the schema commit: 12
+production deployment: id=dpl_3bWSFCYJSxWzWpHMD6UbFgMCxj4o commit=c6ca5041e83a03bba279485684d1ca41e1570c9d
+production values read: 30 names sha256 aeb6cdf789565fe06580007a20dd37fc423194b7b15d8da60aadcf37f36b68e9
+preview deployments before: not reported by the connector's project read; the ten latest deployments are all Production
+vercel protection: SSO on every deployment except custom domains; the project's only custom domain is the site's (rag-fin.laoxiang.app), so no exempt domain is free for the vehicle
+preview names needed (R6-7): SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, OPENROUTER_API_KEY all set on Preview
+transition check: clear (2026-12-15T21:01)
+preview values recorded: 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41
+VOYAGE_API_KEY on Preview before: not set
+RAG_EVAL_SECRET on Preview: not set
+deployment lock: held for the wait (2026-12-15T21:01)
+
 ## Waits (rule V-8)
 
-waiting for the owner: decision 17
-waiting for the owner: OS-11-1 (private inputs not reachable: no signed bucket URL for golden/11-06, site/11-04, exp/11-07 in this session; the 11-17 signed URL expired, HTTP 400)
-waiting for the owner: OS-11-1 (local application process needs the finance service-role key, which this session may not use)
+answered: decision 17 (2026-12-14, line above)
+answered 2026-12-14T22:02Z (owner signed five download addresses, valid to 2026-12-15T22:02Z): OS-11-1 (private inputs not reachable: no signed bucket URL for golden/11-06, site/11-04, exp/11-07 in this session; the 11-17 signed URL expired, HTTP 400)
+answered: OS-11-1 (local application process) by `route: Preview deployment of rag-fin (Revision 6)`
+waiting for the owner: OS-11-1 (RAG_EVAL_SECRET not set on Preview)
+waiting for the owner: OS-11-1 (the Preview deployment is behind Vercel protection)
