@@ -43,7 +43,7 @@ import {
   writeCapSeedingRecord,
   type CapSeedingCounts,
 } from './cap-fixtures.mts';
-import { createFixtureDatabase, FIXTURE_USER_ID, seedFixtureFeatures, seedIngestDupClusters, seedRunLexicalStats, seedTerminology, type DeploymentMode, type FixtureMode, type TerminologySeedRow } from './pglite-supabase.mts';
+import { createFixtureDatabase, FIXTURE_USER_ID, seedFixtureFeatures, seedIngestDupClusters, seedRunHalfvec, seedRunLexicalStats, seedTerminology, type DeploymentMode, type FixtureMode, type TerminologySeedRow } from './pglite-supabase.mts';
 import { fixtureProcessEnv, startFakeEdge, type FakeEdge } from './fake-edge.mts';
 import { applyFixtureProcessEnv } from './process-env.mts';
 import {
@@ -96,6 +96,9 @@ export interface EvalRequestOptions {
   query_transforms?: NonNullable<RagRunRequest['options']>['query_transforms'];
   semantic_cache?: NonNullable<RagRunRequest['options']>['semantic_cache'];
   query_params?: NonNullable<RagRunRequest['options']>['query_params'];
+  stage_timeouts_ms?: NonNullable<RagRunRequest['options']>['stage_timeouts_ms'];
+  /** Plan 06-59: eval only; the group deadline follows this profile's rule from query_params. */
+  query_deadline_profile?: NonNullable<RagRunRequest['options']>['query_deadline_profile'];
   /** Phase 6.2 D-16: run each request through the voice entry point (retrieval only). */
   entry_profile?: 'voice';
   /** Phase 6.2 D-19, D-20: the model selection (an id or auto) the eval route resolves and routes; absent keeps today's model. */
@@ -208,6 +211,8 @@ export interface InProcessEval {
   corpusSha256: string;
   sqlSha256: Record<string, string>;
   fakeQueryLlm?: import('./fake-query-llm.mts').FakeQueryLlm;
+  /** Plan 06.2-62: the fake query LLM scenario the session was prepared with; absent for the base table. */
+  queryLlmScenario?: string;
   /** A-14: set when the session answers its query-LLM calls through the app's createQueryLlm instead of the fake. */
   liveQueryLlm?: LiveQueryLlm;
   /** Phase 8 stage 1: set when the session serves retrieval through the loopback Python worker (prepareInProcessEval.pythonRetrieval). */
@@ -435,6 +440,53 @@ export function shouldInstallFakeQueryLlm(env: Record<string, string | undefined
   return switchIsOn(env?.RAG_QUERY_LAYER, 'true') || options.queryLayer === true;
 }
 
+/** Plan 06.2-62: the fake query LLM table a session builds both fakes from; the base table unless a scenario is named. */
+export async function fakeQueryLlmTableFor(scenario: string | undefined): Promise<import('./fake-query-llm.mts').FakeQueryLlmTable> {
+  const { applyFakeQueryLlmScenario, loadFakeQueryLlmTable } = await import('./fake-query-llm.mts');
+  const table = loadFakeQueryLlmTable();
+  if (scenario === undefined) return table;
+  if (!table.scenarios?.[scenario]) throw new RunConfigError(`[Eval Harness] query_llm_scenario names an unknown scenario: ${scenario}`);
+  return applyFakeQueryLlmScenario(table, scenario);
+}
+
+const FAKE_QUERY_LLM_TABLE_PATH = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), 'eval/fixtures/query-llm/transforms.json');
+
+function knownQueryLlmScenario(name: string): boolean {
+  const table = JSON.parse(fs.readFileSync(FAKE_QUERY_LLM_TABLE_PATH, 'utf8')) as { scenarios?: Record<string, unknown> };
+  return Object.prototype.hasOwnProperty.call(table.scenarios ?? {}, name);
+}
+
+/**
+ * Plan 06.2-62: why a run-config query_llm_scenario cannot act on this run; null when it can. The scenario reaches only the in-process
+ * fake query LLM, so it is refused wherever that fake is not the query LLM the run answers with.
+ */
+export function queryLlmScenarioRefusal(
+  scenario: string | undefined,
+  context: {
+    baseUrl?: string;
+    liveQueryLlm?: boolean;
+    pythonTransforms?: boolean;
+    retained?: Pick<InProcessEval, 'queryLlmScenario'>;
+    effectiveEnv: Record<string, string | undefined>;
+    queryLayer?: boolean;
+  },
+): string | null {
+  if (context.retained && context.retained.queryLlmScenario !== scenario) {
+    return scenario === undefined
+      ? '[Eval Harness] a session prepared with a query_llm_scenario serves runs of that scenario only'
+      : '[Eval Harness] query_llm_scenario must be applied when the in-process session is prepared; the retained session was prepared without it';
+  }
+  if (scenario === undefined) return null;
+  if (!knownQueryLlmScenario(scenario)) return `[Eval Harness] query_llm_scenario names an unknown scenario: ${scenario}`;
+  if (context.baseUrl) return '[Eval Harness] query_llm_scenario applies to the in-process fake query LLM only; omit --base-url';
+  if (context.liveQueryLlm) return '[Eval Harness] query_llm_scenario applies to the fake query LLM; it cannot be combined with --live-query-llm';
+  if (context.pythonTransforms) return '[Eval Harness] query_llm_scenario applies to the TS fake query LLM; it cannot be combined with --python-transforms';
+  if (!context.retained && !shouldInstallFakeQueryLlm(context.effectiveEnv, { queryLayer: context.queryLayer })) {
+    return '[Eval Harness] query_llm_scenario needs the query layer on under RAG_PIPELINE=v2; no fake query LLM is installed otherwise';
+  }
+  return null;
+}
+
 /**
  * A-14: why the effective configuration cannot take a live query LLM; null when it can. The layer must be on under v2 (the rule that
  * installs the fake otherwise), and LangChain is refused: its chat model is built outside QueryLlm, so the cap could not count its calls.
@@ -555,6 +607,10 @@ export async function prepareInProcessEval(options: {
   pythonRetrievalFail?: boolean;
   /** Phase 8 stage 3: install the same worker (started if needed) as RagDeps.queryTransformerOverride (fake query LLM only). */
   pythonTransforms?: boolean;
+  /** Plan 06.2-62: apply this scenario of the fake query LLM table to both fakes (refused where no fake is installed). */
+  queryLlmScenario?: string;
+  /** Plan 12-09: the run config's halfvec_prepare; read only while the effective RAG_DENSE_STORAGE is halfvec (default ready). */
+  halfvecPrepare?: 'ready' | 'not_ready';
   /** Eval tests only: the edge keeps the parsed RPC argument bodies in memory (FakeEdgeOptions.recordRpcArgs). */
   recordRpcArgs?: boolean;
   /** Eval tests only (plan 08-22c): the edge keeps the raw rerank request bodies in memory (FakeEdgeOptions.recordRerankBodies). */
@@ -598,6 +654,15 @@ export async function prepareInProcessEval(options: {
       inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, envOverrides, options.ingestBuildEnv, appEnv),
       { queryLayer: options.queryLayer },
     );
+    if (refusal) throw new RunConfigError(refusal);
+  }
+  if (options.queryLlmScenario !== undefined) {
+    const refusal = queryLlmScenarioRefusal(options.queryLlmScenario, {
+      liveQueryLlm: options.liveQueryLlm !== undefined,
+      pythonTransforms: options.pythonTransforms === true,
+      effectiveEnv: inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, envOverrides, options.ingestBuildEnv, appEnv),
+      queryLayer: options.queryLayer,
+    });
     if (refusal) throw new RunConfigError(refusal);
   }
   const existingSecret = process.env.RAG_EVAL_SECRET ?? '';
@@ -845,6 +910,17 @@ export async function prepareInProcessEval(options: {
     throw error;
   }
 
+  // Plan 12-09: a run whose effective RAG_DENSE_STORAGE is halfvec gets every fixture tenant's copy converted and marked ready (or left
+  // converting under halfvec_prepare not_ready), in both fixture modes; at float4 nothing is read or written.
+  try {
+    await seedRunHalfvec(fixture, { prepare: options.halfvecPrepare ?? 'ready', extraTenants: [capTenant] });
+  } catch (error) {
+    if (ownsEdge) await startedEdge.close().catch(() => undefined);
+    await closeIsolatedTenant(capTenant);
+    if (ownsDb) await fixture.db.close().catch(() => undefined);
+    throw error;
+  }
+
   // Plan 06.2-26: the scope gate scores only against built centroids; nothing is built while RAG_SCOPE_GATE is off.
   let scopeGateFixture: import('./scope-gate-fixture.mts').ScopeGateFixture | null = null;
   try {
@@ -950,11 +1026,11 @@ export async function prepareInProcessEval(options: {
     };
   } else if (shouldInstallFakeQueryLlm(process.env, { queryLayer: options.queryLayer })) {
     const depsModule = await import('../../src/lib/rag/deps.ts');
-    const { createFakeQueryLlm, loadFakeQueryLlmTable } = await import('./fake-query-llm.mts');
+    const { createFakeQueryLlm } = await import('./fake-query-llm.mts');
     const transformerModule = await import('../../src/lib/rag/query/transformer.ts');
     const { createFakeLangChainChatModel } = await import('../../src/lib/rag/query/langchain/fake.ts');
     const previous = depsModule.getRagDeps().queryLlm;
-    const table = loadFakeQueryLlmTable();
+    const table = await fakeQueryLlmTableFor(options.queryLlmScenario);
     const fake = createFakeQueryLlm({ table });
     fakeQueryLlm = fake;
     depsModule.setRagDepsForTests({ queryLlm: () => fake });
@@ -1010,6 +1086,7 @@ export async function prepareInProcessEval(options: {
     corpusSha256: capTenant ? withCorpusParts(fixture.corpusSha256, capCorpusParts()) : fixture.corpusSha256,
     sqlSha256: fixture.sqlSha256,
     ...(fakeQueryLlm ? { fakeQueryLlm } : {}),
+    ...(fakeQueryLlm && options.queryLlmScenario !== undefined ? { queryLlmScenario: options.queryLlmScenario } : {}),
     ...(liveQueryLlm ? { liveQueryLlm } : {}),
     ...(lexicalStats ? { lexicalStats } : {}),
     backendSnapshot: externalBackends?.snapshot ?? PGVECTOR_SNAPSHOT,
@@ -1322,6 +1399,8 @@ export interface RunConfigHashParts {
   backendSnapshot: { backend: string };
   /** A-14: the model of a live query-LLM run; null or absent for every other run. */
   liveQueryLlmModel?: string | null;
+  /** Plan 06.2-62: the fake query LLM scenario a run config named; absent for every other run. */
+  queryLlmScenario?: string | null;
 }
 
 /** The run_config_hash input. A run without a live query LLM hashes exactly what it hashed before plan 06-47. */
@@ -1342,6 +1421,8 @@ export function runConfigHashInput(parts: RunConfigHashParts): Record<string, un
     // A-14: a live query-LLM run never shares a hash with a fixture run. The hash refuses nothing; the gate readers
     // (rag_eval gate, ship_check, phase_compare, baseline) refuse a report next to query-llm-usage.json.
     ...(parts.liveQueryLlmModel ? { query_llm: { mode: 'live', model: parts.liveQueryLlmModel } } : {}),
+    // Plan 06.2-62: a scenario arm never shares a hash with a base-table arm; a run without one hashes as before.
+    ...(parts.queryLlmScenario ? { query_llm_scenario: parts.queryLlmScenario } : {}),
   };
 }
 
@@ -1390,11 +1471,13 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
   }
   const requestOptions: EvalRequestOptions = { ...(options.requestOptions ?? {}) };
   const groundedness = options.groundedness === true;
+  // Plan 06-59: a run-config include_answer against --base-url answers with the deployment's generator.
+  const runConfigLive = options.generator === undefined && runConfig?.includeAnswer === true && Boolean(baseUrl);
   const resolved = resolveAnswerGenerator({
-    ...(options.generator !== undefined ? { generator: options.generator } : {}),
+    ...(options.generator !== undefined ? { generator: options.generator } : runConfigLive ? { generator: 'live' as const } : {}),
     citations: options.citations === true,
     groundedness,
-    includeAnswer: options.includeAnswer === true,
+    includeAnswer: options.includeAnswer === true || runConfig?.includeAnswer === true,
     ...(baseUrl ? { baseUrl } : {}),
     ...(runConfig?.generatorModel !== undefined ? { generatorModel: runConfig.generatorModel } : {}),
     citationsSwitch: runConfig?.env.RAG_CITATIONS === 'true',
@@ -1447,6 +1530,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
       throw new RunConfigError('[Eval Harness] a run-config env overlay must be applied when the in-process session is prepared');
     }
     if (runConfig.overrides) requestOptions.retrieval_overrides = runConfig.overrides;
+    if (runConfig.requestOptions) Object.assign(requestOptions, runConfig.requestOptions);
     if (voiceEntry) requestOptions.entry_profile = 'voice';
     if (runConfig.selectedModel !== undefined) requestOptions.selected_model = runConfig.selectedModel;
     if (runConfig.chunkingProfiles?.length) {
@@ -1506,6 +1590,19 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     liveQueryLlmKey = (process.env.OPENROUTER_API_KEY ?? '').trim();
     if (liveQueryLlmKey === fixtureProcessEnv('').OPENROUTER_API_KEY) liveQueryLlmKey = '';
     if (liveQueryLlmKey === '') liveQueryLlmKey = LIVE_QUERY_LLM_PLACEHOLDER_KEY;
+  }
+
+  const queryLlmScenario = runConfig?.queryLlmScenario;
+  {
+    const refusal = queryLlmScenarioRefusal(queryLlmScenario, {
+      ...(baseUrl ? { baseUrl } : {}),
+      liveQueryLlm: liveQueryLlmOption !== undefined,
+      pythonTransforms,
+      ...(retainInProcess ? { retained: retainInProcess } : {}),
+      effectiveEnv: inProcessEnvPreview(fixtureMode === 'ingest' ? ingestModeRetrievalEnv() : undefined, runConfig?.env, envOverlay, options.ingestBuildEnv, options.appEnv),
+      queryLayer: requestOptions.query_layer === true,
+    });
+    if (refusal) throw new RunConfigError(refusal);
   }
 
   const externalBackend = externalBackendOf(requestOptions.retrieval_overrides);
@@ -1641,6 +1738,8 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
           ...(pythonRetrieval ? { pythonRetrieval: true } : {}),
           ...(pythonRetrievalFail ? { pythonRetrievalFail: true } : {}),
           ...(pythonTransforms ? { pythonTransforms: true } : {}),
+          ...(queryLlmScenario !== undefined ? { queryLlmScenario } : {}),
+          ...(runConfig?.halfvecPrepare !== undefined ? { halfvecPrepare: runConfig.halfvecPrepare } : {}),
         });
         inProcess = prepared;
       }
@@ -1949,6 +2048,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
     ...(groundedness ? { groundedness: true } : {}),
     ...(requestOptions.entry_profile ? { entry_profile: requestOptions.entry_profile } : {}),
     ...(requestOptions.selected_model ? { selected_model: requestOptions.selected_model } : {}),
+    ...(runConfig?.requestOptions ?? {}),
   };
   const embedder = baseUrl
     ? null
@@ -1980,6 +2080,7 @@ export async function runEval(options: RunEvalOptions): Promise<RunEvalResult> {
       envOverlay,
       backendSnapshot,
       liveQueryLlmModel: inProcess?.liveQueryLlm?.model ?? null,
+      queryLlmScenario: runConfig?.queryLlmScenario ?? null,
     }),
   );
 

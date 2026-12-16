@@ -37,6 +37,8 @@ export interface RetrievalConfigHashSwitches {
   sourceRecheck?: true;
   /** Phase 6 D-06 revision 1: present only while RAG_REFUSAL_FLOOR_TRANSLATED is effective (translatedFloorHashSwitch). */
   translatedFloor?: true;
+  /** Phase 6 D-06 revision 2: present only while RAG_REFUSAL_FLOOR_HISTORY_FALLBACK is effective (historyFallbackFloorHashSwitch). */
+  historyFallbackFloor?: true;
 }
 
 /** The prompt-injection defense configuration a result was built under (D-18). */
@@ -215,6 +217,10 @@ export interface RetrievalConfigHashQueryLayer {
   transforms: Record<string, boolean>;
   /** 06.2 G5: present only while a query-addition switch differs from its default (queryAdditionsHashBlock). */
   additions?: Record<string, boolean>;
+  /** Plan 06-59: present only while RAG_QUERY_LLM_PROVIDER_ORDER names providers. */
+  providerOrder?: string[];
+  /** Plan 06-59: present only on an eval request that names query_deadline_profile. */
+  deadlineProfile?: 'chat' | 'embed';
 }
 
 /** D-34: only the entries of the Phase 4.2 switches that are on; absent while every switch is off. */
@@ -239,6 +245,8 @@ export interface RetrievalConfigHashTuning {
   import_validity?: true;
   /** Plan 09-34: present only while RAG_VERSION_SCOPE_DENSE=query_time is effective. */
   version_scope_dense?: 'query_time';
+  /** Phase 12 (12-03, D-05): present only while RAG_DENSE_STORAGE reads halfvec, so the float4 hash keeps its value. */
+  dense_storage?: 'halfvec';
 }
 
 export const LEXICAL_DICTIONARY_UNAVAILABLE = 'lexical_dictionary:unavailable';
@@ -346,6 +354,8 @@ export interface RetrievalConfigHashInput {
   rerank_local_stats?: 'tenant';
   /** 04.4-24 D-60: present only while the effective RAG_RERANK_LOCAL_IDF is lucene (rerankLocalIdfHashBlock). */
   rerank_local_idf?: 'lucene';
+  /** Plan 08.1-34 (D-60): present only while RAG_LEXICAL_DF_CUTOFF is effective (lexicalDfCutoffHashBlock). */
+  lexical_df_cutoff?: RetrievalConfigHashLexicalDfCutoff;
   /** D-14: present only while RAG_TRANSLATION_GLOSSARY is effective for the request (glossaryHashBlock). */
   glossary?: RetrievalConfigHashGlossary | null;
   /** D-34: present only while RAG_REFUSAL_FLOOR_CALIBRATED is effective (calibratedFloorHashBlock). */
@@ -379,6 +389,18 @@ export function rerankLocalStatsHashBlock(config: Pick<RagConfig, 'v2'>): { rera
 /** D-60 (the D-08 rule): empty while the effective idf is classic, so every pre-plan hash keeps its value. */
 export function rerankLocalIdfHashBlock(config: Pick<RagConfig, 'v2'>): { rerank_local_idf?: 'lucene' } {
   return config.v2.rerankLocalIdf === 'lucene' ? { rerank_local_idf: 'lucene' } : {};
+}
+
+export interface RetrievalConfigHashLexicalDfCutoff {
+  share: number;
+  keep: number;
+  min_chunks: number;
+}
+
+/** Plan 08.1-34 (the D-08 rule): empty while the cutoff is off, so every pre-plan hash keeps its value. */
+export function lexicalDfCutoffHashBlock(config: Pick<RagConfig, 'v2'>): { lexical_df_cutoff?: RetrievalConfigHashLexicalDfCutoff } {
+  const cutoff = config.v2.lexicalDfCutoff;
+  return cutoff.effective ? { lexical_df_cutoff: { share: cutoff.share, keep: cutoff.keep, min_chunks: cutoff.minChunks } } : {};
 }
 
 function sortKeys(value: unknown): unknown {
@@ -475,6 +497,7 @@ function buildPayload(input: RetrievalConfigHashInput): Record<string, unknown> 
     ...(input.lexicalScoring ? { lexical_scoring: input.lexicalScoring } : {}),
     ...(input.rerank_local_stats ? { rerank_local_stats: input.rerank_local_stats } : {}),
     ...(input.rerank_local_idf ? { rerank_local_idf: input.rerank_local_idf } : {}),
+    ...(input.lexical_df_cutoff ? { lexical_df_cutoff: input.lexical_df_cutoff } : {}),
     ...(input.glossary ? { glossary: input.glossary } : {}),
     ...(input.calibratedFloor ? { calibrated_floor: input.calibratedFloor } : {}),
     ...(input.reference ? { reference_state: input.reference } : {}),

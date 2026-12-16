@@ -13,8 +13,9 @@ const ANON_KEY = 'fixture-anon-key-placeholder';
 const SERVICE_KEY = 'fixture-service-role-key-placeholder';
 const LEGACY = 'openai-3-small-1536';
 const SIGNATURE =
-  'public.hybrid_search_chunks(text, text, public.vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date, jsonb, text[], text[], boolean)';
+  'public.hybrid_search_chunks(text, text, public.vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date, jsonb, text[], text[], boolean, text)';
 const OLD_SIGNATURES = [
+  'public.hybrid_search_chunks(text, text, public.vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date, jsonb, text[], text[], boolean)',
   'public.hybrid_search_chunks(text, text, public.vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb)',
   'public.hybrid_search_chunks(text, text, public.vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean)',
   'public.hybrid_search_chunks(text, text, public.vector, text[], integer, integer, date, date, text[], uuid[], text[], text[], text, integer, text[], text, numeric, numeric, text, jsonb, boolean, text[], boolean, date)',

@@ -62,6 +62,7 @@ from rag_eval.phase_compare import (
     EXIT_USAGE,
     ComparisonError,
     EqualRetrievalSpec,
+    RetrievalUnchangedSpec,
     check_name,
     equal_retrieval_check,
     select_fixture_mode,
@@ -717,6 +718,43 @@ def test_retrieval_unchanged_fails_on_any_nonzero_retrieval_paired_difference():
     moved = retrieval_unchanged_check(_output(rank2=("en-general-001",)), baseline, NOISE)
     assert moved.passed is False
     assert any("mrr" in line for line in moved.detail)
+
+
+def _gain_spec(**kwargs) -> RetrievalUnchangedSpec:
+    return RetrievalUnchangedSpec.model_validate({"kind": "retrieval_unchanged", "reference": "ref", **kwargs})
+
+
+def test_retrieval_unchanged_gain_only_items_may_gain_and_every_other_item_stays_equal():
+    reference = _output(misses=("en-general-001", "en-table-001"))
+    spec = _gain_spec(
+        gain_only_categories=["table"], gain_only_items=[{"id": "en-general-001", "cause": "same cause"}]
+    )
+    result = retrieval_unchanged_check(_output(), _baseline(reference), NOISE, check=spec, reference=reference)
+    assert result.passed is True, result.detail
+    assert result.measures["gain_only_gained"] == 2 and result.measures["gain_only_lost"] == 0
+
+    moved = retrieval_unchanged_check(_output(misses=("zh-general-001",)), _baseline(reference), NOISE, check=spec, reference=reference)
+    assert moved.passed is False, "an item outside the gain-only lists still has to stay equal"
+
+
+def test_retrieval_unchanged_gain_only_item_that_loses_fails():
+    reference = _output()
+    spec = _gain_spec(gain_only_items=[{"id": "en-general-001", "cause": "same cause"}])
+    result = retrieval_unchanged_check(
+        _output(misses=("en-general-001",)), _baseline(reference), NOISE, check=spec, reference=reference
+    )
+    assert result.passed is False
+    assert result.measures["gain_only_lost"] == 1
+    assert any("en-general-001" in line for line in result.detail)
+
+
+def test_retrieval_unchanged_gain_only_lists_need_a_reference_and_a_cause():
+    import pytest
+
+    with pytest.raises(ValueError):
+        RetrievalUnchangedSpec.model_validate({"kind": "retrieval_unchanged", "gain_only_categories": ["table"]})
+    with pytest.raises(ValueError):
+        _gain_spec(gain_only_items=[{"id": "en-general-001", "cause": ""}])
 
 
 def test_retrieval_unchanged_ignores_answer_only_options_but_not_other_data():
@@ -2570,3 +2608,20 @@ def test_main_refuses_the_fixture_mode_filter_on_another_schema(tmp_path: Path, 
     spec.write_text(json.dumps({"schema_version": 1}), encoding="utf-8")
     assert main(["--spec", str(spec), "--out", str(tmp_path / "out"), "--fixture-mode", "ingest"]) == EXIT_USAGE
     assert "--fixture-mode applies to a schema-2 spec only" in capsys.readouterr().err
+
+
+def test_phase12_spec_validates_and_keeps_the_halfvec_prepare_key():
+    """Plan 12-09: the phase 12 spec is a schema-2 switch comparison, and a run config's halfvec_prepare reaches the harness."""
+    from rag_eval.phase_compare import RunSpec, SwitchComparisonSpec, materialise_run_config, select_fixture_mode
+
+    root = Path(__file__).resolve().parents[2]
+    spec = SwitchComparisonSpec.model_validate(json.loads((root / "eval/config/phase12-comparison.json").read_text(encoding="utf-8")))
+    for mode in ("prechunked", "ingest"):
+        assert select_fixture_mode(spec, mode).runs
+    not_ready = materialise_run_config(
+        RunSpec(name="halfvec-not-ready", base="eval/config/runs/halfvec-not-ready.json", fixture_mode="prechunked"), []
+    )
+    assert not_ready["halfvec_prepare"] == "not_ready"
+    assert not_ready["env"] == {"RAG_DENSE_STORAGE": "halfvec"}
+    on = materialise_run_config(RunSpec(name="halfvec-on", base="eval/config/runs/halfvec-on.json", fixture_mode="prechunked"), [])
+    assert "halfvec_prepare" not in on

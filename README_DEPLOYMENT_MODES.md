@@ -1411,7 +1411,7 @@ How it works:
 - `vercel.json` runs `bash deploy/vercel-ignore-build.sh` as the Ignored Build Step (it overrides the dashboard setting). The script lives outside `scripts/`, which `.vercelignore` drops.
 - Each project sets `SITE_RELEASE_BRANCH` to its release branch and uses that branch as its Production Branch. The script then builds only that branch; every other push is skipped, and a production build from any other branch is always skipped.
 - Previews of other branches are allowed only where a project opts in: `SITE_PREVIEW_BRANCHES` (space- or comma-separated branch globs, for example `owner-test/*`) or `SITE_PREVIEW_ALLOW=1` as a Preview variable scoped to one git branch.
-- A project without `SITE_RELEASE_BRANCH` builds every push, as before.
+- A project without `SITE_RELEASE_BRANCH` takes its release branch from `VERCEL_PROJECT_ID` (myrag: `prod-site-release`, rag-med: `medical-site-release`, rag-leg: `legal-site-release`, rag-fin: `finance-site-release`); an unidentified project builds any of the four release branches. `owner-test/*` previews always build, and a deploy without a git ref (CLI or API) builds; every other push is skipped.
 
 Release: fast-forward the site's release branch to a tested commit of `main` and push it. Rollback: reset the release branch to the previous release commit and push it (Vercel's instant rollback can restore the old deployment first; reset the branch afterwards so the repository still names what runs). Code is never forked per site: release branches only point at commits of `main`.
 

@@ -3,6 +3,7 @@ import { resolveRetrievalBackend } from '../../backend/factory';
 import { backendForRequest } from '../../backend/registry';
 import type {
   BackendLegs,
+  DenseStorageOutcome,
   LexicalDfOutcome,
   LexicalScoringOutcome,
   LexicalScoringRequest,
@@ -11,6 +12,7 @@ import type {
   RetrievalFilters,
   VersionScope,
 } from '../../backend/types';
+import { denseStorageCounts, type DenseStorageEntry } from '../../backend/dense-storage';
 import type { AssemblyDocumentRow, TableRowAttachment } from '../../context/assemble';
 import { fetchAssemblyRows } from '../../context/fetch-rows';
 import type { RagConfig, StageName } from '../../config';
@@ -41,6 +43,7 @@ import { digitLookalikeMatches, identifierSuggestions, resolveQueryIdentifiers, 
 import { loadTenantIdentifierPatterns } from '../../identifiers/patterns';
 import { tableLookupStage, type TableLookupRow } from '../../retrieval/table-lookup';
 import type { LexicalOptions } from '../../lexical/options';
+import { createCommonTermReader, selectCommonTermDrops, type CommonTermOutcome, type CommonTermParams, type CommonTermStatsClient } from '../../lexical/common-terms';
 import type { LexicalStamp } from '../../lexical/resolve-options';
 import { scopeAccessFilter, type ScopeAccessFilter } from '../../tenant/access';
 import { scopeKey, type TenantScope } from '../../tenant/scope';
@@ -104,6 +107,11 @@ export interface SearchStagesInput {
    * similarity under a translated variant. Absent computes nothing.
    */
   trackTranslated?: boolean;
+  /**
+   * Phase 6 D-06 revision 2: the query layer ran and historyFallbackFloorFor(config, profile) is true; record each hit's best dense
+   * similarity under the history_fallback variant. Absent computes nothing.
+   */
+  trackHistoryFallback?: boolean;
   /** Planned binding legs and their embeds, started before the global embed stage (D-18). */
   bindings?: { plan: BindingLegsPlan; embeds: readonly Promise<BindingEmbed>[] };
   /** A query framework fusing the variant lists through a scope-bound port (D-18); absent means native RRF. */
@@ -143,6 +151,7 @@ export function speculativeSearchApplies(config: RagConfig, input: RunRetrievalI
   if (profile !== 'chat' && profile !== 'embed' && profile !== 'eval') return false;
   if (!config.queryAdditions.effective.speculativeRetrieval || config.v2.identifierFilter) return false;
   if (lexicalScoringArg(config).lexicalScoring) return false;
+  if (config.v2.lexicalDfCutoff.effective) return false;
   if (effectiveVersionScope(config, profile, input.retrievalFilters?.versionScope, input.channel).scope !== 'current') return false;
   return resolveRetrievalBackend(profile, config, input.stageOverrides?.retrievalOverrides).choice === 'pgvector';
 }
@@ -483,6 +492,83 @@ function lexicalDfCode(outcomes: readonly LexicalDfOutcome[]): string | undefine
   return undefined;
 }
 
+/** Plan 08.1-34 (D-60, G34-2): one code per request while RAG_LEXICAL_DF_CUTOFF is effective. */
+export const LEXICAL_COMMON_TERMS_DROPPED = 'lexical_common_terms_dropped';
+export const LEXICAL_COMMON_TERMS_KEPT = 'lexical_common_terms_kept';
+export const LEXICAL_COMMON_TERMS_UNAVAILABLE = 'lexical_common_terms_unavailable';
+export const LEXICAL_COMMON_TERMS_SMALL_CORPUS = 'lexical_common_terms_small_corpus';
+
+/** Plan 08.1-34: what the cutoff did over one request's lexical calls; counts only, never a token. */
+export interface CommonTermTally {
+  outcomes: CommonTermOutcome[];
+  seen: number;
+  dropped: number;
+}
+
+/**
+ * Plan 08.1-34 (D-60): the backend as seen by every leg of one request while the cutoff is effective. A request that carries
+ * commonTermKeep (a variant's request, never the terminology list) has its lexical tokens cut by the tenant's df shares; the field is
+ * removed before the backend sees the request. searchTranslations and every other member are the backend's own.
+ */
+function withCommonTermCutoff(
+  backend: RetrievalBackend,
+  read: (lexemes: readonly string[], signal?: AbortSignal) => ReturnType<ReturnType<typeof createCommonTermReader>>,
+  params: CommonTermParams,
+  tally: CommonTermTally,
+): RetrievalBackend {
+  const wrapped = Object.create(backend) as RetrievalBackend;
+  Object.defineProperty(wrapped, 'search', {
+    value: async (req: Parameters<RetrievalBackend['search']>[0]) => {
+      if (req.commonTermKeep === undefined) return backend.search(req);
+      const { commonTermKeep, ...rest } = req;
+      if (rest.lexicalTokens.length === 0 || rest.lexicalLimit <= 0) return backend.search(rest);
+      const stats = await read(rest.lexicalTokens, rest.signal);
+      const cut = selectCommonTermDrops(rest.lexicalTokens, stats, params, new Set(commonTermKeep));
+      tally.outcomes.push(cut.outcome);
+      tally.seen += rest.lexicalTokens.length;
+      tally.dropped += cut.dropped;
+      return backend.search(cut.dropped > 0 ? { ...rest, lexicalTokens: cut.tokens } : rest);
+    },
+  });
+  return wrapped;
+}
+
+/** Plan 08.1-34: dropped when any lexical call dropped a token, else the worst of unavailable, small corpus and kept. */
+function commonTermCode(tally: CommonTermTally): string | undefined {
+  if (tally.outcomes.includes('dropped')) return LEXICAL_COMMON_TERMS_DROPPED;
+  if (tally.outcomes.includes('unavailable')) return LEXICAL_COMMON_TERMS_UNAVAILABLE;
+  if (tally.outcomes.includes('small_corpus')) return LEXICAL_COMMON_TERMS_SMALL_CORPUS;
+  if (tally.outcomes.includes('kept')) return LEXICAL_COMMON_TERMS_KEPT;
+  return undefined;
+}
+
+export const DENSE_STORAGE_HALFVEC = 'dense_storage_halfvec';
+export const DENSE_STORAGE_UNAVAILABLE = 'dense_storage_unavailable';
+
+/**
+ * VEC-05: the backend as seen by every leg of one request while RAG_DENSE_STORAGE=halfvec; the requests are unchanged and the storage
+ * outcome each call reports is collected (the lexical-scoring wrapper's pattern).
+ */
+function withDenseStorageOutcomes(backend: RetrievalBackend, entries: DenseStorageEntry[]): RetrievalBackend {
+  const wrapped = Object.create(backend) as RetrievalBackend;
+  Object.defineProperty(wrapped, 'search', {
+    value: async (req: Parameters<RetrievalBackend['search']>[0]) => {
+      const legs = await backend.search(req);
+      const outcome = legs.meta?.denseStorage;
+      if (outcome) entries.push(legs.meta?.denseStorageReason ? { outcome, reason: legs.meta.denseStorageReason } : { outcome });
+      return legs;
+    },
+  });
+  return wrapped;
+}
+
+/** D-19: one code per request, unavailable winning over halfvec; none when no call reported a storage outcome. Never degrades the stage. */
+export function denseStorageCode(outcomes: readonly DenseStorageOutcome[]): string | undefined {
+  if (outcomes.includes('unavailable')) return DENSE_STORAGE_UNAVAILABLE;
+  if (outcomes.includes('halfvec')) return DENSE_STORAGE_HALFVEC;
+  return undefined;
+}
+
 function joinDetail(parts: readonly (string | undefined)[]): string | undefined {
   const present = parts.filter((part): part is string => part !== undefined && part.length > 0);
   return present.length > 0 ? present.join(';') : undefined;
@@ -813,6 +899,32 @@ export function withTranslatedSimilarity(fused: FusedHit[], variants: readonly Q
   });
 }
 
+/**
+ * Phase 6 D-06 revision 2: each fused hit's largest dense similarity under the variants of kind history_fallback, from those
+ * variants' own dense legs only; no other variant or list feeds it. Without such a value the input array itself is returned.
+ */
+export function withHistoryFallbackSimilarity(
+  fused: FusedHit[],
+  variants: readonly QueryVariant[],
+  legsByVariant: BackendLegs[],
+): FusedHit[] {
+  const best = new Map<string, number>();
+  variants.forEach((variant, index) => {
+    if (variant.kind !== 'history_fallback') return;
+    for (const hit of legsByVariant[index]?.dense ?? []) {
+      const similarity = hit.similarity;
+      if (typeof similarity !== 'number' || !Number.isFinite(similarity)) continue;
+      const known = best.get(hit.chunkId);
+      if (known === undefined || similarity > known) best.set(hit.chunkId, similarity);
+    }
+  });
+  if (best.size === 0) return fused;
+  return fused.map((row) => {
+    const historyFallbackSimilarity = best.get(row.hit.chunkId);
+    return historyFallbackSimilarity === undefined ? row : { ...row, historyFallbackSimilarity };
+  });
+}
+
 export interface DelegatedFusion {
   handle: RetrievalPortHandle;
   order: string[];
@@ -917,6 +1029,27 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
   const scoringOutcomes: LexicalScoringOutcome[] = [];
   const dfOutcomes: LexicalDfOutcome[] = [];
   const scoringCode = (): string | undefined => (scoring ? joinDetail([lexicalScoringCode(scoringOutcomes), lexicalDfCode(dfOutcomes)]) : undefined);
+  const cutoff = config.v2.lexicalDfCutoff;
+  const cutoffTally: CommonTermTally = { outcomes: [], seen: 0, dropped: 0 };
+  const cutoffRead = cutoff.effective
+    ? createCommonTermReader(getRagDeps().adminClient() as unknown as CommonTermStatsClient, scopeKey(scope))
+    : null;
+  const cutoffCode = (): string | undefined => (cutoffRead ? commonTermCode(cutoffTally) : undefined);
+  // Counts only: the tokens seen and dropped, and the request's one outcome (the eval traces carry counts, not the stage detail).
+  const cutoffCounts = (): Record<string, number> => {
+    if (!cutoffRead) return {};
+    const code = commonTermCode(cutoffTally);
+    return {
+      common_terms_tokens_seen: cutoffTally.seen,
+      common_terms_tokens_dropped: cutoffTally.dropped,
+      ...(code ? { [`common_terms_request_${code.slice('lexical_common_terms_'.length)}`]: 1 } : {}),
+    };
+  };
+  const storageOn = config.denseStorage === 'halfvec';
+  const storageEntries: DenseStorageEntry[] = [];
+  const storageCode = (): string | undefined => (storageOn ? denseStorageCode(storageEntries.map((entry) => entry.outcome)) : undefined);
+  // VEC-05: requested, served and per-reason counts on the stage, so the eval trace and the [RAG Trace] line show which storage served.
+  const storageCounts = (): Record<string, number> => (storageOn ? denseStorageCounts(storageEntries) : {});
   // Plan 09-34: request-level state of the query-time dense scoring, created by the first leg run that needs it (never otherwise).
   let versionDense: VersionDenseState | null = null;
   type SoftOutcome = { legs: BackendLegs | null; failed: boolean };
@@ -948,7 +1081,11 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           )
         : { backend: resolved.backend };
     const searchSpec = spec('search', 'throw');
-    const scoredBackend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
+    const scoringBackend = scoring ? withLexicalScoring(route.backend, scoring, scoringOutcomes, dfOutcomes) : route.backend;
+    const lexicalBackend = cutoffRead
+      ? withCommonTermCutoff(scoringBackend, cutoffRead, { share: cutoff.share, keep: cutoff.keep, minChunks: cutoff.minChunks }, cutoffTally)
+      : scoringBackend;
+    const scoredBackend = storageOn ? withDenseStorageOutcomes(lexicalBackend, storageEntries) : lexicalBackend;
     // Plan 09-34: superseded rows the lexical leg found get a query-time cosine only while the switch is effective under a history scope.
     const denseState = config.v2.versionScopeDense === 'query_time' && anyHistoryScope ? (versionDense ??= createVersionDenseState()) : null;
     const backend = denseState
@@ -1074,6 +1211,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
             ...versionScopeArg,
             ...identifierArg,
             ...lexicalOptionsArg,
+            ...(cutoffRead ? { commonTermGuard: true } : {}),
             access,
           }),
         );
@@ -1111,6 +1249,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         ...identifierArg,
         terminologyDenseWeight,
         ...lexicalOptionsArg,
+        ...(cutoffRead ? { commonTermGuard: true } : {}),
         access,
         filterRetryBudget: retryBudget(),
       });
@@ -1157,7 +1296,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       softPending.catch(() => undefined);
       // D-21, P-29: only the first round's unfiltered original may take the speculative legs, and only on an equal request.
       const speculativeIndex =
-        ctx.speculative && roundFilters === filters && !identifiersNorm && !anyHistoryScope && !scoring && route.backend === resolved.backend && !externalChoice
+        ctx.speculative && roundFilters === filters && !identifiersNorm && !anyHistoryScope && !scoring && !cutoffRead && route.backend === resolved.backend && !externalChoice
           ? variants.findIndex((variant) => variant.kind === 'original')
           : -1;
       const searchVariant = (variant: QueryVariant, index: number, variantFilters: RetrievalFilters, own = true) => {
@@ -1174,6 +1313,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           ...(own ? scopeForVariant(variant) : versionScopeArg),
           ...identifierArg,
           ...lexicalOptionsArg,
+          ...(cutoffRead ? { commonTermGuard: true } : {}),
           access,
         });
         if (ctx.speculative && own && index === speculativeIndex && variantFilters === roundFilters) {
@@ -1339,9 +1479,11 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           ...versionCodes,
           ...backendCodes(),
           scoringCode(),
+          cutoffCode(),
           denseCode(),
+          storageCode(),
         ])!,
-        counts: searchCounts(searched),
+        counts: { ...searchCounts(searched), ...cutoffCounts(), ...storageCounts() },
         candidatesOut: searched.denseTotal + searched.lexicalTotal,
         attributes: backendAttributes(selection()),
       });
@@ -1354,10 +1496,10 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
           collector,
           {
             candidatesOut: (value) => value.denseTotal + value.lexicalTotal,
-            counts: searchCounts,
+            counts: cutoffRead || storageOn ? (value: SearchResult) => ({ ...searchCounts(value), ...cutoffCounts(), ...storageCounts() }) : searchCounts,
             attributes: () => backendAttributes(selection()),
             ...(ctx.searchDelegate ? { failureDetail: delegateFailureDetail } : {}),
-            ...(bindings || translations || hasVersionCodes || dictionaryDetailOn || attributeActive || externalChoice || scoring
+            ...(bindings || translations || hasVersionCodes || dictionaryDetailOn || attributeActive || externalChoice || scoring || cutoffRead || storageOn
               ? {
                   // D-19, D-30: a dropped binding or translation leg degrades the stage; the original legs and the answer continue.
                   // D-12: a backend that cannot serve the version scope is replaced by pgvector and degrades the stage too.
@@ -1367,7 +1509,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
                     extraFailed(value) || versionDegraded || selection().degraded || (denseState !== null && versionDenseIncomplete(denseState))
                       ? 'degraded'
                       : 'ok',
-                  detail: (value) => joinDetail([extraDetail(value), ...versionCodes, ...backendCodes(), scoringCode(), denseCode()]),
+                  // VEC-05 (D-19): the dense storage code is a detail only; a float4 fallback never degrades the stage.
+                  detail: (value) => joinDetail([extraDetail(value), ...versionCodes, ...backendCodes(), scoringCode(), cutoffCode(), denseCode(), storageCode()]),
                 }
               : {}),
           },
@@ -1598,9 +1741,11 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         const anchorOrder = standaloneAnchorOrder(variants, searchValue, params);
         const anchored = anchorOrder ? anchorToStandalone(fusedHits, anchorOrder) : fusedHits;
         const standaloneRows = withStandaloneSimilarity(anchored, variants, searchValue, softLegs?.dense ?? []);
-        return ctx.trackTranslated && config.v2.refusalFloorTranslated
-          ? withTranslatedSimilarity(standaloneRows, variants, searchValue)
-          : standaloneRows;
+        const translatedRows =
+          ctx.trackTranslated && config.v2.refusalFloorTranslated
+            ? withTranslatedSimilarity(standaloneRows, variants, searchValue)
+            : standaloneRows;
+        return ctx.trackHistoryFallback ? withHistoryFallbackSimilarity(translatedRows, variants, searchValue) : translatedRows;
       },
       collector,
       // A framework delegate's fusion is marked in the trace; the native fuse record is unchanged.

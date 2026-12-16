@@ -16,7 +16,9 @@ Every value in this guide is a placeholder (`<APP_URL>`, `https://app.example.co
 8. [Language addition and removal](#language-addition-and-removal)
 9. [Red-team run](#red-team-run)
 10. [Chunking profile retire and purge](#chunking-profile-retire-and-purge)
-11. [Data flow](#data-flow)
+11. [Half-precision vector storage](#half-precision-vector-storage)
+12. [Structure, time and reference capabilities](#structure-time-and-reference-capabilities)
+13. [Data flow](#data-flow)
 
 ## Sidecar
 
@@ -155,6 +157,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_QUERY_HYDE` | Hypothetical answer (HyDE) variant | bool | `false` | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_LAYER` | Query layer | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_QUERY_LLM_MODEL` | Query model | string | `openai/gpt-4.1-nano` | - | `RAG_QUERY_LAYER=true` |
+| `RAG_QUERY_LLM_PROVIDER_ORDER` | Query model provider order | string | (empty) | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_SUBQ_FILTERS` | Sub-question filters | bool | `false` | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_TRANSLATE` | Translate for cross-language search | bool | `true` | - | `RAG_QUERY_LAYER=true` |
 | `RAG_QUERY_TRANSLATE_DISABLED_PROFILES` | Profiles without translation | string | (empty) | - | `RAG_QUERY_LAYER=true` |
@@ -181,6 +184,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_AS_OF_FILTER` | As-of version filter | bool | `false` | - | `RAG_VERSION_SCOPE=true` |
 | `RAG_AS_OF_PROPOSE` | As-of date from the question | bool | `false` | - | `RAG_AS_OF_FILTER=true`, `RAG_QUERY_LAYER=true`, `RAG_QUERY_DATE_NORMALIZE=true` |
 | `RAG_ATTRIBUTE_FILTER` | Attribute filter | enum | `off` | `off`, `hard`, `soft` | `RAG_DOC_ATTRIBUTES=true`, `RAG_PIPELINE=v2` |
+| `RAG_DENSE_STORAGE` | Dense vector storage | enum | `float4` | `float4`, `halfvec` | - |
 | `RAG_DISABLED_STAGES` | Disabled stages | string | (empty) | - | - |
 | `RAG_DOC_ACCESS_GROUPS` | Document access groups | enum | `off` | `off`, `on` | - |
 | `RAG_EFFECTIVE_DATES` | Effective dates | bool | `false` | - | - |
@@ -193,6 +197,10 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_IDENTIFIER_FILTER` | Identifier filter | bool | `false` | - | `RAG_IDENTIFIER_INDEX=true` |
 | `RAG_LEXICAL_BM25_B` | BM25 b | number | `0.75` | - | `RAG_LEXICAL_SCORING=bm25` |
 | `RAG_LEXICAL_BM25_K1` | BM25 k1 | number | `1.2` | - | `RAG_LEXICAL_SCORING=bm25` |
+| `RAG_LEXICAL_DF_CUTOFF` | Common-term cutoff | enum | `off` | `off`, `on` | `RAG_PIPELINE=v2`, `RAG_LEXICAL_SEARCH=true` |
+| `RAG_LEXICAL_DF_CUTOFF_KEEP` | Common-term cutoff keep | number | `2` | - | `RAG_LEXICAL_DF_CUTOFF=on` |
+| `RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS` | Common-term cutoff minimum chunks | number | `1000` | - | `RAG_LEXICAL_DF_CUTOFF=on` |
+| `RAG_LEXICAL_DF_CUTOFF_SHARE` | Common-term cutoff share | number | `0.20` | - | `RAG_LEXICAL_DF_CUTOFF=on` |
 | `RAG_LEXICAL_DF_MODE` | BM25 document frequency | enum | `raw` | `raw`, `cluster` | `RAG_LEXICAL_SCORING=bm25`, `RAG_DUP_CLUSTERS=true` |
 | `RAG_LEXICAL_DICTIONARY` | Dictionary terms as single search terms | bool | `false` | - | - |
 | `RAG_LEXICAL_QUANTITY` | Numbers with units as single search terms | bool | `false` | - | - |
@@ -227,6 +235,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | `RAG_DUP_CLUSTERS` | Duplicate clusters | bool | `false` | - | - |
 | `RAG_REFUSAL_FLOOR` | Refusal floor | enum | `similarity` | `similarity`, `legacy_rule` | - |
 | `RAG_REFUSAL_FLOOR_CALIBRATED` | Calibrated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_REFUSAL_FLOOR=similarity` |
+| `RAG_REFUSAL_FLOOR_HISTORY_FALLBACK` | History-fallback refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true`, `RAG_QUERY_HISTORY_FALLBACK=true` |
 | `RAG_REFUSAL_FLOOR_TRANSLATED` | Translated refusal floor | bool | `false` | - | `RAG_PIPELINE=v2`, `RAG_QUERY_LAYER=true` |
 | `RAG_REFUSAL_THRESHOLD` | Threshold refusal | bool | `false` | - | `RAG_PIPELINE=v2` |
 | `RAG_RERANKER` | Reranker | enum | `none` | `none`, `auto`, `cohere`, `voyage`, `local_bm25` | `RAG_PIPELINE=v2` |
@@ -586,6 +595,108 @@ Limits:
 - A chunk delete clears the tenant's scope centroids.
 - Verdict rows of the semantic injection detector are left in place.
 - Migration 1027 is not folded, redefines nothing and needs no re-run.
+
+## Half-precision vector storage
+
+The legacy-column embedding profile (`openai-3-small-1536`) stores its vectors as float4 in `document_chunks.embedding`, searched through the HNSW index `idx_document_chunks_embedding`. Phase 12 adds a half-precision copy of the same vectors: the table `rag_chunk_halfvec` holds one `halfvec(1536)` row per chunk, with its own HNSW index `rag_chunk_halfvec_hnsw` (m 64, ef_construction 200). The database makes the copy as a plain cast of the float4 value, so there is no provider call and no re-embedding, and the profile id does not change. float4 stays the source of truth. The external vector stores, scope centroids, duplicate bands and the fine-tune export keep reading float4.
+
+Two controls decide what happens:
+
+- **Per tenant, the write side**: `rag_halfvec_state`. While a tenant is `converting` or `ready`, a trigger on `document_chunks` keeps that tenant's copy equal to its float4 values. With no row, nothing is written.
+- **Per deployment, the read side**: `RAG_DENSE_STORAGE` (default `float4`). With `halfvec`, the dense reads of a tenant whose copy is `ready` use the copy, in the v2 search functions and in the legacy RPCs. Any other tenant is served by float4 and its search stage records `dense_storage_unavailable`. That is never a refusal and never a degraded answer.
+
+Migrations 1047 to 1050 hold the store, the search parameters, the legacy RPC parameters and the conversion functions. [AGENTS.md](AGENTS.md) §6 lists their re-run rules. The command is `npm run rag:halfvec`. Every writing subcommand prints the target database host and its counts first. Without `--apply` it stops there with exit 2, and `--apply` needs `--database-host` equal to the printed host. Output carries tenant-key hashes and counts only.
+
+Order per site, one site at a time:
+
+1. **Measure.** Read the site's sizes read-only: the float4 index, the table, the vector count per tenant and the pgvector version. Record a backup note: the time of the last backup, or the point-in-time recovery window.
+2. **Apply.** Apply 1047, 1048, 1049 and 1050 in number order, each common file first, then the deployment-mode file where one exists. If the site lacks 1046, apply it before them. Then read the catalog: every new function is service role only, the recreated search functions carry `statement_timeout=15s`, and the copy index is valid. 1047 builds the copy index while the table is empty.
+3. **Enable.** `npm run rag:halfvec -- enable --tenant <key>`, then the same command with `--apply --database-host <host>`. From then on the trigger copies each new or changed vector of that tenant.
+4. **Convert.** `npm run rag:halfvec -- convert --tenant <key>` reports the rows to copy, an estimated statement time (3.4 to 15 ms a row) and an estimated copy size (3,400 bytes a row). It labels both as estimates, not measurements. With `--apply` it copies in batches (`--batch-size`, 1 to 1000 rows, default 500). Each batch is one statement bounded at 120 seconds, and the batches fill the copy index row by row. An interrupted run resumes from the stored cursor.
+5. **Check.** `npm run rag:halfvec -- check --tenant <key>` prints the float4 rows, the copy rows, the missing and orphaned copies, a sampled cast comparison and the copy index's validity and size. If the index is not valid, rebuild it with `CREATE INDEX CONCURRENTLY` from psql, as the run sheet describes.
+6. **Ready.** `npm run rag:halfvec -- ready --tenant <key>` prints what still blocks the tenant. With `--apply` it marks the tenant `ready`, and only when four things hold: the tenant has a complete sweep since its last enable; it has 0 missing and 0 orphaned copies; the sampled comparison has 0 mismatches; and the copy index is valid.
+7. **Reading.** Run `node --import tsx eval/harness/dense-leg-run.mts --golden <file> --tenant <key> --iterative-scan <value> --out <git-ignored dir>` on the owner's machine, with the site's environment. Then make two eval-route runs against the deployment, the first with `float4` and the second with `halfvec`. Then run `uv run --directory eval python -m rag_eval.dense_compare --dense-leg-dir <dir> --golden <file> --site <slug> --eval-reports <float4 run> <halfvec run> --out <git-ignored dir>`. The switch moves only on the verdict `site <slug>: halfvec equivalent`. The exact arms cannot read a tenant with more than 100,000 vectors: the tool refuses it with `exact_not_taken`.
+8. **Switch.** Set `RAG_DENSE_STORAGE=halfvec` on every deployment that reads the site's database. A Vercel environment change takes effect only after a redeploy. At startup the app logs how many tenants have a ready copy.
+9. **Step 1 of the float4 removal.** Run `npm run rag:halfvec -- removal-report`. It exits 3 and prints the blockers while the float4 index is absent, the copy index is not valid or any tenant with float4 vectors is not `ready`. With no blocker it prints the owner confirmation line, the statement `DROP INDEX CONCURRENTLY public.idx_document_chunks_embedding;` and the way back, which is the index's own definition with `CREATE INDEX CONCURRENTLY`. The owner runs the statement from psql, never through the Management API or the dashboard, and keeps the way-back statement. Clearing the float4 values (step 2) is not offered. The report lists the readers that must read the copy first.
+
+Rollback levers:
+
+| Lever | Frees | Locks | Way back |
+|-------|-------|-------|----------|
+| `npm run rag:halfvec -- disable --tenant <key> --apply --database-host <host>` | nothing; the copy rows stay and are no longer kept current | the tenant's state row | Immediate, with no redeploy. While the 60-second readiness cache still reads ready, a `halfvec` call is refused in SQL and retried once on float4; either way the stage records `dense_storage_unavailable`. A later `enable` starts a new sweep: convert, check and ready again. |
+| `RAG_DENSE_STORAGE=float4` on the deployment | nothing; enabled tenants' copies are still kept current | none | Set `halfvec` again and redeploy. |
+| `npm run rag:halfvec -- clear --tenant <key> --apply --database-host <host>`, after `disable` | the tenant's copy rows, as reusable space in the table after `VACUUM` | row deletes in batches, each bounded at 120 seconds; refused (`halfvec_enabled`) while the tenant is `converting` or `ready` | `enable` and `convert` again. |
+| Migration rollback (each file's header), after `float4` is set on every deployment | the copy table and its index at once | brief ACCESS EXCLUSIVE locks on the copy table and, for the trigger drop, on `document_chunks` | Apply 1047 to 1050 again and convert. |
+| Step 1: `DROP INDEX CONCURRENTLY public.idx_document_chunks_embedding` | the float4 HNSW index at once | SHARE UPDATE EXCLUSIVE, so reads and writes continue | Run the `CREATE INDEX CONCURRENTLY` statement from the report, from psql. It needs `maintenance_work_mem` and disk for the build. Until then, a deployment set back to `float4` searches float4 without that index, which is slower. |
+
+Returning free space to the operating system (`VACUUM FULL` or `pg_repack`) is a separate owner decision, with its own locks and disk needs.
+
+The run sheets and the registered reading rules live under `.planning/proposed/v6.0-domain-sites/phases/12-halfvec-vector-storage/`. `12-RUNSHEET-MEASURE.md` covers the measurement and `12-GATES.md` the rules. The live run sheet of the owner's steps sits next to them. Site values appear only there, never in this guide.
+
+## Structure, time and reference capabilities
+
+Phase 9 adds three capabilities, each behind its own switch and all off by default: reference keys with the reference leg and its one-hop expansion (`RAG_REFERENCE_KEYS`, `RAG_REFERENCE_EXPANSION`), point-in-time requests (`RAG_AS_OF_FILTER`, `RAG_AS_OF_PROPOSE`) and import validity (`RAG_IMPORT_VALIDITY`). With every switch off nothing new is read, written or recorded. The switches, their prerequisites and the migrations (1037 to 1041) are in the generated tables above and in [AGENTS.md](AGENTS.md) §6, "Structure, time and reference capabilities (Phase 9)".
+
+### Tenant reference files
+
+A tenant's reference rules and document-key aliases are tenant data. Keep the `<tenant reference file>` outside the repository, next to the tenant's other private files; never commit it, and never paste a pattern, alias or key into an issue, a log or this guide.
+
+- **Shape**: the file is JSON validated by the contract `TenantReferenceFile`: `schema_version` 1, an optional `rule_set` and an optional `aliases` list of `{ alias, document_key }` pairs (at most 5,000). The rule set holds a key template that starts with `{doc}` and names one to eight unit levels, the `document_key_attribute`, and the `reference_patterns` and `unit_patterns` lists (1 to 20 entries each, `{ name, pattern, flags }`). Every pattern passes the static pattern checks and a time-boxed probe in the pattern worker before it is stored; limits are in `config/rag/reference-keys.json`.
+- **Import**: `npm run rag:references -- import --tenant <key> --actor <uuid> --file <tenant reference file>` prints the report first (rule set `create`, `replace` or `unchanged`, the alias counts, how many aliases name two or more document keys) and stops there with exit 2. Run it again with `--apply` to write. The actor must be an admin of the tenant; rows the file does not name are kept, never deleted. A refused file exits 3 and names paths and code words only (for example `rule_set.document_key_attribute: unknown_attribute`); 1 is a failure (the report says how many alias batches landed, and the same command can be run again), 64 a usage error or the switch off.
+- **Export**: `npm run rag:references -- export --tenant <key> --actor <uuid> --out <new file>` writes the stored rule set and aliases to a file that must not exist yet (mode 0600).
+- **Admin routes**: `/api/rag/admin/reference-rules` (GET, PUT, DELETE, and `POST /api/rag/admin/reference-rules/test` to try a rule set on a sample text) and `/api/rag/admin/reference-aliases` (GET, POST, DELETE), for admins of the tenant only. Both answer 404 while `RAG_REFERENCE_KEYS` is not effective (it needs `RAG_PIPELINE=v2`).
+
+### Reference keys
+
+A reference key names one unit of one document: the document key plus the unit path the key template describes. Keys are kept at section granularity: a chunk holds at most one unit key, read from its stored section path by the unit patterns, plus the units its text cites (at most 32 a chunk). They live in a store of their own, with one stamp row per document version; no column, index or trigger is added to `document_chunks`.
+
+- **Document key first**: the document key is the value of the document attribute that the rule set names in `document_key_attribute`. Import that attribute's definition (type `code` or `text`) before the rule set, or the save is refused with `unknown_attribute`. Attribute values reach a new document at ingest only while `RAG_DOC_ATTRIBUTES` is effective (it needs `RAG_INGEST_PIPELINE=unified`). A version without the value gets no unit key and is counted `without document key`. For versions stored earlier, import the values with `npm run rag:attributes -- --tenant <key> --import <file>` (it writes the current versions of a source key), then rebuild the keys.
+- **At ingest**: the unified write stage builds the keys while `RAG_REFERENCE_KEYS` is effective. Documents ingested before that, while the switch was off, or through the legacy writers get keys only from the rebuild.
+- **Rebuild**: `npm run rag:reference-keys -- rebuild --tenant <key>` lists the tenant's ready versions, current and superseded, and prints `documents`, `stale`, `up to date`, `without document key`, `to rebuild` and a worker time bound, then stops with exit 2. `--apply` rebuilds; `--all` rebuilds every listed version, not only the stale ones (run it after `npm run rag:rechunk`); `--batch-size <n>` counts documents a batch (1 to 500). The rebuild parses nothing, embeds nothing and writes no chunk row. An interrupt (exit 130) prints `--resume-after <documentId>`; run the same command with it to continue. A failed or timed-out version keeps its old keys and makes the run exit 1 after the others.
+- **Staleness**: each version stores a stamp of the rule set version, the rules and aliases digests, the terminology version, the numbers file and its own document key. A version whose stamp differs from the one the stored data gives now is stale; the rebuild report counts it, and the default run rebuilds only those.
+
+### Reference leg and expansion
+
+- **Leg**: under `RAG_PIPELINE=v2` the stage `reference_resolve` runs after the query transforms and before the semantic cache. It finds references in the question with the tenant's patterns and resolves each to exactly one document key (an alias, a terminology canonical or the name itself) and the asked unit: the exact unit, else the nearest stored ancestor, else its descendants. The search stage adds the rows as list `ref:0` at weight 2.0, with 2 reserved places at the end of the rerank input.
+- **When it stands down**: the leg never stands alone; when no other list found anything it records `reference_leg_alone`. A date range, sources, document types, languages, scopes or an `invoice` filter field on the request make it stand down (`reference_leg_narrowed`), because those filters are not applied to its rows. The effective-on date, document ids, access groups and the version scope are applied in SQL.
+- **Refusal unaffected**: a hit only the leg found has no similarity and is never counted as refusal evidence, so a resolved reference never turns a refusal into an answer. An unresolved reference changes nothing and keeps the keys-off configuration hash.
+- **Expansion**: with `RAG_REFERENCE_EXPANSION=on` the stage `reference_expand` (after `expand_parents`) reads, in one hop, the units the top 3 results cite and appends at most 3 of them within 800 tokens after the retrieved blocks. Each appended block opens with the marker line `[Referenced context, cited by <document name> / <section path>]`; appended units are not candidates, go through the injection check with the configured action and cite nothing further.
+- **Voice and external backends**: voice gets neither the leg nor the expansion. Weaviate and Qdrant do not serve reference keys: a request with resolved references is answered from pgvector and the stage is marked degraded (`backend_field_unsupported`). The Python retrieval runtime does not serve them either; TS v2 answers such a request.
+
+### Point-in-time requests
+
+- **Request key**: with `RAG_AS_OF_FILTER` effective (it needs an effective `RAG_VERSION_SCOPE`), a chat or embed request may send `retrievalFilters.asOf` (`as_of` in the eval run contract) with one calendar date, `YYYY-MM-DD`. It is served as the version range from that date to the same date: every leg reads the version valid on the date, and the candidates are checked once more against that rule before ranking (count `as_of_drop`).
+- **Period rule**: a version is valid on the date when its effective period covers it by the registered rule; an undated version starts on its creation date. Superseded versions keep no vectors after publish, so a past version is reached by the lexical and deterministic legs only (`superseded_dense_unavailable`).
+- **Refusals**: a request that sends both `asOf` and `versions` is refused with 400. While the switch is not effective, `asOf` stays an unknown key and is refused as today.
+- **Cache, embed and voice**: an as-of request bypasses the semantic cache (`version_scope`). Embedded chat honours it only while `RAG_VERSION_SCOPE` and `RAG_EMBED_VERSION_SCOPE` are both on; otherwise the trace records `as_of_ignored`. Voice never reads it. Weaviate and Qdrant do not serve it (pgvector answers, degraded).
+- **Proposal**: with `RAG_AS_OF_PROPOSE` effective (it also needs `RAG_QUERY_LAYER=true` and `RAG_QUERY_DATE_NORMALIZE=true`), the query layer proposes the date when a question holds exactly one full calendar date and no relative-time expression; rules only, no model call (`as_of_proposed`). The caller's own date, version scope or date range wins, and a dated search that finds nothing is run once more without the date (`as_of_proposal_fallback`).
+
+### Import validity
+
+With `RAG_IMPORT_VALIDITY` effective (it needs `RAG_INGEST_PIPELINE=unified`), validity dates and a version label can come with the import instead of from extraction. They are written with origin `import` before the first chunk, and no extraction call is made for that version; a later extraction keeps them (`kept_import`), and an admin edit still replaces them.
+
+- **Manifest**: a backfill manifest row may carry `effective_from`, `effective_to` and `version_label`; the backfill report adds `validity: <n> rows with validity, <m> overlapping periods`.
+- **Uploads**: `/api/upload` and `/api/process-document` accept the same three form fields from an admin of the tenant only (403 `validity_not_admin` otherwise). Under the legacy pipeline, or for a temporary upload, a request with them is refused with 400 `validity_not_enabled`.
+- **Stored versions**: `npm run rag:validity -- --tenant <key> --file <validity file>` reads JSON Lines (one `{ "source_key", "version", "source"?, "effective_from"?, "effective_to"?, "version_label"? }` object a line, at most 50,000 rows) and prints the report first: versions found, not found, not ready, unchanged, to set, kept by admin, lineages that would overlap and chunks to update. It stops there with exit 2; `--apply` writes. A refused file exits 3 with line numbers and code words only; 1 is a failure, 64 a usage error or the switch off.
+- **Carry-forward**: a new version of unchanged bytes (same file hash) in the same lineage takes the imported dates and label of the version it replaces. A progressive type change dates only its own run; repair it with `npm run rag:validity`.
+- **Sidecar image first**: the queued path carries the validity in the job snapshot. Deploy a sidecar image built from this release before a manifest with validity is enqueued while `RAG_INGEST_ASYNC` is on.
+
+### Proof
+
+The proof runs on the fixture tenant only; the live readings are report only and claim no gain.
+
+- **Spec files**: `eval/config/phase9-comparison.json` (comparison runs, with the run configurations `eval/config/runs/cap-*.json`) and `eval/config/phase9-gates.json` (the pre-registered gates, never edited after a result).
+- **Gate module**: `uv run --directory eval python -m rag_eval.phase9_gate check --spec eval/config/phase9-gates.json` checks the registration; `python -m rag_eval.phase9_gate evaluate --spec eval/config/phase9-gates.json --reports <dir> --out <dir>` judges the run reports (exit 0 pass, 1 fail, 2 invalid input). Report-only readings never change the exit code.
+- **Fixture tenant**: the isolated fixture corpus `eval/fixtures/cap-corpus/` (invented documents in neutral wording) and its golden file `eval/fixtures/cap/golden.jsonl`. The record of the proof is `eval/reports/phase-09/proof.md`.
+
+### Limits
+
+- Keys are kept at section granularity; finer unit locators are not built.
+- Superseded versions keep no vectors, so a past version is reached by the lexical and deterministic legs only.
+- Past versions and document keys: a superseded version without a document key has no unit keys. The attribute import reaches current versions only, so a superseded version stored before its document key was imported is counted `without document key` by the rebuild, and a reference to it under the as-of key resolves nothing and changes nothing. Writing keys for superseded versions is not built.
+- The ingest-impact dialog does not count documents without keys, and an import-set origin shows no badge in the versions panel.
+- Weaviate and Qdrant serve neither reference keys nor as-of dates (pgvector answers, degraded); voice gets no leg, no expansion and no as-of date.
+- Patterns, aliases and keys are tenant data: this guide holds placeholders only and no domain example.
 
 ## Data flow
 

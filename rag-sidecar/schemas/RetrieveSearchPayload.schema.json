@@ -539,6 +539,19 @@
       "additionalProperties": false,
       "description": "The resolved denseScanArgs of the TS side; Python forwards them and never recomputes them.",
       "properties": {
+        "dense_storage": {
+          "anyOf": [
+            {
+              "const": "halfvec",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dense Storage"
+        },
         "exact_scan_cutoff": {
           "minimum": 0,
           "title": "Exact Scan Cutoff",

@@ -1,0 +1,28 @@
+{
+  "name": "rewrite-ab-o",
+  "generator_model": "google/gemini-2.5-flash-lite",
+  "request_options": {
+    "query_layer": true,
+    "query_transforms": {
+      "condense": true,
+      "translate": true,
+      "decompose": true,
+      "expand": true,
+      "hyde": false
+    },
+    "query_deadline_profile": "chat",
+    "stage_timeouts_ms": {
+      "condense": 2250,
+      "translate": 1750,
+      "decompose": 1950,
+      "expand": 2000
+    },
+    "query_params": {
+      "group_deadline_ms": 2000,
+      "query_budget_ms": {
+        "chat": 2400
+      }
+    }
+  },
+  "include_answer": true
+}

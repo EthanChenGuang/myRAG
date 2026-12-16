@@ -142,7 +142,8 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
         const inputs = (names ?? []).filter((n) => n.startsWith('p_'));
         for (const param of params) assert.ok(inputs.includes(param), `${param} (from ${file}) is still a parameter`);
         // 04.3-03 / 04.3-10: 0930 appends the access parameters to both functions after the two 0856 ones.
-        const later = ACCESS_PARAMS;
+        // 12-04: 1048 appends p_dense_storage to hybrid_search_chunks after the access parameters.
+        const later = name === 'hybrid_search_chunks' ? [...ACCESS_PARAMS, 'p_dense_storage'] : ACCESS_PARAMS;
         assert.deepEqual(inputs, [...params, ...NEW_PARAMS, ...later]);
         const args = await db.query<{ args: string }>(
           "SELECT pg_get_function_arguments(p.oid) AS args FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = $1",
@@ -151,8 +152,9 @@ for (const mode of ['single-tenant', 'multi-tenant'] as DeploymentMode[]) {
         const text = args.rows[0]?.args ?? '';
         assert.match(
           text,
-          /p_version_scope jsonb DEFAULT NULL::jsonb, p_identifiers_norm text\[\] DEFAULT NULL::text\[\], p_access_keys text\[\] DEFAULT NULL::text\[\], p_access_all boolean DEFAULT false$/,
+          /p_version_scope jsonb DEFAULT NULL::jsonb, p_identifiers_norm text\[\] DEFAULT NULL::text\[\], p_access_keys text\[\] DEFAULT NULL::text\[\], p_access_all boolean DEFAULT false(, p_dense_storage text DEFAULT 'float4'::text)?$/,
         );
+        assert.equal(/p_dense_storage/.test(text), name === 'hybrid_search_chunks', `${name}: p_dense_storage`);
       });
 
       test(`${name}: SECURITY INVOKER, empty search_path, service_role only`, async () => {

@@ -650,6 +650,17 @@ async function frameworkRuntime(
   }
 }
 
+/**
+ * Plan 06-59, eval only: the group deadline of an eval request that names a deadline profile. min(group_deadline_ms,
+ * budget - cache timeout - elapsed), floored at 0, from the request's own numbers; GROUP_DEADLINE_CAP_MS is not applied.
+ */
+export function evalProfileDeadlineMs(args: { budgetMs: number | undefined; groupMs: number; elapsedMs: number; cacheTimeoutMs: number }): number | null {
+  if (args.budgetMs === undefined) return null;
+  const remaining = args.budgetMs - args.cacheTimeoutMs - args.elapsedMs;
+  if (!Number.isFinite(remaining) || remaining <= 0) return 0;
+  return Math.floor(Math.min(args.groupMs, remaining));
+}
+
 export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOutcome> {
   const { input, config, profile, signal, collector, stageOverrides } = ctx;
   const deps = getRagDeps();
@@ -858,12 +869,20 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   // D-05/D-27: the parallel group on the standalone query, under one deadline (chat and embed only; voice and eval have none).
   const cacheSpec = spec('semantic_cache', 'skip');
   const budgetProfile = profile === 'chat' || profile === 'embed' ? profile : null;
-  const deadline = groupDeadlineMs({
-    profile,
-    elapsedMs: deps.now() - gateStartedAt,
-    cacheTimeoutMs: cacheSpec.enabled ? cacheSpec.timeoutMs : 0,
-    ...(budgetProfile && params.query_budget_ms ? { queryBudgetMs: params.query_budget_ms[budgetProfile] } : {}),
-  });
+  const deadlineProfile = overrides?.deadlineProfile;
+  const deadline = deadlineProfile
+    ? evalProfileDeadlineMs({
+        budgetMs: params.query_budget_ms?.[deadlineProfile] ?? undefined,
+        groupMs: params.group_deadline_ms,
+        elapsedMs: deps.now() - gateStartedAt,
+        cacheTimeoutMs: cacheSpec.enabled ? (stageOverrides?.timeouts?.semantic_cache ?? config.timeouts[deadlineProfile].semantic_cache ?? 0) : 0,
+      })
+    : groupDeadlineMs({
+        profile,
+        elapsedMs: deps.now() - gateStartedAt,
+        cacheTimeoutMs: cacheSpec.enabled ? cacheSpec.timeoutMs : 0,
+        ...(budgetProfile && params.query_budget_ms ? { queryBudgetMs: params.query_budget_ms[budgetProfile] } : {}),
+      });
   const group = groupDeadlineSignal(deadline === null ? null : Math.min(deadline, params.group_deadline_ms));
 
   const runHyde = routed.has('hyde') && params.max_llm_variants - (condensed ? 1 : 0) >= 1;

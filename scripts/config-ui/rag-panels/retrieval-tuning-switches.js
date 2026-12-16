@@ -147,6 +147,22 @@ const RETRIEVAL_TUNING_PHASE4_LABELS = {
       'Counts a duplicate cluster once in BM25 document frequency. Needs `bm25` scoring and duplicate clusters (`RAG_DUP_CLUSTERS`).',
     'RAG_LEXICAL_DF_MODE.needsDupClusters':
       'Duplicate clusters are off, so `cluster` has no effect and BM25 counts every chunk. Turn on `RAG_DUP_CLUSTERS` to use it.',
+    'RAG_LEXICAL_DF_CUTOFF.label':
+      'Common-term cutoff',
+    'RAG_LEXICAL_DF_CUTOFF.help':
+      'Leaves out of the keyword search the query words found in more than the share below of this knowledge base’s passages, read from the tenant’s lexical statistics (build them with `npm run rag:lexstats -- enable`). Quoted words, codes and identifiers are always kept; without ready statistics nothing changes. `off` is the current behaviour. Needs `RAG_PIPELINE=v2` and `RAG_LEXICAL_SEARCH`.',
+    'RAG_LEXICAL_DF_CUTOFF_SHARE.label':
+      'Common-term share',
+    'RAG_LEXICAL_DF_CUTOFF_SHARE.help':
+      'A query word found in more than this share of the passages is left out, from 0.01 to 0.90. Used only with the cutoff `on`.',
+    'RAG_LEXICAL_DF_CUTOFF_KEEP.label':
+      'Words always kept',
+    'RAG_LEXICAL_DF_CUTOFF_KEEP.help':
+      'The rarest words of a query stay even when they are common, from 1 to 64, so a query never loses every word. Used only with the cutoff `on`.',
+    'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS.label':
+      'Minimum passages',
+    'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS.help':
+      'Below this many passages in the knowledge base nothing is left out. Used only with the cutoff `on`.',
     'RAG_RERANK_LOCAL_STATS.label': 'Local reranker statistics',
     'RAG_RERANK_LOCAL_STATS.help':
       'Where the local BM25 reranker takes document frequency and length from. `pool` uses the rerank candidates. `tenant` uses the tenant’s lexical statistics (build them with `npm run rag:lexstats -- enable`); tenants without ready statistics keep pool statistics. Needs `RAG_PIPELINE=v2`.',
@@ -197,6 +213,22 @@ const RETRIEVAL_TUNING_PHASE4_LABELS = {
       '在 BM25 文档频率中，每个重复内容分组只计一次。需要 `bm25` 评分和重复内容分组（`RAG_DUP_CLUSTERS`）。',
     'RAG_LEXICAL_DF_MODE.needsDupClusters':
       '重复内容分组处于关闭状态，因此 `cluster` 不起作用，BM25 会计入每个分块。请开启 `RAG_DUP_CLUSTERS` 以使用它。',
+    'RAG_LEXICAL_DF_CUTOFF.label':
+      '常见词截断',
+    'RAG_LEXICAL_DF_CUTOFF.help':
+      '关键词检索时略去在本知识库中出现比例高于下方比例的查询词，比例读自该租户的关键词统计数据（用 `npm run rag:lexstats -- enable` 建立）。引号中的词、代码和标识符始终保留；统计数据未就绪时不做任何改变。`off` 为当前行为。需要 `RAG_PIPELINE=v2` 和 `RAG_LEXICAL_SEARCH`。',
+    'RAG_LEXICAL_DF_CUTOFF_SHARE.label':
+      '常见词比例',
+    'RAG_LEXICAL_DF_CUTOFF_SHARE.help':
+      '出现在超过此比例分块中的查询词会被略去，取值 0.01 到 0.90。仅在截断为 `on` 时使用。',
+    'RAG_LEXICAL_DF_CUTOFF_KEEP.label':
+      '始终保留的词数',
+    'RAG_LEXICAL_DF_CUTOFF_KEEP.help':
+      '查询中最少见的几个词即使常见也会保留，取值 1 到 64，因此查询不会失去所有词。仅在截断为 `on` 时使用。',
+    'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS.label':
+      '最少分块数',
+    'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS.help':
+      '知识库中的分块少于此数时不略去任何词。仅在截断为 `on` 时使用。',
     'RAG_RERANK_LOCAL_STATS.label': '本地重排序统计',
     'RAG_RERANK_LOCAL_STATS.help':
       '本地 BM25 重排序从哪里获取文档频率和长度。`pool` 使用重排序候选结果。`tenant` 使用该租户的关键词统计数据（用 `npm run rag:lexstats -- enable` 建立）；统计数据尚未就绪的租户继续使用候选结果统计。需要 `RAG_PIPELINE=v2`。',
@@ -247,6 +279,22 @@ const RETRIEVAL_TUNING_PHASE4_LABELS = {
       'Conta una sola volta ogni gruppo di duplicati nella frequenza nei documenti di BM25. Richiede il punteggio `bm25` e i gruppi di duplicati (`RAG_DUP_CLUSTERS`).',
     'RAG_LEXICAL_DF_MODE.needsDupClusters':
       'I gruppi di duplicati sono disattivati, quindi `cluster` non ha effetto e BM25 conta ogni frammento. Attiva `RAG_DUP_CLUSTERS` per usarlo.',
+    'RAG_LEXICAL_DF_CUTOFF.label':
+      'Esclusione dei termini comuni',
+    'RAG_LEXICAL_DF_CUTOFF.help':
+      'Esclude dalla ricerca per parole chiave le parole della domanda presenti in più della quota indicata sotto dei frammenti di questa base di conoscenza, lette dalle statistiche lessicali del tenant (creale con `npm run rag:lexstats -- enable`). Parole tra virgolette, codici e identificatori restano sempre; senza statistiche pronte non cambia nulla. `off` è il comportamento attuale. Richiede `RAG_PIPELINE=v2` e `RAG_LEXICAL_SEARCH`.',
+    'RAG_LEXICAL_DF_CUTOFF_SHARE.label':
+      'Quota dei termini comuni',
+    'RAG_LEXICAL_DF_CUTOFF_SHARE.help':
+      'Una parola della domanda presente in più di questa quota dei frammenti viene esclusa, da 0.01 a 0.90. Usato solo con l’esclusione `on`.',
+    'RAG_LEXICAL_DF_CUTOFF_KEEP.label':
+      'Parole sempre mantenute',
+    'RAG_LEXICAL_DF_CUTOFF_KEEP.help':
+      'Le parole più rare della domanda restano anche se comuni, da 1 a 64, così una domanda non perde mai tutte le parole. Usato solo con l’esclusione `on`.',
+    'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS.label':
+      'Frammenti minimi',
+    'RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS.help':
+      'Con meno frammenti di questo numero nella base di conoscenza non viene esclusa nessuna parola. Usato solo con l’esclusione `on`.',
     'RAG_RERANK_LOCAL_STATS.label': 'Statistiche del riordinamento locale',
     'RAG_RERANK_LOCAL_STATS.help':
       'Da dove il riordinamento BM25 locale prende frequenza nei documenti e lunghezza. `pool` usa i candidati da riordinare. `tenant` usa le statistiche lessicali del tenant (creale con `npm run rag:lexstats -- enable`); i tenant senza statistiche pronte continuano a usare quelle dei candidati. Richiede `RAG_PIPELINE=v2`.',

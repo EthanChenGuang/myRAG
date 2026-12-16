@@ -353,6 +353,32 @@ describe('query-additions.js: translated refusal floor under translate', () => {
   });
 });
 
+describe('query-additions.js: history-fallback refusal floor under condense (Phase 6 D-06 revision 2)', () => {
+  const ID = 'RAG_REFUSAL_FLOOR_HISTORY_FALLBACK';
+
+  it('dims only the control, with the parentOff line naming condense while condense is off, keeping the checkbox operable', () => {
+    const page = loadPage({ models: LIST, config: D35 });
+    const row = page.select(ID).closest('.form-control')!;
+    const help = page.doc.getElementById(page.select(ID).getAttribute('aria-describedby')!)!;
+    expect(page.select(ID).classList.contains('opacity-60')).toBe(false);
+    page.change('RAG_QUERY_CONDENSE', false);
+    expect(page.select(ID).classList.contains('opacity-60')).toBe(true);
+    expect(row.classList.contains('opacity-60')).toBe(false);
+    expect(help.textContent).toMatch(/No effect while “Condense follow-up questions” is off\.$/);
+    expect(page.select(ID).disabled).toBe(false);
+    expect(page.select('RAG_QUERY_HISTORY_FALLBACK').classList.contains('opacity-60')).toBe(true);
+    page.change('RAG_QUERY_CONDENSE', true);
+    expect(page.select(ID).classList.contains('opacity-60')).toBe(false);
+    expect(help.textContent).not.toContain('No effect while');
+    expect(page.configWrites).toEqual([]);
+  });
+
+  it('loads the saved value through the page fields (unchecked by default, checked when saved true)', () => {
+    expect(loadPage({ models: LIST, config: D35 }).select(ID).checked).toBe(false);
+    expect(loadPage({ models: LIST, config: { ...D35, [ID]: 'true' } }).select(ID).checked).toBe(true);
+  });
+});
+
 describe('query-additions.js: calibrated refusal floor is not nested under translate (D-34)', () => {
   const ID = 'RAG_REFUSAL_FLOOR_CALIBRATED';
 

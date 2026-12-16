@@ -16,9 +16,10 @@ const LEGACY = 'openai-3-small-1536';
 const ZERO_UUID = '00000000-0000-4000-8000-000000000000';
 const DOC_ID = '00000000-0000-4000-8000-0000000004a1';
 
-// 0932 (train 35, 04.3) appended p_access_keys text[] and p_access_all boolean to the 0904 signature; 0938 (04.4-17) appended p_df_mode text.
+// 0932 (train 35, 04.3) appended p_access_keys text[] and p_access_all boolean to the 0904 signature; 0938 (04.4-17) appended p_df_mode text;
+// 1048 (12-04) appended p_dense_storage text.
 const BM25_SIGNATURE =
-  'rag_bm25_search_chunks(text,text,vector,text[],integer,date,date,text[],uuid[],text[],text[],text[],text,numeric,numeric,text,jsonb,boolean,text[],boolean,date,jsonb,text[],double precision,double precision,integer,text[],boolean,text)';
+  'rag_bm25_search_chunks(text,text,vector,text[],integer,date,date,text[],uuid[],text[],text[],text[],text,numeric,numeric,text,jsonb,boolean,text[],boolean,date,jsonb,text[],double precision,double precision,integer,text[],boolean,text,text)';
 const TRIGGER_FUNCTIONS = ['rag_lexstats_chunks_delete()', 'rag_lexstats_chunks_insert()', 'rag_lexstats_chunks_update()'];
 /** The fourteen callable functions of the phase: rag_lexical_dl (0900), the eight of 0902 (with the unguarded compaction body), the hook (0903), the search (0904), cluster enable and disable (0905), the rerank statistics read (0906). */
 const RPC_SIGNATURES = [

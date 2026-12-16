@@ -160,6 +160,7 @@ function readRagEnvInput(): RagEnvInput {
     RAG_REFUSAL_THRESHOLD: process.env.RAG_REFUSAL_THRESHOLD ?? env.RAG_REFUSAL_THRESHOLD,
     RAG_REFUSAL_FLOOR: process.env.RAG_REFUSAL_FLOOR,
     RAG_REFUSAL_FLOOR_TRANSLATED: process.env.RAG_REFUSAL_FLOOR_TRANSLATED ?? env.RAG_REFUSAL_FLOOR_TRANSLATED,
+    RAG_REFUSAL_FLOOR_HISTORY_FALLBACK: process.env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK ?? env.RAG_REFUSAL_FLOOR_HISTORY_FALLBACK,
     RAG_REFUSAL_FLOOR_CALIBRATED: process.env.RAG_REFUSAL_FLOOR_CALIBRATED ?? env.RAG_REFUSAL_FLOOR_CALIBRATED,
     RAG_CONTEXT_EDGE_ORDER: process.env.RAG_CONTEXT_EDGE_ORDER ?? env.RAG_CONTEXT_EDGE_ORDER,
     RAG_CONTEXT_COMPRESSION: process.env.RAG_CONTEXT_COMPRESSION ?? env.RAG_CONTEXT_COMPRESSION,
@@ -171,11 +172,16 @@ function readRagEnvInput(): RagEnvInput {
     RAG_LEXICAL_DICTIONARY: process.env.RAG_LEXICAL_DICTIONARY ?? env.RAG_LEXICAL_DICTIONARY,
     RAG_LEXICAL_STEM_IT: process.env.RAG_LEXICAL_STEM_IT ?? env.RAG_LEXICAL_STEM_IT,
     RAG_LEXICAL_SCORING: process.env.RAG_LEXICAL_SCORING ?? env.RAG_LEXICAL_SCORING,
+    RAG_DENSE_STORAGE: process.env.RAG_DENSE_STORAGE ?? env.RAG_DENSE_STORAGE,
     RAG_LEXICAL_BM25_K1: process.env.RAG_LEXICAL_BM25_K1 ?? env.RAG_LEXICAL_BM25_K1,
     RAG_LEXICAL_BM25_B: process.env.RAG_LEXICAL_BM25_B ?? env.RAG_LEXICAL_BM25_B,
     RAG_LEXICAL_DF_MODE: process.env.RAG_LEXICAL_DF_MODE ?? env.RAG_LEXICAL_DF_MODE,
     RAG_RERANK_LOCAL_STATS: process.env.RAG_RERANK_LOCAL_STATS ?? env.RAG_RERANK_LOCAL_STATS,
     RAG_RERANK_LOCAL_IDF: process.env.RAG_RERANK_LOCAL_IDF ?? env.RAG_RERANK_LOCAL_IDF,
+    RAG_LEXICAL_DF_CUTOFF: process.env.RAG_LEXICAL_DF_CUTOFF ?? env.RAG_LEXICAL_DF_CUTOFF,
+    RAG_LEXICAL_DF_CUTOFF_SHARE: process.env.RAG_LEXICAL_DF_CUTOFF_SHARE ?? env.RAG_LEXICAL_DF_CUTOFF_SHARE,
+    RAG_LEXICAL_DF_CUTOFF_KEEP: process.env.RAG_LEXICAL_DF_CUTOFF_KEEP ?? env.RAG_LEXICAL_DF_CUTOFF_KEEP,
+    RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: process.env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS ?? env.RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS,
     RAG_TERMINOLOGY: process.env.RAG_TERMINOLOGY,
     RAG_TERMINOLOGY_DENSE: process.env.RAG_TERMINOLOGY_DENSE,
     RAG_TERMINOLOGY_MINING: process.env.RAG_TERMINOLOGY_MINING,
@@ -217,6 +223,7 @@ function readRagEnvInput(): RagEnvInput {
     RAG_QUERY_LAYER: process.env.RAG_QUERY_LAYER ?? env.RAG_QUERY_LAYER,
     RAG_QUERY_FRAMEWORK: process.env.RAG_QUERY_FRAMEWORK ?? env.RAG_QUERY_FRAMEWORK,
     RAG_QUERY_LLM_MODEL: process.env.RAG_QUERY_LLM_MODEL ?? env.RAG_QUERY_LLM_MODEL,
+    RAG_QUERY_LLM_PROVIDER_ORDER: process.env.RAG_QUERY_LLM_PROVIDER_ORDER ?? env.RAG_QUERY_LLM_PROVIDER_ORDER,
     RAG_QUERY_CONDENSE: process.env.RAG_QUERY_CONDENSE ?? env.RAG_QUERY_CONDENSE,
     RAG_QUERY_EXPAND: process.env.RAG_QUERY_EXPAND ?? env.RAG_QUERY_EXPAND,
     RAG_QUERY_DECOMPOSE: process.env.RAG_QUERY_DECOMPOSE ?? env.RAG_QUERY_DECOMPOSE,
@@ -249,6 +256,7 @@ function readRagEnvInput(): RagEnvInput {
 }
 
 let defaultQueryLlm: QueryLlm | null = null;
+let defaultQueryLlmOrder = '';
 
 let defaultVerdictWriter: SemanticVerdictWriter | null = null;
 
@@ -277,8 +285,12 @@ function defaultSemanticVerdictWriter(): SemanticVerdictWriter {
 
 /** Built on first use for the configured RAG_QUERY_LLM_MODEL; the provider module itself loads on the first call. */
 function defaultQueryLlmClient(): QueryLlm {
-  const model = loadRagConfig(getRagDeps().ragEnv()).queryLayer.model;
-  if (!defaultQueryLlm || defaultQueryLlm.model !== model) defaultQueryLlm = createQueryLlm({ model });
+  const { model, providerOrder } = loadRagConfig(getRagDeps().ragEnv()).queryLayer;
+  const orderKey = providerOrder.join(',');
+  if (!defaultQueryLlm || defaultQueryLlm.model !== model || defaultQueryLlmOrder !== orderKey) {
+    defaultQueryLlm = createQueryLlm({ model, ...(providerOrder.length > 0 ? { providerOrder } : {}) });
+    defaultQueryLlmOrder = orderKey;
+  }
   return defaultQueryLlm;
 }
 
@@ -386,6 +398,7 @@ export function verdictWriterDeps(): VerdictWriterDeps {
 export function resetRagDepsForTests(): void {
   overrides = {};
   defaultQueryLlm = null;
+  defaultQueryLlmOrder = '';
   wiredSemanticCall = null;
 }
 /** Phase 5.2.1 D-83: RAG_CONTEXT_TOKEN_BUDGET as the pipeline reads it, the document target of the prompt budget. */

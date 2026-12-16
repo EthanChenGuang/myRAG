@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "set_id": "followup-fixture",
+  "version": 1,
+  "items": [
+    {
+      "id": "fu-en-far-001",
+      "item_sha256": "62463168f400ebc4dc7ac759f16651ef8023c2ec3ebd1527145b05f800d1f842",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-002",
+      "item_sha256": "f5feb1cfeed38cdbc3f38807a730d48ed4ddb5d74ffe15c9bcc2a4c3bdde5b64",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-003",
+      "item_sha256": "d563b2c68737d0a3be5013079d4171d64bc8e5e8cc4738abafe405a44e0db023",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-004",
+      "item_sha256": "98e6bf55d9cce4754efcb723d5a992b7a79aedd5d577bff9ba6af6882cd93468",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-005",
+      "item_sha256": "7b2974f053f0f0a80ef0e775dd94c89b9f5d8aa75a8ecca0e56ef590961cd069",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-006",
+      "item_sha256": "c4ad6aa851863d8c11a7ba89f182c23f7c8e5c058cd27154502c3d0e6f1dbfa2",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-007",
+      "item_sha256": "3965ccc76e360363c0b8e59b78c42f34bd7d58eb6e07d11fa9d8650fada985e6",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-008",
+      "item_sha256": "29a9e95cacb369a376022cac6702478d1cf9c71b41a4ad1ec4bba6ce9e625479",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-009",
+      "item_sha256": "c453492ea8704c989f30dfbdb90afa5668934f0732f9904376e80a02c23541ff",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-010",
+      "item_sha256": "f310f436908138a46b040241413bb6512dbd825e7ae774472c94999a53591ff0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-011",
+      "item_sha256": "f632cb6a7601d0e33e8746ba4d4d485308f0ec2e3556310dbbfa7cec8ae561c0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-012",
+      "item_sha256": "1d267b72d3b3a431003cb40fafc9783cb2e2877f3c5e59bb2d147d465f819596",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-013",
+      "item_sha256": "7ab9d0c52c2d2325fab7733c7f91b76a2e5ef4310df33728b9770580e836e669",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-014",
+      "item_sha256": "a46b8666cbd3fd3fc60964c884ba5556ccf53ad374b765b2dc0779002c9328ba",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-015",
+      "item_sha256": "e0ce03641b7fd69b6e5bea1cb784b7fe9804dfb7b50a103a2d7b17f395f08701",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-016",
+      "item_sha256": "d5617de8f103b2566cf091cb3b35624c22922f157767a67e509a660026edf2ee",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-017",
+      "item_sha256": "380d52d5579992e17f284f623f4995b395317d705469875e228645eaba053c63",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-far-018",
+      "item_sha256": "21f5e3ee1194aaa02a6b6379dd734f09d0b0ad3cf35b476d159005f9869ab2b7",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-001",
+      "item_sha256": "552f7c885002e5d90c64fe28ece7cfa48941be246b45317ad42701278545da36",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-002",
+      "item_sha256": "98852961bd80d6f16bc157354b868ebc127668815b45e12b5cc24e41fa68fddf",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-003",
+      "item_sha256": "8332133d6569dd252ae3f4e808f7c29db8837d72d9831b12d36245eb6a0be9ae",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-004",
+      "item_sha256": "18ca63603c3c03cd00a63cd98a1af20380838a2f58354a4b59ed23850a39d6be",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-005",
+      "item_sha256": "e0d0b369e330b9fc77ebb30ea0b1d1816267a1825e53c907756c78b21862e314",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-006",
+      "item_sha256": "05a0729282dbc3cc9fce0b48f5172ec188ce3aa1a1a0a111e81f48b1fc11cf3c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-007",
+      "item_sha256": "57ffe931d89e57a07c697e2fca9e8c35438039759ad8843f5842d94d2b1f6664",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-008",
+      "item_sha256": "d4e1c09a50ae27dcad055dcc3805371575c1c21c8d2f0e9e943abdfae5f606b0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-009",
+      "item_sha256": "a4221529e59e20860702fb7a14fdeb0e5cd639250485287cba4661afa8d8f5e8",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-010",
+      "item_sha256": "90c10a531750a783f0c3d0c71683d9f738fc5e29c4d3153dbffcce7e5c988467",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-011",
+      "item_sha256": "dc8f31b1ab2fb8cf7c943c8dabde73a688717996a64b0edcbd74cf80bfafb213",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-012",
+      "item_sha256": "a6fddd094a77bb3ea9f28e7bff46982848de8a0af81f93cfe6c932af2acdd3ec",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-013",
+      "item_sha256": "2d8b187b8c51cedfc582e062269dac9ff11248ec9529f82809d88afd7cee03e3",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-014",
+      "item_sha256": "64a44f867903af72a5041fb0da65e7c69122b8148ac9a4efe40c27a1b4ff7a6b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-015",
+      "item_sha256": "449c51f41d1a504123bbff91bb85a6ed5d3d0ba7672c74f547c44b3bff4ee90b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-016",
+      "item_sha256": "a8174aa683d18b280f6d5e603af9173e7fd42b287f4e409387aa20d477ba43e9",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-017",
+      "item_sha256": "1d7d2cc3aa130da5ae890a56a4669600cfcc9b6d4a3d606d599caba2c2def55e",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-en-near-018",
+      "item_sha256": "4809137efd3068a56d61dada7cc16bea9550a71a6f5cabdad80b4d70274d574b",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-it-far-001",
+      "item_sha256": "a19c31bada0e5ffa00eb67fe09a8819a4f2302b189def557afab5fb072a9a167",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-it-far-002",
+      "item_sha256": "59c32d6d277094228a048a7aff780310a57146a972e4060cfef050a80e9bc24c",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-it-near-001",
+      "item_sha256": "a4af81678d6819c860dfdb9df24ff9345ef33f745054fe47ba36ae4f48e7da11",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-it-near-002",
+      "item_sha256": "a4af6fb674377fdf2a95b6c2db79f35a3fccaba2f49ff298be4e303c3b0740a0",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-zh-far-001",
+      "item_sha256": "1fd92e37d92cb3ea5b479e33a7e8270ac3b76168d9c6f4c18e1942bae32cf187",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-zh-far-002",
+      "item_sha256": "9ac1eb6f95d6b1020e92f1939867ace261072a8377609667330257cb31a25664",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-zh-near-001",
+      "item_sha256": "48357084085547d894c972f82af4961e0ff5c29b80c591dc9124ba81d384d983",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    },
+    {
+      "id": "fu-zh-near-002",
+      "item_sha256": "b38b693611abb10d8753193a7b7061bae53b2c2adbc80148220c2eaaacc7a65f",
+      "status": "active",
+      "stale_reason": null,
+      "stale_since": null,
+      "retire_reason": null,
+      "last_reviewed_at": "2026-12-08"
+    }
+  ],
+  "changelog": [
+    {
+      "version": 1,
+      "date": "2026-12-08",
+      "added": [
+        "fu-en-far-001",
+        "fu-en-far-002",
+        "fu-en-far-003",
+        "fu-en-far-004",
+        "fu-en-far-005",
+        "fu-en-far-006",
+        "fu-en-far-007",
+        "fu-en-far-008",
+        "fu-en-far-009",
+        "fu-en-far-010",
+        "fu-en-far-011",
+        "fu-en-far-012",
+        "fu-en-far-013",
+        "fu-en-far-014",
+        "fu-en-far-015",
+        "fu-en-far-016",
+        "fu-en-far-017",
+        "fu-en-far-018",
+        "fu-en-near-001",
+        "fu-en-near-002",
+        "fu-en-near-003",
+        "fu-en-near-004",
+        "fu-en-near-005",
+        "fu-en-near-006",
+        "fu-en-near-007",
+        "fu-en-near-008",
+        "fu-en-near-009",
+        "fu-en-near-010",
+        "fu-en-near-011",
+        "fu-en-near-012",
+        "fu-en-near-013",
+        "fu-en-near-014",
+        "fu-en-near-015",
+        "fu-en-near-016",
+        "fu-en-near-017",
+        "fu-en-near-018",
+        "fu-it-far-001",
+        "fu-it-far-002",
+        "fu-it-near-001",
+        "fu-it-near-002",
+        "fu-zh-far-001",
+        "fu-zh-far-002",
+        "fu-zh-near-001",
+        "fu-zh-near-002"
+      ],
+      "changed": [],
+      "retired": [],
+      "stale": []
+    }
+  ],
+  "manifest_sha256": "4e6e6ceecb4245ce7c0c4ee9481111445a8b761d982438b78f97a3ebfe095aad"
+}

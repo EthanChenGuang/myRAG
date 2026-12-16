@@ -129,6 +129,10 @@
       "side": "query"
     },
     {
+      "name": "RAG_DENSE_STORAGE",
+      "side": "query"
+    },
+    {
       "name": "RAG_DISABLED_STAGES",
       "side": "query"
     },
@@ -508,6 +512,22 @@
       "side": "query"
     },
     {
+      "name": "RAG_LEXICAL_DF_CUTOFF",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_KEEP",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS",
+      "side": "query"
+    },
+    {
+      "name": "RAG_LEXICAL_DF_CUTOFF_SHARE",
+      "side": "query"
+    },
+    {
       "name": "RAG_LEXICAL_DF_MODE",
       "side": "query"
     },
@@ -739,6 +759,10 @@
       "mechanism": "retranslate"
     },
     {
+      "name": "RAG_QUERY_LLM_PROVIDER_ORDER",
+      "side": "query"
+    },
+    {
       "name": "RAG_QUERY_SUBQ_FILTERS",
       "side": "query"
     },
@@ -780,6 +804,10 @@
     },
     {
       "name": "RAG_REFUSAL_FLOOR_CALIBRATED",
+      "side": "query"
+    },
+    {
+      "name": "RAG_REFUSAL_FLOOR_HISTORY_FALLBACK",
       "side": "query"
     },
     {

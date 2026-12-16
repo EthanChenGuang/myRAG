@@ -13,6 +13,7 @@ export const ALLOWLIST = [
   { path: 'scripts/tests/', reason: 'CI script self-tests carry rule fixtures as literals' },
   { path: 'eval/harness/', reason: 'the evaluation harness drives retrieval backends directly' },
   { path: 'scripts/rag/reprocess-documents.js', reason: 'offline re-embed ingestion script' },
+  { path: 'scripts/rag/bench/lexical-scale-cutoff-mix.mts', reason: 'offline bench script that calls the pure selectCommonTermDrops (plan 08.1-34)' },
 ];
 
 // Dependency-free CommonJS files the config server requires (Phase 5.3 O-3 item 5); app code uses @/lib/rag.

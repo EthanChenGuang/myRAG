@@ -11,6 +11,10 @@ from rag_eval.nightly_run import NightlyOutcome
 from rag_eval.release_gate import main, status_for
 
 SHA = "a" * 40
+REGISTERED_RUN_CONFIG = (
+    Path(release_gate.REPO_ROOT) / "eval" / "config" / "runs" / "nightly-prod.json"
+)
+COMMITTED_NIGHTLY_RUN_CONFIG = release_gate.NIGHTLY_RUN_CONFIG
 OTHER_SHA = "b" * 40
 TOKEN = "ghp-placeholder-token-value"
 ADMIN_TOKEN = "admin-placeholder-bearer"
@@ -119,6 +123,9 @@ def env(tmp_path, monkeypatch):
         release_gate, "RELEASE_GATE_CONFIG", config_dir / "release-gate.json"
     )
     monkeypatch.setattr(release_gate, "GATE_POPULATION", population)
+    run_config = config_dir / "nightly-prod.json"
+    run_config.write_bytes(REGISTERED_RUN_CONFIG.read_bytes())
+    monkeypatch.setattr(release_gate, "NIGHTLY_RUN_CONFIG", run_config)
     private = tmp_path / "private"
     monkeypatch.setattr(release_gate, "PRIVATE_DOMAIN_DIR", private / "domain")
     monkeypatch.setattr(release_gate, "_git_head", lambda: SHA)
@@ -141,6 +148,7 @@ def env(tmp_path, monkeypatch):
         "tmp": tmp_path,
         "config": config_dir,
         "population": population,
+        "run_config": run_config,
         "private": private,
         "state": state,
         "github": github,
@@ -644,19 +652,20 @@ def test_post_source_must_match_the_result(env):
     assert _post(env, _result(), "--source", "local_prerelease") == 2
 
 
-def test_nightly_run_config_is_none_until_registration():
-    # Plan 05.3-57 replaces this at activation, after the registration is pushed (D-63).
-    assert release_gate.NIGHTLY_RUN_CONFIG is None
-
-
-def test_default_runs_the_tier_without_a_run_config(env):
+def test_release_gate_runs_the_registered_tier_config(env):
+    assert COMMITTED_NIGHTLY_RUN_CONFIG is not None
+    assert (
+        Path(COMMITTED_NIGHTLY_RUN_CONFIG).resolve() == REGISTERED_RUN_CONFIG.resolve()
+    )
+    assert REGISTERED_RUN_CONFIG.is_file()
     code, result = _run(env)
     assert code == 0
     call = env["state"]["calls"][0]
-    assert call["run_config"] is None
-    assert call["require_rerank"] is False
-    assert call["absolute_mode"] == release_gate.NIGHTLY_ABSOLUTE_MODE
-    assert "run_config" not in result.report_hashes
+    assert call["run_config"] == env["run_config"]
+    assert call["require_rerank"] is True
+    assert call["absolute_mode"] == release_gate.NIGHTLY_ABSOLUTE_MODE == "report"
+    expected = hashlib.sha256(env["run_config"].read_bytes()).hexdigest()
+    assert result.report_hashes["run_config"] == expected
 
 
 def _tier_config(env, monkeypatch) -> Path:

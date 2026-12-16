@@ -9,6 +9,7 @@ function layer(overrides: Partial<QueryLayerConfig> = {}, transforms: Partial<Qu
     enabled: true,
     framework: 'llamaindex',
     model: 'test-model',
+    providerOrder: [],
     transforms: { condense: true, expand: true, decompose: true, translate: true, normalizeDates: true, hyde: false, ...transforms },
     translateDisabledProfiles: [],
     voiceTransforms: ['condense_history', 'normalize_dates'],

@@ -39,6 +39,7 @@ const HANDLED: Record<string, 'deleted_by_command' | 'cascade_from_chunks' | 'tr
   rag_recaption_items: 'cascade_from_chunks',
   rag_dup_chunk_bands: 'cascade_from_chunks',
   rag_reference_keys: 'cascade_from_chunks',
+  rag_chunk_halfvec: 'cascade_from_chunks',
   rag_dup_clusters: 'trigger_or_fold',
   rag_lexical_stats_pending: 'trigger_or_fold',
   rag_lexical_df: 'trigger_or_fold',

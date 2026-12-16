@@ -13,6 +13,8 @@ const USER_B = '00000000-0000-4000-8000-0000000019c3';
 const MODES: DeploymentMode[] = ['multi-tenant', 'single-tenant'];
 const WRITE = 'SELECT * FROM public.rag_write_reference_keys($1, $2::uuid, $3, $4::jsonb, true, true, 0)';
 const NEW_RELATIONS = ['rag_reference_keys', 'rag_reference_key_state', 'rag_reference_rule_sets', 'rag_reference_aliases'];
+/** Rows a later migration adds to the inventory (1047, phase 12: the halfvec copy and its state). */
+const LATER_RELATIONS = ['rag_chunk_halfvec', 'rag_halfvec_state'];
 
 const stem = (file: string): string => path.basename(file).split('.')[0]!;
 
@@ -125,7 +127,7 @@ for (const mode of MODES) {
       try {
         await applyMigrationFiles(older, migrationFiles(mode).filter((file) => stem(file) <= '1021_injection_verdicts'));
         const before = await inventory(older);
-        const now = (await inventory(db)).filter((r) => !NEW_RELATIONS.includes(r.relation));
+        const now = (await inventory(db)).filter((r) => !NEW_RELATIONS.includes(r.relation) && !LATER_RELATIONS.includes(r.relation));
         assert.deepEqual(now, before);
       } finally {
         await older.close();

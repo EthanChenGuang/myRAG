@@ -342,7 +342,12 @@ export function lexicalText(prefix: string[], content: string, options?: Lexical
 }
 
 export function queryLexicalTokens(text: string, options?: LexicalOptions): string[] {
-  if (text === '') return [];
+  return queryLexicalTokenParts(text, options).tokens;
+}
+
+/** The query token list and which of its tokens came from the additive forms (dictionary, identifier, quantity, stem). */
+export function queryLexicalTokenParts(text: string, options?: LexicalOptions): { tokens: string[]; additive: ReadonlySet<string> } {
+  if (text === '') return { tokens: [], additive: new Set() };
   const normalized = normalize(text);
   const ctx = contextFor(text, options, false);
   const natural = tokenizeNormalized(normalized, ctx);
@@ -360,13 +365,14 @@ export function queryLexicalTokens(text: string, options?: LexicalOptions): stri
     seen.add(token);
     out.push(token);
   }
+  const additiveSeen = new Set(seen);
   for (const token of natural) {
     if (out.length >= MAX_QUERY_TOKENS) break;
     if (seen.has(token)) continue;
     seen.add(token);
     out.push(token);
   }
-  return out;
+  return { tokens: out, additive: additiveSeen };
 }
 
 /** Whole and joined lexical forms for an identifier string (exact-id lookup). */

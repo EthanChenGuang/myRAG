@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "phase": "08.1",
+  "plan": "08.1-34",
+  "rule": "G34-9",
+  "label": "CUTOFF",
+  "main_arm": {
+    "label": "CUT-020",
+    "file": "cut-020.json",
+    "share": "0.20",
+    "keep": 2,
+    "min_chunks": 1000
+  },
+  "report_only_arms": [
+    {
+      "label": "CUT-010",
+      "file": "cut-010.json",
+      "share": "0.10"
+    },
+    {
+      "label": "CUT-030",
+      "file": "cut-030.json",
+      "share": "0.30"
+    }
+  ],
+  "reference": {
+    "label": "CUT-REF",
+    "file": "cut-ref.json",
+    "runs": [
+      "CUT-REF.1",
+      "CUT-REF.2",
+      "CUT-REF.3"
+    ],
+    "baseline": "eval/golden/private/medical/baselines/cut-ref.json"
+  },
+  "population": {
+    "items": 320,
+    "answerable": 266,
+    "no_answer": 54,
+    "sample": 20
+  },
+  "band": 0.02,
+  "noise": "configs/noise.medical.json",
+  "metrics": [
+    "recall_at_5",
+    "recall_at_10",
+    "mrr",
+    "correct_refusal_rate",
+    "false_refusal_rate"
+  ],
+  "slice_min_items": 30,
+  "latency": {
+    "figure": "latency.retrieval_total",
+    "budget_p50_ms": 1000,
+    "budget_p95_ms": 2000,
+    "allowance_p50_ms": 0,
+    "allowance_p95_ms": 0
+  },
+  "search_stage_budget_ms": 400,
+  "search_p95_ratio_max": 0.9,
+  "answer_reading": {
+    "subset": {
+      "items": 80,
+      "answerable": 64,
+      "no_answer": 16,
+      "order": "sha256 of '20261208:<item id>'",
+      "seed": 20261208,
+      "dir": "eval/golden/private/medical/seq/answer80/"
+    },
+    "cost_probe": {
+      "items": 20,
+      "answerable": 16,
+      "no_answer": 4
+    },
+    "projection_items": 160,
+    "citations": true,
+    "judge_file": "eval/config/judge.json",
+    "metric": "judge_answer_correctness",
+    "metric_band": 0.02,
+    "invalid_citation_rate_band": 0.02,
+    "bootstrap": {
+      "seed": 20261123,
+      "resamples": 10000
+    }
+  },
+  "no_kinds_order": [
+    "search health",
+    "slice",
+    "shown worse",
+    "latency",
+    "search latency not improved",
+    "answer quality"
+  ],
+  "not_read_reasons": [
+    "no baseline",
+    "invalid run",
+    "no run",
+    "no answer reading"
+  ],
+  "proposed_cap_usd": 5.0,
+  "report_only_cap_usd": 6.5,
+  "medical_values": {
+    "RAG_LEXICAL_DF_CUTOFF": "on",
+    "RAG_LEXICAL_DF_CUTOFF_SHARE": "0.20",
+    "RAG_LEXICAL_DF_CUTOFF_KEEP": "2",
+    "RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS": "1000"
+  },
+  "fixture_min_chunks": 0
+}

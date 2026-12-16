@@ -110,3 +110,9 @@ Expectation notes: the first expectation written in advance (V0 ranks as REF-B d
 Latency note: REF-B and V0 run outside the text-chat budgets (retrieval p95 near 2.8 s, mostly the hosted reranker and the lexical leg); the budgets are report-only until live measurements ratify them.
 
 tracer: pass
+
+Rebuild of the two baselines (gates paragraph 64, label REBASE, record `09-rebase.md`): the original files are lost; the lines below supersede the two baseline hash lines above for every reading written after this marker.
+
+baselines rebuilt: REBASE (amendment paragraph 64)
+baseline ref-a sha256: c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb
+baseline ref-b sha256: fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f

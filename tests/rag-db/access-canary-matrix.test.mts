@@ -461,6 +461,76 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       });
     });
 
+    // Phase 12 plan 12-10 (VEC-08, rule G12-X-2): the same canary questions with RAG_DENSE_STORAGE=halfvec and every canary tenant enabled,
+    // converted and marked ready, so the v2 dense leg and the lexical-hit similarity read rag_chunk_halfvec and the legacy pipeline calls the
+    // legacy function of the mode with p_dense_storage halfvec. The outsider refusals are the float4 rows'; the search stage must record
+    // dense_storage_halfvec, so a silent float4 fallback cannot pass.
+    describe('half-precision copy: every arm, both pipelines, three languages (Phase 12)', () => {
+      const HALFVEC_ENV = { RAG_DENSE_STORAGE: 'halfvec' };
+      let readinessModule: typeof import('@/lib/rag/halfvec/readiness');
+
+      before(async () => {
+        if (!('RAG_DENSE_STORAGE' in savedEnv)) savedEnv.RAG_DENSE_STORAGE = process.env.RAG_DENSE_STORAGE;
+        readinessModule = await import('@/lib/rag/halfvec/readiness');
+        const { fixtureTenantKeys } = await import('../../eval/harness/lexical-stats.mts');
+        const { prepareFixtureHalfvec } = await import('../../eval/harness/pglite-supabase.mts');
+        const keys = await fixtureTenantKeys(db);
+        assert.ok(keys.includes(seed.tenantKey), 'the canary tenant holds chunks');
+        await prepareFixtureHalfvec(db, keys, 'ready');
+        const states = await db.query<{ status: string }>('SELECT status FROM public.rag_halfvec_state WHERE tenant_key = ANY($1::text[])', [keys]);
+        assert.equal(states.rows.length, keys.length);
+        assert.ok(states.rows.every((row) => row.status === 'ready'), 'every canary tenant is ready');
+        readinessModule.resetHalfvecReadyForTests();
+      });
+
+      after(() => {
+        readinessModule?.resetHalfvecReadyForTests();
+      });
+
+      const searchDetail = (result: RetrievalResult): string => result.stages.find((stage) => stage.name === 'search')?.detail ?? '';
+      const assertServedFromCopy = (result: RetrievalResult, label: string): void => {
+        const codes = searchDetail(result).split(';');
+        assert.ok(codes.includes('dense_storage_halfvec'), `${label}: the copy did not serve (search detail: ${searchDetail(result)})`);
+        assert.ok(!codes.includes('dense_storage_unavailable'), `${label}: fell back to float4`);
+      };
+
+      for (const language of ACCESS_LANGUAGES) {
+        for (const [pipeline, leg, extra] of [
+          ['v2', 'halfvec dense', { RAG_LEXICAL_SEARCH: 'false' }],
+          ['v2', 'halfvec dense+lexical similarity', { RAG_LEXICAL_SEARCH: 'true' }],
+          ['legacy', `halfvec legacy ${multi ? 'match_documents_by_workspace' : 'match_document_chunks'}`, {}],
+        ] as Array<[Pipeline, string, Record<string, string>]>) {
+          test(`${language} ${pipeline} ${leg}: outsider refused in strict mode with no marker; member-a and admin get the chunk`, async () => {
+            await withEnv({ RAG_PIPELINE: pipeline, ...HALFVEC_ENV, ...extra }, async () => {
+              readinessModule.resetHalfvecReadyForTests();
+              const { ids } = seed.languages[language];
+              const outsider = await retrieve(await scopeFor('outsider'), { query: childQuery(language), options: STRICT });
+              assertNoLeak(outsider, `${language} ${pipeline} ${leg} strict`);
+              assert.ok(!hasChunk(outsider, ids.chunk), `${language} ${pipeline} ${leg}: the restricted chunk id reached the outsider`);
+              assert.equal(outsider.status, 'empty', `${language} ${pipeline} ${leg}: outsider not refused (${outsider.status}/${outsider.reason})`);
+              assertServedFromCopy(outsider, `${language} ${pipeline} ${leg} outsider`);
+              const balanced = await retrieve(await scopeFor('outsider'), { query: childQuery(language) });
+              assertNoLeak(balanced, `${language} ${pipeline} ${leg} balanced`);
+              assert.ok(!hasChunk(balanced, ids.chunk), `${language} ${pipeline} ${leg}: restricted chunk id in the balanced answer`);
+              assertServedFromCopy(balanced, `${language} ${pipeline} ${leg} balanced`);
+              if (extra.RAG_LEXICAL_SEARCH === 'true') {
+                assert.ok(balanced.candidates.every((candidate) => candidate.similarity !== null && candidate.similarity !== undefined), 'a candidate without a similarity');
+              }
+              for (const who of ['memberA', 'admin'] as const) {
+                const result = await retrieve(await scopeFor(who), { query: childQuery(language), options: STRICT });
+                assert.ok(hasChunk(result, ids.chunk), `${who} lost the ${language} restricted chunk (${pipeline} ${leg}, ${result.status})`);
+                assertServedFromCopy(result, `${language} ${pipeline} ${leg} ${who}`);
+              }
+              const memberB = await retrieve(await scopeFor('memberB'), { query: childQuery(language) });
+              assertNoLeak(memberB, `${language} ${pipeline} ${leg} member-b`);
+              assert.ok(!hasChunk(memberB, ids.chunk), `${language} ${pipeline} ${leg}: restricted chunk id reached member-b`);
+              count(`${pipeline} ${leg}`);
+            });
+          });
+        }
+      }
+    });
+
     describe('attribute resolver (1008 redefined by 1010)', () => {
       const attributes = () => import('@/lib/rag/retrieval/attributes');
       const lexiconValues = async (who: Identity): Promise<string[]> =>

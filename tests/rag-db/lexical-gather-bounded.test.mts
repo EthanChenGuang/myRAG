@@ -250,7 +250,11 @@ async function prosrc(db: PGlite, name: string): Promise<{ src: string; config: 
     [name],
   );
   assert.equal(r.rows.length, 1, `exactly one ${name}`);
-  return r.rows[0]!;
+  // 1048 (12-04) adds one branch in front of the lexical-hit similarity (the halfvec copy, taken only under p_dense_storage = 'halfvec');
+  // the text pins compare the float4 statements, so that branch is taken out first.
+  const row = r.rows[0]!;
+  const src = row.src.replace(/CASE WHEN v_halfvec THEN '[^']*'\s+WHEN /g, 'CASE WHEN ');
+  return { ...row, src };
 }
 
 for (const mode of MODES) {
