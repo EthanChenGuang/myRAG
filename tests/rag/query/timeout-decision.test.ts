@@ -62,3 +62,38 @@ describe('A-12: the group cap and the query budget equal query-timeout-decision.
     expect(committed.query_budget_ms).toEqual({ ...decision.apply.query_budget_ms, voice: 300 });
   });
 });
+
+describe('A-12: the report-only budgets equal apply.latency_budgets (plan 06-56)', () => {
+  type LatencyBudgetsFile = {
+    pre_generation: Record<string, { p95_ms: number }>;
+    profiles: Record<string, { stages: Record<string, number>; groups: { query: { p50_ms: number; p95_ms: number } }; total_p50_ms: number; total_p95_ms: number }>;
+  };
+  type AppliedBudgets = {
+    stages: Record<'condense' | 'translate' | 'decompose' | 'expand', number>;
+    groups_query: { p50_ms: number; p95_ms: number };
+    pre_generation_p95_ms: number;
+    total_p95_ms: number;
+  };
+  const budgets = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'eval/config/latency-budgets.json'), 'utf8')) as LatencyBudgetsFile;
+  const applied = (decision.apply as unknown as { latency_budgets: AppliedBudgets }).latency_budgets;
+
+  for (const profile of ['chat', 'embed'] as const) {
+    it(`${profile}: query stages, the query group, the total and pre-generation p95 equal the decision`, () => {
+      const entry = budgets.profiles[profile]!;
+      for (const stage of TRANSFORMS) expect(entry.stages[stage], `${profile}.${stage}`).toBe(applied.stages[stage]);
+      expect(entry.stages.hyde).toBe(900);
+      expect(entry.groups.query).toEqual(applied.groups_query);
+      expect(entry.total_p95_ms).toBe(applied.total_p95_ms);
+      expect(entry.total_p50_ms).toBeLessThanOrEqual(entry.total_p95_ms);
+      expect(budgets.pre_generation[profile]!.p95_ms).toBe(applied.pre_generation_p95_ms);
+    });
+  }
+
+  it('voice keeps its budgets', () => {
+    const voice = budgets.profiles.voice!;
+    expect(voice.stages.condense).toBe(300);
+    expect(voice.groups.query.p95_ms).toBe(300);
+    expect(voice.total_p95_ms).toBe(800);
+    expect(budgets.pre_generation.voice!.p95_ms).toBe(800);
+  });
+});

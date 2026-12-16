@@ -175,9 +175,9 @@ V2_VOICE_STAGES = {
     "assemble": 50,
     "injection_check": 10,
 }
-# D-29: per-transform p95 equal to the D-27 timeouts; chat and embed translate moves from the Phase 4 table
-# lookup's 5 ms to the query-layer translate timeout, voice keeps 5 ms because voice translate has no D-27 timeout.
-QUERY_CHAT_STAGES = {"condense": 600, "translate": 600, "expand": 700, "decompose": 800, "hyde": 900, "semantic_cache": 150}
+# D-29 mechanism, A-12 numbers (eval/decisions/06-query-timeouts.md, apply.latency_budgets): chat and embed query
+# stages; voice keeps 5 ms for translate because voice translate has no query-layer budget.
+QUERY_CHAT_STAGES = {"condense": 2050, "translate": 1600, "expand": 1800, "decompose": 1800, "hyde": 900, "semantic_cache": 150}
 QUERY_VOICE_STAGES = {"condense": 300}
 TERMINOLOGY_CHAT_STAGES = {"terminology": 5}
 TERMINOLOGY_VOICE_STAGES = {"terminology": 3}
@@ -211,9 +211,10 @@ def test_committed_budgets_carry_the_v2_stage_p95_targets():
     assert profiles["chat"].stages["rerank"] == 600 and profiles["voice"].stages["rerank"] == 250
 
 
-def test_committed_budget_totals_are_unchanged():
+def test_committed_budget_totals_follow_a12_and_voice_is_unchanged():
     profiles = load_latency_budgets(BUDGETS_PATH).profiles
-    assert (profiles["chat"].total_p50_ms, profiles["chat"].total_p95_ms) == (1000, 2000)
+    assert (profiles["chat"].total_p50_ms, profiles["chat"].total_p95_ms) == (1000, 3200)
+    assert (profiles["embed"].total_p50_ms, profiles["embed"].total_p95_ms) == (1000, 3200)
     assert (profiles["voice"].total_p50_ms, profiles["voice"].total_p95_ms) == (400, 800)
 
 
