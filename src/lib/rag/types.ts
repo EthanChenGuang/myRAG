@@ -286,6 +286,8 @@ export interface QueryLayerOverrides {
   transforms?: Partial<QueryTransformSwitches>;
   semanticCache?: SemanticCacheBackend;
   queryParams?: QueryParamsOverrides;
+  /** Plan 06-59: the group deadline follows this profile's rule from the request's own numbers, without the code cap. */
+  deadlineProfile?: 'chat' | 'embed';
 }
 
 export interface StageOverrides {

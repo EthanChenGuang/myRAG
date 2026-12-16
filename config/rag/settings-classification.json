@@ -759,6 +759,10 @@
       "mechanism": "retranslate"
     },
     {
+      "name": "RAG_QUERY_LLM_PROVIDER_ORDER",
+      "side": "query"
+    },
+    {
       "name": "RAG_QUERY_SUBQ_FILTERS",
       "side": "query"
     },

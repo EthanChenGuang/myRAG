@@ -134,6 +134,7 @@ function queryLayerHashFor(input: RunRetrievalInput, config: ReturnType<typeof l
   return queryLayerHashComponent(effectiveQueryLayerConfig(config.queryLayer, overrides), effectiveQueryParams(profile, overrides?.queryParams), {
     subqFilters: config.queryAdditions.effective.subqFilters,
     additions: config.queryAdditions.effective,
+    ...(overrides?.deadlineProfile ? { deadlineProfile: overrides.deadlineProfile } : {}),
   });
 }
 
