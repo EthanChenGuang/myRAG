@@ -76,3 +76,6 @@ deployment lock: taken
 - 2026-12-16 vercel rag-med, POST redeploy of dpl_A1agrs9S -> dpl_4P1pE4wLdpRzRVfTrPmeGJLZM3S3 (preview, f694c327, state V1c)
 - 2026-12-16 vercel rag-med, PATCH RAG_EVAL_SECRET (Preview, branch owner-test/08.1-09-rebase only) to a session-held value, on the owner's approval typed in this session; the value passed once through the Vercel connector call (the API token is refused for the team scope); value not in git; to be deleted or re-set by the owner at cleanup
 - 2026-12-16 vercel rag-med, cancel dpl_4P1pE4wL (still queued, env older than the rotation); POST redeploy of dpl_A1agrs9S -> dpl_DAK3Bz5fquqcMpAx9jyLRwoUMCBD (preview, f694c327, state V1c)
+- 2026-12-16 vercel rag-med, dpl_DAK3Bz5f READY (waited about 25 min in the team build queue)
+- 2026-12-16 runner BM25LAT probe (1 item, dpl_DAK3Bz5f): effective_config_hash 37eef139 (equals V1b, G40-4); search detail lexical_scoring_bm25; rerank Voyage; injection mode drop, 0 detectors unavailable; about $0.002
+- 2026-12-16 cap check before the run: spend so far about $0.002 + $0.82 (upper bound) <= $1.00
