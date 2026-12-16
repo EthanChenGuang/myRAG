@@ -22,7 +22,8 @@ const REGION = 'dub1';
 const OPTIONS = ['keep_2000', 'one_step', 'two_step'] as const;
 const TRANSFORMS = ['condense', 'translate', 'decompose', 'expand'] as const;
 type Transform = (typeof TRANSFORMS)[number];
-const BUDGETS = path.resolve(__dirname, '../../../eval/config/latency-budgets.json');
+// The budgets file as it stood when the rule was registered (pre-A-12); the live file has moved, which propose refuses.
+const BUDGETS = path.resolve(__dirname, '../../fixtures/query-timeout-rule/latency-budgets-pre-a12.json');
 const SHA = /^[a-f0-9]{64}$/;
 
 let spies: MockInstance[] = [];

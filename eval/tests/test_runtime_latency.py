@@ -275,7 +275,7 @@ def test_stage_p95_is_marked_against_its_budget() -> None:
     )
     assert over.mark == "over"
     assert served.retrieval_total is not None
-    assert served.retrieval_total.budget_p95_ms == 2000
+    assert served.retrieval_total.budget_p95_ms == 3200
 
 
 def test_missing_or_negative_latency_is_counted_and_skipped_never_zero() -> None:

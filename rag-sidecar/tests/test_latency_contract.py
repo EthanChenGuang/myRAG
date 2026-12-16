@@ -86,7 +86,8 @@ class TestLatencyBudgets:
         budgets = LatencyBudgets.model_validate(json.loads(BUDGETS_PATH.read_text(encoding="utf-8")))
         for name in ("chat", "embed"):
             profile = budgets.profiles[name]
-            assert (profile.total_p50_ms, profile.total_p95_ms) == (1000, 2000)
+            # A-12 (eval/decisions/06-query-timeouts.md) raised the chat and embed total p95.
+            assert (profile.total_p50_ms, profile.total_p95_ms) == (1000, 3200)
             assert {key: profile.stages[key] for key in ("embed", "search", "assemble")} == {
                 "embed": 200,
                 "search": 400,
@@ -134,13 +135,13 @@ class TestQueryGroupBudgets:
         with pytest.raises(ValidationError):
             LatencyBudgets.model_validate(bad)
 
-    def test_committed_config_has_the_d29_query_budgets(self):
+    def test_committed_config_has_the_a12_query_budgets(self):
         budgets = LatencyBudgets.model_validate(json.loads(BUDGETS_PATH.read_text(encoding="utf-8")))
-        d27 = {"condense": 600, "translate": 600, "expand": 700, "decompose": 800, "hyde": 900, "semantic_cache": 150}
+        d27 = {"condense": 2050, "translate": 1600, "expand": 1800, "decompose": 1800, "hyde": 900, "semantic_cache": 150}
         for name in ("chat", "embed"):
             profile = budgets.profiles[name]
             query = profile.groups["query"]
-            assert (query.p50_ms, query.p95_ms) == (600, 1200)
+            assert (query.p50_ms, query.p95_ms) == (1100, 2400)
             assert {key: profile.stages[key] for key in d27} == d27
         voice = budgets.profiles["voice"]
         assert (voice.groups["query"].p50_ms, voice.groups["query"].p95_ms) == (None, 300)
