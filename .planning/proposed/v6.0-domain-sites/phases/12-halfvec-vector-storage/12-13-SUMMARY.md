@@ -43,6 +43,16 @@ SELECT now() AS t,
 
 The owner reported the legal question as asked (about 12:15Z, relayed by the dispatcher). The check at 21:00:03Z reads copy_hnsw 298, f4_hnsw 2,460, copy_seq 625, all equal to the baselines, and the legal Vercel project's runtime logs since 09:00Z hold no chat or search request (only `/`, config routes, two eval POSTs answered 404 before 09:20Z, and `/.well-known/security.txt` after 11:00Z). So no search reached the legal database: the question did not land on rag-leg.laoxiang.app (or was answered without retrieval). Verdict: neither SERVED nor NOT SERVED; the check is still open and repeats unchanged after a question that shows up in those logs as a chat request.
 
+### Reading 2026-12-16T17:07Z: question reached the site, wrong workspace, verdict still open
+
+- Before (17:05:22Z): copy_hnsw 298, f4_hnsw 2,460, copy_seq 625 (equal to the baselines).
+- Question asked once at 17:06:55Z by the test account (`VERIFY_EMAIL`), POST `/api/chat` on rag-leg.laoxiang.app: HTTP 200 `text/event-stream`, 550 bytes, one text block of 356 characters, no sources; request `cb25h-1797440815188-07ac9b936bb5`, deployment dpl_CwyMJM7919ipLWk2cJvWB5KT3nkf, trace `aedda8a350d149c2b4148d9df338f2b0`.
+- Login route: the browser login form is refused in this cloud environment ("Forbidden use of secret API key in browser": the session proxy injects a secret key into browser calls to the legal Supabase host). The session was taken by a server-side password grant and sent as the site's `sb-<ref>-auth-token` cookie; the body was the UI shape without `data.organizationId`.
+- After (17:07:20Z): copy_hnsw 298, f4_hnsw 2,460, copy_seq 625, unchanged.
+- Trace: tenant `u:` (the test account's personal workspace, empty), status `empty`/`no_candidates`, search counts `dense_storage_requested 1`, `dense_storage_served_float4 1`, `dense_storage_reason_not_ready 1`, dense 0, lexical 0. Strict refusal, no generation call.
+- Why: legal is multi-tenant; the only halfvec state row is tenant hash `83a700e513c6` (`o:`, status `ready`), which also holds all 62,797 chunks; the test account is owner of that organization (and of two others). The personal workspace has no ready copy, so the fallback to float4 is the designed behaviour and searched nothing.
+- Verdict: neither SERVED nor NOT SERVED for the ready tenant. Fallback for a not-ready tenant confirmed working (`dense_storage_unavailable` path, no refusal caused by it). The check repeats unchanged with one question sent in the organization workspace (`data.organizationId` = the organization of tenant hash `83a700e513c6`, as the UI sends when that workspace is selected).
+
 ## Rollback
 
 Immediate: promote deployment `dpl_C2pRze6Zyi9sUK1o93CNfvvnCGGT` (commit a613f911, pre-halfvec code, so float4 serves whatever the env says), or set RAG_DENSE_STORAGE=float4 and redeploy. Database side, if wanted: `npm run rag:halfvec -- disable --all --apply --database-host <host>` (reads fall back to float4; the copy stays). Nothing in the database has to be undone for either rollback.
