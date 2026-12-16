@@ -11,20 +11,22 @@ import {
 } from '@/lib/rag/query/deadline';
 
 describe('groupDeadlineMs (A-7)', () => {
-  it('is min(900, budget - cache timeout - elapsed since the gate start) for chat', () => {
-    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 600, cacheTimeoutMs: 150 })).toBe(450);
-    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 100, cacheTimeoutMs: 150 })).toBe(900);
-    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 1100, cacheTimeoutMs: 150 })).toBe(0);
+  it('is min(2000, budget - cache timeout - elapsed since the gate start) for chat (A-12)', () => {
+    expect(QUERY_BUDGET_MS.chat).toBe(2400);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 600, cacheTimeoutMs: 150 })).toBe(1650);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 100, cacheTimeoutMs: 150 })).toBe(2000);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 2250, cacheTimeoutMs: 150 })).toBe(0);
   });
 
-  it('uses the same 1.2 s budget for embed', () => {
-    expect(QUERY_BUDGET_MS.embed).toBe(1200);
-    expect(groupDeadlineMs({ profile: 'embed', elapsedMs: 600, cacheTimeoutMs: 150 })).toBe(450);
+  it('uses the same 2.4 s budget for embed', () => {
+    expect(QUERY_BUDGET_MS.embed).toBe(2400);
+    expect(groupDeadlineMs({ profile: 'embed', elapsedMs: 600, cacheTimeoutMs: 150 })).toBe(1650);
   });
 
-  it('caps at 900 ms', () => {
-    expect(GROUP_DEADLINE_CAP_MS).toBe(900);
-    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 0, cacheTimeoutMs: 0 })).toBe(900);
+  it('caps at 2000 ms and has no voice, eval or media budget', () => {
+    expect(GROUP_DEADLINE_CAP_MS).toBe(2000);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 0, cacheTimeoutMs: 0 })).toBe(2000);
+    expect(Object.keys(QUERY_BUDGET_MS).sort()).toEqual(['chat', 'embed']);
   });
 
   it('returns null for voice: voice runs no parallel group', () => {
@@ -41,7 +43,7 @@ describe('groupDeadlineMs (A-7)', () => {
   });
 
   it('treats a cache that is off as zero cache time and never returns a negative or fractional value', () => {
-    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 700.6, cacheTimeoutMs: 0 })).toBe(499);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 700.6, cacheTimeoutMs: 0 })).toBe(1699);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 5000, cacheTimeoutMs: 150 })).toBe(0);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: Number.NaN, cacheTimeoutMs: 150 })).toBe(0);
   });

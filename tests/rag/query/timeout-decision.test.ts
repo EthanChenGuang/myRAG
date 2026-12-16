@@ -39,3 +39,26 @@ describe('A-12: the applied query-layer numbers equal query-timeout-decision.jso
     expect(KB_SHARES_TIMEOUT_CAP_MS).toBe(decision.apply.kb_shares_timeout_cap_ms);
   });
 });
+
+describe('A-12: the group cap and the query budget equal query-timeout-decision.json', () => {
+  it('the code cap, the code budgets, the effective params and the committed file agree with the decision', async () => {
+    const { GROUP_DEADLINE_CAP_MS, QUERY_BUDGET_MS } = await import('@/lib/rag/query/deadline');
+    const { effectiveQueryParams } = await import('@/lib/rag/query/query-params');
+    const committed = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'eval/config/query-params.json'), 'utf8')) as {
+      group_deadline_ms: number;
+      query_budget_ms: { chat: number; embed: number; voice: number };
+    };
+    expect(GROUP_DEADLINE_CAP_MS).toBe(decision.apply.group_deadline_cap_ms);
+    expect(QUERY_BUDGET_MS.chat).toBe(decision.apply.query_budget_ms.chat);
+    expect(QUERY_BUDGET_MS.embed).toBe(decision.apply.query_budget_ms.embed);
+    for (const profile of ['chat', 'embed'] as const) {
+      const params = effectiveQueryParams(profile);
+      expect(params.group_deadline_ms).toBe(decision.apply.group_deadline_cap_ms);
+      expect(params.query_budget_ms?.chat).toBe(decision.apply.query_budget_ms.chat);
+      expect(params.query_budget_ms?.embed).toBe(decision.apply.query_budget_ms.embed);
+      expect(params.query_budget_ms?.voice).toBe(300);
+    }
+    expect(committed.group_deadline_ms).toBe(decision.apply.group_deadline_cap_ms);
+    expect(committed.query_budget_ms).toEqual({ ...decision.apply.query_budget_ms, voice: 300 });
+  });
+});
