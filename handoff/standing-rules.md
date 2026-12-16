@@ -159,3 +159,6 @@ This account's quota is near its end; another Claude account will take over and 
   4. making the absolute false-answer ceiling a blocking gate -> offer nightly, at least 5 valid runs (05.3-59, owner signature);
   5. a provider change of the generator model or a suspected answer-quality regression -> offer one release-gate run.
   Routine fixes, UI changes and merge trains need neither.
+
+## Asking the owner for a key (owner 2026-12-16 ~20:50Z)
+Every time the orchestrator or a child asks the owner for a key or secret, the ask must name exactly which key it is (service, project, environment such as Production or Preview, variable name) and give a clickable link to the page where the owner copies it, with the steps to get there. Never ask for the value in chat; the owner enters it only in the secure form or the settings page.
