@@ -47,8 +47,18 @@ Append-only. One row per call this plan makes to the finance project (storage of
 | 2026-12-16T21:16 | POST | vehicle: eval route with the bypass, without the secret header | 11-11 reach (R6-4): the application's own 401 JSON | 401 |
 | 2026-12-16T21:16 | POST | vehicle: eval route with the bypass and the placeholder header | 11-11 eval secret check: 401, the proxy does not yet hold x-rag-eval-secret for the host | 401 |
 | 2026-12-16T21:18 | POST | vehicle: eval route from node through the proxy, bypass by preload | 11-11 harness path check: application 401 | 401 |
+| 2026-12-16T21:20 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: redeploy after the owner's new Preview RAG_EVAL_SECRET | 200 |
+| 2026-12-16T21:27 | GET | vercel: rag-fin read | 11-11 vehicle: deployment READY, alias on the vehicle domain | 200 |
+| 2026-12-16T21:27 | POST | vehicle: eval route, bypass and placeholder header | 11-11 eval secret in the proxy: past the secret check | 400 |
+| 2026-12-16T21:28 | POST | arm run | 11-11 OS-11-1 tracer f2-v2-dense (20 requests to the vehicle) | ok |
+| 2026-12-16T21:30 | GET | vercel: rag-fin runtime log | 11-11 process.log of f2-v2-dense | 200 |
+| 2026-12-16T21:31 | POST | vercel: rag-fin Preview write | 11-11 state f2-v2-dense-twin: RAG_DISABLED_STAGES=refusal, target preview only | 200 |
+| 2026-12-16T21:32 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: redeploy for the twin state | 200 |
+| 2026-12-16T21:45 | GET | vercel: rag-fin read | 11-11 vehicle: deployment READY, alias on the vehicle domain | 200 |
+| 2026-12-16T21:46 | POST | arm run | 11-11 OS-11-1 tracer f2-v2-dense-twin (20 requests to the vehicle) | ok |
+| 2026-12-16T21:48 | GET | vercel: rag-fin runtime log | 11-11 process.log of f2-v2-dense-twin | 200 |
 
-11-11 calls logged: 43 of 43
+11-11 calls logged: 53 of 53
 
 transition check: clear (2026-12-15T21:01)
 deployment lock: taken
@@ -56,3 +66,4 @@ deployment lock: held for the wait (2026-12-15T21:01): RAG_EVAL_SECRET on Previe
 deployment lock: resumed under the same lock (2026-12-16T18:21), first Preview write 2026-12-16T18:30
 deployment lock: held for the wait (2026-12-16T19:52): OS-11-1 (the Preview deployment is behind Vercel protection), reply `bypass in the proxy`
 deployment lock: held for the wait (2026-12-16T21:18): OS-11-1 (eval secret not in the proxy for the vehicle's host)
+plan 11-11 stopped: G6-6 (no rank source) at 2026-12-16T21:50; deployment lock still taken; restore per R6-2 pending decision 16 and the owner's deletions
