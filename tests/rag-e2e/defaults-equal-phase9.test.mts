@@ -64,6 +64,7 @@ const LATER_PIN_ADDITIONS: Readonly<Record<string, string>> = {
   RAG_LEXICAL_DF_CUTOFF_KEEP: '2', // plan 08.1-34 (common-term cutoff)
   RAG_LEXICAL_DF_CUTOFF_MIN_CHUNKS: '1000', // plan 08.1-34 (common-term cutoff)
   RAG_LEXICAL_DF_CUTOFF_SHARE: '0.20', // plan 08.1-34 (common-term cutoff)
+  RAG_QUERY_LLM_PROVIDER_ORDER: '', // plan 06-59 (query model provider order)
 };
 
 for (const name of SWITCH_NAMES) delete process.env[name];
