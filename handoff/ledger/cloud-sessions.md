@@ -2822,3 +2822,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-16 11:46Z Train 102b MERGED (verified): PR #254 34/34 green, main 1c81a67df273b1c06cb29630971ef13e35c0ca9f. No new migrations. In-train fixes from 06-59 (quick 261216-t2b). Builder session_01Jf64a5b5hqdRpXgxcvJyo2 archived (unpushed_work=false).
 - 2026-12-16 11:46Z opened session_01Jf64a4VULYcrS4fPAHAYf8 (opus) train 103: ci/merge-train-103 from main 1c81a67d + exec/05.3-57 2a8c9f08.
 - 2026-12-16 11:47Z deploy question to owner: recommend myrag only after train 103; rag-fin no (11-11 lock), rag-med wait (08.1-40 lock), rag-leg wait (12-13 halfvec check).
+- 2026-12-16 12:25Z OWNER (in this orchestrator session, verbatim): "同意，train 103 合并后部署 myrag" -> deploy myrag (prod-site-release fast-forward to main) after train 103 merges. Other three sites unchanged.
