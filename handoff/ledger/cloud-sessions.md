@@ -2829,3 +2829,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-16T16:49Z OWNER (in this orchestrator session, verbatim): "选 A，nightly 搁置" -> nightly tier parked: no release-gate/nightly dispatch; 05.3-58 and 05.3-59 HOLD (not started); nightly_absolute stays report mode. Revisit only if owner wants to enable the answer rules in PROD or gate deploys on the absolute ceilings (option B = cheaper re-registration before any run).
 - 16:50Z RULE: nightly + release gate reopen only on owner's own word (standing-rules updated).
 - 16:52Z RULE: remind owner + owner decides when a release-gate/nightly trigger situation arises (5 cases in standing-rules).
+- 17:04Z OWNER (verbatim): "所有这些事情，你能做的你先做，必须要我做的再告诉我。你想尽办法自主进行。" -> orchestrator does every owner-list item it can itself.
+- 17:04Z env: unset ANTHROPIC_API_KEY refused by server (reserved, owner must remove in settings); unset SUPABASE_SERVICE_ROLE_KEY approval prompt interrupted (not refused).
+- 17:04Z opened session_01Jf64a4e3n6R8hVmJcoBwhu (opus) 12-13 S12-4 SERVED check: test account (VERIFY_*) asks the legal question on rag-leg, read-only SQL before/after; exec/12-13 from main 2a31f3ac. Orchestrator decision under owner's do-it-yourself instruction.
