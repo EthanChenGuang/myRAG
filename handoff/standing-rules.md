@@ -152,3 +152,10 @@ This account's quota is near its end; another Claude account will take over and 
 
 - 2026-12-16 OWNER (orchestrator session_01Jf64a4whAqBZZohmEdvkMm, verbatim): "选 A，nightly 搁置" -> no nightly / release-gate dispatch; plans 05.3-58 and 05.3-59 on hold; nightly_absolute stays report-only. Reopen only on the owner's word.
 - 2026-12-16 OWNER RULE (orchestrator session_01Jf64a4whAqBZZohmEdvkMm, verbatim): "以后 nightly 和 release gate 只有我亲口说的时候才重开。" -> no session (orchestrator, child, train builder) dispatches nightly.yml or rag-release-gate.yml, or proposes a plan that does, unless the owner says so in the orchestrator session. Every brief carries this line.
+- 2026-12-16 OWNER RULE (orchestrator session_01Jf64a4whAqBZZohmEdvkMm, verbatim): "遇到上面的情况，要提醒我，然后让我决定。" -> The orchestrator reminds the owner and lets the owner decide (with the estimated cost and a recommendation) whenever one of these comes up; it never dispatches on its own:
+  1. a PROD change to answer behaviour (RAG_PIPELINE=v2, embedding or reranker change, refusal threshold/floor) -> offer one release-gate run before the deploy;
+  2. a wish to release through the promote-production workflow (needs a successful rag-release-gate status) -> offer a release-gate run;
+  3. turning on RAG_PARTIAL_ANSWER_RULE or RAG_CONTEXT_RELEVANCE_RULE in PROD -> offer nightly (05.3-58);
+  4. making the absolute false-answer ceiling a blocking gate -> offer nightly, at least 5 valid runs (05.3-59, owner signature);
+  5. a provider change of the generator model or a suspected answer-quality regression -> offer one release-gate run.
+  Routine fixes, UI changes and merge trains need neither.
