@@ -128,3 +128,33 @@ LIVE-40 row: bm25_first_pass_limit=1 (one row in rag_runtime_settings)
 LIVE-40 bodies: rag_bm25_search_chunks rs-fallback:first-pass yes, rs-fallback:gather yes, statement_timeout 15s; hybrid_search_chunks rs-fallback:gather yes, statement_timeout 15s
 LIVE-40 lexical statistics: ready, pending 0
 LIVE-40 long queries (active over 60 s): 0
+
+## Run (preview dpl_DAK3Bz5fquqcMpAx9jyLRwoUMCBD of f694c327, branch owner-test/08.1-09-rebase, branch-scoped values of configs/v1c-bm25-bounded.json, 2026-12-16)
+
+Deviation, recorded: the preview `RAG_EVAL_SECRET` of this branch was rotated to a session-held value on the owner's approval typed in this session (2026-12-16); the run sent the header from that private value. The entry is listed for the owner's cleanup.
+
+V1c probe: effective_config_hash=37eef1396b84c39876372eee0286fa6931c84ead1d073c32b3415f1594fa7c39 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+G40-4: probe hash equals V1b's: yes; compute ci_small, as on the BM25ISO day: yes; row bm25_first_pass_limit=1 read before the probe (LIVE-40) and after the run (2026-12-16): yes
+V1c run: id=b1a83c79-8c3c-4fe4-bc88-86b642ea9643 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=ae4a7dfeddaede190bc0cceeffd697267330b862303df29558593338e7f4a4f7 effective_config_hash=37eef1396b84c39876372eee0286fa6931c84ead1d073c32b3415f1594fa7c39 items=476 valid=yes
+V1c search detail: lexical_scoring_bm25 on 476 of 476 requests; lexical_bm25_failed 0; lexical_stats_unavailable 0; rerank Voyage on 476
+V1c injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+
+V1c vs REF-B recall_at_10: shown better
+V1c vs REF-A recall_at_10: shown better
+
+## Reading (task 4)
+
+Paired against the rebuilt baselines of paragraph 64, seed 20261123, 10000 resamples, `configs/noise.medical.json`; 266 answerable and 54 no-answer items.
+
+| Arm | recall@5 | recall@10 | MRR | correct refusal | false refusal | retrieval p50 / p95 ms | search stage p50 / p95 ms | rerank stage p50 / p95 ms |
+|---|---|---|---|---|---|---|---|---|
+| Reference B, rebuilt (3 runs) | 0.697 | 0.723 | 0.588 | 0.648 | 0.109 | 1105 to 1146 / 1568 to 1810 | 348 to 406 / 640 to 761 | 331 to 338 / 727 to 732 |
+| Arm V1b (BM25 only, unbounded first pass) | 0.724 | 0.757 | 0.609 | 0.648 | 0.109 | 1731 / 2923 | 988 / 2082 | 329 / 722 |
+| Arm V1c (V1b with the row bm25_first_pass_limit=1) | 0.724 | 0.757 | 0.609 | 0.648 | 0.109 | 1122 / 1637 | 399 / 712 | 316 / 728 |
+
+Paired differences of V1c against REF-B: recall@5 +0.027 [+0.008, +0.048], recall@10 +0.034 [+0.015, +0.055], MRR +0.022 [+0.005, +0.041], correct refusal +0.000, false refusal +0.000. Against REF-A: recall@10 +0.137 [+0.086, +0.188].
+
+G40-5: (a) recall@10 vs REF-B shown better: pass; (b) recall@10 0.757 >= 0.747: pass; (c) paired against V1b: not at hand (V1b's run directory is not in this container; the aggregate metrics equal V1b's to three decimals); (d) correct refusal 0.648 and false refusal 0.109 equal V1b's: pass; (e) search stage p50 399 <= 528 and p95 712 <= 989: pass; (f) retrieval p95 1637 <= 2000: pass. Retrieval p50 1122 ms, inside REF-B's 1105 to 1146 (report only).
+
+BM25LAT eligible: yes
+follows: the bound removes the added BM25 latency (search stage p50 988 -> 399 ms, p95 2082 -> 712 ms, back inside REF-B's range) with V1b's recall gain unchanged; G40-6: nothing changes in production; turning BM25 with the row on for production is the owner's decision through the ship check.
