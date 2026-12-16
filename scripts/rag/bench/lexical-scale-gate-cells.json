@@ -1,0 +1,208 @@
+{
+  "plan": ".planning/proposed/scale-rollout/LEXICAL-SCALE-GATE-PLAN.md",
+  "note": "Registration of section 2 (cells, measurement and gate constants), committed before the first gated cell. The gate script re-checks that this file and the plan file are unchanged since the registering commit.",
+  "unit_rows": 45000,
+  "H": 50000,
+  "bm25_first_pass_limit": 1,
+  "work_mem": [
+    "4MB",
+    "5MB"
+  ],
+  "ntok": [
+    3,
+    9,
+    13
+  ],
+  "qids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "reps_gated": 5,
+  "reps_companion": 1,
+  "explain_qid": 0,
+  "legs": {
+    "TSR": "hybrid_search_chunks lexical leg (ts_rank_cd)",
+    "BM25": "rag_bm25_search_chunks"
+  },
+  "statement_timeout_s": {
+    "gated": 300,
+    "companion": 60
+  },
+  "cells": [
+    {
+      "id": "S1",
+      "scale": 1,
+      "T": 1,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "S3",
+      "scale": 3,
+      "T": 1,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "S10",
+      "scale": 10,
+      "T": 1,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "S5",
+      "scale": 5,
+      "T": 1,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I1",
+      "reason": "reference of C5 (LS-1, LS-3, LS-7)"
+    },
+    {
+      "id": "A3",
+      "scale": 3,
+      "T": 2,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I0"
+    },
+    {
+      "id": "A10",
+      "scale": 10,
+      "T": 2,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I0"
+    },
+    {
+      "id": "B3",
+      "scale": 3,
+      "T": 2,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "B10",
+      "scale": 10,
+      "T": 2,
+      "P": 1,
+      "N": 0,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "C3",
+      "scale": 3,
+      "T": 10,
+      "P": 5,
+      "N": 0,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "C5",
+      "scale": 5,
+      "T": 10,
+      "P": 5,
+      "N": 0,
+      "A": 0,
+      "I": "I1",
+      "reason": "C10 at 5x by the C10_fallback rule"
+    },
+    {
+      "id": "D3",
+      "scale": 3,
+      "T": 1,
+      "P": 1,
+      "N": 50,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "D10",
+      "scale": 10,
+      "T": 1,
+      "P": 1,
+      "N": 50,
+      "A": 0,
+      "I": "I1"
+    },
+    {
+      "id": "E3",
+      "scale": 3,
+      "T": 1,
+      "P": 1,
+      "N": 0,
+      "A": 50,
+      "I": "I1"
+    }
+  ],
+  "companions": "every cell again with B0 (one warm-up, one timed run per query); C5 (in place of C10) again with I0 under B1; never gated",
+  "shape": {
+    "tenants": "tenant j = o:0000000j-0000-4000-a000-000000000000, j = 0 the caller; live rows of T tenants interleaved in runs of 25 slots (one document's worth per tenant in turn)",
+    "T2": "the second tenant uses the caller's generator at another offset: same vocabulary and marker frequencies, other rows",
+    "T10": "nine more tenants, each the caller's size; their marker index k is shifted to (k + 2j) % 20, so whole-table marker frequencies (pg_stats) differ from the caller's (exercises L-c)",
+    "P5": "4 rows of chunking profile p5bench (status variant, never served) per caller live chunk, 2 pool paragraphs plus markers each, written after the live rows (a rechunk)",
+    "N50": "one non-current generation of the caller (30 non-current documents) with the same texts and new ids, written after the current rows",
+    "A50": "the caller's documents 2, 4, ..., 30 (chunk g with (1 + g % 30) even) carry the access label g:00000000-0000-4000-b000-000000000001; the caller sends p_access_keys {all}, p_access_all false",
+    "I0": "idx_document_chunks_lexical_tenant_profile (1045) dropped, 0401 kept",
+    "B1": "rag.lexical_gather_limit = 50000, rag.bm25_first_pass_limit = 1 (BM25 leg); B0: both unset",
+    "C10_fallback": "C10 runs at 10x only if the 1x measurement of bytes per row predicts it fits the free disk with 20% margin; otherwise at 5x (named C5 in the results) by a commit before its run"
+  },
+  "gates": {
+    "LS-1": "result identity for every query of B, C, D, E cells whose Sigma hits (passing rows) is at most H, both legs, both work_mem: ids in order and scores equal those of the S cell of the same scale; for E the S list filtered to rows passing the access label must be a prefix of the E list with equal scores",
+    "LS-2": "every I1 cell: the EXPLAIN (auto_explain, nested) of every lexical bitmap heap scan names idx_document_chunks_lexical_tenant_profile and never idx_document_chunks_lexical_tsv, and over the timed calls the idx_scan delta of 1045 is above 0 and of 0401 is 0",
+    "LS-3": {
+      "cells": [
+        "B",
+        "C"
+      ],
+      "factor": 1.25,
+      "plus_ms": 10
+    },
+    "LS-4": {
+      "cells": [
+        "D",
+        "E"
+      ],
+      "factor": 1.5,
+      "plus_ms": 25
+    },
+    "LS-5": {
+      "p95_max_ms": {
+        "1": 250,
+        "3": 250,
+        "5": 400,
+        "10": 400
+      }
+    },
+    "LS-6": "no I1 cell at 1x or 3x reports lossy heap blocks at work_mem 4MB (EXPLAIN calls of qid 0 per token count and leg); 10x report-only",
+    "LS-7": {
+      "overlap_at_75_min": 0.9,
+      "applies": "per query, TSR leg, B and C cells, Sigma hits above H, both work_mem"
+    },
+    "LS-8": "report-only: p95 factor A / B per leg, token count and work_mem",
+    "p95": "nearest rank over the 25 timed calls (5 queries x 5 runs) per cell, leg, token count and work_mem"
+  },
+  "c10_decision": {
+    "measured": "S1 cell database (45,000 caller rows, multi-tenant schema, both lexical GIN indexes, statistics): 641,137,687 bytes, about 14.2 KB per row; 59 GB free on the bench disk",
+    "predicted_c10": "4.5M live rows x 14.2 KB + 1.8M p5bench rows (2 paragraphs, about 6 KB each) = about 75 GB, 90 GB with the 20% margin: does not fit",
+    "predicted_c5": "2.25M live rows x 14.2 KB + 0.9M p5bench rows x 6 KB = about 37 GB, 45 GB with the margin: fits",
+    "decision": "C10 runs at 5x as C5 (225,000 caller rows, nine other tenants of that size, 900,000 p5bench rows), with the solo reference S5 at 5x; LS-5 budget at 5x is 400 ms (as registered). Recorded before any gated run."
+  }
+}
