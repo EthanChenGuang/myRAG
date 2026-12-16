@@ -39,3 +39,10 @@ No process was started and no provider was called by this task. Spend: $0.00.
 
 decision 39: (a) 2026-12-16T19:40 (owner's words "decision 39: accept", typed by the owner in the 10-14 executor session session_01Jf64a1bvwpDmkGriYbP5q9)
 owner go OS-14-1 relayed: "go OS-14-1" (owner 2026-12-16 ~21:20Z in orchestrator session_01Jf64a4whAqBZZohmEdvkMm, relayed by the orchestrator 21:19Z; the orchestrator brief holds database writes for the owner's word)
+
+## Task 2: the ingest of L (OS-14-1)
+
+Preflight OS-14-1: `ok preflight` (head e0655a5b), saved privately. `env.sh` for L carries the baseline switch table of `baseline-ingest.md` (plus `RAG_SECTION_PATH_FIT=true`, the baseline's last value); private copy `eval/golden/private/legal/baseline-l/env.sh`, sha256 `71dc2d89`. Stack started 2026-12-16T21:27Z from this checkout (no `.env*` file; sidecar with `RAG_INGEST_WORKER=on`, application with `npx next dev`); env files in the checkout: 0.
+step OS-14-1 started by the session: 2026-12-16T21:29
+Dry run (rank 1, batch prefix `3f82f586`, closed after its report; its 20 sample files are ingested into L as the dry run does): inventory 677 files, 37,133,092 bytes; class native 100%; projected embeddings $0.185670; scaled to all ranks by bytes (53,314,736 / 37,133,092): $0.2666.
+L dry-run projection: $0.27
