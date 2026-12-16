@@ -10,3 +10,8 @@ price E-02 OpenAI openai/text-embedding-3-small token: 0.00000002
 price E-04 Voyage rerank-3 token: 0.00000005
 
 ## Estimates
+
+### Step OS-14-1 (the ingest of L)
+
+estimate OS-14-1 OpenAI openai/text-embedding-3-small token: 61311947 (1.15 x 53314736 bytes, the line `corpus bytes` of the baseline record; an upper bound in tokens, rule V-11)
+estimate total OS-14-1: $1.23
