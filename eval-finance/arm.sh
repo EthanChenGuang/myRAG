@@ -32,6 +32,8 @@ PF="$PRIV/preflight/preflight-$STEP.txt"
 k target --ref-file "$PRIV/site/project-ref.txt" >/dev/null 2>&1 || die 'target check failed'
 [ -f "$FILE" ] && [ -f "$ITEMS" ] || die 'arm file or item file missing'
 mkdir -p "$RUN"
+abs() { (cd "$(dirname "$1")" && echo "$(pwd)/$(basename "$1")"); }
+RUN=$(cd "$RUN" && pwd); ITEMS=$(abs "$ITEMS"); FILE=$(abs "$FILE")
 ORG_ID=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["organisations"][sys.argv[2]])' "$PRIV/site/organisations.json" "$ORG")
 
 # (1) the state sheet of R6-3, written by the session from the names read back after the set
