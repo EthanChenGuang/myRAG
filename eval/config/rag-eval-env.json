@@ -171,6 +171,7 @@
   "RAG_QUERY_HYDE": "false",
   "RAG_QUERY_LAYER": "false",
   "RAG_QUERY_LLM_MODEL": "openai/gpt-4.1-nano",
+  "RAG_QUERY_LLM_PROVIDER_ORDER": "",
   "RAG_QUERY_SUBQ_FILTERS": "false",
   "RAG_QUERY_TRANSLATE": "true",
   "RAG_QUERY_TRANSLATE_DISABLED_PROFILES": "",
