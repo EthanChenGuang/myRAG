@@ -21,3 +21,7 @@ Base sha: 81e49f7b (hand-off). Orchestrator: session_01Jf64a4whAqBZZohmEdvkMm (s
 
 ## Spend
 - BM25LAT: $0.00 of $1.00 (estimate $0.82).
+
+## 2026-12-16 ~22:40Z: done
+- Run valid (476, run b1a83c79), BM25LAT eligible: yes; restore done, bypass revoked, lock released, spend $0.81.
+- Open: owner off-switch exercise; owner deletes/re-sets the preview RAG_EVAL_SECRET entry 0XLJviujBjPjzBKH. SUMMARY written.
