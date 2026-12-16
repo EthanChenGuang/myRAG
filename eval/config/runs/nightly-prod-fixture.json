@@ -2,13 +2,18 @@
   "name": "nightly-prod-fixture",
   "env": {
     "COHERE_API_KEY": "",
+    "RAG_CITATIONS": "true",
     "RAG_CONTEXT_RELEVANCE_RULE": "true",
     "RAG_CONTEXT_TAGGING": "true",
+    "RAG_INGEST_PIPELINE": "unified",
     "RAG_INJECTION_CHECK": "drop",
     "RAG_LEXICAL_SEARCH": "true",
     "RAG_PARTIAL_ANSWER_RULE": "true",
     "RAG_PIPELINE": "v2",
+    "RAG_REFUSAL_FLOOR": "legacy_rule",
+    "RAG_REFUSAL_THRESHOLD": "false",
     "RAG_RERANKER": "voyage",
+    "RAG_RERANK_TIER_CHAT": "quality",
     "VOYAGE_API_KEY": "fixture"
   },
   "overrides": {
