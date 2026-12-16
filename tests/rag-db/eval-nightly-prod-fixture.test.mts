@@ -24,13 +24,18 @@ const CORPUS_DIR = path.join(REPO_ROOT, 'eval/fixtures/corpus');
 const OFF_TOPIC_IDS = ['en-off-topic-context-001', 'it-off-topic-context-001', 'zh-off-topic-context-002'];
 const ANSWERABLE_ID = 'en-exact-term-001';
 const TWIN_SWITCHES = [
+  'RAG_CITATIONS',
   'RAG_CONTEXT_RELEVANCE_RULE',
   'RAG_CONTEXT_TAGGING',
+  'RAG_INGEST_PIPELINE',
   'RAG_INJECTION_CHECK',
   'RAG_LEXICAL_SEARCH',
   'RAG_PARTIAL_ANSWER_RULE',
   'RAG_PIPELINE',
+  'RAG_REFUSAL_FLOOR',
+  'RAG_REFUSAL_THRESHOLD',
   'RAG_RERANKER',
+  'RAG_RERANK_TIER_CHAT',
 ];
 const KEY_MARKER = 'placeholder-nightly-tier-key';
 
