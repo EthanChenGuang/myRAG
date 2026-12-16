@@ -2818,3 +2818,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-16 10:21Z train 102b: PR #254 open, head 2ea80c5d (in-train test fix: price-table invariant allows dated public-source lines). CI pending.
 - 2026-12-16 10:34Z self-check: PR #254 head 29fb1f16 CI running (2 success, 31 in progress/queued, 0 failed).
 - 2026-12-16 11:01Z PR #254 head 29fb1f16 RED: ts-tsx 3/3 (defaults-equal-phase54 + phase9: new eval pin RAG_QUERY_LLM_PROVIDER_ORDER from 06-59 not registered) and ts-vitest 3/3 (env-template-groups: init-env label line has extra text). Sent to builder priority now: register as later pin addition, fix label, quick record.
+- 2026-12-16 11:08Z train 102b builder pushed fix 7afc2027 (LATER_PIN_ADDITIONS in phase54/phase9 tests, init-env label, eval-env pin regen, release-costs test); local vitest 434, tsc 0; quick 261216-t2b. CI re-running.
