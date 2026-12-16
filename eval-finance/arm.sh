@@ -65,10 +65,11 @@ json.dump({'name': name, 'overrides': over, 'env': {}}, open(run + '/run-config.
 shutil.copyfile(arm, run + '/arm.json')
 if plus: shutil.copyfile(plus, run + '/plus.json')
 PY
+BYP=(); [ -n "${P11_BYPASS_FILE:-}" ] && BYP=("P11_BYPASS_FILE=$P11_BYPASS_FILE" "P11_VEHICLE_HOST=${BASE#https://}" "NODE_OPTIONS=--require $(cd "$(dirname "$0")" && pwd)/bypass-preload.cjs")
 START=$(now)
 (cd "$STACK" && env -u SUPABASE_SERVICE_ROLE_KEY -u NEXT_PUBLIC_SUPABASE_URL -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u FT_ANTHROPIC_API_KEY \
   RAG_EVAL_SECRET=p11-placeholder-not-a-secret-000000 NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt \
-  ${P11_BYPASS_FILE:+P11_BYPASS_FILE="$P11_BYPASS_FILE" P11_VEHICLE_HOST="${BASE#https://}" NODE_OPTIONS="--require $(dirname "$0")/bypass-preload.cjs"} \
+  "${BYP[@]}" \
   npx tsx eval/harness/run-smoke.mts --golden "$ITEMS" --base-url "$BASE" --org "$ORG_ID" \
   --run-config "$RUN/run-config.json" --no-gate --out "$RUN") > "$RUN/harness.out" 2>&1
 CODE=$?
