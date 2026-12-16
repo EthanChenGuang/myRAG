@@ -9,6 +9,15 @@ export const QUERY_BUDGET_MS: Readonly<Partial<Record<Profile, number>>> = Objec
   embed: 1200,
 });
 
+/** A-12: the tenant language-share read keeps its pre-A-12 bound; the larger translate budget is for the model call. */
+export const KB_SHARES_TIMEOUT_CAP_MS = 600;
+
+/** min(translate timeout, 600 ms) for every profile but eval, which keeps its own (no effective timeout, D-27). */
+export function kbSharesTimeoutMs(profile: Profile, translateTimeoutMs: number): number {
+  if (profile === 'eval') return translateTimeoutMs;
+  return Math.min(translateTimeoutMs, KB_SHARES_TIMEOUT_CAP_MS);
+}
+
 export type GroupDeadlineArgs = {
   profile: Profile;
   /** Time since `query_gate` started (A-7 anchor), not since condense ended. */

@@ -119,14 +119,17 @@ const INJECTION_CHECK_TIMEOUTS: Record<Profile, number> = {
   eval: 60000,
 };
 
-/** D-27 query-layer budgets; query_gate and normalize_dates are pure. Eval has no effective timeout (Phase 4 precedent). */
+/**
+ * Query-layer budgets (D-27 mechanism; numbers from A-12, eval/decisions/06-query-timeouts.md); query_gate and
+ * normalize_dates are pure. Eval has no effective timeout (Phase 4 precedent).
+ */
 const QUERY_STANDARD: StageTimeouts = {
   query_gate: 50,
-  condense: 600,
+  condense: 2250,
   normalize_dates: 50,
-  expand: 700,
+  expand: 2000,
   hyde: 900,
-  decompose: 800,
+  decompose: 1950,
   semantic_cache: 150,
 };
 
@@ -146,11 +149,14 @@ const QUERY_EVAL: StageTimeouts = {
   semantic_cache: 60000,
 };
 
-/** The translate budget while the query layer serves the slot (D-27, Phase 6.2 D-16 for voice); with the layer off the Phase 4 value stays. */
+/**
+ * The translate budget while the query layer serves the slot (A-12, eval/decisions/06-query-timeouts.md; Phase 6.2 D-16
+ * for voice); with the layer off the Phase 4 value stays.
+ */
 const QUERY_LAYER_TRANSLATE: Partial<Record<Profile, number>> = {
-  chat: 600,
-  embed: 600,
-  media: 600,
+  chat: 1750,
+  embed: 1750,
+  media: 1750,
   voice: 250,
   eval: 60000,
 };
