@@ -137,5 +137,5 @@ def test_recorded_not_carried_settings_are_named_as_a_difference(text):
 
 
 def test_the_release_gate_constant_names_the_registered_config():
-    if release_gate.NIGHTLY_RUN_CONFIG is not None:
-        assert release_gate.NIGHTLY_RUN_CONFIG.resolve() == RUN_CONFIG.resolve()
+    assert release_gate.NIGHTLY_RUN_CONFIG is not None
+    assert release_gate.NIGHTLY_RUN_CONFIG.resolve() == RUN_CONFIG.resolve()
