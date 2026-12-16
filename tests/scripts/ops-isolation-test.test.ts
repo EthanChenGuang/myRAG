@@ -15,9 +15,9 @@ const MARKER = 'BODY-MARKER-'.repeat(8);
 type Registry = { environments: Array<{ slug: string; role: string; supabase_ref: string | null }> };
 type Call = { name: string; status: number | 'network_error' };
 type Outcome = { result: 'pass' | 'fail' | 'inconclusive'; calls: Call[] };
-type FakeFetch = (url: string, init?: RequestInit) => Promise<Response>;
+type FakeFetch = (_url: string, _init?: RequestInit) => Promise<Response>;
 type Isolation = {
-  runIsolationTest: (input: { registry: Registry; env: string; fetch: FakeFetch }) => Promise<Outcome>;
+  runIsolationTest: (_input: { registry: Registry; env: string; fetch: FakeFetch }) => Promise<Outcome>;
 };
 
 async function isolation(): Promise<Isolation> {

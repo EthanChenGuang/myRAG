@@ -14,8 +14,8 @@ const LOG_LINE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z \S+ \S+ \S+ (ok|refused:\w+)$/;
 type Entry = { slug: string; role: string; supabase_ref: string | null; [key: string]: unknown };
 type Registry = { environments: Entry[] };
 type Guard = {
-  loadRegistry: (file?: string) => Registry;
-  assertTarget: (input: { registry: Registry; env: string; ref: string }) => { ok: boolean; reason: string | null };
+  loadRegistry: (_file?: string) => Registry;
+  assertTarget: (_input: { registry: Registry; env: string; ref: string }) => { ok: boolean; reason: string | null };
 };
 
 async function guard(): Promise<Guard> {
