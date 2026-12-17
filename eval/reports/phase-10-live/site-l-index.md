@@ -105,4 +105,4 @@ arm files registered: commit e4b3aa19 (on the remote branch; `phase10_checks.py 
 Tenant data of L before (registered query `tenant-data`, pair `tenant-data-before`): attribute definitions 0, identifier patterns 0, header templates 0, rule sets 0.
 Tenant files (private archive `legal-tenant-2026-12-04.tar.gz`, sha256 equal to `SHA256SUMS.tenant`; file hashes equal to `tenant-files.md`): attribute schema 11 definitions, attribute import 677 rows (attribute rows invalid: 0, plan 10-10), patterns accepted: 6 of 6.
 `logged.sh` written in the scratch directory (sha256 `96a74314`).
-waiting for the owner: go W-14-1 (report sent to the orchestrator 2026-12-17T13:31:20Z)
+owner go W-14-1: 2026-12-17T13:34 (owner's words "go W-14-1", typed in the orchestrator session at about 13:12Z, and confirmed after the report at 13:34Z with the answer "Proxy access is OK ... W-14-1 runs as planned"; relayed by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm); relay rule of 2026-12-14)
