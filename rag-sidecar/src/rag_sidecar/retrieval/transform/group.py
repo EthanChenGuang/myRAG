@@ -75,8 +75,9 @@ PLAN_NAME: dict[GroupTransform, SkippableTransform] = {
     "decompose": "decompose",
     "translate": "translate",
 }
-# D-27: the parallel group never runs longer than this (GROUP_DEADLINE_CAP_MS in deadline.ts).
-GROUP_DEADLINE_CAP_MS = 900
+# D-27 mechanism, A-12 number (eval/decisions/06-query-timeouts.md): the parallel group never runs longer than this
+# (GROUP_DEADLINE_CAP_MS in deadline.ts).
+GROUP_DEADLINE_CAP_MS = 1050
 MAX_PLAN_VARIANTS = 8
 MAX_PLAN_SUB_QUESTIONS = 4
 HISTORY_WINDOW_TURNS = 6
@@ -99,7 +100,7 @@ class TransformBudgets(_Model):
 
 
 class GroupDeadline(_Model):
-    """`groupDeadlineMs` inputs (chat and embed only): min(900, budget - cache timeout - elapsed), then QueryParams.group_deadline_ms."""
+    """`groupDeadlineMs` inputs (chat and embed only): min(GROUP_DEADLINE_CAP_MS, budget - cache timeout - elapsed), then QueryParams.group_deadline_ms."""
 
     query_budget_ms: int = Field(ge=0)
     cache_timeout_ms: int = Field(default=0, ge=0)

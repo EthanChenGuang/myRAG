@@ -2,37 +2,37 @@
   "schema_version": 1,
   "tool": "query-timeout-rule",
   "rule_version": 1,
-  "selected_option": "one_step",
+  "selected_option": "keep_2000",
   "selected_by": "owner",
   "proposal_sha256": "d249d0e8705c9e1dee2ee61954bcb351cee16b8fd136f34d2d83a98a889f0418",
   "apply": {
     "timeouts_ms": {
-      "condense": 2250,
-      "translate": 1750,
-      "decompose": 1950,
-      "expand": 2000
+      "condense": 1050,
+      "translate": 1050,
+      "decompose": 1050,
+      "expand": 1050
     },
     "hyde_ms": 900,
     "semantic_cache_ms": 150,
-    "group_deadline_cap_ms": 2000,
+    "group_deadline_cap_ms": 1050,
     "query_budget_ms": {
-      "chat": 2400,
-      "embed": 2400
+      "chat": 1200,
+      "embed": 1200
     },
     "kb_shares_timeout_cap_ms": 600,
     "latency_budgets": {
       "stages": {
-        "condense": 2050,
-        "translate": 1600,
-        "decompose": 1800,
-        "expand": 1800
+        "condense": 1050,
+        "translate": 1050,
+        "decompose": 1050,
+        "expand": 1050
       },
       "groups_query": {
         "p50_ms": 1100,
-        "p95_ms": 2400
+        "p95_ms": 1200
       },
-      "pre_generation_p95_ms": 3200,
-      "total_p95_ms": 3200
+      "pre_generation_p95_ms": 2000,
+      "total_p95_ms": 2000
     }
   }
 }

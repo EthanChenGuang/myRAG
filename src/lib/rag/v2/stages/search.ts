@@ -1815,6 +1815,8 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
       : null;
 
   // D-19, D-38: an index row that missed a delete never reaches rerank; a failed recheck keeps the candidates and degrades the result.
+  // D-47: under a non-current version scope the recheck keeps the superseded versions that scope admits.
+  const recheckScope = recheckVersionScope(appliedState.historyScope, variants.map((variant) => appliedState.scopeForVariant(variant).versionScope));
   const recheck = !asOfChecked && decision.run && !externalRecheck
     ? await runSourceRecheckStage({
         spec: spec('source_recheck', 'skip'),
@@ -1824,6 +1826,7 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
         client: () => requireAdminSearchClient(getRagDeps()),
         items: capped.hits,
         chunkIdOf: (row) => row.hit.chunkId,
+        ...(recheckScope ? { versionScope: recheckScope } : {}),
       })
     : null;
 
@@ -1839,6 +1842,21 @@ export async function runSearchStages(ctx: SearchStagesInput): Promise<SearchSta
     ...(filterRetries.length > 0 ? { filterRetries } : {}),
     ...(versionDense && versionDenseIncomplete(versionDense) ? { versionDenseIncomplete: true as const } : {}),
   };
+}
+
+/**
+ * D-47: the version scope the source recheck applies. None when every leg read current versions; the one scope when all history legs share
+ * it; 'all' when sub-questions searched different scopes (each leg already applied its own period, the recheck then keeps any readable
+ * superseded version).
+ */
+export function recheckVersionScope(
+  historyScope: Exclude<VersionScope, 'current'> | undefined,
+  variantScopes: ReadonlyArray<VersionScope | undefined>,
+): Exclude<VersionScope, 'current'> | undefined {
+  const scopes = [historyScope, ...variantScopes].filter((scope): scope is Exclude<VersionScope, 'current'> => scope !== undefined && scope !== 'current');
+  if (scopes.length === 0) return undefined;
+  const first = JSON.stringify(scopes[0]);
+  return scopes.every((scope) => JSON.stringify(scope) === first) ? scopes[0] : 'all';
 }
 
 type ResolvedIdentifiers = Omit<SearchIdentifiers, 'filtered' | 'fallback'>;

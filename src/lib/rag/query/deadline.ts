@@ -1,13 +1,22 @@
 import type { Profile } from '../types';
 
-/** D-27: the parallel group never runs longer than this. */
-export const GROUP_DEADLINE_CAP_MS = 900;
+/** D-27 mechanism, A-12 number (eval/decisions/06-query-timeouts.md): the parallel group never runs longer than this. */
+export const GROUP_DEADLINE_CAP_MS = 1050;
 
-/** QueryParams.query_budget_ms: the whole pre-retrieval query stage, chat and embed. */
+/** QueryParams.query_budget_ms: the whole pre-retrieval query stage, chat and embed (A-12, eval/decisions/06-query-timeouts.md). */
 export const QUERY_BUDGET_MS: Readonly<Partial<Record<Profile, number>>> = Object.freeze({
   chat: 1200,
   embed: 1200,
 });
+
+/** A-12: the tenant language-share read keeps its pre-A-12 bound; the larger translate budget is for the model call. */
+export const KB_SHARES_TIMEOUT_CAP_MS = 600;
+
+/** min(translate timeout, 600 ms) for every profile but eval, which keeps its own (no effective timeout, D-27). */
+export function kbSharesTimeoutMs(profile: Profile, translateTimeoutMs: number): number {
+  if (profile === 'eval') return translateTimeoutMs;
+  return Math.min(translateTimeoutMs, KB_SHARES_TIMEOUT_CAP_MS);
+}
 
 export type GroupDeadlineArgs = {
   profile: Profile;
@@ -19,7 +28,7 @@ export type GroupDeadlineArgs = {
 };
 
 /**
- * min(900, budget - cache timeout - elapsed), floored at 0. Null means no group deadline:
+ * min(GROUP_DEADLINE_CAP_MS, budget - cache timeout - elapsed), floored at 0. Null means no group deadline:
  * voice runs no parallel group, eval has no timeouts (D-27), media runs no query layer.
  */
 export function groupDeadlineMs(args: GroupDeadlineArgs): number | null {

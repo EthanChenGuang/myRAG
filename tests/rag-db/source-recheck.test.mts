@@ -224,7 +224,7 @@ for (const mode of MODES) {
           `SELECT p.prosecdef AS definer, p.prosrc AS src,
                   COALESCE((SELECT c FROM unnest(p.proconfig) c WHERE c LIKE 'search_path=%'), '') AS search_path,
                   COALESCE((SELECT bool_or(g.grantee = 0) FROM aclexplode(p.proacl) g WHERE g.privilege_type = 'EXECUTE'), true) AS public_exec
-             FROM pg_proc p WHERE p.oid = to_regprocedure('public.rag_source_recheck(text,uuid[],text[],boolean)')`,
+             FROM pg_proc p WHERE p.oid = to_regprocedure('public.rag_source_recheck(text,uuid[],text[],boolean,jsonb)')`,
         )
       ).rows;
       assert.equal(rows.length, 1);
@@ -416,7 +416,7 @@ describe('source_recheck stage on the v2 eval path (D-19, D-38, D-46)', () => {
   });
 
   test('degraded: with rag_source_recheck missing the stage is skipped, the candidates continue unchecked and the request succeeds', async () => {
-    await prepared.fixtureDb.exec('DROP FUNCTION public.rag_source_recheck(text, uuid[], text[], boolean)');
+    await prepared.fixtureDb.exec('DROP FUNCTION public.rag_source_recheck(text, uuid[], text[], boolean, jsonb)');
     await withSwitch('true', async () => {
       const { status, json } = await postEval('recheck-degraded');
       assert.equal(status, 200);

@@ -206,6 +206,18 @@ BEGIN
     REVOKE ALL ON FUNCTION public.rag_lexstats_chunks_update() FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_lexstats_chunks_update() TO service_role;
   END IF;
+  IF to_regprocedure('public.rag_lexstats_run_chunks_delete()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_lexstats_run_chunks_delete() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_lexstats_run_chunks_delete() TO service_role;
+  END IF;
+  IF to_regprocedure('public.rag_lexstats_run_chunks_insert()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_lexstats_run_chunks_insert() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_lexstats_run_chunks_insert() TO service_role;
+  END IF;
+  IF to_regprocedure('public.rag_lexstats_run_chunks_update()') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_lexstats_run_chunks_update() FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_lexstats_run_chunks_update() TO service_role;
+  END IF;
   IF to_regprocedure('public.rag_set_document_effective_dates(uuid, text, date, date, text, real, uuid)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.rag_set_document_effective_dates(uuid, text, date, date, text, real, uuid) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_set_document_effective_dates(uuid, text, date, date, text, real, uuid) TO service_role;
@@ -1172,6 +1184,11 @@ BEGIN
   IF to_regprocedure('public.rag_source_recheck(text, uuid[], text[], boolean)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.rag_source_recheck(text, uuid[], text[], boolean) FROM PUBLIC, anon, authenticated;
     GRANT EXECUTE ON FUNCTION public.rag_source_recheck(text, uuid[], text[], boolean) TO service_role;
+  END IF;
+  -- Migration 1056: the source recheck with the version scope.
+  IF to_regprocedure('public.rag_source_recheck(text, uuid[], text[], boolean, jsonb)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.rag_source_recheck(text, uuid[], text[], boolean, jsonb) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.rag_source_recheck(text, uuid[], text[], boolean, jsonb) TO service_role;
   END IF;
   -- Migration 0986: the tenant doc types with the access filter (SECURITY INVOKER, service_role only).
   IF to_regprocedure('public.rag_tenant_doc_types(text, text[], boolean)') IS NOT NULL THEN

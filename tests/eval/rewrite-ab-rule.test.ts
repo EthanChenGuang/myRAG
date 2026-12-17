@@ -192,6 +192,7 @@ describe('rewrite A/B arm files (plan 06-59)', () => {
   const arms = JSON.parse(fs.readFileSync(path.join(ROOT, 'eval/config/rewrite-ab/arms.json'), 'utf8'));
   const proposal = JSON.parse(fs.readFileSync(path.join(ROOT, 'eval/reports/phase-06-live/query-timeout-proposal.json'), 'utf8'));
   const sha = (file: string) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex');
+  const REGISTERED_BUDGETS = 'tests/fixtures/query-timeout-rule/latency-budgets-pre-a12.json';
 
   test('the latency limit is one_step\'s budget and the generator is the registered substitute', () => {
     expect(arms.latency_limit.ms).toBe(proposal.options.one_step.pre_generation_p95_ms);
@@ -201,7 +202,9 @@ describe('rewrite A/B arm files (plan 06-59)', () => {
 
   test('K and O numbers are the proposal options and the hashes hold', () => {
     expect(arms.proposal_sha256).toBe(sha(arms.proposal_file));
-    expect(arms.budgets_sha256).toBe(sha(arms.budgets_file));
+    expect(arms.budgets_file).toBe('eval/config/latency-budgets.json');
+    // budgets_sha256 pins the budgets file as committed at registration; the live file moved later (06-56 keep_2000).
+    expect(arms.budgets_sha256).toBe(sha(REGISTERED_BUDGETS));
     for (const [armName, option] of [['K', 'keep_2000'], ['O', 'one_step']] as const) {
       const a = arms.arms[armName];
       const p = proposal.options[option];

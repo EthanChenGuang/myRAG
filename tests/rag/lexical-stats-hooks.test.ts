@@ -81,9 +81,48 @@ describe('afterLexicalWrite', () => {
     await afterLexicalWrite({ db: () => db, config: configOf('bm25') }, KEY_A);
     expect(calls).toEqual([
       { fn: 'rag_lexstats_enable', args: { p_tenant_key: KEY_A } },
+      { fn: 'rag_lexstats_run_status', args: { p_tenant_key: KEY_A } },
       { fn: 'rag_lexstats_rebuild', args: { p_tenant_key: KEY_A } },
       { fn: 'rag_lexstats_compact', args: { p_tenant_key: KEY_A, p_max_rows: 5000 } },
     ]);
+  });
+
+  describe('paged rebuild runs (1057, D7)', () => {
+    const run = (kind: 'rebuild' | 'check', phase: string) => ({
+      data: { run_id: '00000000-0000-4000-8000-0000000000f1', kind, phase, pages: 3, chunks_scanned: 15000, members: 15000, cluster: false, page_size: 5000, queue: 0, age_s: 4 },
+      error: null,
+    });
+    const all = (calls: Call[]) => calls.map((call) => call.fn);
+
+    it('an open rebuild run: enable, run_status, compact (no one-shot rebuild)', async () => {
+      const { db, calls } = recordingDb({ ...enableAnswer('building'), rag_lexstats_run_status: () => run('rebuild', 'scanning') });
+      await afterLexicalWrite({ db: () => db, config: configOf('bm25') }, KEY_A);
+      expect(all(calls)).toEqual(['rag_lexstats_enable', 'rag_lexstats_run_status', 'rag_lexstats_compact']);
+      expect(lexicalLines()).toEqual([]);
+    });
+
+    it.each([
+      ['no run', { data: null, error: null }],
+      ['an open check run', run('check', 'scanning')],
+      ['a done rebuild run', run('rebuild', 'done')],
+    ])('%s: enable, run_status, rebuild, compact', async (_label, answer) => {
+      const { db, calls } = recordingDb({ ...enableAnswer('building'), rag_lexstats_run_status: () => answer });
+      await afterLexicalWrite({ db: () => db, config: configOf('bm25') }, KEY_A);
+      expect(all(calls)).toEqual(['rag_lexstats_enable', 'rag_lexstats_run_status', 'rag_lexstats_rebuild', 'rag_lexstats_compact']);
+    });
+
+    it.each(['PGRST202', '42883'])('a failed status call (%s) is ignored without a log line', async (code) => {
+      const { db, calls } = recordingDb({ ...enableAnswer('building'), rag_lexstats_run_status: () => ({ data: null, error: { code, message: 'missing' } }) });
+      await afterLexicalWrite({ db: () => db, config: configOf('bm25') }, KEY_A);
+      expect(all(calls)).toEqual(['rag_lexstats_enable', 'rag_lexstats_run_status', 'rag_lexstats_rebuild', 'rag_lexstats_compact']);
+      expect(lexicalLines()).toEqual([]);
+    });
+
+    it('a ready tenant makes no status call', async () => {
+      const { db, calls } = recordingDb(enableAnswer('ready'));
+      await afterLexicalWrite({ db: () => db, config: configOf('bm25') }, KEY_A);
+      expect(all(calls)).toEqual(['rag_lexstats_enable', 'rag_lexstats_compact']);
+    });
   });
 
   it('also reads the one-row scalar answer keyed by the function name', async () => {
