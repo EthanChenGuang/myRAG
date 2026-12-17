@@ -41,3 +41,6 @@ One line per call: kind, target and status only. Target check before every call:
 | 2026-12-17T18:59:30Z | write W-14-3 | npm run rag:attributes --apply (part-00) | organisation L | exit 1 |
 | 2026-12-17T19:00:53Z | POST read query | Management API `database/query` (legal project, `read_only=true`) | `w-chunks-per-doc`: chunks per current document of L (sizes the import parts) | 201 |
 | 2026-12-17T19:00:53Z | report W-14-4 | organisation L (role: legal index) | the same 677 attribute rows (file hash unchanged) in 15 parts of at most 3,300 chunk rows each (largest 3,292), one `rag:attributes --apply` per part; then 6 `createIdentifierPattern` calls; then `rag:identifiers` dry run and run; switches as W-14-3 | waiting for the owner go |
+| 2026-12-17T19:03:43Z | write W-14-4 | npm run rag:attributes --apply (b-part-00) | organisation L | exit 0 |
+| 2026-12-17T19:04:47Z | write W-14-4 | npm run rag:attributes --apply (b-part-01) | organisation L | exit 1 |
+| 2026-12-17T19:06:38Z | report W-14-5 | organisation L (role: legal index) | 676 single-document calls of `rag_import_document_attributes` through the Management API (run sheet sha256 prefix b8b89e2f18cd0f22, private), then `rag:attributes --reindex-identifiers` dry run and apply, 6 `createIdentifierPattern` calls, `rag:identifiers` dry run and run | waiting for the owner (执行) |
