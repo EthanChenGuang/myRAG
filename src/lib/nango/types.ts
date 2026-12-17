@@ -204,6 +204,8 @@ export interface SyncStats {
   failClosed: number;
   /** Files an admin purged that still exist at the source; skipped, never re-ingested (D-35). */
   withdrawn?: number;
+  /** SharePoint / OneDrive: documents left to their owner because the permission list was a non-owner's partial view (D-23). */
+  permissionsRestricted?: number;
 }
 
 /**

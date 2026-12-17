@@ -22,6 +22,7 @@ import {
     type GraphSourceChange,
 } from './delta';
 import { graphGet, nangoGraphTransport, pathAndQueryOf, type GraphTransport } from './graph';
+import type { PermissionSyncSummary } from '../permission-sync';
 import { parentMapOf, scopeOf, type DriveSelection, type ParentMap, type ScopeVerdict } from './scope';
 
 /**
@@ -61,6 +62,16 @@ export interface SharePointSyncHooks {
     ownerOnlyLabel: (userId: string) => string[];
     processDocument: (name: string, content: Buffer, options: ProcessDocumentOptions) => Promise<string>;
     fetchContent: (provider: SharePointProvider, connectionId: string, file: NangoFileRecord) => Promise<Buffer>;
+    /**
+     * D-23: reads the item's Graph permissions and applies them to the document through Phase 4.3's connector mapping
+     * (syncSourcePermissions). Absent, the copy keeps the owner-only label it was written with. Throws only when even the
+     * closed fallback could not be applied.
+     */
+    syncPermissions?: (
+        admin: SupabaseAdmin,
+        input: { provider: SharePointProvider; connectionId: string; userId: string; fileId: string; driveId: string; documentId: string; transport: GraphTransport; signal?: AbortSignal },
+        stats: SyncStats,
+    ) => Promise<PermissionSyncSummary | null>;
 }
 
 export interface SharePointSyncOptions {
@@ -77,6 +88,8 @@ export interface SharePointSyncResult extends SyncStats {
     committedDrives: string[];
     /** True when a full-listing removal was paused for confirmation. */
     paused: boolean;
+    /** Documents left to their owner because the permission list was the non-owner caller's partial view (D-23). */
+    permissionsRestricted: number;
 }
 
 interface StoredSyncRecord extends SyncRecordRow {
@@ -269,6 +282,162 @@ function folderParentsOnly(parents: Map<string, string | null>, page: GraphChang
     return out;
 }
 
+interface PermissionContext {
+    transport: GraphTransport;
+    signal?: AbortSignal;
+    now: () => number;
+}
+
+/** D-20, HR-01: an item's permissions are read again at least this often, whether or not its eTag changed. */
+export const PERMISSION_RECHECK_MS = 24 * 60 * 60 * 1000;
+/** Most unchanged items whose permissions one run reads again (oldest read first); the rest wait for the next run. */
+export const MAX_PERMISSION_RECHECKS = 200;
+/** First wait before a failed permission step is tried again; it doubles per failed attempt up to PERMISSION_RECHECK_MS. */
+export const PERMISSION_RETRY_BASE_MS = 15 * 60 * 1000;
+/** The recheck starts no item this close to the run's deadline, and every read is cut at the deadline (review RR-02). */
+const RECHECK_DEADLINE_MARGIN_MS = 5_000;
+/** Read failures a later run retries: the item keeps no read time, so the next sweep picks it up (MR-01). */
+const TRANSIENT_PERMISSION_ERRORS = new Set(['fetch_failed', 'incomplete', 'match_failed', 'apply_failed']);
+
+/**
+ * D-23: the permission step on one file's document. Any outcome other than the mapped groups leaves the document to
+ * its owner and the tenant admins (applyConnectorAccess); the item id is the only identifier logged. Returns the
+ * record metadata to keep: the access summary and, unless the read failed in a way a later run may not repeat, the
+ * read time. Null when no step ran.
+ */
+async function applyItemPermissions(
+    admin: SupabaseAdmin,
+    connection: SourceConnectionRow,
+    provider: SharePointProvider,
+    item: { fileId: string; driveId: string },
+    documentId: string | null | undefined,
+    hooks: SharePointSyncHooks,
+    stats: SharePointSyncResult,
+    context: PermissionContext,
+): Promise<Record<string, unknown> | null> {
+    if (!hooks.syncPermissions || typeof documentId !== 'string' || documentId === '') return null;
+    const summary = await hooks.syncPermissions(
+        admin,
+        {
+            provider,
+            connectionId: connection.connection_id,
+            userId: connection.user_id,
+            fileId: item.fileId,
+            driveId: item.driveId,
+            documentId,
+            transport: context.transport,
+            signal: context.signal,
+        },
+        stats,
+    );
+    if (!summary) return null;
+    if (summary.sourceError !== null) {
+        if (summary.sourceError === 'restricted') stats.permissionsRestricted++;
+        logger.warn(LOG, 'Item permissions not mapped; document kept to its owner and admins', { itemId: item.fileId, kind: summary.sourceError });
+    }
+    const retry = summary.sourceError !== null && TRANSIENT_PERMISSION_ERRORS.has(summary.sourceError);
+    const at = new Date(context.now()).toISOString();
+    return retry
+        ? { access: summary, permissions_checked_at: null, permissions_attempted_at: at, permissions_failures: 1 }
+        : { access: summary, permissions_checked_at: at, permissions_attempted_at: at, permissions_failures: 0 };
+}
+
+const timeOf = (value: unknown): number => (typeof value === 'string' ? Date.parse(value) : NaN);
+
+/** The later of the last completed read and the last attempt; never-attempted records sort first (-Infinity). */
+function lastTouched(record: StoredSyncRecord): number {
+    const metadata = asRecord(record.metadata);
+    const times = [timeOf(metadata.permissions_checked_at), timeOf(metadata.permissions_attempted_at)].filter(Number.isFinite);
+    return times.length > 0 ? Math.max(...times) : -Infinity;
+}
+
+/**
+ * Due when the last completed read is missing or older than PERMISSION_RECHECK_MS, and the last attempt is older than
+ * its backoff (review RR-01): a record that keeps failing waits 15 min, 30 min, ... up to a day between attempts.
+ */
+function permissionsDue(record: StoredSyncRecord, nowMs: number): boolean {
+    const metadata = asRecord(record.metadata);
+    const checked = timeOf(metadata.permissions_checked_at);
+    if (Number.isFinite(checked) && nowMs - checked < PERMISSION_RECHECK_MS) return false;
+    const attempted = timeOf(metadata.permissions_attempted_at);
+    if (!Number.isFinite(attempted)) return true;
+    const failures = typeof metadata.permissions_failures === 'number' && metadata.permissions_failures > 0 ? Math.min(metadata.permissions_failures, 16) : 0;
+    const wait = failures === 0 ? 0 : Math.min(PERMISSION_RECHECK_MS, PERMISSION_RETRY_BASE_MS * 2 ** (failures - 1));
+    return nowMs - attempted >= wait;
+}
+
+/** Merges into the row's current metadata, not the snapshot loaded at the start of the run (review RR-03). */
+async function writeRecordMetadata(admin: SupabaseAdmin, connection: SourceConnectionRow, record: StoredSyncRecord, patch: Record<string, unknown>): Promise<void> {
+    const { data, error } = await admin
+        .from('nango_sync_records')
+        .select('metadata')
+        .eq('user_id', connection.user_id)
+        .eq('file_id', record.file_id)
+        .single();
+    if (error) throw new Error('sync record not read');
+    const current = asRecord((data as { metadata?: unknown } | null)?.metadata);
+    const { error: writeError } = await admin.from('nango_sync_records').update({
+        metadata: { ...current, ...patch },
+        updated_at: new Date().toISOString(),
+    }).eq('user_id', connection.user_id).eq('file_id', record.file_id);
+    if (writeError) throw new Error('sync record not stored');
+}
+
+/**
+ * D-20, HR-01: a sharing change does not reach the drive delta (deltashowsharingchanges is not used) and does not
+ * change an item's eTag reliably, so synced items whose last permission read is older than PERMISSION_RECHECK_MS (or
+ * failed, after a backoff) are read again here, least recently tried first, at most MAX_PERMISSION_RECHECKS per run and
+ * within the run's deadline. A revocation or
+ * a removed mapping therefore narrows the copy within a day. Nothing here affects the delta link.
+ */
+async function recheckPermissions(
+    admin: SupabaseAdmin,
+    connection: SourceConnectionRow,
+    provider: SharePointProvider,
+    records: StoredSyncRecord[],
+    skip: Set<string>,
+    drives: Set<string>,
+    hooks: SharePointSyncHooks,
+    stats: SharePointSyncResult,
+    context: PermissionContext & { deadline: number },
+): Promise<void> {
+    if (!hooks.syncPermissions) return;
+    const nowMs = context.now();
+    const stopAt = context.deadline - RECHECK_DEADLINE_MARGIN_MS;
+    if (nowMs >= stopAt) return;
+    const bounded = AbortSignal.timeout(Math.max(1, context.deadline - nowMs));
+    const signal = context.signal ? AbortSignal.any([context.signal, bounded]) : bounded;
+    const due = records
+        .filter((record) => {
+            const drive = recordDrive(record);
+            return (record.status ?? 'completed') === 'completed' && typeof record.document_id === 'string' && record.document_id !== ''
+                && drive !== null && drives.has(drive) && !skip.has(record.file_id) && permissionsDue(record, nowMs);
+        })
+        .sort((a, b) => lastTouched(a) - lastTouched(b))
+        .slice(0, MAX_PERMISSION_RECHECKS);
+    for (const record of due) {
+        if (signal.aborted || context.now() >= stopAt) break;
+        const at = new Date(context.now()).toISOString();
+        const failures = asRecord(record.metadata).permissions_failures;
+        const failed = { permissions_attempted_at: at, permissions_failures: (typeof failures === 'number' && failures > 0 ? failures : 0) + 1 };
+        let patch: Record<string, unknown> | null;
+        try {
+            patch = await applyItemPermissions(admin, connection, provider, { fileId: record.file_id, driveId: recordDrive(record)! }, record.document_id, hooks, stats, { ...context, signal });
+            // No step for this record (not this file's own copy): nothing changes until its document does, so it waits a full interval.
+            if (!patch) patch = { permissions_checked_at: at, permissions_attempted_at: at, permissions_failures: 0 };
+            else if (patch.permissions_checked_at === null) patch = { ...patch, ...failed };
+        } catch {
+            logger.error(LOG, 'Permission recheck failed; retried after a backoff', { itemId: record.file_id });
+            patch = failed;
+        }
+        try {
+            await writeRecordMetadata(admin, connection, record, patch);
+        } catch {
+            logger.warn(LOG, 'Permission recheck time not stored', { itemId: record.file_id });
+        }
+    }
+}
+
 async function ingestFile(
     admin: SupabaseAdmin,
     connection: SourceConnectionRow,
@@ -276,7 +445,9 @@ async function ingestFile(
     change: GraphSourceChange,
     records: Map<string, StoredSyncRecord>,
     hooks: SharePointSyncHooks,
-    stats: SyncStats,
+    stats: SharePointSyncResult,
+    context: PermissionContext,
+    permissionsDone: Set<string>,
 ): Promise<boolean> {
     const name = change.name ?? change.fileId;
     const existing = records.get(change.fileId);
@@ -300,6 +471,7 @@ async function ingestFile(
         ...(change.parentId ? { parent_id: change.parentId } : {}),
         ...(change.modifiedAt ? { modified_at: change.modifiedAt } : {}),
     };
+    let permissionsTried = false;
     try {
         await admin.from('nango_sync_records').upsert({
             user_id: userId,
@@ -324,11 +496,15 @@ async function ingestFile(
             nangoFolderId: change.parentId,
             accessKeys: hooks.ownerOnlyLabel(userId),
         });
+        // D-23: a changed item's permissions are read and replace its groups (unchanged items: recheckPermissions).
+        permissionsTried = true;
+        permissionsDone.add(change.fileId);
+        const access = await applyItemPermissions(admin, connection, provider, change, documentId, hooks, stats, context);
         await hooks.markSourceSeen(admin, { userId, connectionId, fileId: change.fileId, documentId, modifiedAt: change.modifiedAt, etag: change.etag });
         await admin.from('nango_sync_records').update({
             document_id: documentId,
             status: 'completed',
-            metadata: { ...metadata, ...(change.etag ? { etag: change.etag } : {}) },
+            metadata: { ...metadata, ...(change.etag ? { etag: change.etag } : {}), ...(access ?? {}) },
             last_synced_at: new Date().toISOString(),
             error_message: null,
             updated_at: new Date().toISOString(),
@@ -337,6 +513,16 @@ async function ingestFile(
         return true;
     } catch (error) {
         logger.error(LOG, 'File not synced', { error: error instanceof Error ? error.name : 'unknown' });
+        // The old copy of a changed item must not keep a label wider than the source now has (D-23); once per file,
+        // and not for a cancelled run, whose read would close the copy for the cancellation rather than the source.
+        if (!permissionsTried && !context.signal?.aborted) {
+            try {
+                permissionsDone.add(change.fileId);
+                await applyItemPermissions(admin, connection, provider, change, existing?.document_id, hooks, stats, context);
+            } catch {
+                logger.error(LOG, 'Permission step failed for the earlier copy', { itemId: change.fileId });
+            }
+        }
         await admin.from('nango_sync_records').update({
             status: 'failed',
             error_message: error instanceof Error ? error.message.slice(0, 500) : 'Unknown error',
@@ -368,7 +554,7 @@ export async function syncSharePointConnection(
     hooks: SharePointSyncHooks,
     options: SharePointSyncOptions = {},
 ): Promise<SharePointSyncResult> {
-    const result: SharePointSyncResult = { processed: 0, failed: 0, skipped: 0, deleted: 0, failClosed: 0, committedDrives: [], paused: false };
+    const result: SharePointSyncResult = { processed: 0, failed: 0, skipped: 0, deleted: 0, failClosed: 0, committedDrives: [], paused: false, permissionsRestricted: 0 };
     const connection = await loadConnection(admin, connectionId);
     if (!connection) throw new Error(`Connection not found: ${connectionId}`);
     if (!isSharePointProvider(connection.provider)) throw new Error('Connection provider is not SharePoint or OneDrive');
@@ -400,6 +586,8 @@ export async function syncSharePointConnection(
     const loadedRecords = await loadSyncRecords(admin, connection);
     if (loadedRecords === null) throw new Error('Sync records could not be read');
     const recordsById = new Map(loadedRecords.map((record) => [record.file_id, record]));
+    const permissionsDone = new Set<string>();
+    const removedIds = new Set<string>();
 
     const runs: DriveRun[] = [];
     for (const driveId of drives) {
@@ -455,6 +643,7 @@ export async function syncSharePointConnection(
             // Only ids this connection synced: a deleted item that was never synced changes nothing.
             const syncedDeletions = deletedFiles.filter((fileId) => recordsById.has(fileId));
             if (syncedDeletions.length > 0) {
+                syncedDeletions.forEach((fileId) => removedIds.add(fileId));
                 const removal = await removeChangeFeedDeletions(admin, connection, syncedDeletions);
                 result.deleted += removal.removed;
                 if (removal.failed) run.failed = true;
@@ -477,7 +666,7 @@ export async function syncSharePointConnection(
                     result.skipped++;
                     continue;
                 }
-                const ok = await ingestFile(admin, connection, provider, change, recordsById, hooks, result);
+                const ok = await ingestFile(admin, connection, provider, change, recordsById, hooks, result, { transport, signal, now }, permissionsDone);
                 if (!ok) run.failed = true;
             }
             run.fullListing = page.fullListing && !run.overflow;
@@ -524,6 +713,7 @@ export async function syncSharePointConnection(
             fullRemovalPaused = true;
             result.paused = true;
         } else if (candidates.length > 0) {
+            candidates.forEach((record) => removedIds.add(record.file_id));
             const removal = await applySourceDeletions(connection, candidates.map((record) => record.file_id), 'reconcile', { admin, records: candidates });
             result.deleted += removal.removed;
             if (removal.failed > 0) fullRemovalFailed = true;
@@ -570,6 +760,10 @@ export async function syncSharePointConnection(
             }
             return { ...metadata, source_parents: parents, source_enumeration: enumeration };
         });
+    }
+    if (!signal.aborted) {
+        const skip = new Set<string>([...permissionsDone, ...removedIds]);
+        await recheckPermissions(admin, connection, provider, loadedRecords, skip, new Set(drives), hooks, result, { transport, signal, now, deadline });
     }
     return result;
 }
