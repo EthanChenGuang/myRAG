@@ -98,3 +98,11 @@ re-ingest difference (mrr): +0.0025
 Every absolute difference is below the noise band (0.02, rule V-5).
 G9-3: PASS
 This run is the off side of the index arm.
+
+## Task 3: arm files and the report of write run W-14-1
+
+arm files registered: commit e4b3aa19 (on the remote branch; `phase10_checks.py pushed`: ok, 2026-12-17T13:31:20Z). `l6i-identifier-index.json` sha256 `8d8dbc66a43c2288acc61df2e70d3784b6e6c82e732d2427f68c743cd4c1aac9` (leader env plus `RAG_DOC_ATTRIBUTES=true`, `RAG_IDENTIFIER_INDEX=true`); `l6f-identifier-filter.json` sha256 `49b9f3c90b10b52ce373042e4e9f2e327868783a2631873ff384bfa3f3e6965f` (l6i plus `RAG_IDENTIFIER_FILTER=true`); both valid as `RegressionRunConfig`, `overrides` copied from the leader.
+Tenant data of L before (registered query `tenant-data`, pair `tenant-data-before`): attribute definitions 0, identifier patterns 0, header templates 0, rule sets 0.
+Tenant files (private archive `legal-tenant-2026-12-04.tar.gz`, sha256 equal to `SHA256SUMS.tenant`; file hashes equal to `tenant-files.md`): attribute schema 11 definitions, attribute import 677 rows (attribute rows invalid: 0, plan 10-10), patterns accepted: 6 of 6.
+`logged.sh` written in the scratch directory (sha256 `96a74314`).
+waiting for the owner: go W-14-1 (report sent to the orchestrator 2026-12-17T13:31:20Z)
