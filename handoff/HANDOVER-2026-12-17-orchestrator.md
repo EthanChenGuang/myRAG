@@ -59,7 +59,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
 | 工作 | 分支 @ 提交 | 状态 | 下一步 |
 |---|---|---|---|
 | 04-59 1045 索引建议（迁移 1062）+ 门禁修订 | exec/04-59 @ 7763609df0a00fc636fc5e96bdca422034aef30f；审查 review/04-59 @ 54d854f3d | 完成，审查 CLEAN（4 条 info，不用改） | 和 04-56 一起进 train 104d（两者都改 AGENTS.md） |
-| 04-56 按租户排 gather 词序（迁移 1059） | exec/04-56 @ a6d3c88b8（交接时子会话正在推 SUMMARY，可能更新；以远端为准） | 代码、测试完成；bench 门禁 **FAIL (TO-5 成本)**，TO-1/2/3/6 通过；开关保持关；应用 1059 无害 | 确认 04-56-SUMMARY.md 在分支上（没有就开 sonnet 会话按本文件补写）→ opus 审查 → train 104d |
+| 04-56 按租户排 gather 词序（迁移 1059） | exec/04-56 @ 26e782fedf1d70edb4c18b6c3de6b58fcca5e9c2（SUMMARY 已在分支上） | 代码、测试完成；bench 门禁 **FAIL (TO-5 成本)**，TO-1/2/3/6 通过；开关保持关；应用 1059 无害。完整 rag-db 套件没跑完（682 个结果后停）：其中 3 个重跑链测试已补 1059 并通过；另 2 个只因容器缺 tiktoken 缓存失败，与 1059 无关 | opus 审查（让审查跑一遍完整 tests/rag-db，先填 tiktoken 缓存）→ train 104d |
 | 04-57（更小的 H，先测量） | 计划在 plan/lexical-scale-followups-check @ 5ed0d2aefe | 未开始；要在 04-56 合并后做 | 因 TO-5 失败，计划要调整：按推荐用 pg_stats 词序测量（不等租户词序成本修复）。先让 planner 改计划再执行 |
 | 04-58 | 同上 | 取决于 04-57 结果（heap_bound 或 mixed 才做） | 等 04-57 |
 | 08.1-10→13 medical 结构/词典/候选 | exec/08.1-10 @ 558597cd69 | 干跑 exit 2 正常；等 owner 起始句（§6 A） | 新会话从该分支继续；owner 在新会话里打 §6 A 的三句 |
@@ -95,7 +95,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
 
 ## 7. 旧账号里仍存在的会话（新账号不可达，仅供参考）
 
-全部 idle 或卡住，没有未推送工作（04-56 交接时正在推 SUMMARY）：
+全部 idle 或卡住，没有未推送工作：
 - 04-56 session_01Jf64a3PZ7Wgf7E8CEDTWb5
 - 08.1-10 session_01Jf64a19tn7WpXbmCzXo4Zj
 - 08.1-28 session_01Jf64a2GA6bD4dkzZm11VFP
