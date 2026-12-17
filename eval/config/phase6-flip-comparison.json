@@ -1,0 +1,213 @@
+{
+  "schema_version": 2,
+  "phase": "06",
+  "noise": "eval/config/noise.json",
+  "no_slice_drop_rule": {
+    "version": 2,
+    "min_gate_n": 10
+  },
+  "baselines": {
+    "prechunked": "eval/baselines/fixture-baseline.json",
+    "ingest": "eval/baselines/fixture-ingest-baseline.json"
+  },
+  "runs": [
+    {
+      "name": "legacy-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/legacy.json",
+      "env": {
+        "RAG_QUERY_LAYER": "false"
+      },
+      "checks": [
+        "gate",
+        "paired_all_zero"
+      ]
+    },
+    {
+      "name": "legacy-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/legacy.json",
+      "env": {
+        "RAG_QUERY_LAYER": "false"
+      },
+      "checks": [
+        "gate",
+        "paired_all_zero"
+      ]
+    },
+    {
+      "name": "v2-all-off-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "query-layer-off-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/query-layer-off.json",
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off-prechunked"
+        }
+      ]
+    },
+    {
+      "name": "q06-flip-prod-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/q06-flip-prod.json",
+      "checks": [
+        {
+          "kind": "slice_hold",
+          "reference": "query-layer-off-prechunked",
+          "slices": [
+            "overall",
+            "language:en",
+            "language:it",
+            "language:zh",
+            "category:multi_turn",
+            "category:cross_lingual",
+            "category:compound",
+            "category:no_answer"
+          ]
+        },
+        "transform_delays"
+      ]
+    },
+    {
+      "name": "q06-flip-medical-prechunked",
+      "fixture_mode": "prechunked",
+      "base": "eval/config/runs/q06-flip-medical.json",
+      "checks": [
+        {
+          "kind": "slice_hold",
+          "reference": "query-layer-off-prechunked",
+          "slices": [
+            "overall",
+            "language:en",
+            "language:it",
+            "language:zh",
+            "category:multi_turn",
+            "category:cross_lingual",
+            "category:compound",
+            "category:no_answer"
+          ]
+        },
+        "transform_delays"
+      ]
+    },
+    {
+      "name": "v2-all-off-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/v2-all-off.json",
+      "checks": [
+        "report_only"
+      ]
+    },
+    {
+      "name": "query-layer-off-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/query-layer-off.json",
+      "checks": [
+        {
+          "kind": "equal_runs",
+          "reference": "v2-all-off-ingest"
+        }
+      ]
+    },
+    {
+      "name": "q06-flip-prod-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/q06-flip-prod.json",
+      "checks": [
+        {
+          "kind": "slice_hold",
+          "reference": "query-layer-off-ingest",
+          "slices": [
+            "overall",
+            "language:en",
+            "language:it",
+            "language:zh",
+            "category:multi_turn",
+            "category:cross_lingual",
+            "category:compound",
+            "category:no_answer"
+          ]
+        },
+        "transform_delays"
+      ]
+    },
+    {
+      "name": "q06-flip-medical-ingest",
+      "fixture_mode": "ingest",
+      "base": "eval/config/runs/q06-flip-medical.json",
+      "checks": [
+        {
+          "kind": "slice_hold",
+          "reference": "query-layer-off-ingest",
+          "slices": [
+            "overall",
+            "language:en",
+            "language:it",
+            "language:zh",
+            "category:multi_turn",
+            "category:cross_lingual",
+            "category:compound",
+            "category:no_answer"
+          ]
+        },
+        "transform_delays"
+      ]
+    }
+  ],
+  "commands": {
+    "transform_delays": [
+      "npx",
+      "vitest",
+      "run",
+      "tests/rag/query/delays.test.ts"
+    ]
+  },
+  "fixture_note": "Fixture corpus only, fake query LLM (D-39), lexical fixture embedder. Wiring and no-harm proof; it gives no verdict on a flip (plan 06-60).",
+  "notes": [
+    "Plan 06-60 (A-15) fixture proof: candidates prod (condense, translate, date normalization) and medical (condense only); expand, decompose, HyDE and the semantic cache off in both.",
+    "Fixture runs supply no UI and no previous-turn language hint; the eval pins zh,en,it with primary en.",
+    "The shipped defaults stay off: RAG_QUERY_LAYER=false and RAG_SEMANTIC_CACHE=off in src/lib/env.ts."
+  ],
+  "verdicts": [
+    {
+      "label": "a",
+      "title": "Layer off: legacy paired differences zero in both modes, query-layer-off equals v2-all-off",
+      "checks": [
+        "legacy-prechunked/gate",
+        "legacy-prechunked/paired_all_zero",
+        "legacy-ingest/gate",
+        "legacy-ingest/paired_all_zero",
+        "query-layer-off-prechunked/equal_runs:v2-all-off-prechunked",
+        "query-layer-off-ingest/equal_runs:v2-all-off-ingest"
+      ]
+    },
+    {
+      "label": "prod",
+      "title": "Candidate prod: no named slice beyond the noise band against query-layer-off in both modes; transform delays",
+      "checks": [
+        "q06-flip-prod-prechunked/slice_hold:query-layer-off-prechunked",
+        "q06-flip-prod-prechunked/transform_delays",
+        "q06-flip-prod-ingest/slice_hold:query-layer-off-ingest",
+        "q06-flip-prod-ingest/transform_delays"
+      ]
+    },
+    {
+      "label": "medical",
+      "title": "Candidate medical: no named slice beyond the noise band against query-layer-off in both modes; transform delays",
+      "checks": [
+        "q06-flip-medical-prechunked/slice_hold:query-layer-off-prechunked",
+        "q06-flip-medical-prechunked/transform_delays",
+        "q06-flip-medical-ingest/slice_hold:query-layer-off-ingest",
+        "q06-flip-medical-ingest/transform_delays"
+      ]
+    }
+  ]
+}
