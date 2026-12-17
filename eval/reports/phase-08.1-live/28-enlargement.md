@@ -259,3 +259,31 @@ gates file sha256: ac0dbf4a25584980e92c2c04ecd07be0f822dd3afc5bc1131653dd77ea5bd
 SHA256SUMS sha256: 47060533d33fa4684ba42eb0b07671bf0854ff919b892bd9460b19b9b70eaa26
 
 The freeze (G28-8) waits for one input: `golden v1r` (`review/golden-v1r/golden-v1r-655d8142.jsonl`, sha256 `655d8142…`) was read on 2026-12-08 at 21:40Z and lost with the container restart; the archive restored afterwards does not hold it. A signed download URL made by the owner is needed (a free read); the join, `golden_set bump`, the freeze lines, the spend lines and the uploads follow it.
+
+## The lost review files and the owner's rule F2 (2026-12-17)
+
+A new session (`session_01Jf64a2GA6bD4dkzZm11VFP`, branch `exec/08.1-28` from `exec/08.1-28-r` @79b46c60) found that the private run directory of the review was lost with the container of 2026-12-09. These files were never uploaded:
+- the full verdicts;
+- the queue `8265f1f4…`;
+- the merged decisions file `f4242bc5…`;
+- the fix packets;
+- `reviewed new items (local)` `d877f711…`.
+
+The last tar in `review/v2/slot01.bin` is `2fe9c937…`, written after the packets. The 14 corrections the adjudicator chose (J-A 7, J-B 6, J-G 1) cannot be recovered:
+- the router keeps no copy of the J-G correction;
+- the Claude corrections sit in the 2026-12-09 batch results of the Anthropic organization ending `f56e72`, while `MYRAG_EVAL_ANTHROPIC_KEY` now holds a key of the organization ending `346499`. With that key every batch answers 404 and the batch list is empty. These read-only requests created no message and charged nothing.
+
+The owner, in this session on 2026-12-17: "Use rule F2". Gates paragraph 58 registers it: the 13 items a fix kept are dropped, with no model call.
+
+new items reviewed (F2): items=309 kept consensus=196 kept owner=20 kept fixed=0 dropped consensus=62 dropped owner=15 dropped fix=14 undecided=0 mechanical=2
+reviewed new items (expected, F2): items=216 answerable=184 no-answer=32 (from the slim consensus and choices of 79b46c60; the file and its hash follow the rebuild)
+
+The reviewed selection population would hold 247 + 184 = 431 answerable items against the target in force of 500 (shortfall 69). On G28-6's basis that is a smallest true difference of 0.0215 at the measured design effect 0.92 (free check above).
+
+gates commit: c12733560b38fc569a0c29ee6c80afb3b383068f
+gates file sha256: f6077983b0a8532507928a8fa5ad24b7a66350c122c7c886869c055b9f2834bb
+SHA256SUMS sha256: 47060533d33fa4684ba42eb0b07671bf0854ff919b892bd9460b19b9b70eaa26
+
+The rebuild and the freeze wait for two owner-made signed download URLs (free reads):
+- `eval-artifacts/medical/phase-08.1/review/v2/slot01.bin`, tar sha256 `2fe9c937…`, which holds the packets;
+- `eval-artifacts/medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl`, sha256 `655d8142…`.
