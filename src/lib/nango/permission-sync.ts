@@ -1,6 +1,8 @@
 import { getNango } from './client';
 import { PROVIDER_CONFIG } from './types';
 import { logger } from '@/lib/logger';
+import type { GraphTransport } from './sharepoint/graph';
+import { isRestrictedPermissionList, mapSharePointPermissions, PermissionReadError, readItemPermissions } from './sharepoint/permissions';
 import {
     applyConnectorAccess,
     CONNECTOR_MAX_PRINCIPALS,
@@ -19,7 +21,9 @@ export type SourcePrincipal =
     | { kind: 'domain'; id: string }
     | { kind: 'anyone' }
     | { kind: 'workspace'; id: string }
-    | { kind: 'public' };
+    | { kind: 'public' }
+    /** A SharePoint / OneDrive entry no connector map or sharing rule can name: applied as unmapped, so the document fails closed. */
+    | { kind: 'unresolved' };
 
 export type SourcePrincipalKind = SourcePrincipal['kind'];
 
@@ -33,7 +37,9 @@ export type SourceErrorKind =
     | 'match_failed'
     | 'unsupported_provider'
     | 'apply_failed'
-    | 'workspace_unknown';
+    | 'workspace_unknown'
+    /** SharePoint / OneDrive: the list holds no owner entry, so it is the caller's partial view (D-23). */
+    | 'restricted';
 
 export interface PermissionProxy {
     proxy(_config: Record<string, unknown>): Promise<{ data: unknown }>;
@@ -307,9 +313,17 @@ export function notionPrincipals(page: Record<string, unknown>, workspaceId: str
 
 async function readSourcePrincipals(
     input: SyncSourcePermissionsInput,
-    nango: PermissionProxy,
+    client: () => PermissionProxy,
     deps: PermissionSyncDeps,
 ): Promise<SourcePrincipal[]> {
+    if (input.provider === 'sharepoint-online' || input.provider === 'one-drive') {
+        const graph = input.graph;
+        if (!graph) throw new SourceReadError('unsupported_provider');
+        const permissions = await readItemPermissions(graph.transport, graph.driveId, input.fileId, { signal: graph.signal });
+        if (isRestrictedPermissionList(permissions)) throw new SourceReadError('restricted');
+        return mapSharePointPermissions(permissions, graph.driveId);
+    }
+    const nango = client();
     if (input.provider === 'google-drive') return mapDrivePermissions(await fetchDrivePermissions(nango, input.connectionId, input.fileId));
     if (input.provider === 'dropbox') {
         return mapDropboxMembers(await fetchDropboxMembers(nango, input.connectionId, input.fileId, input.parentSharedFolderId));
@@ -335,6 +349,8 @@ export interface SyncSourcePermissionsInput {
     parentSharedFolderId?: string | null;
     /** Notion: the page object the sync already read; otherwise it is read here. */
     notionPage?: Record<string, unknown>;
+    /** SharePoint / OneDrive: the Graph transport of the sync run (nango.proxy in production) and the item's drive. */
+    graph?: { transport: GraphTransport; driveId: string; signal?: AbortSignal };
 }
 
 export interface PermissionSyncDeps {
@@ -355,7 +371,7 @@ export interface PermissionSyncSummary {
 }
 
 function emptyCounts(): Record<SourcePrincipalKind, number> {
-    return { user: 0, group: 0, domain: 0, anyone: 0, workspace: 0, public: 0 };
+    return { user: 0, group: 0, domain: 0, anyone: 0, workspace: 0, public: 0, unresolved: 0 };
 }
 
 /**
@@ -370,8 +386,8 @@ export async function syncSourcePermissions(input: SyncSourcePermissionsInput, d
     let principals: ConnectorPrincipal[] = [];
     let sourceError: SourceErrorKind | null = null;
     try {
-        const nango = deps.nango ?? (getNango() as unknown as PermissionProxy);
-        const source = await readSourcePrincipals(input, nango, deps);
+        const client = () => deps.nango ?? (getNango() as unknown as PermissionProxy);
+        const source = await readSourcePrincipals(input, client, deps);
         const addresses = source.flatMap((principal) => (principal.kind === 'user' ? [principal.address] : []));
         let members: Array<string | null>;
         try {
@@ -384,10 +400,11 @@ export async function syncSourcePermissions(input: SyncSourcePermissionsInput, d
         principals = source.map((principal): ConnectorPrincipal => {
             counts[principal.kind] += 1;
             if (principal.kind === 'user') return { kind: 'user', memberId: members[next++] ?? null };
+            if (principal.kind === 'unresolved') return { kind: 'user', memberId: null };
             return principal;
         });
     } catch (error) {
-        sourceError = error instanceof SourceReadError ? error.kind : 'fetch_failed';
+        sourceError = error instanceof SourceReadError || error instanceof PermissionReadError ? error.kind : 'fetch_failed';
         principals = [];
         Object.assign(counts, emptyCounts());
         logger.error('Nango', 'Source permission read failed; document falls back to its owner', { provider: input.provider, kind: sourceError });

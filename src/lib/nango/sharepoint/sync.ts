@@ -22,6 +22,7 @@ import {
     type GraphSourceChange,
 } from './delta';
 import { graphGet, nangoGraphTransport, pathAndQueryOf, type GraphTransport } from './graph';
+import type { PermissionSyncSummary } from '../permission-sync';
 import { parentMapOf, scopeOf, type DriveSelection, type ParentMap, type ScopeVerdict } from './scope';
 
 /**
@@ -61,6 +62,16 @@ export interface SharePointSyncHooks {
     ownerOnlyLabel: (userId: string) => string[];
     processDocument: (name: string, content: Buffer, options: ProcessDocumentOptions) => Promise<string>;
     fetchContent: (provider: SharePointProvider, connectionId: string, file: NangoFileRecord) => Promise<Buffer>;
+    /**
+     * D-23: reads the item's Graph permissions and applies them to the document through Phase 4.3's connector mapping
+     * (syncSourcePermissions). Absent, the copy keeps the owner-only label it was written with. Throws only when even the
+     * closed fallback could not be applied.
+     */
+    syncPermissions?: (
+        admin: SupabaseAdmin,
+        input: { provider: SharePointProvider; connectionId: string; userId: string; fileId: string; driveId: string; documentId: string; transport: GraphTransport; signal?: AbortSignal },
+        stats: SyncStats,
+    ) => Promise<PermissionSyncSummary | null>;
 }
 
 export interface SharePointSyncOptions {
@@ -77,6 +88,8 @@ export interface SharePointSyncResult extends SyncStats {
     committedDrives: string[];
     /** True when a full-listing removal was paused for confirmation. */
     paused: boolean;
+    /** Documents left to their owner because the permission list was the non-owner caller's partial view (D-23). */
+    permissionsRestricted: number;
 }
 
 interface StoredSyncRecord extends SyncRecordRow {
@@ -269,6 +282,45 @@ function folderParentsOnly(parents: Map<string, string | null>, page: GraphChang
     return out;
 }
 
+interface PermissionContext {
+    transport: GraphTransport;
+    signal?: AbortSignal;
+}
+
+/**
+ * D-23: the permission step on one file's document. Any outcome other than the mapped groups leaves the document to
+ * its owner and the tenant admins (applyConnectorAccess); the item id is the only identifier logged.
+ */
+async function applyItemPermissions(
+    admin: SupabaseAdmin,
+    connection: SourceConnectionRow,
+    provider: SharePointProvider,
+    change: GraphSourceChange,
+    documentId: string | null | undefined,
+    hooks: SharePointSyncHooks,
+    stats: SharePointSyncResult,
+    context: PermissionContext,
+): Promise<void> {
+    if (!hooks.syncPermissions || typeof documentId !== 'string' || documentId === '') return;
+    const summary = await hooks.syncPermissions(
+        admin,
+        {
+            provider,
+            connectionId: connection.connection_id,
+            userId: connection.user_id,
+            fileId: change.fileId,
+            driveId: change.driveId,
+            documentId,
+            transport: context.transport,
+            signal: context.signal,
+        },
+        stats,
+    );
+    if (!summary || summary.sourceError === null) return;
+    if (summary.sourceError === 'restricted') stats.permissionsRestricted++;
+    logger.warn(LOG, 'Item permissions not mapped; document kept to its owner and admins', { itemId: change.fileId, kind: summary.sourceError });
+}
+
 async function ingestFile(
     admin: SupabaseAdmin,
     connection: SourceConnectionRow,
@@ -276,7 +328,8 @@ async function ingestFile(
     change: GraphSourceChange,
     records: Map<string, StoredSyncRecord>,
     hooks: SharePointSyncHooks,
-    stats: SyncStats,
+    stats: SharePointSyncResult,
+    context: PermissionContext,
 ): Promise<boolean> {
     const name = change.name ?? change.fileId;
     const existing = records.get(change.fileId);
@@ -324,6 +377,8 @@ async function ingestFile(
             nangoFolderId: change.parentId,
             accessKeys: hooks.ownerOnlyLabel(userId),
         });
+        // D-23: a changed item's permissions are re-read and replace its groups; an unchanged eTag is never re-read.
+        await applyItemPermissions(admin, connection, provider, change, documentId, hooks, stats, context);
         await hooks.markSourceSeen(admin, { userId, connectionId, fileId: change.fileId, documentId, modifiedAt: change.modifiedAt, etag: change.etag });
         await admin.from('nango_sync_records').update({
             document_id: documentId,
@@ -337,6 +392,12 @@ async function ingestFile(
         return true;
     } catch (error) {
         logger.error(LOG, 'File not synced', { error: error instanceof Error ? error.name : 'unknown' });
+        // The old copy of a changed item must not keep a label wider than the source now has (D-23).
+        try {
+            await applyItemPermissions(admin, connection, provider, change, existing?.document_id, hooks, stats, context);
+        } catch {
+            logger.error(LOG, 'Permission step failed for the earlier copy', { itemId: change.fileId });
+        }
         await admin.from('nango_sync_records').update({
             status: 'failed',
             error_message: error instanceof Error ? error.message.slice(0, 500) : 'Unknown error',
@@ -368,7 +429,7 @@ export async function syncSharePointConnection(
     hooks: SharePointSyncHooks,
     options: SharePointSyncOptions = {},
 ): Promise<SharePointSyncResult> {
-    const result: SharePointSyncResult = { processed: 0, failed: 0, skipped: 0, deleted: 0, failClosed: 0, committedDrives: [], paused: false };
+    const result: SharePointSyncResult = { processed: 0, failed: 0, skipped: 0, deleted: 0, failClosed: 0, committedDrives: [], paused: false, permissionsRestricted: 0 };
     const connection = await loadConnection(admin, connectionId);
     if (!connection) throw new Error(`Connection not found: ${connectionId}`);
     if (!isSharePointProvider(connection.provider)) throw new Error('Connection provider is not SharePoint or OneDrive');
@@ -477,7 +538,7 @@ export async function syncSharePointConnection(
                     result.skipped++;
                     continue;
                 }
-                const ok = await ingestFile(admin, connection, provider, change, recordsById, hooks, result);
+                const ok = await ingestFile(admin, connection, provider, change, recordsById, hooks, result, { transport, signal });
                 if (!ok) run.failed = true;
             }
             run.fullListing = page.fullListing && !run.overflow;
