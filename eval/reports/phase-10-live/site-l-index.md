@@ -119,4 +119,4 @@ plan 10-14 stopped: W-14-2 attribute import timeout (57014)
 earlier wait (resolved): W-14-3 route for the attribute import and the remaining writes
 owner go W-14-3: 2026-12-17T18:58 (owner's words "Go W-14-3", typed in this session)
 W-14-3 stopped (rule V-15): its first call, `rag:attributes --apply` on part 00 (25 rows), failed with 57014: those 25 documents hold 14,972 chunk rows (document sizes run up to 3,284 chunks), so a part of 25 rows does not fit the writer's 60 s; 0 batches applied. L still holds 11 attribute definitions, 0 attribute values, 0 identifier patterns.
-waiting for the owner: go W-14-4 (the same 677 rows in 15 parts of at most 3,300 chunk rows each, largest 3,292; then the 6 patterns and rag:identifiers)
+owner go W-14-4: 2026-12-17T19:03 (owner's words "Go W-14-4", typed in this session)
