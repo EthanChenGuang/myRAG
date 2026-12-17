@@ -97,7 +97,8 @@ deviation (decision under standing authority, owner may overturn): `RAG_INGEST_A
 vehicle reachable: no (2026-12-16T19:52): the non-production project domain answers with Vercel Authentication (HTTP 401, not the application's JSON); the project's protection exempts production custom domains only
 answered 2026-12-16 (owner relay ~20:52Z, orchestrator session 01Jf64a4whAqBZZohmEdvkMm, words "上面这些工作太繁琐了，你来帮我做。…剩下的工作你来做。"): OS-11-1 (the Preview deployment is behind Vercel protection): the session generated an automation bypass on rag-fin (note "11-11 (revoke after run)"), held only in a private mode-600 scratch file and sent by the harness for the vehicle's host only; deviation from R6-4 (the bypass was to be entered by the owner in the secure form), made on the owner's relayed words; revoked at the restore, together with the bypass the owner made by hand earlier that day
 deployment lock: held for the wait (2026-12-16T19:52)
-vehicle reachable: yes (2026-12-16T21:16, the application's own 401 JSON with the bypass and without the secret header)
+vehicle reachable: yes
+vehicle reachable at: 2026-12-16T21:16 (the application's own 401 JSON with the bypass and without the secret header)
 answered 2026-12-16 (owner reset the Preview `RAG_EVAL_SECRET` ~20:55Z and the proxy secret was saved; relayed by the orchestrator): OS-11-1 (eval secret not in the proxy for the vehicle's host)
 
 ## Tracer (task 1, steps 8 and 9; step OS-11-1)
@@ -127,3 +128,15 @@ backup stop1: `site-ladder/11-11/priv-11-11-stop1.tar.gz` in `eval-artifacts`, 9
 ## Continuation under Amendment 3 of the gates (task 1, after decision 16 (a))
 
 gate commit: 60f9893ad6731ed56d65b5100e3649b5260c66b5
+K run on the saved tracer runs (Amendments 10 and 11): f2-v2-dense ok, f2-v2-dense-twin ok
+rank source: twin-candidates
+twin and served refusal decisions equal: 20 of 20
+twin and served rank lists equal on the served depth: 20 of 20
+run f3-lexical-twin (tracer, reading-run file under twin-candidates): 20 traces, vehicle dpl_Br797EoCqjf2ueUA4JqCsQ2sBZjd (state: f2-v2-dense-twin plus RAG_LEXICAL_SEARCH=true and RAG_LEXICAL_SCORING=ts_rank_cd; 43 names sha256 55c9733ff4995e265d27317572e11a7beedb0729384138d8d9fa610edd841a5b); run directory `runs/tracer/f3-lexical-twin` (the plan's `$T/f3-lexical`, named for its twin file so that `K run` matches it)
+K run on the tracer directory (G6-2 to G6-4, with the scored rows): ok, 3 runs
+tracer parity: 15 of 15
+document-name join: broken (2 of 10)
+no generation call (OS-11-1): the harness sends no include_answer in a --base-url run
+actual OS-11-1: $0.00 (15486 query-byte tokens over the three tracer runs x $0.00000002 = $0.0003; usage file `usage-site-ladder.jsonl`, 3 lines)
+G6-6: PASS
+tracer complete
