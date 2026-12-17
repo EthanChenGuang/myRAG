@@ -31,5 +31,13 @@ Received so far: none.
 - Rebuild check (free downloads, ops rows 19-26): the 5 data files (T1-listing, T1-ingredients, T5-atc, T13-centralised-v10.4, T13-mrdc-v4.2) are byte-equal to the step 1 hashes on the record. Only the two HTML pages differ (dynamic pages; used only to find links). The rebuild therefore starts from identical inputs. The generator goes to exec/08.1-10 (code only, no tenant data). If the rebuilt files' hashes differ from the record, a gates amendment registers them before a second rules dry run.
 - Per the orchestrator: no generator build yet; waiting for the credential and the owner's sentences.
 
+## Deploy decision (orchestrator 22:20Z: route substitute approved; skip deploys only if no serving step reads the two switches)
+Checked who reads RAG_DOC_ATTRIBUTES and RAG_ATTRIBUTE_HEADER on the deployment during plan 08.1-10:
+- Plan 08.1-10 sets them only so that the two admin routes answer (task 3: "the two admin routes answer 404 while their switch is off on the deployment"). With the routes replaced by the same SQL functions, nothing in this plan calls the deployment with them on.
+- The CLI steps (rules apply, attribute dry run and both applies) take the switches from the command environment, not from the deployment; A2 is a SQL statement in a rolled-back transaction; A3 calls `hybrid_search_chunks` through the Management API. None reads the deployment.
+- The part B probe checks that the deployment shows its recorded values (R0-6 restore). Without a change the recorded values stand, and the probe still runs as the label's last paid step.
+- 08.1-GATES.md: G10-3 to G10-7 name no deployment value; G10-6 says "through their admin routes" (the route deviation already approved). The switches appear only in the arm files of plan 08.1-11 (ix-rules, ix-rules-header, ix-ctl, c-attr-filter, l4-attr-filter), which set their own values by R0-6 at each arm; plan 08.1-10 doesn't rely on them being on.
+Decision: skip part A's switch deploy and part B's restore deploy. Kept: the step 5 values read, the deployment lock lines, the probe and `deployment restored: yes` (the values never changed). Reason for the SUMMARY: no step of this plan serves with these switches on once the routes are replaced. If anything turns out to read them, the plan's deploy order comes back before part B.
+
 ## Next
 Wait for the owner's sentence 1 and for blocker 1 to be fixed. Nothing more is started.
