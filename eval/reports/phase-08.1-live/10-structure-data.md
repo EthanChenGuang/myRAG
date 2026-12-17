@@ -42,7 +42,7 @@ conformance sample: 0 of 40
 - Generator. The generator script lies in this session's private scratch directory. It was not pushed to `ops/orchestrator-briefs`, because this session does not write to that branch.
 
 STRUCT-DATA step 3 estimate: $0.00 (dry run; supabase; items=1; certain; read-only; run=rules-dry-run)
-rules dry run route: dry-run equivalent, no service key (owner rule)
+rules dry run route: CLI through the session proxy (placeholder key variable; owner answer 2026-12-17 13:34Z; gates paragraph 71); the dry-run equivalent of paragraph 70 gave the same report
 actor: owner of the eval organisation, admin of its tenant by `rag_upload_approval_keys` (migration 0814), user id sha256 2ab6729b999785bdf35aeca1e2de94ca7f02873a7b7569f45ef397334f2e16ee
 rules dry run: exit 2 invalid=0
 rules dry run would write: section rule sets create=1 replace=0 unchanged=0 kept=0; boilerplate rules create=4 replace=0 unchanged=0 kept=0
@@ -56,3 +56,7 @@ STRUCT-DATA step 3 actual: $0.00
 
 gates commit: ca1d3eb9cd6aaa9821ebb65989dd08ec70c230f4
 gates file sha256: 3dfa21ed421e3d22a097ba0a3b714228cad02ff2761a84923321c34955ca5fb9
+gates commit: 7412b359471d56f6653d80ca4b854359e4f7d33f
+gates file sha256: 92a7db90aa9b5ec2a6a861597ccc285ab237f82be468aecd84f967f3924e85c2
+
+- Step 3 was then run as the literal command, `npm run rag:rules -- import --tenant <eval tenant> --actor <owner> --file <rule file> --dry-run`, through the session proxy at 13:39Z: exit 2, the same report (section rule sets create 1; boilerplate rules create 4), nothing written. The line `rules dry run route:` above names that route; the equivalent stays as the cross-check.
