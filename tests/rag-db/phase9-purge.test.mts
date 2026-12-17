@@ -13,8 +13,16 @@ const USER_B = '00000000-0000-4000-8000-0000000019c3';
 const MODES: DeploymentMode[] = ['multi-tenant', 'single-tenant'];
 const WRITE = 'SELECT * FROM public.rag_write_reference_keys($1, $2::uuid, $3, $4::jsonb, true, true, 0)';
 const NEW_RELATIONS = ['rag_reference_keys', 'rag_reference_key_state', 'rag_reference_rule_sets', 'rag_reference_aliases'];
-/** Rows a later migration adds to the inventory (1047, phase 12: the halfvec copy and its state). */
-const LATER_RELATIONS = ['rag_chunk_halfvec', 'rag_halfvec_state'];
+/** Rows later migrations add to the inventory (1047, phase 12: the halfvec copy and its state; 1057: the paged lexical statistics runs). */
+const LATER_RELATIONS = [
+  'rag_chunk_halfvec',
+  'rag_halfvec_state',
+  'rag_lexical_stats_run_df',
+  'rag_lexical_stats_run_corpus',
+  'rag_lexical_stats_run_units',
+  'rag_lexical_stats_run_queue',
+  'rag_lexical_stats_runs',
+];
 
 const stem = (file: string): string => path.basename(file).split('.')[0]!;
 
