@@ -218,3 +218,347 @@ describe('runLexstatsCli with a fake client', () => {
     expect(out[0]).toMatch(LINE_RE);
   });
 });
+
+describe('parseLexstatsArgs --paged (1057)', () => {
+  it('without a new option the parsed shape carries the new fields at their off values', () => {
+    expect(parseLexstatsArgs(['rebuild', '--tenant', TENANT_A])).toEqual({
+      ok: true,
+      command: 'rebuild',
+      target: { kind: 'tenant', tenantKey: TENANT_A },
+      repair: false,
+      maxRows: 5000,
+      json: false,
+      cluster: false,
+      paged: false,
+      pageSize: 5000,
+      resume: false,
+      restart: false,
+      maxPages: null,
+    });
+  });
+
+  it('accepts --paged with enable, rebuild and check and its options', () => {
+    for (const command of ['enable', 'rebuild', 'check'] as const) {
+      expect(parseLexstatsArgs([command, '--tenant', TENANT_A, '--paged'])).toMatchObject({ ok: true, command, paged: true, pageSize: 5000 });
+    }
+    expect(parseLexstatsArgs(['rebuild', '--all', '--paged', '--page-size', '20000', '--max-pages', '3', '--resume'])).toMatchObject({
+      ok: true,
+      pageSize: 20000,
+      maxPages: 3,
+      resume: true,
+    });
+    expect(parseLexstatsArgs(['enable', '--all', '--paged', '--cluster', '--restart', '--page-size', '1'])).toMatchObject({ ok: true, restart: true, pageSize: 1 });
+    expect(parseLexstatsArgs(['abort', '--tenant', TENANT_A])).toMatchObject({ ok: true, command: 'abort' });
+    expect(USAGE).toContain('--paged');
+    expect(USAGE).toContain('abort');
+  });
+
+  it.each([
+    [['status', '--all', '--paged'], 'paged with status'],
+    [['compact', '--all', '--paged'], 'paged with compact'],
+    [['disable', '--tenant', TENANT_A, '--paged'], 'paged with disable'],
+    [['rebuild', '--all', '--page-size', '10'], 'page-size without paged'],
+    [['rebuild', '--all', '--paged', '--page-size', '0'], 'page-size 0'],
+    [['rebuild', '--all', '--paged', '--page-size', '20001'], 'page-size too big'],
+    [['rebuild', '--all', '--paged', '--page-size', '2.5'], 'page-size not integer'],
+    [['rebuild', '--all', '--resume'], 'resume without paged'],
+    [['rebuild', '--all', '--restart'], 'restart without paged'],
+    [['rebuild', '--all', '--paged', '--resume', '--restart'], 'resume and restart'],
+    [['rebuild', '--all', '--max-pages', '2'], 'max-pages without paged'],
+    [['rebuild', '--all', '--paged', '--max-pages', '0'], 'max-pages 0'],
+    [['rebuild', '--all', '--paged', '--max-pages', 'x'], 'max-pages not integer'],
+    [['rebuild', '--all', '--paged', '--paged'], 'paged twice'],
+    [['abort', '--all'], 'abort --all'],
+    [['abort', '--tenant', TENANT_A, '--paged'], 'abort --paged'],
+    [['abort', '--tenant', TENANT_A, '--cluster'], 'abort --cluster'],
+  ])('rejects %j (%s) with exit 2 and the usage', async (argv) => {
+    expect(parseLexstatsArgs(argv as string[]).ok).toBe(false);
+    const { io: cli, err } = io();
+    expect(await runLexstatsCli(argv as string[], cli, { db: fakeDb({}), scoringMode: 'ts_rank_cd' })).toBe(2);
+    expect(err).toHaveLength(2);
+    expect(err[1]).toBe(USAGE);
+  });
+});
+
+describe('default call sequences without --paged (unchanged from HEAD)', () => {
+  it.each([
+    [['enable'], null, ['rag_lexstats_enable', 'rag_lexstats_rebuild', 'rag_lexstats_check', 'rag_lexstats_status']],
+    [['rebuild'], 'ready', ['rag_lexstats_status', 'rag_lexstats_rebuild', 'rag_lexstats_check', 'rag_lexstats_status']],
+    [['compact'], 'ready', ['rag_lexstats_compact', 'rag_lexstats_status']],
+    [['check'], 'ready', ['rag_lexstats_check', 'rag_lexstats_status']],
+    [['check', '--repair'], 'ready', ['rag_lexstats_check', 'rag_lexstats_status']],
+    [['status'], 'ready', ['rag_lexstats_status']],
+    [['disable'], 'ready', ['rag_lexstats_disable', 'rag_lexstats_status']],
+  ])('%j', async (argv, state, expected) => {
+    const calls: string[] = [];
+    const [command, ...rest] = argv as string[];
+    const tenants: Record<string, FakeTenant> = { [TENANT_A]: { state: state as FakeTenant['state'] } };
+    await runLexstatsCli([command!, '--tenant', TENANT_A, ...rest], io().io, { db: fakeDb(tenants, calls), scoringMode: 'ts_rank_cd' });
+    expect(calls).toEqual(expected);
+  });
+});
+
+type Answer = { data?: unknown; code?: string };
+
+/** A scripted LexstatsDb for the paged loop: each rpc name takes its answers from a queue (the last answer repeats). */
+function scriptedDb(script: Record<string, Answer[]>, calls: Array<{ fn: string; args: Record<string, unknown> }> = []): LexstatsDb {
+  const used: Record<string, number> = {};
+  return {
+    from: () => {
+      throw new Error('not used');
+    },
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      calls.push({ fn, args });
+      const answers = script[fn] ?? [{ code: '42883' }];
+      const i = used[fn] ?? 0;
+      used[fn] = i + 1;
+      const a = answers[Math.min(i, answers.length - 1)]!;
+      return Promise.resolve(a.code ? { data: null, error: { code: a.code, message: `detail lexeme-secret ${TENANT_A}` } } : { data: a.data ?? null, error: null });
+    },
+  };
+}
+
+const RUN_ID = '00000000-0000-4000-8000-0000000000f1';
+const runRow = (kind: 'rebuild' | 'check', phase: string, pages = 0, extra: Record<string, unknown> = {}) => ({
+  run_id: RUN_ID,
+  kind,
+  phase,
+  pages,
+  chunks_scanned: pages * 5000,
+  members: pages * 5000,
+  cluster: false,
+  page_size: 5000,
+  ...extra,
+});
+const pageAnswer = (kind: 'rebuild' | 'check', outcome: string, phase: string, pages: number): Answer => ({ data: { outcome, ...runRow(kind, phase, pages), queue_left: 0 } });
+const CLEAN = {
+  state: 'ready',
+  pending: 0,
+  df_mismatch: 0,
+  df_mismatch_with_pending: 0,
+  chunk_count_diff: 0,
+  chunk_count_diff_with_pending: 0,
+  total_len_diff: 0,
+  total_len_diff_with_pending: 0,
+  clean: true,
+};
+const STATUS: Answer = { data: { state: 'ready', chunk_count: 3, lexeme_count: 7, pending: 0, oldest_pending_age_s: null } };
+
+function pagedScript(overrides: Record<string, Answer[]> = {}): Record<string, Answer[]> {
+  return {
+    rag_lexstats_status: [STATUS],
+    rag_lexstats_run_start: [{ data: { ...runRow('rebuild', 'settling'), resumed: false } }, { data: { ...runRow('check', 'settling'), resumed: false } }],
+    rag_lexstats_run_page: [
+      pageAnswer('rebuild', 'waiting', 'settling', 0),
+      pageAnswer('rebuild', 'more', 'scanning', 1),
+      pageAnswer('rebuild', 'final', 'final', 2),
+      pageAnswer('check', 'waiting', 'settling', 0),
+      pageAnswer('check', 'final', 'final', 1),
+    ],
+    rag_lexstats_run_finish_rebuild: [{ data: { outcome: 'done', chunk_count: 3, lexeme_rows: 7, corpus_rows: 1 } }],
+    rag_lexstats_run_finish_check: [{ data: { ...CLEAN, outcome: 'done' } }],
+    rag_lexstats_compact: [{ data: 0 }],
+    ...overrides,
+  };
+}
+
+const noSleep = { sleep: async () => undefined };
+
+describe('runLexstatsCli --paged with a scripted client', () => {
+  it('rebuild --paged: start, pages, finish, compact until 0, check run, status; the line carries the run fields', async () => {
+    const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    const { io: cli, out } = io();
+    const code = await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged'], cli, { db: scriptedDb(pagedScript(), calls), scoringMode: 'ts_rank_cd', ...noSleep });
+    expect(code).toBe(0);
+    expect(calls.map((c) => c.fn)).toEqual([
+      'rag_lexstats_status',
+      'rag_lexstats_run_start',
+      'rag_lexstats_run_page',
+      'rag_lexstats_run_page',
+      'rag_lexstats_run_page',
+      'rag_lexstats_run_finish_rebuild',
+      'rag_lexstats_compact',
+      'rag_lexstats_run_start',
+      'rag_lexstats_run_page',
+      'rag_lexstats_run_page',
+      'rag_lexstats_run_finish_check',
+      'rag_lexstats_status',
+    ]);
+    expect(calls[1]!.args).toEqual({ p_tenant_key: TENANT_A, p_kind: 'rebuild', p_page_size: 5000, p_restart: false });
+    expect(calls[7]!.args).toMatchObject({ p_kind: 'check', p_restart: false });
+    expect(out[0]).toMatch(LINE_RE);
+    expect(out[0]).toContain('clean=true');
+    expect(out[0]).toContain('run=rebuild:done pages=2 scanned=10000');
+  });
+
+  it('waiting 61 times leaves the run open: exit 3 settle_timeout, 60 sleeps of 2 s', async () => {
+    const sleeps: number[] = [];
+    const { io: cli, err } = io();
+    const db = scriptedDb(pagedScript({ rag_lexstats_run_page: [pageAnswer('rebuild', 'waiting', 'settling', 0)] }));
+    const code = await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged'], cli, {
+      db,
+      scoringMode: 'ts_rank_cd',
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    expect(code).toBe(3);
+    expect(sleeps).toHaveLength(60);
+    expect(sleeps.every((ms) => ms === 2000)).toBe(true);
+    expect(err.some((l) => l.includes('settle_timeout') && l.includes('rebuild --tenant') && l.includes('--paged'))).toBe(true);
+  });
+
+  it('a finish answering more 21 times fails with not_converged (exit 1)', async () => {
+    const { io: cli, err } = io();
+    const db = scriptedDb(
+      pagedScript({
+        rag_lexstats_run_page: [pageAnswer('rebuild', 'final', 'final', 1)],
+        rag_lexstats_run_finish_rebuild: [{ data: { outcome: 'more' } }],
+      }),
+    );
+    const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    const spy: LexstatsDb = { from: db.from, rpc: (fn, args) => (calls.push({ fn, args }), db.rpc(fn, args)) };
+    expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged'], cli, { db: spy, scoringMode: 'ts_rank_cd', ...noSleep })).toBe(1);
+    expect(calls.filter((c) => c.fn === 'rag_lexstats_run_finish_rebuild')).toHaveLength(21);
+    expect(err.some((l) => l.includes('not_converged'))).toBe(true);
+  });
+
+  it('compact_first compacts until 0, then retries the final', async () => {
+    const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    const db = scriptedDb(
+      pagedScript({
+        rag_lexstats_run_finish_rebuild: [{ data: { outcome: 'compact_first' } }, { data: { outcome: 'done', chunk_count: 3, lexeme_rows: 7, corpus_rows: 1 } }],
+        rag_lexstats_compact: [{ data: 5000 }, { data: 120 }, { data: 0 }],
+      }),
+      calls,
+    );
+    expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged'], io().io, { db, scoringMode: 'ts_rank_cd', ...noSleep })).toBe(0);
+    const seq = calls.map((c) => c.fn);
+    const first = seq.indexOf('rag_lexstats_run_finish_rebuild');
+    expect(seq.slice(first, first + 5)).toEqual([
+      'rag_lexstats_run_finish_rebuild',
+      'rag_lexstats_compact',
+      'rag_lexstats_compact',
+      'rag_lexstats_compact',
+      'rag_lexstats_run_finish_rebuild',
+    ]);
+  });
+
+  it('one 57014 on a page call is retried and the run completes; four in a row exit 1', async () => {
+    const retried = pagedScript();
+    retried.rag_lexstats_run_page = [{ code: '57014' }, ...retried.rag_lexstats_run_page!];
+    expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged'], io().io, { db: scriptedDb(retried), scoringMode: 'ts_rank_cd', ...noSleep })).toBe(0);
+
+    const failing = pagedScript({ rag_lexstats_run_page: [{ code: '57014' }] });
+    const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    const { io: cli, err } = io();
+    expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged'], cli, { db: scriptedDb(failing, calls), scoringMode: 'ts_rank_cd', ...noSleep })).toBe(1);
+    expect(calls.filter((c) => c.fn === 'rag_lexstats_run_page')).toHaveLength(4);
+    expect(err.some((l) => l.includes('rag_lexstats_run_page failed (57014)'))).toBe(true);
+  });
+
+  it('gone on a page call fails with run_gone', async () => {
+    const { io: cli, err } = io();
+    const db = scriptedDb(pagedScript({ rag_lexstats_run_page: [{ data: { outcome: 'gone' } }] }));
+    expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged'], cli, { db, scoringMode: 'ts_rank_cd', ...noSleep })).toBe(1);
+    expect(err.some((l) => l.includes('run_gone'))).toBe(true);
+  });
+
+  it('--max-pages 2 leaves the run open with exit 3 and names the command that continues', async () => {
+    const { io: cli, out, err } = io();
+    const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    const code = await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged', '--max-pages', '2'], cli, {
+      db: scriptedDb(pagedScript(), calls),
+      scoringMode: 'ts_rank_cd',
+      ...noSleep,
+    });
+    expect(code).toBe(3);
+    expect(calls.filter((c) => c.fn === 'rag_lexstats_run_page')).toHaveLength(2);
+    expect(out[0]).toContain('run=rebuild:scanning');
+    expect(err.some((l) => l.includes('max_pages') && l.includes(`npm run rag:lexstats -- rebuild --tenant ${TENANT_A} --paged`))).toBe(true);
+  });
+
+  it('--resume without an open run exits 1 no_open_run; an open run of the other kind exits 1 run_open', async () => {
+    const none = io();
+    const db = scriptedDb(pagedScript({ rag_lexstats_run_status: [{ data: null }] }));
+    expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged', '--resume'], none.io, { db, scoringMode: 'ts_rank_cd', ...noSleep })).toBe(1);
+    expect(none.err.some((l) => l.includes('no_open_run'))).toBe(true);
+
+    const other = io();
+    const blocked = scriptedDb(
+      pagedScript({
+        rag_lexstats_run_start: [{ code: '55000' }],
+        rag_lexstats_run_status: [{ data: { ...runRow('rebuild', 'scanning', 4), queue: 0, age_s: 9 } }],
+      }),
+    );
+    expect(await runLexstatsCli(['check', '--tenant', TENANT_A, '--paged'], other.io, { db: blocked, scoringMode: 'ts_rank_cd', ...noSleep })).toBe(1);
+    expect(other.err.some((l) => l.includes('run_open') && l.includes('--restart'))).toBe(true);
+  });
+
+  it('--restart passes p_restart on the first start only', async () => {
+    const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    await runLexstatsCli(['rebuild', '--tenant', TENANT_A, '--paged', '--restart'], io().io, { db: scriptedDb(pagedScript(), calls), scoringMode: 'ts_rank_cd', ...noSleep });
+    const starts = calls.filter((c) => c.fn === 'rag_lexstats_run_start');
+    expect(starts.map((c) => c.args.p_restart)).toEqual([true, false]);
+  });
+
+  it('an interrupt stops before the next call: exit 130 and the command that continues', async () => {
+    let fire: (() => void) | null = null;
+    let removed = false;
+    const db = scriptedDb(pagedScript());
+    const interrupting: LexstatsDb = {
+      from: db.from,
+      rpc: (fn, args) => {
+        if (fn === 'rag_lexstats_run_page') fire?.();
+        return db.rpc(fn, args);
+      },
+    };
+    const { io: cli, err } = io();
+    const code = await runLexstatsCli(['rebuild', '--all', '--paged'], cli, {
+      db: { ...interrupting, from: fakeDb({ [TENANT_A]: { state: 'ready' } }).from },
+      scoringMode: 'ts_rank_cd',
+      ...noSleep,
+      onInterrupt: (handler) => {
+        fire = handler;
+        return () => {
+          removed = true;
+        };
+      },
+    });
+    expect(code).toBe(130);
+    expect(removed).toBe(true);
+    expect(err.some((l) => l.includes('continue with: npm run rag:lexstats -- rebuild --tenant <key> --paged'))).toBe(true);
+  });
+
+  it('abort --tenant prints aborted=true, then aborted=false', async () => {
+    const out: string[] = [];
+    const cli = { out: (l: string) => out.push(l), err: () => undefined };
+    const db = scriptedDb({ rag_lexstats_run_abort: [{ data: true }, { data: false }], rag_lexstats_status: [STATUS] });
+    expect(await runLexstatsCli(['abort', '--tenant', TENANT_A], cli, { db, scoringMode: 'ts_rank_cd' })).toBe(0);
+    expect(await runLexstatsCli(['abort', '--tenant', TENANT_A], cli, { db, scoringMode: 'ts_rank_cd' })).toBe(0);
+    expect(out[0]).toContain('aborted=true');
+    expect(out[1]).toContain('aborted=false');
+  });
+
+  it('a one-shot rebuild or check ending with 57014 prints one hint naming --paged; the exit code stays 1', async () => {
+    for (const fn of ['rag_lexstats_rebuild', 'rag_lexstats_check']) {
+      const { io: cli, err } = io();
+      const db = scriptedDb({ rag_lexstats_status: [STATUS], rag_lexstats_rebuild: [{ data: {} }], rag_lexstats_check: [{ data: CLEAN }], [fn]: [{ code: '57014' }] });
+      expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A], cli, { db, scoringMode: 'ts_rank_cd' })).toBe(1);
+      expect(err.filter((l) => l.includes('--paged'))).toHaveLength(1);
+    }
+    const other = io();
+    const db = scriptedDb({ rag_lexstats_status: [STATUS], rag_lexstats_rebuild: [{ code: 'XX000' }] });
+    expect(await runLexstatsCli(['rebuild', '--tenant', TENANT_A], other.io, { db, scoringMode: 'ts_rank_cd' })).toBe(1);
+    expect(other.err.some((l) => l.includes('--paged'))).toBe(false);
+  });
+
+  it('--all output carries no raw key and no lexeme', async () => {
+    const { io: cli, out, err } = io();
+    const db = scriptedDb(pagedScript({ rag_lexstats_run_page: [{ code: 'XX000' }] }));
+    await runLexstatsCli(['rebuild', '--all', '--paged'], cli, { db: { ...db, from: fakeDb({ [TENANT_A]: { state: 'ready' } }).from }, scoringMode: 'ts_rank_cd', ...noSleep });
+    const text = [...out, ...err].join('\n');
+    expect(text).not.toContain(TENANT_A);
+    expect(text).not.toContain('lexeme-secret');
+  });
+});

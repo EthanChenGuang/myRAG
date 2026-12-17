@@ -20,7 +20,15 @@ const DOC_ID = '00000000-0000-4000-8000-0000000004a1';
 // 1048 (12-04) appended p_dense_storage text.
 const BM25_SIGNATURE =
   'rag_bm25_search_chunks(text,text,vector,text[],integer,date,date,text[],uuid[],text[],text[],text[],text,numeric,numeric,text,jsonb,boolean,text[],boolean,date,jsonb,text[],double precision,double precision,integer,text[],boolean,text,text)';
-const TRIGGER_FUNCTIONS = ['rag_lexstats_chunks_delete()', 'rag_lexstats_chunks_insert()', 'rag_lexstats_chunks_update()'];
+const TRIGGER_FUNCTIONS = [
+  'rag_lexstats_chunks_delete()',
+  'rag_lexstats_chunks_insert()',
+  'rag_lexstats_chunks_update()',
+  // 1057 (04-54): the paged-run staging triggers.
+  'rag_lexstats_run_chunks_delete()',
+  'rag_lexstats_run_chunks_insert()',
+  'rag_lexstats_run_chunks_update()',
+];
 /** The fourteen callable functions of the phase: rag_lexical_dl (0900), the eight of 0902 (with the unguarded compaction body), the hook (0903), the search (0904), cluster enable and disable (0905), the rerank statistics read (0906). */
 const RPC_SIGNATURES = [
   'rag_lexical_dl(tsvector)',
@@ -34,14 +42,41 @@ const RPC_SIGNATURES = [
   'rag_lexstats_disable(text)',
   'rag_lexstats_enable(text)',
   'rag_lexstats_rebuild(text)',
+  'rag_lexstats_run_abort(text)',
+  'rag_lexstats_run_finish_check(text,uuid)',
+  'rag_lexstats_run_finish_rebuild(text,uuid)',
+  'rag_lexstats_run_page(text,uuid)',
+  'rag_lexstats_run_start(text,text,integer,boolean)',
+  'rag_lexstats_run_status(text)',
   'rag_lexstats_status(text)',
   'rag_purge_hook_lexical_stats(text,uuid,uuid[])',
   BM25_SIGNATURE,
 ];
 const EXPECTED_FUNCTIONS = [...RPC_SIGNATURES, ...TRIGGER_FUNCTIONS].sort();
 // 1042 gives rebuild and check a function-level statement_timeout of 120 s.
-const TIMEOUT_FUNCTIONS = ['rag_lexstats_check(text)', 'rag_lexstats_rebuild(text)'];
-const TABLES = ['rag_lexical_stats_state', 'rag_lexical_stats_pending', 'rag_lexical_df', 'rag_lexical_corpus', 'rag_lexical_cluster_dirty', 'rag_lexical_cluster_units'];
+// 1057 (04-54): the two paged-run finals carry 120 s in their definitions.
+const TIMEOUT_FUNCTIONS = [
+  'rag_lexstats_check(text)',
+  'rag_lexstats_rebuild(text)',
+  'rag_lexstats_run_finish_check(text,uuid)',
+  'rag_lexstats_run_finish_rebuild(text,uuid)',
+];
+// 1057 (04-54) defines the page function with a 30 s statement_timeout in its definition.
+const PAGE_TIMEOUT_FUNCTIONS = ['rag_lexstats_run_page(text,uuid)'];
+const TABLES = [
+  'rag_lexical_stats_state',
+  'rag_lexical_stats_pending',
+  'rag_lexical_df',
+  'rag_lexical_corpus',
+  'rag_lexical_cluster_dirty',
+  'rag_lexical_cluster_units',
+  // 1057 (04-54): the paged-run tables.
+  'rag_lexical_stats_runs',
+  'rag_lexical_stats_run_df',
+  'rag_lexical_stats_run_corpus',
+  'rag_lexical_stats_run_units',
+  'rag_lexical_stats_run_queue',
+];
 /** One statement per verb; the WHERE false bodies still need the privilege, so a refusal is the grant, never a row. */
 const VERBS: Record<string, (table: string) => string> = {
   select: (table) => `SELECT 1 FROM public.${table} LIMIT 1`,
@@ -91,6 +126,28 @@ function rpcCalls(tenant: string): Array<{ fn: string; body: Record<string, unkn
       sql: 'SELECT public.rag_purge_hook_lexical_stats($1, $2::uuid, ARRAY[]::uuid[])',
       params: [tenant, ZERO_UUID],
     },
+    // 1057 (04-54): the paged-run functions; the page call names a run id that does not exist (answer 'gone').
+    { fn: 'rag_lexstats_run_start', body: { p_tenant_key: tenant, p_kind: 'check' }, sql: "SELECT public.rag_lexstats_run_start($1, 'check')", params: [tenant] },
+    {
+      fn: 'rag_lexstats_run_page',
+      body: { p_tenant_key: tenant, p_run_id: ZERO_UUID },
+      sql: 'SELECT public.rag_lexstats_run_page($1, $2::uuid)',
+      params: [tenant, ZERO_UUID],
+    },
+    {
+      fn: 'rag_lexstats_run_finish_rebuild',
+      body: { p_tenant_key: tenant, p_run_id: ZERO_UUID },
+      sql: 'SELECT public.rag_lexstats_run_finish_rebuild($1, $2::uuid)',
+      params: [tenant, ZERO_UUID],
+    },
+    {
+      fn: 'rag_lexstats_run_finish_check',
+      body: { p_tenant_key: tenant, p_run_id: ZERO_UUID },
+      sql: 'SELECT public.rag_lexstats_run_finish_check($1, $2::uuid)',
+      params: [tenant, ZERO_UUID],
+    },
+    { fn: 'rag_lexstats_run_status', body: { p_tenant_key: tenant }, sql: 'SELECT public.rag_lexstats_run_status($1)', params: [tenant] },
+    { fn: 'rag_lexstats_run_abort', body: { p_tenant_key: tenant }, sql: 'SELECT public.rag_lexstats_run_abort($1)', params: [tenant] },
     { fn: 'rag_lexstats_cluster_disable', body: { p_tenant_key: tenant }, sql: 'SELECT public.rag_lexstats_cluster_disable($1)', params: [tenant] },
     { fn: 'rag_lexstats_disable', body: { p_tenant_key: tenant }, sql: 'SELECT public.rag_lexstats_disable($1)', params: [tenant] },
   ];
@@ -183,7 +240,9 @@ for (const mode of ['multi-tenant', 'single-tenant'] as DeploymentMode[]) {
       for (const row of normalised) {
         const expected = TIMEOUT_FUNCTIONS.includes(row.sig)
           ? ['search_path=""', 'statement_timeout=120s']
-          : searchRpcConfig(row.sig.split('(')[0]!);
+          : PAGE_TIMEOUT_FUNCTIONS.includes(row.sig)
+            ? ['search_path=""', 'statement_timeout=30s']
+            : searchRpcConfig(row.sig.split('(')[0]!);
         assert.deepEqual([...(row.config ?? [])].sort(), expected, `${row.sig}: proconfig`);
         assert.equal(row.definer, TRIGGER_FUNCTIONS.includes(row.sig), `${row.sig}: prosecdef`);
       }

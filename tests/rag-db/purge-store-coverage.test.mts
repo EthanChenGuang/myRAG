@@ -21,9 +21,22 @@ const PURGE_STEPS = [
   'rag_answer_records',
   'chats',
   'nango_sync_records',
+  // 1057 (04-54): paged lexical statistics run working rows; the lexical stats purge hook deletes the tenant's open run.
+  'rag_lexical_stats_run_df',
+  'rag_lexical_stats_run_corpus',
+  'rag_lexical_stats_run_units',
+  'rag_lexical_stats_run_queue',
 ];
 const CASCADES = ['chunk_embeddings', 'embedding_backfill_gaps', 'document_parents', 'chunking_build_gaps', 'rag_chunk_halfvec'];
-const EXEMPT = ['rag_purge_audit', 'rag_admin_audit', 'vector_sync_outbox', 'rag_upload_approval_exemptions', 'ingestion_batches', 'rag_identifier_patterns'];
+const EXEMPT = [
+  'rag_purge_audit',
+  'rag_admin_audit',
+  'vector_sync_outbox',
+  'rag_upload_approval_exemptions',
+  'ingestion_batches',
+  'rag_identifier_patterns',
+  'rag_lexical_stats_runs',
+];
 
 // Every public table that references a document, chunk or parent: by foreign key, or by a column named
 // document_id / chunk_id / lineage_id (singular or plural, any prefix such as source_ or older_, scalar or array), or keyed by a
