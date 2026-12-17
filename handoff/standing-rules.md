@@ -169,3 +169,14 @@ Every time the orchestrator or a child asks the owner for a key or secret, the a
 - Before every operation on a non-production Supabase project, run `node scripts/ops/env-guard.mjs assert --env <slug> --ref <ref> --op <word> --log <file>` and stop on a non-zero exit; it refuses the general production reference by name.
 - Call the medical project "the medical site" (`rag-med` on `myrag-medical`), never "EVAL"; keep "eval" only for evaluation runs. The medical site is medical's pre-launch environment, not a general test environment.
 - The release gate and nightly are not part of the staging path: a release moves `main` -> `staging-release` on `myrag-staging` -> a site release branch, with the owner approving each production deploy. Environments, lifecycle and domain map: `.planning/ENVIRONMENTS.md`. (Nightly and release gate stay parked; they reopen only on the owner's own word.)
+
+## Owner rules added 2026-12-17 (~12:27Z)
+- Relay rule changed. Owner: "改一下规则，以后你通知他们就行了。我不要一个一个去通知他们了。" From now on an owner decision given in the orchestrator's session is relayed by the orchestrator to the child that needs it, with the owner's exact words and the UTC time, and the child acts on it. The owner no longer types it in each child. The words "执行" for database writes, consent to each production deploy and spend approvals ≥ $3 still have to come from the owner, but they may be given in the orchestrator's session and relayed.
+- Owner, 2026-12-17 ~12:26Z: "上面这几条都按你的建议来执行。" This answered the orchestrator's list:
+  - 执行 1054-1056 on legal, finance and medical at the owner desk, then 0410. General production stays the owner's own step.
+  - READ 06-60 prod=collect_more medical=collect_more d17=collect_more.
+  - Sign eval/decisions/06-query-timeouts.md (keep_2000).
+  - 08.1-40: delete the bm25_first_pass_limit row and re-run the bm25_unset cell at the owner desk; delete the rag-med Preview RAG_EVAL_SECRET.
+  - E: all as recommended (E-1 approve, E-2 a, E-3 a, E-4 a, E-5 token).
+  - "start finance rerank arms" for 11-11; the VOYAGE_API_KEY on rag-fin Preview is set by the owner.
+- E-5 token and the Phase 8 topology mean that the `myrag-staging` service-role key is used only in the staging-only cloud environment, against the staging project. The rule "永不使用 SUPABASE_SERVICE_ROLE_KEY" stands unchanged for the four sites, general production and every other environment. The PENDING marker on the staging line above is resolved by this entry.
