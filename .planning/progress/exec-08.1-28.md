@@ -28,3 +28,5 @@ Paste them in this session; they are never printed or committed.
 ## Log
 - 2026-12-17: resumed, read PLAN/GATES/CHECKPOINT/record; wrote this file; stopped for the two download URLs.
 - 2026-12-17: owner pasted both download URLs; sha256 of both OK; merged decisions rebuilt = f4242bc5 (match); kept file rebuilt d61a35d0 (216/184/32), quotas met. Next: freeze (join with v1r, golden_set bump).
+- 2026-12-17: freeze done locally: golden v2r 515 items (431 answerable) sha256 ecf184f4…, manifest v2r 1a98b6b1…, spend lines written ($0 today). check_record registration/guards/spend ok; `uploads` already failed at d025e35e (line 25, old slot01 rows), not changed here.
+- Waiting on the owner: five signed UPLOAD URLs (bucket eval-artifacts, prefix medical/phase-08.1/review/golden-v2r/): golden-v2r-ecf184f4.jsonl, manifest-v2r-1a98b6b1.json, new-items-reviewed-f2-d61a35d0.jsonl, ledger-f2-8ac404a5.jsonl, decisions-machine-8265f1f4-f4242bc516d9.json; and the MYRAG_EVAL_ANTHROPIC_KEY answer.

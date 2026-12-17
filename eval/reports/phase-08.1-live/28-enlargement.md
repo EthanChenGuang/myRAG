@@ -299,3 +299,24 @@ The kept file was built as `assemble` builds it: the source lines of the drafted
 reviewed new items (rebuilt, F2): items=216 answerable=184 no-answer=32 sha256 d61a35d042d814d448e249c7dd3306f931d691e08a331a03638bfb004f59c6bb
 quotas (new, F2): no-answer share=0.148 multi-evidence share=0.239
 quota shortfall: none
+
+## Freeze of golden v2r (G28-8; 2026-12-17)
+
+Local, no call. `golden v1r` (299 items) and the 216 kept new items were joined into one private file (v1r lines first, then the new items in source order); no id stands twice, and every one of the 515 lines reads provenance `claude_draft`, review status `draft` and tool label `dev`. Then `python -m rag_eval.golden_set bump --golden golden-v2r-ecf184f4.jsonl --manifest manifest-v2r.json --set-id medical-v2r` (manifest_sha256 `50002e922ec61463b17174e419427b211eeaf200c727738ee42cfc0471403303`; 515 active, 0 stale, 0 retired). Scripts: `eval-medical/phase-08.1/scripts/plan28_f2_rebuild_merged.py`, `plan28_f2_rebuild_kept.py`, `plan28_f2_join.py`.
+
+golden v2r: items=515 sha256 ecf184f402f78ee22aa67ee1cd966dc3efc5064ab81d56219b327106c113c60c
+golden-set manifest v2r: version 1 sha256 1a98b6b112e66c482d20147f009df5404c35c7cebfc0b2e3ac6676704c57a48c
+reviewed selection population v2r: items=515 answerable=431 no-answer=84 from v1r=299 new=216
+target reached: no (431 of 500)
+target shortfall accepted by the owner (2026-12-17): 69 (paragraphs 57 and 58)
+results: provisional (no reviewer)
+
+The manifest line gives the file's sha256; the manifest's own `manifest_sha256` field is `50002e92…`. The audits of both plans read `incomplete` (no owner reading), so the results stay provisional. The F2 ledger (ids, consensus class and status only; sha256 `8ac404a52246fa3799fddc402b310fe1a81695b3ff0b035e9a1ba5557a7758c4`) replaces the lost ledger of the new items: kept consensus 196, kept owner 20, dropped consensus 62, dropped owner 15, dropped fix 14, mechanical 2. The reserve (tool label `test`) is in `new-items.converted.jsonl` inside `slot01.bin` (tar `2fe9c937…`), already in the bucket.
+
+XEXP-A spend: $32.64
+XEXP-R spend: $6.48
+XEXP-V spend: $0.69
+
+`XEXP-A spend` is the sum of the two generation runs (7.45 each, the first lost with the container of 2026-12-08), the review batches (16.28), the adjudication (0.70) and the fix round (0.76), each rounded up to the cent, under its cap of 78.00. `XEXP-R spend` is J-G's router-reported cost of the first round (6.20) and the fix round (0.28), under 22.00. `XEXP-V spend` is steps 1 and 2 (0.01, 0.68), under 2.00. Nothing was spent on 2026-12-17.
+
+Waiting on the owner: signed upload URLs for the freeze outputs, and the answer on `MYRAG_EVAL_ANTHROPIC_KEY` (the line `anthropic credential removal: confirmed|kept by the owner (<date>)`). `enlargement recorded` follows both.
