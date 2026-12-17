@@ -542,7 +542,7 @@ def test_latency_budgets_groundedness_section_is_optional_and_report_only():
     assert budgets.groundedness.report_only is True
     assert budgets.groundedness.hhem_2_1_open is not None
     assert budgets.groundedness.hhem_2_1_open.p95_ms == 5000
-    assert budgets.profiles["chat"].total_p95_ms == 3200
+    assert budgets.profiles["chat"].total_p95_ms == 2000
 
 
 @pytest.mark.parametrize(

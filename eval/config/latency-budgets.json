@@ -31,10 +31,10 @@
   },
   "pre_generation": {
     "chat": {
-      "p95_ms": 3200
+      "p95_ms": 2000
     },
     "embed": {
-      "p95_ms": 3200
+      "p95_ms": 2000
     },
     "voice": {
       "p95_ms": 800
@@ -45,7 +45,7 @@
       "groups": {
         "query": {
           "p50_ms": 1100,
-          "p95_ms": 2400
+          "p95_ms": 1200
         },
         "scope_gate": {
           "p50_ms": 2,
@@ -56,12 +56,12 @@
         "access_scope": 25,
         "assemble": 100,
         "compress": 50,
-        "condense": 2050,
-        "decompose": 1800,
+        "condense": 1050,
+        "decompose": 1050,
         "dedupe": 5,
         "diversify": 10,
         "embed": 200,
-        "expand": 1800,
+        "expand": 1050,
         "expand_parents": 100,
         "fuse": 5,
         "hyde": 900,
@@ -80,16 +80,16 @@
         "reference_lookup": 60,
         "reference_expand": 100,
         "terminology": 5,
-        "translate": 1600
+        "translate": 1050
       },
       "total_p50_ms": 1000,
-      "total_p95_ms": 3200
+      "total_p95_ms": 2000
     },
     "embed": {
       "groups": {
         "query": {
           "p50_ms": 1100,
-          "p95_ms": 2400
+          "p95_ms": 1200
         },
         "scope_gate": {
           "p50_ms": 2,
@@ -100,12 +100,12 @@
         "access_scope": 25,
         "assemble": 100,
         "compress": 50,
-        "condense": 2050,
-        "decompose": 1800,
+        "condense": 1050,
+        "decompose": 1050,
         "dedupe": 5,
         "diversify": 10,
         "embed": 200,
-        "expand": 1800,
+        "expand": 1050,
         "expand_parents": 100,
         "fuse": 5,
         "hyde": 900,
@@ -124,10 +124,10 @@
         "reference_lookup": 60,
         "reference_expand": 100,
         "terminology": 5,
-        "translate": 1600
+        "translate": 1050
       },
       "total_p50_ms": 1000,
-      "total_p95_ms": 3200
+      "total_p95_ms": 2000
     },
     "voice": {
       "groups": {

@@ -180,7 +180,7 @@ describe('latency p95 (D-24)', () => {
     const [alert] = result.candidates;
     expect(alert.observed.value).toBe(500);
     expect(alert.baseline?.value).toBe(200);
-    expect(alert.band).toMatchObject({ ratio: 1.5, measured_ratio: 2.5, budget: 3200 });
+    expect(alert.band).toMatchObject({ ratio: 1.5, measured_ratio: 2.5, budget: 2000 });
   });
 
   it('a p95 above the channel budget with an unchanged baseline is listed with band.budget', () => {
