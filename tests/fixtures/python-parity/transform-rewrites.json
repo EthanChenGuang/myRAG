@@ -4071,17 +4071,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -4222,17 +4222,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -4408,17 +4408,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -4628,17 +4628,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -4850,17 +4850,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -5073,17 +5073,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -5264,17 +5264,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -5481,17 +5481,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -5662,17 +5662,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [
@@ -5801,17 +5801,17 @@
         "max_llm_variants": 2,
         "max_translations": 2,
         "budgets": {
-          "condense": 600,
-          "expand": 700,
+          "condense": 1050,
+          "expand": 1050,
           "hyde": 900,
-          "decompose": 800,
+          "decompose": 1050,
           "translate": 1000
         },
         "group_deadline": {
           "query_budget_ms": 1200,
           "cache_timeout_ms": 0,
           "elapsed_before_ms": 0,
-          "group_deadline_ms": 900
+          "group_deadline_ms": 1050
         },
         "history_fallback": true,
         "skipped_before": [

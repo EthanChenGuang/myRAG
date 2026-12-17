@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeQueryLlm, type FakeQueryLlmEntry } from '../../../eval/harness/fake-query-llm.mts';
-import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
+import { loadRagConfig, PROFILE_STAGE_DEFAULTS, resetRagConfigForTests } from '@/lib/rag/config';
 import { getRagDeps, setRagDepsForTests } from '@/lib/rag/deps';
 import * as historyFallback from '@/lib/rag/query/history-fallback';
 import type { SkippedTransform } from '@/lib/rag/query/plan';
@@ -202,7 +202,7 @@ describe('runQueryLayer: the history_fallback variant (D-22, D-23)', () => {
   });
 
   it('a condense timeout uses the stored previous standalone query', async () => {
-    install([{ transform: 'condense', query: FOLLOW_UP, delay_ms: 1500, output: { standalone: STORED_STANDALONE, unchanged: false, language: null } }]);
+    install([{ transform: 'condense', query: FOLLOW_UP, delay_ms: PROFILE_STAGE_DEFAULTS.chat.condense! + 500, output: { standalone: STORED_STANDALONE, unchanged: false, language: null } }]);
     const { out, stages } = await run(FOLLOW_UP, { history: HISTORY, previousStandaloneQuery: STORED_STANDALONE });
 
     expect(stages.find((row) => row.name === 'condense')?.reason).toBe('timeout');

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeQueryLlm, type FakeQueryLlmEntry } from '../../../eval/harness/fake-query-llm.mts';
-import { loadRagConfig, resetRagConfigForTests } from '@/lib/rag/config';
+import { loadRagConfig, PROFILE_STAGE_DEFAULTS, resetRagConfigForTests } from '@/lib/rag/config';
 import { setRagDepsForTests } from '@/lib/rag/deps';
 import type { QueryLlm, QueryLlmRequest } from '@/lib/rag/query/llm';
 import { QueryPlanSchema } from '@/lib/rag-eval/contracts.generated';
@@ -139,13 +139,14 @@ describe('native condense through the v2 query stage', () => {
     expect(stage('condense')?.status).toBe('skipped');
   });
 
-  it('skips a 2 s condense at the 600 ms chat timeout and still retrieves the original', async () => {
-    install([{ transform: 'condense', query: FOLLOW_UP, delay_ms: 2000, output: { standalone: CONDENSED, unchanged: false, language: null } }]);
+  it('skips a condense slower than the chat timeout at that timeout and still retrieves the original', async () => {
+    const limit = PROFILE_STAGE_DEFAULTS.chat.condense!;
+    install([{ transform: 'condense', query: FOLLOW_UP, delay_ms: limit + 1500, output: { standalone: CONDENSED, unchanged: false, language: null } }]);
     const started = Date.now();
     const { out, stage } = await run(FOLLOW_UP, { history: HISTORY, profile: 'chat' });
     const elapsed = Date.now() - started;
 
-    expect(elapsed).toBeLessThan(1500);
+    expect(elapsed).toBeLessThan(limit + 900);
     expect(stage('condense')?.status).toBe('skipped');
     expect(stage('condense')?.reason).toBe('timeout');
     expect(out.queryLayer?.plan?.skipped).toEqual([{ transform: 'condense_history', reason: 'timeout' }]);
