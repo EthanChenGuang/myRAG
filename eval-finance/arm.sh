@@ -39,7 +39,11 @@ ORG_ID=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["org
 # (1) the state sheet of R6-3, written by the session from the names read back after the set
 [ -f "$RUN/env.sh" ] || die "no state sheet $RUN/env.sh"
 PLUS=(); [ -n "${P11_PLUS:-}" ] && PLUS=(--plus "$P11_PLUS")
-k env-sh --file "$RUN/env.sh" --arm "$FILE" "${PLUS[@]}" --allow RAG_EVAL_ENDPOINT_ENABLED RAG_EVAL_SECRET RAG_EVAL_ALLOWED_SCOPES >/dev/null || die 'env-sh failed on the state sheet'
+# Reference A (f0-default) carries RAG_PIPELINE=legacy and RAG_INGEST_PIPELINE=legacy, which the site constants of V-13
+# never allow, so env-sh cannot pass its sheet; rule G6-7 reads only the probe's traces and log (11-11, 2026-12-17).
+if [ "$(basename "$FILE")" != f0-default.json ]; then
+  k env-sh --file "$RUN/env.sh" --arm "$FILE" "${PLUS[@]}" --allow RAG_EVAL_ENDPOINT_ENABLED RAG_EVAL_SECRET RAG_EVAL_ALLOWED_SCOPES >/dev/null || die 'env-sh failed on the state sheet'
+fi
 grep -q "^RAG_EVAL_ALLOWED_SCOPES=org:$ORG_ID\$" "$RUN/env.sh" || die 'the state sheet does not scope the eval route to the organisation alone'
 
 # (2) a BM25 arm needs the owner's returned statistics check first (R6-6)
