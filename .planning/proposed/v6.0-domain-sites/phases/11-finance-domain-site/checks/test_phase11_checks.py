@@ -6156,6 +6156,19 @@ class AmendmentThreeEntry(unittest.TestCase):
         finally:
             K.git = saved
 
+    def test_run_gates_commit_passes_over_amendment_three(self):
+        """G6-2 (h) for a run: the newest commit of the gates apart from Amendment 3, made after the saved tracer runs."""
+        saved = gates_log(*reversed(AMENDMENT_3), *reversed(REVISION_7), *reversed(REVISION_6), REGISTERED_GATES)
+        try:
+            self.assertEqual(K.run_gates_commit(), REVISION_7[-1])
+        finally:
+            K.git = saved
+        saved = gates_log('f' * 40, *reversed(AMENDMENT_3), *reversed(REVISION_7))
+        try:
+            self.assertEqual(K.run_gates_commit(), 'f' * 40)
+        finally:
+            K.git = saved
+
     def test_readme_paragraphs(self):
         with open(os.path.join(os.path.dirname(HELPER), 'README.md'), encoding='utf-8') as handle:
             readme = handle.read()

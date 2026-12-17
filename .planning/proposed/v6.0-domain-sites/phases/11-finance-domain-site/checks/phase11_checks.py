@@ -320,6 +320,21 @@ def last_commit(*paths):
 GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS, 'dcac9c8955dd82504d0c2d87a6b3addb160c8b32': REVISION_6_STEPS, '43d3dbd9f5be93839a5a334741125fcb637ea2b0': REVISION_7_STEPS, '924011867c2178ae9a4befeaa5766f2d25ea5c6d': REVISION_6_STEPS}
 
 
+# Amendment 11: Amendment 3 of the gates was made after the two saved tracer runs of OS-11-1, which are read again and not
+# run again, so rule G6-2 (h) reads a run against the newest commit of the gates apart from it.
+AFTER_RUN_GATES = frozenset({'924011867c2178ae9a4befeaa5766f2d25ea5c6d'})
+
+
+def run_gates_commit():
+    """Rule G6-2 (h): the commit of 11-GATES.md a run must hold, the newest one apart from AFTER_RUN_GATES."""
+    code, out = git('log', '--format=%H', '--', GATES)
+    for commit in out.split() if code == 0 else []:
+        if commit not in AFTER_RUN_GATES:
+            return commit
+    fail('not committed: ' + GATES)
+    return None
+
+
 def gates_commit(step=None):
     """The commit of 11-GATES.md a start of `step` must hold (rule V-4): the newest one, passing over the amendments
     that do not name the step."""
@@ -4344,7 +4359,7 @@ def g6_check_run(folder, expected, args, items_by_id, documents, mode, base_env=
     elif file_path:
         fail(f'{name}: no env.sh in the run directory (G6-2 g)')
     for path in [GATES] + ([file_path] if file_path else []) + ([args.plus] if args.plus else []):
-        if not is_ancestor(last_commit(path), manifest.get('git_sha')):
+        if not is_ancestor(run_gates_commit() if path == GATES else last_commit(path), manifest.get('git_sha')):
             fail(f'{name}: the run started from a commit without {os.path.basename(path)} (G6-2 h)')
         if git('diff', '--quiet', 'HEAD', '--', path)[0] != 0:
             fail(f'{name}: {os.path.basename(path)} differs from HEAD (G6-2 h)')
