@@ -154,3 +154,6 @@ no generation call (OS-11-2): the harness sends no include_answer in a --base-ur
 Reference A probe: served
 Reference A probe detail: 5 of 5 traces, each with 25 candidates of R (legacy pipeline, vehicle dpl_BKUM3R62uVKmvDqp3zv37Mg3au6t, state f0-default 42 names sha256 3cc841ace7f9f1c3bd540fedaa1d01842ecdb8bb6bd41f31ccb56c2ba7806ab5); 1 of 5 refused
 deviation (decision under standing authority, owner may overturn): `arm.sh` does not run `env-sh` on Reference A's sheet, because `f0-default` carries `RAG_PIPELINE=legacy` and `RAG_INGEST_PIPELINE=legacy`, which the site constants of rule V-13 never allow; rule G6-7 reads only the probe's traces and log
+run f2-v2-dense-twin (reference, reading run): 357 traces, vehicle dpl_4ZLmD9KsJFqnczfERGnMbCQA4Pex
+run f2-v2-dense-twin.repeat (noise, G6-10): 357 traces, same vehicle
+parity with arm 0 (full): 278 of 280
