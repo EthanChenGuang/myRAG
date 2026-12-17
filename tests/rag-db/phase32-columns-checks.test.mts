@@ -271,12 +271,12 @@ for (const mode of MODES) {
       // 1028 (legal ingest advance fix) and 1029 (its status guard) redefine rag_set_document_fields, so they run again after 0801.
       // 1038 redefines 0986's rag_access_readiness and 1039 the 0807 effective-date setter and proposer (their rules: re-run them after).
       // 1047 adds its two rows to the 1038 rag_purge_store_inventory body, so it runs again after 1038 (its re-run rule); 1048 rebuilds
-      // both search functions on the 1043/1044 bodies, 1049 redefines the 0930 match functions, 1050 the 1047 rag_halfvec_enable, 1051 re-patches the 1044/1048 dense leg and settings key, 1052 the 1051 call (halfvec), and 1053 redefines the 1049 match functions; 1057 adds its rows to the 1047 store inventory, so it runs again after 1047 (its re-run rule).
+      // both search functions on the 1043/1044 bodies, 1049 redefines the 0930 match functions, 1050 the 1047 rag_halfvec_enable, 1051 re-patches the 1044/1048 dense leg and settings key, 1052 the 1051 call (halfvec), and 1053 redefines the 1049 match functions; 1057 adds its rows to the 1047 store inventory, so it runs again after 1047, and 1058 after 1057 (their re-run rules).
       // 1030 redefines the 0810 ledger fail and advance and the 1028 retry, so it runs again after them; 1031 puts back the writer
       // statement_timeout that every CREATE OR REPLACE before it dropped, and 1032 does the same for the 08xx writers it covers.
       const later = migrationFiles(ctx.mode).filter((relpath) => {
         const name = path.basename(relpath);
-        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_', '1032_', '1035_', '1036_', '1038_', '1039_', '1043_', '1044_', '1046_', '1047_', '1048_', '1049_', '1050_', '1051_', '1052_', '1053_', '1057_'].some((prefix) => name.startsWith(prefix)));
+        return name > path.basename(MIGRATION) && (name.startsWith('08') || ['0930_', '0932_', '0933_', '0936_', '0938_', '0986_', '1026_', '1028_', '1029_', '1030_', '1031_', '1032_', '1035_', '1036_', '1038_', '1039_', '1043_', '1044_', '1046_', '1047_', '1048_', '1049_', '1050_', '1051_', '1052_', '1053_', '1057_', '1058_'].some((prefix) => name.startsWith(prefix)));
       });
       await applyMigrationFiles(ctx.db, later);
       const second = await catalog(ctx.db);
