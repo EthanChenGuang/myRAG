@@ -1,0 +1,59 @@
+{
+  "environments": [
+    {
+      "slug": "general",
+      "role": "production",
+      "supabase_project": "myRAG",
+      "supabase_ref": "ppvywaxrycaxrtrrditl",
+      "org": "free",
+      "region": "eu-west-1",
+      "vercel_project": "myrag",
+      "release_branch": "prod-site-release",
+      "domain": "myrag.laoxiang.app"
+    },
+    {
+      "slug": "staging",
+      "role": "staging",
+      "supabase_project": "myrag-staging",
+      "supabase_ref": null,
+      "org": "free",
+      "region": "eu-west-1",
+      "vercel_project": "myrag-staging",
+      "release_branch": "staging-release",
+      "domain": null
+    },
+    {
+      "slug": "medical",
+      "role": "pre-launch",
+      "supabase_project": "myrag-medical",
+      "supabase_ref": "fsgaeysipkukqoocgzbx",
+      "org": "pro",
+      "region": "eu-west-1",
+      "vercel_project": "rag-med",
+      "release_branch": "medical-site-release",
+      "domain": "rag-med.laoxiang.app"
+    },
+    {
+      "slug": "legal",
+      "role": "pre-launch",
+      "supabase_project": "myrag-legal",
+      "supabase_ref": "qxtrsysycjypvnamozzt",
+      "org": "pro",
+      "region": "eu-west-1",
+      "vercel_project": "rag-leg",
+      "release_branch": "legal-site-release",
+      "domain": "rag-leg.laoxiang.app"
+    },
+    {
+      "slug": "finance",
+      "role": "pre-launch",
+      "supabase_project": "myrag-finance",
+      "supabase_ref": "muqcvcufvtfwhmrhqdjc",
+      "org": "pro",
+      "region": "eu-west-1",
+      "vercel_project": "rag-fin",
+      "release_branch": "finance-site-release",
+      "domain": "rag-fin.laoxiang.app"
+    }
+  ]
+}

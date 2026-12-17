@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "about": "Read-only catalog checks of go-live steps 1 to 3 (.planning/GO-LIVE-RUNBOOK.md). Send each sql as one Management API query with read_only true; it returns one row with one column, n or ok, that must equal expect. params name lists the operator takes from tests/helpers/security-definer-allow-list.ts at the commit: authenticated_allow_list is every key of AUTHENTICATED_ALLOW_LIST, anon_allow_list the keys whose entry has anon true; pass each as a text array literal in place of $1.",
+  "checks": [
+    {
+      "id": "C-1",
+      "step": 1,
+      "title": "every SECURITY DEFINER function of schema public pins its search_path",
+      "sql": "SELECT count(*)::int AS n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND NOT COALESCE(EXISTS (SELECT 1 FROM unnest(p.proconfig) c WHERE c LIKE 'search_path=%'), false)",
+      "expect": { "n": 0 }
+    },
+    {
+      "id": "C-2",
+      "step": 1,
+      "title": "every table of schema public has row level security on",
+      "sql": "SELECT count(*)::int AS n FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity",
+      "expect": { "n": 0 }
+    },
+    {
+      "id": "C-3",
+      "step": 1,
+      "title": "SECURITY DEFINER functions of public that anon or authenticated may execute are on the allow-list",
+      "sql": "SELECT count(*)::int AS n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE')) AND btrim(regexp_replace(regexp_replace(replace(replace(lower(p.oid::regprocedure::text), '\"', ''), 'public.', ''), '\\s*,\\s*', ',', 'g'), '\\s+', ' ', 'g')) <> ALL ($1::text[])",
+      "params": ["authenticated_allow_list"],
+      "expect": { "n": 0 }
+    },
+    {
+      "id": "C-4",
+      "step": 1,
+      "title": "the vector extension is installed in schema public",
+      "sql": "SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector' AND extnamespace = 'public'::regnamespace) AS ok",
+      "expect": { "ok": true }
+    },
+    {
+      "id": "C-5",
+      "step": 3,
+      "title": "no user exists before sign-up",
+      "sql": "SELECT count(*)::int AS n FROM auth.users",
+      "expect": { "n": 0 }
+    },
+    {
+      "id": "C-6",
+      "step": 3,
+      "title": "no document and no chunk exists before the ingest",
+      "sql": "SELECT ((SELECT count(*) FROM public.documents) + (SELECT count(*) FROM public.document_chunks))::int AS n",
+      "expect": { "n": 0 }
+    },
+    {
+      "id": "C-7",
+      "step": 1,
+      "title": "SECURITY DEFINER functions of public that anon may execute are allow-listed for anon",
+      "sql": "SELECT count(*)::int AS n FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND has_function_privilege('anon', p.oid, 'EXECUTE') AND btrim(regexp_replace(regexp_replace(replace(replace(lower(p.oid::regprocedure::text), '\"', ''), 'public.', ''), '\\s*,\\s*', ',', 'g'), '\\s+', ' ', 'g')) <> ALL ($1::text[])",
+      "params": ["anon_allow_list"],
+      "expect": { "n": 0 }
+    }
+  ]
+}
