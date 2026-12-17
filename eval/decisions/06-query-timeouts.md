@@ -61,5 +61,5 @@ Voice, HyDE at 900 ms, the default query model and every switch default. No time
 
 ## Owner
 
-Owner choice: one_step (2026-12-14)
-Owner signature:
+Owner choice: keep_2000 (2026-12-15, the owner reading of plan 06-59: "06-59 选 keep_2000", written by the owner in the dispatcher session at about 2026-12-15T12:10Z and relayed under the relay rule, ledger 8bfe75f0; `06-59-SUMMARY.md` line `06-59 owner reading: keep_2000`). It replaces the earlier choice one_step (2026-12-14, plan 06-55). The decision file was rewritten by `eval/harness/query-timeout-rule.mts decide --option keep_2000 --selected-by owner` from the same proposal.
+Owner signature: keep_2000, signed by the owner (2026-12-17, typed by the owner in the executing session of branch `fix/latency-budgets-pins`: "我本人签署 eval/decisions/06-query-timeouts.md：keep_2000。")

@@ -281,7 +281,7 @@ class QueryParams(_Contract):
     variant_max_ratio: float = Field(default=4.0, gt=0, le=20)
     history_turns: int = Field(default=6, ge=0, le=20)
     history_turn_chars: int = Field(default=1000, ge=1, le=4000)
-    group_deadline_ms: int = Field(default=900, ge=1, le=60000)
+    group_deadline_ms: int = Field(default=1050, ge=1, le=60000)
     query_budget_ms: QueryBudgetMs = Field(default_factory=QueryBudgetMs)
     language_confidence_threshold: float = Field(default=0.6, ge=0, le=1)
     routing_fast_max_context_tokens: int = Field(default=2000, ge=1, le=200000)

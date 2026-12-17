@@ -1,7 +1,7 @@
 import type { RpcClient } from '../backend/supabase-rpc';
 import { scalarOf } from '../cache/wire';
 import type { RagConfig } from '../config';
-import { compactTenantStats, enableTenantStats, LexstatsRpcError, rebuildTenantStats, type LexstatsDb } from './stats-admin';
+import { compactTenantStats, enableTenantStats, LexstatsRpcError, rebuildTenantStats, statusStatsRun, type LexstatsDb } from './stats-admin';
 import { tenantHash } from './stats-cli';
 
 /** How long a write path waits for the statistics follow-up before it gives up (D-17, T-04.4-30). */
@@ -68,8 +68,18 @@ function adminOf(db: RpcClient): LexstatsDb {
  * keeps statistics (enable; a rebuild while the state is building) and folds its pending rows once (one compaction batch). Best effort:
  * it resolves within the timeout whatever happens, never throws, and logs a failure once per process and tenant-key hash with the rpc
  * name and code only (T-04.4-31). The calls it started keep running in the database after a timeout; the advisory lock in 0902 orders
- * them with any later caller.
+ * them with any later caller. While a paged rebuild run (1057) is open the one-shot rebuild is skipped; the run's final makes the tenant ready.
  */
+/** D7 (1057): an open paged rebuild run of the tenant; a failed status call (function missing, any error) counts as none. */
+async function rebuildRunOpen(admin: LexstatsDb, tenantKey: string): Promise<boolean> {
+  try {
+    const run = await statusStatsRun(admin, tenantKey);
+    return run !== null && run.kind === 'rebuild' && run.phase !== 'done';
+  } catch {
+    return false;
+  }
+}
+
 export async function afterLexicalWrite(deps: LexicalWriteDeps, tenantKey: string): Promise<void> {
   if (!(await statsInUse(deps.config))) return;
   let db: RpcClient | null;
@@ -83,7 +93,7 @@ export async function afterLexicalWrite(deps: LexicalWriteDeps, tenantKey: strin
   let step = 'rag_lexstats_enable';
   const work = (async () => {
     const state = await enableTenantStats(admin, tenantKey);
-    if (state === 'building') {
+    if (state === 'building' && !(await rebuildRunOpen(admin, tenantKey))) {
       step = 'rag_lexstats_rebuild';
       await rebuildTenantStats(admin, tenantKey);
     }

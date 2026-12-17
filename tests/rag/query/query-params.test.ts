@@ -41,6 +41,7 @@ describe('effectiveQueryParams (D-08)', () => {
     const params = effectiveQueryParams('chat');
     for (const field of LIMIT_FIELDS) expect(params[field]).toBe(defaults[field]);
     expect(params.query_budget_ms).toEqual({ chat: 1200, embed: 1200, voice: 300 });
+    expect(params.group_deadline_ms).toBe(1050);
     expect(params).toEqual(QueryParamsSchema.parse(committedFile()));
     expect(queryLayerWarnings()).toHaveLength(0);
   });

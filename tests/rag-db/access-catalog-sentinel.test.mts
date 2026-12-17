@@ -380,6 +380,10 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     functions: ['rag_lexstats_check', 'rag_lexstats_rebuild'],
   },
   {
+    reason: 'Paged lexical statistics runs (1057, 04-54): page through a tenant\'s chunks into run-scoped counters; return counts, phase and the run id as jsonb, never a lexeme or chunk text.',
+    functions: ['rag_lexstats_run_page'],
+  },
+  {
     reason: 'Phase 5.2 security-events admin (0945): returns the tenant keys an actor may administer; no document or chunk content.',
     functions: ['rag_security_admin_keys'],
   },
