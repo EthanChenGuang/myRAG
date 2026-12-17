@@ -689,3 +689,5 @@ XEXP-A step 3 (run judge-ab) and XEXP-R step 1 (run judge-g), started by the own
 - 2026-12-09 api.anthropic.com Message Batches msgbatch_01CCYid4ow88KseE3cirEPGy (J-A, run fix-a; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended, 14 verdicts
 - 2026-12-09 api.anthropic.com Message Batches msgbatch_01GgZA5UyGuw86uUSk9KLS4e (J-B, run fix-a; key from MYRAG_EVAL_ANTHROPIC_KEY only) | ended, 14 verdicts
 - 2026-12-09 https://openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview x14 (J-G, run fix-r) | 14 verdicts, router cost 0.2795 | 200
+- 2026-12-17 supabase fsgaeysipkukqoocgzbx storage GET eval-artifacts/medical/phase-08.1/review/v2/slot01.bin (owner's signed download URL, read by name only) | tar sha256 2fe9c937542372746077d4e4ba8534a3e2e792797e32892ae7510496c52e1e46 6809600 bytes | 200
+- 2026-12-17 supabase fsgaeysipkukqoocgzbx storage GET eval-artifacts/medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl (owner's signed download URL, read by name only) | sha256 655d8142c2d735bcf8b5fbb6c976ffcf075f5cd98f55cef428ddb80849e6781b 232788 bytes | 200

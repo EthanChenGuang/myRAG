@@ -287,3 +287,15 @@ SHA256SUMS sha256: 47060533d33fa4684ba42eb0b07671bf0854ff919b892bd9460b19b9b70ea
 The rebuild and the freeze wait for two owner-made signed download URLs (free reads):
 - `eval-artifacts/medical/phase-08.1/review/v2/slot01.bin`, tar sha256 `2fe9c937…`, which holds the packets;
 - `eval-artifacts/medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl`, sha256 `655d8142…`.
+
+## The rebuild under F2 (2026-12-17)
+
+Session `session_01X342smdEHDyCondQo6U7mq` read both objects through owner-made signed download URLs (operations log); each sha256 equals its expected value (`slot01.bin` tar `2fe9c937…`, `golden-v1r-655d8142.jsonl` `655d8142…`). No model call; spend today USD 0.
+
+Check of the merged decisions file (local, no call): rebuilt from the packets of the tar, the slim consensus and the slim verdicts and adjudication of 79b46c60, the registered review configuration (audit seed 20261202: keep audit 40, drop audit 10), the queue order of `consensus.queue_order` and the file form of `machine_adjudicate.py write_merged`. decisions=99 (skip 50, accept 20, drop 15, fix 14); sha256 f4242bc516d988f71cfde66bc64f8c81654a6ebd36e4621fdc1375b18db58578, equal to the file of 2026-12-09.
+
+The kept file was built as `assemble` builds it: the source lines of the drafted golden file in the tar (`new-items.converted.jsonl`, sha256 `ad82a425…`, the file prepare read), in source order, for the 196 consensus keeps and the 20 accepted items. Each kept line was checked against its packet (question and expected answer equal). Private, not committed.
+
+reviewed new items (rebuilt, F2): items=216 answerable=184 no-answer=32 sha256 d61a35d042d814d448e249c7dd3306f931d691e08a331a03638bfb004f59c6bb
+quotas (new, F2): no-answer share=0.148 multi-evidence share=0.239
+quota shortfall: none

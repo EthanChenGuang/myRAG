@@ -27,3 +27,4 @@ Paste them in this session; they are never printed or committed.
 
 ## Log
 - 2026-12-17: resumed, read PLAN/GATES/CHECKPOINT/record; wrote this file; stopped for the two download URLs.
+- 2026-12-17: owner pasted both download URLs; sha256 of both OK; merged decisions rebuilt = f4242bc5 (match); kept file rebuilt d61a35d0 (216/184/32), quotas met. Next: freeze (join with v1r, golden_set bump).
