@@ -44,3 +44,8 @@ One line per call: kind, target and status only. Target check before every call:
 | 2026-12-17T19:03:43Z | write W-14-4 | npm run rag:attributes --apply (b-part-00) | organisation L | exit 0 |
 | 2026-12-17T19:04:47Z | write W-14-4 | npm run rag:attributes --apply (b-part-01) | organisation L | exit 1 |
 | 2026-12-17T19:06:38Z | report W-14-5 | organisation L (role: legal index) | 676 single-document calls of `rag_import_document_attributes` through the Management API (run sheet sha256 prefix b8b89e2f18cd0f22, private), then `rag:attributes --reindex-identifiers` dry run and apply, 6 `createIdentifierPattern` calls, `rag:identifiers` dry run and run | waiting for the owner (执行) |
+| 2026-12-17T19:07:20Z | write W-14-5 | Management API `database/query` (legal project, write), 676 single-document `rag_import_document_attributes` calls, started | organisation L | running |
+| 2026-12-17T19:37:04Z | write W-14-5 | Management API `database/query`, 676 calls done | organisation L | 201 each: documents changed 676, chunk rows updated 38,638 |
+| 2026-12-17T19:37:13Z | write W-14-5 | npm run rag:attributes --reindex-identifiers --dry-run | organisation L | exit 2 (677 documents to re-index) |
+| 2026-12-17T20:00:33Z | write W-14-5 | npm run rag:attributes --reindex-identifiers --apply | organisation L | exit 1 |
+| 2026-12-17T20:02:28Z | write W-14-5 | stopped after the re-index (17 documents failed 57014) | organisation L | stopped |
