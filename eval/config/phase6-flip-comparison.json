@@ -69,8 +69,7 @@
             "language:zh",
             "category:multi_turn",
             "category:cross_lingual",
-            "category:compound",
-            "category:no_answer"
+            "category:compound"
           ]
         },
         "transform_delays"
@@ -91,8 +90,7 @@
             "language:zh",
             "category:multi_turn",
             "category:cross_lingual",
-            "category:compound",
-            "category:no_answer"
+            "category:compound"
           ]
         },
         "transform_delays"
@@ -132,8 +130,7 @@
             "language:zh",
             "category:multi_turn",
             "category:cross_lingual",
-            "category:compound",
-            "category:no_answer"
+            "category:compound"
           ]
         },
         "transform_delays"
@@ -154,8 +151,7 @@
             "language:zh",
             "category:multi_turn",
             "category:cross_lingual",
-            "category:compound",
-            "category:no_answer"
+            "category:compound"
           ]
         },
         "transform_delays"
@@ -209,5 +205,6 @@
         "q06-flip-medical-ingest/transform_delays"
       ]
     }
-  ]
+  ],
+  "summary": true
 }

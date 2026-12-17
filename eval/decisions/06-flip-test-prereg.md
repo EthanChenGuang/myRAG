@@ -89,3 +89,23 @@ Written only by `eval/harness/flip-test-rule.mts evaluate` (sha256 in section 1)
 A part that did not run never reads as passed. The live reading is carried as numbers and never changes the verdict. A live-query-LLM report or a non-real report offered as the real report is refused (`live_query_llm_not_a_gate_input`, `real_report_not_real_population`).
 
 Nothing is flipped: no default, site setting, timeout, budget or gate-population file changes in this plan (`shipped_defaults_changed: false`).
+
+## Amendment AM-1 (2026-12-17)
+
+Authorised by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm, 2026-12-17T08:07Z) under the owner's standing autonomy ("你要自主地进行，按照你的推荐来继续工作"; 2026-12-17T07:25Z "继续工作，全力加速"). This is an orchestrator authorisation, not an owner signature.
+
+Found at Task 2 (first run, from registration commit 62ad688d4cdec2aa1205722ab8e076d613e67dd4; record in `eval/reports/phase-06-live/operations-06-60.md` and `eval/reports/phase-06-flip/comparison.json` at commit d0f3a5ad). Two defects of the registered spec:
+1. The `slice_hold` lists named `category:no_answer`. `slice_hold` measures Recall@5, Recall@10 and MRR only, and no-answer items have no gold evidence, so the check fails by construction (`category:no_answer has no retrieval metric measured in both runs`), independent of results. Refusal drift of those items stays covered by `slice_hold`'s noise-band scan over every overall, language and category slice.
+2. The spec did not set `summary: true`, so `comparison.json` carried no `all_off` block, which the rule tool reads as fixture fail.
+
+Change: `category:no_answer` removed from the four `slice_hold` lists; `summary: true` added. Nothing else: no threshold, no other slice, no run config, the rule tool untouched.
+
+Task 2 readings seen before this amendment (first run): verdict `a` passed; verdicts `prod` and `medical` failed only on the `category:no_answer` detail, in all four candidate runs; `transform_delays` passed in all four; frameworks comparison exit 0; defaults-equal-phase3 20/20; protected-token losses 0; one config hash per run; multi_turn MRR delta against query-layer-off prod +0.044 (prechunked) / +0.158 (ingest), medical +0.075 / +0.158; 22 multi_turn items moved per run; cross_lingual moved prod 1, medical 0; fallback zh 8, it 38 in every run.
+
+Task 2 is rerun once from the amendment commit; the first run stays on record.
+
+| File (after AM-1) | sha256 |
+| --- | --- |
+| `eval/config/phase6-flip-comparison.json` | 7cafbeb8f839bf5565b240e24ca056a2ac6a78777f61b39ce949b39433c60083 |
+
+The other files of section 1 keep their hashes. From here on the unchanged-files check is `git diff --exit-code <AM-1 commit>` on the same files.
