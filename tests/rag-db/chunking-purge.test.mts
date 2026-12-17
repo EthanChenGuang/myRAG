@@ -46,6 +46,11 @@ const HANDLED: Record<string, 'deleted_by_command' | 'cascade_from_chunks' | 'tr
   rag_lexical_corpus: 'trigger_or_fold',
   rag_lexical_cluster_dirty: 'trigger_or_fold',
   rag_lexical_cluster_units: 'trigger_or_fold',
+  // 1057: a chunk delete during an open paged run is staged by the run delete trigger and applied by the next page call.
+  rag_lexical_stats_run_df: 'trigger_or_fold',
+  rag_lexical_stats_run_corpus: 'trigger_or_fold',
+  rag_lexical_stats_run_units: 'trigger_or_fold',
+  rag_lexical_stats_run_queue: 'trigger_or_fold',
   documents: 'document_stays',
   chats: 'document_stays',
   chunking_build_gaps: 'document_stays',
