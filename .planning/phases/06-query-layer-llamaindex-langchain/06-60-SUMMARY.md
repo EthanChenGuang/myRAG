@@ -1,4 +1,4 @@
-# 06-60 summary: A-15 query-layer flip test (Tasks 1, 2, 3, 5 done; stopped at Task 4)
+# 06-60 summary: A-15 query-layer flip test (Tasks 1 to 5 done; Task 6 owner reading open)
 
 06-60 registration: commit=62ad688d4cdec2aa1205722ab8e076d613e67dd4
 06-60 timeouts: option=keep_2000
@@ -7,8 +7,8 @@
 06-60 fixture: candidate=medical; result=pass; fallback_zh=8; fallback_it=38; token_losses=0
 06-60 live: candidate=prod; result=measured; calls=99; within_limit_condense=0.652; within_limit_translate=0.566; usd=0.0037
 06-60 live: candidate=medical; result=measured; calls=23; within_limit_condense=0.478; usd=0.0011
-06-60 verdict: candidate=prod; not_run:awaiting_owner,latency_not_measured
-06-60 verdict: candidate=medical; not_run:awaiting_owner,latency_not_measured
+06-60 verdict: candidate=prod; not_run:real_set_too_small,latency_not_measured
+06-60 verdict: candidate=medical; not_run:real_set_too_small,latency_not_measured
 06-60 spend: $0.0048 + $0
 READ 06-60: (not reached; Task 6 follows Task 4)
 
@@ -25,10 +25,10 @@ Branch `exec/06-60-k2000` from `exec/06-56-k2000` @ e5c5218a (keep_2000 base), w
 
 1. Rule tool interface: optional `--fixture-extras` (frameworks exit, token losses; the comparison does not carry them; missing reads `not_run:fixture_extras_missing`), `--live-not-run` and `--ship-not-run` reason codes; a live-query-LLM or non-real report offered as the real report is refused with exit 2.
 2. AM-1 after the first Task 2 run (spec defects found at Task 2; readings of the first run recorded in the amendment before the rerun).
-3. Ship-check reason `awaiting_owner` (Task 4 not yet answered), not `owner_declined`.
+3. Task 4: the owner allowed both sites (`CAP 06-60 $12`, `START 06-60 both`), but neither site holds a real gate population (medical golden v1 all `claude_draft`; no PROD real set, plan 05.1.1-23 halted), so both read `not_run:real_set_too_small` with no site call and $0 spent.
 4. Verify checks against the base e5c5218a instead of origin/main: the base itself (06-53/06-56 on keep_2000) differs from main in the budgets and query-param files; this plan changed none of them.
 5. The Task 5 verify `! git ls-files eval/out` fails on seven files under `eval/out/05-26-t1/` tracked since commit 496b390e in the base; no 06-60 file under `eval/out/` or `eval/golden/private/` is tracked.
 
-## Task 4 (owner checkpoint, not run)
+## Task 6 (owner reading, open)
 
-Estimate $10 (about $5 per site), cap $12 ($6 per site). Owner lines in the executing session: `CAP 06-60 $<amount>` then `START 06-60 <prod|medical|both>`, or `DECLINE 06-60`. Run sheet in `eval/reports/phase-06-live/operations-06-60.md`.
+`READ 06-60 prod=<keep_off|plan_site_flip|collect_more> medical=<keep_off|plan_site_flip|collect_more> d17=<keep|plan_change>`. A `not_run:real_set_too_small` verdict is closed only by `collect_more` (a real domain set of at least 100 approved production/human items), then Task 4 from the run sheet.
