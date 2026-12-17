@@ -111,14 +111,19 @@ run f2-v2-dense-twin (tracer): 20 traces, vehicle dpl_5c4JNfhs5f2u4HS8s1jpjqn9Vv
 refusal-stage switch: does not remove the refusal decision
 twin kept depth: short
 refusal floor as shipped: 0.65 on 9 of 9 refused traces (basis `similarity_floor`, report only)
-f3-lexical (tracer): not run (no rank source)
+earlier attempt (2026-12-16T21:50): f3-lexical (tracer): not run (no rank source)
 actual OS-11-1: $0.00 (10324 query-byte tokens x $0.00000002 = $0.0002; usage file `usage-site-ladder.jsonl`, 2 lines)
-G6-6: FAIL (no rank source)
-plan 11-11 stopped: G6-6 (no rank source)
+earlier attempt (2026-12-16T21:50): G6-6: FAIL (no rank source)
+earlier attempt (2026-12-16T21:50): plan 11-11 stopped: G6-6 (no rank source)
 
 What the traces show (report only, for decision 16): in the twin run the refusal stage reads `disabled` on every trace, yet the same 9 of 20 items come back refused (`refusal.basis` `similarity_floor`, threshold 0.65, `status` `empty`, kept 0): the floor decision is taken outside the stage that `RAG_DISABLED_STAGES=refusal` switches off. The twin keeps 10 on the 11 answered items (the override `final_top_k` 10 is served), so the twin proof fails only on the refusal. The candidate proof fails because the answered traces of the served run carry 8 candidates (the kept depth), while the refused ones carry 75; rule G6-6 (c) needs at least 10 on every trace.
 helper note: `K run` on these runs also fails on a helper defect (rule G7 request-option check counts the null-valued keys `domain_control_leg`, `embedding_bindings`, `embedding_profile` that the stack commit's harness writes into `run.json`); with nulls ignored both runs pass every check of G6-2 to G6-4 (scratch copy, not committed). Reported to the orchestrator.
-waiting for the owner: decision 16 (rule V-8 needs the owner's own words; the orchestrator's recommendation (a) is relayed and the revision is on `plan/11-11-rev-d16`)
+decision 16 (11-11): (a) 2026-12-17T09:06 [owner 2026-12-17T09:06, typed in this executor session: "Which one do you recommend? I will follow your suggestion."; the executor recommended (a); same form as decision 17]
+plan 11-11 resumed after: G6-6 (no rank source) (owner decision 16 (a))
 revision: a gates/plan revision for a threshold-free rank source is being written on `plan/11-11-rev-d16`; the helper fix for null request options is Amendment 10 (orchestrator 2026-12-16T21:40Z)
 deployment lock: held for the revision (2026-12-16T21:50); the vehicle keeps the state f2-v2-dense-twin; restore after the rerun
 backup stop1: `site-ladder/11-11/priv-11-11-stop1.tar.gz` in `eval-artifacts`, 905471 bytes, sha256 d4370e10e2e197089408512a3bfb296900b2fc6697278bacb8cbe87335412623, uploaded create-only through the proxy-injected finance storage credential named by the orchestrator (no signed address) and read back equal
+
+## Continuation under Amendment 3 of the gates (task 1, after decision 16 (a))
+
+gate commit: 60f9893ad6731ed56d65b5100e3649b5260c66b5
