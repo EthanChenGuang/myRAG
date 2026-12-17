@@ -135,6 +135,112 @@ def cmd_score(a):
     print(f'scored rows: {len(out)}')
 
 
+CELLS = tuple(f'{a}->{b}' for a in LANGS for b in LANGS)
+POOLED = ('all', 'same', 'cross', 'q:zh', 'q:en', 'q:it')
+METRICS = (('recall_at_10', 'hit10'), ('recall_at_5', 'hit5'), ('mrr', 'rr'))
+
+
+def members(cell_name):
+    a, b = cell_name.split('->')
+    return {'all', 'same' if a == b else 'cross', 'q:' + a, cell_name}
+
+
+_RESAMPLES = {}
+
+
+def resamples(set_name, n):
+    """The same resamples for every arm: one index table per set, from random.Random(SEED) (Common definitions)."""
+    if (set_name, n) not in _RESAMPLES:
+        rng = random.Random(f'{SEED}:{set_name}:{n}')
+        _RESAMPLES[(set_name, n)] = [[rng.randrange(n) for _ in range(n)] for _ in range(RESAMPLES)]
+    return _RESAMPLES[(set_name, n)]
+
+
+def percentile(values, q):
+    ordered = sorted(values)
+    k = (len(ordered) - 1) * q / 100.0
+    lo, hi = int(k), min(int(k) + 1, len(ordered) - 1)
+    return ordered[lo] + (ordered[hi] - ordered[lo]) * (k - lo)
+
+
+def paired(mine, other, field, set_name):
+    ids = sorted(mine)
+    d = [float(mine[i][field]) - float(other[i][field]) for i in ids]
+    n = len(d)
+    means = [sum(d[j] for j in idx) / n for idx in resamples(set_name, n)]
+    return {'mean': sum(d) / n, 'low': percentile(means, 2.5), 'high': percentile(means, 97.5)}
+
+
+def summary(rows_by_id, items, ref=None, base=None):
+    out = {}
+    for set_name in POOLED + CELLS:
+        mine = {i: r for i, r in rows_by_id.items() if items[i]['answerable'] is True and set_name in members(cell(items[i]))}
+        entry = {'n': len(mine)}
+        if mine:
+            entry['mean'] = {m: sum(float(r[f]) for r in mine.values()) / len(mine) for m, f in METRICS}
+            for key, other in (('diff', ref), ('diff_base', base)):
+                if other is not None:
+                    entry[key] = {m: paired(mine, other, f, set_name) for m, f in METRICS}
+        out[set_name] = entry
+    return out
+
+
+def cmd_report(a):
+    items = {it['id']: it for it in dev_items(a.items)}
+    per = rows(a.per_item)
+    arms = rows(a.arms)
+    by_run = {}
+    for row in per:
+        by_run.setdefault(row['run'], {})[row['item_id']] = row
+    def run_rows(arm):
+        got = by_run.get(arm['run'], {})
+        if sorted(got) != sorted(items):
+            raise SystemExit(f'arm {arm["name"]}: its rows are not the DEV items')
+        return got
+    ran = {arm['name']: arm for arm in arms if arm.get('status', 'run') == 'run'}
+    ref = run_rows(ran[a.reference])
+    sizes = {}
+    for set_name in POOLED + CELLS:
+        sizes[set_name] = sum(1 for it in items.values() if it['answerable'] is True and set_name in members(cell(it)))
+    out_arms = []
+    for arm in arms:
+        entry = {'name': arm['name'], 'status': arm.get('status', 'run'), 'run': arm.get('run'), 'kind': arm.get('kind'),
+                 'base': arm.get('base'), 'paid': bool(arm.get('paid'))}
+        if entry['status'] == 'run':
+            mine = run_rows(arm)
+            base = run_rows(ran[arm['base']]) if arm.get('base') and arm['base'] in ran and arm['base'] != a.reference else None
+            entry['sets'] = summary(mine, items, ref if arm['name'] != a.reference else None, base)
+        out_arms.append(entry)
+    means = {e['name']: e['sets']['all']['mean']['recall_at_10'] for e in out_arms if e['status'] == 'run'}
+    top = max(means, key=lambda n: means[n]) if means else None
+    ties = {name: summary(run_rows(ran[name]), items, run_rows(ran[top]))['all'] for name in means if top and name != top}
+    pairs = []
+    for first, second in (('f5vf-voyage-lite', 'f5v-voyage-rerank'), ('f5v-voyage-rerank', 'f5vd-voyage-rerank-dense')):
+        if first in ran and second in ran:
+            pairs.append({'arm': first, 'other': second, 'sets': summary(run_rows(ran[first]), items, run_rows(ran[second]))})
+    results = {'seed': SEED, 'resamples': RESAMPLES, 'metric': METRIC, 'rank_source': a.rank_source,
+               'reference': ran[a.reference]['run'], 'second_reference': ran[a.second_reference]['run'] if a.second_reference else None,
+               'sets': sizes, 'arms': out_arms, 'pairs': pairs, 'ties': ties}
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(results, open(os.path.join(a.out, 'results.json'), 'w'), indent=1, sort_keys=True)
+    tables = {}
+    for arm in out_arms:
+        if arm['status'] != 'run':
+            continue
+        mine = run_rows(arm)
+        groups = {}
+        for i, r in mine.items():
+            it = items[i]
+            if it['answerable'] is not True:
+                continue
+            for g, k in (('question_language', it['language']), ('cell', cell(it)), ('category', it.get('category')), ('type', r.get('type'))):
+                groups.setdefault(g, {}).setdefault(k, []).append(r)
+        tables[arm['name']] = {g: {k: {'n': len(v), **{m: sum(float(x[f]) for x in v) / len(v) for m, f in METRICS}} for k, v in sorted(d.items())}
+                               for g, d in groups.items()}
+    json.dump(tables, open(os.path.join(a.out, 'tables.json'), 'w'), indent=1, sort_keys=True)
+    print(f'report: {len(out_arms)} arms, reference {a.reference}')
+
+
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument('--repo', default=os.environ.get('P11_REPO', '/home/user/myRAG'))
@@ -145,8 +251,13 @@ def main(argv=None):
     for name in ('--arms', '--items', '--manifest', '--tenant-documents', '--out'):
         s.add_argument(name, required=True)
     s.add_argument('--rank-source', required=True, choices=('twin-kept', 'candidates', 'twin-candidates'))
+    s = sub.add_parser('report')
+    for name in ('--arms', '--items', '--per-item', '--reference', '--out'):
+        s.add_argument(name, required=True)
+    s.add_argument('--second-reference')
+    s.add_argument('--rank-source', required=True, choices=('twin-kept', 'candidates', 'twin-candidates'))
     a = p.parse_args(argv)
-    {'subset': cmd_subset, 'probe-items': cmd_probe_items, 'score': cmd_score}[a.cmd](a)
+    {'subset': cmd_subset, 'probe-items': cmd_probe_items, 'score': cmd_score, 'report': cmd_report}[a.cmd](a)
 
 
 if __name__ == '__main__':
