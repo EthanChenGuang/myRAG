@@ -17,6 +17,7 @@ const PROFILE = 'openai-3-small-1536';
 const DIMS = 1536;
 const FILE = new URL('../../supabase/migrations/1047_halfvec_store.sql', import.meta.url);
 const CONVERT_FILE = new URL('../../supabase/migrations/1050_halfvec_convert.sql', import.meta.url);
+const PAGED_RUNS_FILE = new URL('../../supabase/migrations/1057_lexstats_paged_runs.sql', import.meta.url);
 const STATE_FUNCTIONS = ['rag_halfvec_enable(text)', 'rag_halfvec_disable(text)', 'rag_halfvec_status(text)'];
 const TRIGGER_FUNCTIONS = ['rag_chunk_halfvec_guard()', 'rag_halfvec_copy_sync()'];
 
@@ -643,6 +644,8 @@ for (const mode of MODES) {
       await db.exec(sql);
       // Re-run rule of 1050 (plan 12-06): it redefines rag_halfvec_enable, so after re-running 1047 re-run 1050.
       if (fs.existsSync(CONVERT_FILE)) await db.exec(fs.readFileSync(CONVERT_FILE, 'utf8'));
+      // Re-run rule of 1057 (plan 04-54): it adds its rows to the 1047 rag_purge_store_inventory body, so after re-running 1047 re-run 1057.
+      if (fs.existsSync(PAGED_RUNS_FILE)) await db.exec(fs.readFileSync(PAGED_RUNS_FILE, 'utf8'));
       assert.deepEqual(await snapshot(), before);
       assert.equal(await count(db, "SELECT count(*)::int AS n FROM pg_trigger WHERE tgname = 'rag_chunk_halfvec_sync'"), 1);
     });
