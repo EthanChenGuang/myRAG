@@ -66,7 +66,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
 | 08.1-14 | — | 搁置，需要 08.1-10..13 产出的 13-candidate.md | 等 08.1-13 |
 | 08.1-28 medical golden 扩充 + judges（上限 $25） | exec/08.1-28 @ d025e35e（建在 exec/08.1-28-r @ 79b46c60 上） | owner 已在会话里打 "Use rule F2"（2026-12-17）；gates 第 58 段（c1273356，合并时要重新编号）登记 F2；保留 216 新题（184 可答），总体 431 可答（目标 500，差 69），最小可见差 0.0215；花费不变，今天 $0 | 剩下的都免费：从 packets 重建 kept 文件、核对合并决定文件对 f4242bc5、冻结。需要 owner 给两个签名下载链接（§6 C） |
 | 10-14 legal org L | exec/10-14 @ d6d008cf | 11/11 属性定义已写入。owner 打了 "执行 W-14-5"：属性导入 677/677 文档、38,778 chunk 行（与干跑一致；676 次经 Management API 单文档调用，全部 201）。rag:attributes --reindex-identifiers：660/677 文档写入，17 个最大文档在 rag_write_chunk_identifiers 超时（57014，60s）。没跑：6 个 identifier pattern、rag:identifiers。产品限制（trunk 后续修，未改）：整文档属性/标识符写入函数在 60s 内处理不了约 3,000 chunk 以上的文档 | W-14-6 需 owner go + 执行：① createIdentifierPattern 写 6 个 pattern；② rag:identifiers 干跑+运行（会覆盖那 17 个）；③ 仍 57014 的文档，用只记录写入的直通客户端抓 rag_write_chunk_identifiers 载荷，经 Management API 发送；④ 事后读，然后 OS-14-3（估 $3.45） |
-| 11-11 finance rerank ladder | exec/11-11-r6 @ b2bbb06455 | 旧会话卡在 "Vercel — Edit Project Env" 权限提示（设置 Reference A probe 状态 f0-default）；持有 rag-fin Preview 锁 | 新会话从该分支继续，重新做那一步；owner 批准 Vercel 环境变量修改 |
+| 11-11 finance rerank ladder | exec/11-11-r6 @ 12da6bc412 | owner 已批准 Vercel 环境变量修改；Reference A probe 已服务，VOYAGE_API_KEY 已在 rag-fin Preview；OS-11-2 reference 跑了两次（与 arm 0 一致 278/280）、served reference、f2r-legacy-rule 已跑。旧会话交接时正在跑 f3-lexical-twin eval，卡在 "Vercel — Create Deployment" 权限提示；接下来是 f5l rerank pairs。仍持有 rag-fin Preview 锁 | 新会话从该分支继续（读分支上 11-11 的 ops 记录确定下一臂），owner 批准 rag-fin Preview 部署 |
 | 11-12 finance re-embed 候选 | exec/11-12 @ 91f25f68a7 | 搁置到 11-11 结束、释放 rag-fin Preview 锁 | 之后需 owner 决定 19（推荐 R）、20（推荐 a，约 $5.37）、4 和 OS-12-2 原句 |
 | 11-13 | — | 搁置 | — |
 | 06-60 A-15 flip test | exec/06-60-k2000 @ 46dd419f3a | 等每站 ≥100 条真实/人工审核问题 | 有数据再做 |
@@ -85,7 +85,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
   （part A、B 含 rag-med 重新部署，打字即同意部署。）
 - **B. 10-14**：属性值已全部导入（677/677）；标识符重建 660/677。在 10-14 会话里打 "go W-14-6 执行"（写 6 个 pattern、rag:identifiers、超时文档经 Management API 补写），之后自动跑 OS-14-3（估 $3.45）。
 - **C. 08.1-28**（F2 已选，不用再打决定句）：从 medical 项目 fsgaeysipkukqoocgzbx 的存储桶 eval-artifacts（https://supabase.com/dashboard/project/fsgaeysipkukqoocgzbx/storage/buckets/eval-artifacts）给下面两个文件生成签名**下载**链接（有效期至少 2 小时，建议 1 天），贴进 08.1-28 的新会话：`medical/phase-08.1/review/v2/slot01.bin`（tar 应为 2fe9c937…）、`medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl`（应为 655d8142…）。之后还要：冻结输出的签名上传链接；以及是否移除 MYRAG_EVAL_ANTHROPIC_KEY 的问题（该 key 现属组织 346499，本计划从没用过）。
-- **11-11**：批准新会话里的 Vercel Edit Project Env 提示。
+- **11-11**：批准新会话里的 "Vercel — Create Deployment"（rag-fin Preview）提示。
 - **myrag 生产部署**：main ddf4e7c6d 还没部署到 myrag 生产；需要 owner 在调度员会话里说 "同意部署 myrag"。
 - **04-56 / 04-59 合并后**：每站应用 1059（无害）、1062，跑 `npm run rag:lexstats -- index`，按建议建 1045（OWNER-APPLY.md of quick 261208-lpgin）。finance 要在 11-21 加载第二个租户前做。都要 owner desk + "执行"。
 - **以后**：11-12 决定 19/20/4 和 OS-12-2；通用生产 1054–1058 + 0410；Phase 8 Part 2 myrag-staging 创建。
@@ -95,7 +95,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
 
 ## 7. 旧账号里仍存在的会话（新账号不可达，仅供参考）
 
-全部 idle 或卡住，没有未推送工作：
+全部 idle 或卡住，2026-12-17 20:1xZ 核对 unpushed_work=false：
 - 04-56 session_01Jf64a3PZ7Wgf7E8CEDTWb5
 - 08.1-10 session_01Jf64a19tn7WpXbmCzXo4Zj
 - 08.1-28 session_01Jf64a2GA6bD4dkzZm11VFP

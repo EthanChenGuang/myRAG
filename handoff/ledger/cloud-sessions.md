@@ -2898,3 +2898,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-17T19:01Z 10-14: W-14-3 first call timed out again (25 docs = 14,972 chunk rows); exec/10-14@01e9d825; W-14-4 prepared (15 parts <=3,300 chunk rows), awaits go W-14-4. Handover updated.
 - 2026-12-17T19:07Z 10-14: W-14-4 applied 1/677 docs; single 3,284-chunk doc times out at 60s; exec/10-14@3e926d41; W-14-5 (676 per-document calls via Management API, private run sheet) awaits owner 执行. Handover updated.
 - 2026-12-17T20:02Z 10-14: W-14-5 done (attributes 677/677 docs, 38,778 rows); identifier reindex 660/677 (17 largest 57014); exec/10-14@d6d008cf; W-14-6 awaits owner go + 执行. Handover updated.
+- 2026-12-17T21:24Z final handover: all child sessions unpushed_work=false; tips: 04-56 26e782fed, 04-59 7763609df, 08.1-10 558597cd6, 08.1-28 d025e35ea, 10-14 d6d008cfb, 11-11-r6 12da6bc41, 11-12 91f25f68a; main ddf4e7c6d. Old orchestrator stops.
