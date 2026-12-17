@@ -74,3 +74,27 @@ lexstats check (L): not needed (leader does not score with BM25)
 Cap change (owner, 2026-12-17 ~13:10Z in the orchestrator session, words "10-14 按推荐，挪 10-12 剩的 $3", relayed by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm) at 13:09Z): $3.00 of plan 10-12's unused share of the site-arm cap (10-12 spent $2.63 of $6.00) moves to plan 10-14. Shares now: plan 10-12 $3.00, plan 10-14 $5.00, plan 10-19 $2.00; the site-arm total stays $10.00 (rule G8-13). Reason: the revision-5 bound "at most $0.62" for OS-14-2 does not cover a Voyage leader at the formula of OS-12-2 (rerank input 75); the leader's two runs in plan 10-12 cost $1.30 and $1.34.
 cap site-arms (plan 10-14): $5.00 (owner, relayed 2026-12-17T13:09; the task verifies that read `--cap 2.00` are run with `--cap 5.00`, a recorded deviation)
 DEV file: `golden-v1.dev.jsonl` read from the private bucket, sha256 equal to the freeze record (`88139ac6…f53f8`), 293 items, 81,757 question bytes (floor 256).
+Preflight OS-14-2: `ok preflight` (head 1d2a87d2), saved privately.
+step OS-14-2 started by the session: 2026-12-17T13:09
+Leader on L (`l5v-voyage-rerank-ts`, run `runs/l-index/leader/l5v-voyage-rerank-ts`, 13:09Z to 13:3xZ, wrapper exit 0): `phase10_checks.py run`: ok (configuration proven from its own first trace, 293 items scored, equal to the DEV count of the freeze record, started from a commit holding the gates and its arm file). No twin: the leader does not score with BM25.
+Usage (`run-usage`): question embeddings 81,757 tokens (`computed`, basis `query_bytes`); `rerank:usage_total_tokens` of `rerank-3` 14,545,368 tokens (`response`).
+actual OS-14-2: $0.73
+site arms spend, plan 10-14: $0.73
+
+### Equivalence (rule G9-3): the leader on L against the leader on R (before any tenant data in L)
+
+Reference: the leader's report on R of plan 10-12 (`ladder/l5v-voyage-rerank-ts`, read from the private archive `legal-10-12-runs-2026-12-06-final.tar.gz`, sha256 equal to its `.sha256` file; its repeat `ladder-repeat` gives the same values). Overall values on the same DEV items (scratch comparison, counts and metrics only):
+
+| Metric | n | R | L | L − R |
+|---|---:|---:|---:|---:|
+| recall_at_5 | 203 | 0.8916 | 0.8966 | +0.0049 |
+| recall_at_10 | 203 | 0.8966 | 0.9015 | +0.0049 |
+| mrr | 203 | 0.8977 | 0.9002 | +0.0025 |
+| correct_refusal_rate | 60 | 0.5167 | 0.5167 | +0.0000 |
+| false_refusal_rate | 203 | 0.0246 | 0.0246 | +0.0000 |
+
+re-ingest difference (recall_at_10): +0.0049
+re-ingest difference (mrr): +0.0025
+Every absolute difference is below the noise band (0.02, rule V-5).
+G9-3: PASS
+This run is the off side of the index arm.
