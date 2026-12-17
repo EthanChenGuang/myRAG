@@ -1,0 +1,42 @@
+# Plan 08.1-10: tenant data of the structure arm (medical site)
+
+Executor session: session_01Jf64a19tn7WpXbmCzXo4Zj, branch `exec/08.1-10` from main `1cd36f44`. Target: the medical site's database (Supabase `fsgaeysipkukqoocgzbx`, shown as `e9539992`) and Vercel project `rag-med`. Counts, ids, hashes and dollars only; no heading, pattern, attribute key or value, and no template text.
+
+## Registration
+
+registered before run
+gates commit: 9bfac1fd656199219762da316566092d62342697
+gates file sha256: 361221fdfa9827cae21f041bb544caeee061ca083c7369a43226729c9dd179b8
+SHA256SUMS sha256: 1eb380e2612048521a562c4ec981460fbf3b0a484c47673fea6230d493b6444c
+STRUCT-DATA cap approved: $1.00 (2026-11-30)
+licence rows checked: T1, T5, T13
+T1: use: yes (2026-11-30)
+T13: use: yes (2026-11-30)
+T5: use: yes with condition (2026-11-30)
+
+## Task 1: sources, sample, tenant data files
+
+STRUCT-DATA step 1 estimate: $0.00 (download; ema+agency; items=7; certain; read-only; run=source-download)
+source file T1-page sha256: ae02922b226f64659e66631c001395237292c8d7900d5a10932e9a9f03f05307 bytes=204484 date=2026-12-17
+source file T13-page sha256: e0871899a8c3f71cb3aff9ecc84ca0902911281e6bdc1572086f30f4e7035b82 bytes=575922 date=2026-12-17
+source file T1-listing sha256: e5aadd6acf041984cee563005d4aec16fc3bb93fa744419adfc4fa0448a3c213 bytes=82635272 date=2026-12-17
+source file T1-ingredients sha256: 58fb173dd4e2ecaa21b92c0c998bdaade809e595e4b10b730632a0d2092979d3 bytes=11619379 date=2026-12-17
+source file T5-atc sha256: e9a2583c683e7dd08c8e39357f62ab92840da25280ae87d5bd93da9f6c7aee86 bytes=198740 date=2026-12-17
+source file T13-centralised-v10.4 sha256: 262bdc5ae810f87a6a4ba0e3a8fe22e6a38020451a800b31d0926f69b7e1e609 bytes=63563 date=2026-12-17
+source file T13-mrdc-v4.2 sha256: a766d0468c0408352013009f7695cdd05843db9a2d8cbc4847b5aa0b4f9dff61 bytes=52873 date=2026-12-17
+STRUCT-DATA step 1 actual: $0.00
+STRUCT-DATA step 2 estimate: $0.00 (read; supabase; items=40; certain; read-only; run=sample-export)
+STRUCT-DATA step 2 actual: $0.00
+rule file sha256: 55f4b59a3f2b549b731a29d0b78320f1e33dda76530efca746c2b21dd235db2f rule sets=1 headings=36 max headings per set=36 boilerplate rules=4
+attribute schema sha256: 8697a0400fb279515839b3261ae04f2935ac45e090c33bc3b14888022c3acbae definitions=7
+attribute file sha256: 58600dd31f8785206964922ac67a1ce890494e920e2418eb32ae33c9c9816334 rows=1015 unmatched documents=0
+header template sha256: dcc853271d56a67744f98e6a19c82e992728bfad7ff4d32b1c32e22303b7156b
+conformance sample: 0 of 40
+
+## Notes on task 1 (prose; no check reads these sentences)
+
+- Binding. Every current ready document of the eval tenant (1,015: 621 of one kind, 394 of the other) has doc type `general` and source `config_upload`. A rule set binds by doc type and source and one set is chosen per binding (D-18), so one rule set per document kind cannot be told apart at ingest. The rule file therefore holds one rule set with both kinds as restart variants and marks no heading as required. Template generations are not split into further sets for the same reason. A per-kind set needs a per-kind doc type or source on the documents, which is a write to the medical database and outside this plan.
+- Conformance. With no required heading the rule set is satisfied by any hit, and every one of the 40 sampled documents has at least one hit. The line above counts the stricter reading: a document of each kind holding every top-level section heading of its template, in order, each on its own line of the stored text. None does, because the stored text often runs a heading into the following text and the line begins with the heading only in part of the documents. The ingest of task 2 reads the parser's own output, which may break lines differently.
+- Rows. The attribute file has one row per current ready document (1,015). The 1,018-file manifest v2 itself was not read: it lies in the private bucket of the medical site, and the three files without a current ready version have no row.
+- Sources. T13 gives the headings; T1 gives product, holder, ingredient, form and ATC code; T5 is used only to keep the ATC parent codes that the agency's table lists (inside the site only; not republished).
+- Generator. The generator script lies in this session's private scratch directory. It was not pushed to `ops/orchestrator-briefs`, because this session does not write to that branch.
