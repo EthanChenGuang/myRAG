@@ -17,3 +17,10 @@ Basis `query_bytes` (registered): UTF-8 bytes of each question, at least 256, co
 
 estimate OS-11-1 OpenAI openai/text-embedding-3-small tokens: 15486 (5162 query bytes of the 20 tracer questions x 3 runs)
 estimate total OS-11-1: $0.01
+
+### Step OS-11-2 (cap site-ladder $1.00, automatic): Reference A probe and the ladder runs on the DEV half
+
+Basis `query_bytes`: the 357 DEV questions give 92328, run six times (the reference twin `f2-v2-dense-twin` twice, `f2-v2-dense.served`, `f2r-legacy-rule`, `f3-lexical-twin`, `f5l-local-rerank-twin`), plus the 5 probe questions of `f0-default` (1280). The local reranker calls no provider.
+
+estimate OS-11-2 OpenAI openai/text-embedding-3-small tokens: 555248 (92328 query bytes x 6 runs + 1280 for the probe)
+estimate total OS-11-2: $0.02

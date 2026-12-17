@@ -97,7 +97,8 @@ deviation (decision under standing authority, owner may overturn): `RAG_INGEST_A
 vehicle reachable: no (2026-12-16T19:52): the non-production project domain answers with Vercel Authentication (HTTP 401, not the application's JSON); the project's protection exempts production custom domains only
 answered 2026-12-16 (owner relay ~20:52Z, orchestrator session 01Jf64a4whAqBZZohmEdvkMm, words "上面这些工作太繁琐了，你来帮我做。…剩下的工作你来做。"): OS-11-1 (the Preview deployment is behind Vercel protection): the session generated an automation bypass on rag-fin (note "11-11 (revoke after run)"), held only in a private mode-600 scratch file and sent by the harness for the vehicle's host only; deviation from R6-4 (the bypass was to be entered by the owner in the secure form), made on the owner's relayed words; revoked at the restore, together with the bypass the owner made by hand earlier that day
 deployment lock: held for the wait (2026-12-16T19:52)
-vehicle reachable: yes (2026-12-16T21:16, the application's own 401 JSON with the bypass and without the secret header)
+vehicle reachable: yes
+vehicle reachable at: 2026-12-16T21:16 (the application's own 401 JSON with the bypass and without the secret header)
 answered 2026-12-16 (owner reset the Preview `RAG_EVAL_SECRET` ~20:55Z and the proxy secret was saved; relayed by the orchestrator): OS-11-1 (eval secret not in the proxy for the vehicle's host)
 
 ## Tracer (task 1, steps 8 and 9; step OS-11-1)
@@ -111,11 +112,37 @@ run f2-v2-dense-twin (tracer): 20 traces, vehicle dpl_5c4JNfhs5f2u4HS8s1jpjqn9Vv
 refusal-stage switch: does not remove the refusal decision
 twin kept depth: short
 refusal floor as shipped: 0.65 on 9 of 9 refused traces (basis `similarity_floor`, report only)
-f3-lexical (tracer): not run (no rank source)
+earlier attempt (2026-12-16T21:50): f3-lexical (tracer): not run (no rank source)
 actual OS-11-1: $0.00 (10324 query-byte tokens x $0.00000002 = $0.0002; usage file `usage-site-ladder.jsonl`, 2 lines)
-G6-6: FAIL (no rank source)
-plan 11-11 stopped: G6-6 (no rank source)
+earlier attempt (2026-12-16T21:50): G6-6: FAIL (no rank source)
+earlier attempt (2026-12-16T21:50): plan 11-11 stopped: G6-6 (no rank source)
 
 What the traces show (report only, for decision 16): in the twin run the refusal stage reads `disabled` on every trace, yet the same 9 of 20 items come back refused (`refusal.basis` `similarity_floor`, threshold 0.65, `status` `empty`, kept 0): the floor decision is taken outside the stage that `RAG_DISABLED_STAGES=refusal` switches off. The twin keeps 10 on the 11 answered items (the override `final_top_k` 10 is served), so the twin proof fails only on the refusal. The candidate proof fails because the answered traces of the served run carry 8 candidates (the kept depth), while the refused ones carry 75; rule G6-6 (c) needs at least 10 on every trace.
 helper note: `K run` on these runs also fails on a helper defect (rule G7 request-option check counts the null-valued keys `domain_control_leg`, `embedding_bindings`, `embedding_profile` that the stack commit's harness writes into `run.json`); with nulls ignored both runs pass every check of G6-2 to G6-4 (scratch copy, not committed). Reported to the orchestrator.
-waiting for the owner: decision 16
+decision 16 (11-11): (a) 2026-12-17T09:06 [owner 2026-12-17T09:06, typed in this executor session: "Which one do you recommend? I will follow your suggestion."; the executor recommended (a); same form as decision 17]
+plan 11-11 resumed after: G6-6 (no rank source) (owner decision 16 (a))
+revision: a gates/plan revision for a threshold-free rank source is being written on `plan/11-11-rev-d16`; the helper fix for null request options is Amendment 10 (orchestrator 2026-12-16T21:40Z)
+deployment lock: held for the revision (2026-12-16T21:50); the vehicle keeps the state f2-v2-dense-twin; restore after the rerun
+backup stop1: `site-ladder/11-11/priv-11-11-stop1.tar.gz` in `eval-artifacts`, 905471 bytes, sha256 d4370e10e2e197089408512a3bfb296900b2fc6697278bacb8cbe87335412623, uploaded create-only through the proxy-injected finance storage credential named by the orchestrator (no signed address) and read back equal
+
+## Continuation under Amendment 3 of the gates (task 1, after decision 16 (a))
+
+gate commit: 60f9893ad6731ed56d65b5100e3649b5260c66b5
+K run on the saved tracer runs (Amendments 10 and 11): f2-v2-dense ok, f2-v2-dense-twin ok
+rank source: twin-candidates
+twin and served refusal decisions equal: 20 of 20
+twin and served rank lists equal on the served depth: 20 of 20
+run f3-lexical-twin (tracer, reading-run file under twin-candidates): 20 traces, vehicle dpl_Br797EoCqjf2ueUA4JqCsQ2sBZjd (state: f2-v2-dense-twin plus RAG_LEXICAL_SEARCH=true and RAG_LEXICAL_SCORING=ts_rank_cd; 43 names sha256 55c9733ff4995e265d27317572e11a7beedb0729384138d8d9fa610edd841a5b); run directory `runs/tracer/f3-lexical-twin` (the plan's `$T/f3-lexical`, named for its twin file so that `K run` matches it)
+K run on the tracer directory (G6-2 to G6-4, with the scored rows): ok, 3 runs
+tracer parity: 15 of 15
+document-name join: broken (2 of 10)
+no generation call (OS-11-1): the harness sends no include_answer in a --base-url run
+actual OS-11-1: $0.00 (15486 query-byte tokens over the three tracer runs x $0.00000002 = $0.0003; usage file `usage-site-ladder.jsonl`, 3 lines)
+G6-6: PASS
+tracer complete
+
+## Step OS-11-3 (owner-started): the word
+
+owner word OS-11-3: start finance rerank arms [owner 2026-12-17 ~12:26Z, words "上面这几条都按你的建议来执行。" answering the orchestrator's list that included `start finance rerank arms`; relayed by the orchestrator session 01Jf64a4whAqBZZohmEdvkMm under the owner's relay rule of 12:27Z; the owner's conditions: VOYAGE_API_KEY set by the owner on Preview, the estimate sent first, $3 or more waits for the owner]
+VOYAGE_API_KEY on Preview: not set (read by name 2026-12-17T12:32)
+waiting for the owner: OS-11-3 (VOYAGE_API_KEY not set on Preview)
