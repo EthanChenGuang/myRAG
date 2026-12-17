@@ -292,6 +292,10 @@ interface PermissionContext {
 export const PERMISSION_RECHECK_MS = 24 * 60 * 60 * 1000;
 /** Most unchanged items whose permissions one run reads again (oldest read first); the rest wait for the next run. */
 export const MAX_PERMISSION_RECHECKS = 200;
+/** First wait before a failed permission step is tried again; it doubles per failed attempt up to PERMISSION_RECHECK_MS. */
+export const PERMISSION_RETRY_BASE_MS = 15 * 60 * 1000;
+/** The recheck starts no item this close to the run's deadline, and every read is cut at the deadline (review RR-02). */
+const RECHECK_DEADLINE_MARGIN_MS = 5_000;
 /** Read failures a later run retries: the item keeps no read time, so the next sweep picks it up (MR-01). */
 const TRANSIENT_PERMISSION_ERRORS = new Set(['fetch_failed', 'incomplete', 'match_failed', 'apply_failed']);
 
@@ -332,19 +336,58 @@ async function applyItemPermissions(
         logger.warn(LOG, 'Item permissions not mapped; document kept to its owner and admins', { itemId: item.fileId, kind: summary.sourceError });
     }
     const retry = summary.sourceError !== null && TRANSIENT_PERMISSION_ERRORS.has(summary.sourceError);
-    return { access: summary, permissions_checked_at: retry ? null : new Date(context.now()).toISOString() };
+    const at = new Date(context.now()).toISOString();
+    return retry
+        ? { access: summary, permissions_checked_at: null, permissions_attempted_at: at, permissions_failures: 1 }
+        : { access: summary, permissions_checked_at: at, permissions_attempted_at: at, permissions_failures: 0 };
 }
 
+const timeOf = (value: unknown): number => (typeof value === 'string' ? Date.parse(value) : NaN);
+
+/** The later of the last completed read and the last attempt; never-attempted records sort first (-Infinity). */
+function lastTouched(record: StoredSyncRecord): number {
+    const metadata = asRecord(record.metadata);
+    const times = [timeOf(metadata.permissions_checked_at), timeOf(metadata.permissions_attempted_at)].filter(Number.isFinite);
+    return times.length > 0 ? Math.max(...times) : -Infinity;
+}
+
+/**
+ * Due when the last completed read is missing or older than PERMISSION_RECHECK_MS, and the last attempt is older than
+ * its backoff (review RR-01): a record that keeps failing waits 15 min, 30 min, ... up to a day between attempts.
+ */
 function permissionsDue(record: StoredSyncRecord, nowMs: number): boolean {
-    const checked = asRecord(record.metadata).permissions_checked_at;
-    const at = typeof checked === 'string' ? Date.parse(checked) : NaN;
-    return !Number.isFinite(at) || nowMs - at >= PERMISSION_RECHECK_MS;
+    const metadata = asRecord(record.metadata);
+    const checked = timeOf(metadata.permissions_checked_at);
+    if (Number.isFinite(checked) && nowMs - checked < PERMISSION_RECHECK_MS) return false;
+    const attempted = timeOf(metadata.permissions_attempted_at);
+    if (!Number.isFinite(attempted)) return true;
+    const failures = typeof metadata.permissions_failures === 'number' && metadata.permissions_failures > 0 ? Math.min(metadata.permissions_failures, 16) : 0;
+    const wait = failures === 0 ? 0 : Math.min(PERMISSION_RECHECK_MS, PERMISSION_RETRY_BASE_MS * 2 ** (failures - 1));
+    return nowMs - attempted >= wait;
+}
+
+/** Merges into the row's current metadata, not the snapshot loaded at the start of the run (review RR-03). */
+async function writeRecordMetadata(admin: SupabaseAdmin, connection: SourceConnectionRow, record: StoredSyncRecord, patch: Record<string, unknown>): Promise<void> {
+    const { data, error } = await admin
+        .from('nango_sync_records')
+        .select('metadata')
+        .eq('user_id', connection.user_id)
+        .eq('file_id', record.file_id)
+        .single();
+    if (error) throw new Error('sync record not read');
+    const current = asRecord((data as { metadata?: unknown } | null)?.metadata);
+    const { error: writeError } = await admin.from('nango_sync_records').update({
+        metadata: { ...current, ...patch },
+        updated_at: new Date().toISOString(),
+    }).eq('user_id', connection.user_id).eq('file_id', record.file_id);
+    if (writeError) throw new Error('sync record not stored');
 }
 
 /**
  * D-20, HR-01: a sharing change does not reach the drive delta (deltashowsharingchanges is not used) and does not
  * change an item's eTag reliably, so synced items whose last permission read is older than PERMISSION_RECHECK_MS (or
- * failed) are read again here, at most MAX_PERMISSION_RECHECKS per run and within the run's deadline. A revocation or
+ * failed, after a backoff) are read again here, least recently tried first, at most MAX_PERMISSION_RECHECKS per run and
+ * within the run's deadline. A revocation or
  * a removed mapping therefore narrows the copy within a day. Nothing here affects the delta link.
  */
 async function recheckPermissions(
@@ -360,25 +403,37 @@ async function recheckPermissions(
 ): Promise<void> {
     if (!hooks.syncPermissions) return;
     const nowMs = context.now();
+    const stopAt = context.deadline - RECHECK_DEADLINE_MARGIN_MS;
+    if (nowMs >= stopAt) return;
+    const bounded = AbortSignal.timeout(Math.max(1, context.deadline - nowMs));
+    const signal = context.signal ? AbortSignal.any([context.signal, bounded]) : bounded;
     const due = records
         .filter((record) => {
             const drive = recordDrive(record);
             return (record.status ?? 'completed') === 'completed' && typeof record.document_id === 'string' && record.document_id !== ''
                 && drive !== null && drives.has(drive) && !skip.has(record.file_id) && permissionsDue(record, nowMs);
         })
-        .sort((a, b) => String(asRecord(a.metadata).permissions_checked_at ?? '').localeCompare(String(asRecord(b.metadata).permissions_checked_at ?? '')))
+        .sort((a, b) => lastTouched(a) - lastTouched(b))
         .slice(0, MAX_PERMISSION_RECHECKS);
     for (const record of due) {
-        if (context.signal?.aborted || context.now() >= context.deadline) break;
+        if (signal.aborted || context.now() >= stopAt) break;
+        const at = new Date(context.now()).toISOString();
+        const failures = asRecord(record.metadata).permissions_failures;
+        const failed = { permissions_attempted_at: at, permissions_failures: (typeof failures === 'number' && failures > 0 ? failures : 0) + 1 };
+        let patch: Record<string, unknown> | null;
         try {
-            const patch = await applyItemPermissions(admin, connection, provider, { fileId: record.file_id, driveId: recordDrive(record)! }, record.document_id, hooks, stats, context);
-            if (!patch) continue;
-            await admin.from('nango_sync_records').update({
-                metadata: { ...asRecord(record.metadata), ...patch },
-                updated_at: new Date().toISOString(),
-            }).eq('user_id', connection.user_id).eq('file_id', record.file_id);
+            patch = await applyItemPermissions(admin, connection, provider, { fileId: record.file_id, driveId: recordDrive(record)! }, record.document_id, hooks, stats, { ...context, signal });
+            // No step for this record (not this file's own copy): nothing changes until its document does, so it waits a full interval.
+            if (!patch) patch = { permissions_checked_at: at, permissions_attempted_at: at, permissions_failures: 0 };
+            else if (patch.permissions_checked_at === null) patch = { ...patch, ...failed };
         } catch {
-            logger.error(LOG, 'Permission recheck failed; retried on the next run', { itemId: record.file_id });
+            logger.error(LOG, 'Permission recheck failed; retried after a backoff', { itemId: record.file_id });
+            patch = failed;
+        }
+        try {
+            await writeRecordMetadata(admin, connection, record, patch);
+        } catch {
+            logger.warn(LOG, 'Permission recheck time not stored', { itemId: record.file_id });
         }
     }
 }

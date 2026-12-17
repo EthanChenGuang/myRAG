@@ -38,7 +38,7 @@ vi.mock('@/lib/rag', async () => {
 
 import { syncSourcePermissions, type SyncSourcePermissionsInput } from '@/lib/nango/permission-sync';
 import { isRestrictedPermissionList, mapSharePointPermissions, readItemPermissions } from '@/lib/nango/sharepoint/permissions';
-import { MAX_PERMISSION_RECHECKS, syncSharePointConnection, type SharePointSyncHooks } from '@/lib/nango/sharepoint/sync';
+import { MAX_PERMISSION_RECHECKS, PERMISSION_RETRY_BASE_MS, syncSharePointConnection, type SharePointSyncHooks } from '@/lib/nango/sharepoint/sync';
 import { logger } from '@/lib/logger';
 
 const OWNER = TWO_TENANT_IDS.userA;
@@ -272,18 +272,19 @@ function syncHooks(applyAccess: ReturnType<typeof fakeApply>['apply'], overrides
     ownerOnlyLabel: (userId: string) => [`u:${userId.toLowerCase()}`],
     processDocument: processDocumentWithMetadata as unknown as SharePointSyncHooks['processDocument'],
     fetchContent: vi.fn(async () => Buffer.from('neutral text')),
-    syncPermissions: async (_admin, input, stats) => {
+    syncPermissions: overrides.syncPermissions ?? (async (_admin, input, stats) => {
       const summary = await syncSourcePermissions(
         { provider: input.provider, connectionId: input.connectionId, fileId: input.fileId, documentId: input.documentId, ownerUserId: OWNER_MEMBER, scope: SCOPE, graph: { transport: input.transport, driveId: input.driveId, signal: input.signal } },
         { access: ACCESS, matchMembers, applyAccess },
       );
       if (summary.failClosed) stats.failClosed++;
       return summary;
-    },
+    }),
   };
 }
 
 async function runSync(changes: Row[], records: Row[], overrides: Partial<SharePointSyncHooks> = {}) {
+  await graph?.close();
   graph = await startFakeGraph('item-permissions');
   graph.respondOnce(STORED, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0002`, value: changes } });
   const memory = createNangoMemoryAdmin(
@@ -409,7 +410,13 @@ describe('SharePoint permission recheck of unchanged items (D-20, review HR-01, 
     graph!.calls.length = 0;
     const { apply: applyAccess, inputs } = fakeApply();
     await syncSharePointConnection(CONNECTION, memory.admin as never, syncHooks(applyAccess), { transport: graph!.transport(), now: () => NOW + 60_000 });
+    expect(permissionCalls(graph!)).toHaveLength(0);
+    expect(recordMetadata(memory, 'item-failing')).toMatchObject({ permissions_checked_at: null, permissions_failures: 1 });
+
+    graph!.respondOnce(`${START}?token=delta-0003`, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0004`, value: [] } });
+    await syncSharePointConnection(CONNECTION, memory.admin as never, syncHooks(applyAccess), { transport: graph!.transport(), now: () => NOW + PERMISSION_RETRY_BASE_MS });
     expect(permissionCalls(graph!).map((call) => call.pathAndQuery)).toEqual([permissionsPath(DRIVE, 'item-failing')]);
+    expect(recordMetadata(memory, 'item-failing')).toMatchObject({ permissions_checked_at: null, permissions_failures: 2 });
     expect(inputs.map((input) => input.documentId)).toEqual(['doc-item-failing']);
   });
 
@@ -419,6 +426,76 @@ describe('SharePoint permission recheck of unchanged items (D-20, review HR-01, 
     const calls = permissionCalls(graph!);
     expect(calls).toHaveLength(MAX_PERMISSION_RECHECKS);
     expect(calls[0].pathAndQuery).toBe(permissionsPath(DRIVE, `item-bulk-${String(MAX_PERMISSION_RECHECKS + 4).padStart(3, '0')}`));
+  });
+
+  it('records that never get a read time cannot starve a stale revoked share (RR-01)', async () => {
+    const failing = Array.from({ length: MAX_PERMISSION_RECHECKS + 5 }, (_, index) => record(`item-gone-${String(index).padStart(3, '0')}`, 'm1', null));
+    const { memory } = await runSync([], [...failing, record('item-mapped', 'm2', hoursAgo(30))]);
+    expect(permissionCalls(graph!)).toHaveLength(MAX_PERMISSION_RECHECKS);
+    expect(permissionCalls(graph!).some((call) => call.pathAndQuery === permissionsPath(DRIVE, 'item-mapped'))).toBe(false);
+    expect(recordMetadata(memory, 'item-gone-000')).toMatchObject({ permissions_checked_at: null, permissions_failures: 1, permissions_attempted_at: new Date(NOW).toISOString() });
+
+    // Next run: the 404 items wait out their backoff, the never-tried rest go first, then the stale share, whose revoke lands.
+    graph!.calls.length = 0;
+    graph!.respondOnce(`${START}?token=delta-0002`, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0003`, value: [] } });
+    graph!.respondOnce(permissionsPath(DRIVE, 'item-mapped'), {
+      status: 200,
+      body: { value: [{ id: 'perm-00001', roles: ['owner'], grantedToV2: { user: { id: 'u-1', email: 'owner@example.org' } } }] },
+    });
+    const { apply: applyAccess, inputs } = fakeApply();
+    await syncSharePointConnection(CONNECTION, memory.admin as never, syncHooks(applyAccess), { transport: graph!.transport(), now: () => NOW + 60_000 });
+    expect(permissionCalls(graph!)).toHaveLength(6);
+    const revoked = inputs.findIndex((input) => input.documentId === 'doc-item-mapped');
+    expect(revoked).toBeGreaterThanOrEqual(0);
+    expect(((await applyAccess.mock.results[revoked].value) as ConnectorAccessResult).keys).toEqual([`u:${OWNER_MEMBER}`]);
+    expect(recordMetadata(memory, 'item-mapped')).toMatchObject({ permissions_checked_at: new Date(NOW + 60_000).toISOString(), etag: etag('m2') });
+  });
+
+  it('a hook that throws or returns null still records the attempt, so the record moves behind the others (RR-01)', async () => {
+    const throwing = vi.fn(async () => {
+      throw new Error('neutral failure');
+    });
+    const { memory } = await runSync([], [record('item-a', 'n1', null)], { syncPermissions: throwing });
+    expect(recordMetadata(memory, 'item-a')).toMatchObject({ permissions_attempted_at: new Date(NOW).toISOString(), permissions_failures: 1 });
+    const { memory: memory2 } = await runSync([], [record('item-b', 'n2', null)], { syncPermissions: vi.fn(async () => null) });
+    expect(recordMetadata(memory2, 'item-b')).toMatchObject({ permissions_checked_at: new Date(NOW).toISOString(), permissions_failures: 0 });
+  });
+
+  it('starts no recheck within the deadline margin and cuts reads at the deadline (RR-02)', async () => {
+    let clock = NOW;
+    const slow = vi.fn(async (_admin: unknown, input: { signal?: AbortSignal }) => {
+      clock += 46_000;
+      expect(input.signal).toBeDefined();
+      return null;
+    });
+    const records = [record('item-a', 'p1', null), record('item-b', 'p2', null)];
+    graph = await startFakeGraph('item-permissions');
+    graph.respondOnce(STORED, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0002`, value: [] } });
+    const memory = createNangoMemoryAdmin(
+      { nango_connections: [connectionRow()], nango_sync_records: records, rag_source_delta_tokens: [{ connection_id: ROW_ID, feed: 'graph_delta', feed_key: DRIVE, delta_link: STORED, next_link: null }] },
+      { storeWrites: true },
+    );
+    const { apply: applyAccess } = fakeApply();
+    await syncSharePointConnection(CONNECTION, memory.admin as never, syncHooks(applyAccess, { syncPermissions: slow as unknown as SharePointSyncHooks['syncPermissions'] }), { transport: graph.transport(), now: () => clock });
+    expect(slow).toHaveBeenCalledTimes(1);
+  });
+
+  it('merges the recheck into the row as it is now, not the snapshot of the run start (RR-03)', async () => {
+    let admin: ReturnType<typeof createNangoMemoryAdmin> | null = null;
+    const hook = vi.fn(async () => {
+      const row = admin!.tables.nango_sync_records.find((entry) => entry.file_id === 'item-a')!;
+      row.metadata = { ...(row.metadata as Row), etag: etag('q9') };
+      return null;
+    });
+    graph = await startFakeGraph('item-permissions');
+    graph.respondOnce(STORED, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0002`, value: [] } });
+    admin = createNangoMemoryAdmin(
+      { nango_connections: [connectionRow()], nango_sync_records: [record('item-a', 'q1', null)], rag_source_delta_tokens: [{ connection_id: ROW_ID, feed: 'graph_delta', feed_key: DRIVE, delta_link: STORED, next_link: null }] },
+      { storeWrites: true },
+    );
+    const { apply: applyAccess } = fakeApply();
+    await syncSharePointConnection(CONNECTION, admin.admin as never, syncHooks(applyAccess, { syncPermissions: hook }), { transport: graph.transport(), now: () => NOW });
+    expect(recordMetadata(admin, 'item-a')).toMatchObject({ etag: etag('q9'), permissions_checked_at: new Date(NOW).toISOString() });
   });
 
   it('runs the permission step once per file when the record update fails after it (LR-02)', async () => {
