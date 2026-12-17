@@ -46,3 +46,25 @@ Preflight OS-14-1: `ok preflight` (head e0655a5b), saved privately. `env.sh` for
 step OS-14-1 started by the session: 2026-12-16T21:29
 Dry run (rank 1, batch prefix `3f82f586`, closed after its report; its 20 sample files are ingested into L as the dry run does): inventory 677 files, 37,133,092 bytes; class native 100%; projected embeddings $0.185670; scaled to all ranks by bytes (53,314,736 / 37,133,092): $0.2666.
 L dry-run projection: $0.27
+
+Ingest (2026-12-16T21:33Z to 2026-12-17T13:07Z; the local stack died twice with the session's usage limit and was restarted; nothing failed): rank 1 batch prefix `c90593b1` (677 jobs ready, resumed once with `--resume`), `rank-2-probe` 1 ready, `rank-2` 10 ready, `rank-3` 11 ready; backfill reports `l-rank-1.txt`, `l-rank-1.resume-1.txt`, `l-rank-2-probe.txt`, `l-rank-2.txt`, `l-rank-3.txt` (private). Stack stopped 2026-12-17T13:07Z; env files in the checkout: 0.
+Usage (registered read query `embed-bytes` over the chunks of L, pair `l-embed-bytes`): chunks 59,697, `embedding_bytes_bound` 64,870,079, `jobs_not_ready` 0; one `computed` line, basis `sql_bytes`.
+actual OS-14-1: $1.30
+L ingest spend: $1.30
+
+### Organisation L after the ingest (read queries, pairs under `g9-queries/`)
+
+Files ready against manifest rows: 699 of 699 (100%) (`t2-l-docs`, `t2-l-jobs`: 699 ingest jobs ready, 45 sample jobs ready, none failed).
+Stored original hashes: 699 of 699 equal the manifest's `sha256_md` for the same `source_key`; 0 differ, 0 missing (`t2-l-hashes`).
+Tenant keys on L's rows: one (`t2-l-docs`, `t2-l-chunks`).
+Versions per lineage equal ranks ingested: 677 of 677 lineages; current versions 677 (`t2-l-hashes`, `t2-l-docs`).
+Chunks: 59,697 (R holds 62,797, including the 174 chunks of A09's failed first attempt and the chunks of B117's failed retry; R's 694 earlier documents were cut without `RAG_SECTION_PATH_FIT`).
+document names equal: yes
+Document names: 677 in L, 677 in R, 677 `source_key` values in the manifest; the three sets are equal (`t2-l-hashes`, `t2-r-names`).
+R after: documents 699, document_chunks 62,797, ingestion_jobs 748 (64,244 rows); E after: 0 rows (`t2-tenant-rows`).
+R and E unchanged: yes
+Database size: 2.52 GB (`pg_database_size`, 2,518,505,139 bytes; `t2-size`).
+L ingested
+G9-2: PASS (100% ready, hashes equal, one tenant key, document names equal, spend bound $1.30 of $3.00)
+
+lexstats check (L): not needed (leader does not score with BM25)
