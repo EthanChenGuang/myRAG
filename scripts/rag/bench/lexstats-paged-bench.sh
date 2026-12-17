@@ -91,7 +91,7 @@ SQL
   ;;
 run|cluster|multi)
   N=$2
-  exec /usr/bin/python3.12 -I - "$cmd" "$@" "$OUT" "$PGPORT" <<'PY'
+  exec /usr/bin/python3.12 -I - "$@" "$OUT" "$PGPORT" <<'PY'
 import csv, hashlib, json, sys, time
 import psycopg2
 
