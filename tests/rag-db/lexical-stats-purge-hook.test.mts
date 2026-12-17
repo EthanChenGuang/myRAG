@@ -264,6 +264,26 @@ for (const mode of MODES) {
       });
     }
 
+    test('1057: an open paged run of the tenant is deleted with its shadow and queue rows; a done run stays', async () => {
+      const doc = await createDocument(db, FIXTURE_USER_ID);
+      await addChunks(db, doc, 15, 8);
+      await enableAndRebuild(db, tenantA);
+      const run = await rpc<{ run_id: string }>(db, "public.rag_lexstats_run_start($1, 'rebuild', 3)", [tenantA]);
+      await rpc(db, 'public.rag_lexstats_run_page($1, $2::uuid)', [tenantA, run.run_id]);
+      await rpc(db, 'public.rag_lexstats_run_page($1, $2::uuid)', [tenantA, run.run_id]);
+      assert.ok((await countRows(db, 'rag_lexical_stats_run_df', tenantA)) > 0);
+      await purgeRows(db, [doc]);
+      assert.ok((await countRows(db, 'rag_lexical_stats_run_queue', tenantA)) > 0, 'the purge staged queue rows');
+      await hook(db, tenantA, null, [doc]);
+      for (const table of ['rag_lexical_stats_runs', 'rag_lexical_stats_run_df', 'rag_lexical_stats_run_corpus', 'rag_lexical_stats_run_queue']) {
+        assert.equal(await countRows(db, table, tenantA), 0, table);
+      }
+      await assertClean(db, tenantA, 'after the hook');
+      await db.query("INSERT INTO public.rag_lexical_stats_runs (tenant_key, kind, cluster, phase, page_size) VALUES ($1, 'check', false, 'done', 5)", [tenantA]);
+      await hook(db, tenantA, null, []);
+      assert.equal(await countRows(db, 'rag_lexical_stats_runs', tenantA), 1, 'a done run stays');
+    });
+
     test('a tenant without a state row: returns 0 and writes nothing', async () => {
       const doc = await createDocument(db, FIXTURE_USER_ID);
       await addChunks(db, doc, 13, 4);

@@ -86,11 +86,12 @@ export async function insertChunks(db: PGlite, docId: string, specs: ChunkSpec[]
   return ids;
 }
 
-export async function newCluster(db: PGlite, tenantKey: string): Promise<string> {
+export async function newCluster(db: PGlite, tenantKey: string, id: string = crypto.randomUUID()): Promise<string> {
   return (
-    await db.query<{ id: string }>("INSERT INTO public.rag_dup_clusters (tenant_key, embedding_profile_id) VALUES ($1, 'openai-3-small-1536') RETURNING id", [
-      tenantKey,
-    ])
+    await db.query<{ id: string }>(
+      "INSERT INTO public.rag_dup_clusters (id, tenant_key, embedding_profile_id) VALUES ($2::uuid, $1, 'openai-3-small-1536') RETURNING id",
+      [tenantKey, id],
+    )
   ).rows[0]!.id;
 }
 
@@ -337,7 +338,8 @@ export interface Seeded {
  * The same seed gives the same content, so two databases built from it hold the same corpus.
  */
 export async function seedCorpus(db: PGlite, tenantKey: string, userId: string, n: number, ids: string[] = sortedIds(n)): Promise<Seeded> {
-  const clusters = [await newCluster(db, tenantKey), await newCluster(db, tenantKey), await newCluster(db, tenantKey), await newCluster(db, tenantKey)];
+  const clusters: string[] = [];
+  for (let c = 0; c < 4; c++) clusters.push(await newCluster(db, tenantKey));
   const docId = await createDocument(db, userId);
   const specs: ChunkSpec[] = ids.map((_, i) => {
     let cluster: string | null = null;
@@ -356,6 +358,37 @@ export async function seedCorpus(db: PGlite, tenantKey: string, userId: string, 
   });
   await insertChunks(db, docId, specs, ids);
   return { ids, clusters };
+}
+
+/** Runs fn inside a transaction that is rolled back (a one-shot reference on the same data, leaving nothing behind). */
+export async function inRollback<T>(db: PGlite, fn: () => Promise<T>): Promise<T> {
+  await db.exec('BEGIN');
+  try {
+    return await fn();
+  } finally {
+    await db.exec('RESET ROLE; ROLLBACK');
+  }
+}
+
+export async function finishRebuild(db: PGlite, tenantKey: string, runId: string): Promise<Row> {
+  return rpc<Row>(db, 'public.rag_lexstats_run_finish_rebuild($1, $2::uuid)', [tenantKey, runId]);
+}
+
+export async function finishCheck(db: PGlite, tenantKey: string, runId: string): Promise<Row> {
+  return rpc<Row>(db, 'public.rag_lexstats_run_finish_check($1, $2::uuid)', [tenantKey, runId]);
+}
+
+/** A full paged run of the given kind: start, pages to final, the finish (re-paging on more). Returns the finish result. */
+export async function pagedRun(db: PGlite, tenantKey: string, kind: 'rebuild' | 'check', pageSize: number): Promise<Row> {
+  const run = await startRun(db, tenantKey, kind, pageSize);
+  const runId = run.run_id as string;
+  await pageToFinal(db, tenantKey, runId);
+  for (let i = 0; i < 20; i++) {
+    const r = kind === 'rebuild' ? await finishRebuild(db, tenantKey, runId) : await finishCheck(db, tenantKey, runId);
+    if (r.outcome !== 'more') return r;
+    await page(db, tenantKey, runId);
+  }
+  throw new Error('finish did not converge');
 }
 
 /** Asserts that the shadow tables equal the recompute over the tenant's current chunks (phase final, everything scanned). */
