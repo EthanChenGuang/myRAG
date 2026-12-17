@@ -15,3 +15,9 @@ price E-04 Voyage rerank-3 token: 0.00000005
 
 estimate OS-14-1 OpenAI openai/text-embedding-3-small token: 61311947 (1.15 x 53314736 bytes, the line `corpus bytes` of the baseline record; an upper bound in tokens, rule V-11)
 estimate total OS-14-1: $1.23
+
+### Step OS-14-2 (the leader l5v-voyage-rerank-ts on L; one run, no twin: the leader does not score with BM25)
+
+estimate OS-14-2 OpenAI openai/text-embedding-3-small token: 163514 (2 x 81757 question bytes of the DEV file, floor 256; one run counted twice for one possible repeat)
+estimate OS-14-2 Voyage rerank-3 token: 33903616 (2 x 293 DEV items x (75 rerank input, `rerank_input_cap` of eval/config/retrieval-params.json, no override in the arm file, x 768 + 256))
+estimate total OS-14-2: $1.70

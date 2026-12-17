@@ -68,3 +68,9 @@ L ingested
 G9-2: PASS (100% ready, hashes equal, one tenant key, document names equal, spend bound $1.30 of $3.00)
 
 lexstats check (L): not needed (leader does not score with BM25)
+
+## Task 2: OS-14-2 (the leader on L)
+
+Cap change (owner, 2026-12-17 ~13:10Z in the orchestrator session, words "10-14 按推荐，挪 10-12 剩的 $3", relayed by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm) at 13:09Z): $3.00 of plan 10-12's unused share of the site-arm cap (10-12 spent $2.63 of $6.00) moves to plan 10-14. Shares now: plan 10-12 $3.00, plan 10-14 $5.00, plan 10-19 $2.00; the site-arm total stays $10.00 (rule G8-13). Reason: the revision-5 bound "at most $0.62" for OS-14-2 does not cover a Voyage leader at the formula of OS-12-2 (rerank input 75); the leader's two runs in plan 10-12 cost $1.30 and $1.34.
+cap site-arms (plan 10-14): $5.00 (owner, relayed 2026-12-17T13:09; the task verifies that read `--cap 2.00` are run with `--cap 5.00`, a recorded deviation)
+DEV file: `golden-v1.dev.jsonl` read from the private bucket, sha256 equal to the freeze record (`88139ac6…f53f8`), 293 items, 81,757 question bytes (floor 256).
