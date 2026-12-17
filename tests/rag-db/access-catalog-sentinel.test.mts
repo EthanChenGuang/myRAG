@@ -300,6 +300,10 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
     functions: ['rag_vector_sync_access_readiness', 'rag_dense_profile_indexes', 'rag_dense_tenant_index', 'rag_halfvec_profile_indexes', 'rag_halfvec_tenant_index'],
   },
   {
+    reason: 'Lexical index advice (1062): reads document_chunks only through probes on idx_document_chunks_live_profile (or a distinct count) and returns the counts 0, 1, 1+ or 2+, index state, sizes, scan counts, an advice code and DDL text; no tenant key, profile id or row content.',
+    functions: ['rag_lexical_index_advice'],
+  },
+  {
     reason: 'Dense query text builder (1051, 1052): returns SQL text for hybrid_search_chunks, which applies the access filter; it reads pg_index and the request temp table and names rag_chunk_halfvec only as a regclass, no row of a content table.',
     functions: ['rag_dense_hits_sql'],
   },
