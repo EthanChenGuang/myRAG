@@ -390,7 +390,7 @@ for (const mode of MODES) {
       await assert.rejects(db.exec(sql), (error: unknown) => (error as { code?: string }).code === '55000');
       await db.exec('ROLLBACK').catch(() => undefined);
       assert.deepEqual(await src(), before, 'a stopped run leaves the functions as they were');
-      // The documented re-run order: 0932, then 0936 (twice: idempotent), then 0938, then 1026 (the live-profile test on both), then 1035 (the capped lexical leg), then 1036 (the bounded BM25 first pass), then 1043 (the bounded gather on both), 1044, 1046, 1048 (halfvec search), 1051 (dense profile scope) and 1052 (its halfvec patch).
+      // The documented re-run order: 0932, then 0936 (twice: idempotent), then 0938, then 1026 (the live-profile test on both), then 1035 (the capped lexical leg), then 1036 (the bounded BM25 first pass), then 1043 (the bounded gather on both), 1044, 1046, 1048 (halfvec search), 1051 (dense profile scope), 1052 (its halfvec patch) and 1059 (the gather term order).
       await db.exec(read('0932_access_bm25_search'));
       await db.exec(sql);
       await db.exec(sql);
@@ -404,6 +404,7 @@ for (const mode of MODES) {
       await db.exec(read('1048_halfvec_search'));
       await db.exec(read('1051_dense_profile_scope'));
       await db.exec(read('1052_halfvec_profile_scope'));
+      await db.exec(read('1059_lexical_gather_term_order'));
       assert.deepEqual(await src(), before);
       assert.deepEqual(await hybridIds(db, tenantA, { ids: [X] }), ids);
       assert.deepEqual(await bm25Ids(db, tenantA, { ids: [X] }), bm25Before);
