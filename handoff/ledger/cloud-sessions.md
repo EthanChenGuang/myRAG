@@ -2893,3 +2893,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-17T17:37Z 04-56 pushed exec/04-56@26e782fed (SUMMARY in; full rag-db not completed, 3 chain tests fixed, 2 tiktoken-env fails). Handover updated. Old orchestrator stops here.
 - 2026-12-17T18:03Z 08.1-28: owner typed "Use rule F2" in session; exec/08.1-28@d025e35e (gates para 58 c1273356, 431 answerable). Remaining: two signed download URLs, then free rebuild+freeze. Handover updated.
 - 2026-12-17T18:03Z 10-14: operator reset allowed by owner; W-14-1 blocked by proxy replacing Authorization header (401 invalid_session); exec/10-14@09fdfda8; route decision (a) recommended. Handover updated.
+- 2026-12-17T18:29Z 10-14: owner chose route (a); W-14-2 report recorded exec/10-14@5ac0ec45; awaits go W-14-2, then start OS-14-3. Handover updated.

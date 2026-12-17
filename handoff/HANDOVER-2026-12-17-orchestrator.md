@@ -65,7 +65,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
 | 08.1-10→13 medical 结构/词典/候选 | exec/08.1-10 @ 558597cd69 | 干跑 exit 2 正常；等 owner 起始句（§6 A） | 新会话从该分支继续；owner 在新会话里打 §6 A 的三句 |
 | 08.1-14 | — | 搁置，需要 08.1-10..13 产出的 13-candidate.md | 等 08.1-13 |
 | 08.1-28 medical golden 扩充 + judges（上限 $25） | exec/08.1-28 @ d025e35e（建在 exec/08.1-28-r @ 79b46c60 上） | owner 已在会话里打 "Use rule F2"（2026-12-17）；gates 第 58 段（c1273356，合并时要重新编号）登记 F2；保留 216 新题（184 可答），总体 431 可答（目标 500，差 69），最小可见差 0.0215；花费不变，今天 $0 | 剩下的都免费：从 packets 重建 kept 文件、核对合并决定文件对 f4242bc5、冻结。需要 owner 给两个签名下载链接（§6 C） |
-| 10-14 legal org L | exec/10-14 @ 09fdfda8 | owner 已打 "Allow operator reset"，改密码和登录成功，但 W-14-1 仍未写（L 租户数据 0/0/0/0）：会话代理把发往 qxtrsysycjypvnamozzt.supabase.co 的 Authorization 头换成项目 key，admin 路由验不了用户（401 invalid_session）。操作员密码重置过 3 次，值只在内存。OS-14-3 上限 $3.45 仍待 "start OS-14-3" | owner 决定路线（D-30 / G9-4 指定走 admin 路由）：**(a) 推荐**：tsx 脚本直接调路由背后的同一服务函数（upsertAttributeDefinition、identifier-pattern create），actor=操作员 id、tenant=L，记为偏离；(b) owner desk 用 SQL 写 11 个定义 + 6 个 pattern；(c) 在无代理的机器上对本地 app 跑 17 个 admin 调用。(a)/(b) 时 W-14-1 变 W-14-2，单独报告 + owner go |
+| 10-14 legal org L | exec/10-14 @ 5ac0ec45 | owner 选了路线 (a)（"Use writer functions"，记为对 G9-4 的偏离）。W-14-2 报告已记录（operations-10-14.md）：只针对 L，11 次 upsertAttributeDefinition + 6 次 createIdentifierPattern（actor=操作员，scope 由 resolveAdminWorkspaceScope 解析为 L），rag:attributes 677 行（先干跑再 apply），rag:identifiers（先干跑再跑），最后读 L 和 E 的租户数据。无写检查已通过。**还没写** | 等 owner "go W-14-2"；之后 "start OS-14-3"（估 $3.45） |
 | 11-11 finance rerank ladder | exec/11-11-r6 @ b2bbb06455 | 旧会话卡在 "Vercel — Edit Project Env" 权限提示（设置 Reference A probe 状态 f0-default）；持有 rag-fin Preview 锁 | 新会话从该分支继续，重新做那一步；owner 批准 Vercel 环境变量修改 |
 | 11-12 finance re-embed 候选 | exec/11-12 @ 91f25f68a7 | 搁置到 11-11 结束、释放 rag-fin Preview 锁 | 之后需 owner 决定 19（推荐 R）、20（推荐 a，约 $5.37）、4 和 OS-12-2 原句 |
 | 11-13 | — | 搁置 | — |
@@ -83,7 +83,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
   - "STRUCT-DATA 执行 task 3 part A (rules apply, rag-med attribute switches and redeploy, schema and header)"
   - "STRUCT-DATA 执行 task 3 part B (attribute import twice, A2, restore and redeploy, probe)"
   （part A、B 含 rag-med 重新部署，打字即同意部署。）
-- **B. 10-14**：改密码已允许（"Allow operator reset" 已打）。现在要 owner 选 W-14-1 路线：推荐打 "10-14 选 (a)：用服务函数脚本写 W-14-2，记为偏离"；之后对 W-14-2 报告给 go；再打 "start OS-14-3"（上限 $3.45）。
+- **B. 10-14**：路线 (a) 已选。在 10-14 会话里打 "go W-14-2"；完成后打 "start OS-14-3"（估 $3.45）。
 - **C. 08.1-28**（F2 已选，不用再打决定句）：从 medical 项目 fsgaeysipkukqoocgzbx 的存储桶 eval-artifacts（https://supabase.com/dashboard/project/fsgaeysipkukqoocgzbx/storage/buckets/eval-artifacts）给下面两个文件生成签名**下载**链接（有效期至少 2 小时，建议 1 天），贴进 08.1-28 的新会话：`medical/phase-08.1/review/v2/slot01.bin`（tar 应为 2fe9c937…）、`medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl`（应为 655d8142…）。之后还要：冻结输出的签名上传链接；以及是否移除 MYRAG_EVAL_ANTHROPIC_KEY 的问题（该 key 现属组织 346499，本计划从没用过）。
 - **11-11**：批准新会话里的 Vercel Edit Project Env 提示。
 - **myrag 生产部署**：main ddf4e7c6d 还没部署到 myrag 生产；需要 owner 在调度员会话里说 "同意部署 myrag"。
