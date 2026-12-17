@@ -1,6 +1,6 @@
 # Phase 06 comparison
 
-Result: FAIL
+Result: PASS
 
 Noise band: max(3 x baseline spread, 0.02) on Recall@5, Recall@10 and MRR over the overall, every language and every category slice. Paired differences are against the committed baseline of the run's fixture mode.
 
@@ -17,8 +17,16 @@ Noise band: max(3 x baseline spread, 0.02) on Recall@5, Recall@10 and MRR over t
 | Check | Verdict | Evidence |
 |---|---|---|
 | (a) Layer off: legacy paired differences zero in both modes, query-layer-off equals v2-all-off | PASS | legacy-prechunked/gate, legacy-prechunked/paired_all_zero, legacy-ingest/gate, legacy-ingest/paired_all_zero, query-layer-off-prechunked/equal_runs:v2-all-off-prechunked, query-layer-off-ingest/equal_runs:v2-all-off-ingest |
-| (prod) Candidate prod: no named slice beyond the noise band against query-layer-off in both modes; transform delays | FAIL | q06-flip-prod-prechunked/slice_hold:query-layer-off-prechunked (FAIL), q06-flip-prod-prechunked/transform_delays, q06-flip-prod-ingest/slice_hold:query-layer-off-ingest (FAIL), q06-flip-prod-ingest/transform_delays |
-| (medical) Candidate medical: no named slice beyond the noise band against query-layer-off in both modes; transform delays | FAIL | q06-flip-medical-prechunked/slice_hold:query-layer-off-prechunked (FAIL), q06-flip-medical-prechunked/transform_delays, q06-flip-medical-ingest/slice_hold:query-layer-off-ingest (FAIL), q06-flip-medical-ingest/transform_delays |
+| (prod) Candidate prod: no named slice beyond the noise band against query-layer-off in both modes; transform delays | PASS | q06-flip-prod-prechunked/slice_hold:query-layer-off-prechunked, q06-flip-prod-prechunked/transform_delays, q06-flip-prod-ingest/slice_hold:query-layer-off-ingest, q06-flip-prod-ingest/transform_delays |
+| (medical) Candidate medical: no named slice beyond the noise band against query-layer-off in both modes; transform delays | PASS | q06-flip-medical-prechunked/slice_hold:query-layer-off-prechunked, q06-flip-medical-prechunked/transform_delays, q06-flip-medical-ingest/slice_hold:query-layer-off-ingest, q06-flip-medical-ingest/transform_delays |
+
+## Summary
+
+| Check | Result | Runs |
+|---|---|---|
+| Every switch off: paired differences all zero | PASS | legacy-prechunked, legacy-ingest |
+| Gated runs pass (negative controls fail as designed) | PASS | legacy-prechunked, legacy-ingest |
+| Noise-band violations: 0 | PASS | legacy-ingest, legacy-prechunked |
 
 ## Runs
 
@@ -171,7 +179,7 @@ Recall@5 0.8406, Recall@10 0.8580, MRR 0.7959, correct refusal 1.0000, false ref
 
 ### q06-flip-prod-prechunked
 
-Fixture mode: prechunked. Result: FAIL.
+Fixture mode: prechunked. Result: PASS.
 
 Switches: none. Harness flags: none.
 
@@ -202,7 +210,7 @@ Recall@5 0.8444, Recall@10 0.8580, MRR 0.7986, correct refusal 1.0000, false ref
 
 | Check | Result | Detail |
 |---|---|---|
-| slice_hold:query-layer-off-prechunked | FAIL | category:no_answer has no retrieval metric measured in both runs |
+| slice_hold:query-layer-off-prechunked | PASS | - |
 | transform_delays | PASS | - |
 
 | Check | Measure | Value |
@@ -231,7 +239,7 @@ Recall@5 0.8444, Recall@10 0.8580, MRR 0.7986, correct refusal 1.0000, false ref
 
 ### q06-flip-medical-prechunked
 
-Fixture mode: prechunked. Result: FAIL.
+Fixture mode: prechunked. Result: PASS.
 
 Switches: none. Harness flags: none.
 
@@ -262,7 +270,7 @@ Recall@5 0.8444, Recall@10 0.8580, MRR 0.8005, correct refusal 1.0000, false ref
 
 | Check | Result | Detail |
 |---|---|---|
-| slice_hold:query-layer-off-prechunked | FAIL | category:no_answer has no retrieval metric measured in both runs |
+| slice_hold:query-layer-off-prechunked | PASS | - |
 | transform_delays | PASS | - |
 
 | Check | Measure | Value |
@@ -366,7 +374,7 @@ Recall@5 0.8256, Recall@10 0.8385, MRR 0.7575, correct refusal 0.9884, false ref
 
 ### q06-flip-prod-ingest
 
-Fixture mode: ingest. Result: FAIL.
+Fixture mode: ingest. Result: PASS.
 
 Switches: none. Harness flags: none.
 
@@ -397,7 +405,7 @@ Recall@5 0.8256, Recall@10 0.8413, MRR 0.7646, correct refusal 0.9884, false ref
 
 | Check | Result | Detail |
 |---|---|---|
-| slice_hold:query-layer-off-ingest | FAIL | category:no_answer has no retrieval metric measured in both runs |
+| slice_hold:query-layer-off-ingest | PASS | - |
 | transform_delays | PASS | - |
 
 | Check | Measure | Value |
@@ -426,7 +434,7 @@ Recall@5 0.8256, Recall@10 0.8413, MRR 0.7646, correct refusal 0.9884, false ref
 
 ### q06-flip-medical-ingest
 
-Fixture mode: ingest. Result: FAIL.
+Fixture mode: ingest. Result: PASS.
 
 Switches: none. Harness flags: none.
 
@@ -457,7 +465,7 @@ Recall@5 0.8256, Recall@10 0.8413, MRR 0.7646, correct refusal 0.9884, false ref
 
 | Check | Result | Detail |
 |---|---|---|
-| slice_hold:query-layer-off-ingest | FAIL | category:no_answer has no retrieval metric measured in both runs |
+| slice_hold:query-layer-off-ingest | PASS | - |
 | transform_delays | PASS | - |
 
 | Check | Measure | Value |

@@ -25,3 +25,10 @@ Gate routing counts name what the gate proposed; decompose, expand (both candida
 06-60 fixture: candidate=prod; result=fail; fallback_zh=8; fallback_it=38; token_losses=0
 06-60 fixture: candidate=medical; result=fail; fallback_zh=8; fallback_it=38; token_losses=0
 06-60 amendment: AM-1 commit=c19d7a4b5c46b97c5ea35a4239a92674fbaf4a0d (orchestrator-authorised, not an owner signature)
+
+## Task 2 rerun after AM-1 (once, from c19d7a4b, $0)
+
+`rag_eval.phase_compare` exit 0 (PASS): verdicts `a`, `prod`, `medical` passed; `all_off.paired_all_zero` true (legacy-prechunked, legacy-ingest); gated all passed; noise-band violations 0; every run passed, `transform_delays` included. Frameworks comparison (first run, independent of the spec) exit 0. Per candidate run: one config hash, 0 protected-token losses, 0 skipped transforms (571 items prechunked, 719 ingest). Routing, fallback and moved counts as in the first-run table (same code and items). Fixture extras file `eval/reports/phase-06-flip/fixture-extras.json` (`frameworks_exit` 0, `token_losses` 0). Rule tool with `--ship-check none`: `not_run:not_given,latency_not_measured` for both.
+
+06-60 fixture (after AM-1): candidate=prod; result=pass; fallback_zh=8; fallback_it=38; token_losses=0
+06-60 fixture (after AM-1): candidate=medical; result=pass; fallback_zh=8; fallback_it=38; token_losses=0

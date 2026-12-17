@@ -1,4 +1,26 @@
 {
+  "all_off": {
+    "paired_all_zero": true,
+    "runs": [
+      "legacy-prechunked",
+      "legacy-ingest"
+    ]
+  },
+  "gated": {
+    "all_passed": true,
+    "negative_controls": [],
+    "runs": [
+      "legacy-prechunked",
+      "legacy-ingest"
+    ]
+  },
+  "noise_band": {
+    "runs": [
+      "legacy-ingest",
+      "legacy-prechunked"
+    ],
+    "violations": 0
+  },
   "noise_floor": 0.02,
   "noise_k": 3.0,
   "notes": [
@@ -8,7 +30,7 @@
     "Fixture runs supply no UI and no previous-turn language hint; the eval pins zh,en,it with primary en.",
     "The shipped defaults stay off: RAG_QUERY_LAYER=false and RAG_SEMANTIC_CACHE=off in src/lib/env.ts."
   ],
-  "passed": false,
+  "passed": true,
   "phase": "06",
   "runs": [
     {
@@ -946,9 +968,7 @@
     {
       "checks": [
         {
-          "detail": [
-            "category:no_answer has no retrieval metric measured in both runs"
-          ],
+          "detail": [],
           "measures": {
             "category:compound:mrr_delta": 0.0,
             "category:compound:recall_at_10_delta": 0.0,
@@ -973,7 +993,7 @@
             "overall:recall_at_5_delta": 0.0037878787878788955
           },
           "name": "slice_hold:query-layer-off-prechunked",
-          "passed": false
+          "passed": true
         },
         {
           "detail": [],
@@ -1189,7 +1209,7 @@
           "value": 0.12879338175948346
         }
       },
-      "passed": false,
+      "passed": true,
       "run_config_env": {
         "RAG_PIPELINE": "v2",
         "RAG_QUERY_CONDENSE": "true",
@@ -1207,9 +1227,7 @@
     {
       "checks": [
         {
-          "detail": [
-            "category:no_answer has no retrieval metric measured in both runs"
-          ],
+          "detail": [],
           "measures": {
             "category:compound:mrr_delta": 0.0,
             "category:compound:recall_at_10_delta": 0.0,
@@ -1234,7 +1252,7 @@
             "overall:recall_at_5_delta": 0.0037878787878788955
           },
           "name": "slice_hold:query-layer-off-prechunked",
-          "passed": false
+          "passed": true
         },
         {
           "detail": [],
@@ -1450,7 +1468,7 @@
           "value": 0.12879338175948346
         }
       },
-      "passed": false,
+      "passed": true,
       "run_config_env": {
         "RAG_PIPELINE": "v2",
         "RAG_QUERY_CONDENSE": "true",
@@ -1952,9 +1970,7 @@
     {
       "checks": [
         {
-          "detail": [
-            "category:no_answer has no retrieval metric measured in both runs"
-          ],
+          "detail": [],
           "measures": {
             "category:compound:mrr_delta": 0.0,
             "category:compound:recall_at_10_delta": 0.0,
@@ -1979,7 +1995,7 @@
             "overall:recall_at_5_delta": 0.0
           },
           "name": "slice_hold:query-layer-off-ingest",
-          "passed": false
+          "passed": true
         },
         {
           "detail": [],
@@ -2211,7 +2227,7 @@
           "value": 0.2777777777777778
         }
       },
-      "passed": false,
+      "passed": true,
       "run_config_env": {
         "RAG_PIPELINE": "v2",
         "RAG_QUERY_CONDENSE": "true",
@@ -2229,9 +2245,7 @@
     {
       "checks": [
         {
-          "detail": [
-            "category:no_answer has no retrieval metric measured in both runs"
-          ],
+          "detail": [],
           "measures": {
             "category:compound:mrr_delta": 0.0,
             "category:compound:recall_at_10_delta": 0.0,
@@ -2256,7 +2270,7 @@
             "overall:recall_at_5_delta": 0.0
           },
           "name": "slice_hold:query-layer-off-ingest",
-          "passed": false
+          "passed": true
         },
         {
           "detail": [],
@@ -2488,7 +2502,7 @@
           "value": 0.2777777777777778
         }
       },
-      "passed": false,
+      "passed": true,
       "run_config_env": {
         "RAG_PIPELINE": "v2",
         "RAG_QUERY_CONDENSE": "true",
@@ -2527,12 +2541,9 @@
         "q06-flip-prod-ingest/slice_hold:query-layer-off-ingest",
         "q06-flip-prod-ingest/transform_delays"
       ],
-      "failed": [
-        "q06-flip-prod-prechunked/slice_hold:query-layer-off-prechunked",
-        "q06-flip-prod-ingest/slice_hold:query-layer-off-ingest"
-      ],
+      "failed": [],
       "label": "prod",
-      "passed": false,
+      "passed": true,
       "title": "Candidate prod: no named slice beyond the noise band against query-layer-off in both modes; transform delays"
     },
     {
@@ -2542,12 +2553,9 @@
         "q06-flip-medical-ingest/slice_hold:query-layer-off-ingest",
         "q06-flip-medical-ingest/transform_delays"
       ],
-      "failed": [
-        "q06-flip-medical-prechunked/slice_hold:query-layer-off-prechunked",
-        "q06-flip-medical-ingest/slice_hold:query-layer-off-ingest"
-      ],
+      "failed": [],
       "label": "medical",
-      "passed": false,
+      "passed": true,
       "title": "Candidate medical: no named slice beyond the noise band against query-layer-off in both modes; transform delays"
     }
   ]
