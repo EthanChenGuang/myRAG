@@ -486,6 +486,98 @@
           }
         ]
       }
+    },
+    "/v1.0/drives/drive-a/items/item-group-facets/permissions": {
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#drives('drive-a')/items('x')/permissions",
+        "value": [
+          {
+            "id": "perm-00001",
+            "roles": [
+              "owner"
+            ],
+            "grantedToV2": {
+              "user": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "displayName": "Neutral person",
+                "email": "owner@example.org"
+              }
+            }
+          },
+          {
+            "id": "perm-00016",
+            "roles": [
+              "read"
+            ],
+            "grantedToV2": {
+              "group": {
+                "id": "00000000-0000-4000-8000-0000000000c1",
+                "displayName": "Neutral group",
+                "email": "neutral-group@example.org"
+              },
+              "siteUser": {
+                "id": "11",
+                "displayName": "Neutral group",
+                "email": "neutral-group@example.org",
+                "loginName": "c:0o.c|federateddirectoryclaimprovider|neutral"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "/v1.0/drives/drive-a/items/item-no-role/permissions": {
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#drives('drive-a')/items('x')/permissions",
+        "value": [
+          {
+            "id": "perm-00001",
+            "roles": [
+              "owner"
+            ],
+            "grantedToV2": {
+              "user": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "displayName": "Neutral person",
+                "email": "owner@example.org"
+              }
+            }
+          },
+          {
+            "id": "perm-00017",
+            "roles": [],
+            "grantedToV2": {
+              "group": {
+                "id": "00000000-0000-4000-8000-0000000000c1",
+                "displayName": "Neutral group"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "/v1.0/drives/drive-a/items/item-owner-only/permissions": {
+      "status": 200,
+      "body": {
+        "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#drives('drive-a')/items('x')/permissions",
+        "value": [
+          {
+            "id": "perm-00001",
+            "roles": [
+              "owner"
+            ],
+            "grantedToV2": {
+              "user": {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "displayName": "Neutral person",
+                "email": "owner@example.org"
+              }
+            }
+          }
+        ]
+      }
     }
   }
 }

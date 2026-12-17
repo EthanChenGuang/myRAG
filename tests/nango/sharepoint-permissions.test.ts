@@ -38,7 +38,7 @@ vi.mock('@/lib/rag', async () => {
 
 import { syncSourcePermissions, type SyncSourcePermissionsInput } from '@/lib/nango/permission-sync';
 import { isRestrictedPermissionList, mapSharePointPermissions, readItemPermissions } from '@/lib/nango/sharepoint/permissions';
-import { syncSharePointConnection, type SharePointSyncHooks } from '@/lib/nango/sharepoint/sync';
+import { MAX_PERMISSION_RECHECKS, syncSharePointConnection, type SharePointSyncHooks } from '@/lib/nango/sharepoint/sync';
 import { logger } from '@/lib/logger';
 
 const OWNER = TWO_TENANT_IDS.userA;
@@ -249,7 +249,10 @@ const item = (id: string, tag: string): Row => ({
   parentReference: { driveId: DRIVE, id: 'item-root', siteId: 'site-a' },
 });
 
-const record = (fileId: string, tag: string): Row => ({
+const NOW = Date.parse('2026-12-17T12:00:00Z');
+const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString();
+
+const record = (fileId: string, tag: string, checkedAt: string | null = hoursAgo(1)): Row => ({
   id: `rec-${fileId}`,
   user_id: OWNER,
   connection_id: CONNECTION,
@@ -258,12 +261,13 @@ const record = (fileId: string, tag: string): Row => ({
   file_name: `${fileId}.txt`,
   document_id: `doc-${fileId}`,
   status: 'completed',
-  metadata: { drive_id: DRIVE, etag: etag(tag) },
+  metadata: { drive_id: DRIVE, etag: etag(tag), ...(checkedAt ? { permissions_checked_at: checkedAt } : {}) },
 });
 
-function syncHooks(applyAccess: ReturnType<typeof fakeApply>['apply']): SharePointSyncHooks {
+function syncHooks(applyAccess: ReturnType<typeof fakeApply>['apply'], overrides: Partial<SharePointSyncHooks> = {}): SharePointSyncHooks {
   return {
-    markSourceSeen: vi.fn(async () => undefined),
+    ...overrides,
+    markSourceSeen: overrides.markSourceSeen ?? vi.fn(async () => undefined),
     isSupportedFile: (name: string) => /\.txt$/i.test(name),
     ownerOnlyLabel: (userId: string) => [`u:${userId.toLowerCase()}`],
     processDocument: processDocumentWithMetadata as unknown as SharePointSyncHooks['processDocument'],
@@ -279,7 +283,7 @@ function syncHooks(applyAccess: ReturnType<typeof fakeApply>['apply']): SharePoi
   };
 }
 
-async function runSync(changes: Row[], records: Row[]) {
+async function runSync(changes: Row[], records: Row[], overrides: Partial<SharePointSyncHooks> = {}) {
   graph = await startFakeGraph('item-permissions');
   graph.respondOnce(STORED, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0002`, value: changes } });
   const memory = createNangoMemoryAdmin(
@@ -292,8 +296,8 @@ async function runSync(changes: Row[], records: Row[]) {
   );
   state.admin = memory.admin;
   const access = fakeApply();
-  const result = await syncSharePointConnection(CONNECTION, memory.admin as never, syncHooks(access.apply), { transport: graph.transport() });
-  return { result, inputs: access.inputs, memory };
+  const result = await syncSharePointConnection(CONNECTION, memory.admin as never, syncHooks(access.apply, overrides), { transport: graph.transport(), now: () => NOW });
+  return { result, inputs: access.inputs, memory, access };
 }
 
 describe('SharePoint sync applies item permissions (D-23)', () => {
@@ -339,5 +343,107 @@ describe('SharePoint sync applies item permissions (D-23)', () => {
     expect(graph!.calls.length).toBeGreaterThan(0);
     expect(graph!.calls.every((call) => !call.hasPrefer)).toBe(true);
     expect(graph!.calls.every((call) => !/deltashowsharingchanges/i.test(call.pathAndQuery))).toBe(true);
+  });
+});
+
+const recordMetadata = (memory: ReturnType<typeof createNangoMemoryAdmin>, fileId: string) =>
+  memory.tables.nango_sync_records.find((row) => row.file_id === fileId)!.metadata as Row;
+
+describe('SharePoint permission recheck of unchanged items (D-20, review HR-01, MR-01, LR-01, LR-02)', () => {
+  it('re-reads an unchanged item whose last read is stale and narrows it after a revoke at the source', async () => {
+    const { inputs, memory, result } = await runSync([item('item-mapped', 'f1')], [record('item-mapped', 'f1', hoursAgo(30))]);
+    expect(result.skipped).toBe(1);
+    expect(processDocumentWithMetadata).not.toHaveBeenCalled();
+    expect(inputs.map((input) => input.documentId)).toEqual(['doc-item-mapped']);
+    expect(recordMetadata(memory, 'item-mapped')).toMatchObject({ etag: etag('f1'), permissions_checked_at: new Date(NOW).toISOString(), access: { reason: 'source_mapped' } });
+
+    await graph!.close();
+    graph = await startFakeGraph('item-permissions');
+    graph.respondOnce(permissionsPath(DRIVE, 'item-mapped'), {
+      status: 200,
+      body: { value: [{ id: 'perm-00001', roles: ['owner'], grantedToV2: { user: { id: 'u-1', email: 'owner@example.org' } } }] },
+    });
+    const { apply: applyAccess } = fakeApply();
+    const hooks = syncHooks(applyAccess);
+    const memory2 = createNangoMemoryAdmin(
+      {
+        nango_connections: [connectionRow()],
+        nango_sync_records: [record('item-mapped', 'f1', hoursAgo(25))],
+        rag_source_delta_tokens: [{ connection_id: ROW_ID, feed: 'graph_delta', feed_key: DRIVE, delta_link: STORED, next_link: null }],
+      },
+      { storeWrites: true },
+    );
+    graph.respondOnce(STORED, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0003`, value: [] } });
+    await syncSharePointConnection(CONNECTION, memory2.admin as never, hooks, { transport: graph.transport(), now: () => NOW });
+    const keys = (await applyAccess.mock.results[0].value) as ConnectorAccessResult;
+    expect(keys.keys).toEqual([`u:${OWNER_MEMBER}`]);
+    expect(keys.reason).toBe('source_mapped');
+  });
+
+  it('narrows an unchanged item after its group mapping is removed', async () => {
+    const saved = GROUP_MAP[GROUP_KNOWN];
+    delete GROUP_MAP[GROUP_KNOWN];
+    try {
+      const { access, inputs } = await runSync([], [record('item-mapped', 'g1', null)]);
+      expect(inputs).toHaveLength(1);
+      const outcome = (await access.apply.mock.results[0].value) as ConnectorAccessResult;
+      expect(outcome).toMatchObject({ keys: [`u:${OWNER_MEMBER}`], failClosed: true, reason: 'unmapped_source' });
+    } finally {
+      GROUP_MAP[GROUP_KNOWN] = saved;
+    }
+  });
+
+  it('does not re-read an unchanged item read within the interval', async () => {
+    const { inputs } = await runSync([item('item-mapped', 'h1')], [record('item-mapped', 'h1', hoursAgo(23))]);
+    expect(inputs).toHaveLength(0);
+    expect(permissionCalls(graph!)).toHaveLength(0);
+  });
+
+  it('a failed read on ingest keeps no read time, so the next run retries it (MR-01)', async () => {
+    const { memory } = await runSync([item('item-failing', 'i1')], []);
+    const metadata = recordMetadata(memory, 'item-failing');
+    expect(metadata.permissions_checked_at).toBeNull();
+    expect(metadata.access).toMatchObject({ sourceError: 'fetch_failed', failClosed: true });
+
+    graph!.respondOnce(`${START}?token=delta-0002`, { status: 200, body: { '@odata.deltaLink': `https://graph.microsoft.com${START}?token=delta-0003`, value: [] } });
+    graph!.calls.length = 0;
+    const { apply: applyAccess, inputs } = fakeApply();
+    await syncSharePointConnection(CONNECTION, memory.admin as never, syncHooks(applyAccess), { transport: graph!.transport(), now: () => NOW + 60_000 });
+    expect(permissionCalls(graph!).map((call) => call.pathAndQuery)).toEqual([permissionsPath(DRIVE, 'item-failing')]);
+    expect(inputs.map((input) => input.documentId)).toEqual(['doc-item-failing']);
+  });
+
+  it('reads at most MAX_PERMISSION_RECHECKS unchanged items per run, oldest read first', async () => {
+    const records = Array.from({ length: MAX_PERMISSION_RECHECKS + 5 }, (_, index) => record(`item-bulk-${String(index).padStart(3, '0')}`, 'j1', hoursAgo(48 + index)));
+    await runSync([], records);
+    const calls = permissionCalls(graph!);
+    expect(calls).toHaveLength(MAX_PERMISSION_RECHECKS);
+    expect(calls[0].pathAndQuery).toBe(permissionsPath(DRIVE, `item-bulk-${String(MAX_PERMISSION_RECHECKS + 4).padStart(3, '0')}`));
+  });
+
+  it('runs the permission step once per file when the record update fails after it (LR-02)', async () => {
+    const markSourceSeen = vi.fn(async () => {
+      throw new Error('neutral failure');
+    });
+    const { inputs, result } = await runSync([item('item-mapped', 'k2')], [record('item-mapped', 'k1')], { markSourceSeen });
+    expect(result.failed).toBe(1);
+    expect(inputs).toHaveLength(1);
+    expect(permissionCalls(graph!)).toHaveLength(1);
+  });
+});
+
+describe('SharePoint permission mapping review fixes (MR-02, LR-03)', () => {
+  it('classifies an identity with group and siteUser facets as the group', async () => {
+    const { inputs, keys } = await apply('item-group-facets');
+    expect(inputs[0].principals).toContainEqual({ kind: 'group', id: GROUP_KNOWN });
+    expect(inputs[0].principals.filter((principal) => principal.kind === 'user')).toHaveLength(1);
+    expect(keys).toEqual([`g:${ACCESS_GROUP}`, `u:${OWNER_MEMBER}`].sort());
+  });
+
+  it('an entry without a read-or-higher role is unresolved and fails closed', async () => {
+    const { keys, summary } = await apply('item-no-role');
+    expect(summary.counts.unresolved).toBe(1);
+    expect(keys).toEqual([`u:${OWNER_MEMBER}`]);
+    expect(mapSharePointPermissions([{ roles: ['custom-role'], grantedToV2: { group: { id: GROUP_KNOWN } } }], DRIVE)).toEqual([{ kind: 'unresolved' }]);
   });
 });

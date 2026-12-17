@@ -79,23 +79,35 @@ export async function readItemPermissions(
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /**
- * One identity set (grantedToV2, a grantedToIdentitiesV2 entry, or the deprecated grantedTo) as a principal: a user
- * (or site user) by address, an Entra group by object id, a SharePoint site group by drive and id (its id is unique
- * only within the site, so it never matches a group of another site). Anything else is unresolved.
+ * One identity set (grantedToV2, a grantedToIdentitiesV2 entry, or the deprecated grantedTo) as a principal: an Entra
+ * group by object id, a SharePoint site group by drive and id (its id is unique only within the site, so it never
+ * matches a group of another site), else a user (or site user) by address. Group facets come first: SharePoint adds a
+ * siteUser facet, the site's view of the same principal, next to a group. Anything else is unresolved.
  */
 function identityPrincipal(identity: unknown, driveId: string): SourcePrincipal {
     if (!isRecord(identity)) return { kind: 'unresolved' };
+    if (isRecord(identity.group)) {
+        const group = text(identity.group.id);
+        return group ? { kind: 'group', id: group } : { kind: 'unresolved' };
+    }
+    if (isRecord(identity.siteGroup)) {
+        const siteGroup = text(identity.siteGroup.id);
+        return siteGroup ? { kind: 'group', id: `site-group:${driveId}:${siteGroup}` } : { kind: 'unresolved' };
+    }
     const user = isRecord(identity.user) ? identity.user : null;
     const siteUser = isRecord(identity.siteUser) ? identity.siteUser : null;
     if (user || siteUser) {
         const address = (text(user?.email) || text(siteUser?.email)).toLowerCase();
         return address.includes('@') ? { kind: 'user', address } : { kind: 'unresolved' };
     }
-    const group = isRecord(identity.group) ? text(identity.group.id) : '';
-    if (group) return { kind: 'group', id: group };
-    const siteGroup = isRecord(identity.siteGroup) ? text(identity.siteGroup.id) : '';
-    if (siteGroup) return { kind: 'group', id: `site-group:${driveId}:${siteGroup}` };
     return { kind: 'unresolved' };
+}
+
+/** Graph and SharePoint role values that grant at least read on an item; an entry without one is unresolved (LR-03). */
+const READ_ROLES = new Set(['read', 'write', 'owner', 'member', 'sp.owner', 'sp.member', 'sp.full control', 'sp.edit', 'sp.contribute', 'sp.view']);
+
+function grantsRead(permission: Record<string, unknown>): boolean {
+    return Array.isArray(permission.roles) && permission.roles.some((role) => typeof role === 'string' && READ_ROLES.has(role.trim().toLowerCase()));
 }
 
 function linkPrincipals(permission: Record<string, unknown>, link: Record<string, unknown>, driveId: string): SourcePrincipal[] {
@@ -120,7 +132,7 @@ const principalKey = (principal: SourcePrincipal): string => {
 
 /**
  * Maps Graph item permissions to source principals: grantedToV2 is preferred over the deprecated grantedTo, inherited
- * entries (inheritedFrom set) count like direct ones, any role grants read. A sharing link maps only where a sharing
+ * entries (inheritedFrom set) count like direct ones, and an entry needs a known read-or-higher role. A sharing link maps only where a sharing
  * rule kind exists (anonymous to `anyone`; a specific-people link to its identities); every other link is unresolved.
  */
 export function mapSharePointPermissions(permissions: readonly Record<string, unknown>[], driveId: string): SourcePrincipal[] {
@@ -129,7 +141,8 @@ export function mapSharePointPermissions(permissions: readonly Record<string, un
     for (const permission of permissions) {
         const link = permission.link;
         let found: SourcePrincipal[];
-        if (isRecord(link)) found = linkPrincipals(permission, link, driveId);
+        if (!grantsRead(permission)) found = [{ kind: 'unresolved' }];
+        else if (isRecord(link)) found = linkPrincipals(permission, link, driveId);
         else if (permission.grantedToV2 !== undefined && permission.grantedToV2 !== null) found = [identityPrincipal(permission.grantedToV2, driveId)];
         else found = [identityPrincipal(permission.grantedTo, driveId)];
         for (const principal of found) {
@@ -144,7 +157,9 @@ export function mapSharePointPermissions(permissions: readonly Record<string, un
 
 /**
  * D-23, Research Q8: for a caller that is not the item owner Graph returns only the permissions that apply to the
- * caller. A list without an `owner` role entry is treated as that partial view: the document fails closed.
+ * caller. A list without an `owner` role entry is treated as that partial view: the document fails closed. Any owner
+ * entry counts, an inherited site owners group included, so a partial view can still map; it only ever omits entries,
+ * so it never maps wider than the source grants.
  */
 export function isRestrictedPermissionList(permissions: readonly Record<string, unknown>[]): boolean {
     return !permissions.some((permission) => Array.isArray(permission.roles) && permission.roles.some((role) => typeof role === 'string' && role.toLowerCase() === 'owner'));
