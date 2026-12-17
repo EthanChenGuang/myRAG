@@ -2895,3 +2895,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-17T18:03Z 10-14: operator reset allowed by owner; W-14-1 blocked by proxy replacing Authorization header (401 invalid_session); exec/10-14@09fdfda8; route decision (a) recommended. Handover updated.
 - 2026-12-17T18:29Z 10-14: owner chose route (a); W-14-2 report recorded exec/10-14@5ac0ec45; awaits go W-14-2, then start OS-14-3. Handover updated.
 - 2026-12-17T18:32Z 10-14: W-14-2 partial (11 defs written; attribute apply batch 1 timed out 57014, rolled back); exec/10-14@3d7431e6; W-14-3 option (1) recommended, needs owner go. Handover updated.
+- 2026-12-17T19:01Z 10-14: W-14-3 first call timed out again (25 docs = 14,972 chunk rows); exec/10-14@01e9d825; W-14-4 prepared (15 parts <=3,300 chunk rows), awaits go W-14-4. Handover updated.
