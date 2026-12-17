@@ -78,6 +78,6 @@ CODE=$?
 
 # (6) no local application process; one line each
 echo "{\"time\": \"$(now)\", \"running\": 0, \"env_files\": $(env_files), \"state\": \"$(basename "$FILE" .json)\"}" >> "$LOGD/stack-stop.jsonl"
-echo "{\"time\": \"$START\", \"method\": \"POST\", \"kind\": \"arm run\", \"purpose\": \"11-11 $STEP $(basename "$RUN") ($(basename "$FILE"))\", \"status\": $CODE}" >> "$LOGD/calls.jsonl"
+echo "{\"at\": \"$START\", \"method\": \"POST\", \"endpoint_kind\": \"arm run\", \"purpose\": \"11-11 $STEP $(basename "$RUN") ($(basename "$FILE")), exit $CODE\", \"status\": \"$([ $CODE = 0 ] && echo ok || echo $CODE)\"}" >> "$LOGD/calls.jsonl"
 echo "arm $(basename "$RUN") exit $CODE"
 exit $CODE
