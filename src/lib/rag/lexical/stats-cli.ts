@@ -17,12 +17,14 @@ import {
   enableTenantStats,
   finishStatsCheck,
   finishStatsRebuild,
+  lexicalIndexAdvice,
   listStatsTenants,
   pageStatsRun,
   rebuildTenantStats,
   startStatsRun,
   statusStatsRun,
   statusTenantStats,
+  type LexicalIndexAdvice,
   type LexstatsDb,
   type StatsRun,
   type StatsRunKind,
@@ -30,10 +32,11 @@ import {
   type TenantStatsStatus,
 } from './stats-admin';
 
-export const LEXSTATS_COMMANDS = ['enable', 'rebuild', 'compact', 'check', 'status', 'disable', 'abort'] as const;
+export const LEXSTATS_COMMANDS = ['enable', 'rebuild', 'compact', 'check', 'status', 'disable', 'abort', 'index'] as const;
 export type LexstatsCommand = (typeof LEXSTATS_COMMANDS)[number];
 
-export type LexstatsTarget = { kind: 'tenant'; tenantKey: string } | { kind: 'all' };
+/** `site`: the whole database (the `index` sub-command, 1062); it names no tenant. */
+export type LexstatsTarget = { kind: 'tenant'; tenantKey: string } | { kind: 'all' } | { kind: 'site' };
 
 export type ParsedLexstatsArgs =
   | {
@@ -89,6 +92,7 @@ const PREFIX = '[Lexical Stats]';
 
 export const USAGE =
   'usage: npm run rag:lexstats -- <enable|rebuild|compact|check|status|disable|abort> [--tenant <key> | --all] [--cluster] [--repair] [--max-rows <n>] [--json]\n' +
+  '       npm run rag:lexstats -- index [--json]: read-only, whether the narrow lexical index 1045 is advised on this database (1062)\n' +
   '  --cluster (enable, rebuild, check, disable): the cluster-aware statistics of RAG_LEXICAL_DF_MODE=cluster; disable --cluster removes only those\n' +
   `  --paged (enable, rebuild, check): build or check in pages; [--page-size <1-${MAX_PAGE_SIZE}>] (default ${DEFAULT_PAGE_SIZE}) [--resume | --restart] [--max-pages <n>]\n` +
   '  abort --tenant <key>: removes the tenant\'s open paged run; the live statistics are unchanged. Exit 3: a paged run was left open, run the same command again';
@@ -98,6 +102,8 @@ export function parseLexstatsArgs(argv: string[]): ParsedLexstatsArgs {
   const [command, ...rest] = argv;
   if (command === undefined) return { ok: false, error: 'missing sub-command' };
   if (!(LEXSTATS_COMMANDS as readonly string[]).includes(command)) return { ok: false, error: `unknown sub-command: ${command.slice(0, 32)}` };
+
+  if (command === 'index') return parseIndexArgs(rest);
 
   const seen = new Set<string>();
   let tenantKey: string | null = null;
@@ -176,6 +182,30 @@ export function parseLexstatsArgs(argv: string[]): ParsedLexstatsArgs {
     resume,
     restart,
     maxPages,
+  };
+}
+
+/** `index [--json]`: no tenant, no other option (1062). */
+function parseIndexArgs(rest: string[]): ParsedLexstatsArgs {
+  let json = false;
+  for (const arg of rest) {
+    if (arg !== '--json') return { ok: false, error: `index takes only --json (got ${arg.slice(0, 32)})` };
+    if (json) return { ok: false, error: '--json was given twice' };
+    json = true;
+  }
+  return {
+    ok: true,
+    command: 'index',
+    target: { kind: 'site' },
+    repair: false,
+    maxRows: DEFAULT_COMPACT_MAX_ROWS,
+    json,
+    cluster: false,
+    paged: false,
+    pageSize: DEFAULT_PAGE_SIZE,
+    resume: false,
+    restart: false,
+    maxPages: null,
   };
 }
 
@@ -526,6 +556,9 @@ async function runTenantFlow(
       emit({ status: await statusTenantStats(db, tenantKey), extra: { aborted } });
       return true;
     }
+    case 'index':
+      // Site-wide and answered by runIndex before any tenant loop; never reached per tenant.
+      return false;
   }
 }
 
@@ -609,6 +642,8 @@ export async function runLexstatsCli(argv: string[], io: CliIo, deps: LexstatsDe
     return 2;
   }
 
+  if (parsed.command === 'index') return runIndex(io, deps.db, parsed.json);
+
   let failed = false;
   let open = false;
   let stopped = false;
@@ -642,6 +677,67 @@ export async function runLexstatsCli(argv: string[], io: CliIo, deps: LexstatsDe
   } finally {
     removeInterrupt?.();
   }
+}
+
+const ADVICE_HINT: Record<LexicalIndexAdvice['advice'], string> = {
+  build_1045:
+    'more than one tenant or chunking profile holds lexical text: build 1045 from psql (CREATE INDEX CONCURRENTLY, quick 261208-lpgin OWNER-APPLY.md), then apply 1045; keep the 0401 index',
+  present: '1045 is built and valid; keep the 0401 index',
+  not_needed: 'one tenant and one chunking profile (or no lexical text): 1045 narrows nothing here; keep the 0401 index',
+  invalid_rebuild: 'an INVALID index of the 1045 name (a failed concurrent build): drop it, then build it again (OWNER-APPLY.md)',
+};
+
+/**
+ * `index` (1062): one read-only call, counts and index state only (no tenant key, no profile id). Exit 0; 1 on a failed call, with
+ * "apply 1062" when the function is missing. Nothing is built: the two statements are printed for the owner to run from psql.
+ */
+async function runIndex(io: CliIo, db: LexstatsDb, json: boolean): Promise<number> {
+  let a: LexicalIndexAdvice;
+  try {
+    a = await lexicalIndexAdvice(db);
+  } catch (error) {
+    if (error instanceof LexstatsRpcError) {
+      io.err(`${PREFIX} index: ${error.rpc} failed (${error.code})`);
+      if (error.code === 'PGRST202' || error.code === '42883') io.err(`${PREFIX} index: rag_lexical_index_advice is missing: apply 1062`);
+    } else io.err(`${PREFIX} index failed (${error instanceof Error ? error.name : 'unknown'})`);
+    return 1;
+  }
+  if (json) {
+    io.out(
+      JSON.stringify({
+        command: 'index',
+        tenants: a.tenants,
+        profiles: a.profiles,
+        counts_source: a.countsSource,
+        counts_complete: a.countsComplete,
+        btree_gin_installed: a.btreeGinInstalled,
+        index_name: a.indexName,
+        index_present: a.indexPresent,
+        index_valid: a.indexValid,
+        index_bytes: a.indexBytes,
+        index_idx_scan: a.indexIdxScan,
+        base_index_idx_scan: a.baseIndexIdxScan,
+        advice: a.advice,
+        create_sql: a.createSql,
+        drop_sql: a.dropSql,
+      }),
+    );
+    return 0;
+  }
+  const v = (n: number | null) => (n === null ? '-' : String(n));
+  io.out(
+    `${PREFIX} index tenants=${a.tenants} profiles=${a.profiles} counts=${a.countsSource} complete=${a.countsComplete} btree_gin=${a.btreeGinInstalled}`,
+  );
+  io.out(
+    `${PREFIX} index ${a.indexName} present=${a.indexPresent} valid=${a.indexValid} bytes=${v(a.indexBytes)} idx_scan=${v(a.indexIdxScan)} base_idx_scan=${v(a.baseIndexIdxScan)}`,
+  );
+  io.out(`${PREFIX} index advice=${a.advice}: ${ADVICE_HINT[a.advice]}`);
+  if (a.advice === 'build_1045' || a.advice === 'invalid_rebuild') {
+    if (!a.btreeGinInstalled) io.out(`${PREFIX} index btree_gin is not installed: install it first (OWNER-APPLY.md step 1)`);
+    if (a.advice === 'invalid_rebuild') io.out(`${PREFIX} index drop: ${a.dropSql}`);
+    io.out(`${PREFIX} index create: ${a.createSql}`);
+  } else if (a.advice === 'present') io.out(`${PREFIX} index rollback: ${a.dropSql}`);
+  return 0;
 }
 
 async function allTenants(
