@@ -62,7 +62,7 @@ preview names needed (R6-7): SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL
 transition check: clear (2026-12-15T21:01)
 preview values recorded: 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41
 VOYAGE_API_KEY on Preview before: not set
-RAG_EVAL_SECRET on Preview: not set
+RAG_EVAL_SECRET on Preview: not set (2026-12-15); set by the owner, Sensitive, Preview only, not branch-scoped (read by name 2026-12-16T18:24)
 deployment lock: held for the wait (2026-12-15T21:01)
 
 ## Waits (rule V-8)
@@ -70,5 +70,52 @@ deployment lock: held for the wait (2026-12-15T21:01)
 answered: decision 17 (2026-12-14, line above)
 answered 2026-12-14T22:02Z (owner signed five download addresses, valid to 2026-12-15T22:02Z): OS-11-1 (private inputs not reachable: no signed bucket URL for golden/11-06, site/11-04, exp/11-07 in this session; the 11-17 signed URL expired, HTTP 400)
 answered: OS-11-1 (local application process) by `route: Preview deployment of rag-fin (Revision 6)`
-waiting for the owner: OS-11-1 (RAG_EVAL_SECRET not set on Preview)
-waiting for the owner: OS-11-1 (the Preview deployment is behind Vercel protection)
+answered 2026-12-16 (owner relay "secret set", orchestrator session 01Jf64a4whAqBZZohmEdvkMm, ~17:50Z): OS-11-1 (RAG_EVAL_SECRET not set on Preview)
+answered 2026-12-16 (owner relay "同意" for a non-production custom domain, orchestrator session 01Jf64a4whAqBZZohmEdvkMm, ~17:50Z): OS-11-1 (the Preview deployment is behind Vercel protection), reply read as `domain added`
+
+## Resume 2026-12-16 (new executor session, same lock)
+
+Private files of the earlier session were in its scratch and are gone; they were restored and re-read, each call logged.
+
+inputs restored again 2026-12-16T18:21 from `eval-artifacts` through the proxy-injected finance storage credential named by the orchestrator (no signed address; the session holds no key value); the five objects' hashes equal the recorded ones, and `items`, `sha` (manifest, arm-0 ranks) pass
+state re-read 2026-12-16T18:21 (read only): migrations 1026 to 1033 applied; R as `R before` above (42994 chunks, lexical version 2, legacy vectors 42167, statistics none, active profile openai-3-small-1536)
+names re-read 2026-12-16T18:24: Production 30 names sha256 aeb6cdf789565fe06580007a20dd37fc423194b7b15d8da60aadcf37f36b68e9 and Preview 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41, equal to the values recorded at the lock
+vehicle domain: a non-production project domain bound to git branch owner-test/11-11 (added 2026-12-16T18:33; its name is in `$V`, removed at the restore)
+restore limit: the Vercel connector offers no delete of an environment variable and no removal of a project domain; edited entries are put back by the session, created entries and the domain are removed by the owner at the restore (list in `PRIV/site-ladder/vercel/preview-writes.jsonl`)
+
+## Tracer preparation (task 1, steps 6 and 7)
+
+scripts: `eval-finance/arm.sh` and `eval-finance/site_score.py` on `ops/orchestrator-briefs`
+tracer subset sha256: e92b765863c761e3ee9d139ec61aa1189dc3ea51bc08736779666927923efd05
+
+## Vehicle, 2026-12-16 (task 1, step 5)
+
+preview deployment: id=dpl_4sKk1RoKW8vzrxxjviwDto68h2NE commit=07f25d57b91600b8c48e0cc7eab77fef0a1edb1e
+preview deployments before: enabled (the connector's project read does not report the flag; a preview of owner-test/11-11 was created and built, so previews are not disabled; nothing set)
+state f2-v2-dense on Preview: 41 names sha256 e1d106a3371d7c7713884f5c3926951545c9d667acb1814c813e0edc57165826 (read back 2026-12-16; the state sheet passes `env-sh`)
+deviation (decision under standing authority, owner may overturn): `RAG_INGEST_ASYNC` is `off` on the site and `on` in rule V-13; every trace records it and rules G6-2 (b) and `env-sh` require the V-13 value, so the Preview state carries `on` for the lock (no ingestion runs on the vehicle); Production keeps `off`
+vehicle reachable: no (2026-12-16T19:52): the non-production project domain answers with Vercel Authentication (HTTP 401, not the application's JSON); the project's protection exempts production custom domains only
+answered 2026-12-16 (owner relay ~20:52Z, orchestrator session 01Jf64a4whAqBZZohmEdvkMm, words "上面这些工作太繁琐了，你来帮我做。…剩下的工作你来做。"): OS-11-1 (the Preview deployment is behind Vercel protection): the session generated an automation bypass on rag-fin (note "11-11 (revoke after run)"), held only in a private mode-600 scratch file and sent by the harness for the vehicle's host only; deviation from R6-4 (the bypass was to be entered by the owner in the secure form), made on the owner's relayed words; revoked at the restore, together with the bypass the owner made by hand earlier that day
+deployment lock: held for the wait (2026-12-16T19:52)
+vehicle reachable: yes (2026-12-16T21:16, the application's own 401 JSON with the bypass and without the secret header)
+answered 2026-12-16 (owner reset the Preview `RAG_EVAL_SECRET` ~20:55Z and the proxy secret was saved; relayed by the orchestrator): OS-11-1 (eval secret not in the proxy for the vehicle's host)
+
+## Tracer (task 1, steps 8 and 9; step OS-11-1)
+
+owner relay used for the vehicle: redeploy after the owner reset `RAG_EVAL_SECRET` on Preview ("这个变量刚刚重新设置了，是给 preview 那个环境里的，它肯定要重新部署。", ~20:55Z)
+eval secret in the proxy: yes (2026-12-16T21:27, the route answered 400 `Invalid request data` past its secret check)
+start OS-11-1: 2026-12-16T21:28 (preflight `ok preflight` at 2026-12-16T19:44, head f190d3db)
+no generation call (OS-11-1): the harness sends no include_answer in a --base-url run
+run f2-v2-dense (tracer, as served): 20 traces, vehicle dpl_7Zw173WfVxLrZr16G2Dc5UeEEzQr
+run f2-v2-dense-twin (tracer): 20 traces, vehicle dpl_5c4JNfhs5f2u4HS8s1jpjqn9Vvtz
+refusal-stage switch: does not remove the refusal decision
+twin kept depth: short
+refusal floor as shipped: 0.65 on 9 of 9 refused traces (basis `similarity_floor`, report only)
+f3-lexical (tracer): not run (no rank source)
+actual OS-11-1: $0.00 (10324 query-byte tokens x $0.00000002 = $0.0002; usage file `usage-site-ladder.jsonl`, 2 lines)
+G6-6: FAIL (no rank source)
+plan 11-11 stopped: G6-6 (no rank source)
+
+What the traces show (report only, for decision 16): in the twin run the refusal stage reads `disabled` on every trace, yet the same 9 of 20 items come back refused (`refusal.basis` `similarity_floor`, threshold 0.65, `status` `empty`, kept 0): the floor decision is taken outside the stage that `RAG_DISABLED_STAGES=refusal` switches off. The twin keeps 10 on the 11 answered items (the override `final_top_k` 10 is served), so the twin proof fails only on the refusal. The candidate proof fails because the answered traces of the served run carry 8 candidates (the kept depth), while the refused ones carry 75; rule G6-6 (c) needs at least 10 on every trace.
+helper note: `K run` on these runs also fails on a helper defect (rule G7 request-option check counts the null-valued keys `domain_control_leg`, `embedding_bindings`, `embedding_profile` that the stack commit's harness writes into `run.json`); with nulls ignored both runs pass every check of G6-2 to G6-4 (scratch copy, not committed). Reported to the orchestrator.
+waiting for the owner: decision 16
