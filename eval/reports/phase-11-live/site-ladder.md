@@ -145,4 +145,12 @@ tracer complete
 
 owner word OS-11-3: start finance rerank arms [owner 2026-12-17 ~12:26Z, words "上面这几条都按你的建议来执行。" answering the orchestrator's list that included `start finance rerank arms`; relayed by the orchestrator session 01Jf64a4whAqBZZohmEdvkMm under the owner's relay rule of 12:27Z; the owner's conditions: VOYAGE_API_KEY set by the owner on Preview, the estimate sent first, $3 or more waits for the owner]
 VOYAGE_API_KEY on Preview: not set (read by name 2026-12-17T12:32)
-waiting for the owner: OS-11-3 (VOYAGE_API_KEY not set on Preview)
+answered: OS-11-3 (VOYAGE_API_KEY not set on Preview): set by the owner on Preview, Sensitive (read by name 2026-12-17T17:58)
+
+## Step OS-11-2: Reference A probe and the ladder runs (task 2, part A)
+
+start OS-11-2: 2026-12-17T12:41 (preflight `ok preflight` at 2026-12-17T12:24)
+no generation call (OS-11-2): the harness sends no include_answer in a --base-url run
+Reference A probe: served
+Reference A probe detail: 5 of 5 traces, each with 25 candidates of R (legacy pipeline, vehicle dpl_BKUM3R62uVKmvDqp3zv37Mg3au6t, state f0-default 42 names sha256 3cc841ace7f9f1c3bd540fedaa1d01842ecdb8bb6bd41f31ccb56c2ba7806ab5); 1 of 5 refused
+deviation (decision under standing authority, owner may overturn): `arm.sh` does not run `env-sh` on Reference A's sheet, because `f0-default` carries `RAG_PIPELINE=legacy` and `RAG_INGEST_PIPELINE=legacy`, which the site constants of rule V-13 never allow; rule G6-7 reads only the probe's traces and log
