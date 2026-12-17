@@ -65,7 +65,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
 | 08.1-10→13 medical 结构/词典/候选 | exec/08.1-10 @ 558597cd69 | 干跑 exit 2 正常；等 owner 起始句（§6 A） | 新会话从该分支继续；owner 在新会话里打 §6 A 的三句 |
 | 08.1-14 | — | 搁置，需要 08.1-10..13 产出的 13-candidate.md | 等 08.1-13 |
 | 08.1-28 medical golden 扩充 + judges（上限 $25） | exec/08.1-28 @ d025e35e（建在 exec/08.1-28-r @ 79b46c60 上） | owner 已在会话里打 "Use rule F2"（2026-12-17）；gates 第 58 段（c1273356，合并时要重新编号）登记 F2；保留 216 新题（184 可答），总体 431 可答（目标 500，差 69），最小可见差 0.0215；花费不变，今天 $0 | 剩下的都免费：从 packets 重建 kept 文件、核对合并决定文件对 f4242bc5、冻结。需要 owner 给两个签名下载链接（§6 C） |
-| 10-14 legal org L | exec/10-14 @ 3e926d41 | 11/11 属性定义已写入 L。属性值：W-14-2/3/4 都因 rag_import_document_attributes 60s 超时（57014）失败；W-14-4 只进了 1/677 文档（140 chunk 行 + 其标识符重建），一个 3,284 chunk 的文档单独也超时。结论：大文档走 CLI/PostgREST 根本加不了属性（产品限制，trunk 后续修，未改）。已准备 W-14-5：676 条语句，每条一次 rag_import_document_attributes(L, 单文档, false)，载荷与未改 CLI 构造的完全相同；经 Management API 跑（60s 设置不生效）。运行单在旧会话容器里，私有未提交——换账号后需在新会话重新生成 | 这是 Supabase SQL 写，需要 owner 在会话里打 "执行"（或 owner desk 跑）。之后 CLI：rag:attributes --reindex-identifiers（干跑+apply）、6 个 pattern、rag:identifiers、事后读，然后 OS-14-3 |
+| 10-14 legal org L | exec/10-14 @ d6d008cf | 11/11 属性定义已写入。owner 打了 "执行 W-14-5"：属性导入 677/677 文档、38,778 chunk 行（与干跑一致；676 次经 Management API 单文档调用，全部 201）。rag:attributes --reindex-identifiers：660/677 文档写入，17 个最大文档在 rag_write_chunk_identifiers 超时（57014，60s）。没跑：6 个 identifier pattern、rag:identifiers。产品限制（trunk 后续修，未改）：整文档属性/标识符写入函数在 60s 内处理不了约 3,000 chunk 以上的文档 | W-14-6 需 owner go + 执行：① createIdentifierPattern 写 6 个 pattern；② rag:identifiers 干跑+运行（会覆盖那 17 个）；③ 仍 57014 的文档，用只记录写入的直通客户端抓 rag_write_chunk_identifiers 载荷，经 Management API 发送；④ 事后读，然后 OS-14-3（估 $3.45） |
 | 11-11 finance rerank ladder | exec/11-11-r6 @ b2bbb06455 | 旧会话卡在 "Vercel — Edit Project Env" 权限提示（设置 Reference A probe 状态 f0-default）；持有 rag-fin Preview 锁 | 新会话从该分支继续，重新做那一步；owner 批准 Vercel 环境变量修改 |
 | 11-12 finance re-embed 候选 | exec/11-12 @ 91f25f68a7 | 搁置到 11-11 结束、释放 rag-fin Preview 锁 | 之后需 owner 决定 19（推荐 R）、20（推荐 a，约 $5.37）、4 和 OS-12-2 原句 |
 | 11-13 | — | 搁置 | — |
@@ -83,7 +83,7 @@ main 当前：`ddf4e7c6d37b9b82a823312655d1ea1654a76461`（train 104c，PR #259�
   - "STRUCT-DATA 执行 task 3 part A (rules apply, rag-med attribute switches and redeploy, schema and header)"
   - "STRUCT-DATA 执行 task 3 part B (attribute import twice, A2, restore and redeploy, probe)"
   （part A、B 含 rag-med 重新部署，打字即同意部署。）
-- **B. 10-14**：分批导入都超时，改为 W-14-5：经 Management API 逐文档跑 676 条写入（数据库写）。在 10-14 会话里打 "W-14-5 执行"。旧会话里运行单已准备；新账号需重新生成。之后会自动跑剩下的 CLI 步骤和 OS-14-3（估 $3.45）。
+- **B. 10-14**：属性值已全部导入（677/677）；标识符重建 660/677。在 10-14 会话里打 "go W-14-6 执行"（写 6 个 pattern、rag:identifiers、超时文档经 Management API 补写），之后自动跑 OS-14-3（估 $3.45）。
 - **C. 08.1-28**（F2 已选，不用再打决定句）：从 medical 项目 fsgaeysipkukqoocgzbx 的存储桶 eval-artifacts（https://supabase.com/dashboard/project/fsgaeysipkukqoocgzbx/storage/buckets/eval-artifacts）给下面两个文件生成签名**下载**链接（有效期至少 2 小时，建议 1 天），贴进 08.1-28 的新会话：`medical/phase-08.1/review/v2/slot01.bin`（tar 应为 2fe9c937…）、`medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl`（应为 655d8142…）。之后还要：冻结输出的签名上传链接；以及是否移除 MYRAG_EVAL_ANTHROPIC_KEY 的问题（该 key 现属组织 346499，本计划从没用过）。
 - **11-11**：批准新会话里的 Vercel Edit Project Env 提示。
 - **myrag 生产部署**：main ddf4e7c6d 还没部署到 myrag 生产；需要 owner 在调度员会话里说 "同意部署 myrag"。
