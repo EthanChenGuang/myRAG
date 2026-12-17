@@ -16660,7 +16660,7 @@
     },
     "QueryParams": {
       "config_hash": null,
-      "group_deadline_ms": 900,
+      "group_deadline_ms": 1050,
       "history_turn_chars": 1000,
       "history_turns": 6,
       "langid_timeout_ms": 30,

@@ -128,7 +128,7 @@ def test_query_stage_latency_against_the_query_budget_per_language_and_category(
     golden, traces = _query_fixture()
     layer = _build(golden, traces, budgets=load_latency_budgets(BUDGETS_PATH)).query_layer
     assert layer.budget_profile == "chat"
-    assert (layer.query_budget.p50_ms, layer.query_budget.p95_ms) == (600, 1200)
+    assert (layer.query_budget.p50_ms, layer.query_budget.p95_ms) == (1100, 1200)
     # Sequential gate + condense + cache plus the slowest parallel transform: 401, 1201, 501, 1, 1, 1.
     assert layer.query_latency.latency.p95_ms == 1201.0
     assert layer.query_latency.status == "over"

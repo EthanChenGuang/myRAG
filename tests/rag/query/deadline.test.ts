@@ -3,15 +3,19 @@ import {
   GROUP_DEADLINE_CAP_MS,
   groupDeadlineMs,
   groupDeadlineSignal,
+  KB_SHARES_TIMEOUT_CAP_MS,
+  kbSharesTimeoutMs,
   QUERY_BUDGET_MS,
   transformAbortReason,
   transformSignal,
 } from '@/lib/rag/query/deadline';
 
 describe('groupDeadlineMs (A-7)', () => {
-  it('is min(900, budget - cache timeout - elapsed since the gate start) for chat', () => {
+  it('is min(1050, budget - cache timeout - elapsed since the gate start) for chat (A-12)', () => {
+    expect(QUERY_BUDGET_MS.chat).toBe(1200);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 600, cacheTimeoutMs: 150 })).toBe(450);
-    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 100, cacheTimeoutMs: 150 })).toBe(900);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 0, cacheTimeoutMs: 100 })).toBe(1050);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 100, cacheTimeoutMs: 150 })).toBe(950);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 1100, cacheTimeoutMs: 150 })).toBe(0);
   });
 
@@ -20,9 +24,10 @@ describe('groupDeadlineMs (A-7)', () => {
     expect(groupDeadlineMs({ profile: 'embed', elapsedMs: 600, cacheTimeoutMs: 150 })).toBe(450);
   });
 
-  it('caps at 900 ms', () => {
-    expect(GROUP_DEADLINE_CAP_MS).toBe(900);
-    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 0, cacheTimeoutMs: 0 })).toBe(900);
+  it('caps at 1050 ms and has no voice, eval or media budget', () => {
+    expect(GROUP_DEADLINE_CAP_MS).toBe(1050);
+    expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 0, cacheTimeoutMs: 0 })).toBe(1050);
+    expect(Object.keys(QUERY_BUDGET_MS).sort()).toEqual(['chat', 'embed']);
   });
 
   it('returns null for voice: voice runs no parallel group', () => {
@@ -42,6 +47,21 @@ describe('groupDeadlineMs (A-7)', () => {
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 700.6, cacheTimeoutMs: 0 })).toBe(499);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: 5000, cacheTimeoutMs: 150 })).toBe(0);
     expect(groupDeadlineMs({ profile: 'chat', elapsedMs: Number.NaN, cacheTimeoutMs: 150 })).toBe(0);
+  });
+});
+
+describe('kbSharesTimeoutMs (A-12)', () => {
+  it('keeps the language-share read at min(translate timeout, 600 ms) for chat, embed, media and voice', () => {
+    expect(KB_SHARES_TIMEOUT_CAP_MS).toBe(600);
+    expect(kbSharesTimeoutMs('chat', 1750)).toBe(600);
+    expect(kbSharesTimeoutMs('embed', 1750)).toBe(600);
+    expect(kbSharesTimeoutMs('media', 1750)).toBe(600);
+    expect(kbSharesTimeoutMs('chat', 400)).toBe(400);
+    expect(kbSharesTimeoutMs('voice', 250)).toBe(250);
+  });
+
+  it('leaves the eval profile as it is', () => {
+    expect(kbSharesTimeoutMs('eval', 60000)).toBe(60000);
   });
 });
 
