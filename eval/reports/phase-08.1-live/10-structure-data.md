@@ -40,3 +40,16 @@ conformance sample: 0 of 40
 - Rows. The attribute file has one row per current ready document (1,015). The 1,018-file manifest v2 itself was not read: it lies in the private bucket of the medical site, and the three files without a current ready version have no row.
 - Sources. T13 gives the headings; T1 gives product, holder, ingredient, form and ATC code; T5 is used only to keep the ATC parent codes that the agency's table lists (inside the site only; not republished).
 - Generator. The generator script lies in this session's private scratch directory. It was not pushed to `ops/orchestrator-briefs`, because this session does not write to that branch.
+
+STRUCT-DATA step 3 estimate: $0.00 (dry run; supabase; items=1; certain; read-only; run=rules-dry-run)
+rules dry run route: dry-run equivalent, no service key (owner rule)
+actor: owner of the eval organisation, admin of its tenant by `rag_upload_approval_keys` (migration 0814), user id sha256 2ab6729b999785bdf35aeca1e2de94ca7f02873a7b7569f45ef397334f2e16ee
+rules dry run: exit 2 invalid=0
+rules dry run would write: section rule sets create=1 replace=0 unchanged=0 kept=0; boilerplate rules create=4 replace=0 unchanged=0 kept=0
+STRUCT-DATA step 3 actual: $0.00
+
+## Notes on step 3 (prose; no check reads these sentences)
+
+- The CLI command `npm run rag:rules -- import --dry-run` reads the tenant's stored rows through the service-role client. The owner rule forbids that key, and the rule has no exception, so the CLI was not run (orchestrator, 2026-12-17). In its place the session ran the CLI's own functions locally on the rule file: `readRulesFile` (contract and size), `checkTenantLinePattern` (the save-time pattern check, run in the pattern worker as the CLI runs it) and `planRulesImport` (limits, one enabled set per binding, the report). They ran against the stored rows the CLI would read, which a read-only SELECT through the Management API showed to be none (0 rule sets, 0 boilerplate rules). The script set only placeholder values for the two Supabase variables, an unroutable URL and a string that is not a key, because the app's environment reader refuses to load without them; no database call was made from it. The exit code above is the script's and follows the CLI's code table (2 report only, 3 refused).
+- Owner item (binding): every current document of the eval tenant has doc type `general` and source `config_upload`, so one rule set per document kind cannot be bound. The rule file holds one set with both kinds as restart variants. Whether to give each kind its own doc type or source is the owner's decision; it is a database write and is not made by this plan.
+- Attribute preview (no step line; step 6 stays in task 3, after the owner has set the schema): the CLI's `readImportFile` and `validateAttributes` accept all 1,015 rows against the schema file (invalid 0), and all 1,015 current documents hold no attributes today, so an import would change 1,015 documents.
