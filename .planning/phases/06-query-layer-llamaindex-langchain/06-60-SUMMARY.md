@@ -1,4 +1,4 @@
-# 06-60 summary: A-15 query-layer flip test (Tasks 1 to 5 done; Task 6 owner reading open)
+# 06-60 summary: A-15 query-layer flip test (Tasks 1 to 6 done)
 
 06-60 registration: commit=62ad688d4cdec2aa1205722ab8e076d613e67dd4
 06-60 timeouts: option=keep_2000
@@ -10,7 +10,7 @@
 06-60 verdict: candidate=prod; not_run:real_set_too_small,latency_not_measured
 06-60 verdict: candidate=medical; not_run:real_set_too_small,latency_not_measured
 06-60 spend: $0.0048 + $0
-READ 06-60: (not reached; Task 6 follows Task 4)
+READ 06-60 prod=collect_more medical=collect_more d17=collect_more (relayed by the orchestrator, owner 2026-12-17T12:26Z)
 
 Branch `exec/06-60-k2000` from `exec/06-56-k2000` @ e5c5218a (keep_2000 base), with the plan commit and the prep commit cherry-picked from `exec/06-60` (left unchanged; its blocker summary for the one_step base no longer applies).
 
@@ -29,6 +29,12 @@ Branch `exec/06-60-k2000` from `exec/06-56-k2000` @ e5c5218a (keep_2000 base), w
 4. Verify checks against the base e5c5218a instead of origin/main: the base itself (06-53/06-56 on keep_2000) differs from main in the budgets and query-param files; this plan changed none of them.
 5. The Task 5 verify `! git ls-files eval/out` fails on seven files under `eval/out/05-26-t1/` tracked since commit 496b390e in the base; no 06-60 file under `eval/out/` or `eval/golden/private/` is tracked.
 
-## Task 6 (owner reading, open)
+## Task 6 (owner reading)
+
+READ 06-60 prod=collect_more medical=collect_more d17=collect_more, relayed by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm) under the owner's relay rule: the owner wrote "上面这几条都按你的建议来执行。" at about 2026-12-17T12:26Z, answering the orchestrator's recommended reading; at about 12:27Z the owner set the relay rule ("改一下规则，以后你通知他们就行了。我不要一个一个去通知他们了。"). Not typed in the executing session. The plan's options for d17 are keep|plan_change; `collect_more` is read as no change to the Phase 6.2 D-17 rules now (equivalent to keep), the fallback counts (8 zh, 38 it) to be re-read with the real sets. No default, site setting, timeout, budget or gate-population file changed.
+
+Next: a real domain set of at least 100 approved production/human items per site, then Task 4 from the run sheet.
+
+### Reading format
 
 `READ 06-60 prod=<keep_off|plan_site_flip|collect_more> medical=<keep_off|plan_site_flip|collect_more> d17=<keep|plan_change>`. A `not_run:real_set_too_small` verdict is closed only by `collect_more` (a real domain set of at least 100 approved production/human items), then Task 4 from the run sheet.

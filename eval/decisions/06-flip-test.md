@@ -48,5 +48,5 @@ Owner lines typed in this session: `CAP 06-60 $12`, `START 06-60 both` (reply "A
 
 06-60 spend: $0.0048 + $0
 
-Owner reading:
+Owner reading: READ 06-60 prod=collect_more medical=collect_more d17=collect_more, relayed by the orchestrator (session_01Jf64a4whAqBZZohmEdvkMm) under the owner's relay rule: the owner wrote "上面这几条都按你的建议来执行。" at about 2026-12-17T12:26Z, answering the orchestrator's recommended reading; at about 12:27Z the owner set the relay rule ("改一下规则，以后你通知他们就行了。我不要一个一个去通知他们了。"). Not typed in the executing session. The plan's options for d17 are keep|plan_change; `collect_more` is read as no change to the Phase 6.2 D-17 rules now (equivalent to keep), the fallback counts (8 zh, 38 it) to be re-read with the real sets. No default, site setting, timeout, budget or gate-population file changed.
 Owner signature:
