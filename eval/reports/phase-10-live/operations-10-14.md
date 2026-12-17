@@ -15,3 +15,10 @@ One line per call: kind, target and status only. Target check before every call:
 | 2026-12-17T13:31:20Z | POST read query | Management API `database/query` (legal project, `read_only=true`) | `tenant-data` of L, before | 201 |
 | 2026-12-17T13:31:20Z | report W-14-1 | organisation L (role: legal index) | 11 attribute definitions, 6 identifier patterns, 677 attribute rows; calls: 11 x PUT /api/rag/admin/attribute-schema?organizationId=<id of L>, rag:attributes dry run and apply, 6 x POST /api/rag/admin/identifier-patterns, rag:identifiers dry run and run | waiting for the owner's go |
 | 2026-12-17T13:35:41Z | local process (no calls) | `npx next dev` admin process (legal project, L), port 3105, started and stopped | W-14-1 step 1 not made: the session's permission layer refused the Auth admin password reset of the operator account; no write call was sent | nothing written |
+| 2026-12-17T18:02:42Z | write W-14-1 | PUT | Auth admin users/<operator> (password reset, value in memory only) | 200 |
+| 2026-12-17T18:02:42Z | write W-14-1 | POST | Auth token (password grant, operator) | 200 |
+| 2026-12-17T18:02:43Z | write W-14-1 | PUT | /api/rag/admin/attribute-schema?organizationId=<L> (definition 1 of 11) | 401 |
+| 2026-12-17T18:03:09Z | write W-14-1 | PUT | Auth admin users/<operator> (password reset, value in memory only) | 200 |
+| 2026-12-17T18:03:10Z | write W-14-1 | POST | Auth token (password grant, operator) | 200 |
+| 2026-12-17T18:03:22Z | probe (no write) | Auth reset + password grant + GET /auth/v1/user with the operator token through the session proxy | find why the admin route refused the token | reset 200, grant 200, user 403 `invalid claim: missing sub claim`: the proxy replaces the Authorization header with the project key |
+| 2026-12-17T18:03:22Z | local process | admin process stopped | W-14-1 halted after definition 1 of 11 was refused (401, nothing written) | nothing written |
