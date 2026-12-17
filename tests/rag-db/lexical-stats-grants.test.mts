@@ -43,6 +43,8 @@ const RPC_SIGNATURES = [
   'rag_lexstats_enable(text)',
   'rag_lexstats_rebuild(text)',
   'rag_lexstats_run_abort(text)',
+  'rag_lexstats_run_finish_check(text,uuid)',
+  'rag_lexstats_run_finish_rebuild(text,uuid)',
   'rag_lexstats_run_page(text,uuid)',
   'rag_lexstats_run_start(text,text,integer,boolean)',
   'rag_lexstats_run_status(text)',
@@ -52,7 +54,13 @@ const RPC_SIGNATURES = [
 ];
 const EXPECTED_FUNCTIONS = [...RPC_SIGNATURES, ...TRIGGER_FUNCTIONS].sort();
 // 1042 gives rebuild and check a function-level statement_timeout of 120 s.
-const TIMEOUT_FUNCTIONS = ['rag_lexstats_check(text)', 'rag_lexstats_rebuild(text)'];
+// 1057 (04-54): the two paged-run finals carry 120 s in their definitions.
+const TIMEOUT_FUNCTIONS = [
+  'rag_lexstats_check(text)',
+  'rag_lexstats_rebuild(text)',
+  'rag_lexstats_run_finish_check(text,uuid)',
+  'rag_lexstats_run_finish_rebuild(text,uuid)',
+];
 // 1057 (04-54) defines the page function with a 30 s statement_timeout in its definition.
 const PAGE_TIMEOUT_FUNCTIONS = ['rag_lexstats_run_page(text,uuid)'];
 const TABLES = [
@@ -124,6 +132,18 @@ function rpcCalls(tenant: string): Array<{ fn: string; body: Record<string, unkn
       fn: 'rag_lexstats_run_page',
       body: { p_tenant_key: tenant, p_run_id: ZERO_UUID },
       sql: 'SELECT public.rag_lexstats_run_page($1, $2::uuid)',
+      params: [tenant, ZERO_UUID],
+    },
+    {
+      fn: 'rag_lexstats_run_finish_rebuild',
+      body: { p_tenant_key: tenant, p_run_id: ZERO_UUID },
+      sql: 'SELECT public.rag_lexstats_run_finish_rebuild($1, $2::uuid)',
+      params: [tenant, ZERO_UUID],
+    },
+    {
+      fn: 'rag_lexstats_run_finish_check',
+      body: { p_tenant_key: tenant, p_run_id: ZERO_UUID },
+      sql: 'SELECT public.rag_lexstats_run_finish_check($1, $2::uuid)',
       params: [tenant, ZERO_UUID],
     },
     { fn: 'rag_lexstats_run_status', body: { p_tenant_key: tenant }, sql: 'SELECT public.rag_lexstats_run_status($1)', params: [tenant] },
