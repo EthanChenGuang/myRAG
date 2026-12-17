@@ -1,4 +1,6 @@
+import { versionScopeArg } from '../backend/pgvector';
 import { RetrievalBackendError, rpcRows, type RpcClient } from '../backend/supabase-rpc';
+import type { VersionScope } from '../backend/types';
 import { runStage, type StageSpec } from '../pipeline';
 import { accessRpcArgs, scopeAccessFilter } from '../tenant/access';
 import { assertTenantScope, scopeKey, type TenantScope } from '../tenant/scope';
@@ -17,6 +19,8 @@ export interface SourceRecheckResult extends SourceRecheckMarker {
 export interface SourceRecheckOptions {
   client: RpcClient;
   signal: AbortSignal;
+  /** D-47: the request's version scope; a non-current one also keeps the superseded versions it admits (1056). Absent: the argument is left out. */
+  versionScope?: VersionScope;
 }
 
 /** The SQL function's limit per call; a larger candidate set is sent in consecutive batches. */
@@ -25,7 +29,8 @@ const RPC_NAME = 'rag_source_recheck';
 
 /**
  * The ids among chunkIds whose chunk and document are in the scope's tenant, current and ready (D-19), and, while access groups are
- * on, visible to the scope's access set (1023). The tenant key is the scope's and nothing else; no ids, no call.
+ * on, visible to the scope's access set (1023); under a non-current version scope also the readable superseded versions it admits (1056).
+ * The tenant key is the scope's and nothing else; no ids, no call.
  */
 export async function sourceRecheck(scope: TenantScope, chunkIds: readonly string[], options: SourceRecheckOptions): Promise<SourceRecheckResult> {
   assertTenantScope(scope);
@@ -35,10 +40,11 @@ export async function sourceRecheck(scope: TenantScope, chunkIds: readonly strin
   const { client, signal } = options;
   const tenantKey = scopeKey(scope).toLowerCase();
   const access = accessRpcArgs(scopeAccessFilter(scope));
+  const version = versionScopeArg(options.versionScope);
   for (let start = 0; start < unique.length; start += SOURCE_RECHECK_MAX_IDS) {
     signal.throwIfAborted();
     const response = await client
-      .rpc(RPC_NAME, { p_tenant_key: tenantKey, p_chunk_ids: unique.slice(start, start + SOURCE_RECHECK_MAX_IDS), ...access })
+      .rpc(RPC_NAME, { p_tenant_key: tenantKey, p_chunk_ids: unique.slice(start, start + SOURCE_RECHECK_MAX_IDS), ...access, ...(version ? { p_version_scope: version } : {}) })
       .abortSignal(signal);
     signal.throwIfAborted();
     if (response.error) throw new RetrievalBackendError(RPC_NAME, response.error.code ?? null);
@@ -58,6 +64,7 @@ export interface SourceRecheckStageInput<T> {
   client: () => RpcClient;
   items: readonly T[];
   chunkIdOf: (item: T) => string;
+  versionScope?: VersionScope;
 }
 
 export interface SourceRecheckStageOutput<T> {
@@ -83,7 +90,11 @@ export async function runSourceRecheckStage<T>(input: SourceRecheckStageInput<T>
   const outcome = await runStage(
     spec,
     signal,
-    (stageSignal) => sourceRecheck(scope, items.map(chunkIdOf), { client: input.client(), signal: stageSignal }),
+    (stageSignal) => sourceRecheck(scope, items.map(chunkIdOf), {
+      client: input.client(),
+      signal: stageSignal,
+      ...(input.versionScope !== undefined ? { versionScope: input.versionScope } : {}),
+    }),
     collector,
     {
       candidatesIn: items.length,
