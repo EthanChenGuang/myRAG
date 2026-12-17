@@ -668,11 +668,15 @@ describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () 
     expect(block).toContain('before Phase 7');
   });
 
-  test('language ID is described as pending 06.2-13 without claiming a sidecar extra', () => {
-    expect(block).toContain('pending plan 06.2-13');
+  test('language ID describes the shipped langid extra, its image target and the default-image 503', () => {
+    expect(block).toContain('`RAG_LANGID_SIDECAR=false` stays off');
+    expect(block).toContain('The sidecar language-ID extra `langid` (`fasttext-predict`, plan 06.2-13, approved) serves `POST /v1/langid`');
+    expect(block).toContain('`docker build --target langid rag-sidecar`');
+    expect(block).toContain('`lid.176.ftz` baked at a pinned sha256');
+    expect(block).toContain('the endpoint answers 503 `langid_unavailable` there');
+    expect(block).not.toContain('pending plan 06.2-13');
     expect(block).toContain('never throws');
     expect(block).toContain('falls back (previous turn, UI language) to the primary language');
-    expect(AGENTS).not.toMatch(/extra langid|target langid|fasttext|lid\.176/i);
   });
 
   test('the translated floor carries its effective rule, its only writer and the voice caveat', () => {
