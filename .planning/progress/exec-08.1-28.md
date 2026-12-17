@@ -1,0 +1,29 @@
+# Progress: exec/08.1-28 (medical golden enlargement + judges, cap $25)
+
+Session resumed 2026-12-17 (session_01X342smdEHDyCondQo6U7mq). Branch from origin/exec/08.1-28 @ d025e35e (built on exec/08.1-28-r @ 79b46c60).
+
+## State
+- Owner rule F2 typed 2026-12-17; gates paragraph 58 registers it (commit c1273356; renumber at merge).
+- Kept new items 216 (184 answerable, 32 no-answer); population 247 + 184 = 431 answerable vs target 500 (shortfall 69); smallest true difference 0.0215 at design effect 0.92.
+- Spend today: $0. Totals unchanged: XEXP-A 32.64, XEXP-R 6.48, XEXP-V 0.69.
+
+## Remaining steps (all free, no model call)
+1. Download and verify the two objects below (stop on any sha256 mismatch).
+2. Rebuild the kept file from the packets in slot01.bin + slim consensus/choices of 79b46c60; record `reviewed new items (rebuilt, F2): items=216 answerable=184 no-answer=32 sha256 <hex>`.
+3. Rebuild the merged decisions file as a check; sha256 must be `f4242bc516d988f71cfde66bc64f8c81654a6ebd36e4621fdc1375b18db58578` (stop and report on mismatch).
+4. Freeze (G28-8): join v1r + 216 new, `golden_set bump --set-id medical-v2r`, freeze lines, spend lines.
+5. Uploads of the freeze outputs: ask the owner for signed UPLOAD URLs, naming each object path at that time.
+
+## Waiting on the owner: two signed DOWNLOAD URLs
+Supabase project fsgaeysipkukqoocgzbx (the medical site), bucket `eval-artifacts`:
+| Object | Expected sha256 |
+| --- | --- |
+| `medical/phase-08.1/review/v2/slot01.bin` (a tar) | `2fe9c937542372746077d4e4ba8534a3e2e792797e32892ae7510496c52e1e46` |
+| `medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl` | `655d8142c2d735bcf8b5fbb6c976ffcf075f5cd98f55cef428ddb80849e6781b` |
+Paste them in this session; they are never printed or committed.
+
+## Open owner question (record only, take no action)
+- Remove `MYRAG_EVAL_ANTHROPIC_KEY`? It now holds a key of organization ending 346499, which plan 08.1-28 never used. Line to write later: `anthropic credential removal: confirmed|kept by the owner (<date>)`.
+
+## Log
+- 2026-12-17: resumed, read PLAN/GATES/CHECKPOINT/record; wrote this file; stopped for the two download URLs.
