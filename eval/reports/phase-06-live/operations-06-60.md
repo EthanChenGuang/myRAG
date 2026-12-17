@@ -24,3 +24,4 @@ Gate routing counts name what the gate proposed; decompose, expand (both candida
 
 06-60 fixture: candidate=prod; result=fail; fallback_zh=8; fallback_it=38; token_losses=0
 06-60 fixture: candidate=medical; result=fail; fallback_zh=8; fallback_it=38; token_losses=0
+06-60 amendment: AM-1 commit=c19d7a4b5c46b97c5ea35a4239a92674fbaf4a0d (orchestrator-authorised, not an owner signature)
