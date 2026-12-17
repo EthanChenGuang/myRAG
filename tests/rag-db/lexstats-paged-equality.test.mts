@@ -281,7 +281,7 @@ for (const mode of MODES) {
       }
     });
 
-    test('re-run guards: re-applying 0905 drops the run delete from the hook; 1014, 1042 and 1057 put it back; 1057 twice changes nothing', async () => {
+    test('re-run guards: re-applying 0905 drops the run delete from the hook; 1014, 1042, 1057 and 1058 put it back; 1057 and 1058 twice change nothing', async () => {
       const hookSrc = async () =>
         (await db.query<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname = 'rag_purge_hook_lexical_stats'")).rows[0]!.src;
       const catalog = async () =>
@@ -300,9 +300,12 @@ for (const mode of MODES) {
       for (const n of ['1014', '1042']) await db.exec(fs.readFileSync(MIGRATIONS(n), 'utf8'));
       await db.exec(fs.readFileSync(MIGRATION, 'utf8'));
       assert.match(await hookSrc(), /rag_lexical_stats_runs/);
+      // 1058 (quick 04-56) redefines the 1057 page body (its rule: after re-running 1057, re-run 1058).
+      await db.exec(fs.readFileSync(MIGRATIONS('1058'), 'utf8'));
       assert.deepEqual(await catalog(), before, 'the catalog is back as it was');
       await db.exec(fs.readFileSync(MIGRATION, 'utf8'));
-      assert.deepEqual(await catalog(), before, '1057 twice');
+      await db.exec(fs.readFileSync(MIGRATIONS('1058'), 'utf8'));
+      assert.deepEqual(await catalog(), before, '1057 and 1058 twice');
     });
   });
 }
