@@ -41,11 +41,11 @@
         }
       }
     },
-    "ship_check": "not_run:awaiting_owner",
+    "ship_check": "not_run:real_set_too_small",
     "latency": "not_measured",
     "pre_generation_p95_ms": null,
     "budget_pre_generation_p95_ms": 2000,
-    "verdict": "not_run:awaiting_owner,latency_not_measured",
+    "verdict": "not_run:real_set_too_small,latency_not_measured",
     "comparison_sha256": "b3672bb3fbe6fd227da1adde22ed448a5be15068ce7bb9b04e228f82cf990d59",
     "fixture_extras_sha256": "2b4555a38cb0b186561986aa3771a3148efd5b4adbb00fae3a8bb7b0d0601cf2",
     "live_stats_sha256": "8c84ab4953fdc7dccabc3f42e1dc93e4389b15d1c1895788daa9d455695744c0",
@@ -77,11 +77,11 @@
         }
       }
     },
-    "ship_check": "not_run:awaiting_owner",
+    "ship_check": "not_run:real_set_too_small",
     "latency": "not_measured",
     "pre_generation_p95_ms": null,
     "budget_pre_generation_p95_ms": 2000,
-    "verdict": "not_run:awaiting_owner,latency_not_measured",
+    "verdict": "not_run:real_set_too_small,latency_not_measured",
     "comparison_sha256": "b3672bb3fbe6fd227da1adde22ed448a5be15068ce7bb9b04e228f82cf990d59",
     "fixture_extras_sha256": "2b4555a38cb0b186561986aa3771a3148efd5b4adbb00fae3a8bb7b0d0601cf2",
     "live_stats_sha256": "b1c7ca93ac45459045c9256dd98baf2b2448133d24308e8c11c3bdd1d831069f",
