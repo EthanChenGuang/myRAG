@@ -158,3 +158,4 @@ run f2-v2-dense-twin (reference, reading run): 357 traces, vehicle dpl_4ZLmD9KsJ
 run f2-v2-dense-twin.repeat (noise, G6-10): 357 traces, same vehicle
 parity with arm 0 (full): 278 of 280
 run f2-v2-dense.served (reference as served): 357 traces, vehicle dpl_9pgTnrtRHkxh8Q2M1FnbqACyrrm4
+run f2r-legacy-rule: 357 traces, vehicle dpl_9wtTpJ45iwU8gDsPCfwWoWSLaFFa
