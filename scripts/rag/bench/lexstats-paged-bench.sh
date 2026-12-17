@@ -10,6 +10,7 @@
 #                                   EXPLAIN of the dirty-cluster reconciliation read.
 #   multi <chunks>                  report only: page read EXPLAIN and paged rebuild times of tenant A next to tenant B, without and with
 #                                   an index on (tenant_key, id).
+#   (run) BENCH_PLAN_CACHE_MODE=force_generic_plan runs every page and final call under that plan_cache_mode (quick 04-56, 1058).
 #   gate                            G1-G6 from the CSV and JSON files; one verdict line; exit 0 PASS, 1 FAIL, 2 VOID.
 # Output: tenant-key hashes, counts and milliseconds only; no lexeme, key, host name or tenant data.
 set -euo pipefail
@@ -92,7 +93,7 @@ SQL
 run|cluster|multi)
   N=$2
   exec /usr/bin/python3.12 -I - "$@" "$OUT" "$PGPORT" <<'PY'
-import csv, hashlib, json, sys, time
+import csv, hashlib, json, os, sys, time
 import psycopg2
 
 cmd, n = sys.argv[1], int(sys.argv[2])
@@ -105,6 +106,8 @@ con.autocommit = True
 cur = con.cursor()
 for k, v in (('random_page_cost', '1.1'), ('max_parallel_workers_per_gather', '0'), ('jit', 'off')):
     cur.execute(f'SET {k} = %s', (v,))
+PLAN_MODE = os.environ.get('BENCH_PLAN_CACHE_MODE') or 'auto'
+cur.execute('SET plan_cache_mode = %s', (PLAN_MODE,))
 TENANT = 's:default' if mode == 'single' else 'u:00000000-0000-4000-8000-0000000000aa'
 TENANT_B = 'u:00000000-0000-4000-8000-0000000000bb'
 H = lambda t: hashlib.sha256(t.encode()).hexdigest()[:12]
@@ -186,7 +189,8 @@ WITH q AS MATERIALIZED (
   SELECT c.id, c.dup_cluster_id, c.chunking_profile_id, c.language, c.lexical_tsv, c.is_current, c.status
     FROM public.document_chunks c
    WHERE c.tenant_key = $1
-     AND ($2::uuid IS NULL OR c.id > $2::uuid)
+     AND c.id >= COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+     AND c.id IS DISTINCT FROM $2::uuid
      AND NOT (SELECT q.busy FROM q)
    ORDER BY c.id
    LIMIT $3
@@ -194,7 +198,7 @@ WITH q AS MATERIALIZED (
 SELECT count(*) FROM page"""
 
 def explain_page(page_size):
-    """EXPLAIN (COSTS OFF) of the 1057 page read at the stored cursor: custom plan (values) and generic plan (as a PL/pgSQL statement can run)."""
+    """EXPLAIN (COSTS OFF) of the 1058 page read at the stored cursor: custom plan (values) and generic plan (as a PL/pgSQL statement can run)."""
     cursor = one('SELECT cursor_id FROM public.rag_lexical_stats_runs WHERE tenant_key = %s', (TENANT,))
     plans = {}
     cur.execute('DEALLOCATE ALL')
@@ -203,12 +207,15 @@ def explain_page(page_size):
         cur.execute('SET plan_cache_mode = %s', (pm,))
         cur.execute('EXPLAIN (COSTS OFF) EXECUTE lpb_page(%s, %s, %s)', (TENANT, cursor, page_size))
         plans[pm] = '\n'.join(r[0] for r in cur.fetchall())
-    cur.execute('RESET plan_cache_mode')
+    cur.execute('SET plan_cache_mode = %s', (PLAN_MODE,))
     cur.execute('DEALLOCATE lpb_page')
     return plans
 
 def g6_ok(plan):
     return ('Index Scan' in plan or 'Index Only Scan' in plan) and 'Sort' not in plan and 'Seq Scan on document_chunks' not in plan and 'Bitmap' not in plan
+
+def cursor_cond(plan):
+    return any('Index Cond' in l and 'id >=' in l for l in plan.splitlines())
 
 def write(name, obj):
     with open(f'{out}/{name}', 'w') as f:
@@ -237,11 +244,14 @@ if cmd == 'run':
     summary['explain'] = plans
     summary['g6_custom'] = g6_ok(plans['force_custom_plan']) if plans else None
     summary['g6_generic'] = g6_ok(plans['force_generic_plan']) if plans else None
+    summary['plan_cache_mode'] = PLAN_MODE
+    summary['cursor_index_cond'] = [cursor_cond(plans[m]) for m in ('force_custom_plan', 'force_generic_plan')] if plans else None
     with open(f'{out}/{n}-{tag}-calls.csv', 'w', newline='') as f:
         w = csv.writer(f); w.writerow(['label', 'kind', 'page_size', 'call', 'outcome', 'ms']); w.writerows(calls)
     write(f'{n}-{tag}-summary.json', summary)
     pm = [c[5] for c in calls if c[1] == 'rebuild' and c[3] > 0]
-    print(json.dumps({'chunks': n, 'tag': tag, 'pages': pages, 'page_max_ms': max(pm), 'final_ms': finals, 'check_final_ms': cfinals,
+    print(json.dumps({'chunks': n, 'tag': tag, 'plan_cache_mode': PLAN_MODE, 'cursor_index_cond': summary['cursor_index_cond'],
+                      'page_p50_ms': sorted(pm)[len(pm) // 2], 'pages': pages, 'page_max_ms': max(pm), 'final_ms': finals, 'check_final_ms': cfinals,
                       'equality': summary['equality'], 'clean': summary['check_result']['clean'], 'g6': [summary['g6_custom'], summary['g6_generic']],
                       'oneshot_ms': summary['oneshot_rebuild_ms'], 'total_ms': summary['rebuild_total_ms']}))
 

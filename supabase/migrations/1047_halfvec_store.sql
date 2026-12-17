@@ -22,7 +22,7 @@
 -- Purge: copy rows go with their chunk by the foreign key cascade; rag_purge_store_inventory() is redefined from its newest body (1038)
 -- with two rows, rag_chunk_halfvec (cascade) and rag_halfvec_state (exempt).
 -- Re-run rule: after re-running the file that last defined rag_purge_store_inventory (1038), re-run this file; after re-running this file,
--- re-run 1050 and 1057 (1057 redefines the inventory on this body with its paged-run rows). Rollback, once the read
+-- re-run 1050, 1057 and then 1058 (1057 redefines the inventory on this body with its paged-run rows; 1058 its page body). Rollback, once the read
 -- switch is float4 on every deployment: DROP TRIGGER rag_chunk_halfvec_sync ON public.document_chunks; DROP TABLE
 -- public.rag_chunk_halfvec, public.rag_halfvec_state; then re-run 1038.
 -- Idempotent; one common file for both deployment modes; not folded into the setup files.
