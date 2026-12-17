@@ -169,4 +169,4 @@ BM25LAT spend: $0.81 (upper bound USD 0.8088: 478 embedded queries USD 0.0003, 4
 
 ## Off switch (task 4, step 3)
 
-off switch exercised: pending (owner desk). The off switch is `DELETE FROM public.rag_runtime_settings WHERE key = 'bm25_first_pass_limit';`, then the cell `bm25_unset` of `configs/bm25lat/owner-desk-read.sql` again. It is a database write, so it is the owner's; this session wrote no database row. The record gets `off switch exercised: yes (<ms>)` when the owner runs it, or `off switch kept by owner decision`.
+off switch exercised: yes (584.1 ms; 2026-12-17 owner desk, row deleted, `2_bm25_unset` W 584.5 ms, with no row and no session setting W 584.1 ms, 75 of 75 rows equal; record .planning/handoff/owner-desk-2026-12-17.md). The off switch is `DELETE FROM public.rag_runtime_settings WHERE key = 'bm25_first_pass_limit';`, then the cell `bm25_unset` of `configs/bm25lat/owner-desk-read.sql` again. It is a database write, so it is the owner's; this session wrote no database row. The record gets `off switch exercised: yes (<ms>)` when the owner runs it, or `off switch kept by owner decision`.
