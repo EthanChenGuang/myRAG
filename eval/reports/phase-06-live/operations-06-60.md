@@ -32,3 +32,22 @@ Gate routing counts name what the gate proposed; decompose, expand (both candida
 
 06-60 fixture (after AM-1): candidate=prod; result=pass; fallback_zh=8; fallback_it=38; token_losses=0
 06-60 fixture (after AM-1): candidate=medical; result=pass; fallback_zh=8; fallback_it=38; token_losses=0
+
+## Task 3: live query-LLM reading on fixtures (report-only, under the owner's < $3 rule)
+
+Start rule: owner standing rule of 2026-12-16 (spend < $3 with an estimate may auto-run), stated in the orchestrator's kickoff. Estimate $0.03, cap $0.50. `NODE_USE_ENV_PROXY=1 npm run test-rag -- --run-config eval/config/runs/q06-flip-<c>.json --live-query-llm --live-query-llm-cap <650|60> --out eval/out/06-60-live-<c>`; both exit 0, no cap reached. Statistics with `query-llm-stats.mts --limits condense=1050,translate=1050`. Model `openai/gpt-4.1-nano`. Dollars at $0.10 / $0.40 per million input / output tokens. The eval run has no group deadline (D-27), so no call timed out; the share is of calls whose wall time is within the registered 1050 ms limit. Never a gate input or baseline.
+
+| candidate | calls | condense n / p50 / p95 ms / within 1050 | translate n / p50 / p95 ms / within 1050 | in / out tokens | protected-token losses | transforms skipped | usd |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| prod | 99 | 23 / 923 / 1777 / 0.652 | 76 / 1016 / 1516 / 0.566 | 24543 / 3023 | 0 | 1 (`protected_token_lost`, variant dropped, original kept) | 0.00366 |
+| medical | 23 | 23 / 1066 / 1552 / 0.478 | n/a | 8172 / 754 | 0 | 0 | 0.00112 |
+
+06-60 live: candidate=prod; result=measured; calls=99; within_limit_condense=0.652; within_limit_translate=0.566; usd=0.0037
+06-60 live: candidate=medical; result=measured; calls=23; within_limit_condense=0.478; usd=0.0011
+06-60 spend task3: $0.0048 of cap $0.50
+
+## Task 4: not reached (owner checkpoint)
+
+Run sheet (no site call, no SQL made): population per site is the approved `production` and `human` items of the site's private domain set, from the private golden file the owner supplies (counts and multi-turn counts read only then); fewer than 100 reads `not_run:real_set_too_small`; medical with no multi-turn item, or PROD with neither a multi-turn nor a cross-lingual item, reads `not_run:no_multi_turn_items`. Arms OFF and candidate, paired, through `/api/internal/rag/run` of a Preview deployment (PROD site: project myRAG; medical site: project rag-med, database fsgaeysipkukqoocgzbx). Estimate $10 (about $5 per site: judge about $0.0225 and site calls about $0.0026 per item and arm, 100 items x 2 arms); cap $6 per site, $12 total, checked against provider usage before each arm. Owner allows branch-scoped Preview values, the deployment, the private golden file, and removes the branch values afterwards; Production deployment id and value names read before and after.
+
+Owner lines, typed in the executing session: `CAP 06-60 $<amount>` then `START 06-60 <prod|medical|both>`, or `DECLINE 06-60`.
