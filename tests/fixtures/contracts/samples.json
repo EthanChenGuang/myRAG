@@ -16660,7 +16660,7 @@
     },
     "QueryParams": {
       "config_hash": null,
-      "group_deadline_ms": 2000,
+      "group_deadline_ms": 1050,
       "history_turn_chars": 1000,
       "history_turns": 6,
       "langid_timeout_ms": 30,
@@ -16673,8 +16673,8 @@
         "source": "defaults"
       },
       "query_budget_ms": {
-        "chat": 2400,
-        "embed": 2400,
+        "chat": 1200,
+        "embed": 1200,
         "voice": 300
       },
       "routing_fast_max_context_tokens": 2000,

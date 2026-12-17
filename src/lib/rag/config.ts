@@ -125,11 +125,11 @@ const INJECTION_CHECK_TIMEOUTS: Record<Profile, number> = {
  */
 const QUERY_STANDARD: StageTimeouts = {
   query_gate: 50,
-  condense: 2250,
+  condense: 1050,
   normalize_dates: 50,
-  expand: 2000,
+  expand: 1050,
   hyde: 900,
-  decompose: 1950,
+  decompose: 1050,
   semantic_cache: 150,
 };
 
@@ -154,9 +154,9 @@ const QUERY_EVAL: StageTimeouts = {
  * for voice); with the layer off the Phase 4 value stays.
  */
 const QUERY_LAYER_TRANSLATE: Partial<Record<Profile, number>> = {
-  chat: 1750,
-  embed: 1750,
-  media: 1750,
+  chat: 1050,
+  embed: 1050,
+  media: 1050,
   voice: 250,
   eval: 60000,
 };

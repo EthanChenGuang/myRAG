@@ -75,11 +75,11 @@ describe('evalProfileDeadlineMs', () => {
     resetRagConfigForTests();
     const config = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' });
     expect(stageSpec(config, 'eval', 'translate', 'skip', { timeouts: { translate: 1200 } }).timeoutMs).toBe(1200);
-    expect(stageSpec(config, 'chat', 'translate', 'skip', { timeouts: { translate: 1200 } }).timeoutMs).toBe(1750);
+    expect(stageSpec(config, 'chat', 'translate', 'skip', { timeouts: { translate: 1200 } }).timeoutMs).toBe(1050);
   });
 
-  it('leaves the shipped cap at the A-12 value, 2000 ms', () => {
-    expect(GROUP_DEADLINE_CAP_MS).toBe(2000);
+  it('leaves the shipped cap at the A-12 value, 1050 ms', () => {
+    expect(GROUP_DEADLINE_CAP_MS).toBe(1050);
   });
 });
 

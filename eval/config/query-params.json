@@ -1,6 +1,6 @@
 {
-  "config_hash": "3a6c80f93fa4066e540dc134307f6f701b4d04b2866c7c87520c16a7a639c545",
-  "group_deadline_ms": 2000,
+  "config_hash": "467cc68a7af4ee8b2d10a2166a9f512e2b881d16d5f7d503abc354d70fe422b8",
+  "group_deadline_ms": 1050,
   "history_turn_chars": 1000,
   "history_turns": 6,
   "langid_timeout_ms": 30,
@@ -13,8 +13,8 @@
     "source": "defaults"
   },
   "query_budget_ms": {
-    "chat": 2400,
-    "embed": 2400,
+    "chat": 1200,
+    "embed": 1200,
     "voice": 300
   },
   "routing_fast_max_context_tokens": 2000,

@@ -1,12 +1,12 @@
 import type { Profile } from '../types';
 
 /** D-27 mechanism, A-12 number (eval/decisions/06-query-timeouts.md): the parallel group never runs longer than this. */
-export const GROUP_DEADLINE_CAP_MS = 2000;
+export const GROUP_DEADLINE_CAP_MS = 1050;
 
 /** QueryParams.query_budget_ms: the whole pre-retrieval query stage, chat and embed (A-12, eval/decisions/06-query-timeouts.md). */
 export const QUERY_BUDGET_MS: Readonly<Partial<Record<Profile, number>>> = Object.freeze({
-  chat: 2400,
-  embed: 2400,
+  chat: 1200,
+  embed: 1200,
 });
 
 /** A-12: the tenant language-share read keeps its pre-A-12 bound; the larger translate budget is for the model call. */

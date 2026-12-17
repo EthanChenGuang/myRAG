@@ -77,7 +77,7 @@ PLAN_NAME: dict[GroupTransform, SkippableTransform] = {
 }
 # D-27 mechanism, A-12 number (eval/decisions/06-query-timeouts.md): the parallel group never runs longer than this
 # (GROUP_DEADLINE_CAP_MS in deadline.ts).
-GROUP_DEADLINE_CAP_MS = 2000
+GROUP_DEADLINE_CAP_MS = 1050
 MAX_PLAN_VARIANTS = 8
 MAX_PLAN_SUB_QUESTIONS = 4
 HISTORY_WINDOW_TURNS = 6

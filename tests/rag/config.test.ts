@@ -89,11 +89,11 @@ const CHAT_DEFAULTS = {
   compress: 1000,
   injection_check: 400,
   query_gate: 50,
-  condense: 2250,
+  condense: 1050,
   normalize_dates: 50,
-  expand: 2000,
+  expand: 1050,
   hyde: 900,
-  decompose: 1950,
+  decompose: 1050,
   semantic_cache: 150,
   table_lookup: 1000,
   diversify: 1000,
@@ -880,9 +880,9 @@ describe('query layer', () => {
     const config = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_STAGE_TIMEOUTS: 'chat.condense=400' });
     for (const profile of ['chat', 'embed', 'media'] as const) {
       expect(config.timeouts[profile]).toMatchObject({
-        translate: 1750,
-        expand: 2000,
-        decompose: 1950,
+        translate: 1050,
+        expand: 1050,
+        decompose: 1050,
         hyde: 900,
         semantic_cache: 150,
         query_gate: 50,
@@ -890,8 +890,8 @@ describe('query layer', () => {
       });
     }
     expect(config.timeouts.chat.condense).toBe(400);
-    expect(config.timeouts.embed.condense).toBe(2250);
-    expect(config.timeouts.media.condense).toBe(2250);
+    expect(config.timeouts.embed.condense).toBe(1050);
+    expect(config.timeouts.media.condense).toBe(1050);
     expect(config.timeouts.voice).toMatchObject({ condense: 300, query_gate: 50, normalize_dates: 50, translate: 250 });
     for (const stage of [...QUERY_LAYER_STAGES, 'translate'] as const) expect(config.timeouts.eval[stage]).toBe(60000);
     expect(loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true', RAG_STAGE_TIMEOUTS: 'translate=900' }).timeouts.chat.translate).toBe(900);
