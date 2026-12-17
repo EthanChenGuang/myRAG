@@ -140,3 +140,9 @@ no generation call (OS-11-1): the harness sends no include_answer in a --base-ur
 actual OS-11-1: $0.00 (15486 query-byte tokens over the three tracer runs x $0.00000002 = $0.0003; usage file `usage-site-ladder.jsonl`, 3 lines)
 G6-6: PASS
 tracer complete
+
+## Step OS-11-3 (owner-started): the word
+
+owner word OS-11-3: start finance rerank arms [owner 2026-12-17 ~12:26Z, words "上面这几条都按你的建议来执行。" answering the orchestrator's list that included `start finance rerank arms`; relayed by the orchestrator session 01Jf64a4whAqBZZohmEdvkMm under the owner's relay rule of 12:27Z; the owner's conditions: VOYAGE_API_KEY set by the owner on Preview, the estimate sent first, $3 or more waits for the owner]
+VOYAGE_API_KEY on Preview: not set (read by name 2026-12-17T12:32)
+waiting for the owner: OS-11-3 (VOYAGE_API_KEY not set on Preview)
