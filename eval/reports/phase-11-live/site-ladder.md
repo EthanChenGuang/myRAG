@@ -157,3 +157,4 @@ deviation (decision under standing authority, owner may overturn): `arm.sh` does
 run f2-v2-dense-twin (reference, reading run): 357 traces, vehicle dpl_4ZLmD9KsJFqnczfERGnMbCQA4Pex
 run f2-v2-dense-twin.repeat (noise, G6-10): 357 traces, same vehicle
 parity with arm 0 (full): 278 of 280
+run f2-v2-dense.served (reference as served): 357 traces, vehicle dpl_9pgTnrtRHkxh8Q2M1FnbqACyrrm4
