@@ -1,6 +1,6 @@
 # 词法检索压测之后：要 owner 拍板的事（第 4 节决策单）
 
-2026-12-17 写，分支 `plan/lexical-scale-followups`（基于 `exec/quick-lexical-scale-gate` 7e73b9d1d）。只是计划，什么都没跑，没连任何线上数据库，
+2026-12-17 写，按计划审核（04-56-59-CHECK.md，REVISE）修订过一次。分支 `plan/lexical-scale-followups`（基于 `exec/quick-lexical-scale-gate` 7e73b9d1d）。只是计划，什么都没跑，没连任何线上数据库，
 没花钱。压测结论见 [LEXICAL-SCALE-GATE-SUMMARY.md](LEXICAL-SCALE-GATE-SUMMARY.md)：`FAIL (LS-1..LS-7)`。
 
 对应的四个执行计划（都在 `.planning/phases/04-hybrid-retrieval-reranking-calibrated-refusal/`）：
@@ -66,7 +66,7 @@
 
 | 选项 | 说明 |
 |---|---|
-| **A（推荐）** | 只在 04-57 的结论是 `heap_bound` 或 `mixed` 时自动开做；结论是 `fixed_cost` 就不做 |
+| **A（推荐）** | 只在 04-57 的结论是 `heap_bound` 或 `mixed` 时开做；结论是 `fixed_cost` 就不做。这个结论按 04-57 量出的候选 H（没有候选就按 20000）来读，不按 50000 读：50000 比最小租户还大，等于没限，按它读几乎一定会说“慢在读宽行”，可能为一个调小 H 就能解决的问题去建整张副本表（计划审核 S-2） |
 | B | 不管 04-57 结论都做 |
 | C | 不做 |
 
@@ -84,7 +84,7 @@
 
 ## 决定 6：顺序和谁来跑
 
-**推荐**：04-56 和 04-59 并行先做；04-57 等 04-56；04-58 等 04-57 的结论。全部是本地压测 + PGlite 测试，USD 0，不碰线上数据库。
+**推荐**：04-56 和 04-59 并行先做，放进同一个合并批次（两者都改 AGENTS.md）；04-57 等 04-56 合并后再开分支；04-58 等 04-57 的结论。执行分支一律从最新 main（b2f627f60 或之后）开，不从计划分支开。全部是本地压测 + PGlite 测试，USD 0，不碰线上数据库。
 线上只读读数（RL-1..RL-6）和建 1045、写任何 `rag_runtime_settings` 行，都是 owner 自己的步骤。
 
 ---
