@@ -77,3 +77,33 @@ deployment lock: held for the wait (2026-12-16T19:52): OS-11-1 (the Preview depl
 deployment lock: held for the wait (2026-12-16T21:18): OS-11-1 (eval secret not in the proxy for the vehicle's host)
 plan 11-11 stopped: G6-6 (no rank source) at 2026-12-16T21:50; deployment lock still taken; restore per R6-2 pending decision 16 and the owner's deletions
 deployment lock: held for the revision of decision 16 (a) (2026-12-16T21:50)
+
+
+## Reconstructed rows, OS-11-2 window 2026-12-17T12:24Z to 19:02Z (session session_01X342shu5uzxgjAuYtzPfMW, 2026-12-17T22:2x)
+
+The old session's calls.jsonl is lost, and so are its rows for this window. These rows are rebuilt from Vercel's own records, read for free by this session on 2026-12-17T22:1x: the deployment list, the variable `createdAt`/`updatedAt` values, and the alias of the vehicle domain. Limits:
+- A variable that was written more than once in the window shows only its last write, so earlier state flips (for example served, then f2r) are missing.
+- The arm runs, the runtime-log reads, the bypass use and the Management API reads of the window leave no Vercel trace. They are listed from the run lines in `site-ladder.md`, with no time and no status.
+- Status `—` means not known.
+
+| Time (UTC) | Method | Target | What | Status |
+|------------|--------|--------|------|--------|
+| 2026-12-17T12:33:17 | POST | vercel: rag-fin Preview write | 11-11 state f0-default (probe): RAG_PIPELINE=legacy, RAG_INGEST_PIPELINE=legacy, RAG_EMBEDDING_PROFILES=off created (q3wfkxBD0ueMpTl1, Qr8DqBbCaEQn4OBQ, A6sWhifUAJkPPVol) | — |
+| 2026-12-17T12:33:22 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: probe state f0-default, dpl_BKUM3R62uVKmvDqp3zv37Mg3au6t | READY |
+| 2026-12-17T12:38:07 | POST | vercel: rag-fin Preview write (owner) | VOYAGE_API_KEY created by the owner, Sensitive, Preview (7f6L3wk5aRksFFiW) | — |
+| — | POST | arm run | 11-11 OS-11-2 Reference A probe (5 requests) | — |
+| 2026-12-17T18:02:05 to 18:02:24 | PATCH | vercel: rag-fin Preview write | 11-11 probe state removed from Preview: the three f0 entries moved to target development (last write per entry) | — |
+| 2026-12-17T18:03:32 to 18:03:34 | PATCH | vercel: rag-fin Preview write | RAG_PIPELINE (acoyVzdYvsvKPThB) and RAG_INGEST_PIPELINE (5Ezx0q1xQ8brCFaK) back to production+preview, v2 and unified | — |
+| 2026-12-17T18:04:01 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: reference twin state, dpl_4ZLmD9KsJFqnczfERGnMbCQA4Pex | READY |
+| — | POST | arm run | 11-11 OS-11-2 f2-v2-dense-twin and f2-v2-dense-twin.repeat (357 requests each) | — |
+| 2026-12-17T18:28:15 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: served state, dpl_9pgTnrtRHkxh8Q2M1FnbqACyrrm4 | READY |
+| — | POST | arm run | 11-11 OS-11-2 f2-v2-dense.served (357 requests) | — |
+| 2026-12-17T18:40:02 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: f2r-legacy-rule state, dpl_9wtTpJ45iwU8gDsPCfwWoWSLaFFa | READY |
+| — | POST | arm run | 11-11 OS-11-2 f2r-legacy-rule (357 requests) | — |
+| 2026-12-17T18:53:34 to 18:53:40 | PATCH/POST | vercel: rag-fin Preview write | 11-11 state f3-lexical-twin: RAG_REFUSAL_FLOOR=similarity, RAG_DISABLED_STAGES=refusal, RAG_LEXICAL_SEARCH=true, RAG_LEXICAL_SCORING=ts_rank_cd (last write per entry) | — |
+| 2026-12-17T18:57:47 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: f3-lexical-twin state, dpl_2MisNsWvDi8acau4iQUMK7mbaur3 | READY |
+| 2026-12-17T19:01:22 | PATCH | vercel: rag-fin alias | 11-11 vehicle: rag-fin-eval alias updated to dpl_2MisNsWvDi8acau4iQUMK7mbaur3 (alias updatedAt) | — |
+| — | POST | arm run | 11-11 OS-11-2 f3-lexical-twin (357 requests): not known whether it ran; no record, no output kept | — |
+| 2026-12-17T19:02:25 to 19:02:27 | PATCH/POST | vercel: rag-fin Preview write | 11-11 state f5l: RAG_RERANKER=local_bm25 (TiZDwHXPwWYs4YBg), RAG_RERANK_LOCAL_STATS=pool created (6kn60HLWSG513xfJ) | — |
+
+11-11 reconstructed rows: 17 (not counted in the line `calls logged` above)
