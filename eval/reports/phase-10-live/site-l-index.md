@@ -116,4 +116,5 @@ owner go W-14-2: 2026-12-17T18:30 (owner's words "Go W-14-2 and OS-14-3", typed 
 W-14-2 writes made: 11 attribute definitions in organisation L through `upsertAttributeDefinition` (11 of 11 ok); `rag:attributes` dry run: 677 rows read, 677 documents to change, 0 invalid, 38,778 chunk rows to update, exit 2.
 W-14-2 stopped (rule V-15): `rag:attributes --apply` failed at batch 1 of 4 with 57014: `rag_import_document_attributes` carries `statement_timeout=60s` (read from the catalog), and a batch of 200 documents (about 9,700 chunk rows of L) did not finish inside it; 0 of 4 batches applied. A product limit, recorded and not patched (the batch size of 200 is a code constant, `IMPORT_BATCH_ROWS`). The identifier patterns and `rag:identifiers` were not run. L now holds 11 attribute definitions, 0 attribute values, 0 identifier patterns.
 plan 10-14 stopped: W-14-2 attribute import timeout (57014)
-waiting for the owner: W-14-3 route for the attribute import and the remaining writes
+earlier wait (resolved): W-14-3 route for the attribute import and the remaining writes
+owner go W-14-3: 2026-12-17T18:58 (owner's words "Go W-14-3", typed in this session)
