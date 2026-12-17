@@ -5,6 +5,13 @@ Per cell the latest row (largest seq) counts. Env: PGPORT, PGDB, REG_SHA (the re
 import os, statistics, subprocess, sys
 import psycopg2
 
+if len(sys.argv) > 1 and sys.argv[1] == 'scale':
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('lexical_scale_gate_scale', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lexical-scale-gate-scale.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.exit(mod.main(sys.argv[2:]))
+
 PLAN = '.planning/phases/04-hybrid-retrieval-reranking-calibrated-refusal/04-53-PLAN.md'
 REG_SHA = os.environ.get('REG_SHA', 'aaee7262f6a244442ef1372b83f22169c8927e07')
 H, WMS, SCALES, NTOKS, QIDS = 50000, ('4MB', '7MB'), (63000, 630000), (3, 9, 13), tuple(range(5))
