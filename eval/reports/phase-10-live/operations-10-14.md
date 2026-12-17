@@ -23,3 +23,17 @@ One line per call: kind, target and status only. Target check before every call:
 | 2026-12-17T18:03:22Z | probe (no write) | Auth reset + password grant + GET /auth/v1/user with the operator token through the session proxy | find why the admin route refused the token | reset 200, grant 200, user 403 `invalid claim: missing sub claim`: the proxy replaces the Authorization header with the project key |
 | 2026-12-17T18:03:22Z | local process | admin process stopped | W-14-1 halted after definition 1 of 11 was refused (401, nothing written) | nothing written |
 | 2026-12-17T18:29:27Z | report W-14-2 | organisation L (role: legal index) | owner's route (a), words "Use writer functions" typed in this session: 11 attribute definitions through `upsertAttributeDefinition`, 6 identifier patterns through `createIdentifierPattern` (the functions the admin routes call; actor the operator account, scope organisation L resolved by `resolveAdminWorkspaceScope`), then `rag:attributes` dry run and apply on 677 rows (0 invalid) and `rag:identifiers` dry run and run, each with `RAG_INGEST_PIPELINE=unified RAG_DOC_ATTRIBUTES=true RAG_IDENTIFIER_INDEX=true`; script check (no write): scope organisation L, 11 definitions, 6 patterns | waiting for the owner's go |
+| 2026-12-17T18:30:33Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 1 of 11) | ok |
+| 2026-12-17T18:30:34Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 2 of 11) | ok |
+| 2026-12-17T18:30:34Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 3 of 11) | ok |
+| 2026-12-17T18:30:35Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 4 of 11) | ok |
+| 2026-12-17T18:30:35Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 5 of 11) | ok |
+| 2026-12-17T18:30:36Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 6 of 11) | ok |
+| 2026-12-17T18:30:36Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 7 of 11) | ok |
+| 2026-12-17T18:30:37Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 8 of 11) | ok |
+| 2026-12-17T18:30:37Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 9 of 11) | ok |
+| 2026-12-17T18:30:38Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 10 of 11) | ok |
+| 2026-12-17T18:30:38Z | write W-14-2 | upsertAttributeDefinition | organisation L (definition 11 of 11) | ok |
+| 2026-12-17T18:31:03Z | write W-14-2 | npm run rag:attributes --dry-run | organisation L | exit 2 (677 documents to change, 0 invalid) |
+| 2026-12-17T18:32:30Z | write W-14-2 | npm run rag:attributes --apply | organisation L | exit 1: batch 1 of 4 (200 rows) refused by `rag_import_document_attributes` with 57014 (its `statement_timeout=60s`); 0 of 4 batches applied (the failed batch rolled back) |
+| 2026-12-17T18:32:30Z | POST read query | Management API `database/query` (legal project, `read_only=true`) | `w-import-fn`: settings of the two attribute writers | 201 |
