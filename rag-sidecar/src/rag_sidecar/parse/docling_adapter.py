@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from collections import Counter
 from collections.abc import Callable
@@ -23,7 +24,7 @@ from rag_sidecar.parse.converter import ConfigurationError, ConversionError, Pag
 from rag_sidecar.parse.language_chunker import LanguageAwareHybridChunker
 from rag_sidecar.parse.table_carry import carry_table_headers
 from rag_sidecar.preflight.config import load_routing_config
-from rag_sidecar.settings import SidecarSettings, load_settings
+from rag_sidecar.settings import DOCLING_ARTIFACTS_ENV_VAR, SidecarSettings, load_settings
 
 DOCLING_JSON = "docling.json"
 SIDECAR_METADATA_KEY = "x_rag_sidecar"
@@ -432,6 +433,11 @@ def _preset_cache_key(preset: str, ocr_languages: list[str]) -> str:
     return json.dumps([preset, to_ppocr_code(ocr_languages)], sort_keys=True)
 
 
+def baked_artifacts_path() -> str | None:
+    """The image's baked model directory; the range and whole-file conversions load from it, never the hub."""
+    return (os.environ.get(DOCLING_ARTIFACTS_ENV_VAR) or "").strip() or None
+
+
 def _preset_document_converter(
     preset: str,
     ocr_languages: list[str],
@@ -441,7 +447,8 @@ def _preset_document_converter(
 ) -> Any:
     from rag_sidecar.parse import presets
 
-    key = _preset_cache_key(preset, ocr_languages)
+    artifacts_path = artifacts_path or baked_artifacts_path()
+    key = json.dumps([_preset_cache_key(preset, ocr_languages), artifacts_path])
     if key not in _PRESET_CONVERTERS:
         pipeline = presets.pipeline_options(
             preset,

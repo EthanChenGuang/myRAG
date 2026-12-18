@@ -8,7 +8,7 @@ import itertools
 import logging
 import time
 from collections.abc import Callable
-from concurrent.futures import Executor, ThreadPoolExecutor
+from concurrent.futures import BrokenExecutor, Executor, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -95,12 +95,13 @@ class PriorityPool:
                 result = await loop.run_in_executor(self._executor, (lambda e=entry: e.fn(*e.args)))
                 if not entry.future.done():
                     entry.future.set_result(result)
-            except PoolCrashed as exc:
+            except (PoolCrashed, BrokenExecutor) as exc:
                 self._crashed = True
+                logger.warning("[RAG Ingest] pool worker died kind=%s", type(exc).__name__)
                 if not entry.future.done():
-                    entry.future.set_exception(exc)
+                    entry.future.set_exception(exc if isinstance(exc, PoolCrashed) else PoolCrashed(type(exc).__name__))
             except Exception as exc:
                 if not entry.future.done():
-                    entry.future.set_exception(PoolCrashed(str(exc)) if self._owns_executor else exc)
+                    entry.future.set_exception(exc)
             if entry.deadline_s > 0 and time.monotonic() - started > entry.deadline_s:
                 logger.warning("[RAG Ingest] pool work exceeded deadline", extra={"deadline_s": entry.deadline_s})
