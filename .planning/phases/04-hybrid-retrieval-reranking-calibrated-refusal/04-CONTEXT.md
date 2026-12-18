@@ -443,3 +443,31 @@ Source: debug record `.planning/debug/cross-lingual-similarity-floor.md` on bran
   - **Owner steps (scope):** every real-set run, every write to a deployment's database (migration 1034, the record command) and every switch change in a deployment is an owner step behind a blocking checkpoint with the cost shown first; nothing in the plan writes to production. The shipped default stays `false`; a recorded value serves in a deployment only after a passing `rag_eval.ship_check`, and a default flip is an owner decision through the same check.
   - **Not in this plan (planning session; the owner chose the root fix, so no Cohere arm):** per-tenant floors, per-language floors, the rerank gate (recommendation 2), chunking changes (recommendation 5).
   - **Reversibility:** cheap. The switch off restores today's floor; the recorded value has a rollback command; migration 1034 only adds.
+
+## Lexical floor measurement after the 04-56 gate (2026-12-18, plan 04-57 revision)
+
+Source: `04-56-SUMMARY.md` and `.planning/proposed/scale-rollout/LEXICAL-TERM-ORDER-BENCH.md` (merged in train 104d, `main` `204bdbb2b`:
+04-56 with migration 1059, 04-59 with migration 1062). The 04-56 bench gate read `04-56 gate: FAIL (TO-5)`: TO-1, TO-2, TO-3 (isolation,
+min overlap 0.973) and TO-6 passed, the cost rule TO-5 missed in 5 of 18 readings, so `lexical_gather_term_order = tenant_df` stays off.
+The original 04-57 measured its H sweep with arms P and T and named the candidate H with arm T.
+
+- **D-35 (orchestrator design decision under the owner's standing authorization, 2026-12-18; the owner may overrule it): 04-57 measures
+  with the pg_stats term order.** Every 04-57 arm runs with no `rag.lexical_gather_term_order` session setting and no
+  `lexical_gather_term_order` row (arm P; 1059's unset path, equal to the 1043 order by TO-1). The PF-5 candidate H is named with arm P.
+  Arm T is not run, gated or required.
+  - Why: the BM25 leg, whose p95 floor at S1 is the finding 04-57 addresses, does not read the order (1059 rewrote `hybrid_search_chunks`
+    only), so the profile, the cuts and the floor reading are the same with either order; arm P is what every site runs today; waiting for
+    a cost fix of the tenant order would hold the floor work on a plan that does not exist yet.
+  - Cost of the choice, made visible instead of hidden: with the pg_stats order the multi-tenant isolation reading of the scale gate
+    (LS-7, overlap down to 0.000 above H on B3/C3) is not fixed, and a smaller H truncates more calls. 04-57 adds report-only PF-7 (per H,
+    ts_rank_cd leg, B3 and C3 against solo S3: min and median overlap@75) beside PF-5, and the owner desk says to read PF-7 before choosing
+    an H on a site with more than one tenant or chunking profile in a table.
+  - 1060 (if any cut ships) must keep the 1059 branch: its PGlite identity cases run with the setting unset and with `tenant_df`.
+  - The tenant order's cost fix (TO-5) is a separate follow-up plan, not part of 04-57; this decision does not plan it. When it exists it
+    registers its own gate; the 04-57 verdict and floor reading stand.
+  - 04-58 is unchanged in substance: it runs only when the 04-57 floor reading at the PF-5 candidate H is `heap_bound` or `mixed`; its
+    bench uses arm P too.
+  - Numbers: a rescan of all 1,749 origin branches on 2026-12-18 found migrations 1060 and 1061 free (named only in the 04-57/04-58
+    plans) and 1062 taken by 04-59; 1060 stays reserved for 04-57 and 1061 for 04-58.
+  - Reversibility: planning only; no setting, migration or site changes. Overruling D-35 means re-adding arm T to the 04-57 registration
+    before its registration commit.
