@@ -668,11 +668,15 @@ describe('AGENTS.md reflects the Phase 6.2 query layer additions (06.2-32)', () 
     expect(block).toContain('before Phase 7');
   });
 
-  test('language ID is described as pending 06.2-13 without claiming a sidecar extra', () => {
-    expect(block).toContain('pending plan 06.2-13');
+  test('language ID describes the shipped langid extra, its image target and the default-image 503', () => {
+    expect(block).toContain('`RAG_LANGID_SIDECAR=false` stays off');
+    expect(block).toContain('The sidecar language-ID extra `langid` (`fasttext-predict`, plan 06.2-13, approved) serves `POST /v1/langid`');
+    expect(block).toContain('`docker build --target langid rag-sidecar`');
+    expect(block).toContain('`lid.176.ftz` baked at a pinned sha256');
+    expect(block).toContain('the endpoint answers 503 `langid_unavailable` there');
+    expect(block).not.toContain('pending plan 06.2-13');
     expect(block).toContain('never throws');
     expect(block).toContain('falls back (previous turn, UI language) to the primary language');
-    expect(AGENTS).not.toMatch(/extra langid|target langid|fasttext|lid\.176/i);
   });
 
   test('the translated floor carries its effective rule, its only writer and the voice caveat', () => {
@@ -986,7 +990,8 @@ describe('AGENTS.md reflects half-precision vector storage (Phase 12)', () => {
     '`1048_halfvec_search.sql`',
     '`1049_halfvec_legacy_rpcs.sql`',
     '`1050_halfvec_convert.sql`',
-    'after re-running 1046 (search function statement timeouts), re-run 1048 and 1049',
+    'after re-running 1046 (search function statement timeouts), re-run 1048, 1051, 1052, 1059, 1063 and 1049 (then 0410)',
+    'after re-running 1035, 1036, 1043 or 1044, re-run 1048, 1051, 1052, 1059 and then 1063',
     "`SET statement_timeout = '15s'`",
     '`npm run rag:halfvec -- removal-report`',
     'Clearing the float4 values (step 2) is not offered',
@@ -1003,6 +1008,26 @@ describe('AGENTS.md reflects half-precision vector storage (Phase 12)', () => {
   test('no sentence of section 6 names the 1043 body as the newest search body', () => {
     expect(section6).not.toContain('builds on the 1043 body');
     expect(section6.split('builds on the 1048 body').length - 1).toBe(3);
+  });
+
+  test('no re-run rule of section 6 stops at 1048 (1051, 1052, 1059 and 1063 patch hybrid_search_chunks after it)', () => {
+    expect(section6).not.toContain('1046 and 1048 in that order');
+    expect(section6).not.toMatch(/re-run 1048(\)|;| and 1049)/);
+    expect(section6).not.toContain('and then 1048;');
+    expect(section6.split('1046, 1048, 1051, 1052, 1059 and 1063 in that order').length - 1).toBe(2);
+    expect(section6).toContain('re-run 1026, then 1035, 1036, 1043, 1044, 1046, 1048, 1051, 1052, 1059 and 1063;');
+  });
+
+  test('the 1063 bullet names the rescoring match switch, and no re-run chain of section 6 stops at 1059', () => {
+    const bullet = section6.split('\n').find((line) => line.startsWith('- Rescoring match switch (migration 1063'));
+    expect(bullet).toBeDefined();
+    for (const fragment of ['`lexical_rescore_match`', '`1063_lexical_rescore_match.sql`', '`tests/rag-db/lexical-rescore-match.test.mts`', '`rag.lexical_rescore_match`']) {
+      expect(bullet).toContain(fragment);
+    }
+    expect(section6.match(/1059( in that order|[);]| and 1049| \(with|, put)/g)).toBeNull();
+    expect(section6).not.toMatch(/1052,? (and )?(then )?1059( in that order|;|$)/m);
+    expect(fs.existsSync(path.resolve(__dirname, '../../supabase/migrations/1063_lexical_rescore_match.sql'))).toBe(true);
+    expect(fs.existsSync(path.resolve(__dirname, '../rag-db/lexical-rescore-match.test.mts'))).toBe(true);
   });
 
   test('section 16 holds the npm run rag:halfvec row, and the command and the named files exist', () => {

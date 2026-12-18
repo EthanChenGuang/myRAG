@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from '@/lib/supabase';
 import { nangoPipeline, processDocumentWithMetadata } from './document-adapter';
 import { fetchFileContent } from './file-fetcher';
 import { purgeTombstoneCheck, skipByTombstone, unchangedRecordWithdrawn } from './purge-tombstone';
-import { notionWorkspaceId, syncSourcePermissions, type PermissionSyncSummary } from './permission-sync';
+import { notionWorkspaceId, syncSourcePermissions, type PermissionSyncSummary, type SyncSourcePermissionsInput } from './permission-sync';
 import {
     applySourceDeletions,
     connectionTenantKey,
@@ -102,6 +102,8 @@ function permissionRun(provider: string, connectionId: string, userId: string): 
 interface PermissionSource {
     parentSharedFolderId?: string | null;
     notionPage?: Record<string, unknown>;
+    /** SharePoint / OneDrive: the sync run's Graph transport and the item's drive (D-23). */
+    graph?: SyncSourcePermissionsInput['graph'];
 }
 
 /** The owner-only label a new or changed connector file is written with, so it is never wider than its source before the step maps it (D-20). */
@@ -299,6 +301,15 @@ function sharePointHooks(): SharePointSyncHooks {
         ownerOnlyLabel,
         processDocument: processDocumentWithMetadata,
         fetchContent: (provider, connectionId, file) => fetchFileContent(provider, connectionId, file),
+        syncPermissions: (admin, input, stats) =>
+            syncSourcePermissionsForFile(
+                admin,
+                { provider: input.provider, connectionId: input.connectionId, userId: input.userId },
+                input.fileId,
+                input.documentId,
+                stats,
+                { graph: { transport: input.transport, driveId: input.driveId, signal: input.signal } },
+            ),
     };
 }
 
@@ -1313,8 +1324,8 @@ export async function syncDocumentsForConnection(
         }
         const admin = getSupabaseAdmin();
         if (!admin) throw new Error('Supabase admin client not available');
-        const { processed, failed, skipped, deleted, failClosed, withdrawn } = await syncSharePointConnection(connectionId, admin, sharePointHooks());
-        return { processed, failed, skipped, deleted, failClosed, ...(withdrawn ? { withdrawn } : {}) };
+        const { processed, failed, skipped, deleted, failClosed, withdrawn, permissionsRestricted } = await syncSharePointConnection(connectionId, admin, sharePointHooks());
+        return { processed, failed, skipped, deleted, failClosed, ...(withdrawn ? { withdrawn } : {}), ...(permissionsRestricted ? { permissionsRestricted } : {}) };
     }
     const nango = getNango();
     const supabaseAdmin = getSupabaseAdmin();

@@ -57,6 +57,10 @@ const OWN_TIMEOUTS: Record<string, string> = {
   // 1042 (plan 04-53 Task 1): the lexstats rebuild and check run past the role timeout on a large tenant.
   rag_lexstats_check: 'statement_timeout=120s',
   rag_lexstats_rebuild: 'statement_timeout=120s',
+  // 1057 (plan 04-54): the paged lexical statistics run page (30 s) and its two finals (120 s).
+  rag_lexstats_run_page: 'statement_timeout=30s',
+  rag_lexstats_run_finish_check: 'statement_timeout=120s',
+  rag_lexstats_run_finish_rebuild: 'statement_timeout=120s',
   // 1050 (plan 12-06): the halfvec conversion batches, check, mark-ready and removal report.
   rag_halfvec_check: 'statement_timeout=120s',
   rag_halfvec_clear_batch: 'statement_timeout=120s',
@@ -64,6 +68,8 @@ const OWN_TIMEOUTS: Record<string, string> = {
   rag_halfvec_mark_ready: 'statement_timeout=120s',
   rag_halfvec_orphan_batch: 'statement_timeout=120s',
   rag_halfvec_removal_report: 'statement_timeout=120s',
+  // 1062 (plan 04-59): the read-only 1045 advice; a heap count only when the live-profile btree is absent.
+  rag_lexical_index_advice: 'statement_timeout=60s',
   // 1046 (quick search-rpc-timeout): the search RPCs end at the app's 15 s search budget.
   ...Object.fromEntries(SEARCH_RPC_TIMEOUT_FUNCTIONS.map((name) => [name, `statement_timeout=${SEARCH_RPC_TIMEOUT}`])),
 };

@@ -5,28 +5,56 @@ import { config as loadDotenv } from 'dotenv';
 import { isTenantKey } from '../ingest/writer';
 import {
   DEFAULT_COMPACT_MAX_ROWS,
+  DEFAULT_PAGE_SIZE,
   LexstatsRpcError,
+  MAX_PAGE_SIZE,
+  abortStatsRun,
   checkTenantStats,
   compactTenantStats,
   disableClusterStats,
   disableTenantStats,
   enableClusterStats,
   enableTenantStats,
+  finishStatsCheck,
+  finishStatsRebuild,
+  lexicalIndexAdvice,
   listStatsTenants,
+  pageStatsRun,
   rebuildTenantStats,
+  startStatsRun,
+  statusStatsRun,
   statusTenantStats,
+  type LexicalIndexAdvice,
   type LexstatsDb,
+  type StatsRun,
+  type StatsRunKind,
   type TenantStatsCheck,
   type TenantStatsStatus,
 } from './stats-admin';
 
-export const LEXSTATS_COMMANDS = ['enable', 'rebuild', 'compact', 'check', 'status', 'disable'] as const;
+export const LEXSTATS_COMMANDS = ['enable', 'rebuild', 'compact', 'check', 'status', 'disable', 'abort', 'index'] as const;
 export type LexstatsCommand = (typeof LEXSTATS_COMMANDS)[number];
 
-export type LexstatsTarget = { kind: 'tenant'; tenantKey: string } | { kind: 'all' };
+/** `site`: the whole database (the `index` sub-command, 1062); it names no tenant. */
+export type LexstatsTarget = { kind: 'tenant'; tenantKey: string } | { kind: 'all' } | { kind: 'site' };
 
 export type ParsedLexstatsArgs =
-  | { ok: true; command: LexstatsCommand; target: LexstatsTarget; repair: boolean; maxRows: number; json: boolean; cluster: boolean }
+  | {
+      ok: true;
+      command: LexstatsCommand;
+      target: LexstatsTarget;
+      repair: boolean;
+      maxRows: number;
+      json: boolean;
+      cluster: boolean;
+      /** 1057: build or check in pages (enable, rebuild, check). Off: today's one-shot calls. */
+      paged: boolean;
+      pageSize: number;
+      resume: boolean;
+      restart: boolean;
+      /** Page calls before the run is left open (exit 3); null: no limit. */
+      maxPages: number | null;
+    }
   | { ok: false; error: string };
 
 export interface CliIo {
@@ -40,18 +68,34 @@ export interface LexstatsDeps {
   scoringMode: 'ts_rank_cd' | 'bm25';
   /** The effective RAG_LEXICAL_DF_MODE (D-45); under `cluster`, `enable` without --cluster prints a hint and enables nothing more. */
   dfMode?: 'raw' | 'cluster';
+  /** --paged: the wait between settle polls (default a setTimeout promise). */
+  sleep?: (ms: number) => Promise<void>;
+  /** --paged: registers an interrupt handler (SIGINT in main) and returns its removal; none: no interrupt handling. */
+  onInterrupt?: (handler: () => void) => () => void;
 }
 
 /** Sub-commands that take --cluster (D-49): the cluster-aware corpus chunks_cluster of 0905. */
 const CLUSTER_COMMANDS: readonly LexstatsCommand[] = ['enable', 'rebuild', 'check', 'disable'];
+/** Sub-commands that take --paged (1057). */
+const PAGED_COMMANDS: readonly LexstatsCommand[] = ['enable', 'rebuild', 'check'];
+const VALUE_OPTIONS = ['--tenant', '--max-rows', '--page-size', '--max-pages'];
+const FLAG_OPTIONS = ['--all', '--repair', '--json', '--cluster', '--paged', '--resume', '--restart'];
+
+const SETTLE_POLL_MS = 2000;
+const SETTLE_LIMIT_MS = 120000;
+const FINISH_RETRY_LIMIT = 20;
+const PAGE_RETRY_LIMIT = 3;
 
 const MAX_ROWS_LIMIT = 50000;
 const COMPACT_LOOP_LIMIT = 100000;
 const PREFIX = '[Lexical Stats]';
 
 export const USAGE =
-  'usage: npm run rag:lexstats -- <enable|rebuild|compact|check|status|disable> [--tenant <key> | --all] [--cluster] [--repair] [--max-rows <n>] [--json]\n' +
-  '  --cluster (enable, rebuild, check, disable): the cluster-aware statistics of RAG_LEXICAL_DF_MODE=cluster; disable --cluster removes only those';
+  'usage: npm run rag:lexstats -- <enable|rebuild|compact|check|status|disable|abort> [--tenant <key> | --all] [--cluster] [--repair] [--max-rows <n>] [--json]\n' +
+  '       npm run rag:lexstats -- index [--json]: read-only, whether the narrow lexical index 1045 is advised on this database (1062)\n' +
+  '  --cluster (enable, rebuild, check, disable): the cluster-aware statistics of RAG_LEXICAL_DF_MODE=cluster; disable --cluster removes only those\n' +
+  `  --paged (enable, rebuild, check): build or check in pages; [--page-size <1-${MAX_PAGE_SIZE}>] (default ${DEFAULT_PAGE_SIZE}) [--resume | --restart] [--max-pages <n>]\n` +
+  '  abort --tenant <key>: removes the tenant\'s open paged run; the live statistics are unchanged. Exit 3: a paged run was left open, run the same command again';
 
 /** `<command> (--tenant <key> | --all) [--repair] [--max-rows n] [--json]`; --repair only with check, --max-rows only with compact. */
 export function parseLexstatsArgs(argv: string[]): ParsedLexstatsArgs {
@@ -59,21 +103,27 @@ export function parseLexstatsArgs(argv: string[]): ParsedLexstatsArgs {
   if (command === undefined) return { ok: false, error: 'missing sub-command' };
   if (!(LEXSTATS_COMMANDS as readonly string[]).includes(command)) return { ok: false, error: `unknown sub-command: ${command.slice(0, 32)}` };
 
+  if (command === 'index') return parseIndexArgs(rest);
+
   const seen = new Set<string>();
   let tenantKey: string | null = null;
   let rawMaxRows: string | null = null;
+  let rawPageSize: string | null = null;
+  let rawMaxPages: string | null = null;
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i] as string;
-    if (arg !== '--tenant' && arg !== '--max-rows' && arg !== '--all' && arg !== '--repair' && arg !== '--json' && arg !== '--cluster') {
+    if (!VALUE_OPTIONS.includes(arg) && !FLAG_OPTIONS.includes(arg)) {
       return { ok: false, error: `unknown option: ${arg.slice(0, 32)}` };
     }
     if (seen.has(arg)) return { ok: false, error: `${arg} was given twice` };
     seen.add(arg);
-    if (arg === '--tenant' || arg === '--max-rows') {
+    if (VALUE_OPTIONS.includes(arg)) {
       const value = rest[(i += 1)];
       if (value === undefined || value.startsWith('--')) return { ok: false, error: `${arg} needs a value` };
       if (arg === '--tenant') tenantKey = value;
-      else rawMaxRows = value;
+      else if (arg === '--max-rows') rawMaxRows = value;
+      else if (arg === '--page-size') rawPageSize = value;
+      else rawMaxPages = value;
     }
   }
 
@@ -82,6 +132,28 @@ export function parseLexstatsArgs(argv: string[]): ParsedLexstatsArgs {
   if (tenantKey === null && !all) return { ok: false, error: 'give --tenant <key> or --all' };
   if (tenantKey !== null && !isTenantKey(tenantKey)) return { ok: false, error: '--tenant needs a tenant key: s:default, u:<uuid> or o:<uuid>' };
   if (command === 'disable' && all) return { ok: false, error: 'disable --all is refused: disable one tenant at a time' };
+  if (command === 'abort' && all) return { ok: false, error: 'abort --all is refused: abort one tenant at a time' };
+
+  const paged = seen.has('--paged');
+  if (paged && !PAGED_COMMANDS.includes(command as LexstatsCommand)) return { ok: false, error: '--paged goes with enable, rebuild or check' };
+  const resume = seen.has('--resume');
+  const restart = seen.has('--restart');
+  if ((resume || restart) && !paged) return { ok: false, error: '--resume and --restart need --paged' };
+  if (resume && restart) return { ok: false, error: '--resume and --restart cannot be combined' };
+  let pageSize = DEFAULT_PAGE_SIZE;
+  if (rawPageSize !== null) {
+    if (!paged) return { ok: false, error: '--page-size needs --paged' };
+    const parsedSize = /^\d+$/.test(rawPageSize) ? Number(rawPageSize) : NaN;
+    if (!Number.isInteger(parsedSize) || parsedSize < 1 || parsedSize > MAX_PAGE_SIZE) return { ok: false, error: `--page-size needs an integer from 1 to ${MAX_PAGE_SIZE}` };
+    pageSize = parsedSize;
+  }
+  let maxPages: number | null = null;
+  if (rawMaxPages !== null) {
+    if (!paged) return { ok: false, error: '--max-pages needs --paged' };
+    const parsedPages = /^\d+$/.test(rawMaxPages) ? Number(rawMaxPages) : NaN;
+    if (!Number.isSafeInteger(parsedPages) || parsedPages < 1) return { ok: false, error: '--max-pages needs an integer of at least 1' };
+    maxPages = parsedPages;
+  }
 
   const cluster = seen.has('--cluster');
   if (cluster && !CLUSTER_COMMANDS.includes(command as LexstatsCommand)) return { ok: false, error: '--cluster goes with enable, rebuild, check or disable' };
@@ -105,6 +177,35 @@ export function parseLexstatsArgs(argv: string[]): ParsedLexstatsArgs {
     maxRows,
     json: seen.has('--json'),
     cluster,
+    paged,
+    pageSize,
+    resume,
+    restart,
+    maxPages,
+  };
+}
+
+/** `index [--json]`: no tenant, no other option (1062). */
+function parseIndexArgs(rest: string[]): ParsedLexstatsArgs {
+  let json = false;
+  for (const arg of rest) {
+    if (arg !== '--json') return { ok: false, error: `index takes only --json (got ${arg.slice(0, 32)})` };
+    if (json) return { ok: false, error: '--json was given twice' };
+    json = true;
+  }
+  return {
+    ok: true,
+    command: 'index',
+    target: { kind: 'site' },
+    repair: false,
+    maxRows: DEFAULT_COMPACT_MAX_ROWS,
+    json,
+    cluster: false,
+    paged: false,
+    pageSize: DEFAULT_PAGE_SIZE,
+    resume: false,
+    restart: false,
+    maxPages: null,
   };
 }
 
@@ -116,7 +217,8 @@ export function tenantHash(tenantKey: string): string {
 interface TenantReport {
   status: TenantStatsStatus;
   check?: TenantStatsCheck;
-  extra?: Record<string, number | boolean>;
+  extra?: Record<string, number | boolean | string>;
+  run?: StatsRun | null;
 }
 
 function report(io: CliIo, json: boolean, command: LexstatsCommand, tenantKey: string, showKey: boolean, r: TenantReport): void {
@@ -150,6 +252,11 @@ function report(io: CliIo, json: boolean, command: LexstatsCommand, tenantKey: s
     fields.cluster_ledger_diff = r.check.cluster.ledgerDiff;
   }
   Object.assign(fields, r.extra ?? {});
+  if (r.run) {
+    fields.run = `${r.run.kind}:${r.run.phase}`;
+    fields.pages = r.run.pages;
+    fields.scanned = r.run.chunksScanned;
+  }
   if (json) {
     io.out(JSON.stringify(fields));
     return;
@@ -174,13 +281,216 @@ async function compactAll(db: LexstatsDb, tenantKey: string, maxRows: number): P
   throw new LexstatsRpcError('rag_lexstats_compact', 'no_converge');
 }
 
-/** Runs one sub-command for one tenant; returns whether the tenant passed (false makes the exit code 1). */
-async function runTenant(parsed: Extract<ParsedLexstatsArgs, { ok: true }>, tenantKey: string, io: CliIo, deps: LexstatsDeps): Promise<boolean> {
-  const { db } = deps;
-  const showKey = parsed.target.kind === 'tenant';
-  const emit = (r: TenantReport) => report(io, parsed.json, parsed.command, tenantKey, showKey, r);
+type Parsed = Extract<ParsedLexstatsArgs, { ok: true }>;
 
-  if (parsed.cluster) return runCluster(parsed, tenantKey, io, deps, emit);
+/** One tenant's paged state across the runs of one command (a rebuild sequence then a check). */
+interface PagedCtx {
+  parsed: Parsed;
+  tenantKey: string;
+  deps: LexstatsDeps;
+  pageCalls: number;
+  firstStart: boolean;
+  lastRun: StatsRun | null;
+  /** The last finished run of each kind in this command (the report shows the rebuild for enable and rebuild, the check for check). */
+  doneRuns: Partial<Record<StatsRunKind, StatsRun>>;
+  interrupted: () => boolean;
+}
+
+interface PagedOutcome {
+  status: 'done' | 'open' | 'failed' | 'interrupted';
+  reason?: string;
+  check?: TenantStatsCheck;
+}
+
+/** Unwinds a tenant's flow when a paged run did not finish (left open, interrupted or failed with a reason). */
+class PagedStop extends Error {
+  readonly outcome: PagedOutcome;
+
+  constructor(outcome: PagedOutcome) {
+    super(`[Lexical Stats] paged run ${outcome.status}`);
+    this.name = 'PagedStop';
+    this.outcome = outcome;
+  }
+}
+
+const NOT_ENABLED_CHECK: TenantStatsCheck = {
+  state: null,
+  pending: 0,
+  dfMismatch: null,
+  dfMismatchWithPending: null,
+  chunkCountDiff: null,
+  chunkCountDiffWithPending: null,
+  totalLenDiff: null,
+  totalLenDiffWithPending: null,
+  clean: null,
+};
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A page call; a statement timeout (57014) or a failed transport is retried with the same arguments (a committed page moved the cursor). */
+async function pageWithRetry(ctx: PagedCtx, runId: string) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const page = await pageStatsRun(ctx.deps.db, ctx.tenantKey, runId);
+      ctx.pageCalls += 1;
+      return page;
+    } catch (error) {
+      const retryable = !(error instanceof LexstatsRpcError) || error.code === '57014' || error.code === 'unknown';
+      if (!retryable || attempt >= PAGE_RETRY_LIMIT) throw error;
+    }
+  }
+}
+
+/**
+ * D6 (1057): start (resumes an open run of the same kind), page until the scan is final (settle polls at most 120 s), then the final of
+ * the kind, repeated on `more` with a draining page call in between (at most 20 times) and after a compaction on `compact_first`.
+ */
+async function runPaged(kind: StatsRunKind, ctx: PagedCtx): Promise<PagedOutcome> {
+  const { db } = ctx.deps;
+  const { parsed, tenantKey } = ctx;
+  const first = ctx.firstStart;
+  ctx.firstStart = false;
+  if (parsed.resume && first) {
+    const open = await statusStatsRun(db, tenantKey);
+    if (!open || open.phase === 'done') return { status: 'failed', reason: 'no_open_run' };
+  }
+  let run: StatsRun;
+  try {
+    run = await startStatsRun(db, tenantKey, kind, parsed.pageSize, parsed.restart && first);
+  } catch (error) {
+    if (error instanceof LexstatsRpcError && error.code === '55000') {
+      const open = await statusStatsRun(db, tenantKey);
+      if (open && open.phase !== 'done' && open.kind !== kind) {
+        ctx.lastRun = open;
+        return { status: 'failed', reason: 'run_open' };
+      }
+    }
+    throw error;
+  }
+  ctx.lastRun = run;
+
+  const sleep = ctx.deps.sleep ?? defaultSleep;
+  let waited = 0;
+  for (;;) {
+    if (ctx.interrupted()) return { status: 'interrupted' };
+    if (parsed.maxPages !== null && ctx.pageCalls >= parsed.maxPages) return { status: 'open', reason: 'max_pages' };
+    const page = await pageWithRetry(ctx, run.runId);
+    if (page.outcome === 'gone' || !page.run) return { status: 'failed', reason: 'run_gone' };
+    run = page.run;
+    ctx.lastRun = run;
+    if (page.outcome === 'final') break;
+    if (page.outcome === 'waiting') {
+      if (waited >= SETTLE_LIMIT_MS) return { status: 'open', reason: 'settle_timeout' };
+      await sleep(SETTLE_POLL_MS);
+      waited += SETTLE_POLL_MS;
+    } else if (page.outcome !== 'more') {
+      throw new LexstatsRpcError('rag_lexstats_run_page', 'bad_answer');
+    }
+  }
+
+  let mores = 0;
+  for (;;) {
+    if (ctx.interrupted()) return { status: 'interrupted' };
+    const finish = kind === 'rebuild' ? await finishStatsRebuild(db, tenantKey, run.runId) : await finishStatsCheck(db, tenantKey, run.runId);
+    if (finish.outcome === 'done') {
+      ctx.lastRun = { ...run, phase: 'done', queue: 0 };
+      ctx.doneRuns[kind] = ctx.lastRun;
+      return { status: 'done', ...('check' in finish && finish.check ? { check: finish.check } : {}) };
+    }
+    if (finish.outcome === 'gone') return { status: 'failed', reason: 'run_gone' };
+    if (finish.outcome === 'compact_first') {
+      await compactAll(db, tenantKey, DEFAULT_COMPACT_MAX_ROWS);
+      continue;
+    }
+    if (finish.outcome !== 'more') throw new LexstatsRpcError(kind === 'rebuild' ? 'rag_lexstats_run_finish_rebuild' : 'rag_lexstats_run_finish_check', 'bad_answer');
+    mores += 1;
+    if (mores > FINISH_RETRY_LIMIT) return { status: 'failed', reason: 'not_converged' };
+    const drain = await pageWithRetry(ctx, run.runId);
+    if (drain.outcome === 'gone' || !drain.run) return { status: 'failed', reason: 'run_gone' };
+    run = drain.run;
+    ctx.lastRun = run;
+  }
+}
+
+/** The rebuild step of a flow: one-shot, or a paged rebuild followed by compaction until nothing is pending (D6). */
+async function rebuildStep(ctx: PagedCtx): Promise<void> {
+  if (!ctx.parsed.paged) {
+    await rebuildTenantStats(ctx.deps.db, ctx.tenantKey);
+    return;
+  }
+  const outcome = await runPaged('rebuild', ctx);
+  if (outcome.status !== 'done') throw new PagedStop(outcome);
+  await compactAll(ctx.deps.db, ctx.tenantKey, DEFAULT_COMPACT_MAX_ROWS);
+}
+
+/** The check step of a flow: one-shot, or a paged check (a tenant without statistics answers like the one-shot check). */
+async function checkStep(ctx: PagedCtx): Promise<TenantStatsCheck> {
+  if (!ctx.parsed.paged) return checkTenantStats(ctx.deps.db, ctx.tenantKey);
+  let outcome: PagedOutcome;
+  try {
+    outcome = await runPaged('check', ctx);
+  } catch (error) {
+    if (error instanceof LexstatsRpcError && error.code === '55000' && (await statusTenantStats(ctx.deps.db, ctx.tenantKey)).state === null) {
+      return NOT_ENABLED_CHECK;
+    }
+    throw error;
+  }
+  if (outcome.status !== 'done' || !outcome.check) throw new PagedStop(outcome);
+  return outcome.check;
+}
+
+/** The command that continues a run left open: the check part of a rebuild flow continues with check --paged. */
+function continueCommand(parsed: Parsed, tenantKey: string, showKey: boolean, run: StatsRun | null): string {
+  const command = run?.kind === 'check' && parsed.command !== 'check' ? 'check' : parsed.command;
+  return [
+    'npm run rag:lexstats --',
+    command,
+    '--tenant',
+    showKey ? tenantKey : '<key>',
+    ...(parsed.cluster ? ['--cluster'] : []),
+    '--paged',
+    ...(parsed.pageSize !== DEFAULT_PAGE_SIZE ? ['--page-size', String(parsed.pageSize)] : []),
+  ].join(' ');
+}
+
+type TenantResult = boolean | 'open' | 'interrupted';
+
+/** Runs one sub-command for one tenant; false makes the exit code 1, 'open' 3 and 'interrupted' 130. */
+async function runTenant(parsed: Parsed, tenantKey: string, io: CliIo, deps: LexstatsDeps, interrupted: () => boolean): Promise<TenantResult> {
+  const showKey = parsed.target.kind === 'tenant';
+  const ctx: PagedCtx = { parsed, tenantKey, deps, pageCalls: 0, firstStart: true, lastRun: null, doneRuns: {}, interrupted };
+  const shownRun = (): StatsRun | null => (parsed.command === 'check' ? ctx.doneRuns.check : ctx.doneRuns.rebuild) ?? ctx.lastRun;
+  const emit = (r: TenantReport) => report(io, parsed.json, parsed.command, tenantKey, showKey, parsed.paged && r.run === undefined ? { ...r, run: shownRun() } : r);
+  try {
+    return await runTenantFlow(parsed, tenantKey, io, deps, emit, ctx);
+  } catch (error) {
+    if (!(error instanceof PagedStop)) throw error;
+    const { status, reason } = error.outcome;
+    emit({ status: await statusTenantStats(deps.db, tenantKey) });
+    const hash = tenantHash(tenantKey);
+    if (status === 'open' || status === 'interrupted') {
+      io.err(`${PREFIX} ${hash} run left open (${reason ?? 'interrupted'}); continue with: ${continueCommand(parsed, tenantKey, showKey, ctx.lastRun)}`);
+      return status === 'open' ? 'open' : 'interrupted';
+    }
+    if (reason === 'run_open') {
+      io.err(`${PREFIX} ${hash} run_open: a paged ${ctx.lastRun?.kind ?? 'other'} run is open; finish it, pass --restart, or abort --tenant <key>`);
+    } else {
+      io.err(`${PREFIX} ${hash} paged run failed (${reason ?? 'unknown'})`);
+    }
+    return false;
+  }
+}
+
+async function runTenantFlow(
+  parsed: Parsed,
+  tenantKey: string,
+  io: CliIo,
+  deps: LexstatsDeps,
+  emit: (r: TenantReport) => void,
+  ctx: PagedCtx,
+): Promise<boolean> {
+  const { db } = deps;
+  if (parsed.cluster) return runCluster(parsed, tenantKey, io, deps, emit, ctx);
 
   switch (parsed.command) {
     case 'enable': {
@@ -190,14 +500,14 @@ async function runTenant(parsed: Extract<ParsedLexstatsArgs, { ok: true }>, tena
       }
       let rebuilds = 0;
       if (before !== 'ready') {
-        await rebuildTenantStats(db, tenantKey);
+        await rebuildStep(ctx);
         rebuilds += 1;
       }
-      let check = await checkTenantStats(db, tenantKey);
+      let check = await checkStep(ctx);
       if (check.clean !== true) {
-        await rebuildTenantStats(db, tenantKey);
+        await rebuildStep(ctx);
         rebuilds += 1;
-        check = await checkTenantStats(db, tenantKey);
+        check = await checkStep(ctx);
       }
       emit({ status: await statusTenantStats(db, tenantKey), check, extra: { rebuilds } });
       return check.clean === true;
@@ -209,8 +519,8 @@ async function runTenant(parsed: Extract<ParsedLexstatsArgs, { ok: true }>, tena
         io.err(`${PREFIX} ${tenantHash(tenantKey)} not enabled: run enable first`);
         return false;
       }
-      await rebuildTenantStats(db, tenantKey);
-      const check = await checkTenantStats(db, tenantKey);
+      await rebuildStep(ctx);
+      const check = await checkStep(ctx);
       emit({ status: await statusTenantStats(db, tenantKey), check });
       return check.clean === true;
     }
@@ -220,12 +530,12 @@ async function runTenant(parsed: Extract<ParsedLexstatsArgs, { ok: true }>, tena
       return true;
     }
     case 'check': {
-      let check = await checkTenantStats(db, tenantKey);
+      let check = await checkStep(ctx);
       let repaired = false;
       if (parsed.repair && check.state !== null && check.clean !== true) {
-        await rebuildTenantStats(db, tenantKey);
+        await rebuildStep(ctx);
         repaired = true;
-        check = await checkTenantStats(db, tenantKey);
+        check = await checkStep(ctx);
       }
       emit({ status: await statusTenantStats(db, tenantKey), check, ...(parsed.repair ? { extra: { repaired } } : {}) });
       const drift = check.state !== null && check.clean !== true;
@@ -241,6 +551,14 @@ async function runTenant(parsed: Extract<ParsedLexstatsArgs, { ok: true }>, tena
       emit({ status: await statusTenantStats(db, tenantKey), extra: { removed } });
       return true;
     }
+    case 'abort': {
+      const aborted = await abortStatsRun(db, tenantKey);
+      emit({ status: await statusTenantStats(db, tenantKey), extra: { aborted } });
+      return true;
+    }
+    case 'index':
+      // Site-wide and answered by runIndex before any tenant loop; never reached per tenant.
+      return false;
   }
 }
 
@@ -254,11 +572,12 @@ function clusterClean(check: TenantStatsCheck): boolean {
  * disable removes only the cluster statistics.
  */
 async function runCluster(
-  parsed: Extract<ParsedLexstatsArgs, { ok: true }>,
+  parsed: Parsed,
   tenantKey: string,
   io: CliIo,
   deps: LexstatsDeps,
   emit: (r: TenantReport) => void,
+  ctx: PagedCtx,
 ): Promise<boolean> {
   const { db } = deps;
   const notEnabled = async (): Promise<boolean> => {
@@ -270,32 +589,32 @@ async function runCluster(
     case 'enable': {
       await enableTenantStats(db, tenantKey);
       await enableClusterStats(db, tenantKey);
-      await rebuildTenantStats(db, tenantKey);
+      await rebuildStep(ctx);
       let rebuilds = 1;
-      let check = await checkTenantStats(db, tenantKey);
+      let check = await checkStep(ctx);
       if (!clusterClean(check)) {
-        await rebuildTenantStats(db, tenantKey);
+        await rebuildStep(ctx);
         rebuilds += 1;
-        check = await checkTenantStats(db, tenantKey);
+        check = await checkStep(ctx);
       }
       emit({ status: await statusTenantStats(db, tenantKey), check, extra: { rebuilds } });
       return clusterClean(check);
     }
     case 'rebuild': {
       if (!(await statusTenantStats(db, tenantKey)).cluster) return notEnabled();
-      await rebuildTenantStats(db, tenantKey);
-      const check = await checkTenantStats(db, tenantKey);
+      await rebuildStep(ctx);
+      const check = await checkStep(ctx);
       emit({ status: await statusTenantStats(db, tenantKey), check });
       return clusterClean(check);
     }
     case 'check': {
-      let check = await checkTenantStats(db, tenantKey);
+      let check = await checkStep(ctx);
       if (!check.cluster) return notEnabled();
       let repaired = false;
       if (parsed.repair && !clusterClean(check)) {
-        await rebuildTenantStats(db, tenantKey);
+        await rebuildStep(ctx);
         repaired = true;
-        check = await checkTenantStats(db, tenantKey);
+        check = await checkStep(ctx);
       }
       emit({ status: await statusTenantStats(db, tenantKey), check, ...(parsed.repair ? { extra: { repaired } } : {}) });
       return clusterClean(check);
@@ -323,37 +642,133 @@ export async function runLexstatsCli(argv: string[], io: CliIo, deps: LexstatsDe
     return 2;
   }
 
+  if (parsed.command === 'index') return runIndex(io, deps.db, parsed.json);
+
   let failed = false;
+  let open = false;
+  let stopped = false;
+  const removeInterrupt = parsed.paged && deps.onInterrupt ? deps.onInterrupt(() => (stopped = true)) : undefined;
+  const exitCode = () => (stopped ? 130 : failed ? 1 : open ? 3 : 0);
   const one = async (tenantKey: string) => {
     try {
-      if (!(await runTenant(parsed, tenantKey, io, deps))) failed = true;
+      const result = await runTenant(parsed, tenantKey, io, deps, () => stopped);
+      if (result === false) failed = true;
+      else if (result === 'open') open = true;
+      else if (result === 'interrupted') stopped = true;
     } catch (error) {
       failed = true;
-      if (error instanceof LexstatsRpcError) io.err(`${PREFIX} ${tenantHash(tenantKey)} ${error.rpc} failed (${error.code})`);
-      else io.err(`${PREFIX} ${tenantHash(tenantKey)} failed (${error instanceof Error ? error.name : 'unknown'})`);
+      if (error instanceof LexstatsRpcError) {
+        io.err(`${PREFIX} ${tenantHash(tenantKey)} ${error.rpc} failed (${error.code})`);
+        if (error.code === '57014' && (error.rpc === 'rag_lexstats_rebuild' || error.rpc === 'rag_lexstats_check')) {
+          io.err(`${PREFIX} ${tenantHash(tenantKey)} the one-shot call ran past its statement timeout: run the same command with --paged`);
+        }
+      } else io.err(`${PREFIX} ${tenantHash(tenantKey)} failed (${error instanceof Error ? error.name : 'unknown'})`);
     }
   };
 
-  if (parsed.target.kind === 'tenant') {
-    await one(parsed.target.tenantKey);
-    return failed ? 1 : 0;
+  try {
+    if (parsed.target.kind === 'tenant') {
+      await one(parsed.target.tenantKey);
+      return exitCode();
+    }
+    return await allTenants(parsed, io, deps, one, () => stopped, () => {
+      failed = true;
+    }, exitCode);
+  } finally {
+    removeInterrupt?.();
   }
+}
+
+const ADVICE_HINT: Record<LexicalIndexAdvice['advice'], string> = {
+  build_1045:
+    'more than one tenant or chunking profile holds lexical text: build 1045 from psql (CREATE INDEX CONCURRENTLY, quick 261208-lpgin OWNER-APPLY.md), then apply 1045; keep the 0401 index',
+  present: '1045 is built and valid; keep the 0401 index',
+  not_needed: 'one tenant and one chunking profile (or no lexical text): 1045 narrows nothing here; keep the 0401 index',
+  invalid_rebuild: 'an INVALID index of the 1045 name (a failed concurrent build): drop it, then build it again (OWNER-APPLY.md)',
+};
+
+/**
+ * `index` (1062): one read-only call, counts and index state only (no tenant key, no profile id). Exit 0; 1 on a failed call, with
+ * "apply 1062" when the function is missing. Nothing is built: the two statements are printed for the owner to run from psql.
+ */
+async function runIndex(io: CliIo, db: LexstatsDb, json: boolean): Promise<number> {
+  let a: LexicalIndexAdvice;
+  try {
+    a = await lexicalIndexAdvice(db);
+  } catch (error) {
+    if (error instanceof LexstatsRpcError) {
+      io.err(`${PREFIX} index: ${error.rpc} failed (${error.code})`);
+      if (error.code === 'PGRST202' || error.code === '42883') io.err(`${PREFIX} index: rag_lexical_index_advice is missing: apply 1062`);
+    } else io.err(`${PREFIX} index failed (${error instanceof Error ? error.name : 'unknown'})`);
+    return 1;
+  }
+  if (json) {
+    io.out(
+      JSON.stringify({
+        command: 'index',
+        tenants: a.tenants,
+        profiles: a.profiles,
+        counts_source: a.countsSource,
+        counts_complete: a.countsComplete,
+        btree_gin_installed: a.btreeGinInstalled,
+        index_name: a.indexName,
+        index_present: a.indexPresent,
+        index_valid: a.indexValid,
+        index_bytes: a.indexBytes,
+        index_idx_scan: a.indexIdxScan,
+        base_index_idx_scan: a.baseIndexIdxScan,
+        advice: a.advice,
+        create_sql: a.createSql,
+        drop_sql: a.dropSql,
+      }),
+    );
+    return 0;
+  }
+  const v = (n: number | null) => (n === null ? '-' : String(n));
+  io.out(
+    `${PREFIX} index tenants=${a.tenants} profiles=${a.profiles} counts=${a.countsSource} complete=${a.countsComplete} btree_gin=${a.btreeGinInstalled}`,
+  );
+  io.out(
+    `${PREFIX} index ${a.indexName} present=${a.indexPresent} valid=${a.indexValid} bytes=${v(a.indexBytes)} idx_scan=${v(a.indexIdxScan)} base_idx_scan=${v(a.baseIndexIdxScan)}`,
+  );
+  io.out(`${PREFIX} index advice=${a.advice}: ${ADVICE_HINT[a.advice]}`);
+  if (a.advice === 'build_1045' || a.advice === 'invalid_rebuild') {
+    if (!a.btreeGinInstalled) io.out(`${PREFIX} index btree_gin is not installed: install it first (OWNER-APPLY.md step 1)`);
+    if (a.advice === 'invalid_rebuild') io.out(`${PREFIX} index drop: ${a.dropSql}`);
+    io.out(`${PREFIX} index create: ${a.createSql}`);
+  } else if (a.advice === 'present') io.out(`${PREFIX} index rollback: ${a.dropSql}`);
+  return 0;
+}
+
+async function allTenants(
+  parsed: Parsed,
+  io: CliIo,
+  deps: LexstatsDeps,
+  one: (tenantKey: string) => Promise<void>,
+  stopped: () => boolean,
+  fail: () => void,
+  exitCode: () => number,
+): Promise<number> {
+  let failed = false;
 
   // enable --all starts from the tenants that have member chunks; every other command works on the tenants that keep statistics.
   const source = parsed.command === 'enable' ? 'chunks' : 'enabled';
   let tenants = 0;
   try {
     for await (const tenantKey of listStatsTenants(deps.db, source)) {
+      if (stopped()) break;
       tenants += 1;
       await one(tenantKey);
     }
   } catch (error) {
     failed = true;
+    fail();
     if (error instanceof LexstatsRpcError) io.err(`${PREFIX} tenant listing: ${error.rpc} failed (${error.code})`);
     else io.err(`${PREFIX} tenant listing failed`);
   }
-  if (!parsed.json) io.err(`${PREFIX} ${parsed.command}: ${tenants} tenant(s)${failed ? ', with failures' : ''}`);
-  return failed ? 1 : 0;
+  const code = exitCode();
+  if (!parsed.json) io.err(`${PREFIX} ${parsed.command}: ${tenants} tenant(s)${failed || code === 1 ? ', with failures' : ''}`);
+  return code;
 }
 
 const consoleIo: CliIo = { out: (line) => console.log(line), err: (line) => console.error(line) };
@@ -390,7 +805,13 @@ export async function main(argv: string[] = process.argv.slice(2), io: CliIo = c
   } catch {
     io.err(`${PREFIX} RAG configuration not loadable; check treats the scoring mode as ts_rank_cd`);
   }
-  return runLexstatsCli(argv, io, { db, scoringMode, dfMode });
+  const onInterrupt = (handler: () => void) => {
+    process.once('SIGINT', handler);
+    return () => {
+      process.off('SIGINT', handler);
+    };
+  };
+  return runLexstatsCli(argv, io, { db, scoringMode, dfMode, onInterrupt });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

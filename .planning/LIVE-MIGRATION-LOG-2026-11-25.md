@@ -1682,3 +1682,9 @@ No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
 Branch (merged `--no-ff` onto main `1c81a67d`): `exec/05.3-57` @ `2a8c9f08` (`05.3-57-SUMMARY.md`; release gate nightly tier registered and activated, `eval/config/runs/nightly-prod.json`). No conflicts.
 
 No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
+
+## Train 104e: placeholder migrations 1060, 1061 (nothing to apply)
+
+Branches (merged `--no-ff` onto main `204bdbb2`, in this order): `exec/04-58` @ `7829e3ac` (contains `exec/04-57` @ `3c8c73e5`; `04-57-SUMMARY.md` gate PASS, cuts none; `04-58-SUMMARY.md` not built, LC-2 unattainable), `review/04-56` @ `628b7322` (final `04-56-REVIEW.md`, CLEAN). No conflicts.
+
+New files: `1060_lexical_gather_cuts.sql` (reserved by 04-57, no cut justified) and `1061_lexical_gather_copy.sql` (reserved by 04-58, not built). Each is header comments plus `SELECT 1;`: idempotent, redefines nothing, no re-run rule. Live SQL: none, do not apply on any site; no 0410 delta.

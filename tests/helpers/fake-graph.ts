@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { GraphResponse, GraphTransport } from '@/lib/nango/sharepoint/graph';
 
 /**
- * A local stand-in for the Microsoft Graph drive delta endpoint (D-25). It serves hand-written synthetic recordings
+ * A local stand-in for the Microsoft Graph drive delta and item permission endpoints (D-25). It serves hand-written synthetic recordings
  * from tests/fixtures/graph keyed by path plus query, on 127.0.0.1 only. Recorded calls keep the path, query, time and
  * which notable headers were present, never a header value.
  */
@@ -37,6 +37,16 @@ export interface FakeGraph {
 }
 
 const RECORDINGS_DIR = path.join(process.cwd(), 'tests', 'fixtures', 'graph');
+
+/** The item permission endpoint (GET /v1.0/drives/{drive}/items/{item}/permissions, recording item-permissions.json). */
+export function permissionsPath(driveId: string, itemId: string, query = ''): string {
+    return `/v1.0/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(itemId)}/permissions${query}`;
+}
+
+/** Permission reads among the recorded calls. */
+export function permissionCalls(graph: Pick<FakeGraph, 'calls'>): FakeGraphCall[] {
+    return graph.calls.filter((call) => /^\/v1\.0\/drives\/[^/]+\/items\/[^/]+\/permissions(\?|$)/.test(call.pathAndQuery));
+}
 
 export function readGraphRecording(recording: string): Record<string, FakeGraphResponse> {
     const file = path.join(RECORDINGS_DIR, recording.endsWith('.json') ? recording : `${recording}.json`);

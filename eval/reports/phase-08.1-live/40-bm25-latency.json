@@ -381,5 +381,92 @@
       "scoring_share_of_fp_cap_W": 0.274,
       "proposal_E": false
     }
+  },
+  "runs": [
+    {
+      "label": "V1c",
+      "run_id": "b1a83c79-8c3c-4fe4-bc88-86b642ea9643",
+      "deployment": "dpl_DAK3Bz5fquqcMpAx9jyLRwoUMCBD",
+      "commit": "f694c327",
+      "golden_sha256": "a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0",
+      "run_config_hash": "ae4a7dfeddaede190bc0cceeffd697267330b862303df29558593338e7f4a4f7",
+      "effective_config_hash": "37eef1396b84c39876372eee0286fa6931c84ead1d073c32b3415f1594fa7c39",
+      "items": 476,
+      "valid": true,
+      "lexical_scoring_bm25": 476,
+      "lexical_bm25_failed_or_stats_unavailable": 0,
+      "metrics": {
+        "recall_at_5": 0.724,
+        "recall_at_10": 0.757,
+        "mrr": 0.609,
+        "correct_refusal": 0.648,
+        "false_refusal": 0.109,
+        "answerable": 266,
+        "no_answer": 54
+      },
+      "latency_ms": {
+        "retrieval_p50": 1122,
+        "retrieval_p95": 1637,
+        "search_p50": 399,
+        "search_p95": 712,
+        "rerank_p50": 316,
+        "rerank_p95": 728,
+        "embed_p50": 338,
+        "embed_p95": 480
+      },
+      "injection": {
+        "traces_checked": 476,
+        "flagged": 0,
+        "dropped": 0,
+        "refused_injection_filtered": 0,
+        "detectors_unavailable": 0
+      },
+      "paired_vs_ref_b": {
+        "recall_at_5": [
+          0.027,
+          0.008,
+          0.048
+        ],
+        "recall_at_10": [
+          0.034,
+          0.015,
+          0.055
+        ],
+        "mrr": [
+          0.022,
+          0.005,
+          0.041
+        ],
+        "correct_refusal": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "false_refusal": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "recall_at_10_verdict": "shown better"
+      },
+      "paired_vs_ref_a": {
+        "recall_at_10": [
+          0.137,
+          0.086,
+          0.188
+        ],
+        "recall_at_10_verdict": "shown better"
+      },
+      "paired_vs_v1b": "not at hand"
+    }
+  ],
+  "eligibility": {
+    "eligible": true,
+    "a": "pass",
+    "b": "pass",
+    "c": "not at hand",
+    "d": "pass",
+    "e": "pass",
+    "f": "pass"
   }
 }

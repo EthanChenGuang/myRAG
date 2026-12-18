@@ -23,6 +23,9 @@ import type { AllowListEntry } from './sql-function-acl';
  * The 0901 lexical statistics trigger functions rag_lexstats_chunks_insert(), rag_lexstats_chunks_update() and rag_lexstats_chunks_delete()
  * are service_role-only definers (trigger function; writer roles have no grant on the pending table), revoked in 0901 itself;
  * tests/rag-db/lexical-stats-triggers.test.mts asserts that PUBLIC, anon and authenticated cannot execute them.
+ * The 1057 run trigger functions rag_lexstats_run_chunks_insert(), rag_lexstats_run_chunks_update() and rag_lexstats_run_chunks_delete()
+ * are service_role-only definers too (no caller input; they stage only for a tenant with an open paged run), revoked in 1057 and guarded
+ * in 0410; tests/rag-db/lexstats-paged-accumulate.test.mts asserts it. They are not added to the allow-list.
  */
 export const AUTHENTICATED_ALLOW_LIST: Record<string, AllowListEntry> = {
   'delete_folder(uuid,boolean)': { anon: false, reason: 'called with the user session from chat-store.ts and /api/folders/[id]; checks auth.uid() ownership' },

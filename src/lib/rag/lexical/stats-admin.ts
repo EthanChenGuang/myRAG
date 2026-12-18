@@ -122,7 +122,11 @@ export async function statusTenantStats(db: LexstatsDb, tenantKey: string): Prom
 }
 
 export async function checkTenantStats(db: LexstatsDb, tenantKey: string): Promise<TenantStatsCheck> {
-  const r = record(await call(db, 'rag_lexstats_check', { p_tenant_key: tenantKey }));
+  return checkOf(await call(db, 'rag_lexstats_check', { p_tenant_key: tenantKey }));
+}
+
+function checkOf(value: unknown): TenantStatsCheck {
+  const r = record(value);
   return {
     state: stateOf(r.state),
     pending: num(r.pending),
@@ -191,4 +195,176 @@ export async function* listStatsTenants(db: LexstatsDb, source: 'chunks' | 'enab
     }
     if (!advanced || rows.length < limit) return;
   }
+}
+
+/** 1057: paged, resumable runs. Page size bounds of `rag_lexstats_run_start`. */
+export const DEFAULT_PAGE_SIZE = 5000;
+export const MAX_PAGE_SIZE = 20000;
+
+export type StatsRunKind = 'rebuild' | 'check';
+export type StatsRunPhase = 'settling' | 'scanning' | 'final' | 'done';
+export type StatsRunOutcome = 'waiting' | 'more' | 'final' | 'gone' | 'done' | 'compact_first';
+
+export interface StatsRun {
+  runId: string;
+  kind: StatsRunKind;
+  phase: StatsRunPhase;
+  pages: number;
+  chunksScanned: number;
+  members: number;
+  queue: number;
+  ageS: number | null;
+  cluster: boolean;
+  pageSize: number;
+  resumed?: boolean;
+}
+
+const RUN_KINDS: readonly string[] = ['rebuild', 'check'];
+const RUN_PHASES: readonly string[] = ['settling', 'scanning', 'final', 'done'];
+const RUN_OUTCOMES: readonly string[] = ['waiting', 'more', 'final', 'gone', 'done', 'compact_first'];
+
+function runOf(fn: string, value: unknown): StatsRun {
+  const r = record(value);
+  const kind = String(r.kind ?? '');
+  const phase = String(r.phase ?? '');
+  if (typeof r.run_id !== 'string' || !RUN_KINDS.includes(kind) || !RUN_PHASES.includes(phase)) throw new LexstatsRpcError(fn, 'bad_answer');
+  return {
+    runId: r.run_id,
+    kind: kind as StatsRunKind,
+    phase: phase as StatsRunPhase,
+    pages: num(r.pages),
+    chunksScanned: num(r.chunks_scanned),
+    members: num(r.members),
+    queue: num(r.queue ?? r.queue_left),
+    ageS: numOrNull(r.age_s),
+    cluster: r.cluster === true,
+    pageSize: num(r.page_size),
+    ...(typeof r.resumed === 'boolean' ? { resumed: r.resumed } : {}),
+  };
+}
+
+function outcomeOf(fn: string, value: unknown): StatsRunOutcome {
+  const outcome = String(record(value).outcome ?? '');
+  if (!RUN_OUTCOMES.includes(outcome)) throw new LexstatsRpcError(fn, 'bad_answer');
+  return outcome as StatsRunOutcome;
+}
+
+/** Starts a run, or returns the open run of the same kind (`resumed: true`); `restart` discards an open run of any kind first. */
+export async function startStatsRun(db: LexstatsDb, tenantKey: string, kind: StatsRunKind, pageSize = DEFAULT_PAGE_SIZE, restart = false): Promise<StatsRun> {
+  const fn = 'rag_lexstats_run_start';
+  return runOf(fn, await call(db, fn, { p_tenant_key: tenantKey, p_kind: kind, p_page_size: pageSize, p_restart: restart }));
+}
+
+export interface StatsRunPage {
+  outcome: StatsRunOutcome;
+  run: StatsRun | null;
+}
+
+/** One page call: settle, scan or drain; `gone` when the run no longer exists. */
+export async function pageStatsRun(db: LexstatsDb, tenantKey: string, runId: string): Promise<StatsRunPage> {
+  const fn = 'rag_lexstats_run_page';
+  const data = await call(db, fn, { p_tenant_key: tenantKey, p_run_id: runId });
+  const outcome = outcomeOf(fn, data);
+  return { outcome, run: outcome === 'gone' ? null : runOf(fn, data) };
+}
+
+export interface StatsRebuildFinish {
+  outcome: StatsRunOutcome;
+  result?: TenantStatsRebuild;
+}
+
+export async function finishStatsRebuild(db: LexstatsDb, tenantKey: string, runId: string): Promise<StatsRebuildFinish> {
+  const fn = 'rag_lexstats_run_finish_rebuild';
+  const data = await call(db, fn, { p_tenant_key: tenantKey, p_run_id: runId });
+  const outcome = outcomeOf(fn, data);
+  if (outcome !== 'done') return { outcome };
+  const r = record(data);
+  return { outcome, result: { chunkCount: num(r.chunk_count), lexemeRows: num(r.lexeme_rows), corpusRows: num(r.corpus_rows) } };
+}
+
+export interface StatsCheckFinish {
+  outcome: StatsRunOutcome;
+  check?: TenantStatsCheck;
+}
+
+/** The check final; on `done` the result has the key set of `rag_lexstats_check` and is mapped the same way. */
+export async function finishStatsCheck(db: LexstatsDb, tenantKey: string, runId: string): Promise<StatsCheckFinish> {
+  const fn = 'rag_lexstats_run_finish_check';
+  const data = await call(db, fn, { p_tenant_key: tenantKey, p_run_id: runId });
+  const outcome = outcomeOf(fn, data);
+  return outcome === 'done' ? { outcome, check: checkOf(data) } : { outcome };
+}
+
+/** The tenant's run (open or `done`), or null without one. */
+export async function statusStatsRun(db: LexstatsDb, tenantKey: string): Promise<StatsRun | null> {
+  const fn = 'rag_lexstats_run_status';
+  const data = await call(db, fn, { p_tenant_key: tenantKey });
+  return data === null || data === undefined ? null : runOf(fn, data);
+}
+
+/** Deletes the tenant's run and its working rows; the live statistics are untouched. Returns whether a run existed. */
+export async function abortStatsRun(db: LexstatsDb, tenantKey: string): Promise<boolean> {
+  return (await call(db, 'rag_lexstats_run_abort', { p_tenant_key: tenantKey })) === true;
+}
+
+/** 1062: the codes of rag_lexical_index_advice(). */
+export const LEXICAL_INDEX_ADVICE_CODES = ['build_1045', 'present', 'not_needed', 'invalid_rebuild'] as const;
+export type LexicalIndexAdviceCode = (typeof LEXICAL_INDEX_ADVICE_CODES)[number];
+/** Counts in the 0 / 1 / 2+ form; 1+ is a lower bound the loose index scan left unresolved (the advice does not depend on it). */
+export type LexicalIndexCount = '0' | '1' | '1+' | '2+';
+
+export interface LexicalIndexAdvice {
+  tenants: LexicalIndexCount;
+  profiles: LexicalIndexCount;
+  countsSource: 'live_profile_index' | 'heap_scan';
+  countsComplete: boolean;
+  btreeGinInstalled: boolean;
+  indexName: string;
+  indexPresent: boolean;
+  indexValid: boolean;
+  indexBytes: number | null;
+  indexIdxScan: number | null;
+  baseIndexIdxScan: number | null;
+  advice: LexicalIndexAdviceCode;
+  createSql: string;
+  dropSql: string;
+}
+
+const COUNTS: readonly string[] = ['0', '1', '1+', '2+'];
+
+/** Read-only (1062): whether 1045 is advised on this database. Counts, index state and DDL text only; it builds nothing. */
+export async function lexicalIndexAdvice(db: LexstatsDb): Promise<LexicalIndexAdvice> {
+  const fn = 'rag_lexical_index_advice';
+  const data = await call(db, fn, {});
+  const r = record(Array.isArray(data) ? data[0] : data);
+  const tenants = String(r.tenants ?? '');
+  const profiles = String(r.profiles ?? '');
+  const advice = String(r.advice ?? '');
+  const source = r.counts_source;
+  if (
+    !COUNTS.includes(tenants) ||
+    !COUNTS.includes(profiles) ||
+    !(LEXICAL_INDEX_ADVICE_CODES as readonly string[]).includes(advice) ||
+    (source !== 'live_profile_index' && source !== 'heap_scan') ||
+    typeof r.create_sql !== 'string' ||
+    typeof r.drop_sql !== 'string'
+  ) {
+    throw new LexstatsRpcError(fn, 'bad_answer');
+  }
+  return {
+    tenants: tenants as LexicalIndexCount,
+    profiles: profiles as LexicalIndexCount,
+    countsSource: source,
+    countsComplete: r.counts_complete === true,
+    btreeGinInstalled: r.btree_gin_installed === true,
+    indexName: String(r.index_name ?? ''),
+    indexPresent: r.index_present === true,
+    indexValid: r.index_valid === true,
+    indexBytes: numOrNull(r.index_bytes),
+    indexIdxScan: numOrNull(r.index_idx_scan),
+    baseIndexIdxScan: numOrNull(r.base_index_idx_scan),
+    advice: advice as LexicalIndexAdviceCode,
+    createSql: r.create_sql,
+    dropSql: r.drop_sql,
+  };
 }
