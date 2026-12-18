@@ -106,3 +106,22 @@ Read-only probe (2026-12-18): `rag_bm25_search_chunks` is the 1048 body (markers
 (1051, 1052, 1059 on `hybrid_search_chunks`) come from the 104d step.
 
 Plan once both sentences are typed: per site, 104d chain → its checks → 1063 pre-check (all true, rows 0) → apply 1063 → 1063 checks.
+
+### Second attempt at legal 1052 (orchestrator procedure decision, 2026-12-18)
+Deviation from the file (recorded as decided): `SET LOCAL statement_timeout = '900s'; SET LOCAL lock_timeout = '10s';` added right after
+`BEGIN`; the migration text was otherwise unchanged. Sent through the Management API.
+- The HTTP call ended with Cloudflare **524** at 125 s (the API's HTTP limit), while the backend kept running the 1052 transaction.
+- A read-only lock check found that the transaction held **AccessExclusiveLock on `document_chunks`** (from
+  `DROP TRIGGER IF EXISTS rag_chunk_halfvec_profile_follow ON public.document_chunks`, held to COMMIT) and on `rag_chunk_halfvec`, while
+  it ran the long backfill UPDATE. A live retrieval query on `document_chunks` was waiting on it. So every legal retrieval was blocked
+  for as long as the transaction ran, which the first attempt (122 s) also did.
+- To stop the outage, I cancelled this session's own 1052 backend with `pg_cancel_backend` (only that pid, only while its query was the
+  1052 text) at about 2 min 40 s. Afterwards: no active 1052 backend, no locks on `document_chunks` or `rag_chunk_halfvec`, no waiters,
+  no transaction left open, and none of 1052's objects (column, triggers, function). It rolled back fully.
+- Legal remains at 1051 only (inert). Finance was not started and is held.
+
+Finding for the plan owner: as written, 1052 cannot be applied to a live site with traffic through any path, SQL editor included,
+without a retrieval outage. The trigger DDL takes AccessExclusiveLock on `document_chunks` in the same transaction as an
+O(copy rows x HNSW insert) backfill, about 2.5 minutes or more at about 40k rows. A fix needs a new 1052 approach (for example, do the
+backfill in batches outside the DDL transaction, or put the trigger DDL in its own short transaction after the backfill), or an
+owner-scheduled maintenance window.
