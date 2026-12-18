@@ -21,7 +21,7 @@ IDX_NEW, IDX_OLD = 'idx_document_chunks_lexical_tenant_profile', 'idx_document_c
 LOG = os.environ.get('PGLOG', '/var/tmp/lsg-pg/log')
 PORT = int(os.environ.get('PGPORT', 5544))
 
-if len(sys.argv) > 1 and sys.argv[1] == 'term-order':
+if len(sys.argv) > 1 and sys.argv[1] in ('term-order', 'floor'):
     db, cell, scale, index, bound, acc, kind = None, None, 0, 'I1', 'B1', False, 'gated'
 else:
     db, cell, scale, index, bound, acc, kind = sys.argv[1:8]
@@ -98,6 +98,125 @@ def term_order(argv):
 
 if len(sys.argv) > 1 and sys.argv[1] == 'term-order':
     term_order(sys.argv[2:])
+    sys.exit(0)
+
+
+def floor(argv):
+    """Plan 04-57 (registration lexical-floor-gate.json): lexical-scale-cell.py floor <db> <cell> <scale> <prep|b0|sweep> [wm,..] [leg,..] [H,..].
+    prep: assert arm P (no session setting, no settings row), record md5(prosrc) of both search functions, apply the committed 1060 file,
+    record them again, and the caller's passing chunk count N. b0: bounds unset, 4MB, one call per query and leg (ids and scores). sweep:
+    per (work_mem, leg, H) segment, one warm-up and REPS timed calls per query; a segment already complete for the tag is skipped (resume).
+    Env FLOOR_TAG (default base) labels the rows (PF-1 runs with and without 1060 under two tags)."""
+    reg = json.load(open(os.path.join(HERE, 'lexical-floor-gate.json')))
+    tdb, tcell, tscale, step = argv[0], argv[1], int(argv[2]), argv[3]
+    assert step in ('prep', 'b0', 'sweep'), argv
+    tag = os.environ.get('FLOOR_TAG', 'base')
+    wms = argv[4].split(',') if len(argv) > 4 and argv[4] else reg['work_mem']
+    legs = argv[5].split(',') if len(argv) > 5 and argv[5] else ['TSR', 'BM25']
+    hs = [int(x) for x in argv[6].split(',')] if len(argv) > 6 and argv[6] else reg['H']
+    out = connect(os.environ.get('PGRESULTS', 'lsx_results')).cursor()
+    out.execute("""CREATE TABLE IF NOT EXISTS floor_runs (tag text, cell text, scale int, phase text, work_mem text, leg text, h int, ntok int,
+      qid int, tokens text[], hits bigint, runs_ms numeric[], ids uuid[], scores real[], note text, at timestamptz DEFAULT now(), seq bigserial)""")
+    out.execute("""CREATE TABLE IF NOT EXISTS floor_meta (tag text, cell text, scale int, key text, value text, at timestamptz DEFAULT now(),
+      seq bigserial)""")
+    c = connect(tdb).cursor()
+
+    def meta(k, v):
+        out.execute('INSERT INTO floor_meta (tag, cell, scale, key, value) VALUES (%s,%s,%s,%s,%s)', (tag, tcell, tscale, k, str(v)))
+
+    def assert_p():
+        c.execute("SET rag.lexical_gather_term_order = ''")
+        c.execute("SELECT coalesce(current_setting('rag.lexical_gather_term_order', true), ''),"
+                  " (SELECT count(*) FROM public.rag_runtime_settings WHERE key = 'lexical_gather_term_order')")
+        s_, n_ = c.fetchone()
+        if s_ != '' or n_ != 0:
+            raise SystemExit(f'{tcell}: arm P assertion failed (setting {s_!r}, rows {n_}); cell aborted')
+
+    def md5s():
+        c.execute("SELECT proname, md5(prosrc) FROM pg_proc WHERE proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks') ORDER BY 1")
+        return ';'.join(f'{a}={b}' for a, b in c.fetchall())
+
+    for k, v in (('random_page_cost', '1.1'), ('max_parallel_workers_per_gather', '0'), ('jit', 'off'), ('rag.lexical_candidate_limit', '')):
+        c.execute(f'SET {k} = %s', (v,))
+    assert_p()
+    if step == 'prep':
+        meta('prosrc_before', md5s())
+        mig = os.path.join(HERE, '..', '..', '..', 'supabase', 'migrations', '1060_lexical_gather_cuts.sql')
+        c.execute(open(mig).read())
+        meta('prosrc_after', md5s())
+        c.execute('SET statement_timeout = 0')
+        c.execute("SELECT count(*) FROM public.document_chunks c WHERE c.tenant_key = %s AND c.is_current AND c.status IN ('ready', 'variant')"
+                  " AND c.chunking_profile_id = 'legacy'", (CALLER,))
+        meta('N', c.fetchone()[0])
+        print(tcell, 'prep done', flush=True)
+        return
+    sql = {
+        'TSR': ("SELECT chunk_id, lexical_score FROM public.hybrid_search_chunks(p_tenant_key => %s, p_profile_id => %s, p_query_embedding => NULL, "
+                "p_lexical_tokens => %s, p_dense_limit => 0, p_lexical_limit => 75) WHERE leg = 'lexical' ORDER BY rank"),
+        'BM25': ("SELECT chunk_id, lexical_score FROM public.rag_bm25_search_chunks(p_tenant_key => %s, p_profile_id => %s, p_query_embedding => NULL, "
+                 "p_lexical_tokens => %s, p_lexical_limit => 75, p_k1 => 1.2, p_b => 0.75, p_candidate_limit => 500) ORDER BY rank"),
+    }
+    passing = ("c.tenant_key = %s AND c.is_current AND c.status IN ('ready', 'variant') AND c.chunking_profile_id = 'legacy'"
+               " AND c.lexical_tsv @@ quote_literal(t.tok)::tsquery")
+    hits_cache = {}
+
+    def hits(toks):
+        key = tuple(sorted(set(toks)))
+        if key not in hits_cache:
+            c.execute('SET statement_timeout = 0')
+            c.execute("SELECT sum((SELECT count(*) FROM public.document_chunks c WHERE " + passing + "))::bigint"
+                      " FROM (SELECT DISTINCT u AS tok FROM unnest(%s::text[]) AS u) AS t", (CALLER, list(key)))
+            hits_cache[key] = c.fetchone()[0]
+        return hits_cache[key]
+
+    def run(phase, wm, leg, h, reps):
+        c.execute('SET work_mem = %s', (wm,))
+        c.execute('SET rag.lexical_gather_limit = %s', (str(h) if h else '',))
+        c.execute('SET rag.bm25_first_pass_limit = %s', (str(reg['bm25_first_pass_limit']) if h and leg == 'BM25' else '',))
+        for n in reg['ntok']:
+            for qid in reg['qids']:
+                toks = [f'wlbk{(2 * qid + x) % 20}' for x in range(n)]
+                hh = hits(toks)
+                assert_p()
+                c.execute(f"SET statement_timeout = {reg['statement_timeout_s'] * 1000}")
+                runs, ids, scores, note = [], None, None, None
+                try:
+                    for r in range(reps + 1):
+                        t0 = time.perf_counter()
+                        c.execute(sql[leg], (CALLER, PROFILE, toks))
+                        rows = c.fetchall()
+                        if r:
+                            runs.append(round((time.perf_counter() - t0) * 1000, 1))
+                        else:
+                            ids, scores = [x[0] for x in rows], [x[1] for x in rows]
+                except Exception as e:  # a timeout or a refusal is a result
+                    note = (getattr(e, 'pgcode', '') or '') + ' ' + str(e).strip().splitlines()[0][:100]
+                c.execute('SET statement_timeout = 0')
+                out.execute('INSERT INTO floor_runs (tag, cell, scale, phase, work_mem, leg, h, ntok, qid, tokens, hits, runs_ms, ids, scores, note)'
+                            ' VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],%s,%s)',
+                            (tag, tcell, tscale, phase, wm, leg, h, n, qid, toks, hh, runs, ids, scores, note))
+        print(tcell, tag, phase, wm, leg, h, 'done', time.strftime('%H:%M:%S'), flush=True)
+
+    def complete(phase, wm, leg, h):
+        out.execute('SELECT count(DISTINCT (ntok, qid)) FROM floor_runs WHERE tag = %s AND cell = %s AND phase = %s AND work_mem = %s'
+                    ' AND leg = %s AND h = %s', (tag, tcell, phase, wm, leg, h))
+        return out.fetchone()[0] == len(reg['ntok']) * len(reg['qids'])
+
+    if step == 'b0':
+        for leg in legs:
+            if not complete('B0', '4MB', leg, 0):
+                run('B0', '4MB', leg, 0, 0)
+        return
+    reps = int(os.environ.get('REPS', reg['reps']))
+    for wm in wms:
+        for leg in legs:
+            for h in hs:
+                if not complete('sweep', wm, leg, h):
+                    run('sweep', wm, leg, h, reps)
+
+
+if len(sys.argv) > 1 and sys.argv[1] == 'floor':
+    floor(sys.argv[2:])
     sys.exit(0)
 
 res = connect(os.environ.get('PGRESULTS', 'lsx_results')).cursor()

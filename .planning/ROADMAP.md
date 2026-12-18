@@ -1057,7 +1057,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 3.2. Language Support & Ingestion Hardening (INSERTED) | 65/65 | Executed on main | - |
 | 3.2.1. BGE-M3 Open-Source Fallback Embedding (INSERTED) | 5/5 (+1 summaries with no PLAN.md at HEAD) | Executed on main | - |
 | 3.3. Templated-Collection Ingestion (INSERTED) | 25/26 | In Progress — 1 without SUMMARY (03.3-26) | - |
-| 4. Hybrid Retrieval, Reranking & Calibrated Refusal | 47/47 | Executed on main (04-43 live calibration open (human)) | - |
+| 4. Hybrid Retrieval, Reranking & Calibrated Refusal | 57/59 | In Progress — 04-57 (revised 2026-12-18, D-35: pg_stats term order) and 04-58 (conditional on the 04-57 floor reading) without SUMMARY; 04-43 live calibration open (human) | - |
 | 4.1. Hybrid Retrieval & Rerank On by Default (INSERTED) | 18/18 | Closed: not flipped (owner 2026-11-26, D-29); legacy stays the default; follow-up 04.1-18 executed; live checks open | - |
 | 4.1.1. Domain Terminology Dictionary (INSERTED) | 18/18 | Executed on main | - |
 | 4.2. Retrieval Tuning Additions (INSERTED) | 40/40 | Executed on main | - |

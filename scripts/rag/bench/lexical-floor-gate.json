@@ -1,0 +1,50 @@
+{
+  "plan": ".planning/phases/04-hybrid-retrieval-reranking-calibrated-refusal/04-57-PLAN.md",
+  "note": "Plan 04-57 pre-registered bench gate (PF-1..PF-7), committed alone before any timed run. Kept apart from lexical-scale-gate-cells.json (LS scale gate registration at 268d790dc) and lexical-term-order-gate.json (04-56). `lexical-scale-gate.py floor` is VOID if the plan file or this file changed since the registering commit (REG_SHA). Machine and harness as in 04-56: local PG16 + pgvector on port 5544 (shared_buffers 2GB, fsync off, JIT off, max_parallel_workers_per_gather 0, random_page_cost 1.1), multi-tenant template lsx_tmpl with the full migration set of the execution base (1059 and 1062 applied; 1060 as committed at run time), cell databases built by `lexical-scale-bench.sh mt-build`, lexical statistics rebuilt for every tenant of the cell before any run. Queries: the 04-53/scale-gate queries, tokens wlbk{(2 qid + x) % 20} for x < ntok, caller o:00000000-0000-4000-a000-000000000000, profile openai-3-small-1536. No hosted database, no setting written on any site, no paid call.",
+  "cells": [
+    {"id": "S1", "scale": 1, "T": 1, "rot": 0, "P": 1, "rows": 45000},
+    {"id": "S3", "scale": 3, "T": 1, "rot": 0, "P": 1, "rows": 135000},
+    {"id": "S10", "scale": 10, "T": 1, "rot": 0, "P": 1, "rows": 450000},
+    {"id": "B3", "scale": 3, "T": 2, "rot": 0, "P": 1, "rows": 135000},
+    {"id": "C3", "scale": 3, "T": 10, "rot": 1, "P": 5, "rows": 135000}
+  ],
+  "index": "I1 (1045 present, 0401 kept)",
+  "H": [5000, 10000, 20000, 30000, 50000],
+  "bm25_first_pass_limit": 1,
+  "work_mem": ["4MB", "5MB"],
+  "legs": {"TSR": "hybrid_search_chunks lexical leg (ts_rank_cd), p_dense_limit 0, p_lexical_limit 75", "BM25": "rag_bm25_search_chunks, p_lexical_limit 75, k1 1.2, b 0.75, p_candidate_limit 500"},
+  "ntok": [3, 9, 13],
+  "qids": [0, 1, 2, 3, 4],
+  "reps": 5,
+  "timed_calls": "per (cell, work_mem, leg, H, ntok): 5 queries x (one warm-up call, ids and scores kept, then 5 timed calls) = 25 timed calls; p50 and p95 nearest rank over those 25 calls (client wall time, perf_counter around execute and fetch)",
+  "statement_timeout_s": 300,
+  "B0": "per cell, once: gather bound and first-pass bound unset, work_mem 4MB, both legs, one call per query (ids and scores kept), the unbounded reference of PF-4",
+  "term_order_arm": "P only: at the start of every cell run the harness asserts current_setting('rag.lexical_gather_term_order', true) is empty (it also issues SET rag.lexical_gather_term_order = '' and RESET-equivalent before every call) and that no row key = 'lexical_gather_term_order' exists in public.rag_runtime_settings; otherwise the cell aborts. Arm T (tenant_df) is not run (D-35).",
+  "profile": {
+    "cells": ["S1", "S3"],
+    "H": "50000 (Task 1); Task 4 reruns at 50000 and at the PF-5 candidate H (20000 when PF-5 is none), after any shipped cut",
+    "work_mem": "4MB",
+    "timing_pass": "pg_stat_statements (preloaded; track = all, track_utility = off set in the session) reset before each call; per leg, ntok and query 5 calls (25 per ntok, 75 per leg); per call the nested statements are grouped by role from their text: stats_reads (statements reading rag_lexical_stats_state, rag_lexical_corpus or rag_lexical_df), gather (text starting '/* lexical-gather-bounded */ WITH q AS MATERIALIZED (SELECT pg_catalog.quote_literal(', one per gathered term), final (BM25: text starting 'WITH q AS MATERIALIZED (SELECT u.tok, u.idf'; TSR: text starting '/* lexical-gather-bounded */ WITH hits AS MATERIALIZED'), other_setup (every other nested statement), plpgsql (top-level call time minus the nested total); total = the top-level call's exec time",
+    "split_pass": "auto_explain (log_nested_statements, log_analyze, log_buffers, log_timing, JSON) one call per ntok and query per leg, used only for ratios: gather split into bitmap (Bitmap Index Scan time), heap (Bitmap Heap Scan time minus its index children: heap fetch and filter) and rest (join, aggregation); final split into first_pass (CTEs hit, pre0, pre, cand; TSR: hits and its rescoring), scoring (CTEs scored, top) and projection (the remainder); exclusive CTE time = the CTE subplan's total time minus the CTE Scan nodes inside it; heap blocks per gathered row = (exact + lossy heap blocks) / rows of the gather plans",
+    "shares": "share at p50 of a role = the role's per-call median / the per-call median of total; share at p95 likewise with nearest-rank p95; pooled over the three token counts; roles in the table: stats_reads, gather.bitmap, gather.heap, gather.rest, first_pass, scoring, projection, other_setup, plpgsql",
+    "row_size": "avg(pg_column_size(c.*)) over the caller's live rows and pg_relation_size('public.document_chunks') / reltuples"
+  },
+  "cuts": {
+    "rule": "Task 3 may implement only C-a..C-d and only a cut whose role share at S1 p50 (BM25 leg, 4MB, H 50000) is at least 15%: C-a -> stats_reads, C-b -> gather.heap (the per-row filter is evaluated in the heap scan), C-c -> gather.rest plus gather.heap (the documents join), C-d -> first_pass. None reaching 15% means `cuts: none` and 1060 stays a header-only reserved file.",
+    "C-a": "read rag_lexical_stats_state, rag_lexical_corpus and the per-token rag_lexical_df rows in one statement instead of three",
+    "C-b": "in the gathered per-term statement only (v_gather_sql of both functions) replace the per-row EXISTS (SELECT 1 FROM jsonb_each_text($24) ...) effective-profile test by an equivalent precomputed predicate over (doc_type, chunking_profile_id) literal pairs plus the legacy-fallback arms, built once per call from the same map; unset and unbounded texts unchanged",
+    "C-c": "in the gathered per-term statement only, join documents only when the filter text built for the call references `d.` anywhere (derived from the real v_lex_filter / v_filter text at execution time); otherwise document_chunks alone, with the documents existence test kept unless document_chunks.document_id is NOT NULL with a foreign key",
+    "C-d": "truncated-call rescoring: compute each row's lexeme array once and reuse it for the BM25 scored CTE of the same rows where they overlap (same rows scored, same arithmetic)"
+  },
+  "gates": {
+    "PF-1": "gate, only if 1060 is written: with 1060, rows, ranks and scores equal those without it on every query, cell, H and work_mem, arm P (0 differences); the PGlite identity cases also run with tenant_df",
+    "PF-2": {"rule": "gate, only if 1060 is written: a cut ships only if BM25 p50 at S1 (4MB, all token counts pooled, all registered H pooled per H then the H 50000 reading decides) drops by at least the factor with it", "min_drop": 0.10, "decides_at": "S1, 4MB, H 50000, BM25 p50 over 75 timed calls (3 ntok x 5 queries x 5)"},
+    "PF-3": "gate: with the gather bound unset and with the first-pass bound unset the query text of both functions equals HEAD (1059 body of hybrid_search_chunks, 1048 body of rag_bm25_search_chunks with the 1044 fallback lines; prosrc pin) and results equal HEAD. Bench check: md5(prosrc) of both functions before and after applying the committed 1060 file in every cell database are equal when 1060 has no body; with a body, the PGlite pins (lexical-leg-bounded-rank, bm25-first-pass-bounded, lexical-gather-bounded) pass in both modes",
+    "PF-4": "report-only: per cell, leg, H, ntok (4MB and 5MB): p50/p95 over 25 timed calls, mean and min overlap@75 against B0 of the same cell (|ids_H intersect ids_B0| / min(75, |ids_B0|)), H/N with N the caller's passing chunk count",
+    "PF-5": {"rule": "report-only: the smallest registered H whose p95 is at most the budget on both legs and every token count at S1 and S3 (4MB); `none` if no registered H meets it", "budget_ms": 250, "line": "PF-5: <H|none>"},
+    "PF-6": {"rule": "report-only, decides 04-58: BM25 leg, 4MB, shares at p50 from the profile at S1 and at S3; per cell reading heap_bound if gather.heap >= 0.5, fixed_cost if stats_reads + scoring + projection >= 0.5, mixed otherwise; the cell pair reads the common reading when S1 and S3 agree, else mixed", "threshold": 0.5, "lines": ["04-57 floor@50000: <reading>", "04-57 floor: <reading at the PF-5 candidate H, 20000 when PF-5 is none>"]},
+    "PF-7": {"rule": "report-only: per registered H, cells B3 and C3, TSR leg, 4MB, every query whose Sigma hits exceed H: overlap@75 of its ids against the same query's ids in S3 at the same H; min and median over those queries (n/a when none)", "line": "PF-7@<H>: min <x> median <y>"}
+  },
+  "verdict": "exactly one line `04-57 gate: PASS` (PF-3 holds and, if 1060 was written, PF-1 and PF-2 hold), `04-57 gate: FAIL (<ids>)` or `04-57 gate: VOID (<reason>)`; recorded, never rerun with other thresholds, metrics or registration",
+  "order": "one cell at a time, one process at a time: build, statistics for every tenant, assert arm P, apply the 1060 file (prosrc md5 before and after recorded), B0, then the sweep per (work_mem, leg, H) segment, resumable (a segment with all 15 queries present is skipped), then drop the cell database. Profile (S1, S3) runs on the same cell database after its sweep. The H sweep is not rerun after a result is seen."
+}
