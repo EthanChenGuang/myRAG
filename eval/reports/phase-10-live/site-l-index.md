@@ -172,3 +172,35 @@ owner spend approval OS-14-3: 2026-12-18T21:17 (owner's words "同意，跑 OS-1
 owner started OS-14-3: 2026-12-18T21:17
 Usage files of steps OS-14-1 and OS-14-2 (private) were lost with the earlier session's container; rebuilt from this record's own usage lines (OS-14-1: 64,870,079 embedding tokens, `computed`, basis `sql_bytes`; OS-14-2: 81,757 embedding tokens `computed` and 14,545,368 `rerank-3` tokens `response`), each line marked `rebuilt_from`.
 owner allowed a placeholder value in SUPABASE_SERVICE_ROLE_KEY for the arm processes of OS-14-3: 2026-12-18T22:26 (same words, adopting the session's recommendation; the session proxy adds the legal project's key, the session never reads it)
+Preflight OS-14-3: `ok preflight` (head 5668f61b), saved privately.
+step OS-14-3 started by the session: 2026-12-18T22:31
+Wrapper `arm.sh` rewritten in scratch to the plan 10-12 text (no key value; placeholders `proxy-injected` for the project, OpenRouter and Voyage keys, the session proxy injects the real ones), with the 10-12 proxy preload (scratch, `NODE_OPTIONS=--require <scratch>/proxy-agent-preload.cjs`) and the proxy's CA variables passed into the clean environment. Two setup attempts of the index arm sent no scored request and are not G8-2 attempts: the first stopped before any request (the eval harness's Python environment was not installed), the second ended at the first item with an embedding 401 (no proxy agent; nothing billed); both directories kept as `.attempt-0-setup` and `.attempt-0-embed401`.
+Deviation (off side): the off-side run of task 2 (leader on L) was lost with the earlier session's container and was never archived; the leader was run again on L inside step OS-14-3 as the off side of the index arm (`runs/l-index/leader/l5v-voyage-rerank-ts`): items scored 293 of 293, recall@10 0.901, mrr 0.900, false-refusal 0.025 (task 2's values: 0.9015, 0.9002, 0.0246); its cost is counted in OS-14-3.
+l6i-identifier-index: configuration verified: 8d8dbc66a43c; items scored: 293 of 293; `phase10_checks.py run` ok (config differs from the leader: retrieval hash b5cb4004a941 against 9e817103b07c; mode multi-tenant)
+l5v-voyage-rerank-ts (off side, rerun): configuration verified: 4d88e69799a4; items scored: 293 of 293; `phase10_checks.py run` ok
+
+Index arm against the off side on L (`rag_eval.phase_compare`, arm `identifier_index`, a local computation; the comparison file's overall FAIL is the required arm `lexical` of plan 10-12, not part of this runs file):
+
+| Slice | Metric | n | Off | On | Paired diff | 95% CI | Beyond band |
+|---|---|---:|---:|---:|---:|---|---|
+| norm_reference:it | recall_at_5 | 27 | 1.0000 | 1.0000 | 0.0000 | [0.0000, 0.0000] | no |
+| norm_reference:it | recall_at_10 | 27 | 1.0000 | 1.0000 | 0.0000 | [0.0000, 0.0000] | no |
+| norm_reference:it | mrr | 27 | 1.0000 | 1.0000 | 0.0000 | [0.0000, 0.0000] | no |
+| norm_reference:it | false_refusal_rate | 27 | 0.0000 | 0.0000 | 0.0000 | [0.0000, 0.0000] | no |
+| overall | recall_at_5 | 233 | 0.8927 | 0.8927 | 0.0000 | [0.0000, 0.0000] | no |
+| overall | recall_at_10 | 233 | 0.8970 | 0.8927 | -0.0043 | [-0.0129, 0.0000] | no |
+| overall | mrr | 233 | 0.8895 | 0.8888 | -0.0006 | [-0.0018, 0.0000] | no |
+| overall | correct_refusal_rate | 60 | 0.5167 | 0.5167 | 0.0000 | [0.0000, 0.0000] | no |
+| overall | false_refusal_rate | 233 | 0.0386 | 0.0386 | 0.0000 | [0.0000, 0.0000] | no |
+
+Reading (rule G9-5): no judged slice moves beyond the noise band; not shown better on recall_at_10 or mrr, overall or on `norm_reference` (the off side already scores 1.0 there).
+identifier index: not kept
+identifier filter: not run (index not kept)
+Isolation probes (`iso-5.jsonl`, the index arm's configuration): from L 5 of 5 requests with candidates (recall@10 0.875 on the 4 scored items), from E 5 of 5 ended without a candidate and without a stage error (`iso-runs` ok); E's tenant data 0/0/0/0 (`sql-expect` ok on the saved response `tenant-data-E-after`).
+G9-7: PASS
+actual OS-14-3: $1.47
+site arms spend, plan 10-14: $2.20
+No activation was made; no setting of the site changed.
+Run directories uploaded to the private bucket: `eval-artifacts/legal-site-arms/10-14/legal-10-14-runs-2026-12-18.tar.gz` (sha256 prefix 28a3917f6707, with its `.sha256` file).
+Deviation (verify of task 3): the write runs went through the writer functions on the Management API, so the task's verify will not find `attributes-apply.txt` and `identifiers.txt` from `logged.sh` nor the line "tenant data calls made by: session, operator account (owner go W-14-1)"; the writes, their reports, gos and read-backs are in this record and `operations-10-14.md`.
+site L index recorded
