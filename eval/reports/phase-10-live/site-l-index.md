@@ -116,6 +116,8 @@ owner go W-14-2: 2026-12-17T18:30 (owner's words "Go W-14-2 and OS-14-3", typed 
 W-14-2 writes made: 11 attribute definitions in organisation L through `upsertAttributeDefinition` (11 of 11 ok); `rag:attributes` dry run: 677 rows read, 677 documents to change, 0 invalid, 38,778 chunk rows to update, exit 2.
 W-14-2 stopped (rule V-15): `rag:attributes --apply` failed at batch 1 of 4 with 57014: `rag_import_document_attributes` carries `statement_timeout=60s` (read from the catalog), and a batch of 200 documents (about 9,700 chunk rows of L) did not finish inside it; 0 of 4 batches applied. A product limit, recorded and not patched (the batch size of 200 is a code constant, `IMPORT_BATCH_ROWS`). The identifier patterns and `rag:identifiers` were not run. L now holds 11 attribute definitions, 0 attribute values, 0 identifier patterns.
 plan 10-14 stopped: W-14-2 attribute import timeout (57014)
+decision 46 (10-14): (a) 2026-12-18T22:26 (owner's words "你的建议是什么？按照你的建议执行。", typed in this session, adopting the session's recommendation: continue)
+plan 10-14 resumed after: W-14-2 attribute import timeout (57014) (owner decision 46 (a))
 earlier wait (resolved): W-14-3 route for the attribute import and the remaining writes
 owner go W-14-3: 2026-12-17T18:58 (owner's words "Go W-14-3", typed in this session)
 W-14-3 stopped (rule V-15): its first call, `rag:attributes --apply` on part 00 (25 rows), failed with 57014: those 25 documents hold 14,972 chunk rows (document sizes run up to 3,284 chunks), so a part of 25 rows does not fit the writer's 60 s; 0 batches applied. L still holds 11 attribute definitions, 0 attribute values, 0 identifier patterns.
@@ -140,6 +142,8 @@ W-14-6 stopped (rule V-15): statement 53 (284 chunk rows) was cancelled after 2 
 L now holds 11 attribute definitions, 6 identifier patterns, attribute values on 677 documents; chunks with identifiers 23,548 of 59,697, unindexed chunks 36,149. E: 0/0/0/0.
 Report W-14-7: statements 53–768 of the same run sheet (unchanged, sha256 `e1a579a2…`), each sent as `set local statement_timeout = '10min'` plus the statement in one request (the setting lives only in that statement's transaction); client wait 11 min; a failed write is not retried automatically; stop at the first error with its SQLSTATE; then the read-back (registered `tenant-data` of L and E, chunks and documents with identifiers, unindexed chunks expected 0). No provider call, no spend.
 plan 10-14 stopped: W-14-6 statement timeout (57014, 2 min Management API session)
+decision 46 (10-14): (a) 2026-12-18T22:26 (owner's words "你的建议是什么？按照你的建议执行。", typed in this session, adopting the session's recommendation: continue)
+plan 10-14 resumed after: W-14-6 statement timeout (57014, 2 min Management API session) (owner decision 46 (a))
 waiting for the owner: W-14-7 (`go W-14-7 执行`)
 Report W-14-7 revised (orchestrator's procedure, 2026-12-18T10:4xZ): no raised timeout. Statements 53–768 re-split into 1,550 statements of at most 50 rows (15 rows for the parts of old statements 48 and 53), the same 54,505 rows (checked), sheet sha256 `d0a173ef4d1674a02641cb1bdd0b65e4bf43fd93e4a5ee5d8917808f24729de5`, old-to-new map `w14-7-map.tsv` (both private). Default 2 min timeout, one statement per call, stop at the first error with its SQLSTATE; read-only lock check before the first write and after every 50 statements (stop if a session waits on a lock or a writer is still running); read-back at the end. The orchestrator holds that the W-14-6 go covers these writes; under rule V-15 and this session's instruction (writes need the owner's words in this session) the session waits for `go W-14-7 执行`.
 owner go W-14-7: 2026-12-18T13:24 (owner's words "go W-14-7 执行", typed in this session)
@@ -148,6 +152,8 @@ W-14-7 stopped (rule V-15) after statement 1,165: a network failure on the clien
 L now holds 11 attribute definitions, 6 identifier patterns; chunks with identifiers 40,946 of 59,697; unindexed chunks 18,751 (exactly the rows of the 385 statements left). E: 0 patterns, 0 definitions.
 Report W-14-8: statements 1,166–1,550 of the same sheet (unchanged, sha256 `d0a173ef…`), 385 calls, 18,751 chunk rows of 21 documents (the tail of old statement 722 and old 723–768, the superseded versions), same procedure as W-14-7 (one statement per call, default timeout, no retry of a write, stop at the first error, lock check every 50), then the full read-back.
 plan 10-14 stopped: W-14-7 client network failure after statement 1165
+decision 46 (10-14): (a) 2026-12-18T22:26 (owner's words "你的建议是什么？按照你的建议执行。", typed in this session, adopting the session's recommendation: continue)
+plan 10-14 resumed after: W-14-7 client network failure after statement 1165 (owner decision 46 (a))
 waiting for the owner: W-14-8 (`go W-14-8 执行`)
 owner go W-14-8: 2026-12-18T20:59 (owner's words "go W-14-8 执行", typed in this session)
 W-14-8 writes made (2026-12-18T20:59Z–21:05Z): statements 1,166–1,550 of the W-14-7 sheet, 385 of 385 answered 201 (max 2.8 s); lock checks clean throughout.
@@ -168,3 +174,4 @@ Estimate OS-14-3 written to the price file: $3.46 (inside the plan's site-arm sh
 owner spend approval OS-14-3: 2026-12-18T21:17 (owner's words "同意，跑 OS-14-3", typed in the orchestrator session and relayed; relay rule of 2026-12-14; stop if the spend would pass $3.81)
 owner started OS-14-3: 2026-12-18T21:17
 Usage files of steps OS-14-1 and OS-14-2 (private) were lost with the earlier session's container; rebuilt from this record's own usage lines (OS-14-1: 64,870,079 embedding tokens, `computed`, basis `sql_bytes`; OS-14-2: 81,757 embedding tokens `computed` and 14,545,368 `rerank-3` tokens `response`), each line marked `rebuilt_from`.
+owner allowed a placeholder value in SUPABASE_SERVICE_ROLE_KEY for the arm processes of OS-14-3: 2026-12-18T22:26 (same words, adopting the session's recommendation; the session proxy adds the legal project's key, the session never reads it)
