@@ -297,3 +297,5 @@ The owner sends the bootstrap prompt (`reference/prompt-templates.md` → "Boots
    - a required green check list that the merge trains use.
 7. **Start small:** run the READY detector, dispatch 2–4 plans, watch their reports, fix the brief from what they hit, then widen to the agreed parallelism.
 8. **Set the self-check** (every ~20 minutes) and start the ledger.
+- A latency bench that runs its arms in blocks (all of arm A, then all of arm B) lets drift over the run land on one arm. Seen: a pre-registered cost gate failed by 2–174 ms, and a later debug found identical plans, buffers and results in both arms, with the gap not reproducible under alternation. Register benches with alternated arms (ABBA) and a per-call result-equality assert from the start; a failed block-ordered gate stays failed, and any new reading needs a new registration.
+- A builder session's own permission layer may refuse the PR merge call even when every check is green. Don't make it retry or work around it; check the checks yourself and merge from the orchestrator session under the owner's merge rule.
