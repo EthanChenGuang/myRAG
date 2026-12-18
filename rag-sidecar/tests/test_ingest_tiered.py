@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -1310,3 +1311,57 @@ def test_a_forced_flag_reuses_the_cached_conversion_and_rebuilds_the_chunks_unde
     assert merged[forced_version].options_hash == default_merged.options_hash
     assert second.advance_calls()[-1]["parse_cache_id"] == merged[forced_version].id
     assert [(request.repeat_table_header, request.carry_table_header) for request in requests] == [(False, False), (True, True)]
+
+
+def test_a_job_exception_in_the_pool_surfaces_its_kind_not_pool_crashed(caplog):
+    from types import SimpleNamespace
+
+    from rag_sidecar.ingest import tiered as tiered_module
+    from rag_sidecar.ingest.pool import PriorityPool
+    from rag_sidecar.preflight.config import load_routing_config
+
+    def failing() -> None:
+        raise FileNotFoundError("private-document-title.pdf")
+
+    async def run() -> tiered_module.TieredFailure:
+        pool = PriorityPool(workers=1, loop=asyncio.get_running_loop())
+        pool.start()
+        try:
+            with pytest.raises(tiered_module.TieredFailure) as info:
+                await tiered_module._blocking(SimpleNamespace(pool=pool), load_routing_config(), 10, failing)
+        finally:
+            await pool.stop()
+        return info.value
+
+    with caplog.at_level(logging.ERROR, logger=tiered_module.__name__):
+        failure = asyncio.run(run())
+    assert failure.error_class == tiered_module.JOB_ERROR
+    assert failure.retryable is True
+    assert "kind=FileNotFoundError" in caplog.text
+    assert "private-document-title" not in caplog.text
+
+
+def test_a_dead_pool_worker_still_reports_pool_crashed():
+    from concurrent.futures.process import BrokenProcessPool
+    from types import SimpleNamespace
+
+    from rag_sidecar.ingest import tiered as tiered_module
+    from rag_sidecar.ingest.pool import PriorityPool
+    from rag_sidecar.preflight.config import load_routing_config
+
+    def dies() -> None:
+        raise BrokenProcessPool("terminated abruptly")
+
+    async def run() -> tiered_module.TieredFailure:
+        pool = PriorityPool(workers=1, loop=asyncio.get_running_loop())
+        pool.start()
+        try:
+            with pytest.raises(tiered_module.TieredFailure) as info:
+                await tiered_module._blocking(SimpleNamespace(pool=pool), load_routing_config(), 10, dies)
+        finally:
+            await pool.stop()
+        return info.value
+
+    failure = asyncio.run(run())
+    assert failure.error_class == "pool_crashed"
+    assert failure.retryable is True
