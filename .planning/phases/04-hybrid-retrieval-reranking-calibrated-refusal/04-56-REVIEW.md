@@ -58,10 +58,28 @@ Environment: `npm ci --ignore-scripts` ok; `python3 scripts/ci/fill-tiktoken-cac
 `tests/rag-db/*.test.mts` (417 files), duration-balanced into 40 shards (`scripts/ci/test-shards.mjs --shard=k/40`), each file running
 both tenant modes itself; TAP summary counts include subtests:
 
-| Shard | Files | Tests | Pass | Fail | Skipped | Wall s |
-|---|---|---|---|---|---|---|
-| 1/40 | 1 | 28 | 28 | 0 | 0 | 977 |
-| 2/40 | 1 | 17 | 17 | 0 | 0 | 706 |
-| 3/40 | 6 | 259 | 259 | 0 | 0 | 538 |
-| 4/40 | 7 | 100 | 99 | 0 | 1 | 492 |
-| 5–40 | in progress | | | | | |
+| Shard | Tests | Pass | Fail | Skipped | Cancelled |
+|---|---|---|---|---|---|
+| 1/40 | 28 | 28 | 0 | 0 | 0 |
+| 2/40 | 17 | 17 | 0 | 0 | 0 |
+| 3/40 | 259 | 259 | 0 | 0 | 0 |
+| 4/40 | 100 | 99 | 0 | 1 | 0 |
+| 5/40 | 87 | 87 | 0 | 0 | 0 |
+| 6/40 | 178 | 178 | 0 | 0 | 0 |
+| 7/40 | 68 | 67 | 0 | 1 | 0 |
+| 8/40 | 151 | 149 | 0 | 2 | 0 |
+| 9/40 | 153 | 153 | 0 | 0 | 0 |
+| 10/40 | 126 | 125 | 0 | 1 | 0 |
+| 11/40 | 150 | 150 | 0 | 0 | 0 |
+| 12/40 | 109 | 107 | 0 | 2 | 0 |
+| 13/40 | 383 | 382 | 0 | 1 | 0 |
+| 14/40 | 212 | 212 | 0 | 0 | 0 |
+| 15/40 | 165 | 163 | 0 | 2 | 0 |
+| 16/40 | 181 | 181 | 0 | 0 | 0 |
+| 17/40 | 158 | 157 | 0 | 1 | 0 |
+| 18/40 | 183 | 183 | 0 | 0 | 0 |
+| 19/40 | 180 | 179 | 0 | 1 | 0 |
+| 20/40 | 193 | 193 | 0 | 0 | 0 |
+| **total (20 shards)** | **3081** | **3069** | **0** | **12** | **0** |
+
+Shards 21-40 in progress.
