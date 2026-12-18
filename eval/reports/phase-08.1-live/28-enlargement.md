@@ -320,3 +320,9 @@ XEXP-V spend: $0.69
 `XEXP-A spend` is the sum of the two generation runs (7.45 each, the first lost with the container of 2026-12-08), the review batches (16.28), the adjudication (0.70) and the fix round (0.76), each rounded up to the cent, under its cap of 78.00. `XEXP-R spend` is J-G's router-reported cost of the first round (6.20) and the fix round (0.28), under 22.00. `XEXP-V spend` is steps 1 and 2 (0.01, 0.68), under 2.00. Nothing was spent on 2026-12-17.
 
 Waiting on the owner: signed upload URLs for the freeze outputs, and the answer on `MYRAG_EVAL_ANTHROPIC_KEY` (the line `anthropic credential removal: confirmed|kept by the owner (<date>)`). `enlargement recorded` follows both.
+
+## The Anthropic credential (2026-12-18)
+
+Owner decision relayed by the orchestrator: owner, 2026-12-18T07:35Z, in session `session_01X342shLsAZx6PYph2vA7hc` (a typed message from the owner's phone, checked in that session's transcript by this session): "你的建议是什么？按照你的建议执行。所有的子任务都是这样。" The orchestrator's recommendation it approves: keep `MYRAG_EVAL_ANTHROPIC_KEY`. The variable is not changed; it holds a key of the organization ending `346499`, which plan 08.1-28 never used for a billed call.
+
+anthropic credential removal: kept by the owner (2026-12-18)
