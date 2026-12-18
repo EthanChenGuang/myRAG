@@ -150,3 +150,15 @@ Report W-14-8: statements 1,166–1,550 of the same sheet (unchanged, sha256 `d0
 plan 10-14 stopped: W-14-7 client network failure after statement 1165
 waiting for the owner: W-14-8 (`go W-14-8 执行`)
 owner go W-14-8: 2026-12-18T20:59 (owner's words "go W-14-8 执行", typed in this session)
+W-14-8 writes made (2026-12-18T20:59Z–21:05Z): statements 1,166–1,550 of the W-14-7 sheet, 385 of 385 answered 201 (max 2.8 s); lock checks clean throughout.
+Read-back after W-14-8 (registered query `tenant-data`, saved privately as `tenant-data-L-after` and `tenant-data-E-after`; counts):
+attribute definitions in L: 11
+identifier patterns in L: 6
+attribute rows imported: 677 of 677 (W-14-4 and W-14-5)
+documents with a doc_key: 677 of 677 current documents carry their attributes; documents with identifiers: 677 current and 22 superseded
+chunks that carry an identifier: 59,636 of 59,697; unindexed chunks: 0
+Sample of 16 statements (12 of the W-14-7 sheet, 4 of the W-14-6 sheet): stored identifiers equal the sheet on every row.
+E after: attribute definitions 0, identifier patterns 0, header templates 0, rule sets 0; documents 0, chunks 0. R: no document or chunk carries identifiers (untouched).
+Database size after: 2,467 MB.
+tenant data calls made by: session, through the Management API (writer functions; actor of the patterns: the operator account) (owner go W-14-1, W-14-2, W-14-4, W-14-5, W-14-6, W-14-7, W-14-8)
+tenant data imported into L
