@@ -62,7 +62,38 @@ Legal, then finance (each file whole, its own BEGIN/COMMIT, main versions; stop 
 Medical: 1062 only, its check, then the 1045 advice. 1051, 1052 and 1059 not attempted (`blocked_1047_1048`).
 
 No 1045 index is built here; each build waits for "执行 1045 <站点>".
-## Step 2: apply (pending owner's "执行 104d: legal+finance 1051 1052 1059 1062, medical 1062" in this session)
+## Step 2: apply (owner typed "执行 104d: legal+finance 1051 1052 1059 1062, medical 1062" and "执行 104f: legal+finance 1063" in this session, 2026-12-18)
+
+Files: main 204bdbb2b (1051, 1052, 1059 and 1062 are byte-identical on 7142378d); 1063 from 7142378d. Each sent whole to the Management API
+query endpoint.
+
+### legal (`qxtrsysycjypvnamozzt`): stopped at 1052
+- 1051: applied (HTTP 201, about 1 s). Check: one `hybrid_search_chunks`, marker `dense-profile-scope` present, proconfig
+  `search_path=""`, `statement_timeout=15s`; `rag_dense_hits_sql` present; settings check knows `dense_profile_scope`;
+  `rag_runtime_settings` rows 0 (switch off, 1048 dense text runs).
+- 1052: **failed, rolled back**: `57014 canceling statement due to statement timeout` after 122 s. Check afterwards: no
+  `rag_chunk_halfvec.chunking_profile_id`, no 1052 triggers, no `rag_halfvec_profile_indexes()`, no transaction left open.
+  Likely cause: the backfill `UPDATE rag_chunk_halfvec ... SET chunking_profile_id` over about 40.8k rows re-inserts every row into
+  the copy's HNSW index (indexes on the copy: btree, hnsw, btree), the same cost as the 1031/1033 notes (about 3 ms a row), which
+  exceeds the 2-minute limit of the Management API path.
+- 1059, 1062, 1063: not attempted (site stops at the first failure). Legal is left at 1051 only, which is inert.
+
+### finance (`muqcvcufvtfwhmrhqdjc`): not started
+Its 1052 backfill covers about 39.7k rows with the same HNSW index, so the same timeout is expected. Held for a decision on how to run 1052.
+
+### medical (`fsgaeysipkukqoocgzbx`): 1062 applied
+- 1062: applied (HTTP 201, under 1 s). Check: one row `rag_lexical_index_advice()`, prosecdef false, provolatile `s`, proconfig
+  `search_path=""`, `statement_timeout=60s`; service_role EXECUTE true, authenticated false, anon false.
+- 1051, 1052, 1059, 1063: not applicable (`blocked_1047_1048`).
+- 1045 advice (read only; the API's read-only role lacks EXECUTE, so run as postgres inside `BEGIN TRANSACTION READ ONLY`):
+  tenants 2+, profiles 1+, counts_source `live_profile_index`, counts_complete false, btree_gin_installed false, index_present false,
+  advice **build_1045**. Building it is a separate owner action: "执行 1045 medical".
+
+### Open decision: how to run 1052 on legal and finance
+1052 is one BEGIN/COMMIT, so it needs a path with a longer statement timeout: either the SQL editor, or the same file through the
+API with `SET LOCAL statement_timeout = '600s';` added after its `BEGIN` (that changes the procedure, so it needs an owner/orchestrator
+decision). The backfill holds a write lock on `rag_chunk_halfvec` while it runs (a few minutes at the cost above). After 1052, the
+rest of the chain (1059, 1062, then 1063) is expected to take seconds.
 
 ## Separate step: train 104f (1063), folded in from ops/owner-desk-104f @ 8be84c4a8
 
