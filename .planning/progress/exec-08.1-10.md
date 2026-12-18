@@ -39,5 +39,8 @@ Checked who reads RAG_DOC_ATTRIBUTES and RAG_ATTRIBUTE_HEADER on the deployment 
 - 08.1-GATES.md: G10-3 to G10-7 name no deployment value; G10-6 says "through their admin routes" (the route deviation already approved). The switches appear only in the arm files of plan 08.1-11 (ix-rules, ix-rules-header, ix-ctl, c-attr-filter, l4-attr-filter), which set their own values by R0-6 at each arm; plan 08.1-10 doesn't rely on them being on.
 Decision: skip part A's switch deploy and part B's restore deploy. Kept: the step 5 values read, the deployment lock lines, the probe and `deployment restored: yes` (the values never changed). Reason for the SUMMARY: no step of this plan serves with these switches on once the routes are replaced. If anything turns out to read them, the plan's deploy order comes back before part B.
 
+## Credential probe, 2026-12-18 21:16Z (read-only)
+The orchestrator reported the medical credential saved at 21:15Z (fsgaeysipkukqoocgzbx.supabase.co, apikey). This session picked it up without a restart: with placeholder `apikey` (and placeholder `Authorization: Bearer`), GET storage/v1/bucket answers 200 (private buckets listed), GET rest/v1/organizations answers 200 with rows (so a service-level key, not anon), and POST storage/v1/object/list/rag-originals answers 200. Blocker 1 is cleared for reads; writes are made only after the owner's sentences.
+
 ## Next
 Wait for the owner's sentence 1 and for blocker 1 to be fixed. Nothing more is started.
