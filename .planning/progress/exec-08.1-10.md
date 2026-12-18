@@ -44,3 +44,6 @@ The orchestrator reported the medical credential saved at 21:15Z (fsgaeysipkukqo
 
 ## Next
 Wait for the owner's sentence 1 and for blocker 1 to be fixed. Nothing more is started.
+
+## Owner start, task 2 (2026-12-18, typed in this session)
+Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0.50)" (just before it the owner also clicked "Start task 2 ingest" in answer to my question). Part 1 runs now: test org, 6 originals, local Docling stack, sample dry run, then ingest with --budget 0.50.

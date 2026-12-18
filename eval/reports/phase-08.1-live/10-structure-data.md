@@ -60,3 +60,7 @@ gates commit: 7412b359471d56f6653d80ca4b854359e4f7d33f
 gates file sha256: 92a7db90aa9b5ec2a6a861597ccc285ab237f82be468aecd84f967f3924e85c2
 
 - Step 3 was then run as the literal command, `npm run rag:rules -- import --tenant <eval tenant> --actor <owner> --file <rule file> --dry-run`, through the session proxy at 13:39Z: exit 2, the same report (section rule sets create 1; boilerplate rules create 4), nothing written. The line `rules dry run route:` above names that route; the equivalent stays as the cross-check.
+
+## Task 2: residue of the cleaner on real files
+
+STRUCT-DATA owner start: 2026-12-18
