@@ -306,3 +306,65 @@ export async function statusStatsRun(db: LexstatsDb, tenantKey: string): Promise
 export async function abortStatsRun(db: LexstatsDb, tenantKey: string): Promise<boolean> {
   return (await call(db, 'rag_lexstats_run_abort', { p_tenant_key: tenantKey })) === true;
 }
+
+/** 1062: the codes of rag_lexical_index_advice(). */
+export const LEXICAL_INDEX_ADVICE_CODES = ['build_1045', 'present', 'not_needed', 'invalid_rebuild'] as const;
+export type LexicalIndexAdviceCode = (typeof LEXICAL_INDEX_ADVICE_CODES)[number];
+/** Counts in the 0 / 1 / 2+ form; 1+ is a lower bound the loose index scan left unresolved (the advice does not depend on it). */
+export type LexicalIndexCount = '0' | '1' | '1+' | '2+';
+
+export interface LexicalIndexAdvice {
+  tenants: LexicalIndexCount;
+  profiles: LexicalIndexCount;
+  countsSource: 'live_profile_index' | 'heap_scan';
+  countsComplete: boolean;
+  btreeGinInstalled: boolean;
+  indexName: string;
+  indexPresent: boolean;
+  indexValid: boolean;
+  indexBytes: number | null;
+  indexIdxScan: number | null;
+  baseIndexIdxScan: number | null;
+  advice: LexicalIndexAdviceCode;
+  createSql: string;
+  dropSql: string;
+}
+
+const COUNTS: readonly string[] = ['0', '1', '1+', '2+'];
+
+/** Read-only (1062): whether 1045 is advised on this database. Counts, index state and DDL text only; it builds nothing. */
+export async function lexicalIndexAdvice(db: LexstatsDb): Promise<LexicalIndexAdvice> {
+  const fn = 'rag_lexical_index_advice';
+  const data = await call(db, fn, {});
+  const r = record(Array.isArray(data) ? data[0] : data);
+  const tenants = String(r.tenants ?? '');
+  const profiles = String(r.profiles ?? '');
+  const advice = String(r.advice ?? '');
+  const source = r.counts_source;
+  if (
+    !COUNTS.includes(tenants) ||
+    !COUNTS.includes(profiles) ||
+    !(LEXICAL_INDEX_ADVICE_CODES as readonly string[]).includes(advice) ||
+    (source !== 'live_profile_index' && source !== 'heap_scan') ||
+    typeof r.create_sql !== 'string' ||
+    typeof r.drop_sql !== 'string'
+  ) {
+    throw new LexstatsRpcError(fn, 'bad_answer');
+  }
+  return {
+    tenants: tenants as LexicalIndexCount,
+    profiles: profiles as LexicalIndexCount,
+    countsSource: source,
+    countsComplete: r.counts_complete === true,
+    btreeGinInstalled: r.btree_gin_installed === true,
+    indexName: String(r.index_name ?? ''),
+    indexPresent: r.index_present === true,
+    indexValid: r.index_valid === true,
+    indexBytes: numOrNull(r.index_bytes),
+    indexIdxScan: numOrNull(r.index_idx_scan),
+    baseIndexIdxScan: numOrNull(r.base_index_idx_scan),
+    advice: advice as LexicalIndexAdviceCode,
+    createSql: r.create_sql,
+    dropSql: r.drop_sql,
+  };
+}

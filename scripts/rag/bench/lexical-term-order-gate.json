@@ -1,0 +1,100 @@
+{
+  "plan": ".planning/phases/04-hybrid-retrieval-reranking-calibrated-refusal/04-56-PLAN.md",
+  "note": "Plan 04-56 pre-registered bench gate (TO-1..TO-6), committed before the first gated cell. Kept apart from lexical-scale-gate-cells.json so the LS scale gate's own registration check (268d790dc) stays valid. `lexical-scale-gate.py term-order` is VOID if the plan file or this file changed since the registering commit. Queries: the scale gate's (tokens wlbk{(2 qid + x) % 20}, x < ntok), caller o:00000000-0000-4000-a000-000000000000.",
+  "cells": [
+    {
+      "id": "S1",
+      "scale": 1,
+      "T": 1,
+      "P": 1,
+      "rows": 45000
+    },
+    {
+      "id": "S3",
+      "scale": 3,
+      "T": 1,
+      "P": 1,
+      "rows": 135000
+    },
+    {
+      "id": "B3",
+      "scale": 3,
+      "T": 2,
+      "P": 1,
+      "rows": 135000
+    },
+    {
+      "id": "C3",
+      "scale": 3,
+      "T": 10,
+      "P": 5,
+      "rows": 135000
+    },
+    {
+      "id": "S5",
+      "scale": 5,
+      "T": 1,
+      "P": 1,
+      "rows": 225000,
+      "optional": true,
+      "reason": "reference of C5"
+    },
+    {
+      "id": "C5",
+      "scale": 5,
+      "T": 10,
+      "P": 5,
+      "rows": 225000,
+      "optional": true,
+      "reason": "if the disk allows (plan); runs only with S5"
+    }
+  ],
+  "index": "I1",
+  "work_mem": "4MB",
+  "H": 50000,
+  "leg": "TSR (hybrid_search_chunks lexical leg)",
+  "ntok": [
+    3,
+    9,
+    13
+  ],
+  "qids": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "reps": 5,
+  "statement_timeout_s": 300,
+  "statistics": "rag_lexstats_enable and rag_lexstats_rebuild for every tenant of the cell before any arm runs",
+  "arms": {
+    "HEAD": "before 1059 is applied (template built with SKIP_MIGRATIONS=1059): gather H, one warm-up call per query (ids and scores kept)",
+    "P": "1059 applied, gather H, rag.lexical_gather_term_order unset",
+    "T": "1059 applied, gather H, rag.lexical_gather_term_order = tenant_df",
+    "U": "1059 applied, gather unset (bound off), term order unset",
+    "F": "1059 applied, gather H, tenant_df, the caller's rag_lexical_stats_state set to building for the call (S3, B3 only), then back to ready"
+  },
+  "order": "per query: P, T, U, each one warm-up call (ids and scores kept) and `reps` timed calls; HEAD and F one warm-up call each",
+  "reference": {
+    "B3": "S3",
+    "C3": "S3",
+    "C5": "S5"
+  },
+  "gates": {
+    "TO-1": "every cell, every query: P ids in order and scores equal HEAD (0 differences)",
+    "TO-2": "every cell, every query with Sigma hits <= H: T equals U (ids in order and scores)",
+    "TO-3": {
+      "overlap_at_75_min": 0.9,
+      "applies": "per query with Sigma hits above H, cells B3, C3 (and C5): |ids of T in the cell intersect ids of T in the reference S cell| / 75"
+    },
+    "TO-4": "report-only: S cells, per query above H, overlap@75 of T against P and against U",
+    "TO-5": {
+      "factor": 1.1,
+      "plus_ms": 5,
+      "applies": "per cell and token count: p95 (nearest rank over 25 timed calls, 5 queries x 5 runs) of T <= factor x p95 of P + plus_ms"
+    },
+    "TO-6": "cells S3 and B3, every query: F equals P (ids in order and scores)"
+  },
+  "verdict": "exactly one line `04-56 gate: PASS`, `04-56 gate: FAIL (<ids>)` or `04-56 gate: VOID (<reason>)`; a FAIL is recorded, never rerun with other thresholds"
+}

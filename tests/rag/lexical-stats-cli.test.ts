@@ -562,3 +562,132 @@ describe('runLexstatsCli --paged with a scripted client', () => {
     expect(text).not.toContain('lexeme-secret');
   });
 });
+
+describe('index (1062, read-only advice for 1045)', () => {
+  const NARROW = 'idx_document_chunks_lexical_tenant_profile';
+  const CREATE_SQL = `CREATE INDEX CONCURRENTLY IF NOT EXISTS ${NARROW} ON public.document_chunks USING gin (tenant_key, chunking_profile_id, lexical_tsv) WHERE lexical_tsv IS NOT NULL;`;
+  const DROP_SQL = `DROP INDEX CONCURRENTLY IF EXISTS public.${NARROW};`;
+  const row = (over: Record<string, unknown> = {}) => ({
+    tenants: '2+',
+    profiles: '1+',
+    counts_source: 'live_profile_index',
+    counts_complete: false,
+    btree_gin_installed: true,
+    index_name: NARROW,
+    index_present: false,
+    index_valid: false,
+    index_bytes: null,
+    index_idx_scan: null,
+    base_index_idx_scan: 41,
+    advice: 'build_1045',
+    create_sql: CREATE_SQL,
+    drop_sql: DROP_SQL,
+    ...over,
+  });
+  /** A client that answers only rag_lexical_index_advice (as PostgREST does for a set-returning function: an array of rows). */
+  function adviceDb(answer: { data: unknown; error: { code: string; message: string } | null }, calls: Array<[string, unknown]> = []): LexstatsDb {
+    return {
+      from: () => {
+        throw new Error('index reads no table');
+      },
+      rpc: (fn: string, args: Record<string, unknown>) => {
+        calls.push([fn, args]);
+        return Promise.resolve(answer);
+      },
+    };
+  }
+
+  it('parses `index` and `index --json` with no tenant; rejects every other option', () => {
+    expect(parseLexstatsArgs(['index'])).toMatchObject({ ok: true, command: 'index', target: { kind: 'site' }, json: false });
+    expect(parseLexstatsArgs(['index', '--json'])).toMatchObject({ ok: true, command: 'index', json: true });
+    for (const argv of [
+      ['index', '--tenant', TENANT_A],
+      ['index', '--all'],
+      ['index', '--apply'],
+      ['index', '--json', '--json'],
+      ['index', '--paged'],
+    ]) {
+      expect(parseLexstatsArgs(argv).ok).toBe(false);
+    }
+    expect(USAGE).toContain('index');
+  });
+
+  it('build_1045: one call with no argument, counts and statements printed, exit 0, no tenant key', async () => {
+    const calls: Array<[string, unknown]> = [];
+    const { io: cli, out, err } = io();
+    const code = await runLexstatsCli(['index'], cli, { db: adviceDb({ data: [row()], error: null }, calls), scoringMode: 'ts_rank_cd' });
+    expect(code).toBe(0);
+    expect(err).toEqual([]);
+    expect(calls).toEqual([['rag_lexical_index_advice', {}]]);
+    expect(out[0]).toBe('[Lexical Stats] index tenants=2+ profiles=1+ counts=live_profile_index complete=false btree_gin=true');
+    expect(out[1]).toBe(`[Lexical Stats] index ${NARROW} present=false valid=false bytes=- idx_scan=- base_idx_scan=41`);
+    expect(out[2]).toMatch(/^\[Lexical Stats\] index advice=build_1045: /);
+    expect(out).toContain(`[Lexical Stats] index create: ${CREATE_SQL}`);
+    for (const line of out) expect(line.startsWith('[Lexical Stats] ')).toBe(true);
+  });
+
+  it.each([
+    ['not_needed', { tenants: '1', profiles: '1', counts_complete: true, advice: 'not_needed' }, [], ['create:', 'drop:']],
+    ['not_needed with no lexical text', { tenants: '0', profiles: '0', counts_complete: true, advice: 'not_needed', counts_source: 'heap_scan' }, ['tenants=0 profiles=0 counts=heap_scan'], ['create:']],
+    ['present', { advice: 'present', index_present: true, index_valid: true, index_bytes: 8192, index_idx_scan: 12 }, ['bytes=8192 idx_scan=12', `rollback: ${DROP_SQL}`], ['create:']],
+    ['invalid_rebuild', { advice: 'invalid_rebuild', index_present: true, index_bytes: 8192, index_idx_scan: 0 }, [`drop: ${DROP_SQL}`, `create: ${CREATE_SQL}`], []],
+    ['build_1045 without btree_gin', { btree_gin_installed: false }, ['btree_gin is not installed'], []],
+  ])('%s', async (_name, over, present, absent) => {
+    const { io: cli, out } = io();
+    const code = await runLexstatsCli(['index'], cli, { db: adviceDb({ data: [row(over)], error: null }), scoringMode: 'ts_rank_cd' });
+    expect(code).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain(`advice=${(over as { advice?: string }).advice ?? 'build_1045'}`);
+    for (const s of present) expect(text).toContain(s);
+    for (const s of absent) expect(text).not.toContain(s);
+  });
+
+  it('--json prints one line with every field', async () => {
+    const { io: cli, out } = io();
+    const code = await runLexstatsCli(['index', '--json'], cli, { db: adviceDb({ data: [row()], error: null }), scoringMode: 'ts_rank_cd' });
+    expect(code).toBe(0);
+    expect(out).toHaveLength(1);
+    expect(JSON.parse(out[0] as string)).toEqual({
+      command: 'index',
+      tenants: '2+',
+      profiles: '1+',
+      counts_source: 'live_profile_index',
+      counts_complete: false,
+      btree_gin_installed: true,
+      index_name: NARROW,
+      index_present: false,
+      index_valid: false,
+      index_bytes: null,
+      index_idx_scan: null,
+      base_index_idx_scan: 41,
+      advice: 'build_1045',
+      create_sql: CREATE_SQL,
+      drop_sql: DROP_SQL,
+    });
+  });
+
+  it.each([['PGRST202'], ['42883']])('a missing function (%s) exits 1 and says apply 1062', async (codeName) => {
+    const { io: cli, out, err } = io();
+    const code = await runLexstatsCli(['index'], cli, {
+      db: adviceDb({ data: null, error: { code: codeName, message: 'secret detail' } }),
+      scoringMode: 'ts_rank_cd',
+    });
+    expect(code).toBe(1);
+    expect(out).toEqual([]);
+    expect(err.join('\n')).toContain('apply 1062');
+    expect(err.join('\n')).not.toContain('secret detail');
+  });
+
+  it('a database error exits 1 with the code only; a malformed answer exits 1 bad_answer', async () => {
+    const failing = io();
+    expect(
+      await runLexstatsCli(['index'], failing.io, { db: adviceDb({ data: null, error: { code: '57014', message: 'x' } }), scoringMode: 'ts_rank_cd' }),
+    ).toBe(1);
+    expect(failing.err[0]).toBe('[Lexical Stats] index: rag_lexical_index_advice failed (57014)');
+    const bad = io();
+    expect(
+      await runLexstatsCli(['index'], bad.io, { db: adviceDb({ data: [row({ advice: 'drop_everything' })], error: null }), scoringMode: 'ts_rank_cd' }),
+    ).toBe(1);
+    expect(bad.err[0]).toContain('bad_answer');
+  });
+});

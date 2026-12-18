@@ -68,6 +68,8 @@ const OWN_TIMEOUTS: Record<string, string> = {
   rag_halfvec_mark_ready: 'statement_timeout=120s',
   rag_halfvec_orphan_batch: 'statement_timeout=120s',
   rag_halfvec_removal_report: 'statement_timeout=120s',
+  // 1062 (plan 04-59): the read-only 1045 advice; a heap count only when the live-profile btree is absent.
+  rag_lexical_index_advice: 'statement_timeout=60s',
   // 1046 (quick search-rpc-timeout): the search RPCs end at the app's 15 s search budget.
   ...Object.fromEntries(SEARCH_RPC_TIMEOUT_FUNCTIONS.map((name) => [name, `statement_timeout=${SEARCH_RPC_TIMEOUT}`])),
 };
