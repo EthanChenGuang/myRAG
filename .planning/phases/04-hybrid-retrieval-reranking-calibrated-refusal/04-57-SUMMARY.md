@@ -152,7 +152,9 @@ H 10000; a follow-up registration could take it up.
 - 1060 is a header-only file; applying it changes nothing.
 
 ## Deferred
-- Cost fix of the tenant term order (04-56 TO-5), as planned (D-35).
+- Cost fix of the tenant term order (04-56 TO-5), as planned (D-35). It should also cover what the 04-56 final review (I-2) found:
+  with `tenant_df` on, every call of the helper `rag_lexical_gather_term_order` opens a plpgsql EXCEPTION subtransaction and runs one
+  LATERAL df sum per term. This plan ran arm P only, which never reads the helper, so it does not measure that cost.
 - C-d at the candidate H: the rescoring is 41-43% of BM25 p50 at H 10000 (follow-up registration).
 - The re-sort of gathered (term, id) pairs into the 1036 token order is 9-11% of BM25 p50 at H 50000 (38 ms of a 373 ms S3 call); it is not
   in C-a..C-d.
