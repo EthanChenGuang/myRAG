@@ -990,7 +990,8 @@ describe('AGENTS.md reflects half-precision vector storage (Phase 12)', () => {
     '`1048_halfvec_search.sql`',
     '`1049_halfvec_legacy_rpcs.sql`',
     '`1050_halfvec_convert.sql`',
-    'after re-running 1046 (search function statement timeouts), re-run 1048 and 1049',
+    'after re-running 1046 (search function statement timeouts), re-run 1048, 1051, 1052, 1059 and 1049 (then 0410)',
+    'after re-running 1035, 1036, 1043 or 1044, re-run 1048, 1051, 1052 and then 1059',
     "`SET statement_timeout = '15s'`",
     '`npm run rag:halfvec -- removal-report`',
     'Clearing the float4 values (step 2) is not offered',
@@ -1007,6 +1008,14 @@ describe('AGENTS.md reflects half-precision vector storage (Phase 12)', () => {
   test('no sentence of section 6 names the 1043 body as the newest search body', () => {
     expect(section6).not.toContain('builds on the 1043 body');
     expect(section6.split('builds on the 1048 body').length - 1).toBe(3);
+  });
+
+  test('no re-run rule of section 6 stops at 1048 (1051, 1052 and 1059 patch hybrid_search_chunks after it)', () => {
+    expect(section6).not.toContain('1046 and 1048 in that order');
+    expect(section6).not.toMatch(/re-run 1048(\)|;| and 1049)/);
+    expect(section6).not.toContain('and then 1048;');
+    expect(section6.split('1046, 1048, 1051, 1052 and 1059 in that order').length - 1).toBe(2);
+    expect(section6).toContain('re-run 1026, then 1035, 1036, 1043, 1044, 1046, 1048, 1051, 1052 and 1059;');
   });
 
   test('section 16 holds the npm run rag:halfvec row, and the command and the named files exist', () => {
