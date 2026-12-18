@@ -79,3 +79,12 @@ Site-arm spend of plan 10-14: $2.20 of its $5.00 share (owner moved $3 from 10-1
 - Writer timeouts on large documents: `rag_import_document_attributes` (60 s) and `rag_write_chunk_identifiers` (8 s role limit) cannot handle the largest legal documents through PostgREST; the per-row `lexical_tsv` trigger and GIN re-indexing make identifier writes slow. Needs a paged writer or a HOT-friendly path (trunk).
 - `rag:identifiers` description says to run it after pattern changes, but its listing skips already indexed documents; pattern changes do not reach them without `rag:attributes --reindex-identifiers`.
 - The admin routes cannot be used from a cloud session whose proxy rewrites Authorization on the project host.
+
+## Record notes (added 2026-12-18 after review)
+
+Added after review of this plan; no existing line, number, gate or checker above or below is changed.
+
+- W1: decision 46 (a) for the W-14-2, W-14-6 and W-14-7 stops was recorded at 2026-12-18 22:26Z, after W-14-3..W-14-8 had already run under their own gos. The resumed lines placed at each stop's position were written later, so the decision is retroactive. Owner confirmation of the retroactive decision is pending.
+- W2: no logged.sh switch evidence exists for the writing processes; the end state rests on read-backs only.
+- W3: the G9-4/V-15 route deviation (writes via the Management API as the database owner role, not the operator account via admin routes) is an accepted deviation, not a pass.
+- Task-3 verify: the owner-go failures are format only (the review converted the rows and the unchanged checker passed); the `logged` and `tenant data calls made by` failures are real evidence gaps.
