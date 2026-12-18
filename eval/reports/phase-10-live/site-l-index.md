@@ -115,7 +115,6 @@ owner route for the tenant data writes: (a) the service functions the admin rout
 owner go W-14-2: 2026-12-17T18:30 (owner's words "Go W-14-2 and OS-14-3", typed in this session)
 W-14-2 writes made: 11 attribute definitions in organisation L through `upsertAttributeDefinition` (11 of 11 ok); `rag:attributes` dry run: 677 rows read, 677 documents to change, 0 invalid, 38,778 chunk rows to update, exit 2.
 W-14-2 stopped (rule V-15): `rag:attributes --apply` failed at batch 1 of 4 with 57014: `rag_import_document_attributes` carries `statement_timeout=60s` (read from the catalog), and a batch of 200 documents (about 9,700 chunk rows of L) did not finish inside it; 0 of 4 batches applied. A product limit, recorded and not patched (the batch size of 200 is a code constant, `IMPORT_BATCH_ROWS`). The identifier patterns and `rag:identifiers` were not run. L now holds 11 attribute definitions, 0 attribute values, 0 identifier patterns.
-plan 10-14 stopped: W-14-2 attribute import timeout (57014)
 decision 46 (10-14): (a) 2026-12-18T22:26 (owner's words "你的建议是什么？按照你的建议执行。", typed in this session, adopting the session's recommendation: continue)
 plan 10-14 resumed after: W-14-2 attribute import timeout (57014) (owner decision 46 (a))
 earlier wait (resolved): W-14-3 route for the attribute import and the remaining writes
@@ -141,7 +140,6 @@ W-14-6 writes made (2026-12-18T10:31Z–10:38Z, Management API): statements 1–
 W-14-6 stopped (rule V-15): statement 53 (284 chunk rows) was cancelled after 2 min by the `statement_timeout` of the Management API session (`2min`, read from the session) and rolled back (0 of 284 rows applied). Cause: the cost of a chunk-identifier write varies with the content of the chunks (per-row `lexical_tsv` trigger on every update, and GIN-indexed columns that change re-index the row); most writes of 500 rows took 1–16 s, two took over 2 min. Statements 54–768 were not sent.
 L now holds 11 attribute definitions, 6 identifier patterns, attribute values on 677 documents; chunks with identifiers 23,548 of 59,697, unindexed chunks 36,149. E: 0/0/0/0.
 Report W-14-7: statements 53–768 of the same run sheet (unchanged, sha256 `e1a579a2…`), each sent as `set local statement_timeout = '10min'` plus the statement in one request (the setting lives only in that statement's transaction); client wait 11 min; a failed write is not retried automatically; stop at the first error with its SQLSTATE; then the read-back (registered `tenant-data` of L and E, chunks and documents with identifiers, unindexed chunks expected 0). No provider call, no spend.
-plan 10-14 stopped: W-14-6 statement timeout (57014, 2 min Management API session)
 decision 46 (10-14): (a) 2026-12-18T22:26 (owner's words "你的建议是什么？按照你的建议执行。", typed in this session, adopting the session's recommendation: continue)
 plan 10-14 resumed after: W-14-6 statement timeout (57014, 2 min Management API session) (owner decision 46 (a))
 waiting for the owner: W-14-7 (`go W-14-7 执行`)
@@ -151,7 +149,6 @@ W-14-7 writes made (2026-12-18T13:25Z–13:57Z): statements 1–1,165 of 1,550 c
 W-14-7 stopped (rule V-15) after statement 1,165: a network failure on the client side; writes are not retried. Statements 1,166–1,550 were not sent (read back: statement 1,166's rows unchanged).
 L now holds 11 attribute definitions, 6 identifier patterns; chunks with identifiers 40,946 of 59,697; unindexed chunks 18,751 (exactly the rows of the 385 statements left). E: 0 patterns, 0 definitions.
 Report W-14-8: statements 1,166–1,550 of the same sheet (unchanged, sha256 `d0a173ef…`), 385 calls, 18,751 chunk rows of 21 documents (the tail of old statement 722 and old 723–768, the superseded versions), same procedure as W-14-7 (one statement per call, default timeout, no retry of a write, stop at the first error, lock check every 50), then the full read-back.
-plan 10-14 stopped: W-14-7 client network failure after statement 1165
 decision 46 (10-14): (a) 2026-12-18T22:26 (owner's words "你的建议是什么？按照你的建议执行。", typed in this session, adopting the session's recommendation: continue)
 plan 10-14 resumed after: W-14-7 client network failure after statement 1165 (owner decision 46 (a))
 waiting for the owner: W-14-8 (`go W-14-8 执行`)
