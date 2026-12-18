@@ -2,12 +2,12 @@
 plan: 04-56
 reviewed_head: 26e782fedf1d70edb4c18b6c3de6b58fcca5e9c2
 base: main ddf4e7c6d37b9b82a823312655d1ea1654a76461
-status: DRAFT (tests/rag-db in progress)
+status: final
 ---
 
 # 04-56 code review: tenant-aware gather term order (migration 1059)
 
-**Verdict (draft): CLEAN.** No Blocker, High or Medium finding. Two Info notes and one Low (pre-existing) documentation note.
+**Verdict: CLEAN.** No Blocker, High or Medium finding. Two Info notes and one Low (pre-existing) documentation note.
 Bench gate result `04-56 gate: FAIL (TO-5)` is recorded as registered; not re-judged, thresholds untouched.
 
 ## Scope
@@ -41,7 +41,7 @@ The helper opens a plpgsql EXCEPTION block (a subtransaction) and one LATERAL df
 next to the measured p95s, but worth including when 04-57 plans a cost fix for TO-5. Off state pays nothing.
 
 ## Gates run in this review
-See "Test runs" below (filled as shards finish).
+Static gates and the full `tests/rag-db` suite in both tenant modes; see "Test runs" below.
 
 ## Test runs
 Environment: `npm ci --ignore-scripts` ok; `python3 scripts/ci/fill-tiktoken-cache.py` ok (cl100k_base written); uv sync (sidecar, eval) ok.
@@ -90,6 +90,18 @@ both tenant modes itself; TAP summary counts include subtests:
 | 28/40 | 188 | 188 | 0 | 0 | 0 |
 | 29/40 | 158 | 158 | 0 | 0 | 0 |
 | 30/40 | 605 | 603 | 0 | 2 | 0 |
-| **total (30 shards)** | **5289** | **5266** | **0** | **23** | **0** |
+| 31/40 | 146 | 146 | 0 | 0 | 0 |
+| 32/40 | 236 | 235 | 0 | 1 | 0 |
+| 33/40 | 165 | 163 | 0 | 2 | 0 |
+| 34/40 | 305 | 304 | 0 | 1 | 0 |
+| 35/40 | 194 | 194 | 0 | 0 | 0 |
+| 36/40 | 226 | 225 | 0 | 1 | 0 |
+| 37/40 | 299 | 298 | 0 | 1 | 0 |
+| 38/40 | 151 | 151 | 0 | 0 | 0 |
+| 39/40 | 209 | 207 | 0 | 2 | 0 |
+| 40/40 | 192 | 191 | 0 | 1 | 0 |
+| **total (40 shards)** | **7412** | **7380** | **0** | **32** | **0** |
 
-Shards 31-40 in progress.
+All 417 files ran (each in both tenant modes); 0 fail, 0 cancelled. Files named in the 04-56 SUMMARY: lexical-gather-term-order (shard 10) 24/24 subtests pass (12 per mode); the re-run chain tests identifier-document-filter (36), ingestion-schema (14), phase32-migrations-apply (9) pass with 1059 in their chains; ingest-identity-async (15) and ingest-mode-routing (23), which failed in the executor's run only for the missing tiktoken cache, pass with the cache filled. The 32 skips are structural and independent of 1059: cross-tenant cases skipped in single-tenant mode (one tenant), QDRANT_URL unset, RAG_DB_TEST_PG_URL unset (the real-Postgres 1046 case), and two cases whose precondition is superseded on this checkout (0740 present, Phase 6.3 inventory present). With no failure there was nothing to re-run alone or compare against main.
+
+Runner: `node --import tsx --test --test-timeout=1800000 --test-reporter=tap <files of shard k/40>` in the foreground, env with SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SUPABASE_URL and the Anthropic keys unset; local PGlite only, no hosted database, USD 0. One container restart interrupted shards 16 and 17; both were re-run in full (counts above are the re-runs).
