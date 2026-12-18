@@ -2932,3 +2932,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 03:42Z plans plan/04-lexical-rescoring@084ae1a16 (plan-check PASS r2): 04-60 rescoring reuse (mig 1063, switch lexical_rescore_match off), 04-62 gate RS-1..5 (same train as 04-60); 04-61 not written (D-37: helper 0.1 ms, TO-5 misses from q4 term/cut choice). Planner archived.
 - 03:42Z opened exec 04-60 session_01X342skpaPRdcsFxdL1HBT1; DECISION on owner's behalf for D-37 option 3: /gsd-debug q4 session_01X342sk6stBhCHVFeyhucj8 (fix/04-56-to5-q4, read-only, no gate rerun).
 - MIGRATION MAP: 1063 -> 04-60 (exec/04-60).
+- 2026-12-18T03:43Z TRAIN 104e MERGED PR #261 -> main b10f04e1c82932809e3f73b03475b12e4bc1eb0b (34/34 green, verified by orchestrator; builder classifier refused merge, orchestrator merged). No site SQL (1060/1061 placeholders). Builder archived.
