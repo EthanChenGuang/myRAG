@@ -107,3 +107,14 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-17T19:02:25 to 19:02:27 | PATCH/POST | vercel: rag-fin Preview write | 11-11 state f5l: RAG_RERANKER=local_bm25 (TiZDwHXPwWYs4YBg), RAG_RERANK_LOCAL_STATS=pool created (6kn60HLWSG513xfJ) | — |
 
 11-11 reconstructed rows: 17 (not counted in the line `calls logged` above)
+
+## Rows of session session_01X342shu5uzxgjAuYtzPfMW (after the hand-over)
+
+| Time (UTC) | Method | Target | What | Status |
+|------------|--------|--------|------|--------|
+| 2026-12-17T22:1x | GET | vercel: rag-fin read | 11-11 hand-over: preview deployment list, variables (names, targets, plain values; nothing decrypted) | 200 |
+| 2026-12-17T22:16 | GET | storage: bucket read, placeholder bearer | 11-11 reach check: no finance storage credential in this session | 400 |
+| 2026-12-17T22:16 | POST | vehicle: eval route, placeholder header, no bypass | 11-11 reach check | 401 |
+| 2026-12-17T22:2x | GET | vercel: rag-fin alias read | 11-11 vehicle alias on dpl_2MisNsWvDi8acau4iQUMK7mbaur3 | 200 |
+| 2026-12-18T10:0x | GET | vercel: rag-fin read | 11-11 variables of git branch owner-test/11-11 (none branch-scoped) | 200 |
+| 2026-12-18T10:13 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: f5l-local-rerank-twin state, dpl_2bS4xezQqSK7DygFUHDUdMURfFWS (owner approval relayed 2026-12-18T07:35Z) | 200 |
