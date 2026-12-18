@@ -1688,3 +1688,20 @@ No file under `supabase/migrations/` changes; live SQL: none, and no 0410 delta.
 Branches (merged `--no-ff` onto main `204bdbb2`, in this order): `exec/04-58` @ `7829e3ac` (contains `exec/04-57` @ `3c8c73e5`; `04-57-SUMMARY.md` gate PASS, cuts none; `04-58-SUMMARY.md` not built, LC-2 unattainable), `review/04-56` @ `628b7322` (final `04-56-REVIEW.md`, CLEAN). No conflicts.
 
 New files: `1060_lexical_gather_cuts.sql` (reserved by 04-57, no cut justified) and `1061_lexical_gather_copy.sql` (reserved by 04-58, not built). Each is header comments plus `SELECT 1;`: idempotent, redefines nothing, no re-run rule. Live SQL: none, do not apply on any site; no 0410 delta.
+
+## Train 104g: 1052 online apply procedure; live 1051, 1052, 1059, 1062, 1063 (owner desk 104d, 104f)
+
+Branches (merged `--no-ff` onto main `7142378d`, in this order): `fix/1052-online-apply` @ `7c352782` (quick `261218-o52`, `supabase/ops/1052-online/`, test `tests/rag-db/halfvec-profile-scope-online.test.mts`), `ops/owner-desk-104d` @ `dea3a9b6` (records `.planning/handoff/train104d-live.sql`, `train104d-owner-desk-record.md`), `ops/owner-desk-104f` @ `8be84c4a` (records `.planning/handoff/train104f-live.sql`, `train104f-owner-desk-record.md`). No conflicts; the owner-desk branches add record files only.
+
+No file under `supabase/migrations/` changes; no 0410 delta. `supabase/ops/1052-online/` (01-prepare, 02-backfill-batch, 03-follow-trigger, 04-not-null, 05-functions, check) is the online procedure for 1052 on a live site: the one-transaction file held AccessExclusiveLock on `document_chunks` through an O(rows x HNSW) backfill (two legal attempts timed out and rolled back, the second cancelled by its own session to end a retrieval block).
+
+Live SQL (owner sentences "执行 104d", "执行 104f", "执行 1052 online", 2026-12-18, Management API; record `.planning/handoff/train104d-owner-desk-record.md`):
+
+| Site | 1051 | 1052 | 1059 | 1062 | 1063 | `rag_runtime_settings` rows | 1045 advice |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| legal `qxtrsysycjypvnamozzt` | yes | yes (online, check ok, 41,878 copy rows) | yes | yes | yes | 0 | present |
+| finance `muqcvcufvtfwhmrhqdjc` | yes | yes (online, check ok, 42,167 copy rows) | yes | yes | yes | 0 | not_needed (1 tenant) |
+| medical `fsgaeysipkukqoocgzbx` | blocked (needs 1047, 1048) | blocked | blocked | yes | blocked | 0 | build_1045, pending "执行 1045 medical" |
+| general `ppvywaxrycaxrtrrditl` | not touched | not touched | not touched | not touched | not touched | | |
+
+No switch row written (`dense_profile_scope`, `lexical_gather_term_order`, `lexical_rescore_match` all absent) and no partial or 1045 index built. 1059, 1062 and 1063 were sent with `SET lock_timeout = '5s';` as a separate first statement; files unchanged. Open: medical halfvec steps (1047, 1048), then 1051, 1052 (online), 1059 and 1063 there; finance re-reads the 1045 advice after its second tenant loads.
