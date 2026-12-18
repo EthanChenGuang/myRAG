@@ -165,3 +165,6 @@ tenant data imported into L
 Credential check 2026-12-18T21:1xZ: the legal project host answers through the session proxy (storage bucket listing 200, object info 200, REST root 200; probes only, nothing read or written).
 DEV file for OS-14-3: `golden-v1.dev.jsonl` from the private bucket, sha256 equal to the freeze record (`88139ac6…`), 293 items. Probe items of rule G9-7: `iso-5.jsonl` (private), 5 answerable single-turn items of the DEV half drawn with seed 20261128 from 233, sha256 prefix `d04875cbad46397f`, 1,000 question bytes.
 Estimate OS-14-3 written to the price file: $3.46 (inside the plan's site-arm share of $5.00, $0.73 used by OS-14-2; at or above $3, so the run waits for the owner's spend approval).
+owner spend approval OS-14-3: 2026-12-18T21:17 (owner's words "同意，跑 OS-14-3", typed in the orchestrator session and relayed; relay rule of 2026-12-14; stop if the spend would pass $3.81)
+owner started OS-14-3: 2026-12-18T21:17
+Usage files of steps OS-14-1 and OS-14-2 (private) were lost with the earlier session's container; rebuilt from this record's own usage lines (OS-14-1: 64,870,079 embedding tokens, `computed`, basis `sql_bytes`; OS-14-2: 81,757 embedding tokens `computed` and 14,545,368 `rerank-3` tokens `response`), each line marked `rebuilt_from`.
