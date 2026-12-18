@@ -36,6 +36,8 @@ const GATHER = 'rag.lexical_gather_limit';
 const CANDIDATE = 'rag.lexical_candidate_limit';
 const ORDER = 'rag.lexical_gather_term_order';
 const MIGRATION = 'supabase/migrations/1059_lexical_gather_term_order.sql';
+// 1063 (plan 04-60) patches hybrid_search_chunks after 1059 and stops with 55000 without the 1059 marker, so it is applied after 1059.
+const RESCORE = 'supabase/migrations/1063_lexical_rescore_match.sql';
 
 const docId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const chunkId = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`;
@@ -192,12 +194,13 @@ for (const mode of MODES) {
     ];
 
     before(async () => {
-      // Every migration but 1059: the HEAD reference of the gathered branch, captured on the same data before 1059 is applied.
+      // Every migration but 1059 and 1063: the HEAD reference of the gathered branch, captured on the same data before 1059 is applied.
       db = (await createEmptyFixtureDatabase({ deploymentMode: mode, migrations: false })).db;
-      await applyMigrationFiles(db, migrationFiles(mode).filter((f) => f !== MIGRATION));
+      await applyMigrationFiles(db, migrationFiles(mode).filter((f) => f !== MIGRATION && f !== RESCORE));
       await seed(db, mode, tenant, other);
       for (const [name, tokens, settings] of headCalls) head.set(name, await withSettings(db, settings, () => hybrid(db, tenant, tokens)));
       await db.exec(fs.readFileSync(MIGRATION, 'utf8'));
+      await db.exec(fs.readFileSync(RESCORE, 'utf8'));
     });
 
     after(async () => {
@@ -367,12 +370,13 @@ for (const mode of MODES) {
       }
     });
 
-    test('re-run: applying 1059 again changes nothing', async () => {
+    test('re-run: applying 1059 (then 1063) again changes nothing', async () => {
       const before = await db.query<{ src: string }>(
         "SELECT p.prosrc AS src FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'hybrid_search_chunks'",
       );
       const want = await withSettings(db, bounded('tenant_df'), () => hybrid(db, tenant, BROAD));
       await db.exec(fs.readFileSync(MIGRATION, 'utf8'));
+      await db.exec(fs.readFileSync(RESCORE, 'utf8'));
       const again = await db.query<{ src: string }>(
         "SELECT p.prosrc AS src FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'hybrid_search_chunks'",
       );

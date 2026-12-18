@@ -116,6 +116,11 @@ def main(argv):
               " (SELECT count(*) FROM public.rag_runtime_settings WHERE key = 'lexical_gather_term_order')")
     if c.fetchone() != ('', 0):
         raise SystemExit('arm P assertion failed')
+    if os.environ.get('RESCORE_ARM'):
+        c.execute("SELECT coalesce(current_setting('rag.lexical_rescore_match', true), ''),"
+                  " (SELECT count(*) FROM public.rag_runtime_settings WHERE key = 'lexical_rescore_match')")
+        if c.fetchone() != (os.environ['RESCORE_ARM'], 0):
+            raise SystemExit('rescoring arm assertion failed')
     c.execute("SELECT avg(pg_column_size(c.*))::int FROM public.document_chunks c WHERE c.tenant_key = %s AND c.is_current", (CALLER,))
     rowsize = c.fetchone()[0]
     c.execute("SELECT pg_relation_size('public.document_chunks'), reltuples FROM pg_class WHERE oid = 'public.document_chunks'::regclass")

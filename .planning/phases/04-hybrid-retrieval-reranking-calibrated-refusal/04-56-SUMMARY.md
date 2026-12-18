@@ -75,8 +75,12 @@ Record: `.planning/proposed/scale-rollout/LEXICAL-TERM-ORDER-BENCH.md`.
 | TO-5 cost p95 T <= 1.10 x P + 5 ms | FAIL: S3/13 580 > 407, B3/13 565 > 496, C3/9 456 > 397, S5/3 536 > 534, S5/13 558 > 481 |
 | TO-6 fallback (statistics building) | pass (30 queries) |
 
-The S3/13 and S5/13 misses come from one query (q4 at 13 tokens) that is consistently slower with the tenant order (other first term,
-other cut); the other three are the tail moving with run-to-run drift. T's p50 is at or below P's in 16 of 18 readings.
+~~The S3/13 and S5/13 misses come from one query (q4 at 13 tokens) that is consistently slower with the tenant order (other first term, other cut); the other three are the tail moving with run-to-run drift.~~ (corrected below) T's p50 is at or below P's in 16 of 18 readings.
+
+**Correction (2026-12-18, debug 04-56-to5-q4).** The struck sentence above is wrong about the cause. On q4 at 13 tokens the tenant order and the
+pg_stats order read the same 13 terms, cut at wlbk0 with LIMIT 29513, and return byte-identical results; T adds only the helper (about 1 ms).
+The S3/13 and S5/13 gap most likely comes from the bench running each arm in blocks without alternating them (drift). See
+`.planning/debug/04-56-to5-q4-term-order.md`. No number, gate verdict or threshold above changes.
 
 `04-56 gate: FAIL (TO-5)`
 
