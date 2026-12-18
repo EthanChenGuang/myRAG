@@ -146,3 +146,29 @@ owner-scheduled maintenance window.
   and 1044, `hybrid_search_chunks` keeps 1059; secdef false, search_path "" + 15 s; service_role only; constraint knows the 1063, 1059 and
   1051 keys; `rag_runtime_settings` rows 0 (every switch off). Lock-wait check after: 0 / 0 / 0.
 - 1045 advice: tenants 2+, profiles 1+, btree_gin installed, index present and valid → **present** (no action).
+
+### finance (`muqcvcufvtfwhmrhqdjc`): complete
+- Lock-wait check before the work: 0 / 0 / 0. 1051 (with `SET lock_timeout = '5s';` first): applied on the first try; marker present,
+  `rag_dense_hits_sql` present, settings check knows `dense_profile_scope`, rows 0.
+- Lock-wait check before 01: 0 / 0 / 0. 01-prepare: OK (7.7 s); copy rows 42,167, all NULL.
+- 02 backfill: first batch at 2000 took 41.0 s (not under 10 s, so no 5000); lowered to 1000 as on legal. 41 calls, 2.3 to 9.4 s
+  (median 6.2 s); lock-wait check after every call: 0 waits. End: null_rows 0, remaining_rows 0.
+- 03: OK (0.9 s). Lock-wait check after 03: 0 / 0 / 0. 02 catch-up: 0. 04: OK (1.1 s). 05: OK (0.8 s). Lock-wait check after 05: 0 / 0 / 0.
+- check.sql: **ok true** (functions_equal_1052, hybrid_overloads 1, patched, both triggers, NOT NULL, no helper constraint, copy rows
+  42,167, mismatched 0).
+- 1059, 1062 and 1063 (each with `SET lock_timeout = '5s';` first): all applied on the first try, no 55P03. Checks are the same as legal
+  (1059: patched, keeps 1044 and 1051, term-order rows 0; 1062: STABLE, search_path "", 60 s, service_role only; 1063 pre-check all
+  true, both functions rescore-patched, constraint knows 1063, 1059 and 1051 keys, rescore rows 0, settings rows 0). Lock-wait check
+  after: 0 / 0 / 0.
+- 1045 advice: tenants 1, profiles 1, counts complete, btree_gin not installed, no index → **not_needed** today. With the second tenant
+  (due 11-21 by plan) it will read build_1045; re-read the advice after that load and then ask "执行 1045 finance".
+
+## Final state (2026-12-18)
+| Site | 1051 | 1052 | 1059 | 1062 | 1063 | settings rows | 1045 advice |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| legal | yes | yes (online, check ok) | yes | yes | yes | 0 | present |
+| finance | yes | yes (online, check ok) | yes | yes | yes | 0 | not_needed (1 tenant) |
+| medical | blocked_1047_1048 | blocked | blocked | yes | blocked | 0 | build_1045 → "执行 1045 medical" |
+
+Every new switch is off: no `dense_profile_scope`, `lexical_gather_term_order` or `lexical_rescore_match` row, and no partial index was built.
+Medical's halfvec steps (1047, 1048) remain the open item, then 1051, 1052 (online), 1059 and 1063 there.
