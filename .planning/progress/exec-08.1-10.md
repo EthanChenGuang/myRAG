@@ -63,3 +63,9 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 ## Task 3 part A done (owner's word typed here: "Run task 3 part A", 2026-12-18)
 - Lock taken; step 5 values read (42 names, hash on the record); rules applied (5 writes); 7 definitions and the header template set through the SQL functions (paragraph 73) and checked against the private files; step 6 attribute dry run exit 2 invalid 0 (1,015 documents, 34,436 chunk rows would change).
 - Waiting: the owner's part B word (attribute import twice, A2 rolled-back statement, probe), and the reader's counts for task 2.
+
+## Part B prepared, not started (orchestrator 22:29Z: owner asleep, hold part B)
+- Run sheet (git-ignored eval/out/phase-08.1/sheets/08.1-10-task3B.md): the attribute file split into 21 parts of ≤50 documents (max 2,359 chunk rows per call, total 34,436), no code change; second pass expected 0 changes; A2 as one DO block rolled back by RAISE; probe one POST to the eval route of the production alias.
+- Locks checked: row locks only (FOR UPDATE + UPDATE), ROW EXCLUSIVE table mode, no LOCK TABLE or advisory lock in the function or any update trigger; retrieval reads are not blocked.
+- Stop rule: first error or timeout ends part B; report.
+- Task 2: reader counts still pending.
