@@ -47,3 +47,10 @@ Wait for the owner's sentence 1 and for blocker 1 to be fixed. Nothing more is s
 
 ## Owner start, task 2 (2026-12-18, typed in this session)
 Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0.50)" (just before it the owner also clicked "Start task 2 ingest" in answer to my question). Part 1 runs now: test org, 6 originals, local Docling stack, sample dry run, then ingest with --budget 0.50.
+
+## Task 2 part 1 done (2026-12-18 21:17Z–21:40Z)
+- Test org `struct-data-08.1-10` = o:f1022132-1cf6-4ceb-9cc5-ba2e23f25f05 (owner = eval org owner).
+- Local stack: sidecar (Docling, ingest worker) on 127.0.0.1:8001 and `next dev` on 127.0.0.1:3000, settings in the scratchpad (placeholders). Lessons: Node fetch needs `NODE_USE_ENV_PROXY=1`, the OpenAI client needs `--require global-agent/bootstrap` too; the Docling L2 layout model `docling-layout-heron` is not fetched by `model_prefetch`, so the sidecar runs with HF online (deferred finding: prefetch does not cover the preflight's layout model; the docling image would hit `pool_crashed` offline). `next dev` appends a block to AGENTS.md: reverted, never committed.
+- Ingest: batch 27427add, 6/6 ready, Docling. An earlier batch 542b257c left 6 failed versions in the test org (embed 401); the retry function refused (`not_admin`). Both go with part 3's removal.
+- Step 4 done: every cleaning report reads lines removed 0, tokens removed 0, share 0 (cleaner 1, rules 1). Comparison sheet built privately (eval/golden/private/medical/struct-task2/comparison-sheet.html).
+- Part 2: no bucket upload; I send the sheet to the owner privately (the plan allows "another private route"). Counts needed per document: true removals, false removals (both 0 since nothing was removed), missed.

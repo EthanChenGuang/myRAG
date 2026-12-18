@@ -64,3 +64,5 @@ gates file sha256: 92a7db90aa9b5ec2a6a861597ccc285ab237f82be468aecd84f967f3924e8
 ## Task 2: residue of the cleaner on real files
 
 STRUCT-DATA owner start: 2026-12-18
+STRUCT-DATA step 4 estimate: $0.00 (read; supabase; items=12; certain; read-only; run=residue-reads)
+STRUCT-DATA step 4 actual: $0.00
