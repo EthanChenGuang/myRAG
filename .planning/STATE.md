@@ -257,6 +257,7 @@ None yet.
 | 261208-gh9 | G9-C-4: ref:0-only candidates do not decide identifier_match or the rerank threshold gate | 2026-12-08 | 51d32fdfa | [261208-gh9-g9-c-4-leg-only-candidates-do-not-decide](./quick/261208-gh9-g9-c-4-leg-only-candidates-do-not-decide/) |
 | 261213-oy6 | Profile-scoped dense search: partial HNSW per chunking profile behind dense_profile_scope (migration 1051), offline benchmark | 2026-12-13 | 379c6cb0 | [261213-oy6-hnsw-profile-isolation](./quick/261213-oy6-hnsw-profile-isolation/) |
 | 261218-0pb | 04-56 L-1: AGENTS.md re-run rules that stopped at 1048 name 1051, 1052 and 1059 | 2026-12-18 | dae4d171a | [261218-0pb-agents-rerun-rules-1051-1052-1059](./quick/261218-0pb-agents-rerun-rules-1051-1052-1059/) |
+| 261218-5ec | Correct q4 cost attribution in D-37, 04-56-SUMMARY and bench record (docs only) | 2026-12-18 | see `git log` on fix/04-56-to5-q4 | [261218-5ec-q4-cost-attribution-correction-docs-only](./quick/261218-5ec-q4-cost-attribution-correction-docs-only/) |
 
 ### Roadmap Evolution
 

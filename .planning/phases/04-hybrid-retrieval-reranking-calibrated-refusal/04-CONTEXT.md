@@ -519,9 +519,13 @@ Source: `04-60-61-RESEARCH.md` (researched on Opus, Fable at limit), `04-57-SUMM
   - Why: the helper reads the same three things the BM25 leg reads on every call (state, corpus, a per-token df sum), and that role
     (`stats_reads`) measured 0.1 ms at p50 and p95 at S1 and S3, H 50000 and 10000; the subtransaction and the per-term LATERAL can save at
     most a fraction of a millisecond. The TO-5 misses are 2.2 to 174 ms over the limit (S3/13 580.2 > 406.5, B3/13 564.9 > 496.5, C3/9
-    455.6 > 396.8, S5/3 535.9 > 533.7, S5/13 557.9 > 481.0); the two largest come from one query (q4 at 13 tokens) whose tenant order reads
-    another first term (S3: T 575-658 ms against P 350-398 ms), the rest from tail drift; T's p50 was at or below P's in 16 of 18 readings.
-    A cost fix cannot make TO-5 pass, and rerunning TO-5 after one would predictably fail on q4 again.
+    455.6 > 396.8, S5/3 535.9 > 533.7, S5/13 557.9 > 481.0); the two largest come from one query (q4 at 13 tokens) (S3: T 575-658 ms against
+    P 350-398 ms), the rest from tail drift; T's p50 was at or below P's in 16 of 18 readings. A cost fix cannot make TO-5 pass.
+    Corrected 2026-12-18 (debug [04-56-to5-q4-term-order](../../debug/04-56-to5-q4-term-order.md), status root-cause-found): the earlier
+    wording "q4 picks another term and cut point" and "rerunning TO-5 would predictably fail on q4 again" is withdrawn. On q4 at 13 tokens both
+    orders read the same 13 terms, cut at wlbk0 with LIMIT 29513, and return byte-identical results; T adds only the helper (about 1 ms). The
+    gap most likely comes from the bench running each arm in blocks without alternating them (drift). It is neither a bug nor a cost the
+    design adds. The decision above (04-61 is not written) is unchanged.
   - Owner options, none chosen by default:
     1. I-2 hygiene as a `/gsd-quick`, with no bench gate and no claim on TO-5: the helper as a `LANGUAGE sql STABLE` function without the
        EXCEPTION subtransaction. It changes the error-swallowing behaviour (1059 returns no row on an error, a SQL function would raise),
@@ -533,3 +537,6 @@ Source: `04-60-61-RESEARCH.md` (researched on Opus, Fable at limit), `04-57-SUMM
   - Cost of not acting: `tenant_df` stays off, so above H the multi-tenant isolation reading stays unfixed (PF-7@10000: C3 median 0.173,
     B3 1.000).
   - Reversibility: nothing is built; any option can start later under its own plan or quick task.
+  - Orchestrator decision (2026-12-18, after debug 04-56-to5-q4; the owner may overrule it): the switch `tenant_df` (`rag.lexical_gather_term_order`)
+    stays at its default (off); the 04-56 FAIL (TO-5) stands and is not rerun; if a new cost reading is ever needed, register a separate
+    alternating-arm gate first (modelled on 04-62) with a per-call row-equality assertion.
