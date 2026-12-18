@@ -21,7 +21,7 @@ IDX_NEW, IDX_OLD = 'idx_document_chunks_lexical_tenant_profile', 'idx_document_c
 LOG = os.environ.get('PGLOG', '/var/tmp/lsg-pg/log')
 PORT = int(os.environ.get('PGPORT', 5544))
 
-if len(sys.argv) > 1 and sys.argv[1] in ('term-order', 'floor'):
+if len(sys.argv) > 1 and sys.argv[1] in ('term-order', 'floor', 'rescore'):
     db, cell, scale, index, bound, acc, kind = None, None, 0, 'I1', 'B1', False, 'gated'
 else:
     db, cell, scale, index, bound, acc, kind = sys.argv[1:8]
@@ -217,6 +217,187 @@ def floor(argv):
 
 if len(sys.argv) > 1 and sys.argv[1] == 'floor':
     floor(sys.argv[2:])
+    sys.exit(0)
+
+def block(text, start_line, next_line, end_suffix):
+    """Lines from the first line equal to start_line that is followed by a line starting (after indentation) with next_line, through the
+    first later line ending in end_suffix; the extraction of tests/rag-db/lexical-gather-bounded.test.mts."""
+    lines = text.split('\n')
+    i = next((k for k, l in enumerate(lines) if l == start_line and k + 1 < len(lines) and lines[k + 1].lstrip().startswith(next_line)), -1)
+    if i < 0:
+        raise SystemExit(f'start of block {start_line!r} not found')
+    j = next((k for k, l in enumerate(lines) if k > i and l.endswith(end_suffix)), -1)
+    if j <= i:
+        raise SystemExit(f'end of block {end_suffix!r} not found')
+    return '\n'.join(lines[i:j + 1])
+
+
+def norm(s):
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def rescore(argv):
+    """Plan 04-62 (registration lexical-rescore-gate.json): lexical-scale-cell.py rescore <db> <cell> <scale> <prep|head|apply|sweep> [leg,..] [H,..].
+    prep: arm assertions (HEAD: setting empty), the untimed row-shape probe of the caller's lexical_tsv, N and Sigma hits per query.
+    head: before 1063, one untimed call per (leg, H, ntok, query), ids and scores (arm HEAD). apply: catalog snapshot of every overload of
+    both functions, the committed 1063 file applied, snapshot again, marker and 1035/1036 pins per overload, settings-check probe (each in a
+    rolled-back transaction) (RS-5). sweep: per (leg, H) segment, per (ntok, query): one untimed warm-up OFF and ON, then REPS reps, rep r
+    OFF then ON when r is even and ON then OFF when r is odd, in this one session; before every call the arm is set and asserted; every
+    call's ids, scores and wall time kept; a segment complete for the cell is skipped, an incomplete one is cleared and run again (resume).
+    A failed assertion writes an `abort` meta row and exits 3 (the cell is rebuilt and rerun once; a second abort makes the verdict VOID)."""
+    reg = json.load(open(os.path.join(HERE, 'lexical-rescore-gate.json')))
+    tdb, tcell, tscale, step = argv[0], argv[1], int(argv[2]), argv[3]
+    assert step in ('prep', 'head', 'apply', 'sweep'), argv
+    legs = argv[4].split(',') if len(argv) > 4 and argv[4] else ['BM25', 'TSR']
+    hs = [int(x) for x in argv[5].split(',')] if len(argv) > 5 and argv[5] else reg['H']
+    out = connect(os.environ.get('PGRESULTS', 'lsx_results')).cursor()
+    out.execute("""CREATE TABLE IF NOT EXISTS rescore_calls (cell text, scale int, phase text, arm text, leg text, h int, ntok int, qid int,
+      rep int, ms float8, ids uuid[], scores float8[], note text, at timestamptz DEFAULT now(), seq bigserial)""")
+    out.execute("""CREATE TABLE IF NOT EXISTS rescore_meta (cell text, scale int, key text, value text, at timestamptz DEFAULT now(),
+      seq bigserial)""")
+    c = connect(tdb).cursor()
+    root = os.path.join(HERE, '..', '..', '..')
+
+    def meta(k, v):
+        out.execute('INSERT INTO rescore_meta (cell, scale, key, value) VALUES (%s,%s,%s,%s)', (tcell, tscale, k, v if isinstance(v, str) else json.dumps(v)))
+
+    def assert_arm(arm):
+        c.execute("SELECT coalesce(current_setting('rag.lexical_gather_term_order', true), ''),"
+                  " coalesce(current_setting('rag.lexical_rescore_match', true), ''),"
+                  " (SELECT count(*) FROM public.rag_runtime_settings WHERE key IN ('lexical_gather_term_order', 'lexical_rescore_match'))")
+        to_, rm_, n_ = c.fetchone()
+        if to_ != '' or rm_ != arm or n_ != 0:
+            meta('abort', {'step': step, 'arm': arm, 'term_order': to_, 'rescore_match': rm_, 'rows': n_})
+            print(f'{tcell}: arm assertion failed (arm {arm!r}: term order {to_!r}, rescore match {rm_!r}, rows {n_}); cell aborted', flush=True)
+            sys.exit(3)
+
+    def set_arm(arm):
+        c.execute('SET rag.lexical_rescore_match = %s', (arm,))
+        assert_arm(arm)
+
+    for k, v in (('random_page_cost', '1.1'), ('max_parallel_workers_per_gather', '0'), ('jit', 'off'), ('work_mem', reg['work_mem']),
+                 ('rag.lexical_candidate_limit', ''), ('rag.lexical_gather_term_order', '')):
+        c.execute(f'SET {k} = %s', (v,))
+    set_arm('')
+    sql = {
+        'TSR': ("SELECT chunk_id, lexical_score::float8 FROM public.hybrid_search_chunks(p_tenant_key => %s, p_profile_id => %s, p_query_embedding => NULL, "
+                "p_lexical_tokens => %s, p_dense_limit => 0, p_lexical_limit => 75) WHERE leg = 'lexical' ORDER BY rank"),
+        'BM25': ("SELECT chunk_id, lexical_score::float8 FROM public.rag_bm25_search_chunks(p_tenant_key => %s, p_profile_id => %s, p_query_embedding => NULL, "
+                 "p_lexical_tokens => %s, p_lexical_limit => 75, p_k1 => 1.2, p_b => 0.75, p_candidate_limit => 500) ORDER BY rank"),
+    }
+    queries = [(n, q, [f'wlbk{(2 * q + x) % 20}' for x in range(n)]) for n in reg['ntok'] for q in reg['qids']]
+    tmo = reg.get('statement_timeout_s', 300) * 1000
+
+    def segment(leg, h):
+        c.execute('SET rag.lexical_gather_limit = %s', (str(h),))
+        c.execute('SET rag.bm25_first_pass_limit = %s', (str(reg['bm25_first_pass_limit']) if leg == 'BM25' else '',))
+
+    def call(phase, arm, leg, h, n, q, toks, rep):
+        set_arm(arm)
+        c.execute(f'SET statement_timeout = {tmo}')
+        ms, ids, scores, note = None, None, None, None
+        try:
+            t0 = time.perf_counter()
+            c.execute(sql[leg], (CALLER, PROFILE, toks))
+            rows = c.fetchall()
+            ms = (time.perf_counter() - t0) * 1000
+            ids, scores = [x[0] for x in rows], [x[1] for x in rows]
+        except Exception as e:  # a timeout or a refusal is a result
+            note = (getattr(e, 'pgcode', '') or '') + ' ' + str(e).strip().splitlines()[0][:100]
+        c.execute('SET statement_timeout = 0')
+        out.execute('INSERT INTO rescore_calls (cell, scale, phase, arm, leg, h, ntok, qid, rep, ms, ids, scores, note)'
+                    ' VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],%s,%s)', (tcell, tscale, phase, arm, leg, h, n, q, rep, ms, ids, scores, note))
+        return ms
+
+    def catalog():
+        c.execute("SELECT p.oid::regprocedure::text, p.proconfig, p.prosecdef, p.provolatile::text, p.proacl::text, p.prosrc FROM pg_proc p"
+                  " JOIN pg_namespace s ON s.oid = p.pronamespace WHERE s.nspname = 'public'"
+                  " AND p.proname IN ('hybrid_search_chunks', 'rag_bm25_search_chunks') ORDER BY 1")
+        return c.fetchall()
+
+    if step == 'prep':
+        c.execute('SET statement_timeout = 0')
+        c.execute("SELECT count(*), avg(length(c.lexical_tsv))::float8, avg(pg_column_size(c.lexical_tsv))::float8,"
+                  " count(*) FILTER (WHERE pg_column_compression(c.lexical_tsv) IS NOT NULL) FROM public.document_chunks c"
+                  " WHERE c.tenant_key = %s AND c.is_current AND c.status IN ('ready', 'variant') AND c.chunking_profile_id = 'legacy'"
+                  " AND c.lexical_tsv IS NOT NULL", (CALLER,))
+        n_, alen, asize, comp = c.fetchone()
+        meta('row_shape', {'N': n_, 'avg_length': alen, 'avg_column_size': asize, 'compressed': comp})
+        hits = {}
+        for n, q, toks in queries:
+            c.execute("SELECT sum((SELECT count(*) FROM public.document_chunks c WHERE c.tenant_key = %s AND c.is_current"
+                      " AND c.status IN ('ready', 'variant') AND c.chunking_profile_id = 'legacy' AND c.lexical_tsv @@ quote_literal(t.tok)::tsquery))::bigint"
+                      " FROM (SELECT DISTINCT u AS tok FROM unnest(%s::text[]) AS u) AS t", (CALLER, toks))
+            hits[f'{n}/{q}'] = c.fetchone()[0]
+        meta('sigma_hits', hits)
+        print(tcell, 'prep done', n_, alen, asize, comp, flush=True)
+        return
+    if step == 'head':
+        out.execute("DELETE FROM rescore_calls WHERE cell = %s AND phase = 'head'", (tcell,))
+        for leg in legs:
+            for h in hs:
+                segment(leg, h)
+                for n, q, toks in queries:
+                    call('head', '', leg, h, n, q, toks, -1)
+                print(tcell, 'head', leg, h, 'done', time.strftime('%H:%M:%S'), flush=True)
+        return
+    if step == 'apply':
+        before = catalog()
+        # The template was built by lexical-scale-setup.sh, which rewrites halfvec to vector in every file (pgvector 0.6.0 stub); the same
+        # rewrite is applied to the committed 1063 text, or its 1048 marker check (halfvec-search) cannot match the template's bodies.
+        t63 = open(os.path.join(root, 'supabase', 'migrations', '1063_lexical_rescore_match.sql')).read()
+        c.execute(t63.replace('halfvec_cosine_ops', 'vector_cosine_ops').replace('halfvec', 'vector'))
+        after = catalog()
+        mig = lambda f: open(os.path.join(root, 'supabase', 'migrations', f)).read()
+        pin_tsr = block(mig('1035_lexical_leg_bounded_rank.sql'), '    RETURN QUERY EXECUTE', "'WITH hits AS MATERIALIZED (SELECT c.id AS hid, ts_rank_cd", 'v_lex_terms, v_lex_cap;')
+        t36 = mig('1036_bm25_first_pass_bounded.sql')
+        pin_pass = block(t36, '  IF v_pre_cap IS NULL THEN', 'v_pass1 :=', '  END IF;')
+        pin_final = block(t36, '  RETURN QUERY EXECUTE', "'WITH q AS MATERIALIZED", 'v_anchor_keys, v_pre_cap;')
+        snap = lambda rows: {r[0]: {'proconfig': r[1], 'prosecdef': r[2], 'provolatile': r[3], 'proacl': r[4]} for r in rows}
+        checks = {}
+        for sig, _cfg, _def, _vol, _acl, src in after:
+            # As prosrc() of tests/rag-db/lexical-gather-bounded.test.mts: the 1048 halfvec branch in front of the lexical-hit similarity
+            # is taken out before the pins are compared (v_halfvec, named v_vector on this template by the halfvec stub of the setup).
+            src = re.sub(r"CASE WHEN v_(?:half)?vector THEN '[^']*'\s+WHEN ", 'CASE WHEN ', src)
+            pins = [pin_tsr] if sig.startswith('hybrid_search_chunks') else [pin_pass, pin_final]
+            checks[sig] = {'marker': 'lexical-rescore-match' in src, 'pins': [norm(p) in norm(src) for p in pins]}
+        probe = {}
+        for key, val in (('lexical_gather_limit', '10000'), ('bm25_first_pass_limit', '1'), ('dense_profile_scope', 'off'),
+                         ('lexical_gather_term_order', 'pg_stats'), ('lexical_rescore_match', 'on'), ('lexical_rescore_match', 'x')):
+            c.execute('BEGIN')
+            try:
+                c.execute('INSERT INTO public.rag_runtime_settings (key, value) VALUES (%s, %s)', (key, val))
+                probe[f'{key}={val}'] = 'accepted'
+            except psycopg2.Error as e:
+                probe[f'{key}={val}'] = 'refused ' + (e.pgcode or '')
+            c.execute('ROLLBACK')
+        meta('catalog_before', snap(before))
+        meta('catalog_after', snap(after))
+        meta('catalog_checks', checks)
+        meta('settings_probe', probe)
+        set_arm('')
+        print(tcell, 'apply done', json.dumps(checks), json.dumps(probe), flush=True)
+        return
+    reps = int(os.environ.get('REPS', reg['reps']))
+    for leg in legs:
+        for h in hs:
+            out.execute("SELECT count(*) FROM rescore_calls WHERE cell = %s AND phase = 'sweep' AND leg = %s AND h = %s", (tcell, leg, h))
+            if out.fetchone()[0] == len(queries) * 2 * (reps + 1):
+                continue
+            out.execute("DELETE FROM rescore_calls WHERE cell = %s AND phase = 'sweep' AND leg = %s AND h = %s", (tcell, leg, h))
+            segment(leg, h)
+            for n, q, toks in queries:
+                call('sweep', 'off', leg, h, n, q, toks, -1)
+                call('sweep', 'on', leg, h, n, q, toks, -1)
+                for r in range(reps):
+                    for arm in (('off', 'on') if r % 2 == 0 else ('on', 'off')):
+                        call('sweep', arm, leg, h, n, q, toks, r)
+            print(tcell, 'sweep', leg, h, 'done', time.strftime('%H:%M:%S'), flush=True)
+    set_arm('off')
+
+
+if len(sys.argv) > 1 and sys.argv[1] == 'rescore':
+    rescore(sys.argv[2:])
     sys.exit(0)
 
 res = connect(os.environ.get('PGRESULTS', 'lsx_results')).cursor()
