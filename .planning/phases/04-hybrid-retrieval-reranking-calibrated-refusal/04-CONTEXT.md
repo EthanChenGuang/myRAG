@@ -471,3 +471,59 @@ The original 04-57 measured its H sweep with arms P and T and named the candidat
     plans) and 1062 taken by 04-59; 1060 stays reserved for 04-57 and 1061 for 04-58.
   - Reversibility: planning only; no setting, migration or site changes. Overruling D-35 means re-adding arm T to the 04-57 registration
     before its registration commit.
+
+## Lexical rescoring and the tenant order's cost after 04-57 and 04-58 (2026-12-18, plans 04-60 and 04-61)
+
+Source: `04-60-61-RESEARCH.md` (researched on Opus, Fable at limit), `04-57-SUMMARY.md` (`04-57 gate: PASS`, `PF-5: 10000`,
+`04-57 floor: mixed`), `04-58-SUMMARY.md` (`04-58: not run: LC-2 unattainable`), `04-56-SUMMARY.md` and `04-56-REVIEW.md`
+(`04-56 gate: FAIL (TO-5)`, I-2). Those verdicts stand and are not re-judged. Both decisions below were planned on Opus (Fable at limit).
+
+- **D-36 (orchestrator design decision under the owner's standing authorization, 2026-12-18; the owner may overrule it): plan 04-60
+  makes the truncated-call rescoring cheaper without changing results, in both lexical legs, behind a switch that ships off.**
+  - What: in the truncated branch of `rag_bm25_search_chunks` and of the ts_rank_cd leg of `hybrid_search_chunks`, the rescoring of the
+    min(H, 4 x cap) pool reads each row's `lexical_tsv` once through `strip()` and tests each token with `@@` against the `tsq` that `q`
+    already carries, instead of `tsvector_to_array` plus a linear `= ANY` per token. Migration 1063 (`1063_lexical_rescore_match.sql`),
+    in-place rewrite from `pg_get_functiondef` (marker `lexical-rescore-match`; precheck 55000 that needs the 1059 body), switch
+    `rag_runtime_settings` key `lexical_rescore_match` (`on | off`; session `rag.lexical_rescore_match` wins; no row is off), read only
+    when the gather was truncated. Off builds the HEAD SQL text byte for byte; on returns the same rows, ranks and scores by construction,
+    proven by the PGlite suite and bench gate RS-1.
+  - Why: at the PF-5 candidate H 10000 the rescoring of 2,000 rows is 41.2% / 43.0% of BM25 p50 and 40.8% / 43.0% of p95 at S1 / S3
+    (04-57 profile), the largest addressable part of the floor; 04-58 cannot reach its gate; the alternative of merging the rescoring
+    with the exact scoring costs about 4x per row (154 against 39 microseconds, about 308 ms instead of 154 ms) and was rejected.
+  - Gate: RS-1 identity, RS-2 gain (BM25, S1 and S3, H 10000, 75 pooled calls: p95 and p50 on at most 0.90 x off), RS-3 no regression
+    (every cell, leg, H 10000 and 50000, token count: p95 on at most 1.10 x off + 5 ms), RS-4 report (ts_rank_cd gain, profile, budget),
+    RS-5 catalog; registered alone in `scripts/rag/bench/lexical-rescore-gate.json` before any timed run, arms off and on alternated per
+    repetition in one session, arm P (D-35), local PG16 and PGlite only, USD 0.
+  - Ship rule (the research proposed "ship only if RS-1 and RS-3 pass"; the orchestrator chose): the body ships when RS-1 and RS-5 pass,
+    whatever RS-2 and RS-3 read, because off is identical and harmless (1059 shipped after `04-56 gate: FAIL (TO-5)`); a FAIL keeps the
+    switch off and the owner desk does not offer the row write; RS-1 or RS-5 failing makes 1063 a header-only file with no AGENTS.md change.
+  - Cost of the choice, made visible: the gain is assumed (research A1: the change must remove about a quarter of the rescoring time for
+    RS-2's 10%), so RS-2 may fail; the value is conditional, since no site sets a gather bound today and the gain matters only once the
+    owner adopts H 10000 after the real-population eval gate; a shipped body adds one more link (1063) to every AGENTS.md re-run chain that
+    ends at 1059 (14 fragments in 10 lines at HEAD) and to four test files, and with the row present re-running 1044, 1051 or 1059 stops
+    with 23514; the bench needs four cells (C3 about 18.7 GB) on the local cluster.
+  - Numbers: 1063 free on all 1,752 origin refs (rescan 2026-12-18); the executor rescans and reserves it with a pushed header-only
+    placeholder first. 1064 is not reserved (D-37).
+  - Reversibility: cheap. Deleting the row restores today at once; re-running 1048, 1051, 1052 and 1059 removes the code. Overruling D-36
+    before the registration commit means changing the plan; after it, the registered verdict stands.
+
+- **D-37 (orchestrator design decision under the owner's standing authorization, 2026-12-18; the owner may overrule it): plan 04-61, a
+  cost fix of the tenant term order (1059 helper, migration 1064), is not written; 1064 is not reserved; nothing is scheduled until the
+  owner picks one of the options below.**
+  - Why: the helper reads the same three things the BM25 leg reads on every call (state, corpus, a per-token df sum), and that role
+    (`stats_reads`) measured 0.1 ms at p50 and p95 at S1 and S3, H 50000 and 10000; the subtransaction and the per-term LATERAL can save at
+    most a fraction of a millisecond. The TO-5 misses are 2.2 to 174 ms over the limit (S3/13 580.2 > 406.5, B3/13 564.9 > 496.5, C3/9
+    455.6 > 396.8, S5/3 535.9 > 533.7, S5/13 557.9 > 481.0); the two largest come from one query (q4 at 13 tokens) whose tenant order reads
+    another first term (S3: T 575-658 ms against P 350-398 ms), the rest from tail drift; T's p50 was at or below P's in 16 of 18 readings.
+    A cost fix cannot make TO-5 pass, and rerunning TO-5 after one would predictably fail on q4 again.
+  - Owner options, none chosen by default:
+    1. I-2 hygiene as a `/gsd-quick`, with no bench gate and no claim on TO-5: the helper as a `LANGUAGE sql STABLE` function without the
+       EXCEPTION subtransaction. It changes the error-swallowing behaviour (1059 returns no row on an error, a SQL function would raise),
+       and a guard for every error 1059 swallows is not knowable. Low value.
+    2. A measurement-only re-read of the TO-5 rule at H 10000 (the PF-5 candidate) under a new registration. Flagged: this can read as
+       gate shopping; the record must say the H 50000 FAIL stands and why H moved (PF-5 named 10000 after 04-56 registered).
+    3. A `/gsd-debug` of q4 at 13 tokens (EXPLAIN of each gathered term under P and T: bitmap size, lossy pages, rows per term), the only
+       route to the actual TO-5 cost; it may find an order-independent gather fix.
+  - Cost of not acting: `tenant_df` stays off, so above H the multi-tenant isolation reading stays unfixed (PF-7@10000: C3 median 0.173,
+    B3 1.000).
+  - Reversibility: nothing is built; any option can start later under its own plan or quick task.
