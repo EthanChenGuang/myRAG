@@ -51,10 +51,14 @@ row `lexical_gather_term_order`, `pg_stats | tenant_df`). Closes or fails LS-7 o
 | C5 | 13 | 418.3 | 607.9 | 414.1 | 600.1 | 1162.3 | 2685.5 | 673.7 |
 
 The five TO-5 misses: S3/13 and S5/13 come from the same query (q4 at 13 tokens), whose T runs are slower than its P runs in the solo
-cells (S3: T 575-658 ms against P 350-398 ms; S5: T 405-564 against P 350-401 ms; same 75 rows, TO-4 1.000): the tenant order reads a
-different term first, so the gather and the rescoring visit other rows. B3/13, C3/9 and S5/3 are the top of the distribution moving with
+cells (S3: T 575-658 ms against P 350-398 ms; S5: T 405-564 against P 350-401 ms; same 75 rows, TO-4 1.000): ~~the tenant order reads a different term first, so the gather and the rescoring visit other rows.~~ (corrected below) B3/13, C3/9 and S5/3 are the top of the distribution moving with
 run-to-run drift (C3/9/q2 T runs 303, 326, 435, 456, 456 ms). T's p50 is at or below P's in 16 of 18 readings (above in C3/9 and C5/3, by
 2.5 and 4.2 ms). Not investigated further: the gate is registered and a FAIL is not rerun. U (bound unset) is shown for scale only.
+
+**Correction (2026-12-18, debug 04-56-to5-q4).** The struck explanation is wrong. On q4 at 13 tokens both orders read the same 13 terms, cut
+at wlbk0 with LIMIT 29513, and return byte-identical results; T adds only the helper (about 1 ms). The gap most likely comes from the arms
+running in blocks without alternation (drift). See `.planning/debug/04-56-to5-q4-term-order.md`. No number, verdict or threshold in this
+record changes; `04-56 gate: FAIL (TO-5)` stands.
 
 ## Gate output (verbatim, `REG_SHA=77cd2876218b739c7c8d80c92b40f1dbb531a8d0 python3.12 scripts/rag/bench/lexical-scale-gate.py term-order`, exit 1)
 
