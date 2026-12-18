@@ -21,7 +21,10 @@ IDX_NEW, IDX_OLD = 'idx_document_chunks_lexical_tenant_profile', 'idx_document_c
 LOG = os.environ.get('PGLOG', '/var/tmp/lsg-pg/log')
 PORT = int(os.environ.get('PGPORT', 5544))
 
-db, cell, scale, index, bound, acc, kind = sys.argv[1:8]
+if len(sys.argv) > 1 and sys.argv[1] == 'term-order':
+    db, cell, scale, index, bound, acc, kind = None, None, 0, 'I1', 'B1', False, 'gated'
+else:
+    db, cell, scale, index, bound, acc, kind = sys.argv[1:8]
 scale, acc = int(scale), acc == '1'
 assert index in ('I0', 'I1') and bound in ('B0', 'B1') and kind in ('gated', 'companion'), sys.argv
 reps = int(os.environ.get('REPS', REG['reps_gated'] if kind == 'gated' else REG['reps_companion']))
@@ -33,6 +36,69 @@ def connect(name):
     c.autocommit = True
     return c
 
+
+def term_order(argv):
+    """Plan 04-56 arms (registration lexical-term-order-gate.json): lexical-scale-cell.py term-order <db> <cell> <scale> <head|arms|fallback>.
+    head: before 1059, gather H, one warm-up call per query (arm HEAD); arms: P, T, U per query (one warm-up and REPS timed calls each);
+    fallback: the caller's statistics state set to building, one tenant_df call per query (arm F), then back to ready. TSR leg only."""
+    reg = json.load(open(os.path.join(HERE, 'lexical-term-order-gate.json')))
+    tdb, tcell, tscale, phase = argv[0], argv[1], int(argv[2]), argv[3]
+    assert phase in ('head', 'arms', 'fallback'), argv
+    out = connect(os.environ.get('PGRESULTS', 'lsx_results')).cursor()
+    out.execute("""CREATE TABLE IF NOT EXISTS term_order_runs (cell text, scale int, phase text, arm text, ntok int, qid int, tokens text[],
+      hits bigint, runs_ms numeric[], ids uuid[], scores real[], note text, at timestamptz DEFAULT now(), seq bigserial)""")
+    c = connect(tdb).cursor()
+    for k, v in (('random_page_cost', '1.1'), ('max_parallel_workers_per_gather', '0'), ('jit', 'off'), ('work_mem', reg['work_mem']),
+                 ('rag.lexical_candidate_limit', ''), ('rag.bm25_first_pass_limit', '')):
+        c.execute(f'SET {k} = %s', (v,))
+    sql = ("SELECT chunk_id, lexical_score FROM public.hybrid_search_chunks(p_tenant_key => %s, p_profile_id => %s, p_query_embedding => NULL, "
+           "p_lexical_tokens => %s, p_dense_limit => 0, p_lexical_limit => 75) WHERE leg = 'lexical' ORDER BY rank")
+    arms = {'HEAD': (str(reg['H']), ''), 'P': (str(reg['H']), ''), 'T': (str(reg['H']), 'tenant_df'), 'U': ('', ''), 'F': (str(reg['H']), 'tenant_df')}
+    plan = {'head': ['HEAD'], 'arms': ['P', 'T', 'U'], 'fallback': ['F']}[phase]
+    reps = int(os.environ.get('REPS', reg['reps'])) if phase == 'arms' else 0
+    passing = ("c.tenant_key = %s AND c.is_current AND c.status IN ('ready', 'variant') AND c.chunking_profile_id = 'legacy'"
+               " AND c.lexical_tsv @@ quote_literal(t.tok)::tsquery")
+    if phase == 'fallback':
+        c.execute("UPDATE public.rag_lexical_stats_state SET status = 'building' WHERE tenant_key = %s", (CALLER,))
+    try:
+        for n in reg['ntok']:
+            for qid in reg['qids']:
+                toks = [f'wlbk{(2 * qid + x) % 20}' for x in range(n)]
+                c.execute('SET statement_timeout = 0')
+                c.execute("SELECT sum((SELECT count(*) FROM public.document_chunks c WHERE " + passing + "))::bigint"
+                          " FROM (SELECT DISTINCT u AS tok FROM unnest(%s::text[]) AS u) AS t", (CALLER, toks))
+                hits = c.fetchone()[0]
+                for arm in plan:
+                    gather, order = arms[arm]
+                    c.execute('SET rag.lexical_gather_limit = %s', (gather,))
+                    c.execute('SET rag.lexical_gather_term_order = %s', (order,))
+                    c.execute(f"SET statement_timeout = {reg['statement_timeout_s'] * 1000}")
+                    runs, ids, scores, note = [], None, None, None
+                    try:
+                        for r in range(reps + 1):
+                            t0 = time.perf_counter()
+                            c.execute(sql, (CALLER, PROFILE, toks))
+                            rows = c.fetchall()
+                            if r:
+                                runs.append(round((time.perf_counter() - t0) * 1000, 1))
+                            else:
+                                ids, scores = [x[0] for x in rows], [x[1] for x in rows]
+                    except Exception as e:  # a timeout or a refusal is a result
+                        note = (getattr(e, 'pgcode', '') or '') + ' ' + str(e).strip().splitlines()[0][:100]
+                    out.execute('INSERT INTO term_order_runs (cell, scale, phase, arm, ntok, qid, tokens, hits, runs_ms, ids, scores, note)'
+                                ' VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],%s,%s)',
+                                (tcell, tscale, phase, arm, n, qid, toks, hits, runs, ids, scores, note))
+                    print(tcell, phase, arm, n, qid, hits, sorted(runs)[len(runs) // 2] if runs else None, note or '', flush=True)
+    finally:
+        c.execute('SET statement_timeout = 0')
+        if phase == 'fallback':
+            c.execute("UPDATE public.rag_lexical_stats_state SET status = 'ready' WHERE tenant_key = %s", (CALLER,))
+    print(tcell, phase, 'done', flush=True)
+
+
+if len(sys.argv) > 1 and sys.argv[1] == 'term-order':
+    term_order(sys.argv[2:])
+    sys.exit(0)
 
 res = connect(os.environ.get('PGRESULTS', 'lsx_results')).cursor()
 res.execute("""CREATE TABLE IF NOT EXISTS scale_runs (cell text, scale int, idx text, bound text, kind text, work_mem text, leg text, ntok int,
