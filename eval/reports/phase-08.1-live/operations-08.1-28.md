@@ -691,3 +691,10 @@ XEXP-A step 3 (run judge-ab) and XEXP-R step 1 (run judge-g), started by the own
 - 2026-12-09 https://openrouter.ai/api/v1/chat/completions model google/gemini-3.1-pro-preview x14 (J-G, run fix-r) | 14 verdicts, router cost 0.2795 | 200
 - 2026-12-17 supabase fsgaeysipkukqoocgzbx storage GET eval-artifacts/medical/phase-08.1/review/v2/slot01.bin (owner's signed download URL, read by name only) | tar sha256 2fe9c937542372746077d4e4ba8534a3e2e792797e32892ae7510496c52e1e46 6809600 bytes | 200
 - 2026-12-17 supabase fsgaeysipkukqoocgzbx storage GET eval-artifacts/medical/phase-08.1/review/golden-v1r/golden-v1r-655d8142.jsonl (owner's signed download URL, read by name only) | sha256 655d8142c2d735bcf8b5fbb6c976ffcf075f5cd98f55cef428ddb80849e6781b 232788 bytes | 200
+- 2026-12-18 21:16Z supabase fsgaeysipkukqoocgzbx storage GET object info of review/golden-v1r/golden-v1r-655d8142.jsonl and list of prefix review/golden-v2r/ (probe of the proxy storage credential; read-only) | list empty | 200 each
+| 2026-12-18T21:16:25Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v2r/golden-v2r-ecf184f4.jsonl | ecf184f402f78ee22aa67ee1cd966dc3efc5064ab81d56219b327106c113c60c | 200 |
+| 2026-12-18T21:16:26Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v2r/manifest-v2r-1a98b6b1.json | 1a98b6b112e66c482d20147f009df5404c35c7cebfc0b2e3ac6676704c57a48c | 200 |
+| 2026-12-18T21:16:26Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v2r/new-items-reviewed-f2-d61a35d0.jsonl | d61a35d042d814d448e249c7dd3306f931d691e08a331a03638bfb004f59c6bb | 200 |
+| 2026-12-18T21:16:27Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v2r/ledger-f2-8ac404a5.jsonl | 8ac404a52246fa3799fddc402b310fe1a81695b3ff0b035e9a1ba5557a7758c4 | 200 |
+| 2026-12-18T21:16:27Z | POST | eval-artifacts/medical/phase-08.1/review/golden-v2r/decisions-machine-8265f1f4-f4242bc516d9.json | f4242bc516d988f71cfde66bc64f8c81654a6ebd36e4621fdc1375b18db58578 | 200 |
+- 2026-12-18 ~21:17Z supabase fsgaeysipkukqoocgzbx storage GET of the five golden-v2r objects (read-back) | each sha256 equal to its upload row | 200 each

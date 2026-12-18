@@ -326,3 +326,16 @@ Waiting on the owner: signed upload URLs for the freeze outputs, and the answer 
 Owner decision relayed by the orchestrator: owner, 2026-12-18T07:35Z, in session `session_01X342shLsAZx6PYph2vA7hc` (a typed message from the owner's phone, checked in that session's transcript by this session): "你的建议是什么？按照你的建议执行。所有的子任务都是这样。" The orchestrator's recommendation it approves: keep `MYRAG_EVAL_ANTHROPIC_KEY`. The variable is not changed; it holds a key of the organization ending `346499`, which plan 08.1-28 never used for a billed call.
 
 anthropic credential removal: kept by the owner (2026-12-18)
+
+## Uploads (R0-11; 2026-12-18)
+
+Through the proxy's storage credential for the medical project (saved by the owner on 2026-12-18; no signed URL, no service-role variable), each as one POST with `x-upsert: false` under `eval-artifacts/medical/phase-08.1/review/golden-v2r/`, one row each in `operations-08.1-28.md`; every object was read back and its sha256 equals the row:
+- `golden-v2r-ecf184f4.jsonl` (`ecf184f4…`)
+- `manifest-v2r-1a98b6b1.json` (`1a98b6b1…`)
+- `new-items-reviewed-f2-d61a35d0.jsonl` (`d61a35d0…`)
+- `ledger-f2-8ac404a5.jsonl` (`8ac404a5…`)
+- `decisions-machine-8265f1f4-f4242bc516d9.json` (`f4242bc5…`)
+
+The reserve and the packets are in `review/v2/slot01.bin` (tar `2fe9c937…`), already in the bucket. No report file of `assemble` exists for the F2 set (the run directory was lost); this record and the F2 ledger stand for it.
+
+enlargement recorded
