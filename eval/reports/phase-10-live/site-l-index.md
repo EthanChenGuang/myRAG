@@ -149,3 +149,4 @@ L now holds 11 attribute definitions, 6 identifier patterns; chunks with identif
 Report W-14-8: statements 1,166–1,550 of the same sheet (unchanged, sha256 `d0a173ef…`), 385 calls, 18,751 chunk rows of 21 documents (the tail of old statement 722 and old 723–768, the superseded versions), same procedure as W-14-7 (one statement per call, default timeout, no retry of a write, stop at the first error, lock check every 50), then the full read-back.
 plan 10-14 stopped: W-14-7 client network failure after statement 1165
 waiting for the owner: W-14-8 (`go W-14-8 执行`)
+owner go W-14-8: 2026-12-18T20:59 (owner's words "go W-14-8 执行", typed in this session)
