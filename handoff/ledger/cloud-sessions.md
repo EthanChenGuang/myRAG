@@ -2924,3 +2924,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-18T01:58Z self-check: 04-57 running (exec/04-57@323c7c35, gate registered, S10 bench cell building). Owner items unchanged (desk 104d phrase, myrag deploy, 4 credentials, go W-14-6, key-kept line). Next 02:58Z.
 - 2026-12-18T02:55Z 04-57 DONE exec/04-57@fa70035ac: gate PASS, floor mixed (heap only 6-7% of BM25 p50 at candidate H; rescoring 41-43% + exact scoring 41-42%); no cuts, 1060 header-only; $0; deferred TO-5 cost fix, C-d, re-sort, tenant-relative H. -> next train. Opened exec 04-58 (opus) from fa70035ac, told to stop per plan rule if gains impossible.
 - 2026-12-18T02:56Z 04-57 final tip exec/04-57@3c8c73e59 (I-2 added to Deferred); session archived (idle, unpushed=false). Next train: exec/04-57@3c8c73e59 + review/04-56@628b7322 (+ 04-58 when done).
+- 2026-12-18T02:59Z self-check: 04-58 running (exec/04-58@2db43ef0). No owner action; no new network secrets. Next 04:29Z.
