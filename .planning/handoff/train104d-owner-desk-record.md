@@ -172,3 +172,20 @@ owner-scheduled maintenance window.
 
 Every new switch is off: no `dense_profile_scope`, `lexical_gather_term_order` or `lexical_rescore_match` row, and no partial index was built.
 Medical's halfvec steps (1047, 1048) remain the open item, then 1051, 1052 (online), 1059 and 1063 there.
+
+## Step 4: 1045 on medical (owner typed "执行 1045 medical" in this session, 2026-12-18)
+Following `.planning/quick/261208-lpgin-lexical-narrow-gin/OWNER-APPLY.md` through the Management API, one statement per request.
+- Pre-check (read only): lock waits 0; `btree_gin` available (1.3), not installed; 50,604 chunks with lexical text; old
+  `idx_document_chunks_lexical_tsv` 102 MB, valid; new index absent.
+- 2a `CREATE EXTENSION IF NOT EXISTS btree_gin WITH SCHEMA extensions`: OK.
+- 2b: a request combining `SET statement_timeout = 0` with the CREATE INDEX CONCURRENTLY was refused with 25001 (multi-statement request
+  is a transaction block; nothing created). The bare `CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_document_chunks_lexical_tenant_profile
+  ... USING gin (tenant_key, chunking_profile_id, lexical_tsv) WHERE lexical_tsv IS NOT NULL` alone: OK in 32.8 s (under the 120 s default).
+- 2c: indisvalid true, indisready true, 22 MB. Lock waits after: 0.
+- 2d: `1045_lexical_narrow_gin.sql` (main 7142378d) whole, with `SET lock_timeout = '5s';` first: OK (no-op, valid index kept).
+  `ANALYZE public.document_chunks`: OK (8.8 s).
+- Advice afterwards: tenants 2+, profiles 1+, btree_gin installed, index present and valid → **present**. Lock waits 0.
+- Old index 0401 kept (OWNER-APPLY step 5 is optional, after a few days of `idx_scan`). The before/after timing comparison (step 3) was
+  not run here.
+
+Updated 1045 column: legal present, finance not_needed (1 tenant), medical **present**.
