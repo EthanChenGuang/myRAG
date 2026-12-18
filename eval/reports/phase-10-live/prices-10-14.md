@@ -21,3 +21,9 @@ estimate total OS-14-1: $1.23
 estimate OS-14-2 OpenAI openai/text-embedding-3-small token: 163514 (2 x 81757 question bytes of the DEV file, floor 256; one run counted twice for one possible repeat)
 estimate OS-14-2 Voyage rerank-3 token: 33903616 (2 x 293 DEV items x (75 rerank input, `rerank_input_cap` of eval/config/retrieval-params.json, no override in the arm file, x 768 + 256))
 estimate total OS-14-2: $1.70
+
+### Step OS-14-3 (identifier index arm, identifier filter arm only if the index is kept, isolation probes from L and E)
+
+estimate OS-14-3 OpenAI openai/text-embedding-3-small token: 331028 (4 x 81757 question bytes of the DEV file, two arm runs each counted twice for one possible repeat, plus 4 x 1000 question bytes of iso-5.jsonl, floor 256)
+estimate OS-14-3 Voyage rerank-3 token: 68964352 ((4 DEV runs x 293 items + 20 probe requests) x (75 rerank input x 768 + 256))
+estimate total OS-14-3: $3.46

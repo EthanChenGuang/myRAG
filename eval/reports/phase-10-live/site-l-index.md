@@ -162,3 +162,6 @@ E after: attribute definitions 0, identifier patterns 0, header templates 0, rul
 Database size after: 2,467 MB.
 tenant data calls made by: session, through the Management API (writer functions; actor of the patterns: the operator account) (owner go W-14-1, W-14-2, W-14-4, W-14-5, W-14-6, W-14-7, W-14-8)
 tenant data imported into L
+Credential check 2026-12-18T21:1xZ: the legal project host answers through the session proxy (storage bucket listing 200, object info 200, REST root 200; probes only, nothing read or written).
+DEV file for OS-14-3: `golden-v1.dev.jsonl` from the private bucket, sha256 equal to the freeze record (`88139ac6…`), 293 items. Probe items of rule G9-7: `iso-5.jsonl` (private), 5 answerable single-turn items of the DEV half drawn with seed 20261128 from 233, sha256 prefix `d04875cbad46397f`, 1,000 question bytes.
+Estimate OS-14-3 written to the price file: $3.46 (inside the plan's site-arm share of $5.00, $0.73 used by OS-14-2; at or above $3, so the run waits for the owner's spend approval).
