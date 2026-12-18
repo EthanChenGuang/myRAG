@@ -63,3 +63,15 @@ Medical: 1062 only, its check, then the 1045 advice. 1051, 1052 and 1059 not att
 
 No 1045 index is built here; each build waits for "执行 1045 <站点>".
 ## Step 2: apply (pending owner's "执行 104d: legal+finance 1051 1052 1059 1062, medical 1062" in this session)
+
+## Separate step: train 104f (1063), folded in from ops/owner-desk-104f @ 8be84c4a8
+
+1063 (main 7142378d, `1063_lexical_rescore_match.sql`) goes on legal and finance only, after the 104d chain there passes its checks;
+medical not applicable (`blocked_1047_1048`). No `lexical_rescore_match` row. SQL and checks: `.planning/handoff/train104f-live.sql`
+on that branch. Its own owner sentence: "执行 104f: legal+finance 1063". It is not covered by the 104d sentence.
+
+Read-only probe (2026-12-18): `rag_bm25_search_chunks` is the 1048 body (markers `halfvec-search`, `rs-fallback:first-pass`,
+`lexical-gather-bounded`) on legal and finance, one overload each; `lexical_rescore_match` rows 0. The remaining 1063 prerequisites
+(1051, 1052, 1059 on `hybrid_search_chunks`) come from the 104d step.
+
+Plan once both sentences are typed: per site, 104d chain → its checks → 1063 pre-check (all true, rows 0) → apply 1063 → 1063 checks.
