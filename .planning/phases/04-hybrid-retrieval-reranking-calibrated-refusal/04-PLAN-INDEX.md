@@ -128,6 +128,10 @@ Deferred ideas (filter UI, stemming, MMR, removing legacy voice heuristics, per-
 | 04-51 | 16 | 04-13, 04-20, 04-48, 04-49 | Serve path (also with `RAG_EMBEDDING_PROFILES=off`), fallbacks, `calibrated_floor` hash block, off-state proofs | yes |
 | 04-52 | 17 | 04-48 to 04-51 | AGENTS.md and README, blocking owner checkpoint (`START 04-52 FLOOR LIVE FIT`), outcome record | no |
 | 04-54 | 19 | 04-53 | Paged, resumable lexical statistics rebuild and check (run tables, run triggers with chunk ids, page and finish RPCs), `rag:lexstats --paged`, equality with the one-shot functions, local bench gate | yes |
+| 04-56 | 21 | 04-53 | Tenant-aware gather term order (migration 1059, `lexical_gather_term_order`); merged train 104d; bench gate `FAIL (TO-5)`, switch stays off | yes |
+| 04-59 | 21 | 04-55 | 1045 advice function and `rag:lexstats -- index` (migration 1062, read-only); merged train 104d | yes |
+| 04-57 | 22 | 04-56, 04-59 | Lexical floor: per-call profile, H sweep with the pg_stats term order (D-35; PF-5 candidate H, PF-7 isolation reading), identity-only cuts (1060, only if worth 10% at S1), floor reading that decides 04-58; revised 2026-12-18, planned on Opus (Fable at limit) | yes |
+| 04-58 | 23 | 04-57 | Narrow lexical copy for the gather (migration 1061); runs only if the 04-57 floor reading is `heap_bound` or `mixed` | yes |
 
   - Plan check (gsd-plan-checker, 2026-12-06): round 1 found 0 blockers and 2 warnings (04-49 file budget; the restart rule of 04-52 against the registered outcome rule of 04-50), both revised; round 2 passed with no blocker or warning. Round 2 did not open every symbol in the read_first list of 04-51 (`query-embedding.ts`, `rank.ts` internals) or the 0410 grants file.
   - Orchestrator rulings recorded in the plans: a deployment with the query layer on and the translated floor off is void for the fit (`basis_unverified`); the false-answer bound is the net rule against the incumbent floor, the strict 0.05 cap is report-only and is shown to the owner before the start phrase; `record-floor`, the hosted apply of 1034, the ship check and the switch change are owner-run.
