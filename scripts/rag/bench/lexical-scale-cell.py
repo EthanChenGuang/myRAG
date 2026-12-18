@@ -343,7 +343,10 @@ def rescore(argv):
         return
     if step == 'apply':
         before = catalog()
-        c.execute(open(os.path.join(root, 'supabase', 'migrations', '1063_lexical_rescore_match.sql')).read())
+        # The template was built by lexical-scale-setup.sh, which rewrites halfvec to vector in every file (pgvector 0.6.0 stub); the same
+        # rewrite is applied to the committed 1063 text, or its 1048 marker check (halfvec-search) cannot match the template's bodies.
+        t63 = open(os.path.join(root, 'supabase', 'migrations', '1063_lexical_rescore_match.sql')).read()
+        c.execute(t63.replace('halfvec_cosine_ops', 'vector_cosine_ops').replace('halfvec', 'vector'))
         after = catalog()
         mig = lambda f: open(os.path.join(root, 'supabase', 'migrations', f)).read()
         pin_tsr = block(mig('1035_lexical_leg_bounded_rank.sql'), '    RETURN QUERY EXECUTE', "'WITH hits AS MATERIALIZED (SELECT c.id AS hid, ts_rank_cd", 'v_lex_terms, v_lex_cap;')
@@ -353,6 +356,9 @@ def rescore(argv):
         snap = lambda rows: {r[0]: {'proconfig': r[1], 'prosecdef': r[2], 'provolatile': r[3], 'proacl': r[4]} for r in rows}
         checks = {}
         for sig, _cfg, _def, _vol, _acl, src in after:
+            # As prosrc() of tests/rag-db/lexical-gather-bounded.test.mts: the 1048 halfvec branch in front of the lexical-hit similarity
+            # is taken out before the pins are compared (v_halfvec, named v_vector on this template by the halfvec stub of the setup).
+            src = re.sub(r"CASE WHEN v_(?:half)?vector THEN '[^']*'\s+WHEN ", 'CASE WHEN ', src)
             pins = [pin_tsr] if sig.startswith('hybrid_search_chunks') else [pin_pass, pin_final]
             checks[sig] = {'marker': 'lexical-rescore-match' in src, 'pins': [norm(p) in norm(src) for p in pins]}
         probe = {}
