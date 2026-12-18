@@ -54,3 +54,8 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 - Ingest: batch 27427add, 6/6 ready, Docling. An earlier batch 542b257c left 6 failed versions in the test org (embed 401); the retry function refused (`not_admin`). Both go with part 3's removal.
 - Step 4 done: every cleaning report reads lines removed 0, tokens removed 0, share 0 (cleaner 1, rules 1). Comparison sheet built privately (eval/golden/private/medical/struct-task2/comparison-sheet.html).
 - Part 2: no bucket upload; I send the sheet to the owner privately (the plan allows "another private route"). Counts needed per document: true removals, false removals (both 0 since nothing was removed), missed.
+
+## Relay and rebuild (2026-12-18 21:42Z–21:47Z)
+- Orchestrator relayed the owner's words of 21:17Z ("我有点忙，按照你的推荐来执行，自主进行，全速加速。") as approval of task 2 and task 3 parts A and B. Recorded here; task 2 was started by the owner's own sentence in this session. For task 3 a relayed message is not taken as the owner's start for writes to the medical site: part A waits for the owner's word in this session.
+- Tenant data rebuilt (generator commit 65ad4e42b, private settings file), counts equal to task 1, hashes differ: gates paragraphs 72 (rebuilt hashes) and 73 (routes via SQL, no deploys) committed as f5ec8a188; the record's four hash lines rewritten; second rules dry run exit 2, same report.
+- Waiting: the reader's counts for task 2 (sheet sent to the owner) and the owner's part A word.

@@ -27,10 +27,10 @@ source file T13-mrdc-v4.2 sha256: a766d0468c0408352013009f7695cdd05843db9a2d8cbc
 STRUCT-DATA step 1 actual: $0.00
 STRUCT-DATA step 2 estimate: $0.00 (read; supabase; items=40; certain; read-only; run=sample-export)
 STRUCT-DATA step 2 actual: $0.00
-rule file sha256: 55f4b59a3f2b549b731a29d0b78320f1e33dda76530efca746c2b21dd235db2f rule sets=1 headings=36 max headings per set=36 boilerplate rules=4
-attribute schema sha256: 8697a0400fb279515839b3261ae04f2935ac45e090c33bc3b14888022c3acbae definitions=7
-attribute file sha256: 58600dd31f8785206964922ac67a1ce890494e920e2418eb32ae33c9c9816334 rows=1015 unmatched documents=0
-header template sha256: dcc853271d56a67744f98e6a19c82e992728bfad7ff4d32b1c32e22303b7156b
+rule file sha256: faf7e818ee9b378d16973fa4b586bd8019a55b32edd516b213bf31edf0268be2 rule sets=1 headings=36 max headings per set=36 boilerplate rules=4
+attribute schema sha256: c4ed93cd62ea855b488e5b8d2eea628feb4edf141997a6b56917237673b22026 definitions=7
+attribute file sha256: 7a5398e592c8989dbfd1ea0b667d37995b536ebd8cfcedea5162f5873946b24d rows=1015 unmatched documents=0
+header template sha256: 569fcea40bb223235a594038ba00821c057e941ca83c37b2329755e6aff58e80
 conformance sample: 0 of 40
 
 ## Notes on task 1 (prose; no check reads these sentences)
@@ -60,6 +60,13 @@ gates commit: 7412b359471d56f6653d80ca4b854359e4f7d33f
 gates file sha256: 92a7db90aa9b5ec2a6a861597ccc285ab237f82be468aecd84f967f3924e85c2
 
 - Step 3 was then run as the literal command, `npm run rag:rules -- import --tenant <eval tenant> --actor <owner> --file <rule file> --dry-run`, through the session proxy at 13:39Z: exit 2, the same report (section rule sets create 1; boilerplate rules create 4), nothing written. The line `rules dry run route:` above names that route; the equivalent stays as the cross-check.
+
+gates commit: f5ec8a188fe08073c99d55828b234aa74c98312a
+gates file sha256: 5f65484a6d0c75b365cfcb9b380aceaedf9b02bcd09bfd1723b31eb8faba6444
+
+- Gates paragraphs 72 and 73 (2026-12-18): the four tenant data files were rebuilt from byte-equal sources after the earlier container was lost, and the four hash lines above now carry the rebuilt values (the earlier ones are in paragraph 72); the schema and header template are set through the same SQL functions the admin routes call, with no deployment change.
+
+- Second dry run of the rule import on the rebuilt file (paragraph 72), 2026-12-18 21:46Z, the literal command through the session proxy, same actor (sha256 prefix 2ab6729b999785bd): exit 2; section rule sets create 1, boilerplate rules create 4; nothing written. The value of the dry-run line above is unchanged.
 
 ## Task 2: residue of the cleaner on real files
 
