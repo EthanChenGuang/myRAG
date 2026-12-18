@@ -73,3 +73,10 @@ gates file sha256: 5f65484a6d0c75b365cfcb9b380aceaedf9b02bcd09bfd1723b31eb8faba6
 STRUCT-DATA owner start: 2026-12-18
 STRUCT-DATA step 4 estimate: $0.00 (read; supabase; items=12; certain; read-only; run=residue-reads)
 STRUCT-DATA step 4 actual: $0.00
+STRUCT-DATA step 5 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
+STRUCT-DATA step 5 actual: $0.00
+deployment values recorded: 42 names sha256 c8b70ea7cb3406735deebe4776af70efeba609d1b4fcb479861d577c2ad33969
+schema and header template set: yes
+STRUCT-DATA step 6 estimate: $0.00 (dry run; supabase; items=1; certain; read-only; run=attributes-dry-run)
+STRUCT-DATA step 6 actual: $0.00
+attributes dry run: exit 2 invalid=0
