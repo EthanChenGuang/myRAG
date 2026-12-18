@@ -23,8 +23,8 @@ import { searchRpcConfig } from '../helpers/search-rpc-timeout.ts';
  * row, many rows share one token set (ties broken by id), and the questions hold 3 and 13 tokens.
  */
 const MODES: DeploymentMode[] = ['single-tenant', 'multi-tenant'];
-const LEGS = ['bm25'] as const;
-type Leg = (typeof LEGS)[number] | 'hybrid';
+const LEGS = ['bm25', 'hybrid'] as const;
+type Leg = (typeof LEGS)[number];
 const LEGACY = 'openai-3-small-1536';
 const OTHER_USER = '00000000-0000-4000-8000-0000000000f7';
 const GROUP = 'g:00000000-0000-4000-8000-000000106301';
@@ -349,9 +349,10 @@ for (const mode of MODES) {
           [FN[leg]],
         )).rows[0]!.def;
         assert.ok(def.includes('l.sv @@ q.tsq'), `${leg}: ON predicate present`);
-        await db.exec('BEGIN');
+        // hybrid_search_chunks keeps an ON COMMIT DROP temp table per call, so the calls cannot share one rolled-back transaction: the
+        // broken definition is installed and the original one put back afterwards (same text, grants and settings kept by REPLACE).
+        await db.exec(def.split('l.sv @@ q.tsq').join('(l.sv @@ q.tsq OR true)'));
         try {
-          await db.exec(def.split('l.sv @@ q.tsq').join('(l.sv @@ q.tsq OR true)'));
           let differs = 0;
           for (const c of truncatedCases) {
             const got = await withSettings(db, { ...c.settings, [SWITCH]: 'on' }, call(c));
@@ -359,8 +360,9 @@ for (const mode of MODES) {
           }
           assert.ok(differs > 0, `${leg}: a broken ON predicate is caught`);
         } finally {
-          await db.exec('ROLLBACK');
+          await db.exec(def);
         }
+        assert.ok(!(await fnRow(db, FN[leg])).src.includes('OR true'), `${leg}: original definition restored`);
       }
     });
 
@@ -399,12 +401,21 @@ for (const mode of MODES) {
         assert.equal(fn.definer, false);
         assert.equal(fn.volatile, 'v');
       }
-      if ((LEGS as readonly Leg[]).includes('bm25')) {
+      {
         // 1048 adds the halfvec branch in front of the lexical-hit similarity; the pins compare the float4 statements (as the 1043 suite).
         const src = (await fnRow(db, FN.bm25)).src.replace(/CASE WHEN v_halfvec THEN '[^']*'\s+WHEN /g, 'CASE WHEN ');
         const text = read('1036_bm25_first_pass_bounded.sql');
         assert.ok(norm(src).includes(norm(block(text, '  IF v_pre_cap IS NULL THEN', 'v_pass1 :=', '  END IF;'))), 'the 1036 first-pass block');
         assert.ok(norm(src).includes(norm(block(text, '  RETURN QUERY EXECUTE', "'WITH q AS MATERIALIZED", 'v_anchor_keys, v_pre_cap;'))), 'the 1036 final statement');
+      }
+      {
+        const src = (await fnRow(db, FN.hybrid)).src.replace(/CASE WHEN v_halfvec THEN '[^']*'\s+WHEN /g, 'CASE WHEN ');
+        const pinned = block(read('1035_lexical_leg_bounded_rank.sql'), '    RETURN QUERY EXECUTE', "'WITH hits AS MATERIALIZED (SELECT c.id AS hid, ts_rank_cd", 'v_lex_terms, v_lex_cap;');
+        assert.ok(norm(src).includes(norm(pinned)), 'the 1035 lexical statement');
+        for (const marker of ['lexical-gather-term-order', 'lexical-gather-bounded', 'rs-fallback:gather', 'dense-profile-scope']) {
+          assert.ok(src.includes(marker), `hybrid keeps ${marker}`);
+        }
+        assert.equal(src.split('  v_gather_parallel text;\n').length - 1, 1, 'the 1059 declaration anchor stays once');
       }
       const r = await db.query<{ name: string; role: string; ok: boolean }>(
         `SELECT p.proname AS name, r.role, has_function_privilege(r.role, p.oid, 'EXECUTE') AS ok
@@ -441,6 +452,112 @@ for (const mode of MODES) {
           assert.ok(!has(rows, LEAK_OTHER), `${leg}: other tenant left out`);
         }
       }
+    });
+
+    test('term order: with the caller statistics ready, tenant_df and unset give on equal off on both legs', async () => {
+      for (const leg of LEGS) {
+        for (const order of ['tenant_df', null]) {
+          for (const tokens of [Q3, Q13]) {
+            const settings = { ...truncated(leg), [ORDER]: order };
+            const off = await withSettings(db, { ...settings, [SWITCH]: 'off' }, () => search(db, leg, tenant, tokens));
+            assert.equal(off.length, LIMIT);
+            assert.deepEqual(await withSettings(db, { ...settings, [SWITCH]: 'on' }, () => search(db, leg, tenant, tokens)), off, `${leg} ${order}`);
+            assert.equal(await withSettings(db, { ...settings, [SWITCH]: 'on' }, () => branch(db, () => search(db, leg, tenant, tokens))), 'on');
+          }
+        }
+      }
+    });
+
+    test('version scope all and range with superseded rows: on equals off on both legs', async () => {
+      const leaks = await leakChunkIds(db);
+      let reached = 0;
+      for (const leg of LEGS) {
+        for (const scope of ['{"mode":"all"}', '{"mode":"range","from":"2000-01-01","to":"2100-12-31"}']) {
+          const extra = `, p_version_scope => '${scope}'::jsonb`;
+          const off = await withSettings(db, { ...truncated(leg), [SWITCH]: 'off' }, () => search(db, leg, tenant, Q13, extra));
+          if (off.some((r) => r.id === leaks.get(LEAK_SUPERSEDED))) reached += 1;
+          assert.deepEqual(await withSettings(db, { ...truncated(leg), [SWITCH]: 'on' }, () => search(db, leg, tenant, Q13, extra)), off, `${leg} ${scope}`);
+        }
+      }
+      assert.ok(reached > 0, 'the superseded rows are reachable under a non-current scope');
+    });
+
+    const md5s = async () => Promise.all(Object.values(FN).map(async (n) => (await fnRow(db, n)).md5));
+    const markers = async () => {
+      for (const n of Object.values(FN)) assert.ok((await fnRow(db, n)).src.includes('lexical-rescore-match'), `${n} marker`);
+      assert.ok((await fnRow(db, FN.hybrid)).src.includes('lexical-gather-term-order'), 'hybrid 1059 marker');
+    };
+    const rowAccepted = async (): Promise<boolean> => {
+      try {
+        await withRow(db, 'on', async () => undefined);
+        return true;
+      } catch (e) {
+        assert.equal((e as { code?: string }).code, '23514');
+        await db.exec('ROLLBACK').catch(() => undefined);
+        return false;
+      }
+    };
+    const identity = async (label: string) => {
+      for (const c of all.filter((x) => x.truncated && x.extra === '')) {
+        assert.deepEqual(await withSettings(db, { ...c.settings, [SWITCH]: 'on' }, call(c)), head.get(c.name), `${label}: on ${c.name}`);
+        assert.deepEqual(await withSettings(db, { ...c.settings, [SWITCH]: 'off' }, call(c)), head.get(c.name), `${label}: off ${c.name}`);
+      }
+    };
+
+    test('re-run 1044 then 1063: 1044 keeps both bodies and drops the key; 1063 restores the five-key check', async () => {
+      const before = await md5s();
+      await db.exec(read('1044_lexical_gather_default.sql'));
+      assert.deepEqual(await md5s(), before, 'prosrc unchanged by 1044');
+      await markers();
+      assert.equal(await rowAccepted(), false, 'two-key check refuses the row');
+      await db.exec(fs.readFileSync(MIGRATION, 'utf8'));
+      assert.deepEqual(await md5s(), before);
+      assert.equal(await rowAccepted(), true, 'five-key check accepts the row');
+      await identity('1044, 1063');
+    });
+
+    test('re-run 1051, 1052, 1059 then 1063: bodies and markers kept, five-key check restored', async () => {
+      const before = await md5s();
+      for (const f of ['1051_dense_profile_scope.sql', '1052_halfvec_profile_scope.sql', '1059_lexical_gather_term_order.sql']) await db.exec(read(f));
+      assert.deepEqual(await md5s(), before, 'prosrc unchanged by 1051, 1052, 1059');
+      await markers();
+      assert.equal(await rowAccepted(), false, 'four-key check refuses the row');
+      await db.exec(fs.readFileSync(MIGRATION, 'utf8'));
+      assert.deepEqual(await md5s(), before);
+      assert.equal(await rowAccepted(), true);
+      await identity('1051, 1052, 1059, 1063');
+    });
+
+    test('with the row present, re-running 1044, 1051 or 1059 stops with 23514 and changes nothing', async () => {
+      const before = await md5s();
+      const check = await checkDef(db);
+      await withRow(db, 'on', async () => {
+        for (const f of ['1044_lexical_gather_default.sql', '1051_dense_profile_scope.sql', '1059_lexical_gather_term_order.sql']) {
+          await assert.rejects(db.exec(read(f)), (e: { code?: string }) => e.code === '23514', f);
+          await db.exec('ROLLBACK').catch(() => undefined);
+          assert.deepEqual(await md5s(), before, f);
+          assert.equal(await checkDef(db), check, f);
+        }
+      });
+    });
+
+    test('precheck: without the 1059 body, 1063 stops with 55000 and changes nothing; 1048, 1051, 1052, 1059, 1063 restore it', async () => {
+      const patched = await md5s();
+      for (const f of ['1048_halfvec_search.sql', '1051_dense_profile_scope.sql', '1052_halfvec_profile_scope.sql']) await db.exec(read(f));
+      const bare = await md5s();
+      for (const n of Object.values(FN)) assert.ok(!(await fnRow(db, n)).src.includes('lexical-rescore-match'), `${n} reset by 1048`);
+      assert.ok(!(await fnRow(db, FN.hybrid)).src.includes('lexical-gather-term-order'));
+      const check = await checkDef(db);
+      await assert.rejects(db.exec(fs.readFileSync(MIGRATION, 'utf8')), (e: { code?: string }) => e.code === '55000');
+      await db.exec('ROLLBACK').catch(() => undefined);
+      assert.deepEqual(await md5s(), bare, 'a stopped run leaves both functions as they were');
+      assert.equal(await checkDef(db), check);
+      await db.exec(read('1059_lexical_gather_term_order.sql'));
+      await db.exec(fs.readFileSync(MIGRATION, 'utf8'));
+      await markers();
+      assert.deepEqual(await md5s(), patched, 'the chain rebuilds the same bodies');
+      assert.equal(await rowAccepted(), true);
+      await identity('1048, 1051, 1052, 1059, 1063');
     });
   });
 }

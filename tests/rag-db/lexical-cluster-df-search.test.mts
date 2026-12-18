@@ -382,6 +382,7 @@ for (const mode of MODES) {
     });
 
     test('re-runs: 0938 or 0936 on top of 1048 stops with 55000; 0932, 0936, 0938 and 0904 onward rebuild one overload', async () => {
+      const TAIL_1063 = ['1051_dense_profile_scope.sql', '1052_halfvec_profile_scope.sql', '1059_lexical_gather_term_order.sql', '1063_lexical_rescore_match.sql'];
       const sql = (name: string): string => fs.readFileSync(path.join(REPO_ROOT, 'supabase/migrations', name), 'utf8');
       const catalog = await bm25Catalog(db);
       const results = await search(db, tenantA, calls[0]!, 'cluster');
@@ -402,6 +403,8 @@ for (const mode of MODES) {
       await db.exec(sql('1044_lexical_gather_default.sql'));
       await db.exec(sql('1046_search_rpc_statement_timeout.sql'));
       await db.exec(sql('1048_halfvec_search.sql'));
+      // 1063 (04-60) patches the BM25 rescoring after 1059, which needs 1051 and 1052 on hybrid_search_chunks (their re-run rules after 1048).
+      for (const file of TAIL_1063) await db.exec(sql(file));
       assert.deepEqual(await bm25Catalog(db), catalog);
       assert.deepEqual(await search(db, tenantA, calls[0]!, 'cluster'), results);
 
@@ -426,7 +429,7 @@ for (const mode of MODES) {
           '1048_halfvec_search.sql',
         ],
       ]) {
-        for (const file of sequence) await db.exec(sql(file));
+        for (const file of [...sequence, ...TAIL_1063]) await db.exec(sql(file));
         assert.deepEqual(await bm25Catalog(db), catalog, sequence.join(' -> '));
         assert.deepEqual(await search(db, tenantA, calls[0]!, 'cluster'), results, sequence.join(' -> '));
         assert.deepEqual(await search(db, tenantA, calls[0]!), before0938[calls[0]!.name], sequence.join(' -> '));

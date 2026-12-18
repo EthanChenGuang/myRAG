@@ -63,7 +63,7 @@ DECLARE
   c_old text[];
   c_new text[];
 BEGIN
-  FOREACH v_name IN ARRAY ARRAY['rag_bm25_search_chunks'] LOOP
+  FOREACH v_name IN ARRAY ARRAY['rag_bm25_search_chunks', 'hybrid_search_chunks'] LOOP
     IF v_name = 'rag_bm25_search_chunks' THEN
       v_markers := ARRAY['lexical-gather-bounded', 'rs-fallback:first-pass', 'halfvec-search'];
       v_ind := '    ';
