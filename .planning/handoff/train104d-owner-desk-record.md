@@ -34,16 +34,32 @@ medical 1059 depends on 1047: out of scope for this desk (stop condition), repor
 Applying 1051 and 1052 on legal and finance is not part of train 104d; it needs its own owner decision (1051 rewrites
 `hybrid_search_chunks`, inert without the `dense_profile_scope` row; 1052 adds a column and triggers on `rag_chunk_halfvec`).
 
-## Plan for "执行 104d legal finance medical"
+## Orchestrator decision (2026-12-18, under the owner's standing authority; the owner can overrule)
 
-Per site, in order legal → finance → medical:
-1. 1059: skipped (blocked as above), recorded `blocked_1051_1052` (medical: `blocked_1047`). Not attempted.
-2. 1062: apply the main file whole (one BEGIN/COMMIT; creates one read-only function, redefines nothing, no table, column or
-   index; precheck needs `document_chunks.lexical_tsv` and `chunking_profile_id`, present on all three). Expected impact: none on
-   serving; a schema reload NOTIFY.
-3. Run the 1062 check query and the advice query (read only); record counts/states.
-4. 1045: record the advice only. Expected: legal `present` (index already there; validity read from the advice), finance
-   `not_needed` today with one tenant (becomes `build_1045` when the second tenant loads, by 11-21 per plan), medical `build_1045`
-   (2+ tenants). Any build waits for "执行 1045 <站点>".
+1051 and 1052 are inert without a `dense_profile_scope` row (the 1048 query text runs), so on legal and finance apply
+1051 → 1052 → 1059 → 1062 in that order, each after its precheck; write no `dense_profile_scope` or `lexical_gather_term_order`
+row and build no partial index. Medical: 1062 only; 1051, 1052 and 1059 recorded `blocked` (waiting for the medical halfvec
+steps 1047/1048). Then read the 1045 advice on each site (read only).
 
-## Step 2: apply (pending owner's "执行 104d legal finance medical" in this session)
+Extra read-only probe: `hybrid_search_chunks` is the 1048 body (`v_halfvec`) on legal and finance (1051 precheck passes), not on
+medical. `rag_chunk_halfvec` holds about 40.8k rows (legal) and 39.7k rows (finance).
+
+## Plan for "执行 104d: legal+finance 1051 1052 1059 1062, medical 1062"
+
+Legal, then finance (each file whole, its own BEGIN/COMMIT, main versions; stop the site at the first failure and report):
+1. 1051 (`1051_dense_profile_scope.sql`): settings check gains `dense_profile_scope`; adds `rag_dense_hits_sql` and the index
+   report functions; rewrites `hybrid_search_chunks` in place (marker `dense-profile-scope`). No row, so the dense query is the
+   1048 text. Impact: function swap and a schema reload.
+2. 1052 (`1052_halfvec_profile_scope.sql`): precheck needs 1047 and 1051. Adds `rag_chunk_halfvec.chunking_profile_id`, fills it
+   for every copy row (one UPDATE over about 40k rows, then SET NOT NULL; seconds expected, well under the Management API limit),
+   adds two triggers, the halfvec index report functions, and rewrites `hybrid_search_chunks` (marker `dense-profile-scope-halfvec`).
+   Inert without the row. Impact: one short write lock on `rag_chunk_halfvec`.
+3. 1059: as above (constraint key, helper, marker `lexical-gather-term-order`); no row, so the 1043 order runs.
+4. 1062: read-only advice function.
+5. Checks: 1059 pre-check and check queries and 1062 check from `train104d-live.sql`, plus marker checks for 1051/1052; then
+   the 1045 advice query.
+
+Medical: 1062 only, its check, then the 1045 advice. 1051, 1052 and 1059 not attempted (`blocked_1047_1048`).
+
+No 1045 index is built here; each build waits for "执行 1045 <站点>".
+## Step 2: apply (pending owner's "执行 104d: legal+finance 1051 1052 1059 1062, medical 1062" in this session)
