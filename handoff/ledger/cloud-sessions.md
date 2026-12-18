@@ -2925,3 +2925,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-18T02:55Z 04-57 DONE exec/04-57@fa70035ac: gate PASS, floor mixed (heap only 6-7% of BM25 p50 at candidate H; rescoring 41-43% + exact scoring 41-42%); no cuts, 1060 header-only; $0; deferred TO-5 cost fix, C-d, re-sort, tenant-relative H. -> next train. Opened exec 04-58 (opus) from fa70035ac, told to stop per plan rule if gains impossible.
 - 2026-12-18T02:56Z 04-57 final tip exec/04-57@3c8c73e59 (I-2 added to Deferred); session archived (idle, unpushed=false). Next train: exec/04-57@3c8c73e59 + review/04-56@628b7322 (+ 04-58 when done).
 - 2026-12-18T02:59Z self-check: 04-58 running (exec/04-58@2db43ef0). No owner action; no new network secrets. Next 04:29Z.
+- 2026-12-18T03:03Z 04-58 NOT RUN (exec/04-58@7829e3ac0): LC-2 unattainable (copy saves at most gather share 10-40% < 40% needed); 1061 header-only; $0; session archived.
+- 03:03Z opened train 104e builder session_01X342smQ7FWkmKpNxgkuzQ3 (exec/04-58 incl. 04-57, review/04-56@628b7322; no site SQL).
+- 03:03Z DECISION on owner's behalf: next lexical work = A) C-d rescoring reuse, B) tenant-order cost fix; planner session_01X342smKyTK3AL915K8iyVr on plan/04-lexical-rescoring (migrations from 1063).
