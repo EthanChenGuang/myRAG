@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-13T18:49:13.000Z"
-state_head: 379c6cb0d81f5653232a852a24754f26e1f4e77a
+last_updated: "2026-12-18T00:32:04.419Z"
+state_head: dae4d171af074d96c18ee2396a0be4b2ae21803d
 progress:
   total_phases: 28
   completed_phases: 14
@@ -256,6 +256,7 @@ None yet.
 | 261207-eyf | Italian UI locale (it.ts), picker and Italian sign-in page; NEXT_PUBLIC_DEFAULT_LANGUAGE=it usable | 2026-12-07 | a5e8e645 | [261207-eyf-ui-italian-translation](./quick/261207-eyf-ui-italian-translation/) |
 | 261208-gh9 | G9-C-4: ref:0-only candidates do not decide identifier_match or the rerank threshold gate | 2026-12-08 | 51d32fdfa | [261208-gh9-g9-c-4-leg-only-candidates-do-not-decide](./quick/261208-gh9-g9-c-4-leg-only-candidates-do-not-decide/) |
 | 261213-oy6 | Profile-scoped dense search: partial HNSW per chunking profile behind dense_profile_scope (migration 1051), offline benchmark | 2026-12-13 | 379c6cb0 | [261213-oy6-hnsw-profile-isolation](./quick/261213-oy6-hnsw-profile-isolation/) |
+| 261218-0pb | 04-56 L-1: AGENTS.md re-run rules that stopped at 1048 name 1051, 1052 and 1059 | 2026-12-18 | dae4d171a | [261218-0pb-agents-rerun-rules-1051-1052-1059](./quick/261218-0pb-agents-rerun-rules-1051-1052-1059/) |
 
 ### Roadmap Evolution
 
