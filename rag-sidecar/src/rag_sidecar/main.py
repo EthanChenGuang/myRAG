@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import json
+import logging
 import random
 import tempfile
 from collections.abc import AsyncIterator, Mapping
@@ -37,7 +38,7 @@ from rag_sidecar.langid.router import build_langid_router
 from rag_sidecar.langid.service import LangidService
 from rag_sidecar.ingest.app_client import AppClient
 from rag_sidecar.ingest.ledger_client import LedgerClient
-from rag_sidecar.ingest.pool import UPLOAD_PRIORITY, PriorityPool
+from rag_sidecar.ingest.pool import UPLOAD_PRIORITY, PoolCrashed, PriorityPool
 from rag_sidecar.ingest.storage_client import StorageClient
 from rag_sidecar.ingest.worker import IngestWorker, RealClock
 from rag_sidecar.parse.converter import Converter, default_converter
@@ -47,6 +48,8 @@ from rag_sidecar.providers_test import build_providers_test_router
 from rag_sidecar.retrieval.router import RetrieveRpcClients, build_retrieve_router
 from rag_sidecar.security.router import build_hidden_text_router
 from rag_sidecar.settings import SidecarSettings, load_settings
+
+logger = logging.getLogger(__name__)
 
 CONTRACTS_SCHEMA_VERSION = 2
 INVOICE_MARKDOWN_MAX_CHARS = 2_000_000
@@ -343,7 +346,10 @@ def create_app(
             )
             try:
                 payload = await future
-            except Exception:
+            except PoolCrashed:
+                return _error(503, "pool_crashed")
+            except Exception as exc:
+                logger.error("[RAG Preflight] preflight job failed kind=%s", type(exc).__name__)
                 return _error(500, "preflight_failed")
             if isinstance(payload, dict) and payload.get("__preflight_error__") == "encrypted_pdf":
                 return _error(422, "encrypted_pdf")
