@@ -125,3 +125,24 @@ without a retrieval outage. The trigger DDL takes AccessExclusiveLock on `docume
 O(copy rows x HNSW insert) backfill, about 2.5 minutes or more at about 40k rows. A fix needs a new 1052 approach (for example, do the
 backfill in batches outside the DDL transaction, or put the trigger DDL in its own short transaction after the backfill), or an
 owner-scheduled maintenance window.
+
+## Step 3: 1052 online apply (owner typed "执行 1052 online" in this session, fix/1052-online-apply@7c352782, supabase/ops/1052-online/)
+
+### legal (`qxtrsysycjypvnamozzt`): complete
+- Lock-wait check before 01: waiting locks 0, blocked backends 0, idle in transaction 0.
+- 01-prepare: OK (3.4 s); copy rows 41,878, all NULL.
+- 02 backfill: first batch at 2000 took 47.0 s (about 23 ms a row, not the README's 3 ms; not under 10 s, so no move to 5000).
+  Batch lowered to 1000 per the README (a call over 30 s → lower; same result). 40 more calls, 9.4 to 56.5 s each (median about 14 s);
+  lock-wait check after every call: 0 waits throughout. End: null_rows 0, remaining_rows 0.
+- 03-follow-trigger: OK (3.4 s). Lock-wait check after 03: 0 / 0 / 0. 02 catch-up: 0 rows left.
+- 04-not-null: OK (6.4 s). 05-functions: OK (0.8 s; returns no row). Lock-wait check after 05: 0 / 0 / 0.
+- check.sql: **ok true** (functions_equal_1052, hybrid_overloads 1, hybrid_patched, both triggers, column NOT NULL, no helper constraint,
+  copy rows 41,878, mismatched 0).
+- 1059 (`SET lock_timeout = '5s';` sent as a separate first statement, file unchanged): applied on the first try. Check:
+  `hybrid_search_chunks` patched, keeps 1044 and 1051, proconfig search_path "" + 15 s; helper secdef false, search_path ""; both
+  service_role only; constraint knows the key; term-order rows 0.
+- 1062 (same prefix): applied on the first try; check as expected (STABLE, search_path "", 60 s, service_role only).
+- 1063 pre-check all true, rescore rows 0; 1063 (same prefix): applied on the first try. Check: both functions rescore-patched, keep 1043
+  and 1044, `hybrid_search_chunks` keeps 1059; secdef false, search_path "" + 15 s; service_role only; constraint knows the 1063, 1059 and
+  1051 keys; `rag_runtime_settings` rows 0 (every switch off). Lock-wait check after: 0 / 0 / 0.
+- 1045 advice: tenants 2+, profiles 1+, btree_gin installed, index present and valid → **present** (no action).
