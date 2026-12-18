@@ -2928,3 +2928,7 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-18T03:03Z 04-58 NOT RUN (exec/04-58@7829e3ac0): LC-2 unattainable (copy saves at most gather share 10-40% < 40% needed); 1061 header-only; $0; session archived.
 - 03:03Z opened train 104e builder session_01X342smQ7FWkmKpNxgkuzQ3 (exec/04-58 incl. 04-57, review/04-56@628b7322; no site SQL).
 - 03:03Z DECISION on owner's behalf: next lexical work = A) C-d rescoring reuse, B) tenant-order cost fix; planner session_01X342smKyTK3AL915K8iyVr on plan/04-lexical-rescoring (migrations from 1063).
+- 2026-12-18T03:11Z train 104e PR #261 head 7657d23d (exec/04-58 incl 04-57, review/04-56@628b7322), CI running.
+- 03:42Z plans plan/04-lexical-rescoring@084ae1a16 (plan-check PASS r2): 04-60 rescoring reuse (mig 1063, switch lexical_rescore_match off), 04-62 gate RS-1..5 (same train as 04-60); 04-61 not written (D-37: helper 0.1 ms, TO-5 misses from q4 term/cut choice). Planner archived.
+- 03:42Z opened exec 04-60 session_01X342skpaPRdcsFxdL1HBT1; DECISION on owner's behalf for D-37 option 3: /gsd-debug q4 session_01X342sk6stBhCHVFeyhucj8 (fix/04-56-to5-q4, read-only, no gate rerun).
+- MIGRATION MAP: 1063 -> 04-60 (exec/04-60).
