@@ -2937,3 +2937,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-18T03:55Z skill updated: lessons (alternated bench arms; builder merge refusal -> orchestrator merges) on docs/orchestrator-skill-lessons@bd8ccd8b8 -> next train.
 - 2026-12-18T03:55Z quick 261218-5ec doc correction done fix/04-56-to5-q4@6e4353c59 -> next train (with 04-60/04-62, docs/orchestrator-skill-lessons). Debug + quick sessions archived.
 - 2026-12-18T04:31Z SELF-CHECK: exec 04-60 running (exec/04-60@3e4e690d, tasks 1-3 committed, typecheck + rag-db gates). No new network secrets (4 still missing). Owner desk 104d not executed (d7d2c3be). 10-14/08.1-28/11-11/08.1-10 branches unchanged, waiting on owner.
+- 2026-12-18T04:46Z EXEC 04-60 DONE exec/04-60@c0644a662 ($0, PGlite only; 1063 reserved; tests green both modes; deviations: chain-test fix 8435778b5 outside files_modified). OPENED exec 04-62 (opus) session_01X342skZDfGPwi8pVGUedE1 from exec/04-60@c0644a66 -> exec/04-62.
