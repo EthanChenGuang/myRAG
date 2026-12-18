@@ -392,10 +392,16 @@ No package is added to the repository: no Package Legitimacy Audit needed (apt p
 | A5 | At H 10000 order-driven work varies less than at 50000 | B option 2 | Option 2 measurement could FAIL like TO-5 |
 | A6 | Switch name `lexical_rescore_match` and slug | Switch | Cosmetic |
 
-## Open Questions
+## Open Questions (RESOLVED)
 1. Include the TSR rescoring in 1063? Recommended yes: ts_rank_cd is the shipped default lexical scoring, the mechanism is the same, and
    RS-1/RS-3 cover it; its gain is report-only. Narrowing 1063 to BM25 would drop the 1059 precheck dependency.
+   **RESOLVED (2026-12-18, D-36):** both legs. 1063 patches `rag_bm25_search_chunks` and the ts_rank_cd leg of `hybrid_search_chunks`
+   (04-60-PLAN.md, design point M1 and must_haves; Task 1 BM25, Task 2 ts_rank_cd after 1059); the TSR gain stays report-only (RS-4 in
+   04-62-PLAN.md).
 2. What does the owner want for the tenant order: nothing (B dropped), I-2 hygiene quick task, the H 10000 measurement, or a q4 debug?
+   **RESOLVED (2026-12-18, D-37):** 04-61 is not written and 1064 is not reserved; the three options are listed in D-37 for the owner, and
+   nothing is scheduled until the owner picks one. The bench of plan A is plan 04-62 (not 04-61, which stays the unwritten tenant-order
+   plan).
 
 ## Sources
 ### Primary (HIGH)

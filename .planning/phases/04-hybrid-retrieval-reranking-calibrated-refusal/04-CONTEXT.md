@@ -487,18 +487,24 @@ Source: `04-60-61-RESEARCH.md` (researched on Opus, Fable at limit), `04-57-SUMM
     `rag_runtime_settings` key `lexical_rescore_match` (`on | off`; session `rag.lexical_rescore_match` wins; no row is off), read only
     when the gather was truncated. Off builds the HEAD SQL text byte for byte; on returns the same rows, ranks and scores by construction,
     proven by the PGlite suite and bench gate RS-1.
-  - Why: at the PF-5 candidate H 10000 the rescoring of 2,000 rows is 41.2% / 43.0% of BM25 p50 and 40.8% / 43.0% of p95 at S1 / S3
-    (04-57 profile), the largest addressable part of the floor; 04-58 cannot reach its gate; the alternative of merging the rescoring
-    with the exact scoring costs about 4x per row (154 against 39 microseconds, about 308 ms instead of 154 ms) and was rejected.
-  - Gate: RS-1 identity, RS-2 gain (BM25, S1 and S3, H 10000, 75 pooled calls: p95 and p50 on at most 0.90 x off), RS-3 no regression
-    (every cell, leg, H 10000 and 50000, token count: p95 on at most 1.10 x off + 5 ms), RS-4 report (ts_rank_cd gain, profile, budget),
-    RS-5 catalog; registered alone in `scripts/rag/bench/lexical-rescore-gate.json` before any timed run, arms off and on alternated per
-    repetition in one session, arm P (D-35), local PG16 and PGlite only, USD 0.
+  - Why: at the PF-5 candidate H 10000 the first_pass role is up to 41-43% of BM25 p50 and p95 at S1 and S3 (the role includes the hit
+    pairs, the `pre0` grouping and `pre`; LEXICAL-FLOOR-BENCH.md:84), the largest addressable part of the floor, and 1063 changes the
+    membership test of `pre` inside it; 04-58 cannot reach its gate; the alternative of merging the rescoring with the exact scoring costs
+    about 4x per row (154 against 39 microseconds, about 308 ms instead of 154 ms) and was rejected.
+  - Split (plan check 2026-12-18): plan 04-60 (wave 24) reserves and builds 1063 on both legs with its PGlite suite, the chain tests and
+    the AGENTS.md re-run rules; plan 04-62 (wave 25, depends on 04-60) registers the gate, runs the bench, records the verdict and the ship
+    line, and keeps or reverts the body. The bench plan is numbered 04-62, not 04-61, so 04-61 stays the unwritten tenant-order plan of D-37.
+  - Gate (04-62): RS-1 identity, RS-2 gain (BM25, S1 and S3, H 10000, 75 pooled calls: p95 and p50 on at most 0.90 x off), RS-3 no
+    regression (every cell, leg, H 10000 and 50000, token count: p95 on at most 1.10 x off + 5 ms), RS-4 report (ts_rank_cd gain, profile,
+    budget), RS-5 catalog; registered alone in `scripts/rag/bench/lexical-rescore-gate.json` before any timed run, arms off and on alternated
+    per repetition in one session, arm P (D-35) asserted in every session, local PG16 and PGlite only, USD 0. Lines `04-62 gate:` and
+    `04-62 ship:`.
   - Ship rule (the research proposed "ship only if RS-1 and RS-3 pass"; the orchestrator chose): the body ships when RS-1 and RS-5 pass,
     whatever RS-2 and RS-3 read, because off is identical and harmless (1059 shipped after `04-56 gate: FAIL (TO-5)`); a FAIL keeps the
-    switch off and the owner desk does not offer the row write; RS-1 or RS-5 failing makes 1063 a header-only file with no AGENTS.md change.
-  - Cost of the choice, made visible: the gain is assumed (research A1: the change must remove about a quarter of the rescoring time for
-    RS-2's 10%), so RS-2 may fail; the value is conditional, since no site sets a gather bound today and the gain matters only once the
+    switch off and the owner desk does not offer the row write; RS-1 or RS-5 failing on PG16 makes 1063 a header-only file and 04-62 removes
+    the 04-60 test, test edits and AGENTS.md entries.
+  - Cost of the choice, made visible: the gain is assumed (research A1), and RS-2 may fail because the measured share also holds the hit
+    pairs and `pre0`, which 1063 does not change; the ship rule covers that case; the value is conditional, since no site sets a gather bound today and the gain matters only once the
     owner adopts H 10000 after the real-population eval gate; a shipped body adds one more link (1063) to every AGENTS.md re-run chain that
     ends at 1059 (14 fragments in 10 lines at HEAD) and to four test files, and with the row present re-running 1044, 1051 or 1059 stops
     with 23514; the bench needs four cells (C3 about 18.7 GB) on the local cluster.
