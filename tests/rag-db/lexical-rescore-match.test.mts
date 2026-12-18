@@ -400,7 +400,8 @@ for (const mode of MODES) {
         assert.equal(fn.volatile, 'v');
       }
       if ((LEGS as readonly Leg[]).includes('bm25')) {
-        const src = (await fnRow(db, FN.bm25)).src;
+        // 1048 adds the halfvec branch in front of the lexical-hit similarity; the pins compare the float4 statements (as the 1043 suite).
+        const src = (await fnRow(db, FN.bm25)).src.replace(/CASE WHEN v_halfvec THEN '[^']*'\s+WHEN /g, 'CASE WHEN ');
         const text = read('1036_bm25_first_pass_bounded.sql');
         assert.ok(norm(src).includes(norm(block(text, '  IF v_pre_cap IS NULL THEN', 'v_pass1 :=', '  END IF;'))), 'the 1036 first-pass block');
         assert.ok(norm(src).includes(norm(block(text, '  RETURN QUERY EXECUTE', "'WITH q AS MATERIALIZED", 'v_anchor_keys, v_pre_cap;'))), 'the 1036 final statement');
