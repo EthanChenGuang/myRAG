@@ -15,9 +15,14 @@
 -- service_role only. 0860 is not redefined, so no re-run rule; re-running 0860 or 0854 leaves 1064 in place. The 0603 semantic-cache
 -- trigger compares is_current, status, version and tenant_key only, and the 0702/0742 vector sync triggers compare tenant, is_current,
 -- status and access_groups, so writing the stamp flushes no cache and enqueues no sync. Purge: no new store (a column of documents).
+-- Locks: ADD COLUMN (no default) is catalog only and the CHECK is added NOT VALID (enforced on every insert and update, existing rows are
+-- all NULL, so no scan of documents runs under the ACCESS EXCLUSIVE lock); lock_timeout 5s makes an apply that cannot get the lock fail
+-- with 55P03 instead of queueing every reader of documents behind it: run the file again. VALIDATE CONSTRAINT is optional and separate.
 -- Idempotent; both deployment modes; not folded into the setup files.
 
 BEGIN;
+
+SET LOCAL lock_timeout = '5s';
 
 DO $identifier_stamp_precheck$
 BEGIN
@@ -42,7 +47,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.documents
       ADD CONSTRAINT documents_identifiers_patterns_stamp_check
-      CHECK (identifiers_patterns_stamp IS NULL OR identifiers_patterns_stamp ~ '^v1:[0-9a-f]{64}$');
+      CHECK (identifiers_patterns_stamp IS NULL OR identifiers_patterns_stamp ~ '^v1:[0-9a-f]{64}$') NOT VALID;
   END IF;
 END
 $identifier_stamp_check$;

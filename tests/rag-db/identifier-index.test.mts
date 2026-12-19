@@ -193,6 +193,38 @@ for (const mode of MODES) {
       assert.deepEqual(await reasons(stampNew), { [indexed]: 'stale', [unindexed]: 'unindexed' }, 'a pattern change lists it again');
     });
 
+    test('1064: the stamp CHECK exists (NOT VALID is fine) and refuses a malformed stamp on insert and update; the file is idempotent', async () => {
+      const constraint = async () =>
+        (
+          await db.query<Row>(
+            `SELECT contype, pg_get_constraintdef(oid) AS def FROM pg_constraint
+              WHERE conrelid = 'public.documents'::regclass AND conname = 'documents_identifiers_patterns_stamp_check'`,
+          )
+        ).rows;
+      const [check] = await constraint();
+      assert.equal(check?.contype, 'c', 'the CHECK constraint exists');
+      assert.match(String(check?.def), /identifiers_patterns_stamp/);
+      const sql = fs.readFileSync(new URL('../../supabase/migrations/1064_identifier_pattern_stamp.sql', import.meta.url), 'utf8');
+      assert.match(sql, /SET LOCAL lock_timeout/, '1064 bounds its lock wait');
+      assert.match(sql, /CHECK \([^;]*\) NOT VALID;/, '1064 adds the CHECK without a validating scan');
+      await db.exec(sql);
+      assert.equal((await constraint()).length, 1, 're-applying 1064 keeps one constraint');
+      const good = `v1:${'d'.repeat(64)}`;
+      const own = await insertDocument('A');
+      assert.equal(await failure(db, 'UPDATE documents SET identifiers_patterns_stamp = $2 WHERE id = $1', [own, 'v1:not-hex']), '23514');
+      assert.equal(await failure(db, 'UPDATE documents SET identifiers_patterns_stamp = $2 WHERE id = $1', [own, good]), null);
+      const fresh = crypto.randomUUID();
+      const insertWith = (stamp: string) =>
+        failure(
+          db,
+          `INSERT INTO documents (id, filename, content, status, is_current, lineage_id, identifiers_patterns_stamp${multi ? ', user_id' : ''})
+           VALUES ($1, 'ids.md', 'neutral body', 'ready', true, $1, $2${multi ? ', $3' : ''})`,
+          [fresh, stamp, ...(multi ? [FIXTURE_USER_ID] : [])],
+        );
+      assert.equal(await insertWith(`v1:${'D'.repeat(64)}`), '23514');
+      assert.equal(await insertWith(good), null);
+    });
+
     test('1064: stamps are tenant-bound, well-formed and service-role only', async () => {
       const stamp = `v1:${'c'.repeat(64)}`;
       const own = await insertDocument('A');
