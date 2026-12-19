@@ -18,6 +18,10 @@
 -- Locks: ADD COLUMN (no default) is catalog only and the CHECK is added NOT VALID (enforced on every insert and update, existing rows are
 -- all NULL, so no scan of documents runs under the ACCESS EXCLUSIVE lock); lock_timeout 5s makes an apply that cannot get the lock fail
 -- with 55P03 instead of queueing every reader of documents behind it: run the file again. VALIDATE CONSTRAINT is optional and separate.
+-- Operator note: the first rag:identifiers run after 1064 lists every version indexed before it (NULL stamp) as stale and re-extracts the
+-- whole tenant (every chunk read; one documents UPDATE per version for the stamp). Run --dry-run first (it prints the count). Unchanged
+-- identifiers are not rewritten (0860 compares), but where patterns really changed each changed chunk is a non-HOT update (GIN
+-- identifiers index) that re-enters every index of document_chunks, HNSW included: use --batch-size and an off-peak window.
 -- Idempotent; both deployment modes; not folded into the setup files.
 
 BEGIN;

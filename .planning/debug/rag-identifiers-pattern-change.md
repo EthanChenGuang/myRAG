@@ -33,3 +33,15 @@ pattern change can never make an indexed version eligible again.
 ## Site rerun (owner step)
 Apply 1064 on the site database, then `rag:identifiers -- --tenant <key> --dry-run` (every version indexed before 1064 has no stamp
 and is listed once), then the run with the owner's go.
+
+## Operator note: first run after 1064 (review WARN-2)
+- Every version indexed before 1064 has `identifiers_patterns_stamp IS NULL`, so the first `rag:identifiers` run lists all of them as
+  stale (also those built with today's patterns) and re-extracts the whole tenant, current and superseded: every chunk is read, and one
+  `documents` UPDATE per version writes the stamp.
+- Run `--dry-run` first; it prints the count. Chunks whose identifiers come out unchanged are not rewritten (0860 compares values), so
+  with unchanged patterns the chunk writes are few.
+- Where the patterns really changed, each changed chunk is a non-HOT update (GIN `idx_document_chunks_identifiers_norm`, 0854) that
+  re-enters every index of `document_chunks`, HNSW included (about 3.4 ms a row live): use `--batch-size` and an off-peak window.
+- No stamp-only flag: deciding that a version is unchanged needs the same read and re-extraction, and the writer already skips unchanged
+  chunks, so it would save only the per-version stamp UPDATE.
+- Apply: 1064 sets `lock_timeout = '5s'`; on 55P03 run the file again (review WARN-1).
