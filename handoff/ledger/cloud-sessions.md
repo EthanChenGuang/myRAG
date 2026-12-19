@@ -3007,3 +3007,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-19 10:08Z quick 261219-i64 done: ops/1064-online@dd0b60defe3adf817e919fb147d83b732de8d34c (steps 00-05 + check + README; lock_timeout 5s, no DDL on document_chunks; 93/93 tests). Review session_01X342sm2MJez9pt255Xr7HK opened; quick archived.
 - 2026-12-19 10:30Z review 1064-online CLEAN (0/0/5), review/1064-online@d8c5702af321fe6a1cd40cbe2f33a09bddeaf3c0. myrag runtime errors 45m after deploy: none. Train 104l builder session_01X342shX3bz1uQN3UcQHLbb: ops/1064-online@dd0b60de + review@d8c5702a on 77ebbe59.
 - 2026-12-19T11:20Z self-check: train 104l PR #268 head f7b14745, 31/33 green, 2 in progress; builder shX3b re-checks 11:24 and merges. No owner input yet in 08.1-10, 11-11, owner desk.
+- 2026-12-19T11:26Z train 104l merged: PR #268 head f7b14745, 34/34 green, main b9f6833e. Builder shX3b archived. Owner desk told to add 1064 section (owner sentence "执行 1064 legal").
