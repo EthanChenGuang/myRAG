@@ -18,6 +18,7 @@ const SIGNATURES = [
   'public.rag_identifier_pattern_delete(text, uuid)',
   'public.rag_identifier_resolve(text, text[], text[], boolean)',
   'public.rag_identifier_candidates(text, text, integer, text[], boolean)',
+  'public.rag_identifier_backfill_documents(text, text, uuid, integer)',
 ];
 
 interface PatternRow {
