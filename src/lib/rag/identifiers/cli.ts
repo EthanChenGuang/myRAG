@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config as loadDotenv } from 'dotenv';
 import { consoleIo, runLookupBackfillCli, type CliIo, type LookupBackfillCliSpec } from '../ingest/lookup-backfill-cli';
+import type { IdentifierListingFallback } from '../ingest/lookup-backfill';
 
 export type { CliIo };
 
@@ -37,10 +38,21 @@ const SPEC: LookupBackfillCliSpec = {
     ];
   },
   dryRunLine: (tenantKey, counts) =>
-    `${tenantKey}: would index ${counts.documents} documents (${counts.current} current, ${counts.superseded} superseded)`,
+    `${tenantKey}: would index ${counts.documents} documents (${counts.current} current, ${counts.superseded} superseded)` +
+    (counts.stale > 0 ? `, ${counts.stale} of them built with older identifier patterns` : '') +
+    listingNote(counts.fallback),
   tenantLine: (report) =>
-    `${report.tenantKey}: ${report.documents} documents indexed, ${report.failed} failed, ${report.chunksIndexed} chunks read, ${report.chunksWritten} chunks updated, ${report.documentsChanged} document unions changed, in ${report.batches} batches`,
+    `${report.tenantKey}: ${report.documents} documents indexed, ${report.failed} failed, ${report.chunksIndexed} chunks read, ${report.chunksWritten} chunks updated, ${report.documentsChanged} document unions changed, in ${report.batches} batches` +
+    (report.stale > 0 ? `; ${report.stale} re-indexed after an identifier pattern change` : '') +
+    listingNote(report.fallback),
 };
+
+/** The listing could not compare pattern stamps, so documents indexed with older patterns are not listed. */
+function listingNote(fallback: IdentifierListingFallback | null): string {
+  if (fallback === 'stamp_listing_missing') return '; pattern stamps unavailable (apply migration 1064): only documents with an unindexed chunk were listed';
+  if (fallback === 'patterns_unavailable') return '; tenant identifier patterns did not load: only documents with an unindexed chunk were listed';
+  return '';
+}
 
 /** CLI entry for npm run rag:identifiers (D-28). Exit codes: 0 done, 1 database or indexing failure, 2 bad arguments, 130 interrupted. */
 export function main(argv: string[] = process.argv.slice(2), io: CliIo = consoleIo, signal?: AbortSignal): Promise<number> {

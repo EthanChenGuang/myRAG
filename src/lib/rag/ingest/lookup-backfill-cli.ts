@@ -15,7 +15,7 @@ export interface LookupBackfillCliSpec {
   dryRunHeader: string;
   /** Lines printed once before a real run (switch value, cache and trigger effects). */
   notes: () => Promise<string[]>;
-  dryRunLine: (tenantKey: string, counts: { documents: number; current: number; superseded: number }) => string;
+  dryRunLine: (tenantKey: string, counts: import('./lookup-backfill').LookupBackfillDryRunReport) => string;
   tenantLine: (report: LookupBackfillReport) => string;
 }
 

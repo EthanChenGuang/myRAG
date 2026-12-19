@@ -312,6 +312,8 @@ export interface IngestWriter {
   listDocumentChunksForIndex?(documentId: string, after: string | null, limit: number): Promise<IndexChunkRow[]>;
   /** RET-15: identifiers of a batch of this version's chunks, then the document union (rewritten only when it changed). */
   writeChunkIdentifiers?(documentId: string, rows: ChunkIdentifierWrite[]): Promise<{ chunksWritten: number; documentChanged: boolean }>;
+  /** RET-15 (1064): records the identifier pattern stamp this version's identifiers were built with; true when the row changed. */
+  stampDocumentIdentifiers?(documentId: string, stamp: string): Promise<boolean>;
   /** RET-12: replaces the table rows of this version and one chunking profile. */
   writeTableRows?(documentId: string, chunkingProfileId: string, rows: TableRowWrite[]): Promise<{ rowsWritten: number; rowsDeleted: number }>;
   /**
@@ -786,6 +788,17 @@ export function createIngestWriter(input: CreateIngestWriterInput): IngestWriter
         p_rows: stripNulDeep(rows.map((entry) => ({ chunk_id: entry.chunkId, raw: entry.raw, norm: entry.norm }))),
       });
       return { chunksWritten: integer(row, 'chunks_written') ?? 0, documentChanged: row.document_changed === true };
+    },
+
+    async stampDocumentIdentifiers(documentId, stamp) {
+      const data: unknown = await call('rag_stamp_document_identifiers', {
+        p_tenant_key: identity().tenantKey,
+        p_document_id: documentId,
+        p_stamp: stamp,
+      });
+      const value = Array.isArray(data) ? (data[0] as unknown) : data;
+      if (value && typeof value === 'object') return Object.values(value as Record<string, unknown>)[0] === true;
+      return value === true;
     },
 
     async writeTableRows(documentId, chunkingProfileId, rows) {

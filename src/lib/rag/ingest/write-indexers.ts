@@ -1,6 +1,6 @@
 import { extractChunkIdentifiers, unionIdentifiers, type ChunkIdentifiers } from '../identifiers/extract';
 import { loadAttributeIdentifiers, mergeAttributeIdentifiers, type AttributeIdentifierEntry } from './attributes/identifier-feed';
-import { loadTenantIdentifierPatterns, type TenantIdentifierPatterns } from '../identifiers/patterns';
+import { identifierPatternsStamp, loadTenantIdentifierPatterns, type TenantIdentifierPatterns } from '../identifiers/patterns';
 import { parseTableRows, type TableTruncation } from '../tables/parse';
 import type { RpcClient } from '../backend/supabase-rpc';
 import type { ReferenceBuildCounts } from '../references/build';
@@ -25,7 +25,10 @@ export const INDEX_PAGE_SIZE = 500;
 export const REFERENCE_KEYS_PAGE_SIZE = 1_000;
 const DOCUMENT_ATTRIBUTES_PAGE_SIZE = 500;
 
-export type LookupIndexWriter = Pick<IngestWriter, 'listDocumentChunksForIndex' | 'writeChunkIdentifiers' | 'writeTableRows' | 'writeReferenceKeys'>;
+export type LookupIndexWriter = Pick<
+  IngestWriter,
+  'listDocumentChunksForIndex' | 'writeChunkIdentifiers' | 'stampDocumentIdentifiers' | 'writeTableRows' | 'writeReferenceKeys'
+>;
 
 export interface IndexDocumentInput {
   writer: LookupIndexWriter;
@@ -62,7 +65,17 @@ export interface ReferenceIndexReport {
 export interface IndexDocumentReport {
   chunksRead: number;
   tables: { profiles: number; rowsWritten: number; rowsDeleted: number; truncated: TableTruncation } | null;
-  identifiers: { chunksIndexed: number; chunksWritten: number; documentIdentifiers: number; documentChanged: boolean; truncated: number; tenantPatterns: number; attributeEntries?: number } | null;
+  identifiers: {
+    chunksIndexed: number;
+    chunksWritten: number;
+    documentIdentifiers: number;
+    documentChanged: boolean;
+    truncated: number;
+    tenantPatterns: number;
+    attributeEntries?: number;
+    /** The pattern stamp was recorded on the version (1064); false while patterns were unavailable or the stamp could not be written. */
+    stamped: boolean;
+  } | null;
   references: ReferenceIndexReport | null;
   warnings: IndexWarningCode[];
 }
@@ -241,6 +254,31 @@ async function indexReferences(input: IndexDocumentInput, chunks: readonly Index
   return result;
 }
 
+const stampFailureCodes = new Set<string>();
+
+/**
+ * Records the pattern stamp after every identifier write of the version succeeded, so rag:identifiers lists the version again only when the
+ * tenant's patterns change. A failure (1064 not applied, a refused write) never fails indexing: it is logged once per code and process,
+ * and the version stays listed as stale.
+ */
+async function stampIdentifiers(input: IndexDocumentInput, patterns: TenantIdentifierPatterns): Promise<boolean> {
+  const stamp = identifierPatternsStamp(patterns);
+  const write = input.writer.stampDocumentIdentifiers;
+  if (stamp === null || !write) return false;
+  try {
+    await write.call(input.writer, input.documentId, stamp);
+    return true;
+  } catch (error) {
+    if (input.signal.aborted) throw error;
+    const code = error instanceof IngestWriterError ? (error.code ?? 'none') : 'unknown';
+    if (!stampFailureCodes.has(code)) {
+      stampFailureCodes.add(code);
+      console.warn('[Ingest] identifier pattern stamp not recorded', { documentId: input.documentId, code });
+    }
+    return false;
+  }
+}
+
 async function indexIdentifiers(
   input: IndexDocumentInput,
   chunks: readonly IndexChunkRow[],
@@ -271,6 +309,7 @@ async function indexIdentifiers(
     documentChanged ||= result.documentChanged;
   }
   const union = unionIdentifiers(results);
+  const stamped = await stampIdentifiers(input, patterns);
   return {
     chunksIndexed: rows.length,
     chunksWritten,
@@ -279,6 +318,7 @@ async function indexIdentifiers(
     truncated: results.reduce((sum, result) => sum + result.truncated, 0) + union.truncated,
     tenantPatterns: patterns.expressions.length,
     ...(attributeEntries === null ? {} : { attributeEntries: attributeEntries.length }),
+    stamped,
   };
 }
 
