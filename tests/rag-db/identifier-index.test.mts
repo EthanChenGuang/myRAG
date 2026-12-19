@@ -173,6 +173,51 @@ for (const mode of MODES) {
       ];
       for (const rows of cases) assert.equal(await failure(db, WRITE_IDS, [tenantA, documentId, JSON.stringify(rows)]), '22023', JSON.stringify(rows).slice(0, 80));
     });
+
+    test('1064: a stamped version is listed again only when the stamp differs; unindexed versions are always listed', async () => {
+      const listing = 'SELECT document_id::text AS id, reason FROM public.rag_identifier_backfill_documents($1, $2, NULL, 1000)';
+      const stampOld = `v1:${'a'.repeat(64)}`;
+      const stampNew = `v1:${'b'.repeat(64)}`;
+      const indexed = await insertDocument('A');
+      const indexedChunk = await insertChunk(indexed);
+      await service(db, WRITE_IDS, [tenantA, indexed, JSON.stringify([{ chunk_id: indexedChunk, raw: [], norm: [] }])]);
+      const unindexed = await insertDocument('A');
+      await insertChunk(unindexed);
+      const reasons = async (stamp: string) =>
+        Object.fromEntries((await service(db, listing, [tenantA, stamp])).filter((row) => row.id === indexed || row.id === unindexed).map((row) => [row.id, row.reason]));
+
+      assert.deepEqual(await reasons(stampOld), { [indexed]: 'stale', [unindexed]: 'unindexed' }, 'an unstamped version is stale');
+      assert.deepEqual(await service(db, 'SELECT public.rag_stamp_document_identifiers($1, $2, $3) AS changed', [tenantA, indexed, stampOld]), [{ changed: true }]);
+      assert.deepEqual(await service(db, 'SELECT public.rag_stamp_document_identifiers($1, $2, $3) AS changed', [tenantA, indexed, stampOld]), [{ changed: false }]);
+      assert.deepEqual(await reasons(stampOld), { [unindexed]: 'unindexed' }, 'the same stamp is not listed');
+      assert.deepEqual(await reasons(stampNew), { [indexed]: 'stale', [unindexed]: 'unindexed' }, 'a pattern change lists it again');
+    });
+
+    test('1064: stamps are tenant-bound, well-formed and service-role only', async () => {
+      const stamp = `v1:${'c'.repeat(64)}`;
+      const own = await insertDocument('A');
+      if (multi) {
+        const foreign = await insertDocument('B');
+        assert.deepEqual(await service(db, 'SELECT public.rag_stamp_document_identifiers($1, $2, $3) AS changed', [tenantA, foreign, stamp]), [{ changed: false }]);
+        const [row] = (await db.query<Row>('SELECT identifiers_patterns_stamp FROM documents WHERE id = $1', [foreign])).rows;
+        assert.equal(row?.identifiers_patterns_stamp, null, "another tenant's version is never stamped");
+      }
+      for (const bad of ['', 'v1:XYZ', `v2:${'c'.repeat(64)}`, `v1:${'c'.repeat(63)}`]) {
+        assert.equal(await failure(db, 'SELECT public.rag_stamp_document_identifiers($1, $2, $3)', [tenantA, own, bad]), '22023', bad);
+        assert.equal(await failure(db, 'SELECT * FROM public.rag_identifier_backfill_documents($1, $2, NULL, 10)', [tenantA, bad]), '22023', bad);
+      }
+      assert.equal(await failure(db, 'SELECT * FROM public.rag_identifier_backfill_documents($1, $2, NULL, 1001)', [tenantA, stamp]), '22023');
+      const grants = await db.query<Row>(
+        `SELECT r AS role, has_function_privilege(r, 'public.rag_stamp_document_identifiers(text, uuid, text)', 'EXECUTE') AS stamp,
+                has_function_privilege(r, 'public.rag_identifier_backfill_documents(text, text, uuid, integer)', 'EXECUTE') AS list
+           FROM unnest(ARRAY['anon', 'authenticated', 'service_role']) AS r ORDER BY r`,
+      );
+      assert.deepEqual(grants.rows, [
+        { role: 'anon', stamp: false, list: false },
+        { role: 'authenticated', stamp: false, list: false },
+        { role: 'service_role', stamp: true, list: true },
+      ]);
+    });
   });
 }
 
@@ -364,6 +409,22 @@ describe('write stage on the two-tenant fixture: RAG_IDENTIFIER_INDEX (D-28, T-0
          WHERE d.tenant_key = $1 AND d.status = 'ready' AND NOT d.provisional AND (d.is_current OR d.superseded_by IS NOT NULL) AND c.identifiers_norm IS NULL`,
         [key],
       );
+    const currentStamp = async (userId: string): Promise<string> => {
+      patterns.resetIdentifierPatternCacheForTests();
+      const stamp = patterns.identifierPatternsStamp(await patterns.loadTenantIdentifierPatterns(scopeOf(userId)));
+      assert.ok(stamp);
+      return stamp;
+    };
+    const staleCount = async (key: string, userId: string): Promise<number> => {
+      const [row] = await rows(
+        `SELECT count(*)::int AS stale FROM documents d
+         WHERE d.tenant_key = $1 AND d.status = 'ready' AND NOT d.provisional AND (d.is_current OR d.superseded_by IS NOT NULL)
+           AND d.identifiers_patterns_stamp IS DISTINCT FROM $2
+           AND NOT EXISTS (SELECT 1 FROM document_chunks c WHERE c.document_id = d.id AND c.tenant_key = d.tenant_key AND c.identifiers_norm IS NULL)`,
+        [key, await currentStamp(userId)],
+      );
+      return row?.stale as number;
+    };
     const snapshot = (key: string) =>
       rows('SELECT id, identifiers_raw, identifiers_norm FROM document_chunks WHERE tenant_key = $1 ORDER BY id', [key]);
     let superseded = '';
@@ -385,10 +446,16 @@ describe('write stage on the two-tenant fixture: RAG_IDENTIFIER_INDEX (D-28, T-0
       const before = await snapshot(KEY_A);
       const [count] = await unindexed(KEY_A);
       assert.ok((count?.documents as number) >= 2, 'the switch-off upload and the superseded version are unindexed');
+      const stale = await staleCount(KEY_A, TWO_TENANT_IDS.userA);
+      assert.ok(stale >= 1, 'the version indexed while the patterns were unavailable carries no stamp');
       const result = await run(['--tenant', KEY_A, '--dry-run']);
       assert.equal(result.code, 0, result.err.join('\n'));
       assert.ok(result.out.includes('[RAG Identifiers] dry run, nothing written'), result.out.join('\n'));
-      assert.ok(result.out.some((line) => line.startsWith(`[RAG Identifiers] ${KEY_A}: would index ${count?.documents} documents (`)), result.out.join('\n'));
+      const expected = (count?.documents as number) + stale;
+      assert.ok(
+        result.out.some((line) => line.startsWith(`[RAG Identifiers] ${KEY_A}: would index ${expected} documents (`) && line.includes(`, ${stale} of them built with older identifier patterns`)),
+        result.out.join('\n'),
+      );
       assert.deepEqual(await snapshot(KEY_A), before);
     });
 
@@ -420,6 +487,62 @@ describe('write stage on the two-tenant fixture: RAG_IDENTIFIER_INDEX (D-28, T-0
       assert.equal(again.code, 0, again.err.join('\n'));
       assert.ok(again.out.some((line) => line.startsWith(`[RAG Identifiers] ${KEY_A}: 0 documents indexed, 0 failed`)), again.out.join('\n'));
       assert.deepEqual(await snapshot(KEY_A), before);
+    });
+
+    test('after a pattern change the run re-indexes the documents built with older patterns, and a second run finds nothing', async () => {
+      const bBefore = await snapshot(KEY_B);
+      const indexedA = await rows(
+        `SELECT count(*)::int AS documents FROM documents WHERE tenant_key = $1 AND status = 'ready' AND NOT provisional AND (is_current OR superseded_by IS NOT NULL)`,
+        [KEY_A],
+      );
+      const total = indexedA[0]?.documents as number;
+      assert.equal(await staleCount(KEY_A, TWO_TENANT_IDS.userA), 0, 'every version carries the current stamp after the first run');
+      await fixture.db.query("INSERT INTO rag_identifier_patterns (tenant_key, name, pattern, flags) VALUES ($1, 'word pair shape', 'tolde minka', 'u')", [KEY_A]);
+      patterns.resetIdentifierPatternCacheForTests();
+      try {
+        const dry = await run(['--tenant', KEY_A, '--dry-run']);
+        assert.equal(dry.code, 0, dry.err.join('\n'));
+        assert.ok(
+          dry.out.some((line) => line.startsWith(`[RAG Identifiers] ${KEY_A}: would index ${total} documents (`) && line.includes(`, ${total} of them built with older identifier patterns`)),
+          dry.out.join('\n'),
+        );
+
+        const result = await run(['--tenant', KEY_A, '--batch-size', '2']);
+        assert.equal(result.code, 0, [...result.out, ...result.err].join('\n'));
+        assert.ok(
+          result.out.some((line) => line.startsWith(`[RAG Identifiers] ${KEY_A}: ${total} documents indexed, 0 failed`) && line.includes(`; ${total} re-indexed after an identifier pattern change`)),
+          result.out.join('\n'),
+        );
+        const [current] = await rows("SELECT id FROM documents WHERE tenant_key = $1 AND source_key = 'ids/one' AND is_current", [KEY_A]);
+        const norm = (await chunksOf(current?.id)).flatMap((chunk) => chunk.identifiers_norm as string[]);
+        assert.ok(norm.some((value) => value.includes('tolde')), 'the new pattern reached an already indexed document');
+        const oldNorm = (await chunksOf(superseded)).flatMap((chunk) => chunk.identifiers_norm as string[]);
+        assert.ok(oldNorm.some((value) => value.includes('tolde')), 'superseded versions are re-indexed too');
+        assert.equal(await staleCount(KEY_A, TWO_TENANT_IDS.userA), 0);
+        assert.deepEqual(await snapshot(KEY_B), bBefore, "tenant B's chunks are untouched");
+        for (const line of [...result.out, ...result.err]) assert.equal(line.includes('tolde'), false, `no identifier or pattern in the output: ${line}`);
+
+        const again = await run(['--tenant', KEY_A, '--dry-run']);
+        assert.ok(again.out.includes(`[RAG Identifiers] ${KEY_A}: would index 0 documents (0 current, 0 superseded)`), again.out.join('\n'));
+      } finally {
+        await fixture.db.query("DELETE FROM rag_identifier_patterns WHERE tenant_key = $1 AND name = 'word pair shape'", [KEY_A]);
+        patterns.resetIdentifierPatternCacheForTests();
+      }
+    });
+
+    test('without migration 1064 the listing falls back to unindexed documents only and says so', async () => {
+      await fixture.db.query('ALTER FUNCTION public.rag_identifier_backfill_documents(text, text, uuid, integer) RENAME TO rag_identifier_backfill_documents_disabled');
+      try {
+        const dry = await run(['--tenant', KEY_A, '--dry-run']);
+        assert.equal(dry.code, 0, dry.err.join('\n'));
+        const [count] = await unindexed(KEY_A);
+        assert.ok(
+          dry.out.some((line) => line.startsWith(`[RAG Identifiers] ${KEY_A}: would index ${count?.documents} documents (`) && line.includes('apply migration 1064')),
+          dry.out.join('\n'),
+        );
+      } finally {
+        await fixture.db.query('ALTER FUNCTION public.rag_identifier_backfill_documents_disabled(text, text, uuid, integer) RENAME TO rag_identifier_backfill_documents');
+      }
     });
 
     test("tenant B's run repairs its failed document with the built-in rule only and leaves tenant A alone", async () => {
