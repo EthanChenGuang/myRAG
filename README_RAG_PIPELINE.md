@@ -53,7 +53,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 | Provider | Name | Variables |
 | --- | --- | --- |
 | `anthropic` | Anthropic | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` |
-| `app` | app | `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_KEEP_WARM_SECRET`, `RAG_RETRIEVE_TOKEN_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
+| `app` | app | `ADMIN_SESSION_SECRET`, `RAG_EMBED_FEEDBACK_SECRET`, `RAG_EVAL_SECRET`, `RAG_KEEP_WARM_SECRET`, `RAG_RETRIEVE_TOKEN_SECRET`, `RAG_VECTOR_SYNC_SECRET`, `RAG_VOICE_TOKEN_SECRET` |
 | `cohere` | Cohere | `COHERE_API_KEY`, `COHERE_BASE_URL` |
 | `deepinfra` | DeepInfra | `DEEPINFRA_API_KEY`, `DEEPINFRA_BASE_URL` |
 | `ft_endpoint` | ft_endpoint | `RAG_FT_EMBED_API_KEY`, `RAG_FT_SLOT_A_BASE_URL`, `RAG_FT_SLOT_B_BASE_URL` |
@@ -307,6 +307,7 @@ Every switch defaults to the behaviour that shipped before it existed: with a sw
 
 | Variable | Label | Type | Default | Options | Requires |
 | --- | --- | --- | --- | --- | --- |
+| `ADMIN_SESSION_SECRET` | Admin session secret | secret | (secret) | - | - |
 | `LAKERA_GUARD_API_KEY` | Lakera Guard API key | secret | (secret) | - | - |
 | `LAKERA_GUARD_BASE_URL` | Lakera Guard base URL | url | (empty) | - | - |
 | `NEXT_PUBLIC_RAG_IMAGE_ALLOWLIST` | Answer image allowlist | bool | `false` | - | - |
