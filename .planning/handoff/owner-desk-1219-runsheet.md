@@ -91,3 +91,32 @@ Preflight to run once allowed (read only): which of 0320, 0941, 0856, 0920-0922,
 inventory from the 1047 body; if general lacks 1047 the inventory lists two absent tables, harmless at runtime, but confirm against
 `tests/rag-db/purge-store-coverage.test.mts` expectations), whether 1054-1058 are already applied, `documents` and `document_chunks` sizes,
 long transactions and locks. Proposed sentence once the preflight is clean: "执行 general: 1054 1055 1056 1057 1058 0410".
+
+## C. 1064 online (identifier pattern stamp), main b9f6833e0 `supabase/ops/1064-online/`
+
+Sites in order: legal `qxtrsysycjypvnamozzt` → finance `muqcvcufvtfwhmrhqdjc` → medical `fsgaeysipkukqoocgzbx`; one site through `check.sql`
+before the next, each site only after its own sentence. No database touched for this section yet.
+
+Per site (each request through the Management API; 00 and check with `read_only`; steps 01–04 each with `SET lock_timeout = '5s';` sent
+first as its own statement, file text unchanged):
+| # | Request | Locks | Expect | Time |
+| --- | --- | --- | --- | --- |
+| 0 | `00-preflight.sql` (read only) | none | `go = true`, `waiting_locks = 0`, `old_lock_holders = 0` (look at `long_xacts`); `already_applied = true` → straight to check | <1 s |
+| 1 | `01-column.sql` | AccessExclusiveLock on `documents`, catalog only | 201 | <1 s |
+| 2 | `02-check-not-valid.sql` | AccessExclusiveLock on `documents`, catalog only | 201 | <1 s |
+| 3 | `03-guard-trigger.sql` | ShareRowExclusiveLock on `documents` (readers never wait) | 201 | <1 s |
+| 4 | `04-functions.sql` | none on tables | 201 | <1 s |
+| — | lock-wait check after 01, 03 and 04 | | 0 / 0 / 0 | <1 s |
+| check | `check.sql` (read only) | none | `ok = true` (`check_validated` false is expected) | <1 s |
+| 5 | `05-validate.sql`: not run (optional; needs its own word) | ShareUpdateExclusiveLock | | |
+
+Stop rule (README): stop at the first error, timeout or lock wait and report step, site and SQLSTATE. `55P03` only: wait a minute, re-run
+`00-preflight.sql`, resend the same step once when `go = true`; a second `55P03` on that step stops. `57014`, a 524 or any other error: stop,
+then `00-preflight.sql` read only to see which objects exist. `55000`: stop.
+
+Sentences (one per site, off-peak): "执行 1064 legal", then "执行 1064 finance", then "执行 1064 medical".
+
+Follow-up per tenant, `npm run rag:identifiers -- --tenant <key> --dry-run`: this desk cannot run it. The CLI needs the site's service-role
+environment, and this desk never reads or uses `SUPABASE_SERVICE_ROLE_KEY`. The owner (or an app host with that environment) runs it; expected:
+every version indexed before 1064 listed as stale. A read-only stand-in from this desk: a count of ready, non-provisional versions with a NULL
+stamp per site (counts only, no tenant keys).
