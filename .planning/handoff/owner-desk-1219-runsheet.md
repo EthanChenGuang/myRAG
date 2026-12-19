@@ -1,0 +1,93 @@
+# Owner desk run sheets, 2026-12-19 (preparation only; nothing written)
+
+Migration files: main `77ebbe59e9287eebc52793913db007442b3849af`. Online 1052: `supabase/ops/1052-online/` (same as fix/1052-online-apply@7c352782).
+Every write request: Management API `POST /v1/projects/<ref>/database/query`, one file (or one online step) per request, `SET lock_timeout = '5s';`
+sent as a separate first statement in the same request (file text unchanged). On 55P03 send the same request again (at most 5 times); on
+any other error, a 524, or a check that does not read as expected, stop the site and report (after a 524, first check read only whether
+the backend committed, rolled back or is still running, as on 12-18). Lock-wait checks (waiting locks, blocked backends, idle in transaction)
+before the first step, after each step that touches `documents` or `document_chunks`, and at the end. No switch rows
+(`dense_profile_scope`, `lexical_gather_term_order`, `lexical_rescore_match`, `rag_halfvec_state`) are written and no partial index is built.
+
+## A. medical `fsgaeysipkukqoocgzbx`
+
+### Preflight (read only, 2026-12-19)
+- pgvector 0.8.2 (halfvec available). 1038 present (`rag_reference_keys`), 1044 present, `hybrid_search_chunks` and `rag_bm25_search_chunks`
+  carry the 1043 bodies with the 1044 fallback lines (1048's precheck passes); one overload each, both `search_path=""`, `statement_timeout=15s`.
+- Absent: 1047 (`rag_chunk_halfvec`), 1048, 1049, 1050, 1051, 1052, 1053, 1059, 1063. Present: 1057, 1058, 1062, 1045 index.
+- `rag_purge_store_inventory` currently carries the 1057 rows.
+- `document_chunks`: about 51.2k rows (50,403 with a float4 vector), 7.7 GB total, 4 tenants, 1 chunking profile, 26 triggers.
+- Long transactions 0, waiting locks 0, `rag_runtime_settings` rows 0.
+
+### Findings that shape the order
+1. 1047 redefines `rag_purge_store_inventory` from the 1038 body, which drops the 1057 rows. Its own re-run rule: after 1047, re-run 1050,
+   1057 and then 1058. So 1057 and 1058 are re-applied here.
+2. 1051's precheck needs the 1048 body (`v_halfvec`), so 1048 must come before 1051. 1049 (legacy RPCs) belongs with 1048 (re-run rule:
+   then 0410).
+3. With no `rag_halfvec_state` row nothing is copied: `rag_chunk_halfvec` stays empty, so the 1052 online backfill has 0 rows and every
+   step is sub-second.
+4. Lock exposure: 1047 (`DROP TRIGGER IF EXISTS rag_chunk_halfvec_sync ON public.document_chunks`) and 1057 (its three run triggers on
+   `document_chunks`) take AccessExclusiveLock on `document_chunks` for the rest of their transaction. Both transactions are function and
+   catalog work only (1047 builds its HNSW index on an empty table), so the hold is about a second; the 5 s lock_timeout bounds the queue.
+   1048, 1049, 1050, 1051, 1058, 1059, 1063 and 0410 take no table lock on `documents` or `document_chunks` (1051/1059/1063 take
+   `rag_runtime_settings`, 0 rows).
+5. 1053 (legacy RPC profile scope) is not on legal or finance either and is not in this request; it can follow 1049 later on all three sites.
+6. The trigger `rag_chunk_halfvec_sync` from 1047 runs on every chunk insert and every embedding or tenant_key update and writes nothing
+   while no tenant has a state row (a small per-write cost).
+
+### Run sheet A1: "执行 1047 medical" (halfvec base)
+| # | Request | Expect | Time |
+| --- | --- | --- | --- |
+| 0 | lock-wait check (read only) | 0 / 0 / 0 | <1 s |
+| 1 | `1047_halfvec_store.sql` | 201 | ~1-3 s |
+| 2 | lock-wait check | 0 / 0 / 0 | <1 s |
+| 3 | `1050_halfvec_convert.sql` | 201 | ~1 s |
+| 4 | `1057_lexstats_paged_runs.sql` (re-run, 1047 rule) | 201 | ~2-5 s |
+| 5 | `1058_lexstats_page_cursor_index_cond.sql` (re-run) | 201 | ~1 s |
+| 6 | lock-wait check | 0 / 0 / 0 | <1 s |
+| 7 | `1048_halfvec_search.sql` | 201 | ~2-5 s |
+| 8 | `1049_halfvec_legacy_rpcs.sql`, then `1049_halfvec_legacy_rpcs.multi-tenant.sql` | 201, 201 | ~1 s each |
+| 9 | `0410_security_definer_rpc_grants.sql` | 201 | ~5-20 s |
+| 10 | check A1 (below), lock-wait check | as below | <2 s |
+
+Check A1 (read only): `rag_chunk_halfvec` and `rag_halfvec_state` exist, RLS on, 0 rows; `rag_chunk_halfvec_hnsw` valid; trigger
+`rag_chunk_halfvec_sync` on `document_chunks`; `rag_halfvec_check(text)` and the other 1050 functions exist, service_role only;
+`rag_purge_store_inventory` lists `rag_chunk_halfvec` and `rag_lexical_stats_runs`; `rag_lexstats_run_page` carries the 1058 predicate
+(`IS DISTINCT FROM v_run.cursor_id`); `hybrid_search_chunks` and `rag_bm25_search_chunks`: one overload each, marker `halfvec-search`, argument
+`p_dense_storage`, keep `lexical-gather-bounded` and the `rs-fallback` lines, `search_path=""`, `statement_timeout=15s`, service_role EXECUTE
+only; `match_documents_by_workspace`: one overload with `p_dense_storage`, `statement_timeout=15s`, service_role only. Stop if any is off.
+
+### Run sheet A2: "执行 104d medical: 1051 1052-online 1059 1063" (after A1 passes)
+| # | Request | Expect | Time |
+| --- | --- | --- | --- |
+| 0 | lock-wait check | 0 / 0 / 0 | <1 s |
+| 1 | `1051_dense_profile_scope.sql` | 201; marker `dense-profile-scope` | ~1 s |
+| 2 | 1052 online `01-prepare.sql` | progress row 0 / 0 / 0 (empty copy) | <1 s |
+| 3 | `02-backfill-batch.sql` (batch 1000) | null_rows 0, remaining_rows 0 | <1 s |
+| 4 | `03-follow-trigger.sql`, lock-wait check, `02` once more | 0 rows | <1 s |
+| 5 | `04-not-null.sql`, `05-functions.sql`, lock-wait check | 201 | ~1 s |
+| 6 | `check.sql` | `ok = true` | <1 s |
+| 7 | `1059_lexical_gather_term_order.sql` + the 104d check | as on legal | <1 s |
+| 8 | 1063 pre-check (all true), `1063_lexical_rescore_match.sql`, 1063 check | as on legal | <1 s |
+| 9 | final lock-wait check; settings rows 0 | | |
+
+Stop rule A: any 55P03 after 5 tries, any other error, any lock wait observed after a step, any check not as expected.
+
+## B. general production `ppvywaxrycaxrtrrditl` (1054–1058 + 0410)
+
+Not queried. This desk's brief (2026-12-18) says not to touch general production, so even the read-only preflight waits for the owner's
+own word in this session. It is reached through the Supabase connector (`execute_sql`), not the Management API token.
+
+Prepared from the files (to be confirmed by the preflight):
+| # | File | Lock exposure | Precheck |
+| --- | --- | --- | --- |
+| 1 | `1054_connector_secret_column.sql` | grants on `connector_config` only | 55000 if `oauth_client_secret` missing |
+| 2 | `1055_version_label_guard.sql` | `DROP TRIGGER IF EXISTS ... ON public.documents` + CREATE TRIGGER: AccessExclusiveLock on `documents` for a sub-second transaction | 55000 without 0320/0941 |
+| 3 | `1056_source_recheck_version_scope.sql` | function swap only | 55000 without 0856, 0920-0922; then 0410 |
+| 4 | `1057_lexstats_paged_runs.sql` | three run triggers on `document_chunks` (AccessExclusiveLock, short) | 55000 without 0905, 1014, 1042 |
+| 5 | `1058_lexstats_page_cursor_index_cond.sql` | function only | 55000 without 1057 |
+| 6 | `0410_security_definer_rpc_grants.sql` | grants only | |
+
+Preflight to run once allowed (read only): which of 0320, 0941, 0856, 0920-0922, 0905, 1014, 1042, 1047 are present (1057 redefines the
+inventory from the 1047 body; if general lacks 1047 the inventory lists two absent tables, harmless at runtime, but confirm against
+`tests/rag-db/purge-store-coverage.test.mts` expectations), whether 1054-1058 are already applied, `documents` and `document_chunks` sizes,
+long transactions and locks. Proposed sentence once the preflight is clean: "执行 general: 1054 1055 1056 1057 1058 0410".
