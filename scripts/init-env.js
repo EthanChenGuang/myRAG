@@ -161,6 +161,9 @@ ELEVENLABS_VOICE_SPEED=1.0
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
+# Optional signing secret for the admin_session cookie, at least 32 characters (empty: derived from SUPABASE_SERVICE_ROLE_KEY as before; never logged)
+# Admin session secret
+ADMIN_SESSION_SECRET=
 
 # -----------------------------
 # DEPLOYMENT MODE

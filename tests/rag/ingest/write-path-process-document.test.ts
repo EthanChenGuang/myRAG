@@ -594,7 +594,7 @@ describe('process-document write path: unified config_upload (T-03-88, T-03-150)
     ['a bare admin id', () => ADMIN_A],
     ['a tampered signature', () => `${adminCookie(ADMIN_A).slice(0, -4)}AAAA`],
     ['an expired value', () => mintAdminSessionValue(ADMIN_A, { serviceKey: SERVICE_KEY, nowMs: Date.now() - 24 * 3600 * 1000 }) as string],
-    ['a value signed with another key', () => mintAdminSessionValue(ADMIN_A, { serviceKey: 'another-key-placeholder' }) as string],
+    ['a value signed with another key', () => mintAdminSessionValue(ADMIN_A, { serviceKey: 'another-service-role-key-placeholder-0001' }) as string],
   ])('a forged cookie (%s) with a non-admin session gives chat_upload and never config_upload', async (_label, makeCookie) => {
     state.mode = 'multi-tenant';
     state.session = { id: USER_B };

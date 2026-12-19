@@ -110,6 +110,7 @@ class EnvironmentConfig {
       OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
       GROQ_API_KEY: process.env.GROQ_API_KEY || '',
       SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || (isBuildPhase ? '' : undefined) || '',
+      ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET || '',
       LLAMA_CLOUD_API_KEY: process.env.LLAMA_CLOUD_API_KEY || '',
       STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || '',
       STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || '',
