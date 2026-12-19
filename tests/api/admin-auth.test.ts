@@ -244,7 +244,7 @@ describe('admin routes authentication', () => {
 
     it('a cookie signed with a different key gives 401', async () => {
       const { settings, session } = await load();
-      const value = session.mintAdminSessionValue(ADMIN_A, { serviceKey: 'some-other-key' })!;
+      const value = session.mintAdminSessionValue(ADMIN_A, { serviceKey: 'some-other-service-role-key-placeholder-0001' })!;
       const response = await settings.GET(req('/api/admin/settings', { cookie: cookieOf(value) }));
       expect(response.status).toBe(401);
     });

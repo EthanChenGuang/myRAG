@@ -923,6 +923,9 @@ RAG_VOICE_TOKEN_TTL_SECONDS=3600
 # Signing secret for the tenant tokens sent to the Python retrieval service; at least 32 characters, the same value is set on the sidecar
 # Retrieve token secret
 RAG_RETRIEVE_TOKEN_SECRET=
+# Optional signing secret for the admin_session cookie, at least 32 characters (empty: derived from SUPABASE_SERVICE_ROLE_KEY as before; never logged)
+# Admin session secret
+ADMIN_SESSION_SECRET=
 # Wrap retrieved chunks in tagged <doc> blocks with an untrusted-content notice
 # Context tagging
 RAG_CONTEXT_TAGGING=false

@@ -134,6 +134,7 @@ const EXEMPT: ReadonlyArray<{ reason: string; functions: readonly string[] }> = 
       'rag_attribute_header_template_set',
       'rag_index_document_chunks',
       'rag_index_backfill_documents',
+      'rag_identifier_backfill_documents',
       'rag_dup_assign',
       'rag_dup_write_hashes',
       'rag_dup_candidates',
