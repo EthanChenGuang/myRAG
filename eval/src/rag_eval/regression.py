@@ -356,13 +356,27 @@ def plan_stage_a(
     min_gate_n: int,
     alpha: float,
     clock: Clock = utc_now,
+    pipeline_control: bool = False,
 ) -> RegressionPlan:
+    """pipeline_control adds the incumbent reranker under RAG_PIPELINE=v2 on the legacy profile, so the reranker arms
+    (which run under v2) are compared against a pipeline-matched control; configs then run control first, the
+    incumbent last."""
     base_env = {**incumbent.env, **RECOMMENDED_OVERLAY}
     incumbent_reranker = incumbent.env["RAG_RERANKER"]
     rerankers = list(dict.fromkeys([*rerankers, incumbent_reranker]))
     profiles = list(dict.fromkeys([LEGACY_PROFILE, *profiles]))
     configs = [_combo_config(profile, reranker, base_env, fixtures) for profile in profiles for reranker in rerankers]
     incumbent_name = _combo_config(LEGACY_PROFILE, incumbent_reranker, base_env, fixtures).name
+    if pipeline_control:
+        if base_env.get("RAG_PIPELINE") == "v2":
+            raise RegressionError("--pipeline-control needs an incumbent on RAG_PIPELINE=legacy")
+        incumbent_config = next(config for config in configs if config.name == incumbent_name)
+        control = RegressionRunConfig(
+            name=f"{incumbent_name}.v2",
+            env={**incumbent_config.env, "RAG_PIPELINE": "v2"},
+            overrides=dict(incumbent_config.overrides),
+        )
+        configs = [control, *(config for config in configs if config.name != incumbent_name), incumbent_config]
     return RegressionPlan(
         stage="a",
         split="dev",
@@ -1412,11 +1426,14 @@ def cmd_plan(args: argparse.Namespace, clock: Clock) -> int:
             profiles=_csv(args.profiles, FIXTURE_PROFILES if args.fixtures else DEFAULT_PROFILES),
             rerankers=_csv(args.rerankers, FIXTURE_RERANKERS if args.fixtures else DEFAULT_RERANKERS),
             fixtures=args.fixtures,
+            pipeline_control=args.pipeline_control,
             **common,
         )
     else:
         if args.split != "test":
             raise RegressionError("stage B runs on the locked test split")
+        if args.pipeline_control:
+            raise RegressionError("--pipeline-control applies to stage A only")
         if args.stage_a_decision is None:
             raise RegressionError("stage B needs --stage-a-decision (the stage-A decide output)")
         stage_a = _validate(StageADecision, resolve_cli_path(args.stage_a_decision))
@@ -1552,6 +1569,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--stage-a-decision", type=Path)
     plan.add_argument("--profiles", help="comma-separated embedding profiles (stage A)")
     plan.add_argument("--rerankers", help="comma-separated provider[:model] rerankers (stage A)")
+    plan.add_argument("--pipeline-control", action="store_true", help="stage A: add the incumbent reranker under v2 as a pipeline-matched control")
     plan.add_argument("--backends", help="comma-separated stage-B backends, pgvector required (default: all three)")
     plan.add_argument("--judge", action="store_true", help="primary metric: judge answer correctness")
     plan.add_argument("--gated-slice-prefixes")
