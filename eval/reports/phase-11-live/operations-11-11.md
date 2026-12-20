@@ -164,3 +164,6 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T15:20 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f5vd-voyage-rerank-dense-twin: RAG_LEXICAL_SEARCH=false; RAG_LEXICAL_SCORING to development | 200 |
 | 2026-12-20T15:25 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f5vd-voyage-rerank-dense-twin state, dpl_5JvdBwKho3eyHdeVptPniQKtsK3v, READY and aliased | 200 |
 | 2026-12-20T15:25 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 8 (f5vd) | 400 |
+| 2026-12-20T15:35 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f5vf-voyage-lite-twin: RAG_LEXICAL_SEARCH=true; RAG_LEXICAL_SCORING to preview; RAG_RERANK_TIER_CHAT=fast | 200 |
+| 2026-12-20T15:40 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f5vf-voyage-lite-twin state, dpl_33JRA7cpwKMRk755tRme7kr9Fygs, READY and aliased | 200 |
+| 2026-12-20T15:41 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 9 (f5vf) | 400 |

@@ -182,3 +182,4 @@ deviation (decision under standing authority, owner may overturn): each hosted a
 run f5v-voyage-rerank-twin (full): 357 traces, vehicle dpl_82BG3PyvWEQEifTNd1Tenb8jcPuf; K run ok; 13376242 rerank-3 tokens reported by Voyage; OS-11-3 so far $0.71
 run f5vd-voyage-rerank-dense-twin (hosted tracer, 20 items): 20 traces, vehicle dpl_5JvdBwKho3eyHdeVptPniQKtsK3v; K run ok; 720912 rerank-3 tokens reported by Voyage
 run f5vd-voyage-rerank-dense-twin (full): 357 traces, vehicle dpl_5JvdBwKho3eyHdeVptPniQKtsK3v; K run ok; 12603689 rerank-3 tokens reported by Voyage; OS-11-3 so far $1.37
+run f5vf-voyage-lite-twin (hosted tracer, 20 items): 20 traces, vehicle dpl_33JRA7cpwKMRk755tRme7kr9Fygs; K run ok; 713412 rerank-3-lite tokens reported by Voyage
