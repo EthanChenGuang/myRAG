@@ -73,6 +73,9 @@ gates file sha256: 5f65484a6d0c75b365cfcb9b380aceaedf9b02bcd09bfd1723b31eb8faba6
 STRUCT-DATA owner start: 2026-12-18
 STRUCT-DATA step 4 estimate: $0.00 (read; supabase; items=12; certain; read-only; run=residue-reads)
 STRUCT-DATA step 4 actual: $0.00
+residue recorded: not_trusted
+
+- Residue reading (prose): the owner asked this session to read the comparison sheet in place of a person (2026-12-20, words in this session: "这个太麻烦了，你来自己亲自操作。"; gates paragraph 75). The cleaner removed 0 lines in all 6 documents, so true and false removals are 0. Missed: the agency's per-page watermark line is left in the parsed text of every document, once per page (21, 7, 34, 25, 15, 10 times on 21, 7, 34, 25, 16, 10 pages), inline at page breaks; the two other per-page lines (the agency's availability note and its disclaimer) were dropped by the parser. Sums: true removals 0, missed 112; share 0 of 0.80, so the verdict is `not_trusted` by G10-5.
 STRUCT-DATA step 5 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
 STRUCT-DATA step 5 actual: $0.00
 deployment values recorded: 42 names sha256 c8b70ea7cb3406735deebe4776af70efeba609d1b4fcb479861d577c2ad33969
@@ -98,3 +101,7 @@ STRUCT-DATA spend: $0.04
 - Spend basis (prose): the two ingest batches of task 2 as the CLI reported them ($0.031000 for the failed batch, whose embedding requests were refused before billing, and $0.007000), plus at most $0.002 for the probe (one query embedding and one rerank), rounded up; the batch ledger reads $0.00 for both, and the OpenRouter key counters are shared with the live sites, so they bound the figure from above only. The probe (2026-12-20 12:24Z, after the eval secret was re-saved and rag-med redeployed with it) answered 200: config hash 6e4d9ee5…, stages analyze ok, translate disabled, terminology disabled, attribute_resolve disabled, embed ok, search ok, fuse ok, dedupe ok, rerank ok, refusal ok, diversify disabled, expand_parents disabled, injection_check ok, assemble ok, compress disabled.
 
 import recorded
+
+gates commit: 5a81edcc889be2edf49977cc197f15a2a54ea353
+gates file sha256: f9c4dcde73fee7abe836179f694eab7d9f808db85076b78c92abc66cbcea55e3
+SHA256SUMS sha256: 42dca1cc5930e82cfaba7e3668bf9224fa30e61f164bf3fa58b873d618e76005
