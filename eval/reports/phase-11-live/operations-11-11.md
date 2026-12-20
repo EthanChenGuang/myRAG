@@ -147,3 +147,6 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T14:06 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f2r-legacy-rule (rerun): RAG_REFUSAL_FLOOR=legacy_rule | 200 |
 | 2026-12-20T14:11 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f2r-legacy-rule state (rerun), dpl_6v1xQBDf28gkQ5nSNqWK4FBnTSKf, READY and aliased | 200 |
 | 2026-12-20T14:11 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 3 (f2r) | 400 |
+| 2026-12-20T14:18 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f3-lexical-twin (rerun): RAG_REFUSAL_FLOOR=similarity, RAG_DISABLED_STAGES to preview, RAG_LEXICAL_SEARCH=true, RAG_LEXICAL_SCORING to preview (4 edits) | 200 |
+| 2026-12-20T14:23 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f3-lexical-twin state (rerun), dpl_Dxz45XL3HPeHntrVCsZx3ZnM1WUw, READY and aliased | 200 |
+| 2026-12-20T14:23 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 4 (f3) | 400 |
