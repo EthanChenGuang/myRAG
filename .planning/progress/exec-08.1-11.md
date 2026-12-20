@@ -20,3 +20,4 @@ Session session_01X342skBZAe9wzR9jvSque7; orchestrator session_01X342shLsAZx6PYp
 - 2026-12-20 16:1xZ owner sentence in this session: "STRUCT 执行 task 1 part B (3 rechunks about $3.30, 3 profile probes)". Builds one at a time: site-rules-a, site-rules-header-a, site-ctl-a.
 - 16:06Z build site-rules-a started (run 0a77f9d2), about 8.6 documents a minute.
 - 2026-12-20 17:54Z: part B build 1 site-rules-a done (1015 docs, 38856 children, 0 gaps, $0.31). Build 2 site-rules-header-a started 17:55Z; then site-ctl-a.
+- 2026-12-20 18:0xZ: site-ctl-a build started concurrently with site-rules-header-a (orchestrator asked to cut time; no registered order; per-profile runs, no shared state). Stop the ctl job on the first error.
