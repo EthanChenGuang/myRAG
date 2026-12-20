@@ -234,10 +234,16 @@ function capturingSchema(filtersOn: boolean): { schema: z.ZodType<unknown>; raw:
   return { schema: z.preprocess(normalize, strict), raw: () => raw };
 }
 
-/** The wire form requires `versions`; an output written without it (valid under the contract) carries it as null. */
+/**
+ * The wire form requires `versions` and both bounds of a version range; an output written without them (valid under the
+ * contract) carries each missing one as null.
+ */
 function strictOutputFilter(filter: unknown): unknown {
-  if (filter === null || typeof filter !== 'object' || Array.isArray(filter) || 'versions' in filter) return filter;
-  return { ...filter, versions: null };
+  if (filter === null || typeof filter !== 'object' || Array.isArray(filter)) return filter;
+  if (!('versions' in filter)) return { ...filter, versions: null };
+  const versions = (filter as { versions: unknown }).versions;
+  if (versions === null || typeof versions !== 'object' || Array.isArray(versions)) return filter;
+  return { ...filter, versions: { from: null, to: null, ...versions } };
 }
 
 /** LlamaIndex SubQuestionQueryEngine question generation without tools; it only splits, it never answers. */
