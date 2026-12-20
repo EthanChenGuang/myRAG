@@ -158,3 +158,13 @@ allowed resend of step 01 → **55P03** again (stop rule: second 55P03 on the sa
 nothing created; no documents or chunks created in the last 10 minutes; one PostgREST call active. Medical keeps making long PostgREST calls
 that write `documents` (likely eval or a backfill RPC on the medical eval deployment); 1064 there needs a quiet moment (owner to pause
 the writer or pick a time), then "执行 1064 medical" again.
+
+### B general production: read-only preflight (2026-12-20, Supabase connector `execute_sql`, one SELECT)
+- Prerequisites present: `connector_config.oauth_client_secret` (1054), `rag_guard_ingest_state` and `documents.version_label` (1055: 0320,
+  0941), `rag_version_history_ok`, `rag_version_period_ok`, access functions (1056: 0856, 0920–0922), cluster statistics tables and the 1042
+  timeouts (1057: 0905, 1042). 1038 present; **1047 absent** (1057's inventory will list `rag_chunk_halfvec` and `rag_halfvec_state`, two
+  tables general does not have; harmless at runtime, a purge-coverage check would flag it).
+- Not applied yet: 1054 (anon still has table-level SELECT on `connector_config`), 1055, 1056, 1057, 1058.
+- Size: `documents` about 2 rows, `document_chunks` about 20 rows (1.7 MB). Long transactions 0, waiting locks 0, no lock on `documents`.
+- Expected: every step under 2 s; lock exposure as in the table above, trivial at this size.
+- Sentence to start B: **"执行 general: 1054 1055 1056 1057 1058 0410"** (each file with `SET lock_timeout = '5s';` first, stop rule as in A).
