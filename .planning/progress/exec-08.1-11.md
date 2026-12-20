@@ -8,7 +8,7 @@ Session session_01X342skBZAe9wzR9jvSque7; orchestrator session_01X342shLsAZx6PYp
 - Medical DB: the three profiles do not exist; legacy active for `general`; dense profile scope off; 34,436 current chunks.
 - Run sheet: git-ignored eval/out/phase-08.1/sheets/08.1-11-STRUCT.md.
 - Open: projected spend ≈ $4.37 vs cap $4.00 (owner decision before part 2); runner access to the rag-med preview (bypass + eval secret) to check before part 2.
-- Orchestrator 14:05Z: the 08.1-10 gates paragraphs 69–75 become 70–76 when train 104n merges (main already has a paragraph 69 from 08.1-28); cite them as 72→73, 73→74, 74→75, 75→76. exec/08.1-11 is rebased on main once 104n merges (sha from the orchestrator); the record's `gates commit:` line is redone then. No new gates paragraph until then.
+- Orchestrator 14:05Z: the 08.1-10 gates paragraphs 69–75 become 70–76 when train 104n merges (main already has a paragraph 69 from 08.1-28); cite them as 72→73, 73→74, 74→75, 75→76. Done: main ef64cafa6 merged into exec/08.1-11 (renumber commit df948a8f8); record gates lines updated. exec/08.1-11 is rebased on main once 104n merges (sha from the orchestrator); the record's `gates commit:` line is redone then. No new gates paragraph until then.
 
 ## Task 1 part A, 2026-12-20 (owner words "start 08.1-11 task 1 part A" typed in this session)
 - Owner start line written. Profiles created: site-ctl-a, site-rules-a, site-rules-header-a (building, not active).

@@ -21,3 +21,7 @@ STRUCT step 1 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=
 current ready documents: 1015
 STRUCT step 1 actual: $0.00
 STRUCT owner start: 2026-12-20
+
+gates commit: df948a8f8702daffa43da73c02ddf650e4ca346e
+gates file sha256: c3db36e8c35d2e1e4cfe4ea2ffa6ab8701e51a4dfacf33d981827d3238732e8f
+SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
