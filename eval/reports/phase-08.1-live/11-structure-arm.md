@@ -41,3 +41,12 @@ profile site-rules-header-a: documents=1015 chunks=38856 spend=$0.33
 profile site-ctl-a: documents=1015 chunks=156531 spend=$2.66
 
 - site-ctl-a (prose): the run was cut twice by the session's 2-hour job limit (at 470 and about 987 documents, 0 gaps each time) and resumed with `--resume 56070b13-76d0-42ed-9c63-9cc9dd18cad8`; it completed at 22:02Z. Read at 22:03Z: 1015 documents, 156531 children, every child with a vector, every document's chunk indexes contiguous from 0 with no repeat. The dry run projected 156557 children; the 26 fewer (0.017%) are not a partial write. The spend is the dry run's projection, $2.66.
+STRUCT step 2 estimate: $0.00 (read; supabase; items=7; certain; read-only; run=profile-reads)
+conformance site-rules-a: by rule=839 section_rules_not_satisfied=176 boilerplate_above_threshold=0 tenant_pattern_timeout=0
+conformance site-rules-header-a: by rule=839 section_rules_not_satisfied=176 boilerplate_above_threshold=0 tenant_pattern_timeout=0
+probe site-rules-a: chunk ids in profile: yes
+probe site-rules-header-a: chunk ids in profile: yes
+active profile unchanged: yes
+STRUCT step 2 actual: $0.00
+
+- Step 2 (prose): the review flags are kept per document (`documents.needs_review`, `metadata.review_reasons`), not per profile, and the two rule profiles carry the same rules, so their counts are the same read: of the 1015 current ready documents, 176 carry `section_rules_not_satisfied` (cut by the profile chunker), so 839 were cut by rule; no other code. The probe lines read the chunk ids of the 20:18Z and 20:19Z traces: 8 of 8 in the profile each. `npm run rag:chunking -- status` ended on `rag_chunking_coverage (57014)` (statement timeout of its coverage query over 284612 chunk rows); the active profile was read from `chunking_profiles` instead: `legacy` active for `general` since 2026-11-26. The site-ctl-a probe has no chunk ids: both attempts (22:04Z and the owner's retry at 22:07Z) ended `search_timeout` with the search stage at 15001 ms, so no `probe site-ctl-a` line is written; its form waits for a planning decision (neither `yes` nor `no`, which would be `override not honoured`, describes it).
