@@ -1,0 +1,27 @@
+{
+ "rule_sets": 1,
+ "boilerplate_rules": 4,
+ "definitions": 7,
+ "rows_valid": 1015,
+ "rows_invalid": 0,
+ "documents_changed": 1015,
+ "chunk_rows_changed": 34436,
+ "second_run_changes": 0,
+ "headers_rendered": 1015,
+ "parts_per_pass": 21,
+ "max_documents_per_part": 50,
+ "exit_codes": {
+  "rules_dry_run": 2,
+  "rules_apply": 0,
+  "attributes_dry_run": 2,
+  "attributes_first_pass": {
+   "exit_0": 20,
+   "exit_1_reply_lost_after_commit": 1
+  },
+  "attributes_second_pass": {
+   "exit_0": 21
+  }
+ },
+ "tenant": "eval organisation of the medical site (hash prefix only in the source record)",
+ "source": "eval/reports/phase-08.1-live/10-import.json"
+}

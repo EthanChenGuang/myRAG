@@ -1,0 +1,2711 @@
+[
+ {
+  "site": "medical",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "medical",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "medical",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "legal",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "legal",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_apply_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definition_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definition_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_documents",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_filter_values",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_pending",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_stale",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_get",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_template_set",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_headers",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_identifier_documents",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_trim",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_values_check",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rule_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rule_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rules_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_document_attributes_read",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_flag_document_review",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_import_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_purge_hook_doc_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_set_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_set_upsert",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_sets_list",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_set_document_attribute_headers",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_set_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_stage_document_attributes",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_staged_attributes_read",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_tenant_rule_data_delete",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "anon",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "authenticated",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "refused"
+ },
+ {
+  "site": "finance",
+  "object": "rag_tenant_rules_for",
+  "kind": "function",
+  "role": "service_role",
+  "check": "catalog has_function_privilege EXECUTE",
+  "privilege": "granted"
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_definitions",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_attribute_header_templates",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_boilerplate_rules",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_section_rule_sets",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "anon",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "authenticated",
+  "check": "catalog has_table_privilege SELECT,INSERT",
+  "privilege": "refused",
+  "rls": true
+ },
+ {
+  "site": "finance",
+  "object": "rag_staged_attributes",
+  "kind": "table",
+  "role": "service_role",
+  "check": "catalog has_table_privilege SELECT",
+  "privilege": "granted",
+  "rls": true
+ }
+]

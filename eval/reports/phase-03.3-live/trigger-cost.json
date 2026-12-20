@@ -1,0 +1,13 @@
+{
+ "rows": 5000,
+ "insert_ms": 59713.277,
+ "trigger_ms": 149.9,
+ "trigger_ms_per_1000_rows": 29.971,
+ "share_of_insert_time": 0.0025,
+ "verdict": "holds",
+ "limits": {
+  "trigger_ms_per_1000_rows_max": 50,
+  "share_of_insert_time_max": 0.1
+ },
+ "source": "eval/reports/phase-08.1-live/10-import.json"
+}
