@@ -472,7 +472,7 @@ class EnvironmentConfig {
         { id: 'anthropic/claude-sonnet-5.5', displayName: 'Claude Sonnet 5.5', anthropicId: 'claude-sonnet-5-5', supportsReasoning: true, reasoningMethod: 'effort', contextLength: 1000000 },
         { id: 'anthropic/claude-haiku-5.5', displayName: 'Claude Haiku 5.5', anthropicId: 'claude-haiku-5-5', supportsReasoning: true, reasoningMethod: 'effort', contextLength: 1000000 },
         { id: 'google/gemini-2.5-flash-lite', displayName: 'Gemini 2.5 Flash Lite', contextLength: 1048576 },
-        { id: 'google/gemini-2.5-flash', displayName: 'Gemini 2.5 Flash', contextLength: 1048576 },
+        { id: 'google/gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', contextLength: 1048576 },
         { id: 'meta-llama/llama-4-maverick', displayName: 'Llama 4 Maverick', isOpenSource: true, contextLength: 524288 },
         { id: 'cognitivecomputations/dolphin-mistral-24b-venice-edition:free', displayName: 'Venice: Uncensored', isFree: true, isOpenSource: true, isUncensored: true }
       ]),
