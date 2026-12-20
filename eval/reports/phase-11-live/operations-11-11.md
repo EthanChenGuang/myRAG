@@ -153,3 +153,7 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T14:34 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f5l-local-rerank-twin: RAG_RERANKER=local_bm25, RAG_RERANK_LOCAL_STATS to preview (2 edits) | 200 |
 | 2026-12-20T14:39 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f5l-local-rerank-twin state, dpl_4uAifTbQPAC636mDSyjWrk2f7sUK, READY and aliased | 200 |
 | 2026-12-20T14:39 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 5 (f5l) | 400 |
+| 2026-12-20T14:51 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f0-default probe (rerun): 10 edits (reranker none; disabled stages, lexical scoring, local stats to development; lexical search false; RAG_PIPELINE and RAG_INGEST_PIPELINE shared entries to production only, values unchanged; f0 entries legacy, legacy, off to preview) | 200 |
+| 2026-12-20T14:56 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f0-default probe state (rerun), dpl_FBDigGKEJfmQTr11DUBYJ4pabgdo, READY and aliased; production not redeployed | 200 |
+| 2026-12-20T14:58 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 6 (f0-default) | 400 |
+| 2026-12-20T14:57 | GET | vercel: rag-fin runtime log | 11-11 process.log of the f0-default probe (rerun) | 200 |

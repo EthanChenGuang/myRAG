@@ -172,3 +172,7 @@ run f2-v2-dense.served (reference as served; rerun after the hand-over): 357 tra
 run f2r-legacy-rule (rerun after the hand-over): 357 traces, vehicle dpl_6v1xQBDf28gkQ5nSNqWK4FBnTSKf
 run f3-lexical-twin (first recorded full run): 357 traces, vehicle dpl_Dxz45XL3HPeHntrVCsZx3ZnM1WUw
 run f5l-local-rerank-twin: 357 traces, vehicle dpl_4uAifTbQPAC636mDSyjWrk2f7sUK
+Reference A probe (rerun after the hand-over): served, 5 of 5 traces each with 25 candidates of R, 1 of 5 refused (vehicle dpl_FBDigGKEJfmQTr11DUBYJ4pabgdo, state f0-default; process.log read through the Vercel connector)
+actual OS-11-2: $0.02 (925840 query-byte tokens x $0.00000002 = $0.0185 over 12 usage lines: the five lost first runs (probe 1280, four runs of 92328) and the seven runs of 2026-12-20 (probe, reference, repeat, served, f2r, f3, f5l); usage file `usage-site-ladder.jsonl`)
+no generation call (OS-11-2) (rerun): the harness sends no include_answer in a --base-url run
+owner started OS-11-3: 2026-12-17T12:26 [from the owner word line above; the session that heard it recorded only the word line; preflight of OS-11-3 taken 2026-12-20 after the estimate]
