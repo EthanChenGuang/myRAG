@@ -184,5 +184,5 @@ run f5vd-voyage-rerank-dense-twin (hosted tracer, 20 items): 20 traces, vehicle 
 run f5vd-voyage-rerank-dense-twin (full): 357 traces, vehicle dpl_5JvdBwKho3eyHdeVptPniQKtsK3v; K run ok; 12603689 rerank-3 tokens reported by Voyage; OS-11-3 so far $1.37
 run f5vf-voyage-lite-twin (hosted tracer, 20 items): 20 traces, vehicle dpl_33JRA7cpwKMRk755tRme7kr9Fygs; K run ok; 713412 rerank-3-lite tokens reported by Voyage
 run f5vf-voyage-lite-twin (full): 357 traces, vehicle dpl_33JRA7cpwKMRk755tRme7kr9Fygs; K run ok; 13376098 rerank-3-lite tokens reported by Voyage
-actual OS-11-3: $1.66 (usage file `usage-site-rerank.jsonl`, 12 lines: Voyage rerank-3 41314243 tokens and rerank-3-lite 14089510 tokens as reported in the responses, question embeddings 292470 query-byte tokens; at list price, the Voyage free allowance not counted)
+actual OS-11-3: $1.66 (usage file `usage-site-rerank.jsonl`, 12 lines: Voyage rerank-3 27414243 tokens and rerank-3-lite 14089510 tokens as reported in the responses, question embeddings 292470 query-byte tokens; at list price, the Voyage free allowance not counted)
 no generation call (OS-11-3): the harness sends no include_answer in a --base-url run
