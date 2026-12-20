@@ -36,3 +36,4 @@ gates file sha256: 2919e06eb778f7b1db6855f6786c3dcbdc94998df14aa1bd35392d0e6bb3a
 SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
 
 - Cap (prose): this record first copied `$4.00 (2026-11-30)`; the owner raised the STRUCT cap to $7.50 on 2026-12-20, after the dry runs of part A and before any spend, and the cap line above now copies the decisions record's last STRUCT cap line (R0-5).
+profile site-rules-a: documents=1015 chunks=38856 spend=$0.31
