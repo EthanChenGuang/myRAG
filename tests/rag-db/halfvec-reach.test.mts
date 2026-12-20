@@ -123,6 +123,7 @@ const COVERED_FILES: Entry = {
   'src/app/api/process-document/route.ts': 'inserts chunks with embedding (legacy process-document route); covered by the trigger',
   'src/app/api/ai-to-rag/route.ts': 'inserts chunks with embedding (legacy ai-to-rag route); covered by the trigger',
   'scripts/rag/reprocess-documents.js': 'rewrites chunks with embedding (legacy reprocess script); covered by the trigger',
+  'scripts/rag/access-live-canary.mts': 'inserts chunks with embedding (operator live canary, plan 04.3-54); covered by the trigger',
   'src/lib/rag/backend/supabase-rpc.ts':
     'legacy dense RPC caller: sends p_dense_storage halfvec to the covered legacy function for a ready tenant (plan 12-08); names no table itself',
   'src/lib/rag/ingest/backfill/orchestrate.ts': 'writes deferred vectors through rag_write_deferred_vectors (a covered SQL writer); names no table itself',

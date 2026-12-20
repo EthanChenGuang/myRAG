@@ -26,6 +26,7 @@ import type {
   TranslateResult,
 } from '../transformer';
 import { CaptureRetriever } from './capture';
+import { strictOutputSubQuestionsWithFiltersJson } from './strict-output';
 import { invokeConfig, RAW_STRUCTURED_SCHEMAS, structured, structuredRaw, type ChatModelFactory } from './chat-model';
 import { LangChainAdapterError, raceAbort, toAdapterError, type LangChainTransform } from './errors';
 
@@ -47,7 +48,9 @@ function withoutListBound(json: Record<string, unknown>): Record<string, unknown
 }
 const SUB_QUESTIONS_WIRE_JSON: Record<string, unknown> = withoutListBound(RAW_STRUCTURED_SCHEMAS.SubQuestions);
 /** P-18: requested only while RAG_QUERY_SUBQ_FILTERS is effective; the switch-off request stays SubQuestions. */
-const SUB_QUESTIONS_WITH_FILTERS_WIRE_JSON: Record<string, unknown> = withoutListBound(RAW_STRUCTURED_SCHEMAS.SubQuestionsWithFilters);
+const SUB_QUESTIONS_WITH_FILTERS_WIRE_JSON: Record<string, unknown> = strictOutputSubQuestionsWithFiltersJson(
+  withoutListBound(RAW_STRUCTURED_SCHEMAS.SubQuestionsWithFilters),
+);
 
 export interface LangChainTransformerDeps {
   /** The shared post-check step (transformer.ts QUERY_TRANSFORM_FINISHERS), so results have exactly the native shapes. */
