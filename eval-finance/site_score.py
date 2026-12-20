@@ -219,7 +219,8 @@ def cmd_report(a):
         if first in ran and second in ran:
             pairs.append({'arm': first, 'other': second, 'sets': summary(run_rows(ran[first]), items, run_rows(ran[second]))})
     results = {'rules': 'g6', 'seed': SEED, 'resamples': RESAMPLES, 'metric': METRIC, 'rank_source': a.rank_source,
-               'reference': ran[a.reference]['run'], 'second_reference': ran[a.second_reference]['run'] if a.second_reference else None,
+               'reference': a.reference, 'reference_run': ran[a.reference]['run'], 'second_reference': a.second_reference,
+               'second_reference_run': ran[a.second_reference]['run'] if a.second_reference else None,
                'sets': sizes, 'arms': out_arms, 'pairs': pairs, 'ties': ties}
     os.makedirs(a.out, exist_ok=True)
     json.dump(results, open(os.path.join(a.out, 'results.json'), 'w'), indent=1, sort_keys=True)
