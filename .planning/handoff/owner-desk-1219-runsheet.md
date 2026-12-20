@@ -168,3 +168,8 @@ the writer or pick a time), then "执行 1064 medical" again.
 - Size: `documents` about 2 rows, `document_chunks` about 20 rows (1.7 MB). Long transactions 0, waiting locks 0, no lock on `documents`.
 - Expected: every step under 2 s; lock exposure as in the table above, trivial at this size.
 - Sentence to start B: **"执行 general: 1054 1055 1056 1057 1058 0410"** (each file with `SET lock_timeout = '5s';` first, stop rule as in A).
+
+### C 1064 medical: complete (owner typed "执行 1064 medical", 2026-12-20 11:41 UTC, after the 08.1-10 part B import stopped)
+Preflight go=true, no lock on `documents`, no long transactions, no other holder. 01, 02, 03, 04: each first try, under 0.8 s; lock waits
+after 01, 03, 04: 0/0/0. check.sql **ok true** (functions_equal_1064, column, CHECK, guard; check_validated false as expected). Step 05 not run.
+1064 is now on legal, finance and medical. Follow-up `rag:identifiers -- --dry-run` per tenant is for the owner or an app host (service-role env).
