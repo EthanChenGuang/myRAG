@@ -159,3 +159,10 @@ run f2-v2-dense-twin.repeat (noise, G6-10): 357 traces, same vehicle
 parity with arm 0 (full): 278 of 280
 run f2-v2-dense.served (reference as served): 357 traces, vehicle dpl_9pgTnrtRHkxh8Q2M1FnbqACyrrm4
 run f2r-legacy-rule: 357 traces, vehicle dpl_9wtTpJ45iwU8gDsPCfwWoWSLaFFa
+
+## Rerun after the hand-over (2026-12-20; outputs of the first OS-11-2 runs lost with the earlier container)
+
+hand-over: session session_01X342shu5uzxgjAuYtzPfMW took over the deployment lock 2026-12-17T22:15Z; the lines above stand
+preview eval secret reset by the owner 2026-12-20T11:45Z; each state rebuilt as a new preview deployment (owner approval relayed by the orchestrator, ~11:45Z)
+preflight OS-11-2 (rerun): ok at 612a8f67 (2026-12-20T11:49)
+run f2-v2-dense-twin (reference, reading run; rerun after the hand-over; outputs of the first run lost): 357 traces, vehicle dpl_FDMPBzV3Rxsa24exVMhuiVYhXo9s

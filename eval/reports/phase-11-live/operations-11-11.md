@@ -140,3 +140,4 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T12:28 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: f2-v2-dense-twin state (rerun), dpl_FDMPBzV3Rxsa24exVMhuiVYhXo9s, built after the Preview eval secret reset | 200 |
 | 2026-12-20T12:33 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 1 (dpl_FDMPBzV3...): past the secret check | 400 |
 | 2026-12-20T12:33 | GET | vercel: rag-fin read | 11-11 vehicle: rebuild 1 READY, alias on the vehicle domain | 200 |
+| 2026-12-20T12:33 | POST | arm run | 11-11 OS-11-2 f2-v2-dense-twin rerun (357 requests to the vehicle), K run ok | ok |
