@@ -83,3 +83,6 @@ attributes dry run: exit 2 invalid=0
 STRUCT-DATA owner start: 2026-12-20
 gates commit: b4a238459a9b40510465cdf9e5886a8ccf5b38d1
 gates file sha256: e2416b557404550566116bddf1fc54898f0ead9390b1c61958630b56c556dc65
+A2 numbers: trigger_ms_per_1000_rows=29.971 share_of_insert_time=0.0025
+A2: holds
+deployment restored: yes

@@ -74,3 +74,10 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 - Parts 00-04 applied (exit 0, 50 changed each). Part 05: exit 1 `unavailable`, no SQLSTATE; read-only check shows it committed in full (300 documents, 9,216 chunk rows = measured sum). The reply was lost in transit.
 - Finding: header rendering in the CLI needs `RAG_ATTRIBUTE_HEADER=true` in the command environment (apply.ts: `attributeHeaderEnabled`); the plan's part B env and gates paragraph 73's sentence omit it. Headers rendered: 0 of 300.
 - Waiting on the owner's choice; recommendation: (1) correct paragraph 73 by a new paragraph 74 before going on; (2) continue parts 06-20 with RAG_ATTRIBUTE_HEADER=true added; (3) render the 300 pending headers with the header route's own function (`renderPendingHeaders`, the code of POST /attribute-header action render) through the proxy, in ≤50-document batches; then B2, A2, probe.
+
+## Part B continued 2026-12-20 11:42Z–11:51Z (owner go "Fix headers and continue" / "同意你的方案 (1)-(4)，继续 part B")
+- B1 parts 06-20 exit 0 with the header switch; totals 1,015 documents, 34,436 chunk rows; header catch-up rendered 385 → 1,015/1,015 headers.
+- B2: 21 runs, 0 changed in each.
+- A2: holds (29.971 ms per 1,000 rows, share 0.0025); rolled back, nothing left.
+- Probe: 401 from the eval route (secret mismatch between the proxy's injected value and rag-med's RAG_EVAL_SECRET). rag-med values unchanged (hash equal), so `deployment restored: yes` written; lock still held until the probe is done.
+- Left: the probe (needs the right x-rag-eval-secret for myrag-medical-eval.vercel.app), lock release, step 7 (A3 reads and the usage read), `10-import.json`, the closing lines, task 2's verdict (reader counts), task 2 part 3 cleanup, SUMMARY.
