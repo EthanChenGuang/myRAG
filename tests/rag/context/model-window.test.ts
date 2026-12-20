@@ -93,7 +93,7 @@ describe('prompt-budget data files', () => {
       voice_document_budget: 2000,
       refine_max_calls: 4,
     });
-    // 05.2.1-20: the calibration tool wrote the one measured cell, for the fixture family only; real families keep the default
+    // 05.2.1-20 wrote the fixture cell; 05.2.1-25 added the openai cell from the live budget run; other real families keep the default
     expect(tokenizerCalibration()).toMatchObject({
       version: 1,
       encoding: 'cl100k_base',
@@ -101,8 +101,11 @@ describe('prompt-budget data files', () => {
       written_by: 'rag_eval.calibrate tokenizer',
     });
     const families = tokenizerCalibration().families ?? [];
-    expect(families.map((cell) => [cell.family, cell.source])).toEqual([['fixture', 'measured']]);
-    expect(families[0].samples).toBeGreaterThanOrEqual(20);
+    expect(families.map((cell) => [cell.family, cell.source])).toEqual([
+      ['fixture', 'measured'],
+      ['openai', 'measured'],
+    ]);
+    for (const cell of families) expect(cell.samples).toBeGreaterThanOrEqual(20);
   });
 
   it('an invalid prompt-budget file throws', () => {

@@ -12,6 +12,17 @@
       ],
       "samples": 294,
       "source": "measured"
+    },
+    {
+      "computed_at": "2026-12-20T18:58:27Z",
+      "factor": 1.0014,
+      "family": "openai",
+      "quantile": 0.95,
+      "run_ids": [
+        "budget-live"
+      ],
+      "samples": 462,
+      "source": "measured"
     }
   ],
   "version": 1,
