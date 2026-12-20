@@ -168,3 +168,7 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T15:40 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f5vf-voyage-lite-twin state, dpl_33JRA7cpwKMRk755tRme7kr9Fygs, READY and aliased | 200 |
 | 2026-12-20T15:41 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 9 (f5vf) | 400 |
 | 2026-12-20T16:05 | POST | management api: database/query (read_only) | 11-11 state: index-state.after | 201 |
+| 2026-12-20T15:55 | POST | storage: object create (x-upsert false, proxy-injected key) | 11-11 backup: site-ladder/11-11/priv-11-11-r6-20261220.tar.gz refused as too large (413), nothing written | 400 |
+| 2026-12-20T15:58 | POST | storage: object create (x-upsert false, proxy-injected key) | 11-11 backup: site-ladder/11-11/r6-20261220/backup-11-11.tar.gz.part00 | 200 |
+| 2026-12-20T15:58 | POST | storage: object create (x-upsert false, proxy-injected key) | 11-11 backup: site-ladder/11-11/r6-20261220/backup-11-11.tar.gz.part01 | 200 |
+| 2026-12-20T15:59 | GET | storage: authenticated object download (proxy-injected key) | 11-11 backup read back: two parts, joined sha256 equal | 200 |

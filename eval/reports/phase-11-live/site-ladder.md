@@ -272,3 +272,6 @@ G6-16: preview deployment, report only; no budget read
 parity with arm 0 (full): 278 of 280
 R after: 42994 chunks, lexical version 2, legacy vectors 42167, profile vectors 0, statistics none, active profile openai-3-small-1536
 G6-5: PASS
+backup sha256: 5af9ba189c286a78474143df75739c7b14fd407cd246485000f3e0eb5793e4ea
+backup: `site-ladder/11-11/r6-20261220/backup-11-11.tar.gz.part00` and `.part01` in `eval-artifacts` (69889213 bytes in two parts, the bucket refuses one object of that size), uploaded create-only through the proxy-injected finance storage key and read back equal
+ladder runs recorded
