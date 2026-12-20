@@ -141,3 +141,20 @@ after 05; check.sql **ok true** (copy rows 0, mismatched 0). 1059 OK, check as o
 check as on legal (rescore rows 0, settings rows 0). Final lock waits 0/0/0.
 
 Medical now matches legal and finance on 1047–1052, 1059, 1062, 1063 (plus 1045 index). Every switch row absent; copy empty (no state row).
+
+### C 1064 legal: complete
+Preflight go=true (documents about 1.4k rows, 55 MB; no locks, no long transactions). 01 column, 02 CHECK NOT VALID, 03 guard trigger,
+04 functions: each first try, under 1.4 s; lock waits after 01, 03, 04: 0/0/0. check.sql **ok true** (functions_equal_1064, column, CHECK,
+guard; check_validated false as expected). Step 05 not run.
+
+### C 1064 finance: complete
+Preflight go=true (about 0.2k rows, 25 MB). Steps 01–04 first try, under 1 s; lock waits 0/0/0. check.sql **ok true**. Step 05 not run.
+
+### C 1064 medical: STOPPED at step 01 (two 55P03), nothing changed
+Preflight go=true, but `documents_locks` read "RowExclusiveLock, RowShareLock" with `blocking_locks` 2 (a session was writing).
+Step 01 → **55P03** after the 5 s lock_timeout (rolled back). The holder, read only: one PostgREST (`authenticator`) RPC call, active
+for 22 s, holding RowExclusiveLock and RowShareLock on `documents`. Once it finished the preflight read go=true with no locks; the one
+allowed resend of step 01 → **55P03** again (stop rule: second 55P03 on the same step). Afterwards: no lock on `documents`, column absent,
+nothing created; no documents or chunks created in the last 10 minutes; one PostgREST call active. Medical keeps making long PostgREST calls
+that write `documents` (likely eval or a backfill RPC on the medical eval deployment); 1064 there needs a quiet moment (owner to pause
+the writer or pick a time), then "执行 1064 medical" again.
