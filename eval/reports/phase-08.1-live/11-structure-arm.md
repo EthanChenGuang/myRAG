@@ -1,0 +1,22 @@
+# Plan 08.1-11: structure and attribute arms (medical site)
+
+Executor session: session_01X342skBZAe9wzR9jvSque7, branch `exec/08.1-11` from `exec/08.1-10` 7b0d90f3d. Target: the medical site's database (Supabase `fsgaeysipkukqoocgzbx`, shown as `e9539992`) and Vercel project `rag-med`. Counts, ids, hashes and dollars only.
+
+## Registration
+
+registered before run
+gates commit: 5a81edcc889be2edf49977cc197f15a2a54ea353
+gates file sha256: f9c4dcde73fee7abe836179f694eab7d9f808db85076b78c92abc66cbcea55e3
+SHA256SUMS sha256: 42dca1cc5930e82cfaba7e3668bf9224fa30e61f164bf3fa58b873d618e76005
+golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f30f
+manifest in force: v2 sha256 43d7210bd5b6898ae6a2d86f72cfcabe8670c5b93479a840be7d51e1a6400fca files=1018
+baseline ref-a sha256: c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb
+baseline ref-b sha256: fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f
+STRUCT cap approved: $4.00 (2026-11-30)
+child tokens: 448
+
+## Task 1
+
+STRUCT step 1 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=ready-count)
+current ready documents: 1015
+STRUCT step 1 actual: $0.00
