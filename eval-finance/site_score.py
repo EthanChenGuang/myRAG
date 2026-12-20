@@ -218,7 +218,7 @@ def cmd_report(a):
     for first, second in (('f5vf-voyage-lite', 'f5v-voyage-rerank'), ('f5v-voyage-rerank', 'f5vd-voyage-rerank-dense')):
         if first in ran and second in ran:
             pairs.append({'arm': first, 'other': second, 'sets': summary(run_rows(ran[first]), items, run_rows(ran[second]))})
-    results = {'seed': SEED, 'resamples': RESAMPLES, 'metric': METRIC, 'rank_source': a.rank_source,
+    results = {'rules': 'g6', 'seed': SEED, 'resamples': RESAMPLES, 'metric': METRIC, 'rank_source': a.rank_source,
                'reference': ran[a.reference]['run'], 'second_reference': ran[a.second_reference]['run'] if a.second_reference else None,
                'sets': sizes, 'arms': out_arms, 'pairs': pairs, 'ties': ties}
     os.makedirs(a.out, exist_ok=True)
