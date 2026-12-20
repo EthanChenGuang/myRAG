@@ -1,4 +1,4 @@
-import type { z } from 'zod/v3';
+import { z } from 'zod/v3';
 import type { RetrievalFilterInput, VersionScope } from '../backend/types';
 import { SubQuestionsWithFiltersSchema } from '@/lib/rag-eval/contracts.generated';
 import { matchRelativeTime } from './rewrite-gate';
@@ -8,6 +8,34 @@ const SUB_QUESTION_SPEC_SCHEMA = SubQuestionsWithFiltersSchema.shape.questions.e
 const FILTER_OR_NULL_SCHEMA = SUB_QUESTION_SPEC_SCHEMA.shape.filter;
 
 export type SubQuestionFilter = NonNullable<z.infer<typeof FILTER_OR_NULL_SCHEMA>>;
+
+/**
+ * Strict structured output (OpenAI response_format strict) needs every property listed as required, so the wire form of a
+ * filter makes `versions` and both bounds of its range required and nullable; parseProposedFilter maps it back to the
+ * contract (a null bound is left out, a range with no bound is no version scope).
+ */
+const FILTER_OBJECT_SCHEMA = (FILTER_OR_NULL_SCHEMA as unknown as z.ZodUnion<[z.AnyZodObject, z.ZodNull]>).options[0];
+const STRICT_OUTPUT_VERSION_RANGE = z.object({ from: z.string().date().nullable(), to: z.string().date().nullable() }).strict();
+const STRICT_OUTPUT_FILTER_SCHEMA = FILTER_OBJECT_SCHEMA.extend({
+  versions: z.union([z.enum(['current', 'all']), STRICT_OUTPUT_VERSION_RANGE, z.null()]),
+}).strict();
+/** One sub-question spec as sent to the decomposer while RAG_QUERY_SUBQ_FILTERS is effective. */
+export const SUB_QUESTION_SPEC_STRICT_OUTPUT_SCHEMA = z
+  .object({ filter: z.union([STRICT_OUTPUT_FILTER_SCHEMA, z.null()]), text: SUB_QUESTION_SPEC_SCHEMA.shape.text })
+  .strict();
+
+type JsonObject = Record<string, unknown>;
+
+/** Maps a strict-output filter back to the contract: null range bounds are left out, an empty range is no version scope. */
+function contractShapedFilter(raw: unknown): unknown {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const versions = (raw as JsonObject).versions;
+  if (versions === null || typeof versions !== 'object' || Array.isArray(versions)) return raw;
+  const range = versions as JsonObject;
+  if (range.from !== null && range.to !== null) return raw;
+  const bounds = Object.fromEntries(Object.entries(range).filter(([, value]) => value !== null));
+  return { ...(raw as JsonObject), versions: Object.keys(bounds).length === 0 ? null : bounds };
+}
 
 /** The field names a decomposer may propose; rendered into the prompt addendum from here. */
 export const SUB_QUESTION_FILTER_FIELDS = ['date_range', 'versions', 'scopes', 'doc_types', 'languages'] as const;
@@ -55,7 +83,7 @@ export type ParsedProposal = { ok: true; filter: SubQuestionFilter | null } | { 
 
 /** D-06: a proposed filter that fails the generated contract (extra keys, wrong types, bad slugs) is dropped by the caller. */
 export function parseProposedFilter(raw: unknown): ParsedProposal {
-  const parsed = FILTER_OR_NULL_SCHEMA.safeParse(raw);
+  const parsed = FILTER_OR_NULL_SCHEMA.safeParse(contractShapedFilter(raw));
   if (!parsed.success) return { ok: false };
   return { ok: true, filter: parsed.data ?? null };
 }
