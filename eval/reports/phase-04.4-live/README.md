@@ -28,6 +28,25 @@ Known live state from the repository records (not re-read in this session; nothi
   here is `bm25` against `ts_rank_cd`; a flip of the shipped default would also need the RRF arm with `bm25` not to lose
   to dense alone on the site where it would serve. Finance is not this plan's eval project; its BM25 rung stays with 11-21.
 
+## Read-only check of the medical database (2026-12-20T16:5xZ)
+
+Allowed by the orchestrator under the owner's standing instruction; catalog and SELECT queries only, through the Management
+API with `read_only: true`, no service-role key, nothing written.
+
+- Present (body or object markers): 0900 to 0904 tables (4 of 4), 0905 cluster tables (2 of 2), 0938 (`p_df_mode`), 1026
+  (live-profile index and body test), 1035, 1036, 1043, 1044 (table and fallback lines), 1046 (`statement_timeout=15s` on both
+  search functions), 1048 (`p_dense_storage`), 1051, 1052, 1057 (runs table), 1059, 1062, 1063. One overload each of
+  `hybrid_search_chunks` and `rag_bm25_search_chunks`. Lexical indexes on `document_chunks`:
+  `idx_document_chunks_lexical_tsv`, `idx_document_chunks_live_profile`, `idx_document_chunks_lexical_tenant_profile`.
+- `rag_runtime_settings`: no row (gather bound, first-pass bound, term order and rescoring switch all unset: the unbounded
+  1035/1036 statements serve unless a session setting is given).
+- Lexical statistics: one tenant (sha256 `e65967d2...3d8b`), raw `ready` (rebuilt 2026-11-30, compacted 2026-12-13),
+  `cluster_status` null; 15,435 pending rows not yet compacted; no open paged run; 66,040 chunks with lexical text.
+- Duplicate clusters: 0 rows in `rag_dup_clusters`; cluster units 0, cluster dirty 0.
+- Consequence for Task 3: before the raw arms, `npm run rag:lexstats -- compact --tenant <key>` then `check` (owner, DB
+  write); before the cluster arms, `npm run rag:dup-clusters` and `rag:lexstats -- enable --cluster` then `check --cluster`
+  (owner, DB writes). Task 2's migration presence is confirmed; its re-apply and anon/authenticated refusal calls remain.
+
 ## Checklist
 
 - [ ] Task 2: migrations verified (0900 to 0905, 0938 and the bounding migrations above present and re-applied once;
