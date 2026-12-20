@@ -30,3 +30,7 @@ dry run site-rules-a: documents=1015 of 1015 projected cost=$0.31
 dry run site-rules-header-a: documents=1015 of 1015 projected cost=$0.33
 
 - Dry runs (prose): site-ctl-a 156557 children, 132933234 tokens; site-rules-a 38856 children, 15474228 tokens; site-rules-header-a 38856 children, 16259907 tokens; parents 0 and documents without parse output 0 in each. Together $3.30, inside the STRUCT cap of $4.00 (G11-2 met), which would leave about $0.70 of the cap for the arm runs.
+
+gates commit: 646dc52e0d7b53c72a22be4fe707f295dc7e15d9
+gates file sha256: 2919e06eb778f7b1db6855f6786c3dcbdc94998df14aa1bd35392d0e6bb3ac99
+SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
