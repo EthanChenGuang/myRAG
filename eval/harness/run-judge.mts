@@ -122,6 +122,29 @@ function inputsOf(answer: LabelledAnswer) {
   };
 }
 
+/**
+ * src/lib/env.ts refuses to load without these server and public variables, and the real judge imports it for OPENROUTER_API_KEY only.
+ * A real-judge calibration run touches no database and no OpenAI endpoint, so each one that is unset gets a fixture placeholder;
+ * OPENROUTER_API_KEY and every variable already set are left as they are.
+ */
+export const REAL_JUDGE_BOOT_PLACEHOLDERS: Readonly<Record<string, string>> = {
+  OPENAI_API_KEY: 'sk-fixture-placeholder-key-0000000000',
+  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role-key-placeholder',
+  NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:9',
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: 'fixture-anon-key-placeholder',
+};
+
+export function applyRealJudgeBootEnv(target: Record<string, string | undefined>): string[] {
+  const filled: string[] = [];
+  for (const [name, value] of Object.entries(REAL_JUDGE_BOOT_PLACEHOLDERS)) {
+    if ((target[name] ?? '').trim() === '') {
+      target[name] = value;
+      filled.push(name);
+    }
+  }
+  return filled;
+}
+
 /** One line per answer; the fake judge is installed for the run and removed afterwards. */
 export async function runJudgeOverLabelled(
   answers: readonly LabelledAnswer[],
@@ -196,6 +219,7 @@ async function main(): Promise<number> {
     }
     throw error;
   }
+  if (judge !== 'fake') applyRealJudgeBootEnv(process.env);
   const lines = await runJudgeOverLabelled(answers, { judge, generatorModel: values['generator-model']?.trim() });
   const out = path.resolve(values.out);
   fs.mkdirSync(path.dirname(out), { recursive: true });

@@ -62,12 +62,12 @@
     },
     {
       "id": "calc_live_error_rate",
-      "status": "pending",
-      "date": "",
-      "by": "",
-      "evidence": "",
+      "status": "done",
+      "date": "2026-12-20",
+      "by": "executor session on exec/05.2-40-prep, owner approval relayed by the orchestrator (2026-12-20, cap $2)",
+      "evidence": "45 multi_step_calc items each (15 per language), 0 answer errors; answered 43 (off) and 42 (on). numeric_correctness (all items): off 0.533 (en 0.000, it 0.867, zh 0.733), on 0.400 (en 0.333, it 0.333, zh 0.533); numeric_correctness_effective on 0.444 (en 0.333, it 0.400, zh 0.600). paraphrase_consistency: off 0.533 (en 0.200, it 0.800, zh 0.600), on 0.133 (en 0.000, it 0.000, zh 0.400). Tool on: calc_used_rate 0.622, calc_not_verified_rate 0.600, calc_review_rate 0.733. Retrieval identical (recall@5 0.893, mrr 0.807 both). Generation p50 2478 ms off, 9932 ms on. Reports: eval/reports/phase-05.2.1/live-calc/calc-tool-off.md, calc-tool-on.md.",
       "reason": "",
-      "command": "nightly workflow (tier daily), job calc-live; or run-nightly.mts --calc-live with calc-live-tool-off.json and calc-live-tool-on.json, --generator live",
+      "command": "NODE_USE_ENV_PROXY=1 npx tsx eval/harness/run-nightly.mts --calc-live eval/config/runs/calc-live-tool-<off|on>.json --generator live --generator-model openai/gpt-4.1-mini --out eval/out/nightly-calc-tool-<off|on> (key supplied by the session proxy for openrouter.ai)",
       "prerequisites": [
         "OPENROUTER_API_KEY as a repository secret (workflow) or in the shell (local run)",
         "the owner's dispatch of the nightly workflow"
@@ -78,7 +78,24 @@
         "date": "2026-12-20",
         "exit": 0,
         "result": "check-workflows: OK (calc-live job present, skips without the key)"
-      }
+      },
+      "run_ids": {
+        "calc-live-tool-off": "3421ea76-ba2f-43b9-9210-324cb165cb8a",
+        "calc-live-tool-on": "76a61478-9142-4478-9b32-84b76ec13fa4"
+      },
+      "generator_model": "openai/gpt-4.1-mini (chosen over the harness default, a larger model, to stay inside the approved cap)",
+      "spend_usd": {
+        "tool_off": 0.0377,
+        "tool_on": 0.2745,
+        "total": 0.3122,
+        "source": "OpenRouter key usage before and after each run"
+      },
+      "d78_recommendation": "not recommended: numeric correctness fell with the tool (0.533 to 0.400 overall; it and zh fell, only en rose from 0.000), paraphrase consistency fell (0.533 to 0.133), and generation latency rose about fourfold. RAG_CALC_TOOL and RAG_CALC_CHECK stay off by default for Phase 7.",
+      "follow_ups": [
+        "en numeric_correctness 0.000 with the tool off on a model that answers it and zh well: check whether the en calc items or their scorer (decimal and unit parsing) are at fault before any further calc reading (gap-closure candidate)",
+        "calc_not_verified_rate 0.600 with the tool on: operands or results often not located in the context; review the locator on real answers",
+        "one live run per arm on one small model; a second generator family would be needed before any default change"
+      ]
     },
     {
       "id": "budget_live_calibration",
