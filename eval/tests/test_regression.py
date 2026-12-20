@@ -172,10 +172,10 @@ def _stage_a(world, harness) -> Path:
     return out
 
 
-def _plan_b(world, harness) -> Path:
+def _plan_b(world, harness, *extra) -> Path:
     decision = _stage_a(world, harness)
     out = world["dir"] / "plan-b.json"
-    args = ["plan", "--stage", "b", "--split", "test", "--fixtures", "--out", out, "--stage-a-decision", decision, "--incumbent", INCUMBENT_FILE]
+    args = ["plan", "--stage", "b", "--split", "test", "--fixtures", "--out", out, "--stage-a-decision", decision, "--incumbent", INCUMBENT_FILE, *extra]
     assert _main(args) == 0
     return out
 
@@ -319,6 +319,38 @@ def test_stage_b_run_records_every_test_split_use_and_decide_writes_a_valid_prov
     for name, sha in decision.config_hashes.items():
         assert f"| {name} | `{sha}` |" in markdown
     assert not list(world["decisions"].glob("defaults-2*.md"))
+
+
+def test_stage_b_with_pgvector_only_records_external_backends_as_not_provisioned(world):
+    harness = FakeHarness()
+    plan_path = _plan_b(world, harness, "--backends", "pgvector")
+    plan = RegressionPlan.model_validate_json(plan_path.read_text())
+    names = [config.name for config in plan.configs]
+    assert not [name for name in names if name.startswith(("b.weaviate.", "b.qdrant."))]
+    assert [name for name in names if name.startswith("b.pgvector.")] == ["b.pgvector.c1", "b.pgvector.c2"]
+    assert plan.test_split_budget == len(plan.configs)
+    harness.calls.clear()
+    assert _run_b(world, plan_path, harness) == 0
+    assert not [call for call in harness.calls if call.startswith(("b.weaviate.", "b.qdrant."))]
+    assert _decide_b(world, plan_path, "--fixtures") == 0
+    decision = DefaultsDecision.model_validate_json(world["record"].read_text())
+    comparison = decision.backend_comparison
+    assert decision.backend == "pgvector" and comparison.winner == "pgvector" and comparison.reason == "no_valid_backend"
+    assert {(result.backend, result.valid, result.invalid_reason) for result in comparison.results} == {
+        ("weaviate", False, "backend_not_provisioned"),
+        ("qdrant", False, "backend_not_provisioned"),
+    }
+    assert "backend_not_provisioned" in (world["decisions"] / "defaults-fixtures.md").read_text()
+
+
+def test_stage_b_backends_must_include_pgvector_and_name_known_backends(world, capsys):
+    harness = FakeHarness()
+    decision = _stage_a(world, harness)
+    for value in ("weaviate,qdrant", "pgvector,milvus"):
+        out = world["dir"] / "plan-bad.json"
+        args = ["plan", "--stage", "b", "--split", "test", "--fixtures", "--out", out, "--stage-a-decision", decision, "--incumbent", INCUMBENT_FILE, "--backends", value]
+        assert _main(args) != 0 and not out.exists()
+    assert _main(["plan", "--stage", "a", "--split", "dev", "--fixtures", "--out", world["dir"] / "a-bad.json", "--incumbent", INCUMBENT_FILE, "--backends", "pgvector"]) != 0
 
 
 def test_a_second_run_reuses_the_outputs_and_records_no_new_use(world):
