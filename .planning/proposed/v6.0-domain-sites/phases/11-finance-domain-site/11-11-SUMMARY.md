@@ -61,3 +61,34 @@ Task 1 of `11-11-PLAN.md`: registration lines, egress, inputs, state queries, th
    - `domain added`: add a spare custom domain to `rag-fin` (for example a `laoxiang.app` subdomain whose DNS you control), without assigning it to Production; the session assigns it to the vehicle and removes it at the restore.
    - `bypass in the proxy`: create a Protection Bypass for Automation secret on `rag-fin` and add it as a network secret for the vehicle's host in this environment's settings (header `x-vercel-protection-bypass`); it is revoked at the restore.
 3. **Upload addresses (R6-9):** signed upload addresses under `site-ladder/11-11/` in `eval-artifacts`, one per object, for the backup before a stop and at the end. The session names the objects when it asks.
+
+---
+
+## Completion 2026-12-20 (Revision 6; session session_01X342shu5uzxgjAuYtzPfMW, after the hand-over)
+
+- **Hand-over:** the earlier container was lost, and with it every private output of OS-11-2. The inputs and stop1 were restored from `eval-artifacts`, and every hash matched. The 17 missing operations rows were rebuilt from Vercel's own records.
+- **Secret reset:** the owner reset the Preview `RAG_EVAL_SECRET` on 2026-12-20. That made every earlier build unusable, so each state was rebuilt as a new Preview deployment: 9 builds, from 2026-12-20T13:36Z on through the orchestrator session, which held the Vercel writes. Production was never redeployed.
+- **Runs (all `K run` ok):**
+  - OS-11-2: the probe (served, 5 of 5), the reference twice, served, f2r, f3 and f5l.
+  - OS-11-3: f5v, f5vd and f5vf, each a 20-item tracer and then 357 items.
+  - f4-bm25: not run (owner decision 18 (b)).
+- **Readings (`K readings --rules g6` ok):**
+  - f3 and f5l: shown worse than the reference on all.
+  - f5v, f5vf and f5vd: shown better on all and on every pooled set.
+  - Leader: `f5vd-voyage-rerank-dense` (G6-11 step c). Reranker candidates: f5v, f5vf, f5vd.
+  - Noise: 0 of 280. Parity with arm 0: 278 of 280.
+  - R after equals R before (G6-5 PASS). No activation.
+- **Spend:** OS-11-1 $0.0003, OS-11-2 $0.0185 (the lost first runs counted), OS-11-3 $1.66 at list price. Total about $1.68, under each cap.
+- **Restore:** the Preview names equal the recorded 26 (sha256 3973aaa3…) and the Production names the recorded 30 (aeb6cdf7…). `preview restored: yes`, and the lock is released.
+- **Pending the owner, in the dashboard:**
+  - Delete the 26 entries parked in development.
+  - Decide on Preview `RAG_EVAL_SECRET` and `VOYAGE_API_KEY`.
+  - Remove the domain `rag-fin-eval.laoxiang.app`.
+  - Revoke the bypasses "11-11 r6 (revoke after run)" and "11-11 (revoke after run)", and decide on the bypass without a note.
+- **Deviations, made under standing authority (the owner may overturn them):**
+  - Each hosted arm ran its tracer and its full run on one build.
+  - The f3 tracer's OS-11-1 usage line was rebuilt by computation.
+  - Four operations-row minutes written as "1x" were set to the nearest known minute.
+  - `site_score.py report` was fixed on `ops/orchestrator-briefs` (cc50f3fc, 651e9bdc): it now writes `rules: g6` and the reference by arm name, as `K readings` requires.
+- **Backup:** `site-ladder/11-11/r6-20261220/backup-11-11.tar.gz.part00` and `.part01`, sha256 5af9ba18…, read back equal.
+- **Gates run:** `K target`, `items`, `sha`, `preflight` (OS-11-2, OS-11-3), `env-sh` (every state), `run` (every run), `run-usage`, `probe-a`, `readings --rules g6`, `index-state`, `ops-rows`, `count`. No product code changed, so the repository's typecheck and test gates do not apply.

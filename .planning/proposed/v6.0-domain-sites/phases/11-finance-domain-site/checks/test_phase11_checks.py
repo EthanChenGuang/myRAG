@@ -2186,6 +2186,33 @@ class RunCommand(RunCase):
         self.assertEqual(self.check()[0], 1)
         self.assertEqual(self.check('--request-option', 'embedding_profile=qwen3-8b-1024')[0], 1)
 
+    def test_null_request_options_are_not_held(self):
+        """Amendment 10 (2026-12-16): a harness that writes the G7 keys with null values holds no option."""
+        self.rf.run_dir(self.root, 'f2-v2-dense', options={'embedding_profile': None, 'embedding_bindings': None, 'domain_control_leg': None})
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_non_null_request_option_beside_nulls_still_fails(self):
+        self.rf.run_dir(self.root, 'f6-v2-dense-profiles', options={'embedding_profile': 'voyage-4-large-1024', 'embedding_bindings': None, 'domain_control_leg': None})
+        self.assertEqual(self.check()[0], 1)
+        self.assertEqual(self.check('--request-option', 'embedding_profile=voyage-4-large-1024')[0], 0)
+
+    def test_given_option_against_a_null_value_fails(self):
+        self.rf.run_dir(self.root, 'f6-v2-dense-profiles', options={'embedding_profile': None})
+        self.assertEqual(self.check('--request-option', 'embedding_profile=voyage-4-large-1024')[0], 1)
+
+    def test_twin_candidates_mode_record_reads_the_twin_file(self):
+        """Amendment 11: under rank source twin-candidates the reading run is the twin file's run, as under twin-kept."""
+        self.rf.run_dir(self.root, 'f3-lexical-twin')
+        self.rf.run_dir(self.root, 'f2-v2-dense.served')
+        record = self.rf.record('site-ladder.md', 'rank source: twin-candidates\n')
+        code, out = self.check('--mode-record', record)
+        self.assertEqual(code, 0, out)
+        self.rf.run_dir(os.path.join(self.root, 'b'), 'f3-lexical')
+        code, out = self.check('--mode-record', record)
+        self.assertEqual(code, 1, out)
+        self.assertIn('f3-lexical', out)
+
     def test_option_from_a_record_line(self):
         record = self.rf.record('site-embedding.md', 'kept profile: none [rule G7-9]\n')
         self.assertEqual(self.check('--request-option', f'embedding_profile=@{record}::kept profile')[0], 0)
@@ -2550,11 +2577,52 @@ class RankSource(RunCase):
         self.tracer()
         self.assertEqual(self.check('refusal-stage switch: removes the refusal decision\ntwin kept depth: short\nrank source: twin-kept\n')[0], 1)
 
+    def short_twin(self, twin, count=9):
+        twins = rows(os.path.join(twin, 'traces.jsonl'))
+        for trace in twins:
+            trace['candidates'] = trace['candidates'][:count]
+        jsonl(os.path.join(twin, 'traces.jsonl'), twins)
+
     def test_fails_neither_proof(self):
-        self.tracer(twin_refused=True, candidates=9)
+        _, twin = self.tracer(twin_refused=True, candidates=9)
+        self.short_twin(twin)
         self.assertIn('no rank source', self.check('rank source: candidates\n')[1])
         self.tracer(twin_refused=True, kept_order=False)
         self.assertEqual(self.check('refusal-stage switch: does not remove the refusal decision\ntwin kept depth: full\nrank source: candidates\n')[0], 1)
+
+    def test_twin_candidates(self):
+        """Amendment 11: the twin refuses as served and the served candidates stop at 8; the twin's 12 candidates hold its kept list."""
+        self.tracer(twin_refused=True, candidates=8)
+        n = len(self.rf.items)
+        lines = ('refusal-stage switch: does not remove the refusal decision\ntwin kept depth: full\nrank source: twin-candidates\n'
+                 f'twin and served refusal decisions equal: {n} of {n}\ntwin and served rank lists equal on the served depth: {n} of {n}\n')
+        code, out = self.check(lines)
+        self.assertEqual(code, 0, out)
+        self.assertIn('rank source: twin-candidates', out)
+
+    def test_twin_candidates_needs_its_two_report_lines(self):
+        self.tracer(twin_refused=True, candidates=8)
+        code, out = self.check('refusal-stage switch: does not remove the refusal decision\ntwin kept depth: full\nrank source: twin-candidates\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn('twin and served refusal decisions equal', out)
+
+    def test_fails_when_the_twin_candidates_are_short(self):
+        served, twin = self.tracer(twin_refused=True, candidates=8)
+        twins = rows(os.path.join(twin, 'traces.jsonl'))
+        for trace in twins:
+            trace['candidates'] = trace['candidates'][:9]
+        jsonl(os.path.join(twin, 'traces.jsonl'), twins)
+        self.assertIn('no rank source', self.check('rank source: twin-candidates\n')[1])
+
+    def test_rank_list_per_mode(self):
+        trace = {'kept': [{'chunk_id': 'k1'}], 'candidates': [{'chunk_id': f'c{i}'} for i in range(1, 13)]}
+        twin = os.path.join(self.root, 'f2-v2-dense-twin')
+        arm = os.path.join(self.root, 'f2-v2-dense')
+        self.assertEqual(K.rank_list(trace, twin, 'twin-kept'), ['k1'])
+        self.assertEqual(K.rank_list(trace, twin, 'twin-candidates'), [f'c{i}' for i in range(1, 11)])
+        self.assertEqual(K.rank_list(trace, arm, 'candidates'), [f'c{i}' for i in range(1, 11)])
+        self.assertEqual(K.rank_list(trace, twin), ['k1'])
+        self.assertEqual(K.rank_list(trace, arm), [f'c{i}' for i in range(1, 11)])
 
     def test_fails_no_refused_trace(self):
         self.tracer(served_refused=False)
@@ -5160,14 +5228,14 @@ class RevisionFourEntry(unittest.TestCase):
         planned = subprocess.run(['git', 'log', '--format=%H', REVISION_3_LAST + '..' + ref, '--', PHASE_PATH + '/11-GATES.md'],
                                  cwd=root, capture_output=True, text=True, check=True).stdout.split()
         # Amendment 9: on the HEAD fallback the log also lists the commits that Revisions 6 and 7 name; they are no Revision 4 commits.
-        planned = [one for one in planned if one not in REVISION_6 + REVISION_7]
+        planned = [one for one in planned if one not in REVISION_6 + REVISION_7 + AMENDMENT_3]  # Amendment 11: and Amendment 3
         self.assertEqual(sorted(planned), sorted(REVISION_4))
         self.assertEqual(planned[-1], REVISION_4_FIRST)
         named = sorted(commit for commit, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_4_STEPS)
         self.assertEqual(named, sorted(planned))
         on_branch = subprocess.run(['git', 'log', '--format=%H', REVISION_3_LAST + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
                                    cwd=root, capture_output=True, text=True, check=True).stdout.split()
-        self.assertEqual(sorted(set(on_branch) - set(planned) - set(REVISION_6) - set(REVISION_7)), [], 'a commit of the gates after a2252a33 belongs to another revision: stop and report')
+        self.assertEqual(sorted(set(on_branch) - set(planned) - set(REVISION_6) - set(REVISION_7) - set(AMENDMENT_3)), [], 'a commit of the gates after a2252a33 belongs to another revision: stop and report')
 
     def test_revision_four_names_two_steps_and_earlier_entries_stand(self):
         self.assertEqual(K.REVISION_4_STEPS, frozenset({'OS-21-1', 'OS-21-2'}))
@@ -5177,7 +5245,7 @@ class RevisionFourEntry(unittest.TestCase):
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
         self.assertEqual(len([one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.LATER_WAVE_STEPS]), 5)
         self.assertIs(K.GATE_AMENDMENTS.get(REVISION_3_LAST), K.LATER_WAVE_STEPS)
-        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6) + len(REVISION_7))  # Revision 6 and 7 entries
+        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6) + len(REVISION_7) + len(AMENDMENT_3))  # Revision 6 and 7 entries
         with open(HELPER, encoding='utf-8') as handle:
             self.assertEqual(sum(1 for one in handle if one.startswith('GATE_AMENDMENTS = {')), 1)
 
@@ -5834,13 +5902,14 @@ class RevisionSixEntry(unittest.TestCase):
         planned = subprocess.run(['git', 'log', '--format=%H', REVISION_6_BASE + '..' + ref, '--', PHASE_PATH + '/11-GATES.md'],
                                  cwd=root, capture_output=True, text=True, check=True).stdout.split()
         # Amendment 9: on the HEAD fallback the log also lists the commits that Revision 7 names; they are no Revision 6 commits.
-        planned = [one for one in planned if one not in REVISION_7]
+        # Amendment 11: nor are the commits of Amendment 3 of the gates.
+        planned = [one for one in planned if one not in REVISION_7 and one not in AMENDMENT_3]
         self.assertEqual(sorted(planned), sorted(REVISION_6))
-        named = sorted(commit for commit, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_6_STEPS)
+        named = sorted(commit for commit, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_6_STEPS and commit not in AMENDMENT_3)
         self.assertEqual(named, sorted(planned))
         on_branch = subprocess.run(['git', 'log', '--format=%H', REVISION_6_BASE + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
                                    cwd=root, capture_output=True, text=True, check=True).stdout.split()
-        self.assertEqual(sorted(set(on_branch) - set(planned) - set(REVISION_7)), [], 'a commit of the gates after 49a59238 belongs to another revision: stop and report')
+        self.assertEqual(sorted(set(on_branch) - set(planned) - set(REVISION_7) - set(AMENDMENT_3)), [], 'a commit of the gates after 49a59238 belongs to another revision: stop and report')
 
     def test_revision_six_names_four_steps_and_earlier_entries_stand(self):
         self.assertEqual(K.REVISION_6_STEPS, frozenset({'OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'}))
@@ -5851,7 +5920,7 @@ class RevisionSixEntry(unittest.TestCase):
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
         self.assertEqual(len([one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.LATER_WAVE_STEPS]), 5)
         self.assertEqual(sorted(one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_4_STEPS), sorted(REVISION_4))
-        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6) + len(REVISION_7))
+        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6) + len(REVISION_7) + len(AMENDMENT_3))
         with open(HELPER, encoding='utf-8') as handle:
             self.assertEqual(sum(1 for one in handle if one.startswith('GATE_AMENDMENTS = {')), 1)
 
@@ -5960,12 +6029,13 @@ class RevisionSevenEntry(unittest.TestCase):
             ref = 'HEAD'
         planned = subprocess.run(['git', 'log', '--format=%H', REVISION_7_BASE + '..' + ref, '--', PHASE_PATH + '/11-GATES.md'],
                                  cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        planned = [one for one in planned if one not in AMENDMENT_3]  # Amendment 11: the HEAD fallback also lists Amendment 3
         self.assertEqual(sorted(planned), sorted(REVISION_7))
         named = sorted(commit for commit, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_7_STEPS)
         self.assertEqual(named, sorted(planned))
         on_branch = subprocess.run(['git', 'log', '--format=%H', REVISION_7_BASE + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
                                    cwd=root, capture_output=True, text=True, check=True).stdout.split()
-        self.assertEqual(sorted(set(on_branch) - set(planned)), [], 'a commit of the gates after 24d8139a belongs to another revision: stop and report')
+        self.assertEqual(sorted(set(on_branch) - set(planned) - set(AMENDMENT_3)), [], 'a commit of the gates after 24d8139a belongs to another revision: stop and report')
 
     def test_revision_seven_names_seventeen_steps_and_earlier_entries_stand(self):
         self.assertEqual(K.REVISION_7_STEPS, REVISION_7_STEP_IDS)
@@ -5979,8 +6049,8 @@ class RevisionSevenEntry(unittest.TestCase):
         self.assertEqual(K.GATE_AMENDMENTS.get(AMENDMENT_2), frozenset({'OS-06-2', 'OS-07-1'}))
         self.assertEqual(len([one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.LATER_WAVE_STEPS]), 5)
         self.assertEqual(sorted(one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_4_STEPS), sorted(REVISION_4))
-        self.assertEqual(sorted(one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_6_STEPS), sorted(REVISION_6))
-        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6) + len(REVISION_7))
+        self.assertEqual(sorted(one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_6_STEPS and one not in AMENDMENT_3), sorted(REVISION_6))
+        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6) + len(REVISION_7) + len(AMENDMENT_3))
         with open(HELPER, encoding='utf-8') as handle:
             self.assertEqual(sum(1 for one in handle if one.startswith('GATE_AMENDMENTS = {')), 1)
 
@@ -6045,6 +6115,67 @@ class RevisionSevenEntry(unittest.TestCase):
                 self.assertEqual(code, 0, out)
         finally:
             fx.close()
+
+
+AMENDMENT_3_BASE = 'fd349f3df'  # origin/exec/11-11-r6 when Amendment 3 of the gates was written
+AMENDMENT_3 = ('924011867c2178ae9a4befeaa5766f2d25ea5c6d',)
+
+
+class AmendmentThreeEntry(unittest.TestCase):
+    def test_every_amendment_three_commit_is_named(self):
+        root = repo_root()
+        ref = 'origin/plan/11-11-rev-d16'
+        if subprocess.run(['git', 'rev-parse', '--verify', '-q', ref], cwd=root, capture_output=True, check=False).returncode != 0:
+            ref = 'HEAD'
+        planned = subprocess.run(['git', 'log', '--format=%H', AMENDMENT_3_BASE + '..' + ref, '--', PHASE_PATH + '/11-GATES.md'],
+                                 cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(sorted(planned), sorted(AMENDMENT_3))
+        self.assertTrue(all(K.GATE_AMENDMENTS.get(one) is K.REVISION_6_STEPS for one in AMENDMENT_3))
+        on_branch = subprocess.run(['git', 'log', '--format=%H', AMENDMENT_3_BASE + '..HEAD', '--', PHASE_PATH + '/11-GATES.md'],
+                                   cwd=root, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(sorted(set(on_branch) - set(planned)), [], 'a commit of the gates after fd349f3d belongs to another revision: stop and report')
+
+    def test_entries_and_count(self):
+        self.assertEqual(len(K.GATE_AMENDMENTS), 10 + len(REVISION_6) + len(REVISION_7) + len(AMENDMENT_3))
+        self.assertEqual(sorted(one for one, steps in K.GATE_AMENDMENTS.items() if steps is K.REVISION_6_STEPS), sorted(REVISION_6 + AMENDMENT_3))
+        self.assertEqual(K.RANK_SOURCES, ('twin-kept', 'candidates', 'twin-candidates'))
+        self.assertEqual(K.TWIN_RANK_SOURCES, ('twin-kept', 'twin-candidates'))
+        with open(HELPER, encoding='utf-8') as handle:
+            self.assertEqual(sum(1 for one in handle if one.startswith('GATE_AMENDMENTS = {')), 1)
+
+    def test_gates_commit_per_step(self):
+        saved = gates_log(*reversed(AMENDMENT_3), *reversed(REVISION_7), *reversed(REVISION_6), *reversed(REVISION_4), REVISION_3_LAST, AMENDMENT_2, AMENDMENT_1, REGISTERED_GATES)
+        try:
+            for step in ('OS-11-1', 'OS-11-2', 'OS-11-3', 'OS-11-4'):
+                with self.subTest(step=step):
+                    self.assertEqual(K.gates_commit(step), AMENDMENT_3[-1])
+            self.assertEqual(K.gates_commit('OS-12-1'), REVISION_7[-1])
+            self.assertEqual(K.gates_commit('OS-17-1'), REVISION_3_LAST)
+            self.assertEqual(K.gates_commit('OS-21-1'), REVISION_7[-1])
+            self.assertEqual(K.gates_commit(), REGISTERED_GATES)
+        finally:
+            K.git = saved
+
+    def test_run_gates_commit_passes_over_amendment_three(self):
+        """G6-2 (h) for a run: the newest commit of the gates apart from Amendment 3, made after the saved tracer runs."""
+        saved = gates_log(*reversed(AMENDMENT_3), *reversed(REVISION_7), *reversed(REVISION_6), REGISTERED_GATES)
+        try:
+            self.assertEqual(K.run_gates_commit(), REVISION_7[-1])
+        finally:
+            K.git = saved
+        saved = gates_log('f' * 40, *reversed(AMENDMENT_3), *reversed(REVISION_7))
+        try:
+            self.assertEqual(K.run_gates_commit(), 'f' * 40)
+        finally:
+            K.git = saved
+
+    def test_readme_paragraphs(self):
+        with open(os.path.join(os.path.dirname(HELPER), 'README.md'), encoding='utf-8') as handle:
+            readme = handle.read()
+        self.assertRegex(readme, r'(?m)^Amendment 10 \(2026-12-16; a defect found by plan 11-11, task 1; rule V-4\)')
+        self.assertRegex(readme, r'(?m)^Amendment 11 \(2026-12-16, after a result; owner decision 16 \(a\); Amendment 3 of `11-GATES.md`; plan 11-11, task 0b\)')
+        for one in AMENDMENT_3:
+            self.assertIn(one, readme)
 
 
 if __name__ == '__main__':
