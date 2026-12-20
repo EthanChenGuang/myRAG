@@ -13,6 +13,7 @@ export const ALLOWLIST = [
   { path: 'scripts/tests/', reason: 'CI script self-tests carry rule fixtures as literals' },
   { path: 'eval/harness/', reason: 'the evaluation harness drives retrieval backends directly' },
   { path: 'scripts/rag/reprocess-documents.js', reason: 'offline re-embed ingestion script' },
+  { path: 'scripts/rag/access-live-canary.mts', reason: 'operator live canary (plan 04.3-54): seeds and checks like the eval harness access canary, run by the owner against one project' },
   { path: 'scripts/rag/bench/lexical-scale-cutoff-mix.mts', reason: 'offline bench script that calls the pure selectCommonTermDrops (plan 08.1-34)' },
 ];
 
