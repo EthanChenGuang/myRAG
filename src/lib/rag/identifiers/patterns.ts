@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { rpcRows, type RpcClient } from '../backend/supabase-rpc';
 import { IDENTIFIER_PATTERN } from '../ids/shapes';
 import { normalizeIdentifier } from '../ids/normalize';
@@ -313,6 +314,23 @@ export async function loadTenantIdentifierPatterns(scope: TenantScope, options: 
   }
   if ((generations.get(tenantKey) ?? 0) === generation) store(tenantKey, { value, expiresAt: now + ttl });
   return value;
+}
+
+/** Bumped when the extraction or normalization of identifiers changes in a way the pattern sources do not show. */
+export const IDENTIFIER_STAMP_VERSION = 'v1';
+
+/**
+ * The stamp of the patterns a document's identifiers are built with (stored in documents.identifiers_patterns_stamp, 1064): sha256 over
+ * the built-in rule and the tenant's compiled patterns in order. Null when the tenant's patterns could not be loaded, so a version indexed
+ * with the built-in rule alone is never recorded as current. Pattern ids are not part of it: the same expressions give the same stamp.
+ */
+export function identifierPatternsStamp(patterns: TenantIdentifierPatterns): string | null {
+  if (patterns.loadFailed) return null;
+  const canonical = JSON.stringify({
+    builtIn: [IDENTIFIER_PATTERN.source, IDENTIFIER_PATTERN.flags],
+    tenant: patterns.expressions.map((expression) => [expression.source, expression.flags]),
+  });
+  return `${IDENTIFIER_STAMP_VERSION}:${createHash('sha256').update(canonical, 'utf8').digest('hex')}`;
 }
 
 // --- Admin operations ----------------------------------------------------------------------------------------------------------------

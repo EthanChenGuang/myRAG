@@ -218,6 +218,8 @@ def test_query_params_defaults():
     assert params.routing_fast_max_context_tokens == 2000
     assert params.subq_filter_vocab_cap == 20
     assert params.langid_timeout_ms == 30
+    assert params.group_deadline_ms == 1050
+    assert params.query_budget_ms.model_dump() == {"chat": 1200, "embed": 1200, "voice": 300}
 
 
 # --- eval_run.py --------------------------------------------------------------------------------------------------

@@ -1017,7 +1017,7 @@
     {
       "ref": {
         "path": "eval/config/latency-budgets.json",
-        "sha256": "61542fb00d23f031c7c14c746fe862dd5de4ed50a939aa0e582c2b0cba23547c"
+        "sha256": "d0f906aa9d032faa680029055dfe249d00fe00260b9d4d76d412a7e41ca957ab"
       },
       "role": "latency_budgets"
     },

@@ -475,13 +475,15 @@ def test_equal_priority_fifo():
 
 
 def test_pool_crashed_is_retryable_and_pool_recovers():
+    from concurrent.futures.process import BrokenProcessPool
+
     async def run() -> None:
         calls = {"n": 0}
 
         def flaky() -> str:
             calls["n"] += 1
             if calls["n"] == 1:
-                raise RuntimeError("worker died")
+                raise BrokenProcessPool("worker died")
             return "ok"
 
         loop = asyncio.get_running_loop()
@@ -493,6 +495,29 @@ def test_pool_crashed_is_retryable_and_pool_recovers():
         await pool.stop()
 
     asyncio.run(run())
+    assert classify_ingest_error(PoolCrashed("BrokenProcessPool")) == ("pool_crashed", True)
+
+
+def test_an_ordinary_job_exception_is_not_reported_as_a_pool_crash():
+    async def run() -> BaseException:
+        def failing() -> str:
+            raise FileNotFoundError("/models/secret-document-name.pdf")
+
+        loop = asyncio.get_running_loop()
+        pool = PriorityPool(workers=1, loop=loop)
+        pool.start()
+        try:
+            await pool.submit(failing, (), priority=0, deadline_s=5.0)
+        except BaseException as exc:  # noqa: BLE001
+            caught = exc
+        assert await pool.submit(lambda: "ok", (), priority=0, deadline_s=5.0) == "ok"
+        await pool.stop()
+        return caught
+
+    caught = asyncio.run(run())
+    assert isinstance(caught, FileNotFoundError)
+    assert not isinstance(caught, PoolCrashed)
+    assert classify_ingest_error(caught)[0] != "pool_crashed"
 
 def test_fail_job_bounded_retries_a_transient_then_gives_up_without_raising():
     from rag_sidecar.ingest.ledger_client import FAIL_ATTEMPTS, FAIL_UNRECORDED, LeaseLost, Transient, fail_job_bounded

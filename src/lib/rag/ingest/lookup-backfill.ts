@@ -1,5 +1,5 @@
 import type { RpcClient } from '../backend/supabase-rpc';
-import type { TenantIdentifierPatterns } from '../identifiers/patterns';
+import { identifierPatternsStamp, loadTenantIdentifierPatterns, type TenantIdentifierPatterns } from '../identifiers/patterns';
 import { scopeKey, type TenantScope } from '../tenant/scope';
 import { indexDocumentForLookup, type IndexDocumentReport } from './write-indexers';
 import { createIngestWriter, isTenantKey } from './writer';
@@ -14,6 +14,10 @@ export const EXIT_INTERRUPTED = 130;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LISTING_RPC = 'rag_index_backfill_documents';
+/** 1064: the identifiers listing that also takes versions whose pattern stamp differs from the tenant's current patterns. */
+const STAMP_LISTING_RPC = 'rag_identifier_backfill_documents';
+/** PostgREST and Postgres codes for a function that does not exist: 1064 not applied, so the 0860 listing serves. */
+const MISSING_FUNCTION_CODES = new Set(['PGRST202', '42883']);
 const WITH_VALUE = new Set(['--batch-size', '--tenant', '--resume-after']);
 
 /** Bad input or a failed listing call; carries a code and the RPC error code only, never a database message. */
@@ -109,18 +113,58 @@ export interface LookupBackfillReport {
   chunksIndexed: number;
   chunksWritten: number;
   documentsChanged: number;
+  /** Identifiers kind: documents listed only because their identifiers were built with other patterns than the tenant's current ones. */
+  stale: number;
+  /** Identifiers kind: `stamp` lists unindexed or stale versions (1064); `unindexed` lists only versions with an unindexed chunk. */
+  listing: IdentifierListingMode | null;
+  fallback: IdentifierListingFallback | null;
 }
+
+/**
+ * Why the identifiers listing could not compare pattern stamps: `patterns_unavailable` (the tenant's patterns did not load) or
+ * `stamp_listing_missing` (migration 1064 not applied).
+ */
+export type IdentifierListingFallback = 'patterns_unavailable' | 'stamp_listing_missing';
+export type IdentifierListingMode = 'stamp' | 'unindexed';
 
 export interface LookupBackfillDryRunReport {
   tenantKey: string;
   documents: number;
   current: number;
   superseded: number;
+  /** Identifiers kind: of `documents`, those listed only because their pattern stamp differs. */
+  stale: number;
+  listing: IdentifierListingMode | null;
+  fallback: IdentifierListingFallback | null;
 }
 
 interface ListedDocument {
   documentId: string;
   isCurrent: boolean;
+  stale: boolean;
+}
+
+/** How one run lists documents: for identifiers, the stamp of the tenant's current patterns, or null for the 0860 listing. */
+interface Listing {
+  stamp: string | null;
+  fallback: IdentifierListingFallback | null;
+}
+
+async function prepareListing(
+  kind: LookupBackfillKind,
+  input: Pick<LookupBackfillInput, 'scope' | 'loadPatterns'>,
+  signal: AbortSignal,
+): Promise<Listing> {
+  if (kind !== 'identifiers') return { stamp: null, fallback: null };
+  const load = input.loadPatterns ?? loadTenantIdentifierPatterns;
+  const stamp = identifierPatternsStamp(await load(input.scope, { signal }));
+  signal.throwIfAborted();
+  return stamp === null ? { stamp: null, fallback: 'patterns_unavailable' } : { stamp, fallback: null };
+}
+
+function listingMode(kind: LookupBackfillKind, listing: Listing): IdentifierListingMode | null {
+  if (kind !== 'identifiers') return null;
+  return listing.stamp === null ? 'unindexed' : 'stamp';
 }
 
 function checkBatchSize(batchSize: number | undefined): number {
@@ -139,40 +183,67 @@ async function listDocuments(
   db: RpcClient,
   tenantKey: string,
   kind: LookupBackfillKind,
+  listing: Listing,
   after: string | null,
   limit: number,
   signal: AbortSignal,
 ): Promise<ListedDocument[]> {
   signal.throwIfAborted();
+  if (kind === 'identifiers' && listing.stamp !== null) {
+    const response = await db
+      .rpc(STAMP_LISTING_RPC, { p_tenant_key: tenantKey, p_stamp: listing.stamp, p_after: after, p_limit: limit })
+      .abortSignal(signal);
+    signal.throwIfAborted();
+    if (!response.error) return parseListing(response.data, STAMP_LISTING_RPC);
+    if (!MISSING_FUNCTION_CODES.has(response.error.code ?? '')) {
+      throw new LookupBackfillError(`rpc_failed:${STAMP_LISTING_RPC}`, response.error.code ?? null);
+    }
+    listing.stamp = null;
+    listing.fallback = 'stamp_listing_missing';
+  }
   const response = await db.rpc(LISTING_RPC, { p_tenant_key: tenantKey, p_kind: kind, p_after: after, p_limit: limit }).abortSignal(signal);
   signal.throwIfAborted();
   if (response.error) throw new LookupBackfillError(`rpc_failed:${LISTING_RPC}`, response.error.code ?? null);
+  return parseListing(response.data, LISTING_RPC);
+}
+
+function parseListing(data: unknown, rpc: string): ListedDocument[] {
   const listed: ListedDocument[] = [];
-  for (const row of (response.data ?? []) as Array<Record<string, unknown>>) {
-    if (typeof row.document_id !== 'string') throw new LookupBackfillError(`bad_response:${LISTING_RPC}`);
-    listed.push({ documentId: row.document_id, isCurrent: row.is_current === true });
+  for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+    if (typeof row.document_id !== 'string') throw new LookupBackfillError(`bad_response:${rpc}`);
+    listed.push({ documentId: row.document_id, isCurrent: row.is_current === true, stale: row.reason === 'stale' });
   }
   return listed;
 }
 
-/** D-15, D-28: counts the documents a run would index (ready, non-provisional, current or superseded); writes nothing. */
+/**
+ * D-15, D-28: counts the documents a run would index (ready, non-provisional, current or superseded); writes nothing. For identifiers
+ * that is every version with an unindexed chunk or a pattern stamp other than the tenant's current patterns (1064), `stale` counting the
+ * latter; without 1064 or with the patterns unavailable, the unindexed versions only, with `fallback` naming why.
+ */
 export async function dryRunLookupBackfill(
   kind: LookupBackfillKind,
-  input: Omit<LookupBackfillInput, 'onBatch' | 'loadPatterns'>,
+  input: Omit<LookupBackfillInput, 'onBatch'>,
 ): Promise<LookupBackfillDryRunReport> {
   const batchSize = checkBatchSize(input.batchSize);
   const signal = input.signal ?? new AbortController().signal;
   const tenantKey = scopeKey(input.scope).toLowerCase();
-  const report: LookupBackfillDryRunReport = { tenantKey, documents: 0, current: 0, superseded: 0 };
+  const listing = await prepareListing(kind, input, signal);
+  const report: LookupBackfillDryRunReport = { tenantKey, documents: 0, current: 0, superseded: 0, stale: 0, listing: null, fallback: null };
   let after = checkCursor(input.resumeAfter);
   for (;;) {
-    const page = await listDocuments(input.db, tenantKey, kind, after, batchSize, signal);
+    const page = await listDocuments(input.db, tenantKey, kind, listing, after, batchSize, signal);
     for (const listed of page) {
       report.documents += 1;
       if (listed.isCurrent) report.current += 1;
       else report.superseded += 1;
+      if (listed.stale) report.stale += 1;
     }
-    if (page.length < batchSize) return report;
+    if (page.length < batchSize) {
+      report.listing = listingMode(kind, listing);
+      report.fallback = listing.fallback;
+      return report;
+    }
     after = page[page.length - 1]?.documentId ?? after;
   }
 }
@@ -194,7 +265,8 @@ function addDocument(report: LookupBackfillReport, result: IndexDocumentReport):
 /**
  * D-15, D-28: indexes the tenant's listed documents through indexDocumentForLookup (the write-stage routine of plan 04.2-18) in keyset
  * batches of document ids. The tables kind rewrites every profile's rows of each document (the same rows again on a second run); the
- * identifiers kind lists only documents with an unindexed chunk, so a second run finds nothing to do. Throws when aborted between or
+ * identifiers kind lists documents with an unindexed chunk or whose identifiers were built with other patterns than the tenant's current
+ * ones (1064 stamp), so a second run with unchanged patterns finds nothing to do. Throws when aborted between or
  * inside a document; counts only, never a cell value, header or identifier.
  */
 export async function runLookupBackfill(kind: LookupBackfillKind, input: LookupBackfillInput): Promise<LookupBackfillReport> {
@@ -212,11 +284,15 @@ export async function runLookupBackfill(kind: LookupBackfillKind, input: LookupB
     chunksIndexed: 0,
     chunksWritten: 0,
     documentsChanged: 0,
+    stale: 0,
+    listing: null,
+    fallback: null,
   };
+  const listing = await prepareListing(kind, input, signal);
   let after = checkCursor(input.resumeAfter);
   for (;;) {
     signal.throwIfAborted();
-    const page = await listDocuments(input.db, tenantKey, kind, after, batchSize, signal);
+    const page = await listDocuments(input.db, tenantKey, kind, listing, after, batchSize, signal);
     if (page.length === 0) break;
     let documents = 0;
     let failed = 0;
@@ -232,6 +308,7 @@ export async function runLookupBackfill(kind: LookupBackfillKind, input: LookupB
       });
       if (addDocument(report, result)) failed += 1;
       else documents += 1;
+      if (listed.stale) report.stale += 1;
     }
     report.batches += 1;
     report.documents += documents;
@@ -241,6 +318,8 @@ export async function runLookupBackfill(kind: LookupBackfillKind, input: LookupB
     after = cursor;
     if (page.length < batchSize) break;
   }
+  report.listing = listingMode(kind, listing);
+  report.fallback = listing.fallback;
   return report;
 }
 

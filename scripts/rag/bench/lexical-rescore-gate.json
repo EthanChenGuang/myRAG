@@ -1,0 +1,48 @@
+{
+  "plan": ".planning/phases/04-hybrid-retrieval-reranking-calibrated-refusal/04-62-PLAN.md",
+  "note": "Plan 04-62 pre-registered bench gate (RS-1..RS-5, decision D-36), committed alone before any timed run and never edited after one. Kept apart from lexical-floor-gate.json (04-57), lexical-term-order-gate.json (04-56) and lexical-scale-gate-cells.json (LS); none of their files is edited. `lexical-scale-gate.py rescore` prints VOID when the plan file or this file differs from the registering commit (REG_SHA). No hosted database, no row written on any site, no paid call, no package added to the repository.",
+  "machine": "local PG16 + pgvector on port 5544 (shared_buffers 2GB, fsync off, JIT off, max_parallel_workers_per_gather 0, random_page_cost 1.1), work_mem 4MB, one process at a time",
+  "template": "multi-tenant lsx_tmpl built by lexical-scale-setup.sh with SKIP_MIGRATIONS=1063 (the HEAD template)",
+  "cell_build": "lexical-scale-bench.sh mt-build, lexical statistics rebuilt for every tenant of the cell, then the HEAD capture, then the committed supabase/migrations/1063_lexical_rescore_match.sql applied to the cell database",
+  "cells": [
+    {"id": "S1", "scale": 1, "T": 1, "rot": 0, "P": 1, "rows": 45000},
+    {"id": "S3", "scale": 3, "T": 1, "rot": 0, "P": 1, "rows": 135000},
+    {"id": "B3", "scale": 3, "T": 2, "rot": 0, "P": 1, "rows": 135000},
+    {"id": "C3", "scale": 3, "T": 10, "rot": 1, "P": 5, "rows": 135000}
+  ],
+  "cell_order": "S1, S3, B3, C3, in that order, each dropped before the next",
+  "work_mem": "4MB",
+  "legs": {
+    "BM25": "rag_bm25_search_chunks, p_lexical_limit 75, k1 1.2, b 0.75, p_candidate_limit 500, first-pass bound (rag.bm25_first_pass_limit) 1",
+    "TSR": "hybrid_search_chunks lexical leg, p_dense_limit 0, p_lexical_limit 75"
+  },
+  "bm25_first_pass_limit": 1,
+  "H": [10000, 50000],
+  "H_setting": "session rag.lexical_gather_limit",
+  "ntok": [3, 9, 13],
+  "qids": [0, 1, 2, 3, 4],
+  "tokens": "wlbk{(2 qid + x) % 20} for x < ntok",
+  "caller": "o:00000000-0000-4000-a000-000000000000",
+  "profile": "openai-3-small-1536",
+  "truncated": "a query is truncated when its Sigma hits (harness sigma_hits) exceed H",
+  "arms": {
+    "HEAD": "before 1063 is applied; one untimed call per (leg, H, ntok, query), ids and scores kept",
+    "OFF": "session rag.lexical_rescore_match = 'off'",
+    "ON": "session rag.lexical_rescore_match = 'on'"
+  },
+  "reps": 5,
+  "alternation": "per (cell, leg, H, ntok, query): one untimed warm-up OFF and one untimed warm-up ON (ids and scores kept), then 5 reps; rep r runs OFF then ON when r is even and ON then OFF when r is odd (cache order balanced), in one session; every call's ids and scores kept; 25 timed calls per arm per (cell, leg, H, ntok)",
+  "timing": "client wall time (perf_counter around execute and fetch); p50 and p95 nearest rank",
+  "arm_assertions": "in every session before every call, the profile session included (arm P, D-35): no lexical_rescore_match row and no lexical_gather_term_order row in public.rag_runtime_settings, current_setting('rag.lexical_gather_term_order', true) empty, and current_setting('rag.lexical_rescore_match', true) equal to the arm's value",
+  "abort_rule": "a failed assertion aborts the cell; the cell is rebuilt and rerun from scratch once and the record says so; a second abort makes the verdict VOID (arm leakage, research pitfall 6)",
+  "gates": {
+    "RS-1": {"kind": "gate", "rule": "Identity: every cell, leg, H, ntok and query: every OFF and every ON call returns the HEAD ids in the HEAD order with the HEAD scores (float8 equality): 0 differences. At H 10000 at least one truncated query per (cell, leg), else FAIL (vacuous)"},
+    "RS-2": {"kind": "gate", "rule": "Gain: BM25, H 10000, S1 and S3 each, pooled over 3 ntok x 5 queries x 5 reps = 75 timed calls per arm: p95(ON) <= 0.90 x p95(OFF) and p50(ON) <= 0.90 x p50(OFF), in both cells", "factor": 0.90},
+    "RS-3": {"kind": "gate", "rule": "No regression: every (cell, leg, H, ntok) reading, 4 x 2 x 2 x 3 = 48, the RS-2 cells' per-token readings included: p95(ON) <= 1.10 x p95(OFF) + 5 ms over its 25 timed calls", "factor": 1.10, "slack_ms": 5},
+    "RS-4": {"kind": "report-only", "rule": "TSR pooled p50/p95 OFF and ON per cell at H 10000 (not gated: the profile cannot separate the TSR rescoring from ts_rank_cd, research pitfall 7); profile of OFF and ON at H 10000 on S1 and S3 with lexical-floor-profile.py (first_pass and scoring shares); `RS-4 budget@10000: met|missed (max p95 <x> ms)` for the ON arm, both legs, every ntok, S1 and S3, budget 250 ms; the untimed row-shape probe (avg length, avg pg_column_size and compressed count of the caller's lexical_tsv)", "budget_ms": 250},
+    "RS-5": {"kind": "gate", "rule": "Catalog: per cell database, before and after applying 1063: proconfig, prosecdef, provolatile and proacl of every overload of both functions unchanged; after: the marker present in every overload; the 1035 lexical statement and the 1036 first-pass block and final statement (extracted from their migration files exactly as tests/rag-db/lexical-gather-bounded.test.mts does) present verbatim after whitespace normalization; the settings check accepts a valid value of each of the five keys and refuses lexical_rescore_match = 'x' (rolled back)", "marker": "lexical-rescore-match"}
+  },
+  "verdict": "`04-62 gate: PASS` when RS-1, RS-2, RS-3 and RS-5 hold; `04-62 gate: FAIL (<ids>)` otherwise; `04-62 gate: VOID (<reason>)` if the plan file or this registration changed after the registration sha, or on the second abort of a cell",
+  "ship": "`04-62 ship: body` when RS-1 and RS-5 hold (whatever RS-2 and RS-3 read), `04-62 ship: header-only (<ids>)` otherwise",
+  "once": "the verdict and the ship line are recorded once and never rerun with other thresholds, cells, arms or code"
+}

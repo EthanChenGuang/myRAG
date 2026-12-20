@@ -42,7 +42,7 @@ conformance sample: 0 of 40
 - Generator. The generator script lies in this session's private scratch directory. It was not pushed to `ops/orchestrator-briefs`, because this session does not write to that branch.
 
 STRUCT-DATA step 3 estimate: $0.00 (dry run; supabase; items=1; certain; read-only; run=rules-dry-run)
-rules dry run route: CLI through the session proxy (placeholder key variable; owner answer 2026-12-17 13:34Z; gates paragraph 71); the dry-run equivalent of paragraph 70 gave the same report
+rules dry run route: CLI through the session proxy (placeholder key variable; owner answer 2026-12-17 13:34Z; gates paragraph 72); the dry-run equivalent of paragraph 71 gave the same report
 actor: owner of the eval organisation, admin of its tenant by `rag_upload_approval_keys` (migration 0814), user id sha256 2ab6729b999785bdf35aeca1e2de94ca7f02873a7b7569f45ef397334f2e16ee
 rules dry run: exit 2 invalid=0
 rules dry run would write: section rule sets create=1 replace=0 unchanged=0 kept=0; boilerplate rules create=4 replace=0 unchanged=0 kept=0
@@ -64,9 +64,9 @@ gates file sha256: 92a7db90aa9b5ec2a6a861597ccc285ab237f82be468aecd84f967f3924e8
 gates commit: f5ec8a188fe08073c99d55828b234aa74c98312a
 gates file sha256: 5f65484a6d0c75b365cfcb9b380aceaedf9b02bcd09bfd1723b31eb8faba6444
 
-- Gates paragraphs 72 and 73 (2026-12-18): the four tenant data files were rebuilt from byte-equal sources after the earlier container was lost, and the four hash lines above now carry the rebuilt values (the earlier ones are in paragraph 72); the schema and header template are set through the same SQL functions the admin routes call, with no deployment change.
+- Gates paragraphs 73 and 74 (2026-12-18): the four tenant data files were rebuilt from byte-equal sources after the earlier container was lost, and the four hash lines above now carry the rebuilt values (the earlier ones are in paragraph 73); the schema and header template are set through the same SQL functions the admin routes call, with no deployment change.
 
-- Second dry run of the rule import on the rebuilt file (paragraph 72), 2026-12-18 21:46Z, the literal command through the session proxy, same actor (sha256 prefix 2ab6729b999785bd): exit 2; section rule sets create 1, boilerplate rules create 4; nothing written. The value of the dry-run line above is unchanged.
+- Second dry run of the rule import on the rebuilt file (paragraph 73), 2026-12-18 21:46Z, the literal command through the session proxy, same actor (sha256 prefix 2ab6729b999785bd): exit 2; section rule sets create 1, boilerplate rules create 4; nothing written. The value of the dry-run line above is unchanged.
 
 ## Task 2: residue of the cleaner on real files
 
@@ -75,7 +75,7 @@ STRUCT-DATA step 4 estimate: $0.00 (read; supabase; items=12; certain; read-only
 STRUCT-DATA step 4 actual: $0.00
 residue recorded: not_trusted
 
-- Residue reading (prose): the owner asked this session to read the comparison sheet in place of a person (2026-12-20, words in this session: "这个太麻烦了，你来自己亲自操作。"; gates paragraph 75). The cleaner removed 0 lines in all 6 documents, so true and false removals are 0. Missed: the agency's per-page watermark line is left in the parsed text of every document, once per page (21, 7, 34, 25, 15, 10 times on 21, 7, 34, 25, 16, 10 pages), inline at page breaks; the two other per-page lines (the agency's availability note and its disclaimer) were dropped by the parser. Sums: true removals 0, missed 112; share 0 of 0.80, so the verdict is `not_trusted` by G10-5.
+- Residue reading (prose): the owner asked this session to read the comparison sheet in place of a person (2026-12-20, words in this session: "这个太麻烦了，你来自己亲自操作。"; gates paragraph 76). The cleaner removed 0 lines in all 6 documents, so true and false removals are 0. Missed: the agency's per-page watermark line is left in the parsed text of every document, once per page (21, 7, 34, 25, 15, 10 times on 21, 7, 34, 25, 16, 10 pages), inline at page breaks; the two other per-page lines (the agency's availability note and its disclaimer) were dropped by the parser. Sums: true removals 0, missed 112; share 0 of 0.80, so the verdict is `not_trusted` by G10-5.
 STRUCT-DATA step 5 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
 STRUCT-DATA step 5 actual: $0.00
 deployment values recorded: 42 names sha256 c8b70ea7cb3406735deebe4776af70efeba609d1b4fcb479861d577c2ad33969

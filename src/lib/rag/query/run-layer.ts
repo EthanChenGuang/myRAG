@@ -9,7 +9,7 @@ import type { ScopeAccessFilter } from '../tenant/access-filter';
 import type { TraceCollector } from '../trace/collector';
 import type { HistoryTurn, Profile, QueryLayerOverrides, QueryVariant, RunRetrievalInput, StageOverrides } from '../types';
 import { normalizeRelativeDates, type NormalizedDates, type RelativeDateRange } from './dates';
-import { groupDeadlineMs, groupDeadlineSignal, transformAbortReason, transformSignal } from './deadline';
+import { groupDeadlineMs, groupDeadlineSignal, kbSharesTimeoutMs, transformAbortReason, transformSignal } from './deadline';
 import type { NativeTransformSkip } from './llamaindex/call';
 import type { PostCheckLimits, PostCheckSkip, PostCheckSkipReason } from './post-checks';
 import { getKbLanguageShares, translationTargets, type KbLanguageShares } from './kb-languages';
@@ -697,7 +697,9 @@ export async function runQueryLayer(ctx: QueryLayerInput): Promise<QueryLayerOut
   const translateForProfile = handledTranslate && !layer.translateDisabledProfiles.includes(embeddingProfileId);
   let kbShares: KbLanguageShares | null = null;
   if (translateForProfile) {
-    kbShares = ctx.scope ? await getKbLanguageShares(ctx.scope, { signal: transformSignal(signal, null, translateSpec.timeoutMs) }) : null;
+    kbShares = ctx.scope
+      ? await getKbLanguageShares(ctx.scope, { signal: transformSignal(signal, null, kbSharesTimeoutMs(profile, translateSpec.timeoutMs)) })
+      : null;
   }
 
   const resolved = await resolveRequestLanguage(ctx, params);

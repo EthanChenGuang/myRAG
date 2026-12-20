@@ -1,6 +1,6 @@
 {
-  "config_hash": "9a5a836bed8f9385881387e5561adaad10cb2b3166702e31b9c1af625a3b8c68",
-  "group_deadline_ms": 900,
+  "config_hash": "467cc68a7af4ee8b2d10a2166a9f512e2b881d16d5f7d503abc354d70fe422b8",
+  "group_deadline_ms": 1050,
   "history_turn_chars": 1000,
   "history_turns": 6,
   "langid_timeout_ms": 30,

@@ -1,9 +1,37 @@
 #!/usr/bin/env python3.12
 """The pre-registered bench gate of plan 04-53 (G1-G6, or G4-PA/G5-PA with APPROACH=PA50) over bench_results; called by
-`lexical-scale-bench.sh gate`. Prints an inputs line, one row per gate and exactly one verdict line; exit 0 PASS, 1 FAIL, 2 VOID.
+`lexical-scale-bench.sh gate` (`term-order`: the plan 04-56 gate, lexical-term-order-gate.py; `floor`: the plan 04-57 gate, lexical-floor-gate.py; `rescore`: the plan 04-62 gate, lexical-rescore-gate.py). Prints an inputs line, one row per gate and exactly one verdict line; exit 0 PASS, 1 FAIL, 2 VOID.
 Per cell the latest row (largest seq) counts. Env: PGPORT, PGDB, REG_SHA (the registered plan commit), APPROACH (A+R or PA50)."""
 import os, statistics, subprocess, sys
 import psycopg2
+
+if len(sys.argv) > 1 and sys.argv[1] == 'term-order':
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('lexical_term_order_gate', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lexical-term-order-gate.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.exit(mod.main(sys.argv[2:]))
+
+if len(sys.argv) > 1 and sys.argv[1] == 'floor':
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('lexical_floor_gate', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lexical-floor-gate.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.exit(mod.main(sys.argv[2:]))
+
+if len(sys.argv) > 1 and sys.argv[1] == 'rescore':
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('lexical_rescore_gate', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lexical-rescore-gate.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.exit(mod.main(sys.argv[2:]))
+
+if len(sys.argv) > 1 and sys.argv[1] == 'scale':
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('lexical_scale_gate_scale', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lexical-scale-gate-scale.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.exit(mod.main(sys.argv[2:]))
 
 PLAN = '.planning/phases/04-hybrid-retrieval-reranking-calibrated-refusal/04-53-PLAN.md'
 REG_SHA = os.environ.get('REG_SHA', 'aaee7262f6a244442ef1372b83f22169c8927e07')

@@ -211,7 +211,7 @@ def test_query_params_defaults_validate():
     assert data["variant_max_ratio"] == 4.0
     assert data["history_turns"] == 6
     assert data["history_turn_chars"] == 1000
-    assert data["group_deadline_ms"] == 900
+    assert data["group_deadline_ms"] == 1050
     assert data["query_budget_ms"] == {"chat": 1200, "embed": 1200, "voice": 300}
 
 

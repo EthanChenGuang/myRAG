@@ -117,6 +117,9 @@ def range_options_hash(preset: str, start: int, end: int, ocr_languages: list[st
 # -------------------------------------------------------------------------------------------------------------------------
 
 
+JOB_ERROR = "job_error"
+
+
 def _error_class_of(exc: Exception) -> str | None:
     if type(exc).__name__ == "EncryptedPdf":
         return "encrypted_pdf"
@@ -145,6 +148,12 @@ async def _blocking(deps: WorkerDeps, cfg: ParseRoutingConfig, priority: int, ta
             outcome = await future
     except PoolCrashed as exc:
         raise TieredFailure("pool_crashed", retryable=True) from exc
+    except TieredFailure:
+        raise
+    except Exception as exc:
+        kind = type(exc).__name__
+        logger.error("[RAG Ingest] parse job failed kind=%s", kind)
+        raise TieredFailure(JOB_ERROR, retryable=True) from exc
     if outcome[0] == "err":
         raise TieredFailure(outcome[1])
     return outcome[1]

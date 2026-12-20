@@ -152,7 +152,15 @@ for (const mode of MODES) {
       );
       assert.deepEqual(
         r.rows.map((row) => row.name),
-        ['rag_lexstats_chunks_delete', 'rag_lexstats_chunks_insert', 'rag_lexstats_chunks_update'],
+        // 1057 adds the three paged-run triggers (inert without an open run).
+        [
+          'rag_lexstats_chunks_delete',
+          'rag_lexstats_chunks_insert',
+          'rag_lexstats_chunks_update',
+          'rag_lexstats_run_chunks_delete',
+          'rag_lexstats_run_chunks_insert',
+          'rag_lexstats_run_chunks_update',
+        ],
       );
       for (const row of r.rows) {
         assert.match(row.def, /AFTER (INSERT|UPDATE|DELETE) ON public\.document_chunks REFERENCING .* FOR EACH STATEMENT/, row.def);

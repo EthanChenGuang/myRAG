@@ -68,18 +68,18 @@ describe('evalProfileDeadlineMs', () => {
     expect(evalProfileDeadlineMs({ budgetMs: 1200, groupMs: 1050, elapsedMs: 300, cacheTimeoutMs: 150 })).toBe(750);
     expect(evalProfileDeadlineMs({ budgetMs: 1200, groupMs: 1050, elapsedMs: 1100, cacheTimeoutMs: 150 })).toBe(0);
     expect(evalProfileDeadlineMs({ budgetMs: undefined, groupMs: 1050, elapsedMs: 0, cacheTimeoutMs: 150 })).toBeNull();
-    expect(evalProfileDeadlineMs({ budgetMs: 2400, groupMs: 2000, elapsedMs: 0, cacheTimeoutMs: 0 })).toBeGreaterThan(GROUP_DEADLINE_CAP_MS);
+    expect(evalProfileDeadlineMs({ budgetMs: 3000, groupMs: 2500, elapsedMs: 0, cacheTimeoutMs: 0 })).toBeGreaterThan(GROUP_DEADLINE_CAP_MS);
   });
 
   it('an eval stage_timeouts_ms.translate bounds the layer translate; chat ignores it', () => {
     resetRagConfigForTests();
     const config = loadRagConfig({ RAG_PIPELINE: 'v2', RAG_QUERY_LAYER: 'true' });
-    expect(stageSpec(config, 'eval', 'translate', 'skip', { timeouts: { translate: 1750 } }).timeoutMs).toBe(1750);
-    expect(stageSpec(config, 'chat', 'translate', 'skip', { timeouts: { translate: 1750 } }).timeoutMs).toBe(600);
+    expect(stageSpec(config, 'eval', 'translate', 'skip', { timeouts: { translate: 1200 } }).timeoutMs).toBe(1200);
+    expect(stageSpec(config, 'chat', 'translate', 'skip', { timeouts: { translate: 1200 } }).timeoutMs).toBe(1050);
   });
 
-  it('leaves the shipped cap at 900 ms', () => {
-    expect(GROUP_DEADLINE_CAP_MS).toBe(900);
+  it('leaves the shipped cap at the A-12 value, 1050 ms', () => {
+    expect(GROUP_DEADLINE_CAP_MS).toBe(1050);
   });
 });
 
@@ -117,15 +117,15 @@ describe('runQueryLayer with query_deadline_profile (eval only)', () => {
     expect(expand?.reason).toBe('timeout');
   });
 
-  it('the code cap of 900 ms is not applied, so a call slower than 900 ms can finish', async () => {
-    installDelayed(950);
-    const { expand } = await run('eval', deadlineOverrides(2000, 2400));
+  it('the code cap is not applied, so a call slower than the cap can finish', async () => {
+    installDelayed(GROUP_DEADLINE_CAP_MS + 50);
+    const { expand } = await run('eval', deadlineOverrides(2500, 3000));
     expect(expand?.status).toBe('ok');
   });
 
   it('chat ignores the request overrides and keeps its capped deadline', async () => {
-    installDelayed(950);
-    const { expand } = await run('chat', deadlineOverrides(2000, 2400));
+    installDelayed(GROUP_DEADLINE_CAP_MS + 50);
+    const { expand } = await run('chat', deadlineOverrides(2500, 3000));
     expect(expand?.status).toBe('skipped');
     expect(expand?.reason).toBe('timeout');
   });
