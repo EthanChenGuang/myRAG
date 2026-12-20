@@ -1,0 +1,56 @@
+{
+  "plan": "04.3-54",
+  "requirements": ["EVAL-21", "DATA-22", "SEC-12"],
+  "recorded_by": "executor, 2026-12-20",
+  "rule": "An item is done only when a person carried it out and reported the result with evidence; an item that was not done is recorded as not_done with the reason and never as passed. Evidence holds counts, leg names, audiences and dates only: no document text, ids, addresses or credentials.",
+  "dry_run": {
+    "command": "npx vitest run tests/rag/access/access-live-canary.test.ts",
+    "result": "7 passed on 2026-12-20: every live leg passes for member-a and the outsider in both deployment modes against the fixture edge, the negative control fails its leg, and clean-up leaves no row (also after a forced failure)"
+  },
+  "live_state_2026-12-20": {
+    "source": "read-only SQL through the Management API on the three token-account projects; the general site's project is not reachable with that token",
+    "medical": "multi-tenant (tenant keys o: and u:), rag_access_groups present with 0 groups, enforcement flag false, no Nango connection",
+    "legal": "multi-tenant (tenant keys o:), rag_access_groups present with 0 groups, enforcement flag false, no Nango connection",
+    "finance": "multi-tenant (tenant keys o:), rag_access_groups present with 0 groups, enforcement flag false, no Nango connection",
+    "general": "multi-tenant per 04.3-53-SUMMARY.md (rag_access_readiness ready, flag false on 2026-11-28)",
+    "consequence": "no live single-tenant project exists: the single-tenant canary and the Drive and Dropbox items (single-tenant only, A-10) need a single-tenant project and deployment first"
+  },
+  "items": {
+    "canary_single_tenant": {
+      "status": "pending",
+      "how": "npx tsx scripts/rag/access-live-canary.mts --mode single-tenant against a single-tenant project with RAG_DOC_ACCESS_GROUPS=on"
+    },
+    "canary_multi_tenant": {
+      "status": "pending",
+      "how": "npx tsx scripts/rag/access-live-canary.mts --mode multi-tenant against a multi-tenant project with RAG_DOC_ACCESS_GROUPS=on"
+    },
+    "phase7_backend_canary": {
+      "status": "pending",
+      "how": "the 07-39 three-backend canary with the switch on, only where a Qdrant or Weaviate adapter is deployed; otherwise not_done with the reason owned by Phase 7 (A-14)"
+    },
+    "drive_group_mapping": {
+      "status": "pending",
+      "how": "04.3-54 task 3 steps 1 to 3: a file shared with a mapped Google group shows Restricted, Visible to group-a"
+    },
+    "drive_unmapped_fallback": {
+      "status": "pending",
+      "how": "04.3-54 task 3 step 3: a file shared with an unmapped group shows Uploader and admins only"
+    },
+    "drive_user_share": {
+      "status": "pending",
+      "how": "04.3-54 task 3 steps 3 and 4: a file shared with one person shows Restricted with a people count; member-a is answered from it, outsider gets information not available"
+    },
+    "drive_domain_rule_on_off": {
+      "status": "pending",
+      "how": "04.3-54 task 3 step 6: with the domain rule on the domain-shared file shows Everyone; with it off again Uploader and admins only"
+    },
+    "drive_remap_after_sharing_change": {
+      "status": "pending",
+      "how": "04.3-54 task 3 step 5: after sharing file two with the mapped group at the source, the next sync shows group-a"
+    },
+    "dropbox_reauth_and_sync": {
+      "status": "pending",
+      "how": "04.3-54 task 3 step 7: Dropbox re-authorized with the 04.3-32 scope, a shared folder synced without the missing-scope fallback"
+    }
+  }
+}

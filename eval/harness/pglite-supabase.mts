@@ -91,7 +91,7 @@ const LEXICAL_SHA_KEY = `lexical_version:${LEXICAL_VERSION}`;
 type RelexRow = Record<string, unknown>;
 
 /** Service-role RPC access over an in-process PGlite database (no HTTP). */
-function pgliteRpcClient(db: PGlite): RpcClient {
+export function pgliteRpcClient(db: PGlite): RpcClient {
   return {
     rpc(fn, args) {
       const keys = Object.keys(args);
