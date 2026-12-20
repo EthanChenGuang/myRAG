@@ -171,3 +171,4 @@ vercel writes from 2026-12-20T13:36Z: applied by the orchestrator session 01X342
 run f2-v2-dense.served (reference as served; rerun after the hand-over): 357 traces, vehicle dpl_BRy7PVXw88isVfU4isLvZ7PevLY6
 run f2r-legacy-rule (rerun after the hand-over): 357 traces, vehicle dpl_6v1xQBDf28gkQ5nSNqWK4FBnTSKf
 run f3-lexical-twin (first recorded full run): 357 traces, vehicle dpl_Dxz45XL3HPeHntrVCsZx3ZnM1WUw
+run f5l-local-rerank-twin: 357 traces, vehicle dpl_4uAifTbQPAC636mDSyjWrk2f7sUK

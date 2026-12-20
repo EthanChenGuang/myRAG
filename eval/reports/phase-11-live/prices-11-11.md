@@ -31,3 +31,12 @@ The outputs of the first runs of the reference twin (twice), the served referenc
 
 estimate OS-11-2 OpenAI openai/text-embedding-3-small tokens: 369312 (92328 query bytes x 4 reruns: f2-v2-dense-twin, its repeat, f2-v2-dense.served, f2r-legacy-rule)
 estimate total OS-11-2: $0.02
+
+### Step OS-11-3 (cap site-rerank $5.00, owner-started; word recorded 2026-12-17): hosted Voyage rerank arms
+
+Passages are counted from the rerun reading runs (rule of task 2, step 3): f2-v2-dense-twin 14360 and f3-lexical-twin 14295 candidates over 357 items, at 570 tokens a passage, each run counted twice. Arms: f5v-voyage-rerank (rerank-3, lexical candidates), f5vd-voyage-rerank-dense (rerank-3, dense candidates), f5vf-voyage-lite (rerank-3-lite, lexical candidates). The three tracers on the 20-item subset add 20/357 of each. The question embeddings are counted as in OS-11-2. The Voyage free allowance is not counted.
+
+estimate OS-11-3 Voyage rerank-3 tokens: 34496767 ((14295 + 14360) passages x 570 x 2, plus the two tracers)
+estimate OS-11-3 Voyage rerank-3-lite tokens: 17209258 (14295 passages x 570 x 2, plus the tracer)
+estimate OS-11-3 OpenAI openai/text-embedding-3-small tokens: 292470 (92328 query bytes x 3 full runs + 5162 x 3 tracers)
+estimate total OS-11-3: $2.07
