@@ -1,6 +1,10 @@
 {
   "plan": "04.3-54",
-  "requirements": ["EVAL-21", "DATA-22", "SEC-12"],
+  "requirements": [
+    "EVAL-21",
+    "DATA-22",
+    "SEC-12"
+  ],
   "recorded_by": "executor, 2026-12-20",
   "rule": "An item is done only when a person carried it out and reported the result with evidence; an item that was not done is recorded as not_done with the reason and never as passed. Evidence holds counts, leg names, audiences and dates only: no document text, ids, addresses or credentials.",
   "dry_run": {
@@ -17,40 +21,71 @@
   },
   "items": {
     "canary_single_tenant": {
-      "status": "pending",
-      "how": "npx tsx scripts/rag/access-live-canary.mts --mode single-tenant against a single-tenant project with RAG_DOC_ACCESS_GROUPS=on"
+      "status": "not_done",
+      "how": "npx tsx scripts/rag/access-live-canary.mts --mode single-tenant against a single-tenant project with RAG_DOC_ACCESS_GROUPS=on",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "no single-tenant deployment exists (all four sites are multi-tenant, read-only check 2026-12-20)"
     },
     "canary_multi_tenant": {
-      "status": "pending",
-      "how": "npx tsx scripts/rag/access-live-canary.mts --mode multi-tenant against a multi-tenant project with RAG_DOC_ACCESS_GROUPS=on"
+      "status": "not_done",
+      "how": "npx tsx scripts/rag/access-live-canary.mts --mode multi-tenant against a multi-tenant project with RAG_DOC_ACCESS_GROUPS=on",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "not run: it needs a Production env change (RAG_DOC_ACCESS_GROUPS=on), a redeploy and an owner-desk run with the service key, which the owner did not schedule for this window; the script and its dry run are ready"
     },
     "phase7_backend_canary": {
-      "status": "pending",
-      "how": "the 07-39 three-backend canary with the switch on, only where a Qdrant or Weaviate adapter is deployed; otherwise not_done with the reason owned by Phase 7 (A-14)"
+      "status": "not_done",
+      "how": "the 07-39 three-backend canary with the switch on, only where a Qdrant or Weaviate adapter is deployed; otherwise not_done with the reason owned by Phase 7 (A-14)",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "external backends not deployed: Weaviate and Qdrant sync targets disabled on medical, legal and finance, no backend variable on the general site (A-14, owned by Phase 7)"
     },
     "drive_group_mapping": {
-      "status": "pending",
-      "how": "04.3-54 task 3 steps 1 to 3: a file shared with a mapped Google group shows Restricted, Visible to group-a"
+      "status": "not_done",
+      "how": "04.3-54 task 3 steps 1 to 3: a file shared with a mapped Google group shows Restricted, Visible to group-a",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "no single-tenant deployment exists (all four sites are multi-tenant, read-only check 2026-12-20); the Drive and Dropbox mapping applies in single-tenant mode only (A-10)"
     },
     "drive_unmapped_fallback": {
-      "status": "pending",
-      "how": "04.3-54 task 3 step 3: a file shared with an unmapped group shows Uploader and admins only"
+      "status": "not_done",
+      "how": "04.3-54 task 3 step 3: a file shared with an unmapped group shows Uploader and admins only",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "no single-tenant deployment exists (all four sites are multi-tenant, read-only check 2026-12-20); the Drive and Dropbox mapping applies in single-tenant mode only (A-10)"
     },
     "drive_user_share": {
-      "status": "pending",
-      "how": "04.3-54 task 3 steps 3 and 4: a file shared with one person shows Restricted with a people count; member-a is answered from it, outsider gets information not available"
+      "status": "not_done",
+      "how": "04.3-54 task 3 steps 3 and 4: a file shared with one person shows Restricted with a people count; member-a is answered from it, outsider gets information not available",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "no single-tenant deployment exists (all four sites are multi-tenant, read-only check 2026-12-20); the Drive and Dropbox mapping applies in single-tenant mode only (A-10)"
     },
     "drive_domain_rule_on_off": {
-      "status": "pending",
-      "how": "04.3-54 task 3 step 6: with the domain rule on the domain-shared file shows Everyone; with it off again Uploader and admins only"
+      "status": "not_done",
+      "how": "04.3-54 task 3 step 6: with the domain rule on the domain-shared file shows Everyone; with it off again Uploader and admins only",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "no single-tenant deployment exists (all four sites are multi-tenant, read-only check 2026-12-20); the Drive and Dropbox mapping applies in single-tenant mode only (A-10)"
     },
     "drive_remap_after_sharing_change": {
-      "status": "pending",
-      "how": "04.3-54 task 3 step 5: after sharing file two with the mapped group at the source, the next sync shows group-a"
+      "status": "not_done",
+      "how": "04.3-54 task 3 step 5: after sharing file two with the mapped group at the source, the next sync shows group-a",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "no single-tenant deployment exists (all four sites are multi-tenant, read-only check 2026-12-20); the Drive and Dropbox mapping applies in single-tenant mode only (A-10)"
     },
     "dropbox_reauth_and_sync": {
-      "status": "pending",
-      "how": "04.3-54 task 3 step 7: Dropbox re-authorized with the 04.3-32 scope, a shared folder synced without the missing-scope fallback"
+      "status": "not_done",
+      "how": "04.3-54 task 3 step 7: Dropbox re-authorized with the 04.3-32 scope, a shared folder synced without the missing-scope fallback",
+      "date": "2026-12-20",
+      "who": "executor, recording the owner decision of 2026-12-20",
+      "reason": "no single-tenant deployment exists (all four sites are multi-tenant, read-only check 2026-12-20); the Drive and Dropbox mapping applies in single-tenant mode only (A-10)"
     }
+  },
+  "closed": {
+    "date": "2026-12-20",
+    "decision": "owner 2026-12-20T17:40Z, relayed by the orchestrator: record what cannot finish by 2026-12-21 as not done with the reason"
   }
 }
