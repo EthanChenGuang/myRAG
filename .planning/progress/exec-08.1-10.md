@@ -82,3 +82,6 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 - Probe: 401 from the eval route (secret mismatch between the proxy's injected value and rag-med's RAG_EVAL_SECRET). rag-med values unchanged (hash equal), so `deployment restored: yes` written; lock still held until the probe is done.
 - Left: the probe (needs the right x-rag-eval-secret for myrag-medical-eval.vercel.app), lock release, step 7 (A3 reads and the usage read), `10-import.json`, the closing lines, task 2's verdict (reader counts), task 2 part 3 cleanup, SUMMARY.
 - 11:53Z step 7 A3 reads done (A3 holds: 200, p95 780.6 ms at 2,000 ids vs 538.1 ms at 100). Holding: probe (orchestrator: owner re-saving the x-rag-eval-secret network secret), then the usage read, step 7 actual, spend line, 10-import.json, `import recorded`, lock release.
+
+## 2026-12-20 plan 08.1-10 complete
+- Owner asked the session to read the residue itself; verdict not_trusted (missed 112 watermark lines); paragraph 75 + hand-off; test org emptied (12 versions, 224 chunks, 155 objects). Probe 200 after the owner's secret re-save; spend $0.04; lock released. SUMMARY written. Next: plan 08.1-11 (needs its own owner start sentences).
