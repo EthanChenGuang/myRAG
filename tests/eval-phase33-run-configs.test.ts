@@ -27,6 +27,15 @@ const EXPECTED: Record<string, Record<string, string>> = {
     RAG_ATTRIBUTE_FILTER: 'hard',
     RAG_LEXICAL_QUANTITY: 'true',
   },
+  'tpl-recommended-no-header': {
+    ...V2_OFF,
+    RAG_SECTION_RULES: 'on',
+    RAG_PAGE_BOILERPLATE: 'both',
+    RAG_DOC_ATTRIBUTES: 'true',
+    RAG_ATTRIBUTE_HEADER: 'false',
+    RAG_ATTRIBUTE_FILTER: 'hard',
+    RAG_LEXICAL_QUANTITY: 'true',
+  },
   'tpl-only-boilerplate': { ...V2_OFF, RAG_PAGE_BOILERPLATE: 'both' },
   'tpl-only-section-rules': { ...V2_OFF, RAG_SECTION_RULES: 'on' },
   'tpl-only-attributes': { ...V2_OFF, RAG_DOC_ATTRIBUTES: 'true' },
@@ -38,7 +47,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
 };
 
 describe('Phase 3.3 run configs (plan 03.3-22, D-03, D-30, D-36)', () => {
-  test('exactly the eleven tpl configs exist', () => {
+  test('exactly the twelve tpl configs exist', () => {
     const found = fs.readdirSync(RUNS_DIR).filter((name) => name.startsWith('tpl-') && name.endsWith('.json'));
     expect(found.sort()).toEqual(Object.keys(EXPECTED).map((name) => `${name}.json`).sort());
   });
