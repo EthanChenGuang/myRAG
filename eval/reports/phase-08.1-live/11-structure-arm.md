@@ -57,3 +57,16 @@ probe site-ctl-a: no trace (search_timeout)
 gates commit: c66993c9ca49581b2e8a6c0397396efa8b80bf76
 gates file sha256: ace10fcf01b349c5b5f4e0125cbfd8fefd1744db3b137ec2f294bb6710108eed
 SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
+
+## Task 2
+
+STRUCT owner start: 2026-12-20
+transition check: clear (2026-12-20T22:15Z)
+E1 evaluation use: allowed (2026-11-29)
+E3 evaluation use: allowed (2026-11-30)
+STRUCT step 3 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
+deployment values recorded: 44 names sha256 25eb1ec13428903147ff2b626791f9166386f1518c63198bbce164ffefe02ce1
+STRUCT step 3 actual: $0.00
+V2C: not run (precondition)
+
+- Task 2 (prose): owner start word "Start task 2" (2026-12-20, about $3.28 for V2, V3 and V4 stated with the question). The recorded values are the rag-med preview's 44 shared names (values of non-secret switches only; private file). The arms run on a preview deployment of the production commit `c5650a2e` under the branch-scoped preview values of `owner-test/08.1-09-rebase` (30 entries; the shared preview and production entries are not changed). Skip rules: `header simulation: shown better` (08-in-memory) and `A3: holds` (10-structure-data), so no arm is skipped by them. V2C is not run by gates paragraph 78.
