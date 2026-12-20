@@ -190,3 +190,31 @@ b9f6833e0 (header comments outside function bodies left out), with `SET lock_tim
   1808a14c…), so the 1058 transaction did not run; waiting locks 0.
 - 0410: not started.
 Next: re-send 1058 once the owner can answer the connector's confirmation prompt, verify md5 1808a14c…, then 0410.
+
+### B general production: complete (owner: "继续，重发 1058 然后 0410", 2026-12-20)
+- 1058: re-sent (the owner answered the connector prompt), applied. `rag_lexstats_run_page` md5 1808a14c… equal to the file, 30 s,
+  search_path "", service_role only; waiting locks 0.
+- 0410: applied, **not verbatim** (deviation, recorded): the file is 322 identical guarded blocks (`IF to_regprocedure(sig) IS NOT NULL THEN
+  REVOKE …; GRANT … | DROP …; END IF`) in three DO blocks, about 100 KB. Instead of retyping it through the connector I parsed it locally
+  (every block checked against the pattern; 4 kinds: 300 service_role only, 14 authenticated + service_role, 7 authenticated + anon +
+  service_role, 1 DROP of the stale overload `rag_fail_ingestion_job(uuid, text, text, boolean)`) and sent one DO block that runs the same
+  statements in the same order from a VALUES list, inside BEGIN/COMMIT with `SET lock_timeout = '5s';` first.
+  Check (read only, compared locally with the parsed file): 309 of the 322 signatures exist on general and every one has exactly the
+  expected EXECUTE for anon, authenticated and service_role (0 mismatches); the DROP target is absent; 12 signatures do not exist on
+  general (skipped by their guard, as the file does). Waiting locks 0.
+- general now has 1054, 1055, 1056, 1057, 1058 and 0410. Not applied there by design: 1047 (so the inventory lists two tables general lacks).
+
+Signatures of 0410 absent on general (guard skipped):
+- `match_chunks_by_profile(text, text, integer, halfvec, integer, double precision, boolean)`
+- `match_documents_by_workspace(vector, integer, double precision, uuid, uuid)`
+- `rag_batch_budget_state(uuid)`
+- `rag_exact_id_documents(text, text[], integer)`
+- `rag_fail_ingestion_job(uuid, text, text, boolean)`
+- `rag_find_invoices(text, text, date, date, numeric, numeric, text, integer)`
+- `rag_term_list_entries(uuid, text, integer, integer, text)`
+- `rag_enqueue_review_item(text, text, jsonb, jsonb)`
+- `rag_source_recheck(text, uuid[])`
+- `rag_source_recheck(text, uuid[], text[], boolean)`
+- `rag_caller_is_access_admin()`
+- `kb_writes_locked()`
+- `update_document_url_by_filename(text, text)`
