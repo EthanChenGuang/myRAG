@@ -13,6 +13,7 @@ import { currentIngestConfig } from '../current-config';
 import { getIngestDeps } from '../deps';
 import { resolveEmbeddingTargets, type EmbeddingTarget } from '../embedding-targets';
 import { ObjectStoreError } from '../object-store';
+import { withReadRetry } from './read-retry';
 import { sectionOutlineInputFor } from '../outline';
 import { PREPARE_FAILED, applyPrepareOutcome, loadPageLines, needsPageLines, prepareChunkInput, type ReviewCode, type SectionRulesReport } from '../prepare';
 import { buildProfileChunks, writeProfileChunks, type BuiltProfileChunks, type ChunkingProfileRow } from '../profile-chunks';
@@ -448,10 +449,11 @@ async function loadParseText(doc: RechunkDocument, signal: AbortSignal): Promise
   };
   let stored;
   try {
-    stored = await loadArtifact(context, PARSE_ARTIFACT);
+    stored = await withReadRetry(() => loadArtifact(context, PARSE_ARTIFACT), { signal });
   } catch (error) {
     if (signal.aborted) throw error;
-    // A key the store refuses (a prefix that is not valid) means there is no stored output; any other store failure stops the run.
+    // A key the store refuses (a prefix that is not valid) means there is no stored output; any other store failure, after the transient
+    // retries, stops the run.
     if (error instanceof ObjectStoreError && error.op !== 'key') throw new RunFailure('object_store_unavailable');
     return null;
   }
