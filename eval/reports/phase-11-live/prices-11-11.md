@@ -24,3 +24,10 @@ Basis `query_bytes`: the 357 DEV questions give 92328, run six times (the refere
 
 estimate OS-11-2 OpenAI openai/text-embedding-3-small tokens: 555248 (92328 query bytes x 6 runs + 1280 for the probe)
 estimate total OS-11-2: $0.02
+
+### Step OS-11-2, rerun after the hand-over (2026-12-20)
+
+The outputs of the first runs of the reference twin (twice), the served reference and f2r-legacy-rule were lost with the earlier container. They are run again on new Preview builds made after the Preview eval secret was reset. Same basis: 92328 query bytes a run, 4 runs. The local reranker calls no provider. Lines above are not edited.
+
+estimate OS-11-2 OpenAI openai/text-embedding-3-small tokens: 369312 (92328 query bytes x 4 reruns: f2-v2-dense-twin, its repeat, f2-v2-dense.served, f2r-legacy-rule)
+estimate total OS-11-2: $0.02
