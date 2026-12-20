@@ -456,3 +456,29 @@ def test_a_live_run_with_env_overlays_needs_interactive_env(world, capsys):
     assert _main(args, harness) == 2
     assert "--interactive-env" in capsys.readouterr().err
     assert harness.calls == []
+
+
+@pytest.mark.parametrize(("base_url", "org", "expected"), [
+    ("https://eval.example.test", "00000000-0000-4000-8000-000000000001", ["--org", "00000000-0000-4000-8000-000000000001"]),
+    ("https://eval.example.test", None, []),
+    (None, "00000000-0000-4000-8000-000000000001", []),
+])
+def test_subprocess_harness_sends_the_org_scope_only_on_base_url_runs(tmp_path, monkeypatch, base_url, org, expected):
+    seen: list[list[str]] = []
+
+    class Done:
+        returncode = 9
+        stdout = ""
+
+    def fake_run(argv, **_kwargs):
+        seen.append(list(argv))
+        return Done()
+
+    monkeypatch.setattr(regression.subprocess, "run", fake_run)
+    monkeypatch.setattr(regression, "golden_for_splits", lambda _golden, dest, _splits: dest)
+    harness = regression.SubprocessHarness(base_url=base_url, organization_id=org)
+    with pytest.raises(regression.RegressionError):
+        harness(RegressionRunConfig(name="b.extra", env={}), split="dev", golden=[tmp_path / "g.jsonl"], out_dir=tmp_path / "out")
+    argv = seen[0]
+    tail = argv[argv.index("--org") : argv.index("--org") + 2] if "--org" in argv else []
+    assert tail == expected

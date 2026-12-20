@@ -1294,6 +1294,7 @@ class SubprocessHarness:
 
     base_url: str | None = None
     fixture_mode: str | None = None
+    organization_id: str | None = None
     repo_root: Path = REPO_ROOT
 
     def __call__(self, config: RegressionRunConfig, *, split: str, golden: Sequence[Path], out_dir: Path) -> RunArtifacts:
@@ -1310,6 +1311,8 @@ class SubprocessHarness:
             argv.extend(["--embedding-profile", str(profile)])
         if self.base_url:
             argv.extend(["--base-url", self.base_url])
+            if self.organization_id:
+                argv.extend(["--org", self.organization_id])
         else:
             argv.append("--no-answers")
         if self.fixture_mode:
@@ -1435,7 +1438,7 @@ def cmd_run(args: argparse.Namespace, clock: Clock, runner: HarnessRunner | None
         plan=plan,
         plan_sha=plan_sha,
         runs_dir=resolve_cli_path(args.runs_dir) if args.runs_dir else _default_runs_dir(args.plan),
-        runner=runner or SubprocessHarness(base_url=args.base_url, fixture_mode=args.fixture_mode),
+        runner=runner or SubprocessHarness(base_url=args.base_url, fixture_mode=args.fixture_mode, organization_id=args.org),
         golden=golden,
         golden_set="fixtures" if args.fixtures else "private",
         ledger=resolve_cli_path(args.ledger),
@@ -1558,6 +1561,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--runs-dir", type=Path)
     run.add_argument("--golden", type=Path, action="append")
     run.add_argument("--base-url")
+    run.add_argument("--org", help="organization UUID sent as options.organization_id on --base-url runs (multi-tenant eval scope)")
     run.add_argument("--fixture-mode", choices=["prechunked", "ingest"])
     run.add_argument("--interactive-env", action="store_true", help="print each config's env and wait for the redeploy")
     run.add_argument("--rerun", action="append", default=[], help="run a registered config again (test split: needs --reason)")
