@@ -3014,3 +3014,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-19T16:48Z self-check: no owner input; myrag runtime errors last 2h: none. Next check 4h.
 - 2026-12-19T20:50Z self-check: no owner input; myrag runtime errors last 4h: none. Next check 2026-12-20 09:10Z (morning).
 - 2026-12-20T09:11Z morning check: main b9f6833e unchanged; myrag runtime errors last 13h: none; no owner input in 08.1-10, 11-11, owner desk. Fable available again for planning.
+- 2026-12-20T09:40Z owner (this session) confirmed: 10-14 decision 46 (a) was a retroactive decision made 2026-12-18T22:26Z -> W1 closed. Quick (sonnet) session_01X342sjDCMkeU2cgd9ckWWa on fix/10-14-w1-confirmed from b9f6833e records it -> next train. Owner also: "按你的推荐继续，自主进行". No autonomous dev work left (writer-timeouts debug already resolved); remaining owner items: 1047/104d medical, 1064 legal/finance/medical, rag-fin eval secret re-save, 08.1-10 part B + reader counts.
