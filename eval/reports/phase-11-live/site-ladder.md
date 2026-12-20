@@ -181,3 +181,4 @@ run f5v-voyage-rerank-twin (hosted tracer, 20 items): 20 traces, vehicle dpl_82B
 deviation (decision under standing authority, owner may overturn): each hosted arm runs its tracer and then its full run on the same build (3 builds, not 6); the revised estimate comes from the first tracer and bounds all three full runs
 run f5v-voyage-rerank-twin (full): 357 traces, vehicle dpl_82BG3PyvWEQEifTNd1Tenb8jcPuf; K run ok; 13376242 rerank-3 tokens reported by Voyage; OS-11-3 so far $0.71
 run f5vd-voyage-rerank-dense-twin (hosted tracer, 20 items): 20 traces, vehicle dpl_5JvdBwKho3eyHdeVptPniQKtsK3v; K run ok; 720912 rerank-3 tokens reported by Voyage
+run f5vd-voyage-rerank-dense-twin (full): 357 traces, vehicle dpl_5JvdBwKho3eyHdeVptPniQKtsK3v; K run ok; 12603689 rerank-3 tokens reported by Voyage; OS-11-3 so far $1.37
