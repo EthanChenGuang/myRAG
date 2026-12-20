@@ -71,3 +71,8 @@ V2C: not run (precondition)
 
 - Task 2 (prose): owner start word "Start task 2" (2026-12-20, about $3.28 for V2, V3 and V4 stated with the question). The recorded values are the rag-med preview's 44 shared names (values of non-secret switches only; private file). The arms run on a preview deployment of the production commit `c5650a2e` under the branch-scoped preview values of `owner-test/08.1-09-rebase` (30 entries; the shared preview and production entries are not changed). Skip rules: `header simulation: shown better` (08-in-memory) and `A3: holds` (10-structure-data), so no arm is skipped by them. V2C is not run by gates paragraph 78.
 V2 probe: effective_config_hash=1e1ce8f051e27f093b6934e23ca864028135befd5cacb6741acb399302614ea3 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+V2 first run invalid: incomplete run
+
+gates commit: c2f0bd7b7327f928a1b457c1ddb8dc2591ca06d9
+gates file sha256: 99f495920c3c1690ea02f55707d9a9ca597939de842db6e15873529faa4f5857
+SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
