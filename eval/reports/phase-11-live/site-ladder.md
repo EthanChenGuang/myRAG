@@ -275,3 +275,13 @@ G6-5: PASS
 backup sha256: 5af9ba189c286a78474143df75739c7b14fd407cd246485000f3e0eb5793e4ea
 backup: `site-ladder/11-11/r6-20261220/backup-11-11.tar.gz.part00` and `.part01` in `eval-artifacts` (69889213 bytes in two parts, the bucket refuses one object of that size), uploaded create-only through the proxy-injected finance storage key and read back equal
 ladder runs recorded
+
+## Restore (R6-2, 2026-12-20)
+
+restore applied by the orchestrator session 01X342shLsAZx6PYph2vA7hc on this session's list; no deployment of any environment redeployed
+names re-read 2026-12-20T16:05 (not decrypted): Preview 26 names sha256 3973aaa39d84438f17df857163266fa708babb40721642c650b6a779d4658d41 (equal to `preview values recorded`, the two owner-made Sensitive entries below left out); Production 30 names sha256 aeb6cdf789565fe06580007a20dd37fc423194b7b15d8da60aadcf37f36b68e9 (equal to `production values read`)
+preview restored: yes
+eval route on Preview after the end: absent
+production values unchanged: yes
+pending the owner (dashboard; the connector has no delete, and a bypass revoke needs its value): delete the 26 entries parked in development with the comment "11-11 lock entry, parked in development at restore 2026-12-20" or "11-11 ... (lock); removed at restore"; delete Preview RAG_EVAL_SECRET (tsKwLHJ5tpc6xTcj) and Preview VOYAGE_API_KEY (7f6L3wk5aRksFFiW) if the owner agrees; remove the project domain rag-fin-eval.laoxiang.app; revoke the bypasses "11-11 r6 (revoke after run)" (created 2026-12-18T22:26Z) and "11-11 (revoke after run)" (created 2026-12-16T21:14Z), and decide on the bypass without a note (created 2026-12-16T21:05Z)
+local processes after the end: none running
