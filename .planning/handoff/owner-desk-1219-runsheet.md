@@ -168,3 +168,62 @@ the writer or pick a time), then "执行 1064 medical" again.
 - Size: `documents` about 2 rows, `document_chunks` about 20 rows (1.7 MB). Long transactions 0, waiting locks 0, no lock on `documents`.
 - Expected: every step under 2 s; lock exposure as in the table above, trivial at this size.
 - Sentence to start B: **"执行 general: 1054 1055 1056 1057 1058 0410"** (each file with `SET lock_timeout = '5s';` first, stop rule as in A).
+
+### C 1064 medical: complete (owner typed "执行 1064 medical", 2026-12-20 11:41 UTC, after the 08.1-10 part B import stopped)
+Preflight go=true, no lock on `documents`, no long transactions, no other holder. 01, 02, 03, 04: each first try, under 0.8 s; lock waits
+after 01, 03, 04: 0/0/0. check.sql **ok true** (functions_equal_1064, column, CHECK, guard; check_validated false as expected). Step 05 not run.
+1064 is now on legal, finance and medical. Follow-up `rag:identifiers -- --dry-run` per tenant is for the owner or an app host (service-role env).
+
+### B general production (owner typed "执行 general: 1054 1055 1056 1057 1058 0410", 2026-12-20): partly applied, paused at 1058
+Route: the Supabase connector `execute_sql` (the Management API token answers 403 for this project). Each file sent verbatim from main
+b9f6833e0 (header comments outside function bodies left out), with `SET lock_timeout = '5s';` first. Function bodies verified by md5 of
+`prosrc` against the file text.
+- 1054: applied. anon/authenticated table-level SELECT on `connector_config` false, `oauth_client_secret` not readable by either, 14 of 14
+  other columns readable, service_role SELECT true.
+- 1055: applied. `rag_guard_version_label` BEFORE UPDATE on `documents` calls `rag_guard_ingest_state('version_label')`. Waiting locks 0.
+- 1056: applied. `rag_source_recheck(text,uuid[],text[],boolean,jsonb)`, md5 equal to the file (675621ca…), SECURITY DEFINER, STABLE,
+  search_path "", service_role only.
+- 1057: applied. All 11 function bodies md5-equal to the file; grants service_role only; `rag_lexstats_run_page` 30 s, finishes 120 s;
+  3 run triggers on `document_chunks`; 5 run tables with RLS; waiting locks 0.
+- 1058: **not applied**. The connector call timed out after 230 s waiting on a confirmation question the connector put to the owner,
+  which got no answer. A read-only check afterwards: `rag_lexstats_run_page` still has the 1057 body (md5 0c72fb54…, expected after 1058
+  1808a14c…), so the 1058 transaction did not run; waiting locks 0.
+- 0410: not started.
+Next: re-send 1058 once the owner can answer the connector's confirmation prompt, verify md5 1808a14c…, then 0410.
+
+### B general production: complete (owner: "继续，重发 1058 然后 0410", 2026-12-20)
+- 1058: re-sent (the owner answered the connector prompt), applied. `rag_lexstats_run_page` md5 1808a14c… equal to the file, 30 s,
+  search_path "", service_role only; waiting locks 0.
+- 0410: applied, **not verbatim** (deviation, recorded): the file is 322 identical guarded blocks (`IF to_regprocedure(sig) IS NOT NULL THEN
+  REVOKE …; GRANT … | DROP …; END IF`) in three DO blocks, about 100 KB. Instead of retyping it through the connector I parsed it locally
+  (every block checked against the pattern; 4 kinds: 300 service_role only, 14 authenticated + service_role, 7 authenticated + anon +
+  service_role, 1 DROP of the stale overload `rag_fail_ingestion_job(uuid, text, text, boolean)`) and sent one DO block that runs the same
+  statements in the same order from a VALUES list, inside BEGIN/COMMIT with `SET lock_timeout = '5s';` first.
+  Check (read only, compared locally with the parsed file): 309 of the 322 signatures exist on general and every one has exactly the
+  expected EXECUTE for anon, authenticated and service_role (0 mismatches); the DROP target is absent; 12 signatures do not exist on
+  general (skipped by their guard, as the file does). Waiting locks 0.
+- general now has 1054, 1055, 1056, 1057, 1058 and 0410. Not applied there by design: 1047 (so the inventory lists two tables general lacks).
+
+Signatures of 0410 absent on general (guard skipped):
+- `match_chunks_by_profile(text, text, integer, halfvec, integer, double precision, boolean)`
+- `match_documents_by_workspace(vector, integer, double precision, uuid, uuid)`
+- `rag_batch_budget_state(uuid)`
+- `rag_exact_id_documents(text, text[], integer)`
+- `rag_fail_ingestion_job(uuid, text, text, boolean)`
+- `rag_find_invoices(text, text, date, date, numeric, numeric, text, integer)`
+- `rag_term_list_entries(uuid, text, integer, integer, text)`
+- `rag_enqueue_review_item(text, text, jsonb, jsonb)`
+- `rag_source_recheck(text, uuid[])`
+- `rag_source_recheck(text, uuid[], text[], boolean)`
+- `rag_caller_is_access_admin()`
+- `kb_writes_locked()`
+- `update_document_url_by_filename(text, text)`
+
+### C 1064 step 05 (owner typed "执行 1064 step 05 legal finance medical", 2026-12-20 12:13 UTC): complete on all three
+`05-validate.sql` (main b9f6833e0) as written (its own `SET LOCAL lock_timeout = '5s'`, `statement_timeout = '60s'`), per site after a
+preflight with go=true and no lock on `documents`:
+| Site | 05 | convalidated | check.sql | lock waits after |
+| --- | --- | --- | --- | --- |
+| legal | 1.2 s | true | ok true, check_validated true | 0/0/0 |
+| finance | 0.8 s | true | ok true, check_validated true | 0/0/0 |
+| medical | 0.9 s | true | ok true, check_validated true | 0/0/0 |
