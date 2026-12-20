@@ -301,3 +301,45 @@ describe('README_RAG_PIPELINE.md structure, time and reference capabilities (Pha
     expect(section()).toContain('<tenant reference file>');
   });
 });
+
+describe('README_RAG_PIPELINE.md calibrated similarity floor (D-34, plan 04-52)', () => {
+  const HEADING = '## Calibrated similarity floor';
+  const section = () => {
+    const doc = readDoc();
+    const start = doc.search(/^## Calibrated similarity floor$/m);
+    const next = doc.indexOf('\n## ', start + 1);
+    return start === -1 ? '' : doc.slice(start, next === -1 ? undefined : next);
+  };
+
+  test('has one section after the evaluation workflow, listed in the contents', () => {
+    const doc = readDoc();
+    expect(doc.match(/^## Calibrated similarity floor$/gm) ?? []).toHaveLength(1);
+    expect(doc.indexOf(HEADING)).toBeGreaterThan(doc.indexOf('## Evaluation workflow'));
+    const contents = doc.slice(doc.indexOf('## Contents'), doc.indexOf('## Sidecar'));
+    expect(contents).toContain('[Calibrated similarity floor](#calibrated-similarity-floor)');
+    const entries = contents.split('\n').filter((line) => /^\d+\. \[/.test(line));
+    entries.forEach((line, index) => expect(line.startsWith(`${index + 1}. `)).toBe(true));
+  });
+
+  test('names the operator steps in order', () => {
+    const s = section();
+    const order = [
+      '1034_similarity_floor_calibration.sql',
+      'floor-status --json',
+      'calibrate refusal --floor-only',
+      'floor_gate evaluate',
+      'record-floor',
+      'rag_eval.ship_check',
+      'RAG_REFUSAL_FLOOR_CALIBRATED=true',
+    ].map((fragment) => s.indexOf(fragment));
+    order.forEach((index) => expect(index).toBeGreaterThan(-1));
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  test('names rollback, the exit codes and the off default', () => {
+    const s = section();
+    for (const fragment of ['rollback-floor', '`--target false_refusal_rate`', 'exit 11', 'exit 10', 'off by default', 'not flipped']) {
+      expect(s).toContain(fragment);
+    }
+  });
+});

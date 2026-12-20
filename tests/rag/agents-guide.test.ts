@@ -1172,3 +1172,56 @@ describe('AGENTS.md reflects the Phase 9 capabilities', () => {
     }
   });
 });
+
+describe('AGENTS.md reflects the calibrated similarity floor (D-34, plan 04-52)', () => {
+  const section6 = AGENTS.slice(AGENTS.indexOf('## 6. RAG & Data Pipeline'), AGENTS.indexOf('## 7. AI Model Management'));
+  const section14 = AGENTS.slice(AGENTS.indexOf('## 14. Behaviour to Preserve'), AGENTS.indexOf('## 15. Quality Checklist'));
+  const section16 = AGENTS.slice(AGENTS.indexOf('## 16. Handy Scripts'), AGENTS.indexOf('## 17. Supplementary Documentation'));
+  const hybrid = section6.slice(section6.indexOf('### Hybrid retrieval (Phase 4)'), section6.indexOf('### True BM25 lexical scoring (Phase 4.4)'));
+  const bullet = hybrid.split('\n').find((line) => line.startsWith('- Calibrated similarity floor (D-34)')) ?? '';
+
+  test('the Phase 4 block ends with one calibrated-floor bullet', () => {
+    expect(bullet).not.toBe('');
+    const bullets = hybrid.split('\n').filter((line) => line.startsWith('- '));
+    expect(bullets[bullets.length - 1]).toBe(bullet);
+  });
+
+  test.each([
+    '`RAG_REFUSAL_FLOOR_CALIBRATED=false`',
+    '`context_threshold_calibrated`',
+    '`context_threshold_translated_calibrated`',
+    '`npm run rag:embedding -- record-floor',
+    '`rollback-floor',
+    '`floor-status',
+    '`python -m rag_eval.calibrate refusal --floor-only`',
+    '`python -m rag_eval.floor_gate',
+    '`eval/config/similarity-floor-gate.json`',
+    '`floor_calibration_missing`',
+    '`floor_calibration_profile_mismatch`',
+    '`floor_calibration_unavailable`',
+    '`fixture_evidence`',
+    '`1034_similarity_floor_calibration.sql`',
+    '`rag_eval.ship_check`',
+    '`basis_unverified`',
+    '`eval/decisions/04-similarity-floor.json`',
+    'not flipped',
+  ])('the bullet names %s', (fragment) => {
+    expect(bullet).toContain(fragment);
+  });
+
+  test('the RAG_REFUSAL_FLOOR_CALIBRATED default in the bullet equals src/lib/env.ts', () => {
+    const env = fs.readFileSync(path.resolve(__dirname, '../../src/lib/env.ts'), 'utf8');
+    const match = env.match(/RAG_REFUSAL_FLOOR_CALIBRATED[^\n]*?['"`](true|false)['"`]/);
+    expect(match?.[1]).toBe('false');
+  });
+
+  test('section 14 has the additive line and section 16 the command rows', () => {
+    const line = section14.split('\n').find((l) => l.includes('RAG_REFUSAL_FLOOR_CALIBRATED')) ?? '';
+    expect(line).toContain('behave as before');
+    expect(line).toContain('`source_images`');
+    expect(line).toContain('`{{context}}`');
+    for (const command of ['record-floor', 'rollback-floor', 'floor-status', 'python -m rag_eval.floor_gate']) {
+      expect(section16).toContain(command);
+    }
+  });
+});
