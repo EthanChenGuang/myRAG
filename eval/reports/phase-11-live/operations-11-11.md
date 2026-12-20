@@ -142,3 +142,5 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T12:33 | GET | vercel: rag-fin read | 11-11 vehicle: rebuild 1 READY, alias on the vehicle domain | 200 |
 | 2026-12-20T12:33 | POST | arm run | 11-11 OS-11-2 f2-v2-dense-twin rerun (357 requests to the vehicle), K run ok | ok |
 | 2026-12-20T13:03 | PATCH | vercel: rag-fin Preview write | 11-11 state f2-v2-dense (served, rerun): RAG_DISABLED_STAGES target preview -> development | 200 |
+| 2026-12-20T13:59 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f2-v2-dense served state (rerun), dpl_BRy7PVXw88isVfU4isLvZ7PevLY6, READY and aliased | 200 |
+| 2026-12-20T14:00 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 2 (served) | 400 |
