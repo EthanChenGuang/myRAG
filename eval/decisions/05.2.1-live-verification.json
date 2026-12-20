@@ -1,0 +1,143 @@
+{
+  "phase": "05.2.1",
+  "plan": "05.2.1-25",
+  "requirements": [
+    "GEN-16",
+    "GEN-17",
+    "EVAL-26",
+    "RNK-08"
+  ],
+  "decisions": [
+    "D-02",
+    "D-78",
+    "D-81",
+    "D-90"
+  ],
+  "recommendation_rule": "D-78: RAG_CALC_TOOL and RAG_CALC_CHECK are recommended for default-on in Phase 7 only if numeric correctness rises with the tool and no other slice drops beyond the noise band; otherwise not recommended, with the reason.",
+  "data_policy": "Figures, run ids, dates and ids only. No key, prompt, answer or document text is written here.",
+  "runbook": [
+    "migration_0950_live: take a backup where the plan allows it (free-plan projects have none; record that), apply supabase/migrations/0950_calc_review_reasons.sql in the SQL editor or with psql -v ON_ERROR_STOP=1 -f, then read back: SELECT conname, pg_get_constraintdef(oid) LIKE '%calc_mismatch%', pg_get_constraintdef(oid) LIKE '%calc_unverified%' FROM pg_constraint WHERE conname IN ('rag_answer_records_review_reasons_check','rag_review_items_reasons_check'). Both rows must read true, true.",
+    "calc_live_error_rate: GitHub -> Actions -> nightly -> Run workflow, tier daily (job calc-live runs calc-live-tool-off then calc-live-tool-on with the live generator; needs the repository secret OPENROUTER_API_KEY). Or locally with OPENROUTER_API_KEY set: npx tsx eval/harness/run-nightly.mts --calc-live eval/config/runs/calc-live-tool-off.json --generator live --out eval/out/nightly-calc-tool-off, then the same with calc-live-tool-on.json and eval/out/nightly-calc-tool-on. Read numeric correctness and paraphrase consistency per language from each report.",
+    "budget_live_calibration: with OPENROUTER_API_KEY set, npx tsx eval/harness/run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator live --out eval/out/budget-live (RAG_PIPELINE=v2, RAG_PROMPT_BUDGET=true, no generator_model, so the live generator answers and reports prompt tokens), then uv run --directory eval python -m rag_eval.calibrate tokenizer --runs out/budget-live --dry-run, and without --dry-run once the cells look sane. Commit only the tool-written eval/config/tokenizer-calibration.json. Overflow: count traces with answer_error prompt_budget_exceeded or a provider context error; needless drops: compare prompt_budget.dropped_documents against the budget-off-v2 reference on the same items."
+  ],
+  "items": [
+    {
+      "id": "migration_0950_live",
+      "status": "pending",
+      "date": "",
+      "by": "",
+      "evidence": "",
+      "reason": "",
+      "partial_reads": [
+        {
+          "site": "general (ppvywaxrycaxrtrrditl)",
+          "date": "2026-12-20",
+          "by": "orchestrator session, read-only query",
+          "result": "rag_answer_records_review_reasons_check and rag_review_items_reasons_check both contain calc_mismatch and calc_unverified (true, true)"
+        },
+        {
+          "site": "medical (fsgaeysipkukqoocgzbx)",
+          "result": "not read from the orchestrator; owner desk check"
+        },
+        {
+          "site": "legal (qxtrsysycjypvnamozzt)",
+          "result": "not read from the orchestrator; owner desk check"
+        },
+        {
+          "site": "finance (muqcvcufvtfwhmrhqdjc)",
+          "result": "not read from the orchestrator; owner desk check"
+        }
+      ],
+      "command": "read-back query of the runbook entry on each site; apply 0950 only where a row reads false",
+      "prerequisites": [
+        "the owner's word for any write",
+        "Supabase SQL editor or Management API on each site"
+      ],
+      "dry_run": {
+        "command": "node --import tsx --test tests/rag-db/calc-review-reasons.test.mts",
+        "date": "2026-12-20",
+        "exit": 0,
+        "result": "16/16 pass (PGlite, both modes)"
+      }
+    },
+    {
+      "id": "calc_live_error_rate",
+      "status": "done",
+      "date": "2026-12-20",
+      "by": "executor session on exec/05.2-40-prep, owner approval relayed by the orchestrator (2026-12-20, cap $2)",
+      "evidence": "45 multi_step_calc items each (15 per language), 0 answer errors; answered 43 (off) and 42 (on). numeric_correctness (all items): off 0.533 (en 0.000, it 0.867, zh 0.733), on 0.400 (en 0.333, it 0.333, zh 0.533); numeric_correctness_effective on 0.444 (en 0.333, it 0.400, zh 0.600). paraphrase_consistency: off 0.533 (en 0.200, it 0.800, zh 0.600), on 0.133 (en 0.000, it 0.000, zh 0.400). Tool on: calc_used_rate 0.622, calc_not_verified_rate 0.600, calc_review_rate 0.733. Retrieval identical (recall@5 0.893, mrr 0.807 both). Generation p50 2478 ms off, 9932 ms on. Reports: eval/reports/phase-05.2.1/live-calc/calc-tool-off.md, calc-tool-on.md.",
+      "reason": "",
+      "command": "NODE_USE_ENV_PROXY=1 npx tsx eval/harness/run-nightly.mts --calc-live eval/config/runs/calc-live-tool-<off|on>.json --generator live --generator-model openai/gpt-4.1-mini --out eval/out/nightly-calc-tool-<off|on> (key supplied by the session proxy for openrouter.ai)",
+      "prerequisites": [
+        "OPENROUTER_API_KEY as a repository secret (workflow) or in the shell (local run)",
+        "the owner's dispatch of the nightly workflow"
+      ],
+      "cost_estimate": "45 multi_step_calc items x 2 configs, about 3 model calls each at about 4k tokens: about 1.1M tokens, under $1 with a small generator; cap $2",
+      "dry_run": {
+        "command": "uv run --directory eval python ../scripts/ci/check-workflows.py",
+        "date": "2026-12-20",
+        "exit": 0,
+        "result": "check-workflows: OK (calc-live job present, skips without the key)"
+      },
+      "run_ids": {
+        "calc-live-tool-off": "3421ea76-ba2f-43b9-9210-324cb165cb8a",
+        "calc-live-tool-on": "76a61478-9142-4478-9b32-84b76ec13fa4"
+      },
+      "generator_model": "openai/gpt-4.1-mini (chosen over the harness default, a larger model, to stay inside the approved cap)",
+      "spend_usd": {
+        "tool_off": 0.0377,
+        "tool_on": 0.2745,
+        "total": 0.3122,
+        "source": "OpenRouter key usage before and after each run"
+      },
+      "d78_recommendation": "not recommended: numeric correctness fell with the tool (0.533 to 0.400 overall; it and zh fell, only en rose from 0.000), paraphrase consistency fell (0.533 to 0.133), and generation latency rose about fourfold. RAG_CALC_TOOL and RAG_CALC_CHECK stay off by default for Phase 7.",
+      "follow_ups": [
+        "en numeric_correctness 0.000 with the tool off on a model that answers it and zh well: check whether the en calc items or their scorer (decimal and unit parsing) are at fault before any further calc reading (gap-closure candidate)",
+        "calc_not_verified_rate 0.600 with the tool on: operands or results often not located in the context; review the locator on real answers",
+        "one live run per arm on one small model; a second generator family would be needed before any default change"
+      ]
+    },
+    {
+      "id": "budget_live_calibration",
+      "status": "done",
+      "date": "2026-12-20",
+      "by": "executor session on exec/05.2-40-prep, owner approval relayed by the orchestrator (2026-12-20, cap $2.90)",
+      "evidence": "571 fixture items (eval/fixtures/golden.jsonl), RAG_PIPELINE=v2, RAG_PROMPT_BUDGET=true: 571 traces with prompt_budget, 462 answered with provider usage (109 refused or skipped before generation), 0 answer errors. Overflow: 0 prompt_budget_exceeded, 0 provider context errors; status ok on all 571; window 1,047,576 (model), context_length_unknown false. Calibration: family openai, factor 1.0014 at q=0.95 from 462 samples (default 1.25), written by the tool into eval/config/tokenizer-calibration.json. Dropped documents: 17 items dropped 1 to 5 documents each, all at the 6,000-token document target RAG_CONTEXT_TOKEN_BUDGET (documentBudget = min(target, window)); 13 of them are the *-context-overflow-* items built to exceed it; 0 drops caused by the window.",
+      "reason": "",
+      "command": "NODE_USE_ENV_PROXY=1 npx tsx eval/harness/run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator live --generator-model openai/gpt-4.1-mini --out eval/out/budget-live; uv run --directory eval python -m rag_eval.calibrate tokenizer --runs out/budget-live (dry run first, then the write)",
+      "prerequisites": [
+        "OPENROUTER_API_KEY",
+        "a generator that reports prompt tokens (OpenRouter usage)"
+      ],
+      "cost_estimate": "388 dev items of eval/fixtures/golden.jsonl at about 5k prompt tokens: about 2M tokens, $1 to $2 with a small generator; cap $3 (at $3 or more the owner's own words are required)",
+      "dry_run": {
+        "date": "2026-12-20",
+        "exit": 0,
+        "command": "run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator stub on 12 dev items, then calibrate tokenizer --runs <that dir> --dry-run --min-samples 1; and calibrate tokenizer --runs tests/fixtures/tokenizer_runs/run-a --dry-run",
+        "result": "12/12 traces valid and carry prompt_budget; the stub reports zero provider tokens, so no family is fitted (expected: only a live generator reports usage). The fixture run fits 1 measured family from 25 samples. Nothing written."
+      },
+      "run_ids": {
+        "budget-live-v2": "05be2c7c-c638-4142-a4a4-0871befe93a8",
+        "calibration_run_ids_cell": "budget-live (the run directory name the tool records)"
+      },
+      "generator_model": "openai/gpt-4.1-mini",
+      "spend_usd": {
+        "total": 0.6391,
+        "source": "OpenRouter key usage before and after; spend guard set to stop at $2.60, not reached"
+      },
+      "needless_drops": "none caused by the budget planner's window: every drop is at the existing RAG_CONTEXT_TOKEN_BUDGET target. The 4 non-overflow items with drops (it-general-007, it-table-004, zh-implicit-condition-002, it-off-topic-context-001) were estimated with the default factor 1.25, about 25% above provider counts; with the measured openai factor 1.0014 they would get about 20% more document room. A same-items budget-off run was not made (not in the approved spend), so 'fit before' is not measured directly.",
+      "assumption_check": "A8 (cl100k estimate times a family factor bounds provider counts): holds for openai; the 1.25 default overestimates openai by about 25%. Other families (anthropic, google) keep the default until measured.",
+      "test_updates": [
+        "tests/rag/context/model-window.test.ts: the committed calibration now has the fixture and openai cells",
+        "tests/rag/context/prompt-budget-embed-route.test.ts: the embed default model (openai/gpt-4o-mini) uses the openai factor"
+      ]
+    }
+  ],
+  "spend_total_usd_2026_12_20": {
+    "calc_live": 0.3122,
+    "budget_live": 0.6391,
+    "judge_report_05_2_40": 0.044,
+    "total": 0.9953,
+    "approved_caps": "calc $2, judge $1, budget $2.90"
+  }
+}

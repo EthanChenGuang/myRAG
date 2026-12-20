@@ -1,0 +1,131 @@
+{
+  "config_hash": "c4fa0986832afc07b99d520126a532f36f011fb8ba5304c4d0735e97709c7dd9",
+  "fixture_labelled": true,
+  "judge": "anthropic/claude-haiku-5.5",
+  "judge_model": "anthropic/claude-haiku-5.5",
+  "judge_version": "9ff832fe040b8b6d",
+  "labelled_path": "eval/fixtures/judge/labelled-answers.jsonl",
+  "labelled_sha256": "7a139ca2ec879a227921034f0c198c6a0be1a59605d007a00a43bff024ed55ce",
+  "languages": [
+    {
+      "cell": {
+        "config_hash": "c4fa0986832afc07b99d520126a532f36f011fb8ba5304c4d0735e97709c7dd9",
+        "fitted_at": "2026-12-20",
+        "judge_model": "anthropic/claude-haiku-5.5",
+        "judge_version": "9ff832fe040b8b6d",
+        "language": "en",
+        "max_unsupported_share": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "run_ids": [
+          "judge-calibration-9ff832fe040b8b6d-7a139ca2ec87"
+        ],
+        "source": "calibrated"
+      },
+      "dev": {
+        "balanced_accuracy": 1.0,
+        "faithful": 6,
+        "sentence_judged_unsupported": 6,
+        "sentence_precision": 1.0,
+        "sentence_recall": 1.0,
+        "sentence_unsupported_sentences": 6,
+        "unfaithful": 6
+      },
+      "holdout": {
+        "balanced_accuracy": 1.0,
+        "faithful": 6,
+        "judged_unsupported": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "unfaithful": 6,
+        "unsupported_sentences": 6,
+        "zero_tolerance_balanced_accuracy": 1.0
+      },
+      "language": "en",
+      "max_unsupported_share": 0.0,
+      "status": "calibrated"
+    },
+    {
+      "cell": {
+        "config_hash": "c4fa0986832afc07b99d520126a532f36f011fb8ba5304c4d0735e97709c7dd9",
+        "fitted_at": "2026-12-20",
+        "judge_model": "anthropic/claude-haiku-5.5",
+        "judge_version": "9ff832fe040b8b6d",
+        "language": "it",
+        "max_unsupported_share": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "run_ids": [
+          "judge-calibration-9ff832fe040b8b6d-7a139ca2ec87"
+        ],
+        "source": "calibrated"
+      },
+      "dev": {
+        "balanced_accuracy": 1.0,
+        "faithful": 6,
+        "sentence_judged_unsupported": 6,
+        "sentence_precision": 1.0,
+        "sentence_recall": 1.0,
+        "sentence_unsupported_sentences": 6,
+        "unfaithful": 6
+      },
+      "holdout": {
+        "balanced_accuracy": 1.0,
+        "faithful": 6,
+        "judged_unsupported": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "unfaithful": 6,
+        "unsupported_sentences": 6,
+        "zero_tolerance_balanced_accuracy": 1.0
+      },
+      "language": "it",
+      "max_unsupported_share": 0.0,
+      "status": "calibrated"
+    },
+    {
+      "cell": {
+        "config_hash": "c4fa0986832afc07b99d520126a532f36f011fb8ba5304c4d0735e97709c7dd9",
+        "fitted_at": "2026-12-20",
+        "judge_model": "anthropic/claude-haiku-5.5",
+        "judge_version": "9ff832fe040b8b6d",
+        "language": "zh",
+        "max_unsupported_share": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "run_ids": [
+          "judge-calibration-9ff832fe040b8b6d-7a139ca2ec87"
+        ],
+        "source": "calibrated"
+      },
+      "dev": {
+        "balanced_accuracy": 1.0,
+        "faithful": 6,
+        "sentence_judged_unsupported": 6,
+        "sentence_precision": 1.0,
+        "sentence_recall": 1.0,
+        "sentence_unsupported_sentences": 6,
+        "unfaithful": 6
+      },
+      "holdout": {
+        "balanced_accuracy": 1.0,
+        "faithful": 6,
+        "judged_unsupported": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "unfaithful": 6,
+        "unsupported_sentences": 6,
+        "zero_tolerance_balanced_accuracy": 1.0
+      },
+      "language": "zh",
+      "max_unsupported_share": 0.0,
+      "status": "calibrated"
+    }
+  ],
+  "not_checked": {},
+  "rule": "Score 1 - unsupported share (not_enough_info counts as unsupported); fit the maximum unsupported share on dev by balanced accuracy (at least 4 per class, ties to the stricter share), check once on test (at least 3 per class); calibrated only when the holdout beats chance and zero tolerance.",
+  "run_id": "judge-calibration-9ff832fe040b8b6d-7a139ca2ec87",
+  "source": "calibrated",
+  "thresholds_path": null,
+  "thresholds_written": false
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "plan_sha256": "5dc117e7271a051985da97aa592e8ba8316bc5f2a1f8ec53d71fc345883c5dc6",
+  "primary_metric": "recall_at_10+correct_refusal_rate",
+  "decided_at": "2026-12-20T19:43:51Z",
+  "ranking": [
+    {
+      "config_name": "a.openai-3-small-1536.voyage",
+      "score": 0.6597402597402597,
+      "eligible": true,
+      "reason": "eligible"
+    },
+    {
+      "config_name": "a.openai-3-small-1536.local_bm25",
+      "score": 0.5936688311688312,
+      "eligible": true,
+      "reason": "eligible"
+    },
+    {
+      "config_name": "a.openai-3-small-1536.none.v2",
+      "score": 0.5865259740259741,
+      "eligible": true,
+      "reason": "eligible"
+    },
+    {
+      "config_name": "a.openai-3-small-1536.none",
+      "score": 0.40454545454545454,
+      "eligible": true,
+      "reason": "eligible"
+    }
+  ],
+  "top": [
+    {
+      "name": "a.openai-3-small-1536.voyage",
+      "env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_LEXICAL_SEARCH": "false",
+        "RAG_RERANKER": "voyage",
+        "RAG_REFUSAL_THRESHOLD": "false",
+        "RAG_REFUSAL_FLOOR": "similarity",
+        "RAG_CONTEXT_EDGE_ORDER": "false",
+        "RAG_CONTEXT_COMPRESSION": "false",
+        "RAG_PARENT_CHILD": "false",
+        "RAG_HNSW_ITERATIVE_SCAN": "off",
+        "RAG_LEXICAL_TRANSLATION": "false",
+        "RAG_QUERY_LAYER": "false",
+        "RAG_QUERY_FRAMEWORK": "llamaindex",
+        "RAG_QUERY_HYDE": "false",
+        "RAG_CITATIONS": "false",
+        "RAG_GROUNDEDNESS": "false",
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INGEST_PIPELINE": "legacy",
+        "RAG_EMBEDDING_PROFILES": "off"
+      },
+      "overrides": {
+        "backend": "pgvector",
+        "embedding_profile": "openai-3-small-1536"
+      }
+    },
+    {
+      "name": "a.openai-3-small-1536.local_bm25",
+      "env": {
+        "RAG_PIPELINE": "v2",
+        "RAG_LEXICAL_SEARCH": "false",
+        "RAG_RERANKER": "local_bm25",
+        "RAG_REFUSAL_THRESHOLD": "false",
+        "RAG_REFUSAL_FLOOR": "similarity",
+        "RAG_CONTEXT_EDGE_ORDER": "false",
+        "RAG_CONTEXT_COMPRESSION": "false",
+        "RAG_PARENT_CHILD": "false",
+        "RAG_HNSW_ITERATIVE_SCAN": "off",
+        "RAG_LEXICAL_TRANSLATION": "false",
+        "RAG_QUERY_LAYER": "false",
+        "RAG_QUERY_FRAMEWORK": "llamaindex",
+        "RAG_QUERY_HYDE": "false",
+        "RAG_CITATIONS": "false",
+        "RAG_GROUNDEDNESS": "false",
+        "RAG_CONTEXT_TAGGING": "true",
+        "RAG_INJECTION_CHECK": "drop",
+        "RAG_INGEST_PIPELINE": "legacy",
+        "RAG_EMBEDDING_PROFILES": "off"
+      },
+      "overrides": {
+        "backend": "pgvector",
+        "embedding_profile": "openai-3-small-1536"
+      }
+    }
+  ]
+}
