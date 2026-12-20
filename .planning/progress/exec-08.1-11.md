@@ -17,3 +17,5 @@ Session session_01X342skBZAe9wzR9jvSque7; orchestrator session_01X342shLsAZx6PYp
 - 2026-12-20 14:5xZ owner word in this session: "Rerun dry runs" (the rerun of site-ctl-a had started at 14:50Z on the orchestrator relay; the owner confirms it). One at a time, one retry each on object_store_unavailable.
 - 2026-12-20 16:0xZ: main 1b6e8f1fa merged (read retry); gates ¶77 (646dc52e0) names the product change; record gates lines updated; registration ok. Part B waits for the owner sentence with the amount ($3.30) and the cap decision for tasks 2-3.
 - 2026-12-20 16:1xZ owner word in this session: "Raise the cap" → STRUCT cap $7.50 (decisions record and record cap line updated).
+- 2026-12-20 16:1xZ owner sentence in this session: "STRUCT 执行 task 1 part B (3 rechunks about $3.30, 3 profile probes)". Builds one at a time: site-rules-a, site-rules-header-a, site-ctl-a.
+- 16:06Z build site-rules-a started (run 0a77f9d2), about 8.6 documents a minute.
