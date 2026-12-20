@@ -176,3 +176,6 @@ Reference A probe (rerun after the hand-over): served, 5 of 5 traces each with 2
 actual OS-11-2: $0.02 (925840 query-byte tokens x $0.00000002 = $0.0185 over 12 usage lines: the five lost first runs (probe 1280, four runs of 92328) and the seven runs of 2026-12-20 (probe, reference, repeat, served, f2r, f3, f5l); usage file `usage-site-ladder.jsonl`)
 no generation call (OS-11-2) (rerun): the harness sends no include_answer in a --base-url run
 owner started OS-11-3: 2026-12-17T12:26 [from the owner word line above; the session that heard it recorded only the word line; preflight of OS-11-3 taken 2026-12-20 after the estimate]
+preflight OS-11-3: ok at 463be07e (2026-12-20T14:58)
+run f5v-voyage-rerank-twin (hosted tracer, 20 items): 20 traces, vehicle dpl_82BG3PyvWEQEifTNd1Tenb8jcPuf; K run ok; 713400 rerank-3 tokens reported by Voyage
+deviation (decision under standing authority, owner may overturn): each hosted arm runs its tracer and then its full run on the same build (3 builds, not 6); the revised estimate comes from the first tracer and bounds all three full runs

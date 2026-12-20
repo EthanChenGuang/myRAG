@@ -40,3 +40,4 @@ estimate OS-11-3 Voyage rerank-3 tokens: 34496767 ((14295 + 14360) passages x 57
 estimate OS-11-3 Voyage rerank-3-lite tokens: 17209258 (14295 passages x 570 x 2, plus the tracer)
 estimate OS-11-3 OpenAI openai/text-embedding-3-small tokens: 292470 (92328 query bytes x 3 full runs + 5162 x 3 tracers)
 estimate total OS-11-3: $2.07
+estimate OS-11-3 revised: $1.65 (measured 909 tokens a passage: f5v tracer, 713400 rerank-3 tokens reported by Voyage over 785 passages; bound for the full runs: 28655 rerank-3 passages and 14295 rerank-3-lite passages at 909 tokens, two more tracers, embeddings; spent so far $0.04)

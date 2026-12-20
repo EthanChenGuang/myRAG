@@ -157,3 +157,7 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T14:56 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f0-default probe state (rerun), dpl_FBDigGKEJfmQTr11DUBYJ4pabgdo, READY and aliased; production not redeployed | 200 |
 | 2026-12-20T14:58 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 6 (f0-default) | 400 |
 | 2026-12-20T14:57 | GET | vercel: rag-fin runtime log | 11-11 process.log of the f0-default probe (rerun) | 200 |
+| 2026-12-20T15:00 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f5v-voyage-rerank-twin: 10 edits (RAG_PIPELINE and RAG_INGEST_PIPELINE shared entries back to production+preview, values unchanged; f0 entries to development; disabled stages, lexical search, lexical scoring to preview; reranker voyage) | 200 |
+| 2026-12-20T15:00 | POST | vercel: rag-fin Preview write (orchestrator) | 11-11 state f5v: RAG_RERANK_TIER_CHAT=quality created, preview only (vhb9Mj53IE3K6ilD) | 200 |
+| 2026-12-20T15:05 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f5v-voyage-rerank-twin state, dpl_82BG3PyvWEQEifTNd1Tenb8jcPuf, READY and aliased | 200 |
+| 2026-12-20T15:06 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 7 (f5v) | 400 |
