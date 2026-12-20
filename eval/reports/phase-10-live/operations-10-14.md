@@ -3,6 +3,7 @@
 Added after review of this plan; no existing line, number, gate or checker above or below is changed.
 
 - W1: decision 46 (a) for the W-14-2, W-14-6 and W-14-7 stops was recorded at 2026-12-18 22:26Z, after W-14-3..W-14-8 had already run under their own gos. The resumed lines placed at each stop's position were written later, so the decision is retroactive. Owner confirmation of the retroactive decision is pending.
+- W1 closed: owner confirmed 2026-12-20 ~09:15Z in the orchestrator session that decision 46 (a) for W-14-2, W-14-6 and W-14-7 was a retroactive decision made 2026-12-18T22:26Z.
 - W2: no logged.sh switch evidence exists for the writing processes; the end state rests on read-backs only.
 - W3: the G9-4/V-15 route deviation (writes via the Management API as the database owner role, not the operator account via admin routes) is an accepted deviation, not a pass.
 - Task-3 verify: the owner-go failures are format only (the review converted the rows and the unchanged checker passed); the `logged` and `tenant data calls made by` failures are real evidence gaps.
