@@ -334,6 +334,9 @@ def _combo_config(profile: str, reranker: str, base_env: Mapping[str, str], fixt
     if profile != LEGACY_PROFILE:
         env["RAG_EMBEDDING_PROFILES"] = "on"
         env["RAG_PIPELINE"] = "v2"
+    elif provider != base_env.get("RAG_RERANKER"):
+        # the reranker is a v2 stage: under legacy a reranker arm would equal the incumbent
+        env["RAG_PIPELINE"] = "v2"
     if fixtures and provider == "cohere" and model and model.startswith("fake-"):
         env["COHERE_API_KEY"] = FIXTURE_KEY_PLACEHOLDER
     overrides: dict[str, str] = {"backend": INCUMBENT_BACKEND, "embedding_profile": profile}
@@ -353,13 +356,27 @@ def plan_stage_a(
     min_gate_n: int,
     alpha: float,
     clock: Clock = utc_now,
+    pipeline_control: bool = False,
 ) -> RegressionPlan:
+    """pipeline_control adds the incumbent reranker under RAG_PIPELINE=v2 on the legacy profile, so the reranker arms
+    (which run under v2) are compared against a pipeline-matched control; configs then run control first, the
+    incumbent last."""
     base_env = {**incumbent.env, **RECOMMENDED_OVERLAY}
     incumbent_reranker = incumbent.env["RAG_RERANKER"]
     rerankers = list(dict.fromkeys([*rerankers, incumbent_reranker]))
     profiles = list(dict.fromkeys([LEGACY_PROFILE, *profiles]))
     configs = [_combo_config(profile, reranker, base_env, fixtures) for profile in profiles for reranker in rerankers]
     incumbent_name = _combo_config(LEGACY_PROFILE, incumbent_reranker, base_env, fixtures).name
+    if pipeline_control:
+        if base_env.get("RAG_PIPELINE") == "v2":
+            raise RegressionError("--pipeline-control needs an incumbent on RAG_PIPELINE=legacy")
+        incumbent_config = next(config for config in configs if config.name == incumbent_name)
+        control = RegressionRunConfig(
+            name=f"{incumbent_name}.v2",
+            env={**incumbent_config.env, "RAG_PIPELINE": "v2"},
+            overrides=dict(incumbent_config.overrides),
+        )
+        configs = [control, *(config for config in configs if config.name != incumbent_name), incumbent_config]
     return RegressionPlan(
         stage="a",
         split="dev",
@@ -1294,6 +1311,7 @@ class SubprocessHarness:
 
     base_url: str | None = None
     fixture_mode: str | None = None
+    organization_id: str | None = None
     repo_root: Path = REPO_ROOT
 
     def __call__(self, config: RegressionRunConfig, *, split: str, golden: Sequence[Path], out_dir: Path) -> RunArtifacts:
@@ -1310,6 +1328,8 @@ class SubprocessHarness:
             argv.extend(["--embedding-profile", str(profile)])
         if self.base_url:
             argv.extend(["--base-url", self.base_url])
+            if self.organization_id:
+                argv.extend(["--org", self.organization_id])
         else:
             argv.append("--no-answers")
         if self.fixture_mode:
@@ -1406,11 +1426,14 @@ def cmd_plan(args: argparse.Namespace, clock: Clock) -> int:
             profiles=_csv(args.profiles, FIXTURE_PROFILES if args.fixtures else DEFAULT_PROFILES),
             rerankers=_csv(args.rerankers, FIXTURE_RERANKERS if args.fixtures else DEFAULT_RERANKERS),
             fixtures=args.fixtures,
+            pipeline_control=args.pipeline_control,
             **common,
         )
     else:
         if args.split != "test":
             raise RegressionError("stage B runs on the locked test split")
+        if args.pipeline_control:
+            raise RegressionError("--pipeline-control applies to stage A only")
         if args.stage_a_decision is None:
             raise RegressionError("stage B needs --stage-a-decision (the stage-A decide output)")
         stage_a = _validate(StageADecision, resolve_cli_path(args.stage_a_decision))
@@ -1435,7 +1458,7 @@ def cmd_run(args: argparse.Namespace, clock: Clock, runner: HarnessRunner | None
         plan=plan,
         plan_sha=plan_sha,
         runs_dir=resolve_cli_path(args.runs_dir) if args.runs_dir else _default_runs_dir(args.plan),
-        runner=runner or SubprocessHarness(base_url=args.base_url, fixture_mode=args.fixture_mode),
+        runner=runner or SubprocessHarness(base_url=args.base_url, fixture_mode=args.fixture_mode, organization_id=args.org),
         golden=golden,
         golden_set="fixtures" if args.fixtures else "private",
         ledger=resolve_cli_path(args.ledger),
@@ -1546,6 +1569,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--stage-a-decision", type=Path)
     plan.add_argument("--profiles", help="comma-separated embedding profiles (stage A)")
     plan.add_argument("--rerankers", help="comma-separated provider[:model] rerankers (stage A)")
+    plan.add_argument("--pipeline-control", action="store_true", help="stage A: add the incumbent reranker under v2 as a pipeline-matched control")
     plan.add_argument("--backends", help="comma-separated stage-B backends, pgvector required (default: all three)")
     plan.add_argument("--judge", action="store_true", help="primary metric: judge answer correctness")
     plan.add_argument("--gated-slice-prefixes")
@@ -1558,6 +1582,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--runs-dir", type=Path)
     run.add_argument("--golden", type=Path, action="append")
     run.add_argument("--base-url")
+    run.add_argument("--org", help="organization UUID sent as options.organization_id on --base-url runs (multi-tenant eval scope)")
     run.add_argument("--fixture-mode", choices=["prechunked", "ingest"])
     run.add_argument("--interactive-env", action="store_true", help="print each config's env and wait for the redeploy")
     run.add_argument("--rerun", action="append", default=[], help="run a registered config again (test split: needs --reason)")

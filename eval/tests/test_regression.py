@@ -456,3 +456,63 @@ def test_a_live_run_with_env_overlays_needs_interactive_env(world, capsys):
     assert _main(args, harness) == 2
     assert "--interactive-env" in capsys.readouterr().err
     assert harness.calls == []
+
+
+@pytest.mark.parametrize(("base_url", "org", "expected"), [
+    ("https://eval.example.test", "00000000-0000-4000-8000-000000000001", ["--org", "00000000-0000-4000-8000-000000000001"]),
+    ("https://eval.example.test", None, []),
+    (None, "00000000-0000-4000-8000-000000000001", []),
+])
+def test_subprocess_harness_sends_the_org_scope_only_on_base_url_runs(tmp_path, monkeypatch, base_url, org, expected):
+    seen: list[list[str]] = []
+
+    class Done:
+        returncode = 9
+        stdout = ""
+
+    def fake_run(argv, **_kwargs):
+        seen.append(list(argv))
+        return Done()
+
+    monkeypatch.setattr(regression.subprocess, "run", fake_run)
+    monkeypatch.setattr(regression, "golden_for_splits", lambda _golden, dest, _splits: dest)
+    harness = regression.SubprocessHarness(base_url=base_url, organization_id=org)
+    with pytest.raises(regression.RegressionError):
+        harness(RegressionRunConfig(name="b.extra", env={}), split="dev", golden=[tmp_path / "g.jsonl"], out_dir=tmp_path / "out")
+    argv = seen[0]
+    tail = argv[argv.index("--org") : argv.index("--org") + 2] if "--org" in argv else []
+    assert tail == expected
+
+
+def test_stage_a_reranker_arms_on_the_legacy_profile_run_under_v2_when_the_incumbent_is_legacy(world):
+    out = world["dir"] / "plan-a-legacy.json"
+    args = ["plan", "--stage", "a", "--split", "dev", "--fixtures", "--out", out, "--incumbent", NOT_FLIPPED_FILE]
+    assert _main([*args, "--profiles", LEGACY_PROFILE, "--rerankers", "none,local_bm25,voyage"]) == 0
+    plan = RegressionPlan.model_validate_json(out.read_text())
+    pipelines = {config.env["RAG_RERANKER"]: config.env["RAG_PIPELINE"] for config in plan.configs}
+    assert pipelines == {"none": "legacy", "local_bm25": "v2", "voyage": "v2"}
+    assert plan.incumbent_config == f"a.{LEGACY_PROFILE}.none"
+
+
+def test_stage_a_pipeline_control_runs_the_v2_control_first_and_the_incumbent_last(world):
+    out = world["dir"] / "plan-a-control.json"
+    args = ["plan", "--stage", "a", "--split", "dev", "--fixtures", "--out", out, "--incumbent", NOT_FLIPPED_FILE]
+    assert _main([*args, "--profiles", LEGACY_PROFILE, "--rerankers", "none,local_bm25,voyage", "--pipeline-control"]) == 0
+    plan = RegressionPlan.model_validate_json(out.read_text())
+    incumbent = f"a.{LEGACY_PROFILE}.none"
+    assert [config.name for config in plan.configs] == [f"{incumbent}.v2", f"a.{LEGACY_PROFILE}.local_bm25", f"a.{LEGACY_PROFILE}.voyage", incumbent]
+    assert plan.incumbent_config == incumbent
+    by_name = {config.name: config for config in plan.configs}
+    control, base = by_name[f"{incumbent}.v2"], by_name[incumbent]
+    assert control.env == {**base.env, "RAG_PIPELINE": "v2"} and control.overrides == base.overrides
+    assert base.env["RAG_PIPELINE"] == "legacy" and control.env["RAG_RERANKER"] == "none"
+
+
+def test_pipeline_control_is_refused_for_a_v2_incumbent_and_for_stage_b(world):
+    out = world["dir"] / "plan-a-control-bad.json"
+    assert _main(["plan", "--stage", "a", "--split", "dev", "--fixtures", "--out", out, "--incumbent", INCUMBENT_FILE, "--pipeline-control"]) != 0
+    assert not out.exists()
+    decision = _stage_a(world, FakeHarness())
+    out_b = world["dir"] / "plan-b-control.json"
+    args = ["plan", "--stage", "b", "--split", "test", "--fixtures", "--out", out_b, "--stage-a-decision", decision, "--incumbent", INCUMBENT_FILE, "--pipeline-control"]
+    assert _main(args) != 0 and not out_b.exists()
