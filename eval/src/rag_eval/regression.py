@@ -37,6 +37,7 @@ from rag_sidecar.contracts.judge import JudgeReport
 from rag_sidecar.contracts.latency import LatencyBudgets
 from rag_sidecar.contracts.release import (
     BackendComparison,
+    BackendResult,
     DefaultsDecision,
     IncumbentSource,
     RegressionPlan,
@@ -53,6 +54,7 @@ from rag_eval.paths import REPO_ROOT, repo_relative, resolve_cli_path
 from rag_eval.regression_rules import (
     INCUMBENT_BACKEND,
     JUDGE_PRIMARY,
+    NOTE_NOT_RECORDED,
     PAIR_METRICS,
     PAIR_PRIMARY,
     BackendCandidate,
@@ -104,6 +106,7 @@ CONFIRM_CONFIG = "confirm"
 ABLATE_PREFIX = "ablate."
 BACKENDS = ("pgvector", "weaviate", "qdrant")
 EXTERNAL_BACKENDS = ("weaviate", "qdrant")
+BACKEND_NOT_PROVISIONED = "backend_not_provisioned"
 LEGACY_PROFILE = "openai-3-small-1536"
 DFLT_VARIABLES = ("RAG_PIPELINE", "RAG_LEXICAL_SEARCH", "RAG_RERANKER", "RAG_REFUSAL_THRESHOLD", "RAG_REFUSAL_FLOOR")
 DEFAULT_GATED_PREFIXES = ("overall", "language:", "category:", "pair:")
@@ -385,7 +388,14 @@ def plan_stage_b(
     min_gate_n: int,
     alpha: float,
     clock: Clock = utc_now,
+    backends: Sequence[str] = BACKENDS,
 ) -> RegressionPlan:
+    """Stage B runs each stage-A combination on every backend in `backends`; an external backend left out (not
+    provisioned, 07-32 defer-external) is recorded by decide as invalid with backend_not_provisioned, never compared."""
+    unknown = [backend for backend in backends if backend not in BACKENDS]
+    if unknown or INCUMBENT_BACKEND not in backends:
+        raise RegressionError(f"--backends must name {INCUMBENT_BACKEND} and only {', '.join(BACKENDS)}")
+    selected = [backend for backend in BACKENDS if backend in backends]
     configs = [
         RegressionRunConfig(
             name=INCUMBENT_CONFIG,
@@ -394,7 +404,7 @@ def plan_stage_b(
         )
     ]
     for index, combo in enumerate(stage_a.top, start=1):
-        for backend in BACKENDS:
+        for backend in selected:
             configs.append(
                 RegressionRunConfig(
                     name=f"b.{backend}.c{index}", env=dict(combo.env), overrides={**combo.overrides, "backend": backend}
@@ -618,9 +628,26 @@ def resolve_stage_b_base(
         for backend in EXTERNAL_BACKENDS
         if f"b.{backend}.c{reference}" in summaries
     ]
-    if not candidates:
+    deferred = [
+        BackendResult(
+            backend=backend,  # type: ignore[arg-type]
+            config_name=f"b.{backend}.c{reference}",
+            valid=False,
+            invalid_reason=BACKEND_NOT_PROVISIONED,
+            cost_note=notes.get(backend, {}).get("cost_note") or NOTE_NOT_RECORDED,
+            operational_note=notes.get(backend, {}).get("operational_note") or NOTE_NOT_RECORDED,
+        )
+        for backend in EXTERNAL_BACKENDS
+        if not any(config.name.startswith(f"b.{backend}.c") for config in plan.configs)
+    ]
+    if not candidates and not deferred:
         raise RegressionError("stage B needs at least one external backend run")
-    comparison = decide_backend(summaries[f"b.pgvector.c{reference}"], candidates, settings)
+    if candidates:
+        comparison = decide_backend(summaries[f"b.pgvector.c{reference}"], candidates, settings)
+        if deferred:
+            comparison = comparison.model_copy(update={"results": [*comparison.results, *deferred]})
+    else:
+        comparison = BackendComparison(results=deferred, winner=INCUMBENT_BACKEND, reason="no_valid_backend")
     if comparison.winner != INCUMBENT_BACKEND and chosen is None:
         comparison = comparison.model_copy(update={"winner": INCUMBENT_BACKEND, "reason": "no_combo_adopted"})
     if comparison.winner != INCUMBENT_BACKEND and fixtures:
@@ -1372,6 +1399,8 @@ def cmd_plan(args: argparse.Namespace, clock: Clock) -> int:
     if args.stage == "a":
         if args.split != "dev":
             raise RegressionError("stage A runs on the dev split")
+        if args.backends:
+            raise RegressionError("--backends applies to stage B only")
         plan = plan_stage_a(
             incumbent,
             profiles=_csv(args.profiles, FIXTURE_PROFILES if args.fixtures else DEFAULT_PROFILES),
@@ -1385,7 +1414,7 @@ def cmd_plan(args: argparse.Namespace, clock: Clock) -> int:
         if args.stage_a_decision is None:
             raise RegressionError("stage B needs --stage-a-decision (the stage-A decide output)")
         stage_a = _validate(StageADecision, resolve_cli_path(args.stage_a_decision))
-        plan = plan_stage_b(incumbent, stage_a, **common)
+        plan = plan_stage_b(incumbent, stage_a, backends=_csv(args.backends, BACKENDS), **common)
     out = resolve_cli_path(args.out)
     _write_text(out, plan.model_dump_json(indent=2) + "\n")
     print(f"regression: plan stage {plan.stage} ({len(plan.configs)} configs, test-split budget {plan.test_split_budget}) sha256 {plan.canonical_sha256()} -> {repo_relative(out)}")
@@ -1517,6 +1546,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--stage-a-decision", type=Path)
     plan.add_argument("--profiles", help="comma-separated embedding profiles (stage A)")
     plan.add_argument("--rerankers", help="comma-separated provider[:model] rerankers (stage A)")
+    plan.add_argument("--backends", help="comma-separated stage-B backends, pgvector required (default: all three)")
     plan.add_argument("--judge", action="store_true", help="primary metric: judge answer correctness")
     plan.add_argument("--gated-slice-prefixes")
     plan.add_argument("--min-gate-n", type=int, default=DEFAULT_MIN_GATE_N)
