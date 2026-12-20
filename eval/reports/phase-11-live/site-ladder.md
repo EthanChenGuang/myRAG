@@ -166,3 +166,5 @@ hand-over: session session_01X342shu5uzxgjAuYtzPfMW took over the deployment loc
 preview eval secret reset by the owner 2026-12-20T11:45Z; each state rebuilt as a new preview deployment (owner approval relayed by the orchestrator, ~11:45Z)
 preflight OS-11-2 (rerun): ok at 612a8f67 (2026-12-20T11:49)
 run f2-v2-dense-twin (reference, reading run; rerun after the hand-over; outputs of the first run lost): 357 traces, vehicle dpl_FDMPBzV3Rxsa24exVMhuiVYhXo9s
+run f2-v2-dense-twin.repeat (noise, G6-10; rerun after the hand-over): 357 traces, same vehicle
+vercel writes from 2026-12-20T13:36Z: applied by the orchestrator session 01X342shLsAZx6PYph2vA7hc on this session's batch lists (owner approval ~11:45Z)
