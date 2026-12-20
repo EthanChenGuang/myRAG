@@ -133,3 +133,8 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T11:47 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe after the owner's "密钥已重设。": application 401 | 401 |
 | 2026-12-20T11:47 | POST | vehicle: eval route, bypass and proxy header (retried after 16 s, earlier than the agreed minute) | 11-11 probe: application 401 | 401 |
 | 2026-12-20T11:48 | GET | vercel: rag-fin read (variables, not decrypted) | 11-11 cause: Preview RAG_EVAL_SECRET (tsKwLHJ5tpc6xTcj) updatedAt 2026-12-20T11:45:43Z, after every built deployment; the vehicle dpl_2bS4xezQ... still holds the earlier value | 200 |
+| 2026-12-20T11:52 | PATCH | vercel: rag-fin Preview write | 11-11 state f2-v2-dense-twin (rerun): RAG_LEXICAL_SEARCH=false | 200 |
+| 2026-12-20T12:08 | PATCH | vercel: rag-fin Preview write | 11-11 state f2-v2-dense-twin (rerun): RAG_RERANKER=none | 200 |
+| 2026-12-20T12:08 | PATCH | vercel: rag-fin Preview write | 11-11 state f2-v2-dense-twin (rerun): RAG_LEXICAL_SCORING target preview -> development | 200 |
+| 2026-12-20T12:08 | PATCH | vercel: rag-fin Preview write | 11-11 state f2-v2-dense-twin (rerun): RAG_RERANK_LOCAL_STATS target preview -> development | 200 |
+| 2026-12-20T12:28 | POST | vercel: rag-fin preview deployment | 11-11 vehicle: f2-v2-dense-twin state (rerun), dpl_FDMPBzV3Rxsa24exVMhuiVYhXo9s, built after the Preview eval secret reset | 200 |
