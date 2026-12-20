@@ -334,6 +334,9 @@ def _combo_config(profile: str, reranker: str, base_env: Mapping[str, str], fixt
     if profile != LEGACY_PROFILE:
         env["RAG_EMBEDDING_PROFILES"] = "on"
         env["RAG_PIPELINE"] = "v2"
+    elif provider != base_env.get("RAG_RERANKER"):
+        # the reranker is a v2 stage: under legacy a reranker arm would equal the incumbent
+        env["RAG_PIPELINE"] = "v2"
     if fixtures and provider == "cohere" and model and model.startswith("fake-"):
         env["COHERE_API_KEY"] = FIXTURE_KEY_PLACEHOLDER
     overrides: dict[str, str] = {"backend": INCUMBENT_BACKEND, "embedding_profile": profile}

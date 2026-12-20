@@ -482,3 +482,13 @@ def test_subprocess_harness_sends_the_org_scope_only_on_base_url_runs(tmp_path, 
     argv = seen[0]
     tail = argv[argv.index("--org") : argv.index("--org") + 2] if "--org" in argv else []
     assert tail == expected
+
+
+def test_stage_a_reranker_arms_on_the_legacy_profile_run_under_v2_when_the_incumbent_is_legacy(world):
+    out = world["dir"] / "plan-a-legacy.json"
+    args = ["plan", "--stage", "a", "--split", "dev", "--fixtures", "--out", out, "--incumbent", NOT_FLIPPED_FILE]
+    assert _main([*args, "--profiles", LEGACY_PROFILE, "--rerankers", "none,local_bm25,voyage"]) == 0
+    plan = RegressionPlan.model_validate_json(out.read_text())
+    pipelines = {config.env["RAG_RERANKER"]: config.env["RAG_PIPELINE"] for config in plan.configs}
+    assert pipelines == {"none": "legacy", "local_bm25": "v2", "voyage": "v2"}
+    assert plan.incumbent_config == f"a.{LEGACY_PROFILE}.none"
