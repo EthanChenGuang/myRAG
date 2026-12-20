@@ -89,3 +89,12 @@ deployment restored: yes
 STRUCT-DATA step 7 estimate: $0.00 (read; supabase+usage; items=81; certain; read-only; run=a3-reads)
 A3 numbers: status=200 p95_2000_ms=780.6 p95_100_ms=538.1
 A3: holds
+STRUCT-DATA step 7 actual: $0.00
+step T header comparison: read by plan 08.1-11 (V3 against V2)
+step T near-miss items: not run: tool not on trunk
+phase 9 request 15: met in step T
+STRUCT-DATA spend: $0.04
+
+- Spend basis (prose): the two ingest batches of task 2 as the CLI reported them ($0.031000 for the failed batch, whose embedding requests were refused before billing, and $0.007000), plus at most $0.002 for the probe (one query embedding and one rerank), rounded up; the batch ledger reads $0.00 for both, and the OpenRouter key counters are shared with the live sites, so they bound the figure from above only. The probe (2026-12-20 12:24Z, after the eval secret was re-saved and rag-med redeployed with it) answered 200: config hash 6e4d9ee5…, stages analyze ok, translate disabled, terminology disabled, attribute_resolve disabled, embed ok, search ok, fuse ok, dedupe ok, rerank ok, refusal ok, diversify disabled, expand_parents disabled, injection_check ok, assemble ok, compress disabled.
+
+import recorded
