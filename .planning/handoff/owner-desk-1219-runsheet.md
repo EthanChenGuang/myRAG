@@ -218,3 +218,12 @@ Signatures of 0410 absent on general (guard skipped):
 - `rag_caller_is_access_admin()`
 - `kb_writes_locked()`
 - `update_document_url_by_filename(text, text)`
+
+### C 1064 step 05 (owner typed "执行 1064 step 05 legal finance medical", 2026-12-20 12:13 UTC): complete on all three
+`05-validate.sql` (main b9f6833e0) as written (its own `SET LOCAL lock_timeout = '5s'`, `statement_timeout = '60s'`), per site after a
+preflight with go=true and no lock on `documents`:
+| Site | 05 | convalidated | check.sql | lock waits after |
+| --- | --- | --- | --- | --- |
+| legal | 1.2 s | true | ok true, check_validated true | 0/0/0 |
+| finance | 0.8 s | true | ok true, check_validated true | 0/0/0 |
+| medical | 0.9 s | true | ok true, check_validated true | 0/0/0 |
