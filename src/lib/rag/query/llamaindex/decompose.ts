@@ -16,6 +16,7 @@ import {
   narrowFilters,
   parseProposedFilter,
   SUB_QUESTION_FILTER_FIELDS,
+  SUB_QUESTION_SPEC_STRICT_OUTPUT_SCHEMA,
   type NarrowVocabulary,
   type SubQuestionFilter,
   type VersionRules,
@@ -35,7 +36,7 @@ const SubQuestionsWireSchema = SubQuestionsSchema.extend({ questions: z.array(z.
 
 /** P-18: SubQuestionsWithFilters with the same widened list bound; sent only while RAG_QUERY_SUBQ_FILTERS is effective. */
 const SubQuestionsWithFiltersWireSchema = SubQuestionsWithFiltersSchema.extend({
-  questions: SubQuestionsWithFiltersSchema.shape.questions.element.array().max(WIRE_MAX_QUESTIONS),
+  questions: SUB_QUESTION_SPEC_STRICT_OUTPUT_SCHEMA.array().max(WIRE_MAX_QUESTIONS),
 });
 
 /**
@@ -226,11 +227,17 @@ function capturingSchema(filtersOn: boolean): { schema: z.ZodType<unknown>; raw:
     const specs = proposedSpecs(value);
     if (!specs) return value;
     return filtersOn
-      ? { questions: specs.map((spec) => ({ text: spec.text, filter: parseProposedFilter(spec.filter ?? null).ok ? (spec.filter ?? null) : null })) }
+      ? { questions: specs.map((spec) => ({ text: spec.text, filter: parseProposedFilter(spec.filter ?? null).ok ? strictOutputFilter(spec.filter ?? null) : null })) }
       : { questions: specs.map((spec) => spec.text) };
   };
   const strict = filtersOn ? SubQuestionsWithFiltersWireSchema : SubQuestionsWireSchema;
   return { schema: z.preprocess(normalize, strict), raw: () => raw };
+}
+
+/** The wire form requires `versions`; an output written without it (valid under the contract) carries it as null. */
+function strictOutputFilter(filter: unknown): unknown {
+  if (filter === null || typeof filter !== 'object' || Array.isArray(filter) || 'versions' in filter) return filter;
+  return { ...filter, versions: null };
 }
 
 /** LlamaIndex SubQuestionQueryEngine question generation without tools; it only splits, it never answers. */
