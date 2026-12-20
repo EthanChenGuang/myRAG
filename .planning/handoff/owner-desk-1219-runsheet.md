@@ -173,3 +173,20 @@ the writer or pick a time), then "执行 1064 medical" again.
 Preflight go=true, no lock on `documents`, no long transactions, no other holder. 01, 02, 03, 04: each first try, under 0.8 s; lock waits
 after 01, 03, 04: 0/0/0. check.sql **ok true** (functions_equal_1064, column, CHECK, guard; check_validated false as expected). Step 05 not run.
 1064 is now on legal, finance and medical. Follow-up `rag:identifiers -- --dry-run` per tenant is for the owner or an app host (service-role env).
+
+### B general production (owner typed "执行 general: 1054 1055 1056 1057 1058 0410", 2026-12-20): partly applied, paused at 1058
+Route: the Supabase connector `execute_sql` (the Management API token answers 403 for this project). Each file sent verbatim from main
+b9f6833e0 (header comments outside function bodies left out), with `SET lock_timeout = '5s';` first. Function bodies verified by md5 of
+`prosrc` against the file text.
+- 1054: applied. anon/authenticated table-level SELECT on `connector_config` false, `oauth_client_secret` not readable by either, 14 of 14
+  other columns readable, service_role SELECT true.
+- 1055: applied. `rag_guard_version_label` BEFORE UPDATE on `documents` calls `rag_guard_ingest_state('version_label')`. Waiting locks 0.
+- 1056: applied. `rag_source_recheck(text,uuid[],text[],boolean,jsonb)`, md5 equal to the file (675621ca…), SECURITY DEFINER, STABLE,
+  search_path "", service_role only.
+- 1057: applied. All 11 function bodies md5-equal to the file; grants service_role only; `rag_lexstats_run_page` 30 s, finishes 120 s;
+  3 run triggers on `document_chunks`; 5 run tables with RLS; waiting locks 0.
+- 1058: **not applied**. The connector call timed out after 230 s waiting on a confirmation question the connector put to the owner,
+  which got no answer. A read-only check afterwards: `rag_lexstats_run_page` still has the 1057 body (md5 0c72fb54…, expected after 1058
+  1808a14c…), so the 1058 transaction did not run; waiting locks 0.
+- 0410: not started.
+Next: re-send 1058 once the owner can answer the connector's confirmation prompt, verify md5 1808a14c…, then 0410.
