@@ -38,3 +38,6 @@ SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03
 - Cap (prose): this record first copied `$4.00 (2026-11-30)`; the owner raised the STRUCT cap to $7.50 on 2026-12-20, after the dry runs of part A and before any spend, and the cap line above now copies the decisions record's last STRUCT cap line (R0-5).
 profile site-rules-a: documents=1015 chunks=38856 spend=$0.31
 profile site-rules-header-a: documents=1015 chunks=38856 spend=$0.33
+profile site-ctl-a: documents=1015 chunks=156531 spend=$2.66
+
+- site-ctl-a (prose): the run was cut twice by the session's 2-hour job limit (at 470 and about 987 documents, 0 gaps each time) and resumed with `--resume 56070b13-76d0-42ed-9c63-9cc9dd18cad8`; it completed at 22:02Z. Read at 22:03Z: 1015 documents, 156531 children, every child with a vector, every document's chunk indexes contiguous from 0 with no repeat. The dry run projected 156557 children; the 26 fewer (0.017%) are not a partial write. The spend is the dry run's projection, $2.66.
