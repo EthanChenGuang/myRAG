@@ -1,0 +1,104 @@
+{
+  "phase": "05.2.1",
+  "plan": "05.2.1-25",
+  "requirements": [
+    "GEN-16",
+    "GEN-17",
+    "EVAL-26",
+    "RNK-08"
+  ],
+  "decisions": [
+    "D-02",
+    "D-78",
+    "D-81",
+    "D-90"
+  ],
+  "recommendation_rule": "D-78: RAG_CALC_TOOL and RAG_CALC_CHECK are recommended for default-on in Phase 7 only if numeric correctness rises with the tool and no other slice drops beyond the noise band; otherwise not recommended, with the reason.",
+  "data_policy": "Figures, run ids, dates and ids only. No key, prompt, answer or document text is written here.",
+  "runbook": [
+    "migration_0950_live: take a backup where the plan allows it (free-plan projects have none; record that), apply supabase/migrations/0950_calc_review_reasons.sql in the SQL editor or with psql -v ON_ERROR_STOP=1 -f, then read back: SELECT conname, pg_get_constraintdef(oid) LIKE '%calc_mismatch%', pg_get_constraintdef(oid) LIKE '%calc_unverified%' FROM pg_constraint WHERE conname IN ('rag_answer_records_review_reasons_check','rag_review_items_reasons_check'). Both rows must read true, true.",
+    "calc_live_error_rate: GitHub -> Actions -> nightly -> Run workflow, tier daily (job calc-live runs calc-live-tool-off then calc-live-tool-on with the live generator; needs the repository secret OPENROUTER_API_KEY). Or locally with OPENROUTER_API_KEY set: npx tsx eval/harness/run-nightly.mts --calc-live eval/config/runs/calc-live-tool-off.json --generator live --out eval/out/nightly-calc-tool-off, then the same with calc-live-tool-on.json and eval/out/nightly-calc-tool-on. Read numeric correctness and paraphrase consistency per language from each report.",
+    "budget_live_calibration: with OPENROUTER_API_KEY set, npx tsx eval/harness/run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator live --out eval/out/budget-live (RAG_PIPELINE=v2, RAG_PROMPT_BUDGET=true, no generator_model, so the live generator answers and reports prompt tokens), then uv run --directory eval python -m rag_eval.calibrate tokenizer --runs out/budget-live --dry-run, and without --dry-run once the cells look sane. Commit only the tool-written eval/config/tokenizer-calibration.json. Overflow: count traces with answer_error prompt_budget_exceeded or a provider context error; needless drops: compare prompt_budget.dropped_documents against the budget-off-v2 reference on the same items."
+  ],
+  "items": [
+    {
+      "id": "migration_0950_live",
+      "status": "pending",
+      "date": "",
+      "by": "",
+      "evidence": "",
+      "reason": "",
+      "partial_reads": [
+        {
+          "site": "general (ppvywaxrycaxrtrrditl)",
+          "date": "2026-12-20",
+          "by": "orchestrator session, read-only query",
+          "result": "rag_answer_records_review_reasons_check and rag_review_items_reasons_check both contain calc_mismatch and calc_unverified (true, true)"
+        },
+        {
+          "site": "medical (fsgaeysipkukqoocgzbx)",
+          "result": "not read from the orchestrator; owner desk check"
+        },
+        {
+          "site": "legal (qxtrsysycjypvnamozzt)",
+          "result": "not read from the orchestrator; owner desk check"
+        },
+        {
+          "site": "finance (muqcvcufvtfwhmrhqdjc)",
+          "result": "not read from the orchestrator; owner desk check"
+        }
+      ],
+      "command": "read-back query of the runbook entry on each site; apply 0950 only where a row reads false",
+      "prerequisites": [
+        "the owner's word for any write",
+        "Supabase SQL editor or Management API on each site"
+      ],
+      "dry_run": {
+        "command": "node --import tsx --test tests/rag-db/calc-review-reasons.test.mts",
+        "date": "2026-12-20",
+        "exit": 0,
+        "result": "16/16 pass (PGlite, both modes)"
+      }
+    },
+    {
+      "id": "calc_live_error_rate",
+      "status": "pending",
+      "date": "",
+      "by": "",
+      "evidence": "",
+      "reason": "",
+      "command": "nightly workflow (tier daily), job calc-live; or run-nightly.mts --calc-live with calc-live-tool-off.json and calc-live-tool-on.json, --generator live",
+      "prerequisites": [
+        "OPENROUTER_API_KEY as a repository secret (workflow) or in the shell (local run)",
+        "the owner's dispatch of the nightly workflow"
+      ],
+      "cost_estimate": "45 multi_step_calc items x 2 configs, about 3 model calls each at about 4k tokens: about 1.1M tokens, under $1 with a small generator; cap $2",
+      "dry_run": {
+        "command": "uv run --directory eval python ../scripts/ci/check-workflows.py",
+        "date": "2026-12-20",
+        "exit": 0,
+        "result": "check-workflows: OK (calc-live job present, skips without the key)"
+      }
+    },
+    {
+      "id": "budget_live_calibration",
+      "status": "pending",
+      "date": "",
+      "by": "",
+      "evidence": "",
+      "reason": "",
+      "command": "npx tsx eval/harness/run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator live --out eval/out/budget-live; uv run --directory eval python -m rag_eval.calibrate tokenizer --runs out/budget-live",
+      "prerequisites": [
+        "OPENROUTER_API_KEY",
+        "a generator that reports prompt tokens (OpenRouter usage)"
+      ],
+      "cost_estimate": "388 dev items of eval/fixtures/golden.jsonl at about 5k prompt tokens: about 2M tokens, $1 to $2 with a small generator; cap $3 (at $3 or more the owner's own words are required)",
+      "dry_run": {
+        "date": "2026-12-20",
+        "exit": 0,
+        "command": "run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator stub on 12 dev items, then calibrate tokenizer --runs <that dir> --dry-run --min-samples 1; and calibrate tokenizer --runs tests/fixtures/tokenizer_runs/run-a --dry-run",
+        "result": "12/12 traces valid and carry prompt_budget; the stub reports zero provider tokens, so no family is fitted (expected: only a live generator reports usage). The fixture run fits 1 measured family from 25 samples. Nothing written."
+      }
+    }
+  ]
+}
