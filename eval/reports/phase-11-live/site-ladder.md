@@ -186,3 +186,87 @@ run f5vf-voyage-lite-twin (hosted tracer, 20 items): 20 traces, vehicle dpl_33JR
 run f5vf-voyage-lite-twin (full): 357 traces, vehicle dpl_33JRA7cpwKMRk755tRme7kr9Fygs; K run ok; 13376098 rerank-3-lite tokens reported by Voyage
 actual OS-11-3: $1.66 (usage file `usage-site-rerank.jsonl`, 12 lines: Voyage rerank-3 27414243 tokens and rerank-3-lite 14089510 tokens as reported in the responses, question embeddings 292470 query-byte tokens; at list price, the Voyage free allowance not counted)
 no generation call (OS-11-3): the harness sends no include_answer in a --base-url run
+
+## Readings (task 3, from the runs of 2026-12-20; `K readings --rules g6`, lines as printed)
+
+not read (cell below 30): en->zh
+not read (cell below 30): it->zh
+not read (cell below 30): zh->en
+not read (cell below 30): zh->it
+not read (cell below 30): zh->zh
+G6-9 f2-v2-dense: reference
+G6-9 f3-lexical all: shown worse
+G6-9 f3-lexical same: no difference shown
+G6-9 f3-lexical cross: shown worse
+G6-9 f3-lexical q:zh: shown worse
+G6-9 f3-lexical q:en: shown worse
+G6-9 f3-lexical q:it: no difference shown
+G6-9 f4-bm25: not run (owner decision 18 (b))
+G6-9 f5l-local-rerank all: shown worse
+G6-9 f5l-local-rerank vs f3-lexical all: shown worse
+G6-9 f5l-local-rerank same: no difference shown
+G6-9 f5l-local-rerank vs f3-lexical same: no difference shown
+G6-9 f5l-local-rerank cross: shown worse
+G6-9 f5l-local-rerank vs f3-lexical cross: shown worse
+G6-9 f5l-local-rerank q:zh: shown worse
+G6-9 f5l-local-rerank vs f3-lexical q:zh: shown worse
+G6-9 f5l-local-rerank q:en: shown worse
+G6-9 f5l-local-rerank vs f3-lexical q:en: no difference shown
+G6-9 f5l-local-rerank q:it: no difference shown
+G6-9 f5l-local-rerank vs f3-lexical q:it: no difference shown
+G6-9 f5v-voyage-rerank all: shown better
+G6-9 f5v-voyage-rerank vs f3-lexical all: shown better
+G6-9 f5v-voyage-rerank same: shown better
+G6-9 f5v-voyage-rerank vs f3-lexical same: shown better
+G6-9 f5v-voyage-rerank cross: shown better
+G6-9 f5v-voyage-rerank vs f3-lexical cross: shown better
+G6-9 f5v-voyage-rerank q:zh: shown better
+G6-9 f5v-voyage-rerank vs f3-lexical q:zh: shown better
+G6-9 f5v-voyage-rerank q:en: shown better
+G6-9 f5v-voyage-rerank vs f3-lexical q:en: shown better
+G6-9 f5v-voyage-rerank q:it: shown better
+G6-9 f5v-voyage-rerank vs f3-lexical q:it: shown better
+G6-9 f5vf-voyage-lite all: shown better
+G6-9 f5vf-voyage-lite vs f3-lexical all: shown better
+G6-9 f5vf-voyage-lite same: shown better
+G6-9 f5vf-voyage-lite vs f3-lexical same: shown better
+G6-9 f5vf-voyage-lite cross: shown better
+G6-9 f5vf-voyage-lite vs f3-lexical cross: shown better
+G6-9 f5vf-voyage-lite q:zh: shown better
+G6-9 f5vf-voyage-lite vs f3-lexical q:zh: shown better
+G6-9 f5vf-voyage-lite q:en: shown better
+G6-9 f5vf-voyage-lite vs f3-lexical q:en: shown better
+G6-9 f5vf-voyage-lite q:it: shown better
+G6-9 f5vf-voyage-lite vs f3-lexical q:it: shown better
+G6-9 f5vd-voyage-rerank-dense all: shown better
+G6-9 f5vd-voyage-rerank-dense same: shown better
+G6-9 f5vd-voyage-rerank-dense cross: shown better
+G6-9 f5vd-voyage-rerank-dense q:zh: shown better
+G6-9 f5vd-voyage-rerank-dense q:en: shown better
+G6-9 f5vd-voyage-rerank-dense q:it: shown better
+G6-9 f5vf-voyage-lite vs f5v-voyage-rerank all: no difference shown
+G6-9 f5vf-voyage-lite vs f5v-voyage-rerank same: no difference shown
+G6-9 f5vf-voyage-lite vs f5v-voyage-rerank cross: no difference shown
+G6-9 f5vf-voyage-lite vs f5v-voyage-rerank q:zh: no difference shown
+G6-9 f5vf-voyage-lite vs f5v-voyage-rerank q:en: no difference shown
+G6-9 f5vf-voyage-lite vs f5v-voyage-rerank q:it: no difference shown
+G6-9 f5v-voyage-rerank vs f5vd-voyage-rerank-dense all: no difference shown
+G6-9 f5v-voyage-rerank vs f5vd-voyage-rerank-dense same: shown better
+G6-9 f5v-voyage-rerank vs f5vd-voyage-rerank-dense cross: shown worse
+G6-9 f5v-voyage-rerank vs f5vd-voyage-rerank-dense q:zh: no difference shown
+G6-9 f5v-voyage-rerank vs f5vd-voyage-rerank-dense q:en: shown worse
+G6-9 f5v-voyage-rerank vs f5vd-voyage-rerank-dense q:it: no difference shown
+run-to-run difference (recall_at_10, all): 0.0000
+run-to-run difference (mrr, all): 0.0000
+items whose hit at 10 changed: 0 of 280
+leader: f5vd-voyage-rerank-dense (rule G6-11 step c)
+lexical rung: f3-lexical
+rerank base: f3-lexical
+base for embedding arms: f2-v2-dense and f5vd-voyage-rerank-dense
+base for terminology arms: f5vd-voyage-rerank-dense
+base for translation arms: f5vd-voyage-rerank-dense
+reranker candidates: f5v-voyage-rerank, f5vf-voyage-lite, f5vd-voyage-rerank-dense
+G6-13: reported only; no threshold proposed (D-32)
+no activation: no profile, binding, chunking profile, default or site variable was changed (D-32)
+G6-16: preview deployment, report only; no budget read
+parity with arm 0 (full): 278 of 280
