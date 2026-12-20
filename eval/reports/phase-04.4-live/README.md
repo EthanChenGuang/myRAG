@@ -47,7 +47,20 @@ API with `read_only: true`, no service-role key, nothing written.
   write); before the cluster arms, `npm run rag:dup-clusters` and `rag:lexstats -- enable --cluster` then `check --cluster`
   (owner, DB writes). Task 2's migration presence is confirmed; its re-apply and anon/authenticated refusal calls remain.
 
-## Checklist
+## Outcome per task (2026-12-20)
+
+- Task 1: done (readiness gate passes, above).
+- Task 2: not done. Migration presence on the medical database is confirmed read-only (above); the re-apply and the anon
+  and authenticated refusal calls were not run. Reason: owner decision keep `ts_rank_cd`; live arms and the 1M-row load
+  not run in this window; the bulk load belongs on a scratch Postgres if ever run.
+- Task 3: not done (no statistics compaction, no clusters, no lexical-leg or RRF arms; near-duplicate coverage: NOT
+  MEASURED, near-duplicate coverage (cluster): NOT MEASURED). Same reason.
+- Task 4: not done (no 30000/300000/1000000-chunk benchmark, no EXPLAIN on the eval tenant, no search-stage reading of
+  `bm25` runs). Same reason.
+- Task 5: decision recorded: keep (owner, 2026-12-20, relayed by the orchestrator; `eval/decisions/04.4-lexical-scoring.md`,
+  section "Owner decision on plan 04.4-15").
+
+## Checklist (as planned; not completed)
 
 - [ ] Task 2: migrations verified (0900 to 0905, 0938 and the bounding migrations above present and re-applied once;
       every new function and table refused for anon and an authenticated JWT; the cluster objects too). Line: `migrations verified`.
