@@ -9,3 +9,8 @@ Session session_01X342skBZAe9wzR9jvSque7; orchestrator session_01X342shLsAZx6PYp
 - Run sheet: git-ignored eval/out/phase-08.1/sheets/08.1-11-STRUCT.md.
 - Open: projected spend ≈ $4.37 vs cap $4.00 (owner decision before part 2); runner access to the rag-med preview (bypass + eval secret) to check before part 2.
 - Orchestrator 14:05Z: the 08.1-10 gates paragraphs 69–75 become 70–76 when train 104n merges (main already has a paragraph 69 from 08.1-28); cite them as 72→73, 73→74, 74→75, 75→76. exec/08.1-11 is rebased on main once 104n merges (sha from the orchestrator); the record's `gates commit:` line is redone then. No new gates paragraph until then.
+
+## Task 1 part A, 2026-12-20 (owner words "start 08.1-11 task 1 part A" typed in this session)
+- Owner start line written. Profiles created: site-ctl-a, site-rules-a, site-rules-header-a (building, not active).
+- Dry runs: a sequential loop was stopped at 22 min (30-minute background limit); the three were restarted in parallel; site-ctl-a ended `object_store_unavailable` after 13 min (one stored parse output read failed; `loadParseText` has no retry), so the two others were stopped (stop rule). No dry-run report yet; nothing written by any dry run.
+- Proposal: rerun the three dry runs one at a time (one third of the request rate), each in its own background job, and rerun a dry run once if it fails the same way (a dry run writes nothing). Deferred finding: no retry on a stored-artifact read in rechunk (dry run and build).

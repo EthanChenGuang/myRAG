@@ -20,3 +20,4 @@ child tokens: 448
 STRUCT step 1 estimate: $0.00 (read; supabase; items=1; certain; read-only; run=ready-count)
 current ready documents: 1015
 STRUCT step 1 actual: $0.00
+STRUCT owner start: 2026-12-20
