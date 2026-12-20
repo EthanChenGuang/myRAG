@@ -50,3 +50,10 @@ active profile unchanged: yes
 STRUCT step 2 actual: $0.00
 
 - Step 2 (prose): the review flags are kept per document (`documents.needs_review`, `metadata.review_reasons`), not per profile, and the two rule profiles carry the same rules, so their counts are the same read: of the 1015 current ready documents, 176 carry `section_rules_not_satisfied` (cut by the profile chunker), so 839 were cut by rule; no other code. The probe lines read the chunk ids of the 20:18Z and 20:19Z traces: 8 of 8 in the profile each. `npm run rag:chunking -- status` ended on `rag_chunking_coverage (57014)` (statement timeout of its coverage query over 284612 chunk rows); the active profile was read from `chunking_profiles` instead: `legacy` active for `general` since 2026-11-26. The site-ctl-a probe has no chunk ids: both attempts (22:04Z and the owner's retry at 22:07Z) ended `search_timeout` with the search stage at 15001 ms, so no `probe site-ctl-a` line is written; its form waits for a planning decision (neither `yes` nor `no`, which would be `override not honoured`, describes it).
+probe site-ctl-a: no trace (search_timeout)
+
+- Probe site-ctl-a (prose): gates paragraph 78 (owner word "Amend gates for ctl", 2026-12-20). Both attempts ended `search_timeout` with no chunk id; V2C and L2C are recorded `not run (precondition)` with tasks 2 and 3; hand-off `handoffs/08.1-11-ctl-search-timeout.md`.
+
+gates commit: c66993c9ca49581b2e8a6c0397396efa8b80bf76
+gates file sha256: ace10fcf01b349c5b5f4e0125cbfd8fefd1744db3b137ec2f294bb6710108eed
+SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
