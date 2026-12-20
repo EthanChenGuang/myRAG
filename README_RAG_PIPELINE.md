@@ -11,14 +11,15 @@ Every value in this guide is a placeholder (`<APP_URL>`, `https://app.example.co
 3. [Vector sync](#vector-sync)
 4. [Backends](#backends)
 5. [Evaluation workflow](#evaluation-workflow)
-6. [Per-language monitoring](#per-language-monitoring)
-7. [Rollouts](#rollouts)
-8. [Language addition and removal](#language-addition-and-removal)
-9. [Red-team run](#red-team-run)
-10. [Chunking profile retire and purge](#chunking-profile-retire-and-purge)
-11. [Half-precision vector storage](#half-precision-vector-storage)
-12. [Structure, time and reference capabilities](#structure-time-and-reference-capabilities)
-13. [Data flow](#data-flow)
+6. [Calibrated similarity floor](#calibrated-similarity-floor)
+7. [Per-language monitoring](#per-language-monitoring)
+8. [Rollouts](#rollouts)
+9. [Language addition and removal](#language-addition-and-removal)
+10. [Red-team run](#red-team-run)
+11. [Chunking profile retire and purge](#chunking-profile-retire-and-purge)
+12. [Half-precision vector storage](#half-precision-vector-storage)
+13. [Structure, time and reference capabilities](#structure-time-and-reference-capabilities)
+14. [Data flow](#data-flow)
 
 ## Sidecar
 
@@ -489,6 +490,22 @@ The release-defaults record carries cost, latency and per-language blocks next t
 - **Cost**: priced from `config/rag/price-table.json`. A price without a recorded source is left empty and reads `not_provided`; a quantity that was not recorded reads `not_measured`. No number is estimated.
 - **Latency**: per-stage p50 and p95 against `eval/config/latency-budgets.json` (report-only until live measurements ratify the budgets).
 - **Per language**: each enabled language's slice against its baseline; a language below its baseline blocks the candidate (`language_below_baseline`).
+
+## Calibrated similarity floor
+
+The similarity floor is the score below which strict mode under `RAG_PIPELINE=v2` treats a retrieval as empty and answers "information not available". `RAG_REFUSAL_FLOOR_CALIBRATED` lets it compare with a value fitted on the real domain set and recorded per embedding profile instead of the built-in value; it is off by default and not flipped (`eval/decisions/04-similarity-floor.json`).
+
+Operator steps, in order (every step writes or spends, so each one is the owner's):
+
+1. Apply migration `1034_similarity_floor_calibration.sql` (common file, service role only, not folded, redefines nothing, no re-run rule) to the deployment's database.
+2. `npm run rag:embedding -- floor-status --json > <floor-status-before.json>`: the serving profile, its built-in `context_threshold` and any recorded values.
+3. The floor-only fit, one live run over the private domain set (read-only for the database; one query embedding per item, no generator or judge call): `uv run --directory eval python -m rag_eval.calibrate refusal --floor-only --run-config <run-config.json> --base-url <APP_URL> --golden <private-golden.jsonl> --gate-spec eval/config/similarity-floor-gate.json --registry-status <floor-status-before.json> --tenant-key <tenant-key> --out <out-dir>` (multi-tenant: add `--multi-tenant-judgment owner_accepted_deployment_wide` only on the owner's word). A run that ended before its ledger line was written may be started once more in a new out directory; once a ledger line exists that run is the run, and the fitter refuses another start (`floor_fit_refused: holdout_already_used`, `restart_already_used`).
+4. The gate: `uv run --directory eval python -m rag_eval.floor_gate evaluate --result <out-dir>/refusal-calibration-result.json --spec eval/config/similarity-floor-gate.json --out <out-dir>/floor-evidence.json`. Exit 0 passed, exit 10 failed (an expression false), exit 11 void (a validity code false, for example `basis_unverified` when the query layer is on and the translated floor off), exit 12 the spec or registration does not verify, 2 usage. A failed or void gate records nothing.
+5. Only after exit 0: `npm run rag:embedding -- record-floor <out-dir>/floor-evidence.json --profile <profile-id>`, then `npm run rag:embedding -- floor-status --json > <floor-status-after.json>` and `uv run --directory eval python -m rag_eval.floor_gate decision --evidence <out-dir>/floor-evidence.json --floor-status <floor-status-after.json>`.
+6. Ship check: one eval report with the switch off and one from a preview deployment on the same database with the switch on, both on the `real` gate population and the same frozen manifest, then `uv run --directory eval python -m rag_eval.ship_check --baseline <off report.json> --candidate <on report.json> --target false_refusal_rate` (`--target false_refusal_rate`; the tool answers `not_real_population` while `eval/config/gate-population.json` is `legacy`).
+7. Only after a passing ship check: set `RAG_REFUSAL_FLOOR_CALIBRATED=true` on the deployment (effective only with `RAG_PIPELINE=v2` and `RAG_REFUSAL_FLOOR=similarity`).
+
+On doubt the floor falls back to the built-in value and records `floor_calibration_missing`, `floor_calibration_profile_mismatch` or `floor_calibration_unavailable`; it never refuses or errors because of the calibration. Rollback: set the switch off (immediate), and `npm run rag:embedding -- rollback-floor --profile <profile-id>` restores the previous record (`nothing_to_roll_back` when there is none). `context_threshold` itself is never overwritten. What stays off by default: the switch; a recorded value serves nowhere until the switch is on.
 
 ## Migration re-run order (scope gate)
 
