@@ -3045,3 +3045,12 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-20T16:16Z 11-11 r6 done: leader f5vd voyage rerank dense, Voyage arms better on all, R before=after, no activation, spend ~$1.68. R6-2 restore on rag-fin by orchestrator: 22 Preview lock entries parked in development (MCP has no env delete), 5 prod entries widened to [production, preview]; pending owner: delete parked entries, domain rag-fin-eval.laoxiang.app, revoke bypasses (11-11 r6, 11-11, no-note 12-16T21:05Z), RAG_EVAL_SECRET/VOYAGE_API_KEY preview
 - 2026-12-20T16:05Z 11-11 r6 FINAL @1a8fee60: preview restored (26 names match excl. 2 owner secrets), prod 30 names match, lock released 16:06Z, ops rows 152/152; train 104p builder session_01X342skNkcWJEDjsXZMhzC6 started for exec/11-11-r6 on main 1b6e8f1f
 - 2026-12-20T16:12Z owner raised STRUCT cap to $7.50 and typed 08.1-11 part B sentence ($3.30) in the child session
+- 2026-12-20T16:41Z owner: "我们有足够的额度，再开更多的并行…尽快完成" / "明天能够全部完成…尽最大努力". Started 8 prep sessions (opus, base main 1b6e8f1f, no spend/DB/deploy; stop at first owner step, send owner card):
+  - 08-29..31 session_01X342sm26Rn6dzHLvPAdVFD
+  - 07-33,07-50 session_01X342skbLQWGnhH2WAKRtbV
+  - 05.3-50/58/59/69 session_01X342skE8CFgLzyyT7RwxeC
+  - 04-52,04.4-15 session_01X342sj1oW1vaneBwNzjfw6
+  - 05.2-40,05.2.1-25 session_01X342sjZvHa1GjtnSnaHNYt
+  - 04.3-54,06.3-25 session_01X342shTBB7kEypHeiA2qAH
+  - 03.1.1-15,03.3-26 session_01X342shNPxJ8gfGzdtyvkUU
+  - 06.2-33,06.2-61(drop) session_01X342skNbgwuQGEr5XrZhRo
