@@ -150,3 +150,6 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-20T14:18 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f3-lexical-twin (rerun): RAG_REFUSAL_FLOOR=similarity, RAG_DISABLED_STAGES to preview, RAG_LEXICAL_SEARCH=true, RAG_LEXICAL_SCORING to preview (4 edits) | 200 |
 | 2026-12-20T14:23 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f3-lexical-twin state (rerun), dpl_Dxz45XL3HPeHntrVCsZx3ZnM1WUw, READY and aliased | 200 |
 | 2026-12-20T14:23 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 4 (f3) | 400 |
+| 2026-12-20T14:34 | PATCH | vercel: rag-fin Preview write (orchestrator) | 11-11 state f5l-local-rerank-twin: RAG_RERANKER=local_bm25, RAG_RERANK_LOCAL_STATS to preview (2 edits) | 200 |
+| 2026-12-20T14:39 | POST | vercel: rag-fin preview deployment (orchestrator) | 11-11 vehicle: f5l-local-rerank-twin state, dpl_4uAifTbQPAC636mDSyjWrk2f7sUK, READY and aliased | 200 |
+| 2026-12-20T14:39 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe on rebuild 5 (f5l) | 400 |
