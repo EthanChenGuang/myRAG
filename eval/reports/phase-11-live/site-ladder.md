@@ -270,3 +270,5 @@ G6-13: reported only; no threshold proposed (D-32)
 no activation: no profile, binding, chunking profile, default or site variable was changed (D-32)
 G6-16: preview deployment, report only; no budget read
 parity with arm 0 (full): 278 of 280
+R after: 42994 chunks, lexical version 2, legacy vectors 42167, profile vectors 0, statistics none, active profile openai-3-small-1536
+G6-5: PASS
