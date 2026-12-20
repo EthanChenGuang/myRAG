@@ -80,3 +80,4 @@ schema and header template set: yes
 STRUCT-DATA step 6 estimate: $0.00 (dry run; supabase; items=1; certain; read-only; run=attributes-dry-run)
 STRUCT-DATA step 6 actual: $0.00
 attributes dry run: exit 2 invalid=0
+STRUCT-DATA owner start: 2026-12-20

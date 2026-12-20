@@ -69,3 +69,8 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 - Locks checked: row locks only (FOR UPDATE + UPDATE), ROW EXCLUSIVE table mode, no LOCK TABLE or advisory lock in the function or any update trigger; retrieval reads are not blocked.
 - Stop rule: first error or timeout ends part B; report.
 - Task 2: reader counts still pending.
+
+## Part B, sitting 2026-12-20 (owner word "Run task 3 part B" typed here) — stopped at B1 part 05
+- Parts 00-04 applied (exit 0, 50 changed each). Part 05: exit 1 `unavailable`, no SQLSTATE; read-only check shows it committed in full (300 documents, 9,216 chunk rows = measured sum). The reply was lost in transit.
+- Finding: header rendering in the CLI needs `RAG_ATTRIBUTE_HEADER=true` in the command environment (apply.ts: `attributeHeaderEnabled`); the plan's part B env and gates paragraph 73's sentence omit it. Headers rendered: 0 of 300.
+- Waiting on the owner's choice; recommendation: (1) correct paragraph 73 by a new paragraph 74 before going on; (2) continue parts 06-20 with RAG_ATTRIBUTE_HEADER=true added; (3) render the 300 pending headers with the header route's own function (`renderPendingHeaders`, the code of POST /attribute-header action render) through the proxy, in ≤50-document batches; then B2, A2, probe.
