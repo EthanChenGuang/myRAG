@@ -312,8 +312,27 @@ def last_commit(*paths):
 # origin/plan/11-finance-preview that is not on origin/plan/11-11-preview at 24d8139a (43d3dbd9 alone) names the 17
 # steps of REVISION_7_STEPS alone, so every step that started before it keeps its saved preflight, and those 17 steps
 # start from a checkout that holds the newest of them.
+# Amendment 3 of the gates (plan 11-11, decision 16 (a), helper Amendments 10 and 11) registered a third rank source after
+# the tracer of OS-11-1 stopped on G6-6: every commit of 11-GATES.md on origin/plan/11-11-rev-d16 that is not on
+# origin/exec/11-11-r6 at fd349f3d (92401186 alone) names OS-11-1 to OS-11-4 alone, so every other step keeps the gates it
+# read, and the four steps of plan 11-11 start from a checkout that holds it.
 # One line, which the self-test rewrites in its fixture repository.
-GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS, 'dcac9c8955dd82504d0c2d87a6b3addb160c8b32': REVISION_6_STEPS, '43d3dbd9f5be93839a5a334741125fcb637ea2b0': REVISION_7_STEPS}
+GATE_AMENDMENTS = {'f005cc91748c9b3ca95f677a4a33713d2c31265d': frozenset({'OS-04-2'}), '50ec1f8d379bac35d0dfe555b791bb75ba9e5b49': frozenset({'OS-06-2', 'OS-07-1'}), 'f0e18bdb924807f53eeb82988baaa20472373085': LATER_WAVE_STEPS, '66b9814bdcda2efae65b8b7c9802785541ec8551': LATER_WAVE_STEPS, '6017b101bc27e91302ab65b38383aa11d0e5e08c': LATER_WAVE_STEPS, '83e5783e0abbad9e2834b0691cd1d8f1baade2a8': LATER_WAVE_STEPS, 'a2252a33cbf314c5fdaa9a88a89560df6cfe8582': LATER_WAVE_STEPS, '55414d05f8d56e47f9a257b648e3497e4ffb9ce7': REVISION_4_STEPS, 'f43b351d3809bf782de84f9afe3bdafd02a243f8': REVISION_4_STEPS, '82c5cd9b2f4c819510c93524b1b4d07a1763148c': REVISION_4_STEPS, 'dcac9c8955dd82504d0c2d87a6b3addb160c8b32': REVISION_6_STEPS, '43d3dbd9f5be93839a5a334741125fcb637ea2b0': REVISION_7_STEPS, '924011867c2178ae9a4befeaa5766f2d25ea5c6d': REVISION_6_STEPS}
+
+
+# Amendment 11: Amendment 3 of the gates was made after the two saved tracer runs of OS-11-1, which are read again and not
+# run again, so rule G6-2 (h) reads a run against the newest commit of the gates apart from it.
+AFTER_RUN_GATES = frozenset({'924011867c2178ae9a4befeaa5766f2d25ea5c6d'})
+
+
+def run_gates_commit():
+    """Rule G6-2 (h): the commit of 11-GATES.md a run must hold, the newest one apart from AFTER_RUN_GATES."""
+    code, out = git('log', '--format=%H', '--', GATES)
+    for commit in out.split() if code == 0 else []:
+        if commit not in AFTER_RUN_GATES:
+            return commit
+    fail('not committed: ' + GATES)
+    return None
 
 
 def gates_commit(step=None):
@@ -4260,6 +4279,10 @@ def label_value(spec):
     return plain(value(record, label) or '')
 
 
+RANK_SOURCES = ('twin-kept', 'candidates', 'twin-candidates')
+TWIN_RANK_SOURCES = ('twin-kept', 'twin-candidates')
+
+
 def rank_source(record):
     said = plain(value(record, 'rank source', need=False) or '')
     return said.split()[0] if said else None
@@ -4301,8 +4324,8 @@ def g6_check_run(folder, expected, args, items_by_id, documents, mode, base_env=
         if mode and match.group('role') not in ('served',) and match.group('arm') not in ('f2r-legacy-rule', 'f0-default'):
             if mode == 'candidates' and match.group('twin'):
                 fail(f'{name}: a twin file was run as a reading run under "rank source: candidates" (rule G6-6 c)')
-            if mode == 'twin-kept' and not match.group('twin') and match.group('arm') in G6_ARMS:
-                fail(f'{name}: the arm file was run as a reading run under "rank source: twin-kept"; the reading run uses its twin file (rule G6-6 c)')
+            if mode in TWIN_RANK_SOURCES and not match.group('twin') and match.group('arm') in G6_ARMS:
+                fail(f'{name}: the arm file was run as a reading run under "rank source: {mode}"; the reading run uses its twin file (rule G6-6 c)')
     effective = traces[0].get('effective_config') or {}
     env, digests = effective.get('rag_env') or {}, effective.get('rag_prompt_sha256') or {}
     constants = site_constants()
@@ -4336,7 +4359,7 @@ def g6_check_run(folder, expected, args, items_by_id, documents, mode, base_env=
     elif file_path:
         fail(f'{name}: no env.sh in the run directory (G6-2 g)')
     for path in [GATES] + ([file_path] if file_path else []) + ([args.plus] if args.plus else []):
-        if not is_ancestor(last_commit(path), manifest.get('git_sha')):
+        if not is_ancestor(run_gates_commit() if path == GATES else last_commit(path), manifest.get('git_sha')):
             fail(f'{name}: the run started from a commit without {os.path.basename(path)} (G6-2 h)')
         if git('diff', '--quiet', 'HEAD', '--', path)[0] != 0:
             fail(f'{name}: {os.path.basename(path)} differs from HEAD (G6-2 h)')
@@ -4399,13 +4422,13 @@ def cmd_run(args):
         fail(f'the item file holds {len(items)} items; "{args.count_label}" in {args.count_record} says otherwise')
     _, documents, _ = tenant_documents(args.tenant_request, args.tenant_documents)
     mode = rank_source(args.mode_record) if args.mode_record else None
-    if args.mode_record and mode not in ('twin-kept', 'candidates'):
-        fail(f'{args.mode_record}: no line "rank source: twin-kept|candidates"')
+    if args.mode_record and mode not in RANK_SOURCES:
+        fail(f'{args.mode_record}: no line "rank source: twin-kept|candidates|twin-candidates"')
     base_env = base_overrides = base_name = base_path = None
     if args.base:
         said = label_value(args.base)
         word = said.split()[0] if said else ''
-        stem = word + ('-twin' if mode == 'twin-kept' and config_file(word + '-twin') else '')
+        stem = word + ('-twin' if mode in TWIN_RANK_SOURCES and config_file(word + '-twin') else '')
         base = config_file(stem) if word else None
         if base is None:
             fail(f'--base {args.base}: its value names no registered file of configs/ ({word or "empty"})')
@@ -4448,7 +4471,7 @@ def cmd_run(args):
         if traces is None:
             continue
         manifest = json_or_none(os.path.join(folder, 'run.json')) or {}
-        held = {k: v for k, v in (manifest.get('request_options') or {}).items() if k in REQUEST_OPTIONS}
+        held = {k: v for k, v in (manifest.get('request_options') or {}).items() if k in REQUEST_OPTIONS and v is not None}
         held = {k: ('financial_report:' + str(v.get('financial_report')) if k == 'embedding_bindings' and isinstance(v, dict) else str(v)) for k, v in held.items()}
         if held != options:
             fail(f'{name}: run.json carries the request options {sorted(held)} beside the organisation, {sorted(options)} given (rule G7)')
@@ -4718,6 +4741,17 @@ def cmd_rank_source(args):
         kept = kept_ids(trace)
         if any(one not in first for one in kept) or [one for one in first if one in kept] != kept:
             candidate_proof = False
+    twin_candidate_proof = all(
+        len(trace.get('candidates') or []) >= 10
+        and all(one.get('chunk_id') and str(one.get('content') or '').strip() and one.get('rank') == index for index, one in enumerate(trace['candidates'], 1))
+        for trace in twin)
+    for trace in twin:
+        if trace.get('refused'):
+            continue
+        first = [one.get('chunk_id') for one in (trace.get('candidates') or [])[:10]]
+        kept = kept_ids(trace)
+        if any(one not in first for one in kept) or [one for one in first if one in kept] != kept:
+            twin_candidate_proof = False
     lines = {'refusal-stage switch': 'removes the refusal decision' if removes else 'does not remove the refusal decision',
              'twin kept depth': 'full' if full else 'short'}
     if not refused:
@@ -4726,8 +4760,18 @@ def cmd_rank_source(args):
         lines['rank source'] = 'twin-kept'
     elif candidate_proof:
         lines['rank source'] = 'candidates'
+    elif twin_candidate_proof:
+        # Amendment 11 (Amendment 3 of the gates): the candidate list of the twin run, the ranked list before any refusal decision.
+        lines['rank source'] = 'twin-candidates'
+        by_served = {str(trace.get('item_id')): trace for trace in served}
+        pairs = [(by_served[str(trace.get('item_id'))], trace) for trace in twin if str(trace.get('item_id')) in by_served]
+        same_refusal = sum(1 for one, two in pairs if bool(one.get('refused')) == bool(two.get('refused')))
+        head = lambda trace: [one.get('chunk_id') for one in (trace.get('candidates') or [])[:8]]
+        same_list = sum(1 for one, two in pairs if head(one) == head(two))
+        lines['twin and served refusal decisions equal'] = f'{same_refusal} of {len(pairs)}'
+        lines['twin and served rank lists equal on the served depth'] = f'{same_list} of {len(pairs)}'
     else:
-        fail('neither the twin proof nor the candidate proof holds: G6-6: FAIL (no rank source)')
+        fail('none of the twin proof, the candidate proof and the twin-candidate proof holds: G6-6: FAIL (no rank source)')
     for label, wanted in lines.items():
         print(f'{label}: {wanted}')
         if plain(value(args.record, label) or '') != wanted:
@@ -4752,7 +4796,7 @@ def agree(rows_, ranks):
 
 
 def reference_run(mode):
-    return G6_REFERENCE + ('-twin' if mode == 'twin-kept' else '')
+    return G6_REFERENCE + ('-twin' if mode in TWIN_RANK_SOURCES else '')
 
 
 def cmd_tracer_parity(args):
@@ -4804,7 +4848,7 @@ def value_in(body, label):
 
 
 def reading_run_dir(roots, arm, mode):
-    stem = arm + ('-twin' if mode == 'twin-kept' and arm not in ('f2r-legacy-rule',) else '')
+    stem = arm + ('-twin' if mode in TWIN_RANK_SOURCES and arm not in ('f2r-legacy-rule',) else '')
     for folder in run_dirs_under(roots, attempts=False):
         if os.path.basename(folder) == stem and traces_of(folder):
             return folder
@@ -4842,8 +4886,8 @@ def cmd_ladder_arms(args):
     check, the egress and cap lines, the price file, the owner's `skip`)."""
     body = text(args.record)
     mode = rank_source(args.record)
-    if mode not in ('twin-kept', 'candidates') and not has_line(body, r'lexical arms: not run'):
-        fail(f'{args.record}: no line "rank source: twin-kept|candidates"')
+    if mode not in RANK_SOURCES and not has_line(body, r'lexical arms: not run'):
+        fail(f'{args.record}: no line "rank source: twin-kept|candidates|twin-candidates"')
     group = reading_reason(body, 'hosted rerank arms: not run')
     for arm in G6_ARMS:
         ran = reading_run_dir(args.runs_under, arm, mode)
@@ -4968,7 +5012,7 @@ def g6_readings(args, results, record):
     words, means = {}, {}
     for name, arm in arms.items():
         status = str(arm.get('status'))
-        run_name = arm.get('run') or (name + '-twin' if mode == 'twin-kept' and name != 'f2r-legacy-rule' else name)
+        run_name = arm.get('run') or (name + '-twin' if mode in TWIN_RANK_SOURCES and name != 'f2r-legacy-rule' else name)
         if status == 'run':
             mine = [row for row in per_item if row.get('arm') == name and os.path.basename(str(row.get('run', '')).rstrip('/')) == os.path.basename(str(run_name))]
             if sorted(str(row.get('item_id')) for row in mine) != dev_ids:
@@ -5152,15 +5196,19 @@ FIRST_STATE_PLANS = ('11-14',)
 FIRST_STATE_LINE = 'state to restore'
 
 
-def rank_list(trace, folder):
-    """Rule G6-6 (c): the first 10 chunk ids of the kept list of a twin run, of the candidate list of any other run."""
-    match = RUN_NAME.match(os.path.basename(os.path.normpath(folder)))
-    listed = trace.get('kept') if match and match.group('twin') else trace.get('candidates')
+def rank_list(trace, folder, mode=None):
+    """Rule G6-6 (c): the first 10 chunk ids of the kept list of a twin run, of the candidate list of any other run; under the
+    record's mode `twin-candidates` (Amendment 11) the candidate list of every run, the twin run's included."""
+    if mode == 'twin-candidates':
+        listed = trace.get('candidates')
+    else:
+        match = RUN_NAME.match(os.path.basename(os.path.normpath(folder)))
+        listed = trace.get('kept') if match and match.group('twin') else trace.get('candidates')
     return [one.get('chunk_id') for one in listed or [] if isinstance(one, dict)][:10]
 
 
-def rank_lists(folder):
-    return {str(trace.get('item_id')): rank_list(trace, folder) for trace in traces_of(folder)}
+def rank_lists(folder, mode=None):
+    return {str(trace.get('item_id')): rank_list(trace, folder, mode) for trace in traces_of(folder)}
 
 
 def recorded(record, label):
@@ -5205,7 +5253,7 @@ def cmd_run_identity(args):
     if not traces:
         fail(f'{args.run}: no run directory with traces')
         return
-    mine = rank_lists(args.run)
+    mine = rank_lists(args.run, rank_source(args.mode_record) if args.mode_record and os.path.isfile(args.mode_record) else None)
     total = len(mine)
     if args.empty:
         full = sum(1 for trace in traces if trace.get('candidates'))
@@ -5222,14 +5270,14 @@ def cmd_run_identity(args):
         fail('a reference (--reference, or --reference-under with --reference-arm) and --mode-record are needed except with --empty')
         return
     mode = rank_source(args.mode_record)
-    if mode not in ('twin-kept', 'candidates'):
-        fail(f'{args.mode_record}: no line "rank source: twin-kept|candidates"')
+    if mode not in RANK_SOURCES:
+        fail(f'{args.mode_record}: no line "rank source: twin-kept|candidates|twin-candidates"')
         return
     reference = args.reference
     if not reference:
         twin = os.path.join(args.reference_under, args.reference_arm + '-twin')
-        reference = twin if mode == 'twin-kept' and os.path.isdir(twin) else os.path.join(args.reference_under, args.reference_arm)
-    other = rank_lists(reference)
+        reference = twin if mode in TWIN_RANK_SOURCES and os.path.isdir(twin) else os.path.join(args.reference_under, args.reference_arm)
+    other = rank_lists(reference, mode)
     if not other:
         fail(f'{reference}: the reference holds no trace')
         return
@@ -5352,7 +5400,8 @@ def cmd_profile_served(args):
     same = sum(1 for trace in traces if trace.get('retrieval_config_hash') in (None, control_hash))
     if same:
         fail(f'{same} of {len(traces)} traces carry the retrieval configuration hash of the control, or none (G7-6)')
-    mine, other = rank_lists(args.run), rank_lists(args.reference)
+    mode = rank_source(args.mode_record) if getattr(args, 'mode_record', None) else None
+    mine, other = rank_lists(args.run, mode), rank_lists(args.reference, mode)
     if set(mine) != set(other):
         fail('the tracer and its control hold different item sets')
         return
@@ -5725,7 +5774,7 @@ def g7_common(args, results):
             fail(f'{args.results}: {key} is {results.get(key)!r}; rule G6-9 registers {wanted!r}')
     source = args.ladder_record if args.ladder_record else args.record
     mode = rank_source(source) if os.path.isfile(source) and value(source, 'rank source', need=False) else None
-    if results.get('rank_source') not in ('twin-kept', 'candidates') or (mode and results.get('rank_source') != mode):
+    if results.get('rank_source') not in RANK_SOURCES or (mode and results.get('rank_source') != mode):
         fail(f'{args.results}: rank_source {results.get("rank_source")!r}; the record reads {mode!r}')
     if not os.path.basename(str(results.get('reference') or '')).startswith(G6_REFERENCE):
         fail(f'{args.results}: the reference is not a run of {G6_REFERENCE}')
@@ -5790,7 +5839,7 @@ def readings_g7(args, results):
     if leader not in G6_ARMS or tenant not in ('R', 'L'):
         fail(f'the ladder\'s "leader" ({leader or "missing"}) or the record\'s "measured tenant" ({tenant or "missing"}) is not registered')
         return lines
-    stem = leader + ('-twin' if mode == 'twin-kept' else '')
+    stem = leader + ('-twin' if mode in TWIN_RANK_SOURCES else '')
     second = results.get('second_reference')
     hosted_on_l = tenant == 'L' and leader in G6_HOSTED
     parts = os.path.normpath(str(second)).split(os.sep) if isinstance(second, str) else []
@@ -7716,7 +7765,7 @@ def build_parser():
     command('profile-served', cmd_profile_served, 'an embedding profile or the binding served on the tracer: option, configuration hash, differing items, no missing vector (G7-6)',
             path('--kind', required=True, choices=('embedding', 'binding')), path('--run', required=True), path('--reference', required=True),
             path('--profile', required=True), path('--doc-type'), path('--vectors-request', required=True), path('--vectors-response', required=True),
-            path('--record', required=True), path('--min-differ', type=int, default=10))
+            path('--record', required=True), path('--min-differ', type=int, default=10), path('--mode-record'))
     command('latency', cmd_latency, 'rerank latency per run: p50, p95 (nearest rank), share at or under the limit, statuses not ok (G7-12)',
             path('--runs-under', action='append', required=True), path('--stage', required=True, choices=('rerank',)),
             path('--limit-ms', type=float, default=600.0), path('--min-share', type=float, default=0.95), path('--record'))
