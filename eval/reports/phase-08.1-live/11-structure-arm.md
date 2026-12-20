@@ -76,3 +76,10 @@ V2 first run invalid: incomplete run
 gates commit: c2f0bd7b7327f928a1b457c1ddb8dc2591ca06d9
 gates file sha256: 99f495920c3c1690ea02f55707d9a9ca597939de842db6e15873529faa4f5857
 SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
+V2 run: id=c8bc8e3d-1548-4fd3-a2de-52719b1d0177 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=4a7edfbe4fa697ebaa10599e6443c5c5e4e1680f2b2ed890a8ac7a0390fcbe62 effective_config_hash=1e1ce8f051e27f093b6934e23ca864028135befd5cacb6741acb399302614ea3 items=476 valid=yes
+V2 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+V2 vs REF-B recall_at_10: no difference shown
+V2 vs REF-A recall_at_10: shown better
+
+- V2 (prose): the third run (gates paragraph 79), 23:05Z–23:27Z, 476 of 476 traces; the client wrapper resent one request once (ECONNRESET). Validity (R0-7): rerank served on 476 of 476 traces; the injection record shows mode `drop` on all 476 traces that reached the stage, no unavailable detector; 20 sampled traces (seed 20261220) carry 332 chunk ids, all in `site-rules-a`. Golden hash and item count equal REF-B.1's. Against REF-B: recall@10 −0.023 [−0.062, +0.017], MRR −0.024 [−0.066, +0.017]; report means recall@10 0.701, MRR 0.563.
+V3 probe: effective_config_hash=1e1ce8f051e27f093b6934e23ca864028135befd5cacb6741acb399302614ea3 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
