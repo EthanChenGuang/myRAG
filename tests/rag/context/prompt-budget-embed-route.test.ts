@@ -9,6 +9,8 @@ const CHUNK_TEXT = 'The export option is shown in the settings panel.';
 const SMALL_MODEL = 'test/small-window';
 const SMALL_WINDOW = 8000;
 const DEFAULT_FACTOR = factorFor(null).factor;
+// the embed route's default model is openai/gpt-4o-mini, so its family's measured factor (05.2.1-25) applies
+const EMBED_DEFAULT_MODEL_FACTOR = factorFor('openai').factor;
 const plans: Array<{ documentBudget: number; packingBudget: number }> = [];
 
 const h = await vi.hoisted(async () => {
@@ -267,7 +269,7 @@ describe('embed route prompt budget (05.2.1-22)', () => {
     await post();
 
     // the raw packing budget of a 500-token (factor-scaled) document budget
-    expect(h.retrievalInputs[0].options?.documentTokenBudget).toBe(Math.floor(500 / DEFAULT_FACTOR));
+    expect(h.retrievalInputs[0].options?.documentTokenBudget).toBe(Math.floor(500 / EMBED_DEFAULT_MODEL_FACTOR));
   });
 
   it('switch on: the answer reserve is the smaller of the fixed limit and the Phase 5.2 cap when it applies', async () => {

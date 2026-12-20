@@ -99,12 +99,12 @@
     },
     {
       "id": "budget_live_calibration",
-      "status": "pending",
-      "date": "",
-      "by": "",
-      "evidence": "",
+      "status": "done",
+      "date": "2026-12-20",
+      "by": "executor session on exec/05.2-40-prep, owner approval relayed by the orchestrator (2026-12-20, cap $2.90)",
+      "evidence": "571 fixture items (eval/fixtures/golden.jsonl), RAG_PIPELINE=v2, RAG_PROMPT_BUDGET=true: 571 traces with prompt_budget, 462 answered with provider usage (109 refused or skipped before generation), 0 answer errors. Overflow: 0 prompt_budget_exceeded, 0 provider context errors; status ok on all 571; window 1,047,576 (model), context_length_unknown false. Calibration: family openai, factor 1.0014 at q=0.95 from 462 samples (default 1.25), written by the tool into eval/config/tokenizer-calibration.json. Dropped documents: 17 items dropped 1 to 5 documents each, all at the 6,000-token document target RAG_CONTEXT_TOKEN_BUDGET (documentBudget = min(target, window)); 13 of them are the *-context-overflow-* items built to exceed it; 0 drops caused by the window.",
       "reason": "",
-      "command": "npx tsx eval/harness/run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator live --out eval/out/budget-live; uv run --directory eval python -m rag_eval.calibrate tokenizer --runs out/budget-live",
+      "command": "NODE_USE_ENV_PROXY=1 npx tsx eval/harness/run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator live --generator-model openai/gpt-4.1-mini --out eval/out/budget-live; uv run --directory eval python -m rag_eval.calibrate tokenizer --runs out/budget-live (dry run first, then the write)",
       "prerequisites": [
         "OPENROUTER_API_KEY",
         "a generator that reports prompt tokens (OpenRouter usage)"
@@ -115,7 +115,29 @@
         "exit": 0,
         "command": "run-nightly.mts --run-config eval/config/runs/budget-live-v2.json --generator stub on 12 dev items, then calibrate tokenizer --runs <that dir> --dry-run --min-samples 1; and calibrate tokenizer --runs tests/fixtures/tokenizer_runs/run-a --dry-run",
         "result": "12/12 traces valid and carry prompt_budget; the stub reports zero provider tokens, so no family is fitted (expected: only a live generator reports usage). The fixture run fits 1 measured family from 25 samples. Nothing written."
-      }
+      },
+      "run_ids": {
+        "budget-live-v2": "05be2c7c-c638-4142-a4a4-0871befe93a8",
+        "calibration_run_ids_cell": "budget-live (the run directory name the tool records)"
+      },
+      "generator_model": "openai/gpt-4.1-mini",
+      "spend_usd": {
+        "total": 0.6391,
+        "source": "OpenRouter key usage before and after; spend guard set to stop at $2.60, not reached"
+      },
+      "needless_drops": "none caused by the budget planner's window: every drop is at the existing RAG_CONTEXT_TOKEN_BUDGET target. The 4 non-overflow items with drops (it-general-007, it-table-004, zh-implicit-condition-002, it-off-topic-context-001) were estimated with the default factor 1.25, about 25% above provider counts; with the measured openai factor 1.0014 they would get about 20% more document room. A same-items budget-off run was not made (not in the approved spend), so 'fit before' is not measured directly.",
+      "assumption_check": "A8 (cl100k estimate times a family factor bounds provider counts): holds for openai; the 1.25 default overestimates openai by about 25%. Other families (anthropic, google) keep the default until measured.",
+      "test_updates": [
+        "tests/rag/context/model-window.test.ts: the committed calibration now has the fixture and openai cells",
+        "tests/rag/context/prompt-budget-embed-route.test.ts: the embed default model (openai/gpt-4o-mini) uses the openai factor"
+      ]
     }
-  ]
+  ],
+  "spend_total_usd_2026_12_20": {
+    "calc_live": 0.3122,
+    "budget_live": 0.6391,
+    "judge_report_05_2_40": 0.044,
+    "total": 0.9953,
+    "approved_caps": "calc $2, judge $1, budget $2.90"
+  }
 }
