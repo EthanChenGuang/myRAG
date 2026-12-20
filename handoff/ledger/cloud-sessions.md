@@ -3013,3 +3013,4 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-19T14:46Z self-check: no owner input; myrag runtime errors last 2h: none.
 - 2026-12-19T16:48Z self-check: no owner input; myrag runtime errors last 2h: none. Next check 4h.
 - 2026-12-19T20:50Z self-check: no owner input; myrag runtime errors last 4h: none. Next check 2026-12-20 09:10Z (morning).
+- 2026-12-20T09:11Z morning check: main b9f6833e unchanged; myrag runtime errors last 13h: none; no owner input in 08.1-10, 11-11, owner desk. Fable available again for planning.
