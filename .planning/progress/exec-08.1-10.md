@@ -21,7 +21,7 @@ Received so far: none.
 - Task 2 draw done privately: 6 files, seed 20261128, 3 of each kind (id-list sha256 prefix 83c26ac873bc8546). Run sheet drafted (git-ignored eval/out/phase-08.1/sheets/08.1-10-task2.md). No test organisation exists for this plan; part 1 step 0 creates one.
 
 ## Blockers found
-1. Credential missing: fsgaeysipkukqoocgzbx.supabase.co, headers `apikey` and `Authorization: Bearer` (service credential injected by the proxy). Probe: REST answers 401 to a placeholder, so no injection here (the earlier environment had it; gates paragraph 71). Needed by task 2 (storage reads, backfill writes) and task 3 (rag:rules --apply, rag:attributes dry run and --apply). Not needed for step 4 or A3 (Management API).
+1. Credential missing: fsgaeysipkukqoocgzbx.supabase.co, headers `apikey` and `Authorization: Bearer` (service credential injected by the proxy). Probe: REST answers 401 to a placeholder, so no injection here (the earlier environment had it; gates paragraph 72). Needed by task 2 (storage reads, backfill writes) and task 3 (rag:rules --apply, rag:attributes dry run and --apply). Not needed for step 4 or A3 (Management API).
 2. Credential missing for the admin routes of part A: `/api/rag/admin/attribute-schema` and `/attribute-header` admit only a signed-in admin (`checkAdminOrOrgAdmin`), not x-rag-eval-secret. Needs header `Authorization: Bearer <owner's Supabase access token>` on myrag-medical-eval.vercel.app, or the owner makes the two calls from a signed-in browser.
 3. Private tenant-data files lost: the rule file, schema, attribute file, header template, sample export and the generator script lived only in the earlier container (git-ignored; generator never pushed to ops/orchestrator-briefs). Task 2 does not need them; task 3 does. Recommendation: before part A, re-download the 7 sources (free; hashes must equal the step 1 lines), rebuild the four files with a new generator pushed to ops/orchestrator-briefs eval-medical/phase-08.1/, and compare hashes with the record. Equal: go on. Different: an amendment paragraph in 08.1-GATES.md registers the rebuilt hashes and a second rules dry run before part A (no threshold or cap changes).
 
@@ -57,11 +57,11 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 
 ## Relay and rebuild (2026-12-18 21:42Z–21:47Z)
 - Orchestrator relayed the owner's words of 21:17Z ("我有点忙，按照你的推荐来执行，自主进行，全速加速。") as approval of task 2 and task 3 parts A and B. Recorded here; task 2 was started by the owner's own sentence in this session. For task 3 a relayed message is not taken as the owner's start for writes to the medical site: part A waits for the owner's word in this session.
-- Tenant data rebuilt (generator commit 65ad4e42b, private settings file), counts equal to task 1, hashes differ: gates paragraphs 72 (rebuilt hashes) and 73 (routes via SQL, no deploys) committed as f5ec8a188; the record's four hash lines rewritten; second rules dry run exit 2, same report.
+- Tenant data rebuilt (generator commit 65ad4e42b, private settings file), counts equal to task 1, hashes differ: gates paragraphs 73 (rebuilt hashes) and 74 (routes via SQL, no deploys) committed as f5ec8a188; the record's four hash lines rewritten; second rules dry run exit 2, same report.
 - Waiting: the reader's counts for task 2 (sheet sent to the owner) and the owner's part A word.
 
 ## Task 3 part A done (owner's word typed here: "Run task 3 part A", 2026-12-18)
-- Lock taken; step 5 values read (42 names, hash on the record); rules applied (5 writes); 7 definitions and the header template set through the SQL functions (paragraph 73) and checked against the private files; step 6 attribute dry run exit 2 invalid 0 (1,015 documents, 34,436 chunk rows would change).
+- Lock taken; step 5 values read (42 names, hash on the record); rules applied (5 writes); 7 definitions and the header template set through the SQL functions (paragraph 74) and checked against the private files; step 6 attribute dry run exit 2 invalid 0 (1,015 documents, 34,436 chunk rows would change).
 - Waiting: the owner's part B word (attribute import twice, A2 rolled-back statement, probe), and the reader's counts for task 2.
 
 ## Part B prepared, not started (orchestrator 22:29Z: owner asleep, hold part B)
@@ -72,8 +72,8 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 
 ## Part B, sitting 2026-12-20 (owner word "Run task 3 part B" typed here) — stopped at B1 part 05
 - Parts 00-04 applied (exit 0, 50 changed each). Part 05: exit 1 `unavailable`, no SQLSTATE; read-only check shows it committed in full (300 documents, 9,216 chunk rows = measured sum). The reply was lost in transit.
-- Finding: header rendering in the CLI needs `RAG_ATTRIBUTE_HEADER=true` in the command environment (apply.ts: `attributeHeaderEnabled`); the plan's part B env and gates paragraph 73's sentence omit it. Headers rendered: 0 of 300.
-- Waiting on the owner's choice; recommendation: (1) correct paragraph 73 by a new paragraph 74 before going on; (2) continue parts 06-20 with RAG_ATTRIBUTE_HEADER=true added; (3) render the 300 pending headers with the header route's own function (`renderPendingHeaders`, the code of POST /attribute-header action render) through the proxy, in ≤50-document batches; then B2, A2, probe.
+- Finding: header rendering in the CLI needs `RAG_ATTRIBUTE_HEADER=true` in the command environment (apply.ts: `attributeHeaderEnabled`); the plan's part B env and gates paragraph 74's sentence omit it. Headers rendered: 0 of 300.
+- Waiting on the owner's choice; recommendation: (1) correct paragraph 74 by a new paragraph 75 before going on; (2) continue parts 06-20 with RAG_ATTRIBUTE_HEADER=true added; (3) render the 300 pending headers with the header route's own function (`renderPendingHeaders`, the code of POST /attribute-header action render) through the proxy, in ≤50-document batches; then B2, A2, probe.
 
 ## Part B continued 2026-12-20 11:42Z–11:51Z (owner go "Fix headers and continue" / "同意你的方案 (1)-(4)，继续 part B")
 - B1 parts 06-20 exit 0 with the header switch; totals 1,015 documents, 34,436 chunk rows; header catch-up rendered 385 → 1,015/1,015 headers.
@@ -84,4 +84,4 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 - 11:53Z step 7 A3 reads done (A3 holds: 200, p95 780.6 ms at 2,000 ids vs 538.1 ms at 100). Holding: probe (orchestrator: owner re-saving the x-rag-eval-secret network secret), then the usage read, step 7 actual, spend line, 10-import.json, `import recorded`, lock release.
 
 ## 2026-12-20 plan 08.1-10 complete
-- Owner asked the session to read the residue itself; verdict not_trusted (missed 112 watermark lines); paragraph 75 + hand-off; test org emptied (12 versions, 224 chunks, 155 objects). Probe 200 after the owner's secret re-save; spend $0.04; lock released. SUMMARY written. Next: plan 08.1-11 (needs its own owner start sentences).
+- Owner asked the session to read the residue itself; verdict not_trusted (missed 112 watermark lines); paragraph 76 + hand-off; test org emptied (12 versions, 224 chunks, 155 objects). Probe 200 after the owner's secret re-save; spend $0.04; lock released. SUMMARY written. Next: plan 08.1-11 (needs its own owner start sentences).
