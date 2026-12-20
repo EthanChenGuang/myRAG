@@ -25,3 +25,8 @@ STRUCT owner start: 2026-12-20
 gates commit: df948a8f8702daffa43da73c02ddf650e4ca346e
 gates file sha256: c3db36e8c35d2e1e4cfe4ea2ffa6ab8701e51a4dfacf33d981827d3238732e8f
 SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
+dry run site-ctl-a: documents=1015 of 1015 projected cost=$2.66
+dry run site-rules-a: documents=1015 of 1015 projected cost=$0.31
+dry run site-rules-header-a: documents=1015 of 1015 projected cost=$0.33
+
+- Dry runs (prose): site-ctl-a 156557 children, 132933234 tokens; site-rules-a 38856 children, 15474228 tokens; site-rules-header-a 38856 children, 16259907 tokens; parents 0 and documents without parse output 0 in each. Together $3.30, inside the STRUCT cap of $4.00 (G11-2 met), which would leave about $0.70 of the cap for the arm runs.
