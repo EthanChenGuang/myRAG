@@ -36,3 +36,4 @@ deployment lock: taken
 | 28 | 2026-12-20T23:29Z | STRUCT task 2 steps g, h | GET ×2 private bucket `medical/phase-08.1/baselines/ref-a.json`, `ref-b.json` (hashes equal the record); paired readings of V2 against both; read-only query: 332 sampled chunk ids, all in site-rules-a | the medical site's storage and database | ok |
 | 29 | 2026-12-20T23:28Z | STRUCT task 2 step e | runner probe V3 (one item, `v3-rules-header.json`) on state 1 | rag-med preview | exit 0; stages ok; 8 candidates |
 | 30 | 2026-12-20T23:29Z– | STRUCT task 2 step f | runner run V3 (476 items, `v3-rules-header.json`) through the retry wrapper | rag-med preview; Voyage rerank | running |
+| 31 | 2026-12-20T23:30Z | STRUCT task 2 step d (state 2 prepared, no redeploy yet) | Vercel POST env RAG_ATTRIBUTE_FILTER=soft, RAG_DOC_ATTRIBUTES=true (branch owner-test/08.1-09-rebase, preview only) | rag-med preview (branch-scoped) | ok (UuRzczC0…, HXTSpMcw…); no effect on the running deployment |
