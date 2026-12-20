@@ -120,3 +120,24 @@ Follow-up per tenant, `npm run rag:identifiers -- --tenant <key> --dry-run`: thi
 environment, and this desk never reads or uses `SUPABASE_SERVICE_ROLE_KEY`. The owner (or an app host with that environment) runs it; expected:
 every version indexed before 1064 listed as stale. A read-only stand-in from this desk: a count of ready, non-provisional versions with a NULL
 stamp per site (counts only, no tenant keys).
+
+## Execution log (owner in this session, 2026-12-20: "按照你的建议执行" = A1 medical, A2 medical, then C 1064 legal → finance → medical
+## one site through check at a time, plus the read-only preflight of B; not B writes, not 1064 step 05, not rag:identifiers)
+
+Files: main b9f6833e0 (identical to 77ebbe59 for every file used). Every write request carried `SET lock_timeout = '5s';` first.
+
+### A1 medical (09:38 UTC): complete
+Pre: lock waits 0/0/0, active 0, long transactions 0. 1047, 1050, 1057 (re-run), 1058 (re-run), 1048, 1049 common, 1049 multi-tenant, 0410:
+each HTTP 201 on the first try (0.8–1.3 s); lock-wait checks after 1047, after 1058 and after 0410: 0/0/0.
+Check A1: both tables RLS on, copy rows 0, state rows 0; `rag_chunk_halfvec_hnsw` valid and ready; `rag_chunk_halfvec_sync` on
+`document_chunks`; the nine 1047/1050 functions service_role only; inventory lists `rag_chunk_halfvec` and `rag_lexical_stats_runs`;
+`rag_lexstats_run_page` carries the 1058 predicate; `hybrid_search_chunks` and `rag_bm25_search_chunks` one overload each, marker
+`halfvec-search`, `p_dense_storage`, keep the gather and fallback lines, search_path "" + 15 s, service_role only;
+`match_documents_by_workspace` one overload with `p_dense_storage`, search_path "" + 15 s, service_role only. All as expected.
+
+### A2 medical: complete
+1051 OK; 1052 online 01 → 02 (0 rows, empty copy) → 03 → 02 → 04 → 05, each first try, under 1 s; lock waits 0/0/0 before 1051, after 03,
+after 05; check.sql **ok true** (copy rows 0, mismatched 0). 1059 OK, check as on legal (term-order rows 0). 1063 pre-check all true, 1063 OK,
+check as on legal (rescore rows 0, settings rows 0). Final lock waits 0/0/0.
+
+Medical now matches legal and finance on 1047–1052, 1059, 1062, 1063 (plus 1045 index). Every switch row absent; copy empty (no state row).
