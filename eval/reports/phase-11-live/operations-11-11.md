@@ -130,3 +130,6 @@ The old session's calls.jsonl is lost, and so are its rows for this window. Thes
 | 2026-12-18T22:26 | POST | vehicle: eval route, bypass and placeholder header | 11-11 eval secret check: application 401, the proxy value is not accepted | 401 |
 | 2026-12-18T22:26 | POST | vehicle: eval route, bypass, placeholder header (retried after a minute) and with no header | 11-11 eval secret check: application 401 on both | 401 |
 | 2026-12-18T22:27 | GET | vercel: rag-fin alias read | 11-11 vehicle alias on dpl_2bS4xezQqSK7DygFUHDUdMURfFWS (f5l build READY, moved there by the branch binding) | 200 |
+| 2026-12-20T11:47 | POST | vehicle: eval route, bypass and proxy header | 11-11 probe after the owner's "密钥已重设。": application 401 | 401 |
+| 2026-12-20T11:47 | POST | vehicle: eval route, bypass and proxy header (retried after 16 s, earlier than the agreed minute) | 11-11 probe: application 401 | 401 |
+| 2026-12-20T11:48 | GET | vercel: rag-fin read (variables, not decrypted) | 11-11 cause: Preview RAG_EVAL_SECRET (tsKwLHJ5tpc6xTcj) updatedAt 2026-12-20T11:45:43Z, after every built deployment; the vehicle dpl_2bS4xezQ... still holds the earlier value | 200 |
