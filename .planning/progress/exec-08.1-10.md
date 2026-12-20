@@ -81,3 +81,4 @@ Owner's words: "STRUCT-DATA 执行 task 2 (test org ingest of 6 files, budget $0
 - A2: holds (29.971 ms per 1,000 rows, share 0.0025); rolled back, nothing left.
 - Probe: 401 from the eval route (secret mismatch between the proxy's injected value and rag-med's RAG_EVAL_SECRET). rag-med values unchanged (hash equal), so `deployment restored: yes` written; lock still held until the probe is done.
 - Left: the probe (needs the right x-rag-eval-secret for myrag-medical-eval.vercel.app), lock release, step 7 (A3 reads and the usage read), `10-import.json`, the closing lines, task 2's verdict (reader counts), task 2 part 3 cleanup, SUMMARY.
+- 11:53Z step 7 A3 reads done (A3 holds: 200, p95 780.6 ms at 2,000 ids vs 538.1 ms at 100). Holding: probe (orchestrator: owner re-saving the x-rag-eval-secret network secret), then the usage read, step 7 actual, spend line, 10-import.json, `import recorded`, lock release.

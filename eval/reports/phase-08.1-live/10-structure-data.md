@@ -86,3 +86,6 @@ gates file sha256: e2416b557404550566116bddf1fc54898f0ead9390b1c61958630b56c556d
 A2 numbers: trigger_ms_per_1000_rows=29.971 share_of_insert_time=0.0025
 A2: holds
 deployment restored: yes
+STRUCT-DATA step 7 estimate: $0.00 (read; supabase+usage; items=81; certain; read-only; run=a3-reads)
+A3 numbers: status=200 p95_2000_ms=780.6 p95_100_ms=538.1
+A3: holds
