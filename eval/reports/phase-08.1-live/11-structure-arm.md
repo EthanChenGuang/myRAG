@@ -12,7 +12,7 @@ golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f3
 manifest in force: v2 sha256 43d7210bd5b6898ae6a2d86f72cfcabe8670c5b93479a840be7d51e1a6400fca files=1018
 baseline ref-a sha256: c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb
 baseline ref-b sha256: fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f
-STRUCT cap approved: $4.00 (2026-11-30)
+STRUCT cap approved: $7.50 (2026-12-20)
 child tokens: 448
 
 ## Task 1
@@ -34,3 +34,5 @@ dry run site-rules-header-a: documents=1015 of 1015 projected cost=$0.33
 gates commit: 646dc52e0d7b53c72a22be4fe707f295dc7e15d9
 gates file sha256: 2919e06eb778f7b1db6855f6786c3dcbdc94998df14aa1bd35392d0e6bb3ac99
 SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
+
+- Cap (prose): this record first copied `$4.00 (2026-11-30)`; the owner raised the STRUCT cap to $7.50 on 2026-12-20, after the dry runs of part A and before any spend, and the cap line above now copies the decisions record's last STRUCT cap line (R0-5).

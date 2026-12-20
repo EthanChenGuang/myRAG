@@ -16,3 +16,4 @@ Session session_01X342skBZAe9wzR9jvSque7; orchestrator session_01X342shLsAZx6PYp
 - Proposal: rerun the three dry runs one at a time (one third of the request rate), each in its own background job, and rerun a dry run once if it fails the same way (a dry run writes nothing). Deferred finding: no retry on a stored-artifact read in rechunk (dry run and build).
 - 2026-12-20 14:5xZ owner word in this session: "Rerun dry runs" (the rerun of site-ctl-a had started at 14:50Z on the orchestrator relay; the owner confirms it). One at a time, one retry each on object_store_unavailable.
 - 2026-12-20 16:0xZ: main 1b6e8f1fa merged (read retry); gates ¶77 (646dc52e0) names the product change; record gates lines updated; registration ok. Part B waits for the owner sentence with the amount ($3.30) and the cap decision for tasks 2-3.
+- 2026-12-20 16:1xZ owner word in this session: "Raise the cap" → STRUCT cap $7.50 (decisions record and record cap line updated).
