@@ -23,10 +23,10 @@
   "items": [
     {
       "id": "migration_0950_live",
-      "status": "pending",
-      "date": "",
-      "by": "",
-      "evidence": "",
+      "status": "done",
+      "date": "2026-12-21",
+      "by": "executor session on exec/05.2-40-prep (read-only Management API queries, owner instruction 2026-12-21); general read by the orchestrator 2026-12-20",
+      "evidence": "Read-back on all four sites: rag_answer_records_review_reasons_check and rag_review_items_reasons_check contain calc_mismatch and calc_unverified (true, true) on general (ppvywaxrycaxrtrrditl), medical (fsgaeysipkukqoocgzbx), legal (qxtrsysycjypvnamozzt) and finance (muqcvcufvtfwhmrhqdjc). 0950 was already live everywhere, so nothing was applied and no backup was needed.",
       "reason": "",
       "partial_reads": [
         {
@@ -37,15 +37,21 @@
         },
         {
           "site": "medical (fsgaeysipkukqoocgzbx)",
-          "result": "not read from the orchestrator; owner desk check"
+          "result": "both checks contain calc_mismatch and calc_unverified (true, true)",
+          "date": "2026-12-21",
+          "by": "executor, read-only Management API query"
         },
         {
           "site": "legal (qxtrsysycjypvnamozzt)",
-          "result": "not read from the orchestrator; owner desk check"
+          "result": "both checks contain calc_mismatch and calc_unverified (true, true)",
+          "date": "2026-12-21",
+          "by": "executor, read-only Management API query"
         },
         {
           "site": "finance (muqcvcufvtfwhmrhqdjc)",
-          "result": "not read from the orchestrator; owner desk check"
+          "result": "both checks contain calc_mismatch and calc_unverified (true, true)",
+          "date": "2026-12-21",
+          "by": "executor, read-only Management API query"
         }
       ],
       "command": "read-back query of the runbook entry on each site; apply 0950 only where a row reads false",
@@ -90,12 +96,20 @@
         "total": 0.3122,
         "source": "OpenRouter key usage before and after each run"
       },
-      "d78_recommendation": "not recommended: numeric correctness fell with the tool (0.533 to 0.400 overall; it and zh fell, only en rose from 0.000), paraphrase consistency fell (0.533 to 0.133), and generation latency rose about fourfold. RAG_CALC_TOOL and RAG_CALC_CHECK stay off by default for Phase 7.",
+      "d78_recommendation": "not recommended (stands, confounded): numeric correctness fell with the tool as recorded (0.533 to 0.400); a reader defect understates the tool-off arm (16 of its 21 misses are the reader reading a trailing 'Chunk N of M' line), so the true gap is larger. RAG_CALC_TOOL and RAG_CALC_CHECK stay off by default for Phase 7; the check also must not be switched on before the reader is fixed (it can mark correct answers as corrected).",
       "follow_ups": [
-        "en numeric_correctness 0.000 with the tool off on a model that answers it and zh well: check whether the en calc items or their scorer (decimal and unit parsing) are at fault before any further calc reading (gap-closure candidate)",
+        "Resolved as a measurement defect (see measurement_defect): the en 0.000 with the tool off is the stated-number reader taking the chunk number from the trailing 'Chunk N of M' source line; the en answers themselves state the expected values.",
         "calc_not_verified_rate 0.600 with the tool on: operands or results often not located in the context; review the locator on real answers",
         "one live run per arm on one small model; a second generator family would be needed before any default change"
-      ]
+      ],
+      "measurement_defect": {
+        "date": "2026-12-21",
+        "summary": "The stated-number reader (locateStatedNumber, src/lib/rag/calc/check.ts, shared by observeCalc and the production check) reads numbers from the answer's trailing source line. Without citation markers it falls back to the number nearest the end, which is the chunk position in a 'Chunk N of M' source line; with markers it can read the alias digit of '(S1)'.",
+        "diagnostic_report_only": "Not a re-scoring and not a new verdict (the checker is pre-registered and was not changed). Tool off: 21 of 45 items scored wrong; in 16 of them (en 12, zh 4) the expected value is in the answer and the stated value was read from a trailing 'Chunk N of M' line. Tool on: 25 wrong, none of this pattern; there the misses are wrong arithmetic in the answer or the check (for example a notice confirming 126 where the rule gives 110), unverified operands, and one case where '(S1)' was read as the stated 1 and a correct 110 drew a 'corrected' notice.",
+        "effect_on_d78": "The direction stands and is stronger: the tool-off arm is understated by up to 16 items, the tool-on arm is not inflated by this pattern. The recorded figures are kept as measured; they are confounded by the reader defect and must not be quoted as the tool-off error rate.",
+        "product_impact": "With RAG_CALC_CHECK on, the check can attach a calc_corrected notice with a wrong value to a correct answer (source-line or alias digits read as the stated number). The switch is off on every site; keep it off until the reader is fixed and re-measured under a new pre-registration.",
+        "follow_up": "gap-closure plan: exclude citation markers and the trailing source-attribution line from stated-number candidates (language-neutral), pre-register the re-measurement, re-run calc-live off and on"
+      }
     },
     {
       "id": "budget_live_calibration",
