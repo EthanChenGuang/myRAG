@@ -23,3 +23,5 @@ deployment lock: taken
 | 14 | 2026-12-21T18:58Z | TERMS task 2 step d | Vercel create deployment c5650a2e on ref owner-test/08.1-09-rebase, target preview | rag-med preview | dpl_FHGRAXEaFwY35YDW8x7wnRuTaNJ7 building |
 | 15 | 2026-12-21T18:50Z | TERMS task 2 step e | runner probe V5 (one item, `v5-terms.json`) on dpl_FHGRAXEa… | rag-med preview | exit 0; terminology ok (workspace version 1, 0 matches on this item) |
 | 16 | 2026-12-21T18:51Z–19:07Z | TERMS task 2 step f (cap check: $0.00 + about $1.46 < $3.00) | runner run V5 (476 items) through the retry wrapper | rag-med preview; Voyage rerank | exit 0; 476 traces; no resend; valid (terminology ok 476/476; 323 with an expansion) |
+| 17 | 2026-12-21T19:08Z | TERMS task 2 step d (state L5, l5-terms) | Vercel PATCH env RAG_RERANKER voyage→local_bm25 (branch, preview only); RAG_RERANK_LOCAL_STATS pool stays | rag-med preview (branch-scoped) | ok |
+| 18 | 2026-12-21T19:08Z | TERMS task 2 step d | Vercel create deployment c5650a2e on ref owner-test/08.1-09-rebase, target preview | rag-med preview | dpl_7BzbK7XTfhAVQCYpKbDbjcEURVXK building |
