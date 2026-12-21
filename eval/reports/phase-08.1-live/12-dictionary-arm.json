@@ -9,5 +9,102 @@
    "update": 0
   }
  ],
- "runs": []
+ "runs": [
+  {
+   "correct_refusal_rate": 0.6481481481481481,
+   "false_refusal_rate": 0.10902255639097744,
+   "golden_sha256": "a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0",
+   "items": 476,
+   "label": "V5",
+   "mean_diff_recall_at_10": 0.0037593984962406013,
+   "metrics": {
+    "correct_refusal_rate": 0.6481481481481481,
+    "false_refusal_rate": 0.10902255639097744,
+    "mrr": 0.5879788757608306,
+    "recall_at_10": 0.7268170426065164,
+    "recall_at_5": 0.6986215538847118
+   },
+   "p50_ms": 1790.0,
+   "p95_ms": 3210.0,
+   "paired_vs_ref_a": {
+    "correct_refusal_rate": {
+     "ci_high": 0.7777777777777778,
+     "ci_low": 0.5185185185185185,
+     "mean_d": 0.6481481481481481,
+     "n": 54,
+     "n_nonzero": 35
+    },
+    "false_refusal_rate": {
+     "ci_high": 0.14661654135338345,
+     "ci_low": 0.07518796992481203,
+     "mean_d": 0.10902255639097744,
+     "n": 266,
+     "n_nonzero": 29
+    },
+    "mrr": {
+     "ci_high": 0.22723302353999647,
+     "ci_low": 0.14375606522001924,
+     "mean_d": 0.1849730428893992,
+     "n": 266,
+     "n_nonzero": 140
+    },
+    "recall_at_10": {
+     "ci_high": 0.15601503759398497,
+     "ci_low": 0.06015037593984962,
+     "mean_d": 0.10714285714285714,
+     "n": 266,
+     "n_nonzero": 59
+    },
+    "recall_at_5": {
+     "ci_high": 0.2399749373433584,
+     "ci_low": 0.13471177944862156,
+     "mean_d": 0.18671679197994986,
+     "n": 266,
+     "n_nonzero": 76
+    }
+   },
+   "paired_vs_ref_b": {
+    "correct_refusal_rate": {
+     "ci_high": 0.0,
+     "ci_low": 0.0,
+     "mean_d": 0.0,
+     "n": 54,
+     "n_nonzero": 0
+    },
+    "false_refusal_rate": {
+     "ci_high": 0.0,
+     "ci_low": 0.0,
+     "mean_d": 0.0,
+     "n": 266,
+     "n_nonzero": 0
+    },
+    "mrr": {
+     "ci_high": 0.009502923976608187,
+     "ci_low": -0.00992063492063492,
+     "mean_d": 0.0004177109440267335,
+     "n": 266,
+     "n_nonzero": 4
+    },
+    "recall_at_10": {
+     "ci_high": 0.015037593984962405,
+     "ci_low": -0.007518796992481203,
+     "mean_d": 0.0037593984962406013,
+     "n": 266,
+     "n_nonzero": 4
+    },
+    "recall_at_5": {
+     "ci_high": 0.013157894736842105,
+     "ci_low": -0.009398496240601503,
+     "mean_d": 0.0018796992481203006,
+     "n": 266,
+     "n_nonzero": 3
+    }
+   },
+   "recall_at_10": 0.7268170426065164,
+   "run_id": "12af512c-8bb4-4211-9e20-b6667eadf00e",
+   "traces_with_expansion": 323,
+   "valid": true,
+   "worst_slice_diff": 0.0
+  }
+ ]
 }

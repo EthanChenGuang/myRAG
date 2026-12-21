@@ -54,3 +54,11 @@ TERMS step 2 actual: $0.00
 
 - Task 2 (prose): the arms run on a preview deployment of the production commit `c5650a2e` under the branch-scoped preview values of `owner-test/08.1-09-rebase`, as in plan 08.1-11 (the shared preview and production values are not changed); the requests carry the deployment-protection bypass header and pass through the client retry wrapper of gates paragraph 79.
 V5 probe: effective_config_hash=f12dbef648013d24735f60278a3db42c615c1253b65a97e14f298f1b8c0cab08 stages=analyze:ok,translate:disabled,terminology:ok,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+V5 run: id=12af512c-8bb4-4211-9e20-b6667eadf00e golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=de2dda91ee4d7186dba9ea9545a9cc68e51835640baadc901f841a62022dfc84 effective_config_hash=f12dbef648013d24735f60278a3db42c615c1253b65a97e14f298f1b8c0cab08 items=476 valid=yes
+V5 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+V5 vs REF-B recall_at_10: no difference shown
+V5 vs REF-A recall_at_10: shown better
+V5 traces with an expansion: 323 of 476
+V5 no-answer slice vs REF-B: correct_refusal_rate +0.000 [+0.000, +0.000] within band
+
+- V5 (prose): state V5 (deployment dpl_FHGRAXEaFwY35YDW8x7wnRuTaNJ7), 18:51Z–19:07Z, 476 of 476 traces, no resend. Validity (G12-3, R0-7): the terminology stage ran on 476 of 476 (layer version 1 of the workspace layer); 323 traces carry at least one dictionary match (expansion); rerank served on 476; injection mode `drop` on all 476, no unavailable detector. Golden hash and item count equal REF-B.1's. Against REF-B: recall@10 +0.004 [−0.008, +0.015], MRR +0.000 [−0.010, +0.010]; report means recall@10 0.727, MRR 0.588. On the 54 no-answer items the correct refusal rate equals REF-B's on every item (no item changed), so under the sibling rule no answer drawn from another document of the same group appeared where REF-B refused. The terminology stage took p50 0 ms and p95 4 ms, inside its 5 ms budget.
