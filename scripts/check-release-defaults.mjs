@@ -266,8 +266,10 @@ export function checkReleaseDefaults(root = DEFAULT_ROOT) {
 
   if (record.incumbent_source?.path !== DFLT_DECISION_PATH) errors.push(`record incumbent_source must be ${DFLT_DECISION_PATH}`);
   if (dflt) {
+    // Owner decision 7a: while 04.1 is not_flipped the incumbent is the shipped Phase 4 values, as rag_eval.regression.load_incumbent builds it.
+    const incumbent = dflt.status === 'flip' ? dflt.defaults : PHASE4_RETRIEVAL_DEFAULTS;
     for (const name of DFLT_NAMES) {
-      if (record.incumbent[name] !== dflt.defaults[name]) errors.push(`record incumbent ${name} differs from the Phase 4.1 decision`);
+      if (record.incumbent[name] !== incumbent[name]) errors.push(`record incumbent ${name} differs from the Phase 4.1 decision`);
     }
   }
 
