@@ -3081,3 +3081,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - PR #277 head 63b4a487 (34/34 green) merged; main = 0e27abe77cbf2d159ca904df74ea8ff8579d0267.
 - Owner approved option (a) in the 07-33 session. Train reverted 5cbc912f and merged exec/07-33-prep @a3c1bf56: live release-defaults record (incumbent legacy kept), defaults-2026-12-20.md, checker fix (not_flipped → PHASE4_RETRIEVAL_DEFAULTS) + test, 07-33-SUMMARY (partial; T2 owner step).
 - 08.1-11 resumed after the owner's answer; L3 recorded (26f81f0d), L4 running. Train 104v follows.
+
+- 2026-12-21 ~13:10Z owner decision: 08.1-11 spend overrun ($9.38 vs $7.50 cap) — option (a), FAIL stays on record, cap not amended. Relayed to session_01X342skBZAe9wzR9jvSque7 to note in its SUMMARY.
