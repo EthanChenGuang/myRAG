@@ -89,3 +89,4 @@ V3 vs REF-B recall_at_10: no difference shown
 V3 vs REF-A recall_at_10: shown better
 
 - V3 (prose): 23:29Z–00:13Z, 476 of 476 traces, no resend. Validity (R0-7): rerank served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 420 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.038 [−0.085, +0.011], MRR −0.040 [−0.085, +0.004]; report means recall@10 0.685, MRR 0.547. The probe's effective configuration hash equals V2's: both run on one deployment and differ only by the runner file's profile (run configuration hashes differ).
+V4 probe: effective_config_hash=decadc205447fdd355a153dac4288c51d57ddaf73fdb3909f492388cf16928da stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:ok,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
