@@ -3073,3 +3073,6 @@ Signatures were NOT covered by this; they are asked for separately.
 - PR #276 head 2d3cd014 (34/34 green) merged; main = 79b38807142c01b0876d7cedc986ecff5d3e9505.
 - Contents: 07-33 Stage B run sheet, result, deviation D-1, plan live-b, ledger lines, regression --skip-config. release-defaults.json unchanged (still provisional); defaults-2026-12-20.md held with the checker fix for the owner.
 - First push 9478114a merged prep only and failed the config drift check; fixed by merging exec/07-33-merge-safe on top (no force-push).
+
+## 2026-12-21 08:42Z — 08.1-11 unblocked
+- 08.1-11 sat on a permission prompt for its state-4 preview deploy from 02:10Z (session disconnected; my worker also restarted). L2, L3 recorded. Orchestrator created dpl_BbgVDb5rfaB6UdrhjEtPNcAB9TwP (rag-med preview, owner-test/08.1-09-rebase @c5650a2e) and told the session to resume L4, restore, close-out. Train 104u follows.
