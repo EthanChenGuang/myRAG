@@ -3068,3 +3068,8 @@ Signatures were NOT covered by this; they are asked for separately.
 - check-release-defaults.mjs compares to the 04.1 map although 04.1 is not_flipped; fix held for owner. Record branch exec/07-33-prep @051a6c01 (held); merge-safe branch exec/07-33-merge-safe @5cbc912f goes into train 104t (builder session_01X342skXk6nG1qCJ3ypXHzn).
 - rag-fin Preview restored (v2/unified/query-layer back to production+preview; eval entries parked in development); redeploy dpl_HFUk5Uiyq6pYtVPDLfMKAaqaqYmp READY @07f25d57.
 - 08.1-11 task 2 running (V2 rerun with retry); train 104u follows its push.
+
+## 2026-12-21 00:21Z — train 104t merged
+- PR #276 head 2d3cd014 (34/34 green) merged; main = 79b38807142c01b0876d7cedc986ecff5d3e9505.
+- Contents: 07-33 Stage B run sheet, result, deviation D-1, plan live-b, ledger lines, regression --skip-config. release-defaults.json unchanged (still provisional); defaults-2026-12-20.md held with the checker fix for the owner.
+- First push 9478114a merged prep only and failed the config drift check; fixed by merging exec/07-33-merge-safe on top (no force-push).
