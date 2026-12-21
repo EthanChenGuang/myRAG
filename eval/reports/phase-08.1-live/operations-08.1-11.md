@@ -46,3 +46,4 @@ deployment lock: taken
 | 38 | 2026-12-21T01:08Z–01:31Z | STRUCT task 3 step f (cap check: spend about $6.70 + L2 about $0.01 < $7.50) | runner run L2 (476 items, `l2-rules.json`) through the retry wrapper | rag-med preview | exit 0; 476 traces; 1 resend; valid (344 sampled chunk ids in site-rules-a) |
 | 39 | 2026-12-21T01:32Z | STRUCT task 3 step e | runner probe L3 (one item, `l3-rules-header.json`) on state 3 | rag-med preview | exit 0; stages ok |
 | 40 | 2026-12-21T01:33Z– | STRUCT task 3 step f (cap check: about $6.71 + about $0.01 < $7.50) | runner run L3 (476 items) through the retry wrapper | rag-med preview | running |
+| 41 | 2026-12-21T01:40Z | STRUCT task 3 step d (state 4 prepared, no redeploy yet) | Vercel PATCH env RAG_ATTRIBUTE_FILTER off→soft, RAG_DOC_ATTRIBUTES false→true (branch owner-test/08.1-09-rebase, preview only) | rag-med preview (branch-scoped) | ok; no effect on the running deployment |
