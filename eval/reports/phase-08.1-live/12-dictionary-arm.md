@@ -63,3 +63,25 @@ V5 no-answer slice vs REF-B: correct_refusal_rate +0.000 [+0.000, +0.000] within
 
 - V5 (prose): state V5 (deployment dpl_FHGRAXEaFwY35YDW8x7wnRuTaNJ7), 18:51Z–19:07Z, 476 of 476 traces, no resend. Validity (G12-3, R0-7): the terminology stage ran on 476 of 476 (layer version 1 of the workspace layer); 323 traces carry at least one dictionary match (expansion); rerank served on 476; injection mode `drop` on all 476, no unavailable detector. Golden hash and item count equal REF-B.1's. Against REF-B: recall@10 +0.004 [−0.008, +0.015], MRR +0.000 [−0.010, +0.010]; report means recall@10 0.727, MRR 0.588. On the 54 no-answer items the correct refusal rate equals REF-B's on every item (no item changed), so under the sibling rule no answer drawn from another document of the same group appeared where REF-B refused. The terminology stage took p50 0 ms and p95 4 ms, inside its 5 ms budget.
 L5 probe: effective_config_hash=7c3c32c90403650df6dd02ea7291a0fd6dfe620e9b9262235dcb57ee25e5ea32 stages=analyze:ok,translate:disabled,terminology:ok,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+L5 run: id=e918f564-c777-4683-b12c-40029a608935 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=5074a45651a3186a066810b617e3c963e5c63c302ab2ebc9f10f0a248fcb5f92 effective_config_hash=7c3c32c90403650df6dd02ea7291a0fd6dfe620e9b9262235dcb57ee25e5ea32 items=476 valid=yes
+L5 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+L5 vs REF-B recall_at_10: shown worse
+L5 vs REF-A recall_at_10: shown worse
+L5 traces with an expansion: 323 of 476
+L5 no-answer slice vs REF-B: correct_refusal_rate +0.000 [+0.000, +0.000] within band
+
+- L5 (prose): state L5 (deployment dpl_7BzbK7XTfhAVQCYpKbDbjcEURVXK), 19:13Z–19:27Z, 476 of 476 traces, no resend. Validity: terminology ran on 476 of 476 with 323 expansions; the local reranker served on 476; injection mode `drop` on all 476, no unavailable detector. Against REF-B: recall@10 −0.422 [−0.478, −0.366], MRR −0.423 [−0.476, −0.370]; report means recall@10 0.301, MRR 0.165. No-answer slice equal to REF-B on every item. Terminology stage p50 0 ms, p95 2 ms.
+
+latency V5: outside budgets
+latency L5: outside budgets
+
+Report means and paired recall@10 differences against REF-B by category slice (selection population, 476 items; latency is the retrieval total; V0 from the tracer record, L0 from the record of plan 08.1-09):
+
+| Arm | recall@10 | MRR | correct refusal | false refusal | p50 / p95 ms | recall@10 vs REF-B by category |
+|---|---|---|---|---|---|---|
+| arm V0 | 0.708 | nan | 0.648 | 0.113 | 1727 / 2797 | earlier record |
+| arm L0 | 0.310 | 0.156 | 0.648 | 0.109 | 789 / 1165 | earlier record |
+| arm V5 | 0.727 | 0.588 | 0.648 | 0.109 | 1790 / 3210 | colloquial +0.000; general +0.004 |
+| arm L5 | 0.301 | 0.165 | 0.648 | 0.109 | 1422 / 2663 | colloquial -0.419; general -0.423 |
+
+- Readings (prose): the dictionary arm moves neither family beyond the band: V5 against REF-B +0.004 recall@10 (V0 0.708 in the tracer), L5 −0.422 at the local-reranker level (L0 0.310). The no-answer slice is unchanged in both, so expansion made no absent product look answerable. Both arms are outside the text-chat budgets (retrieval p50 at most 1000 ms, p95 at most 2000 ms), as the earlier arms on this site.
