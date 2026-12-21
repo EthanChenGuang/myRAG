@@ -103,3 +103,10 @@ L2C: not run (precondition)
 
 - Task 3 (prose): started on the owner's word of 2026-12-20 ("跑完 task 2 成功以后，就跑 task 3 … 按照你的推荐自主的运行"). L2C is not run by gates paragraph 78. State 3: the values of `configs/l0-it-base.json` under the same branch-scoped preview values (deployment dpl_FUk8U4exFK1QYQ39GV95pGzAda4X).
 L2 probe: effective_config_hash=fe717c129a668d2aa87bf8595d667ad2180308d8c3a324df151c5e8ade113507 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+L2 run: id=21d372b7-40f9-4e26-b324-2f8c3a8c0476 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=6ea1b9a27483264005855765c5589abe3d551dc3a4db4a7a3167be58a524e1f8 effective_config_hash=fe717c129a668d2aa87bf8595d667ad2180308d8c3a324df151c5e8ade113507 items=476 valid=yes
+L2 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+L2 vs REF-B recall_at_10: shown worse
+L2 vs REF-A recall_at_10: shown worse
+
+- L2 (prose): 01:08Z–01:31Z, 476 of 476 traces; the client wrapper resent one request once (ECONNRESET). Validity (R0-7): the local reranker served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 344 chunk ids, all in `site-rules-a`. Against REF-B: recall@10 −0.426 [−0.485, −0.368], MRR −0.431 [−0.485, −0.377]; report means recall@10 0.297, MRR 0.156, the level of L0 (0.310) and L1 (0.267) of plan 08.1-09.
+L3 probe: effective_config_hash=fe717c129a668d2aa87bf8595d667ad2180308d8c3a324df151c5e8ade113507 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
