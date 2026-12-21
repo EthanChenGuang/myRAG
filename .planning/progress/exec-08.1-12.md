@@ -1,0 +1,6 @@
+# exec/08.1-12 progress
+
+- 2026-12-21: branch from exec/08.1-11 387a140c6. Record, number file, ops log; registration ok; licence T1 ok; dictionary simulation no difference shown. Step 1 listing download (ba950ead…). Build 554 entries / 3329 variants / 1 batch (e43cb6d6…). Gates ¶80 (import via importTerminology, local). Dry run refused not_admin: owner id c197d88c not in admin_users (admins 955dcc1b…, e99adde7…). BLOCKED on the owner: which admin id is the actor, or add the owner to admin_users. Also TERMS cap $1.50 vs measured ~$1.46 per V run.
+- 2026-12-21: owner 'do as suggested' (TERMS cap $3.00; actor = owner's own admin account). Owner's admin account is 955dcc1b (chen…@gmail); c197d88c is an eval test account. Dry run refused again: rag_admin_tenant_keys needs admin_users AND org owner/admin. BLOCKED on a permission write choice.
+- 2026-12-21 18:45Z: TASK 1 DONE: org admin row added (owner word), dictionary rebuilt (¶81) 483 entries/2729 variants, applied layer version 1; task 1 check exit 0. TERMS cap $3.00. Next: task 2 (V5, L5) — owner said proceed as suggested.
+- 2026-12-21 19:40Z: PLAN DONE. V5 valid 0.727 (no diff vs REF-B), L5 valid 0.301; restore ok, bypass revoked, lock released; spend $0.86 / $3.00; checks exit 0. Summary written.
