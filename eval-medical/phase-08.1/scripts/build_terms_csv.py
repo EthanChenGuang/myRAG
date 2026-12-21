@@ -1,7 +1,10 @@
 """Plan 08.1-12 (G12-1): build the terminology CSV batches mechanically from the public listing (row T1) for the
 ATC codes of the eval tenant's current documents. No golden item is read; no entry is typed. Prints counts only.
 
-  python3 -I build_terms_csv.py <confezioni_fornitura.csv> <documents.json> <out dir>
+  python3 -I build_terms_csv.py <confezioni_fornitura.csv> <documents.json> <out dir> [--names-json]
+
+With --names-json it writes the names per substance (names.json) for finalize_terms_csv.mts, which applies the
+import's own term normalisation and writes the batches.
 
 Same rows as build_h3_h4.py: variant = product name (DENOMINAZIONE), canonical = active substance of the same row
 (PA_ASSOCIATI), for rows whose ATC code is a code of a current document. A name that maps to more than one active
@@ -51,6 +54,13 @@ for name, subst in sorted(name_to_subst.items()):
     if name.lower() != canon.lower():
         by_canon[canon].append(name)
 
+if len(sys.argv) > 4 and sys.argv[4] == "--names-json":
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json.dump({"canonicals": {c: n for c, n in sorted(by_canon.items())}, "dropped_ambiguous": ambiguous,
+               "dropped_long": long_terms}, open(out_dir / "names.json", "w"), ensure_ascii=False)
+    print(f"(prose) listing rows={len(rows)} current documents={len(docs)} atc codes={len(codes_atc)} "
+          f"canonicals={len(by_canon)} names={sum(len(n) for n in by_canon.values())}")
+    sys.exit(0)
 entries = []
 for canon, names in sorted(by_canon.items()):
     for i in range(0, len(names), MAX_VARIANTS):

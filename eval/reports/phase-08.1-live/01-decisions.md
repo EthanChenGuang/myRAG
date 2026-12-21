@@ -231,6 +231,7 @@ STRUCT cap approved: $7.50 (2026-12-20)
 - The STRUCT cap was raised by the owner on 2026-12-20 (words typed in the executor session of plan 08.1-11: "Raise the cap", confirming the relayed "同意，STRUCT 上限提到 $7.50"), after the three rechunk dry runs of task 1 part A ($2.66, $0.31, $0.33) and before any spend of part B, task 2 or task 3. It changes no threshold, arm, metric or stopping rule.
 
 TERMS cap approved: $1.50 (2026-11-30)
+TERMS cap approved: $3.00 (2026-12-21)
 
 COMBINED cap approved: $2.00 (2026-11-30)
 
