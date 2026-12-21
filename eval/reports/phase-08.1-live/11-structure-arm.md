@@ -96,3 +96,9 @@ V4 vs REF-B recall_at_10: no difference shown
 V4 vs REF-A recall_at_10: shown better
 
 - V4 (prose): state 2 (deployment dpl_E4wAZXszDpvBgqeVNxV1h1J8yG5d, the values of `configs/v4-attr-filter.json`), 00:19Z–01:01Z, 476 of 476 traces, no resend. Validity (R0-7): the attribute filter stage `attribute_resolve` ok on 476 of 476; rerank served on 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 422 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.034 [−0.081, +0.015], MRR −0.040 [−0.085, +0.004]; report means recall@10 0.689, MRR 0.547.
+
+## Task 3
+
+L2C: not run (precondition)
+
+- Task 3 (prose): started on the owner's word of 2026-12-20 ("跑完 task 2 成功以后，就跑 task 3 … 按照你的推荐自主的运行"). L2C is not run by gates paragraph 78. State 3: the values of `configs/l0-it-base.json` under the same branch-scoped preview values (deployment dpl_FUk8U4exFK1QYQ39GV95pGzAda4X).
