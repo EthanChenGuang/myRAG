@@ -117,3 +117,37 @@ L3 vs REF-A recall_at_10: shown worse
 
 - L3 (prose): 01:33Z–02:09Z, 476 of 476 traces, no resend. Validity (R0-7): the local reranker served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 430 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.413 [−0.472, −0.353], MRR −0.414 [−0.467, −0.362]; report means recall@10 0.310, MRR 0.173. The session was paused from about 08:42Z (an interrupt by the orchestrator cancelled two pending calls) until the owner's word of 2026-12-21 ("按照你的建议执行").
 L4 probe: effective_config_hash=97a87e2055dfd4b72664e1dcfe81c82520e6bf4fe8c02000f9165bd3ead88e37 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:ok,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+L4 run: id=50a352e1-1e8f-4a01-b9cc-9ddd83b9ea3c golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=6cfde4ef7a6ab41105e8a409a74bfdcbdfc7f7491bc8c23a71775f1271b553ef effective_config_hash=97a87e2055dfd4b72664e1dcfe81c82520e6bf4fe8c02000f9165bd3ead88e37 items=476 valid=yes
+L4 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+L4 vs REF-B recall_at_10: shown worse
+L4 vs REF-A recall_at_10: shown worse
+
+- L4 (prose): state 4 (deployment dpl_BbgVDb5rfaB6UdrhjEtPNcAB9TwP, created by the orchestrator session; the values of `configs/l4-attr-filter.json`), finished 12:05Z, 476 of 476 traces; the client wrapper resent two requests once each (ECONNRESET). Validity (R0-7): `attribute_resolve` ok on 476 of 476; the local reranker served on 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 431 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.402 [−0.461, −0.342], MRR −0.415 [−0.467, −0.363]; report means recall@10 0.321, MRR 0.173.
+
+attribution rules (V): not available
+attribution header (V): recall_at_10 -0.015 mrr -0.016 within band
+attribution filter (V): recall_at_10 +0.004 mrr +0.000 within band
+attribution rules (L): not available
+attribution header (L): recall_at_10 +0.013 mrr +0.017 within band
+attribution filter (L): recall_at_10 +0.011 mrr +0.000 within band
+latency V2: outside budgets
+latency V3: outside budgets
+latency V4: outside budgets
+latency L2: outside budgets
+latency L3: outside budgets
+latency L4: outside budgets
+
+Report means and paired recall@10 differences against REF-B by category slice (selection population, 476 items; latency is the retrieval total):
+
+| Arm | recall@10 | MRR | correct refusal | false refusal | p50 / p95 ms | recall@10 vs REF-B by category |
+|---|---|---|---|---|---|---|
+| arm V2C | not run (precondition) | | | | | |
+| arm V2 | 0.701 | 0.563 | 0.556 | 0.113 | 3387 / 5762 | colloquial +0.047; general -0.036 |
+| arm V3 | 0.685 | 0.547 | 0.537 | 0.177 | 5110 / 9539 | colloquial -0.140; general -0.018 |
+| arm V4 | 0.689 | 0.547 | 0.537 | 0.177 | 4790 / 9262 | colloquial -0.140; general -0.013 |
+| arm L2C | not run (precondition) | | | | | |
+| arm L2 | 0.297 | 0.156 | 0.556 | 0.113 | 2644 / 4848 | colloquial -0.419; general -0.428 |
+| arm L3 | 0.310 | 0.173 | 0.537 | 0.177 | 4104 / 8205 | colloquial -0.419; general -0.412 |
+| arm L4 | 0.321 | 0.173 | 0.537 | 0.177 | 4439 / 8627 | colloquial -0.419; general -0.399 |
+
+- Attribution (prose): the rules parts read `not available` because V2C and L2C did not run (gates paragraph 78). The header and filter parts are differences of report means; none is beyond the band of 0.02. Every arm is outside the text-chat budgets (retrieval p50 at most 1000 ms, p95 at most 2000 ms); the V arms ran on preview deployments while the profile builds and other sessions shared the database.
