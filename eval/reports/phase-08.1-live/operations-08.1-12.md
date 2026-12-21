@@ -18,3 +18,6 @@ target ref8: e9539992
 | 10 | 2026-12-21T18:50Z | TERMS task 2 step a | transition check: ledger shows no live check or red-team run on rag-med; no operations log holds an open lock | — | clear |
 deployment lock: taken
 | 11 | 2026-12-21T18:51Z | TERMS step 2 | Vercel filter_project_envs (no decrypt) | rag-med | 88 entries; 44 shared preview names recorded (sha256 25eb1ec1…, equal to the read before plan 08.1-11) |
+| 12 | 2026-12-21T18:56Z | TERMS task 2 step d (state V5, v5-terms) | Vercel PATCH env, branch owner-test/08.1-09-rebase (preview only): RAG_CITATIONS true→false, RAG_LEXICAL_SCORING bm25→ts_rank_cd, RAG_RERANKER none→voyage, RAG_SUPPORTED_LANGUAGES it,en→it; POST RAG_TERMINOLOGY=true, RAG_TERMINOLOGY_DENSE=false (iJr1lT1u…, CyQAcEhd…) | rag-med preview (branch-scoped) | ok; shared preview and production entries unchanged |
+| 13 | 2026-12-21T18:57Z | TERMS task 2 | Vercel protection bypass generated (automation, note 08.1-12); the branch eval secret is the one rotated in plan 08.1-11 (held privately) | rag-med | ok |
+| 14 | 2026-12-21T18:58Z | TERMS task 2 step d | Vercel create deployment c5650a2e on ref owner-test/08.1-09-rebase, target preview | rag-med preview | dpl_FHGRAXEaFwY35YDW8x7wnRuTaNJ7 building |
