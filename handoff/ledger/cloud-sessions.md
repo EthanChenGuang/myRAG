@@ -3085,3 +3085,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-21 ~13:10Z owner decision: 08.1-11 spend overrun ($9.38 vs $7.50 cap) — option (a), FAIL stays on record, cap not amended. Relayed to session_01X342skBZAe9wzR9jvSque7 to note in its SUMMARY.
 
 - 2026-12-21 13:50Z train 104v merged: PR #278 head 874b70ae829bcc0cfd1c9b80388064deff043dca (34/34 green) -> main f663a9ca28b1499b58a17d03c3fa033215ccdd6a. Contains 08.1-11 @6b7011cc, 05.2-40-prep @1bc21e4c, 08-29-prep @1b73b677. Pending next train: exec/08.1-11 @387a140c (decision line), exec/08.1-12, later 08-29 commits.
+
+- 2026-12-21 19:34Z 08.1-12 DONE (session_01X342skBZAe9wzR9jvSque7): head 51159aef7bff3a5a0f035072a88067ee81311d11 verified. Owner words in-session: Start 08.1-12; cap $3.00, actor = owner admin 955dcc1b; Add me as org admin (1 organization_members row, eval org). Dictionary 483 entries applied to workspace layer v1. V5 0.727 (=REF-B, >REF-A); L5 0.301 worse. Restore done, bypass revoked, lock released. Spend $0.86. Train 104w builder session_01X342sm8184gSWeZJ9AEFy2 started from main f663a9ca.
