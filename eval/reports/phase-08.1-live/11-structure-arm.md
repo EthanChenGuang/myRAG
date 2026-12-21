@@ -151,3 +151,12 @@ Report means and paired recall@10 differences against REF-B by category slice (s
 | arm L4 | 0.321 | 0.173 | 0.537 | 0.177 | 4439 / 8627 | colloquial -0.419; general -0.399 |
 
 - Attribution (prose): the rules parts read `not available` because V2C and L2C did not run (gates paragraph 78). The header and filter parts are differences of report means; none is beyond the band of 0.02. Every arm is outside the text-chat budgets (retrieval p50 at most 1000 ms, p95 at most 2000 ms). The plan 08.1-09 arms on the same site were outside these budgets too (V1, L1).
+
+deployment restored: yes
+STRUCT step 4 estimate: $0.00 (read; usage; items=1; certain; read-only; run=usage-read)
+STRUCT step 4 actual: $0.00
+STRUCT spend: $9.38
+
+- Restore (prose): the four branch-scoped preview values are back at the recorded read (RAG_CITATIONS true, RAG_LEXICAL_SCORING bm25, RAG_RERANKER none, RAG_SUPPORTED_LANGUAGES it,en); RAG_ATTRIBUTE_FILTER and RAG_DOC_ATTRIBUTES, which this plan created, are parked in the development target with their defaults (no delete tool); the branch's RAG_EVAL_SECRET stays rotated, because its earlier value was never read. The restore deployment dpl_BKhVFFeA8kCD4sNi4J3bF8KuxZdG (the branch's own commit f694c327) was probed at 12:53Z: those four values read as recorded and neither attribute switch is set. The automation bypass is revoked (none left). The 44 shared preview names and every production value were never changed.
+- Spend (prose): the provider keys are not readable from this session, so, as in the tracer record, the figures are computed from the traffic the traces show. Builds $3.30 (the three `profile` lines). Voyage rerank-3: the traces of every V probe and run, the two incomplete V2 attempts included, report 121,524,822 rerank tokens, $6.08 at $0.05 per million tokens. Query embeddings: about 4,600 queries of about 29 tokens, under $0.01. The local arms make no paid rerank call. Total $9.38, above the STRUCT cap of $7.50 by $1.88. Cause: the tracer's `measured cost per run: … rerank $0.81` counted 75 candidates of about 452 tokens per query (about 16 million tokens a run), while the traces report about 29 million billed tokens per full V run (the rerank usage counts the query with every candidate), so each V run cost about $1.46 against the $0.82 the cap check used; the two incomplete V2 attempts added about $1.69. The overrun was found at this read, after the runs; the cap line is not changed after the result.
+structure arm recorded
