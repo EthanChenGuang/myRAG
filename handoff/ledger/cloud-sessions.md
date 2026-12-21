@@ -3076,3 +3076,8 @@ Signatures were NOT covered by this; they are asked for separately.
 
 ## 2026-12-21 08:42Z — 08.1-11 unblocked
 - 08.1-11 sat on a permission prompt for its state-4 preview deploy from 02:10Z (session disconnected; my worker also restarted). L2, L3 recorded. Orchestrator created dpl_BbgVDb5rfaB6UdrhjEtPNcAB9TwP (rag-med preview, owner-test/08.1-09-rebase @c5650a2e) and told the session to resume L4, restore, close-out. Train 104u follows.
+
+## 2026-12-21 12:05Z — train 104u merged
+- PR #277 head 63b4a487 (34/34 green) merged; main = 0e27abe77cbf2d159ca904df74ea8ff8579d0267.
+- Owner approved option (a) in the 07-33 session. Train reverted 5cbc912f and merged exec/07-33-prep @a3c1bf56: live release-defaults record (incumbent legacy kept), defaults-2026-12-20.md, checker fix (not_flipped → PHASE4_RETRIEVAL_DEFAULTS) + test, 07-33-SUMMARY (partial; T2 owner step).
+- 08.1-11 resumed after the owner's answer; L3 recorded (26f81f0d), L4 running. Train 104v follows.
