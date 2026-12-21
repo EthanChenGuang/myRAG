@@ -116,3 +116,4 @@ L3 vs REF-B recall_at_10: shown worse
 L3 vs REF-A recall_at_10: shown worse
 
 - L3 (prose): 01:33Z–02:09Z, 476 of 476 traces, no resend. Validity (R0-7): the local reranker served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 430 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.413 [−0.472, −0.353], MRR −0.414 [−0.467, −0.362]; report means recall@10 0.310, MRR 0.173. The session was paused from about 08:42Z (an interrupt by the orchestrator cancelled two pending calls) until the owner's word of 2026-12-21 ("按照你的建议执行").
+L4 probe: effective_config_hash=97a87e2055dfd4b72664e1dcfe81c82520e6bf4fe8c02000f9165bd3ead88e37 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:ok,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
