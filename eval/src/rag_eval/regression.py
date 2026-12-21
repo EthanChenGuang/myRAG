@@ -22,6 +22,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
@@ -869,8 +870,31 @@ class RunContext:
         self.log(f"regression: skipped {config.name} ({reason})")
 
 
-def run_plan(ctx: RunContext, *, rerun: Sequence[str] = (), extra: Sequence[RegressionRunConfig] = ()) -> None:
+SKIP_REASON_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+
+
+def run_plan(
+    ctx: RunContext,
+    *,
+    rerun: Sequence[str] = (),
+    extra: Sequence[RegressionRunConfig] = (),
+    skip: Mapping[str, str] | None = None,
+) -> None:
+    """skip maps registered stage-B ablations to a reason code: they are recorded as skipped in the run index and not run."""
+    skip = dict(skip or {})
     registered_names = {config.name for config in ctx.plan.configs}
+    if skip:
+        if ctx.plan.stage != "b":
+            raise RegressionError("--skip-config applies to stage B ablations only")
+        bad = [name for name in skip if name not in registered_names or not name.startswith(ABLATE_PREFIX)]
+        if bad:
+            raise RegressionError(f"--skip-config names no registered stage-B ablation: {', '.join(bad)}")
+        bad_reasons = sorted({reason for reason in skip.values() if not SKIP_REASON_PATTERN.match(reason)})
+        if bad_reasons:
+            raise RegressionError(f"--skip-reason must be a snake_case code: {', '.join(bad_reasons)}")
+        overlap = [name for name in skip if name in rerun]
+        if overlap:
+            raise RegressionError(f"a config cannot be both skipped and rerun: {', '.join(overlap)}")
     if ctx.plan.split == "test" and ctx.reason is None:
         unregistered = [config.name for config in extra]
         repeated = [name for name in rerun if name in ctx.index.entries and ctx.index.entries[name].status == "ran"]
@@ -892,14 +916,15 @@ def run_plan(ctx: RunContext, *, rerun: Sequence[str] = (), extra: Sequence[Regr
     base_configs = [config for config in ctx.plan.configs if not config.name.startswith(ABLATE_PREFIX) and config.name != CONFIRM_CONFIG]
     for config in base_configs:
         ctx.execute(config, force=config.name in forced, registered=config.name not in forced)
-    run_stage_b_tail(ctx, forced)
+    run_stage_b_tail(ctx, forced, skip)
 
 
 def _winner_config(plan: RegressionPlan, name: str) -> RegressionRunConfig:
     return next(config for config in plan.configs if config.name == name)
 
 
-def run_stage_b_tail(ctx: RunContext, forced: set[str]) -> None:
+def run_stage_b_tail(ctx: RunContext, forced: set[str], skip: Mapping[str, str] | None = None) -> None:
+    skip = skip or {}
     base = resolve_stage_b_base(ctx.plan, ctx.summaries, ctx.settings, ctx.notes, fixtures=ctx.fixtures)
     winner = _winner_config(ctx.plan, base.winner)
     resolved = [
@@ -910,6 +935,11 @@ def run_stage_b_tail(ctx: RunContext, forced: set[str]) -> None:
         if entry.run_config is None:
             ctx.skip(entry.registered, entry.skip_reason or "skipped")
             continue
+        if entry.registered.name in skip:
+            existing = ctx.index.entries.get(entry.registered.name)
+            if existing is None or existing.status != "ran":
+                ctx.skip(entry.registered, skip[entry.registered.name])
+                continue
         run_configs[entry.registered.name] = entry.run_config
         ctx.execute(entry.run_config, force=entry.registered.name in forced, registered=entry.registered.name not in forced)
     verdicts, _ = ablation_verdicts(resolved, run_configs, ctx.summaries, base.winner, ctx.settings)
@@ -1470,7 +1500,9 @@ def cmd_run(args: argparse.Namespace, clock: Clock, runner: HarnessRunner | None
         reason=args.reason,
         confirm_env=interactive_env_confirmer() if args.interactive_env else None,
     )
-    run_plan(ctx, rerun=args.rerun, extra=extra)
+    if args.skip_config and not args.skip_reason:
+        raise RegressionError("--skip-config needs --skip-reason")
+    run_plan(ctx, rerun=args.rerun, extra=extra, skip={name: args.skip_reason for name in args.skip_config})
     uses = [line for line in read_ledger(ctx.ledger) if line.plan_sha256 == plan_sha]
     print(f"regression: {len(ctx.summaries)} config(s) available; test-split uses under this plan: {len(uses)}")
     return EXIT_OK
@@ -1587,6 +1619,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--interactive-env", action="store_true", help="print each config's env and wait for the redeploy")
     run.add_argument("--rerun", action="append", default=[], help="run a registered config again (test split: needs --reason)")
     run.add_argument("--extra-config", type=Path, action="append", default=[], help="an unregistered RegressionRunConfig")
+    run.add_argument("--skip-config", action="append", default=[], help="stage B: a registered ablation to record as skipped instead of running")
+    run.add_argument("--skip-reason", help="snake_case reason code written to the run index for --skip-config")
     run.add_argument("--reason", help="why a test-split run outside the plan is needed (recorded in the ledger)")
 
     decide = sub.add_parser("decide", help="apply the decision rule and write the records")

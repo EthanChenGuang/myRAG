@@ -516,3 +516,30 @@ def test_pipeline_control_is_refused_for_a_v2_incumbent_and_for_stage_b(world):
     out_b = world["dir"] / "plan-b-control.json"
     args = ["plan", "--stage", "b", "--split", "test", "--fixtures", "--out", out_b, "--stage-a-decision", decision, "--incumbent", INCUMBENT_FILE, "--pipeline-control"]
     assert _main(args) != 0 and not out_b.exists()
+
+
+def test_stage_b_skip_config_records_the_reason_and_runs_the_rest(world):
+    harness = FakeHarness()
+    plan_path = _plan_b(world, harness)
+    harness.calls.clear()
+    skipped = "ablate.rag_context_compression"
+    assert _run_b(world, plan_path, harness, "--skip-config", skipped, "--skip-reason", "inert_under_legacy") == 0
+    assert skipped not in harness.calls and CONFIRM_CONFIG in harness.calls
+    index = json.loads((world["dir"] / "runs-b" / regression.RUN_INDEX).read_text())
+    assert index["entries"][skipped]["status"] == "skipped"
+    assert index["entries"][skipped]["skip_reason"] == "inert_under_legacy"
+    assert skipped not in [line.config_name for line in read_ledger(world["ledger"])]
+    assert _decide_b(world, plan_path, "--fixtures") == 0
+
+
+@pytest.mark.parametrize("extra", [
+    ["--skip-config", "ablate.rag_context_compression"],
+    ["--skip-config", "b.incumbent", "--skip-reason", "inert_under_legacy"],
+    ["--skip-config", "ablate.rag_context_compression", "--skip-reason", "Not A Code"],
+])
+def test_stage_b_skip_config_is_refused_without_a_reason_for_non_ablations_and_bad_codes(world, extra):
+    harness = FakeHarness()
+    plan_path = _plan_b(world, harness)
+    harness.calls.clear()
+    assert _run_b(world, plan_path, harness, *extra) != 0
+    assert harness.calls == []
