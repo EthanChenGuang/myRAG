@@ -42,3 +42,14 @@ import: batches applied=1 create=483 update=0 unchanged=0 layer_version=1 entrie
 layer: workspace
 
 - Import (prose): owner words "Start 08.1-12", "Okay, do as you are suggested" and "Add me as org admin" (2026-12-21). Through `importTerminology` (gates paragraph 80), actor the owner's operator-admin account, layer the eval organisation's tenant key, mode merge; the dry run reported 483 creates, no issue and layer version 0, and the apply with expected version 0 wrote layer version 1. The shared layer was not written. The TERMS cap was raised by the owner to $3.00 before any spend (the first cap line above copies the decisions record's last).
+
+## Task 2
+
+transition check: clear (2026-12-21T18:50Z)
+E1 evaluation use: allowed (2026-11-29)
+E3 evaluation use: allowed (2026-11-30)
+TERMS step 2 estimate: $0.00 (read; vercel; items=1; certain; read-only; run=values-read)
+deployment values recorded: 44 names sha256 25eb1ec13428903147ff2b626791f9166386f1518c63198bbce164ffefe02ce1
+TERMS step 2 actual: $0.00
+
+- Task 2 (prose): the arms run on a preview deployment of the production commit `c5650a2e` under the branch-scoped preview values of `owner-test/08.1-09-rebase`, as in plan 08.1-11 (the shared preview and production values are not changed); the requests carry the deployment-protection bypass header and pass through the client retry wrapper of gates paragraph 79.

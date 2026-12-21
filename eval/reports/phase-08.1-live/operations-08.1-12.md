@@ -15,3 +15,6 @@ target ref8: e9539992
 | 7 | 2026-12-21T18:4xZ | TERMS task 1 (dry run) | same, rebuilt batch (gates ¶81) | the medical site's database (read only) | ok; 483 creates; 1 duplicate (case); rebuilt |
 | 8 | 2026-12-21T18:4xZ | TERMS task 1 (dry run) | same, final batch 4f229af2… | the medical site's database (read only) | ok; 483 creates; 0 issues; layer version seen 0 |
 | 9 | 2026-12-21T18:42Z | TERMS task 1 (apply) | local `importTerminology` apply, expected version 0 | the medical site's database | applied; 483 created; layer version 1; entries sha256 b2a5e47d… |
+| 10 | 2026-12-21T18:50Z | TERMS task 2 step a | transition check: ledger shows no live check or red-team run on rag-med; no operations log holds an open lock | — | clear |
+deployment lock: taken
+| 11 | 2026-12-21T18:51Z | TERMS step 2 | Vercel filter_project_envs (no decrypt) | rag-med | 88 entries; 44 shared preview names recorded (sha256 25eb1ec1…, equal to the read before plan 08.1-11) |
