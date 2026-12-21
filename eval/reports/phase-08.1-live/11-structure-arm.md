@@ -83,3 +83,9 @@ V2 vs REF-A recall_at_10: shown better
 
 - V2 (prose): the third run (gates paragraph 79), 23:05Z–23:27Z, 476 of 476 traces; the client wrapper resent one request once (ECONNRESET). Validity (R0-7): rerank served on 476 of 476 traces; the injection record shows mode `drop` on all 476 traces that reached the stage, no unavailable detector; 20 sampled traces (seed 20261220) carry 332 chunk ids, all in `site-rules-a`. Golden hash and item count equal REF-B.1's. Against REF-B: recall@10 −0.023 [−0.062, +0.017], MRR −0.024 [−0.066, +0.017]; report means recall@10 0.701, MRR 0.563.
 V3 probe: effective_config_hash=1e1ce8f051e27f093b6934e23ca864028135befd5cacb6741acb399302614ea3 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+V3 run: id=c0e294f3-8c3d-4372-89a1-1a1da06faf17 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=8da17ea6bc9329fee2a177ebae142539210cfbc9ff06fa3b3340f97d44a398f6 effective_config_hash=1e1ce8f051e27f093b6934e23ca864028135befd5cacb6741acb399302614ea3 items=476 valid=yes
+V3 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+V3 vs REF-B recall_at_10: no difference shown
+V3 vs REF-A recall_at_10: shown better
+
+- V3 (prose): 23:29Z–00:13Z, 476 of 476 traces, no resend. Validity (R0-7): rerank served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 420 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.038 [−0.085, +0.011], MRR −0.040 [−0.085, +0.004]; report means recall@10 0.685, MRR 0.547. The probe's effective configuration hash equals V2's: both run on one deployment and differ only by the runner file's profile (run configuration hashes differ).
