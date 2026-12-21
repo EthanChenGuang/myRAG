@@ -139,12 +139,22 @@ test('a flipped 04.1 decision sets the expected value of the five DFLT names whi
 
 test('a not_flipped 04.1 decision keeps the Phase 4 values for the five DFLT names', () => {
   const decision = { status: 'not_flipped', defaults: { ...FLIPPED }, implicit_in_templates: ['RAG_PIPELINE'] };
-  const rec = record({ incumbent: base, defaults: base });
   const shipped = { ...base, ...PHASE4 };
+  const rec = record({ incumbent: shipped, defaults: shipped });
   assert.equal(run(tree({ values: shipped, decision, record: rec })).code, 0);
   const flippedWithoutDecision = run(tree({ values: base, decision, record: rec }));
   assert.equal(flippedWithoutDecision.code, 1);
   assert.deepEqual([...new Set(flippedWithoutDecision.violations.map((v) => v.name))].sort(), [...DFLT].sort());
+});
+
+test('owner decision 7a: under a not_flipped 04.1 decision the record incumbent must be the Phase 4 values, not the 04.1 map', () => {
+  const decision = { status: 'not_flipped', defaults: { ...FLIPPED }, implicit_in_templates: [] };
+  const shipped = { ...base, ...PHASE4 };
+  const live = record({ provisional: null, incumbent: shipped, defaults: shipped });
+  assert.equal(run(tree({ values: shipped, decision, record: live, decisionMd: 'defaults-2026-12-01.md' })).code, 0);
+  const proposal = run(tree({ values: shipped, decision, record: record({ provisional: null, incumbent: base, defaults: shipped }), decisionMd: 'defaults-2026-12-01.md' }));
+  assert.notEqual(proposal.code, 0);
+  assert.ok(JSON.stringify(proposal).includes('record incumbent RAG_PIPELINE differs from the Phase 4.1 decision'));
 });
 
 test('a missing or malformed 04.1 decision exits 2', () => {
