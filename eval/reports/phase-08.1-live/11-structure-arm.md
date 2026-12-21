@@ -102,3 +102,4 @@ V4 vs REF-A recall_at_10: shown better
 L2C: not run (precondition)
 
 - Task 3 (prose): started on the owner's word of 2026-12-20 ("跑完 task 2 成功以后，就跑 task 3 … 按照你的推荐自主的运行"). L2C is not run by gates paragraph 78. State 3: the values of `configs/l0-it-base.json` under the same branch-scoped preview values (deployment dpl_FUk8U4exFK1QYQ39GV95pGzAda4X).
+L2 probe: effective_config_hash=fe717c129a668d2aa87bf8595d667ad2180308d8c3a324df151c5e8ade113507 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
