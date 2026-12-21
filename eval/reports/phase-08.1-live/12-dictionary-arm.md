@@ -53,3 +53,4 @@ deployment values recorded: 44 names sha256 25eb1ec13428903147ff2b626791f9166386
 TERMS step 2 actual: $0.00
 
 - Task 2 (prose): the arms run on a preview deployment of the production commit `c5650a2e` under the branch-scoped preview values of `owner-test/08.1-09-rebase`, as in plan 08.1-11 (the shared preview and production values are not changed); the requests carry the deployment-protection bypass header and pass through the client retry wrapper of gates paragraph 79.
+V5 probe: effective_config_hash=f12dbef648013d24735f60278a3db42c615c1253b65a97e14f298f1b8c0cab08 stages=analyze:ok,translate:disabled,terminology:ok,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
