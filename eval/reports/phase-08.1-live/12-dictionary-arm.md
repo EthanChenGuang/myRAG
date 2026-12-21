@@ -79,7 +79,7 @@ Report means and paired recall@10 differences against REF-B by category slice (s
 
 | Arm | recall@10 | MRR | correct refusal | false refusal | p50 / p95 ms | recall@10 vs REF-B by category |
 |---|---|---|---|---|---|---|
-| arm V0 | 0.708 | nan | 0.648 | 0.113 | 1727 / 2797 | earlier record |
+| arm V0 | 0.708 | not in the tracer record | 0.648 | 0.113 | 1727 / 2797 | earlier record |
 | arm L0 | 0.310 | 0.156 | 0.648 | 0.109 | 789 / 1165 | earlier record |
 | arm V5 | 0.727 | 0.588 | 0.648 | 0.109 | 1790 / 3210 | colloquial +0.000; general +0.004 |
 | arm L5 | 0.301 | 0.165 | 0.648 | 0.109 | 1422 / 2663 | colloquial -0.419; general -0.423 |
