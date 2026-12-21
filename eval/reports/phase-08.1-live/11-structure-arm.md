@@ -150,4 +150,4 @@ Report means and paired recall@10 differences against REF-B by category slice (s
 | arm L3 | 0.310 | 0.173 | 0.537 | 0.177 | 4104 / 8205 | colloquial -0.419; general -0.412 |
 | arm L4 | 0.321 | 0.173 | 0.537 | 0.177 | 4439 / 8627 | colloquial -0.419; general -0.399 |
 
-- Attribution (prose): the rules parts read `not available` because V2C and L2C did not run (gates paragraph 78). The header and filter parts are differences of report means; none is beyond the band of 0.02. Every arm is outside the text-chat budgets (retrieval p50 at most 1000 ms, p95 at most 2000 ms); the V arms ran on preview deployments while the profile builds and other sessions shared the database.
+- Attribution (prose): the rules parts read `not available` because V2C and L2C did not run (gates paragraph 78). The header and filter parts are differences of report means; none is beyond the band of 0.02. Every arm is outside the text-chat budgets (retrieval p50 at most 1000 ms, p95 at most 2000 ms). The plan 08.1-09 arms on the same site were outside these budgets too (V1, L1).
