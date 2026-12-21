@@ -12,7 +12,7 @@ golden v1 sha256: a98e513b62c0d389f9f50ad3768f40753d5fab9df6a809160ce2535df080f3
 manifest in force: v2 sha256 43d7210bd5b6898ae6a2d86f72cfcabe8670c5b93479a840be7d51e1a6400fca files=1018
 baseline ref-a sha256: c8f0d6ba664b3fd1f6b463939446b06b1daf58a5c3417255a12cb93c4af0cecb
 baseline ref-b sha256: fc5268f41e0a2a177b958edf788805fa4b1563bb5238e16be53a128f6988ca0f
-TERMS cap approved: $1.50 (2026-11-30)
+TERMS cap approved: $3.00 (2026-12-21)
 T1: use: yes (2026-11-30)
 licence rows checked: T1
 
@@ -22,11 +22,23 @@ listing source (prose): the private copy of plan 08.1-06 is not in this session'
 TERMS step 1 estimate: $0.00 (download; agency; items=1; certain; read-only; run=listing-download)
 listing source: download (2026-12-21) sha256 ba950ead9b792588b2e258819bf1990e591a78998ebd5f85d5e58fa58e93af79
 TERMS step 1 actual: $0.00
-dictionary build: entries=554 variants=3329 dropped ambiguous=195 dropped long=32 batches=1
-dictionary csv sha256: e43cb6d6ef1e86b9617795545e2bf6cb9c36cd66cc9e0f7cb9d243bb7eb01b62
 
-- Build (prose): `eval-medical/phase-08.1/scripts/build_terms_csv.py` over the downloaded listing (159,938 rows) and the 1015 current documents (282 classification codes); the batch stays under `eval/golden/private/medical/tenant-data/terms/`.
 
 gates commit: 4fa2d72e54398aec76c889dbe82793854e87726d
 gates file sha256: 55d7b246836887f0350603e345c9e3848fe5fb13c68e8c560f621de860bbd138
 SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
+
+dictionary build: entries=483 variants=2729 dropped ambiguous=197 dropped long=32 batches=1
+dictionary csv sha256: 4f229af212e92e066db2825fd16f9c7ca46503acbbb2bb899ff27a13b982839a
+
+- Build (prose): `build_terms_csv.py --names-json` over the downloaded listing (159,938 rows) for the 282 classification codes of the 1015 current documents (485 substances, 3,329 names), then `finalize_terms_csv.mts` with the import's own normalisation (gates paragraph 81): 1 substance merged by letter case, 4 names equal to their substance or repeated, 2 names under two substances (counted with the ambiguous ones), 1 chain, 593 names beyond 16 per substance, 1 substance left without names. The batch stays under `eval/golden/private/medical/tenant-data/terms/`. The first build (554 rows, several rows per substance) gave 76 dry-run issues and was not applied.
+
+gates commit: fa2a4139c3754dfec46bab8e4abf00c69892a7bd
+gates file sha256: 5df2ca3d2b9da06d42533fcb836e278d8f065c89faf20b7105821f0972db97d9
+SHA256SUMS sha256: 92cea85385eefb90338f071b42ab06a12b8ecfda66f61269a08d0a1588b03808
+
+TERMS owner start: 2026-12-21
+import: batches applied=1 create=483 update=0 unchanged=0 layer_version=1 entries_sha256=b2a5e47d2feb29ff5ee9cdb675eb2223d925edd20a231553222c677db7add5b6
+layer: workspace
+
+- Import (prose): owner words "Start 08.1-12", "Okay, do as you are suggested" and "Add me as org admin" (2026-12-21). Through `importTerminology` (gates paragraph 80), actor the owner's operator-admin account, layer the eval organisation's tenant key, mode merge; the dry run reported 483 creates, no issue and layer version 0, and the apply with expected version 0 wrote layer version 1. The shared layer was not written. The TERMS cap was raised by the owner to $3.00 before any spend (the first cap line above copies the decisions record's last).
