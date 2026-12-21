@@ -29,3 +29,6 @@ deployment lock: taken
 | 20 | 2026-12-21T19:13Z–19:27Z | TERMS task 2 step f (cap check: about $1.46 + about $0.01 < $3.00) | runner run L5 (476 items) through the retry wrapper | rag-med preview | exit 0; 476 traces; no resend; valid (terminology ok 476/476; 323 with an expansion) |
 | 21 | 2026-12-21T19:29Z | TERMS task 2 step j (restore) | Vercel PATCH env, branch owner-test/08.1-09-rebase: RAG_CITATIONS→true, RAG_LEXICAL_SCORING→bm25, RAG_RERANKER→none, RAG_SUPPORTED_LANGUAGES→it,en (the recorded values); RAG_TERMINOLOGY and RAG_TERMINOLOGY_DENSE (created by this plan) parked in development with false (switch off; no delete tool) | rag-med preview (branch-scoped) | ok |
 | 22 | 2026-12-21T19:29Z | TERMS task 2 step j | Vercel create deployment f694c327 (branch head) on ref owner-test/08.1-09-rebase | rag-med preview | dpl_HqUoAbFYkyLdiKL5ddQWgB4dPM2o building |
+| 23 | 2026-12-21T19:33Z | TERMS task 2 step j | restore probe (one item, no override); Vercel protection bypass revoked | rag-med preview | four values as recorded, terminology disabled; 0 bypasses left |
+| 24 | 2026-12-21T19:35Z | TERMS step 3 | rerank token counts from the traces | — | 17,100,300 tokens = $0.86 |
+deployment lock: released

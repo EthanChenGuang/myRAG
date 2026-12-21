@@ -85,3 +85,13 @@ Report means and paired recall@10 differences against REF-B by category slice (s
 | arm L5 | 0.301 | 0.165 | 0.648 | 0.109 | 1422 / 2663 | colloquial -0.419; general -0.423 |
 
 - Readings (prose): the dictionary arm moves neither family beyond the band: V5 against REF-B +0.004 recall@10 (V0 0.708 in the tracer), L5 −0.422 at the local-reranker level (L0 0.310). The no-answer slice is unchanged in both, so expansion made no absent product look answerable. Both arms are outside the text-chat budgets (retrieval p50 at most 1000 ms, p95 at most 2000 ms), as the earlier arms on this site.
+
+deployment restored: yes
+TERMS step 3 estimate: $0.00 (read; usage; items=1; certain; read-only; run=usage-read)
+TERMS step 3 actual: $0.00
+imported layer kept: yes (inert while the switch is off)
+TERMS spend: $0.86
+
+- Restore (prose): the four branch-scoped preview values are back at the recorded read; RAG_TERMINOLOGY and RAG_TERMINOLOGY_DENSE, which this plan created, are parked in the development target with `false`; the restore deployment dpl_HqUoAbFYkyLdiKL5ddQWgB4dPM2o (the branch's own commit f694c327) was probed at 19:33Z with every recorded value and the terminology stage `disabled`; the automation bypass is revoked (none left). The shared preview and production values were never changed. The workspace layer (version 1, 483 entries) stays in the database and is read only while the switch is on.
+- Spend (prose): computed from the traces, as in the tracer record (the provider keys are not readable here). Voyage rerank-3: 17,100,300 billed tokens over the V5 probe and run, $0.86 at $0.05 per million tokens (V5 searched the legacy chunks, smaller than the profiles of plan 08.1-11). Query embeddings about 950 queries, under $0.01. The local arm makes no paid rerank call. Total $0.86, inside the TERMS cap of $3.00.
+dictionary arm recorded
