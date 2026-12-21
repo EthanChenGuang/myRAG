@@ -110,3 +110,9 @@ L2 vs REF-A recall_at_10: shown worse
 
 - L2 (prose): 01:08Z–01:31Z, 476 of 476 traces; the client wrapper resent one request once (ECONNRESET). Validity (R0-7): the local reranker served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 344 chunk ids, all in `site-rules-a`. Against REF-B: recall@10 −0.426 [−0.485, −0.368], MRR −0.431 [−0.485, −0.377]; report means recall@10 0.297, MRR 0.156, the level of L0 (0.310) and L1 (0.267) of plan 08.1-09.
 L3 probe: effective_config_hash=fe717c129a668d2aa87bf8595d667ad2180308d8c3a324df151c5e8ade113507 stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:disabled,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+L3 run: id=18f3ae44-1a10-4db2-b63d-474fab56d1f5 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=1aeb3ad710091a8d3979f7921e69f0b19fc86f1461b7b8fbb527de580c30d426 effective_config_hash=fe717c129a668d2aa87bf8595d667ad2180308d8c3a324df151c5e8ade113507 items=476 valid=yes
+L3 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+L3 vs REF-B recall_at_10: shown worse
+L3 vs REF-A recall_at_10: shown worse
+
+- L3 (prose): 01:33Z–02:09Z, 476 of 476 traces, no resend. Validity (R0-7): the local reranker served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 430 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.413 [−0.472, −0.353], MRR −0.414 [−0.467, −0.362]; report means recall@10 0.310, MRR 0.173. The session was paused from about 08:42Z (an interrupt by the orchestrator cancelled two pending calls) until the owner's word of 2026-12-21 ("按照你的建议执行").
