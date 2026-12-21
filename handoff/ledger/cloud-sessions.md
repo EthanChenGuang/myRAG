@@ -3083,3 +3083,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 08.1-11 resumed after the owner's answer; L3 recorded (26f81f0d), L4 running. Train 104v follows.
 
 - 2026-12-21 ~13:10Z owner decision: 08.1-11 spend overrun ($9.38 vs $7.50 cap) — option (a), FAIL stays on record, cap not amended. Relayed to session_01X342skBZAe9wzR9jvSque7 to note in its SUMMARY.
+
+- 2026-12-21 13:50Z train 104v merged: PR #278 head 874b70ae829bcc0cfd1c9b80388064deff043dca (34/34 green) -> main f663a9ca28b1499b58a17d03c3fa033215ccdd6a. Contains 08.1-11 @6b7011cc, 05.2-40-prep @1bc21e4c, 08-29-prep @1b73b677. Pending next train: exec/08.1-11 @387a140c (decision line), exec/08.1-12, later 08-29 commits.
