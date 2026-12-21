@@ -90,3 +90,9 @@ V3 vs REF-A recall_at_10: shown better
 
 - V3 (prose): 23:29Z–00:13Z, 476 of 476 traces, no resend. Validity (R0-7): rerank served on 476 of 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 420 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.038 [−0.085, +0.011], MRR −0.040 [−0.085, +0.004]; report means recall@10 0.685, MRR 0.547. The probe's effective configuration hash equals V2's: both run on one deployment and differ only by the runner file's profile (run configuration hashes differ).
 V4 probe: effective_config_hash=decadc205447fdd355a153dac4288c51d57ddaf73fdb3909f492388cf16928da stages=analyze:ok,translate:disabled,terminology:disabled,attribute_resolve:ok,embed:ok,search:ok,fuse:ok,dedupe:ok,rerank:ok,refusal:ok,diversify:disabled,expand_parents:disabled,injection_check:ok,assemble:ok,compress:disabled
+V4 run: id=d0fa0a4f-85c0-4fd9-9a79-a61bfd622504 golden_sha256=a6548201db35ee24872197dacdcab1235a67865963435d6fd16fab16344952d0 run_config_hash=6c0500f55ecf60b726d880d1fbb5b7ccdf6974032185be95f04fb49698fc73cc effective_config_hash=decadc205447fdd355a153dac4288c51d57ddaf73fdb3909f492388cf16928da items=476 valid=yes
+V4 injection: traces checked=476 chunks flagged=0 chunks dropped=0 traces with a drop=0 refused injection_filtered=0
+V4 vs REF-B recall_at_10: no difference shown
+V4 vs REF-A recall_at_10: shown better
+
+- V4 (prose): state 2 (deployment dpl_E4wAZXszDpvBgqeVNxV1h1J8yG5d, the values of `configs/v4-attr-filter.json`), 00:19Z–01:01Z, 476 of 476 traces, no resend. Validity (R0-7): the attribute filter stage `attribute_resolve` ok on 476 of 476; rerank served on 476; injection mode `drop` on all 476, no unavailable detector; 20 sampled traces carry 422 chunk ids, all in `site-rules-header-a`. Against REF-B: recall@10 −0.034 [−0.081, +0.015], MRR −0.040 [−0.085, +0.004]; report means recall@10 0.689, MRR 0.547.
