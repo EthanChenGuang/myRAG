@@ -3091,3 +3091,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-21 20:17Z train 104w merged: PR #279 head 44a61b859d356223162302bf936ebff323aebbcd (34/34 green) -> main 5afc68ea6c8c3459399b5c42bd6799dfbf45d678. Contains exec/08.1-12 @51159aef (incl. 387a140c). No exec branch ahead of main after this.
 
 - 2026-12-22 11:41Z 07-33 vendor terms: owner approved draft in-session ("同意条款草稿"). exec/07-33-vendor-terms @150118bbf442c10717f1c1a61f88c1a8331578ff verified (2 files). Voyage opt-out unconfirmed (owner step). Train 104x builder session_01X342sjB38Fz5tYv955K7jX started from main 5afc68ea. 07-33 T2 (test-connection, voice) still open.
+
+- 2026-12-22 11:47Z owner: "现在按照你的建议执行任务，我离开一下。" Voyage opt-out confirmed by owner ("已关闭"); exec/07-33-vendor-terms @c3a1c5c2 -> 104x PR #280 head 23445e06. Started fix session session_01X342skYfB96Zhw48qHjLeL (05.2.1 calc-check stated-number parser fix + pre-registration, no live run).
