@@ -1,0 +1,205 @@
+{
+  "phase": "05.2.1",
+  "item": "calc_live_error_rate re-measurement",
+  "quick_task": "261222-ge7",
+  "date": "2026-12-22",
+  "pre_registration": "eval/decisions/05.2.1-calc-live-remeasure-prereg.md (commit ba94f089, pushed before the runs)",
+  "supersedes_figures_of": "eval/decisions/05.2.1-live-verification.json item calc_live_error_rate (kept as recorded)",
+  "approval": "owner, 2026-12-22, one run per arm, about $0.35",
+  "data_policy": "Figures, run ids, item ids only. No key, prompt, answer or document text.",
+  "generator_model": "openai/gpt-4.1-mini",
+  "run_ids": {
+    "calc-live-tool-off": "d0f07778-9efc-439d-b2d7-b6ddad720438",
+    "calc-live-tool-on": "bf91f366-39f6-4ce8-8cbf-a2472a713524"
+  },
+  "git_sha": "ba94f0899407a7ad3ad72d0047e758ec56c30e2f",
+  "validity": {
+    "valid": true,
+    "traces": [
+      45,
+      45
+    ],
+    "answer_errors": [
+      0,
+      0
+    ],
+    "golden_sha256": "b0ef81890193e079063dbf9132149dda6114e944e3445cef2d3a3d03499a8bf3",
+    "recall_at_5": [
+      0.893,
+      0.893
+    ],
+    "mrr": [
+      0.807,
+      0.807
+    ]
+  },
+  "spend_usd": {
+    "tool_off": 0.0283,
+    "tool_on": 0.116,
+    "total": 0.1443,
+    "source": "OpenRouter key usage before and after each run (other use of the same key would be included)"
+  },
+  "readings": {
+    "tool_off": {
+      "calc_not_verified_rate": {
+        "overall": 0.0,
+        "en": 0.0,
+        "it": 0.0,
+        "zh": 0.0
+      },
+      "calc_review_rate": {
+        "overall": 0.0,
+        "en": 0.0,
+        "it": 0.0,
+        "zh": 0.0
+      },
+      "calc_used_rate": {
+        "overall": 0.0,
+        "en": 0.0,
+        "it": 0.0,
+        "zh": 0.0
+      },
+      "numeric_correctness": {
+        "overall": 0.8666666666666667,
+        "en": 0.7333333333333333,
+        "it": 0.8666666666666667,
+        "zh": 1.0
+      },
+      "numeric_correctness_effective": {
+        "overall": 0.8666666666666667,
+        "en": 0.7333333333333333,
+        "it": 0.8666666666666667,
+        "zh": 1.0
+      },
+      "paraphrase_consistency": {
+        "overall": 0.8,
+        "en": 0.6,
+        "it": 0.8,
+        "zh": 1.0
+      },
+      "steps_listed_rate": {
+        "overall": 0.0,
+        "en": 0.0,
+        "it": 0.0,
+        "zh": 0.0
+      }
+    },
+    "tool_on": {
+      "calc_not_verified_rate": {
+        "overall": 0.6,
+        "en": 0.3333333333333333,
+        "it": 0.6666666666666666,
+        "zh": 0.8
+      },
+      "calc_review_rate": {
+        "overall": 0.6666666666666666,
+        "en": 0.4666666666666667,
+        "it": 0.7333333333333333,
+        "zh": 0.8
+      },
+      "calc_used_rate": {
+        "overall": 0.5777777777777777,
+        "en": 0.6,
+        "it": 0.6,
+        "zh": 0.5333333333333333
+      },
+      "numeric_correctness": {
+        "overall": 0.4888888888888889,
+        "en": 0.4,
+        "it": 0.4666666666666667,
+        "zh": 0.6
+      },
+      "numeric_correctness_effective": {
+        "overall": 0.5111111111111111,
+        "en": 0.4,
+        "it": 0.5333333333333333,
+        "zh": 0.6
+      },
+      "paraphrase_consistency": {
+        "overall": 0.13333333333333333,
+        "en": 0.0,
+        "it": 0.0,
+        "zh": 0.4
+      },
+      "steps_listed_rate": {
+        "overall": 0.26666666666666666,
+        "en": 0.3333333333333333,
+        "it": 0.3333333333333333,
+        "zh": 0.13333333333333333
+      }
+    },
+    "generation_p50_ms": {
+      "tool_off": 3999,
+      "tool_on": 11930
+    }
+  },
+  "paired": {
+    "right_in_both": 22,
+    "right_only_with_tool": 0,
+    "right_only_without_tool": 17,
+    "wrong_in_both": 6
+  },
+  "reader_residue_report_only": {
+    "tool_off": {
+      "wrong": 6,
+      "reader_errors": 0,
+      "wrong_arithmetic_or_no_total": [
+        "en-multi-step-calc-012"
+      ],
+      "refused_or_rule_not_in_context": [
+        "en-multi-step-calc-013",
+        "en-multi-step-calc-014",
+        "en-multi-step-calc-015",
+        "it-multi-step-calc-013",
+        "it-multi-step-calc-015"
+      ]
+    },
+    "tool_on": {
+      "wrong": 23,
+      "source_line_or_marker_errors": 0,
+      "reader_errors_anchor": [
+        "en-multi-step-calc-002",
+        "en-multi-step-calc-003",
+        "en-multi-step-calc-007",
+        "it-multi-step-calc-003",
+        "it-multi-step-calc-011",
+        "it-multi-step-calc-014",
+        "zh-multi-step-calc-009",
+        "zh-multi-step-calc-012"
+      ],
+      "answer_ended_on_a_tool_call": [
+        "en-multi-step-calc-006",
+        "en-multi-step-calc-011",
+        "en-multi-step-calc-012",
+        "it-multi-step-calc-004",
+        "it-multi-step-calc-009",
+        "it-multi-step-calc-010",
+        "zh-multi-step-calc-005",
+        "zh-multi-step-calc-013",
+        "zh-multi-step-calc-014",
+        "zh-multi-step-calc-015"
+      ],
+      "refused_or_rule_not_in_context": [
+        "en-multi-step-calc-013",
+        "en-multi-step-calc-014",
+        "en-multi-step-calc-015",
+        "it-multi-step-calc-013",
+        "it-multi-step-calc-015"
+      ]
+    },
+    "bound": "Counting all 8 anchor reader errors as right gives tool on 30/45 (0.667), still below tool off 39/45 (0.867)."
+  },
+  "new_defect": {
+    "summary": "After a tool call the anchor of the D-95 fallback is the offset where the tool step ended, before the final answer text. In an answer without citation markers the nearest number to it is one at the start of the answer (an operand, a list marker such as 1., a cap or a date part), not the result at its end. The source-line fix does not touch this rule.",
+    "product_impact": "All 3 corrected notices of the tool-on run sit under answers that state the right value: it-multi-step-calc-014 is told the value it already gave, and en-multi-step-calc-002 and -003 are told 138 where 105 is right, because the tool trace itself left out the cap.",
+    "earlier_record": "The earlier (S1) read as 1 case may have been this defect (a list marker read as 1, as in it-multi-step-calc-011) or a source line; not confirmable without that run's answers.",
+    "not_fixed_here": "Changing the anchor rule changes the pre-registered checker again and needs its own change and registration."
+  },
+  "d78_recommendation": "not recommended: numeric correctness is lower with the tool (0.489) than without it (0.867), overall and in every language; no item is right only with the tool. This replaces the earlier 'stands, confounded'. RAG_CALC_TOOL and RAG_CALC_CHECK stay off by default.",
+  "switch_status": "RAG_CALC_CHECK stays off on every site. The source-line fix alone does not make it safe: the anchor defect still puts wrong corrected notices on right answers.",
+  "follow_ups": [
+    "Anchor rule: in an answer without markers, prefer the end of the final answer text over the tool step end; new change and registration.",
+    "Tool-on answers that end on a tool call: 10 of 45 finish with reason tool-calls and give no result (step limit or rejected calls).",
+    "A tool trace that skips a rule step (en-multi-step-calc-002, -003) is confirmed by the check, which verifies arithmetic and operands but not the rule."
+  ]
+}

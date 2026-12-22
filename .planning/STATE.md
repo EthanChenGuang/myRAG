@@ -3,8 +3,8 @@ gsd_state_version: "1.0"
 milestone: v5.0
 status: executing
 stopped_at: 2026-12-01 state sync on ci/merge-train-61 (main after train 60 + exec/06.2-gap); 865/934 plans have a SUMMARY on the train, 69 none (37 are the new Phase 05.4 plans, 10 the 05.3 carry-forward plans); see Current Position
-last_updated: "2026-12-18T00:32:04.419Z"
-state_head: dae4d171af074d96c18ee2396a0be4b2ae21803d
+last_updated: "2026-12-22T14:20:47.221Z"
+state_head: ba94f0899407a7ad3ad72d0047e758ec56c30e2f
 progress:
   total_phases: 28
   completed_phases: 14
@@ -258,6 +258,7 @@ None yet.
 | 261213-oy6 | Profile-scoped dense search: partial HNSW per chunking profile behind dense_profile_scope (migration 1051), offline benchmark | 2026-12-13 | 379c6cb0 | [261213-oy6-hnsw-profile-isolation](./quick/261213-oy6-hnsw-profile-isolation/) |
 | 261218-0pb | 04-56 L-1: AGENTS.md re-run rules that stopped at 1048 name 1051, 1052 and 1059 | 2026-12-18 | dae4d171a | [261218-0pb-agents-rerun-rules-1051-1052-1059](./quick/261218-0pb-agents-rerun-rules-1051-1052-1059/) |
 | 261218-5ec | Correct q4 cost attribution in D-37, 04-56-SUMMARY and bench record (docs only) | 2026-12-18 | see `git log` on fix/04-56-to5-q4 | [261218-5ec-q4-cost-attribution-correction-docs-only](./quick/261218-5ec-q4-cost-attribution-correction-docs-only/) |
+| 261222-ge7 | 05.2.1 gap: stated-number reader skips trailing source lines; calc-live re-measured, D-78 not recommended | 2026-12-22 | ba94f089 | [261222-ge7-calc-stated-number-reader-ignores-source](./quick/261222-ge7-calc-stated-number-reader-ignores-source/) |
 
 ### Roadmap Evolution
 
