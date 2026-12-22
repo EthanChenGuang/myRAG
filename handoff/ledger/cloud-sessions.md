@@ -3101,3 +3101,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-22 12:12Z calc fix review APPROVED (session_01X342shjUDZgmffdis7TnKz, archived) at a718c366; docs-only follow-up -> head 0b0a0ea8b55cf1e970d0b65a7969e3efc305d0db. Code pin 1f14cc6b (merge commit, no squash). Re-run (~$0.35) waits for owner. Queued for train 104y with exec/04-52-prep @560fec68.
 
 - 2026-12-22 12:13Z owner: "同意重跑计算检查，按你的建议执行". Relayed to 05.2-40 session session_01X342sjZvHa1GjtnSnaHNYt to run per 261222-csn-GATES.md on fix head 0b0a0ea8 (~$0.35, stop $1.00), output branch exec/05.2.1-calc-rerun. Vercel changes via orchestrator.
+
+- 2026-12-22 12:23Z train 104x merged: PR #280 head 23445e06058228062852beeffd1e1387c32d0d5d (34/34) -> main cdef7c0e9ecfdf934589ee98cb553fa5054cbca1. Contains exec/07-33-vendor-terms @c3a1c5c2 (vendor terms, judge per-route, Voyage opt-out).
