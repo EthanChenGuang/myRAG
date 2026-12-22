@@ -23,7 +23,12 @@ The 05.2.1-25 answers were not kept, so the cases were rebuilt from the recorded
   `(Source 1)`, `(Chunks 1 and 2)`, `(chunk 1-3)`, `(S1-2)`, `Source: x.md page 3`, `Source: x.md, page 3`, numbered source
   lists, `来源：第 1 块，共 4 块` without a bracket after a file name, and a file name with spaces and digits. An unbracketed
   `page 3` cannot be told from `total 105` without per-language words, and hiding a result is the worse error.
-- A result written in brackets right after a labelled file name, `Source: x.md (total 105)`, is taken for a locator.
+  `Source: x.md, page 3` and `Source: x.md, Section 4.2` read the same on main.
+- A result written in brackets right after a labelled file name, `Source: calc.md (total 110)` or
+  `根据来源：calc.zh.md（共165璆分）`, is taken for a locator and hidden. With the check on, another number in the answer can then
+  be read as the result and put a false `calc_corrected` notice on a correct answer; without one the check reports
+  `stated_not_found`. The reader audit of the re-run counts this shape separately.
+- `[S1, 40]` hides a bare number of one or two digits: the price of reading `[S1, 2]` as two aliases.
 - `unsupportedNumber` (`check-step.ts`, reason `trace_missing`) reads answer numbers itself and was not changed: with the
   tool offered and no calculation made, a chunk number absent from the blocks can still raise `calc_not_verified`. It does
   not touch `numeric_correctness`.

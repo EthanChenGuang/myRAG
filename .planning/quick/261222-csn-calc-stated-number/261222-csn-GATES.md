@@ -52,6 +52,12 @@ thresholds did not.
   run is not re-scored under this registration.
 - Neither outcome turns a switch on. `RAG_CALC_CHECK` and `RAG_CALC_TOOL` stay off on every site until the owner decides.
 
+Reporting notes (added 2026-12-22 before any run; no rule change):
+
+- The verdict shows `calc_not_verified_rate` and `calc_review_rate` next to the D-78 result.
+- The code pin needs the fix commit in the history of the run's commit, so the branch is merged with a merge commit, not
+  squashed.
+
 ## Cost
 
 Estimate about $0.35 for both arms (05.2.1-25 measured $0.0377 off and $0.2745 on, $0.3122 together). Stop at $1.00, read
