@@ -1340,6 +1340,7 @@ export async function POST(req: NextRequest) {
             traces: calcHolder.traces(),
             aliases: calcOffer?.aliases ?? citationSession?.aliases() ?? new Set<string>(),
             language: answerTurn?.answerLanguage ?? detectLanguage(modelText) ?? detectLanguage(query) ?? null,
+            documentNames: (result.blocks ?? []).map((block) => block.documentName),
           });
         }
         // The eval answer is generated whole, so its first text is the full answer

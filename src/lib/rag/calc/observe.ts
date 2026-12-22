@@ -68,8 +68,10 @@ export function observeCalc(input: {
   aliases: ReadonlySet<string>;
   /** The answer language; null uses the primary language, else English. */
   language: string | null;
+  /** The names of the turn's context documents, to recognise trailing source lines. */
+  documentNames?: readonly string[];
 }): CalcObserved {
-  const { rawText, traces } = input;
+  const { rawText, traces, documentNames } = input;
   const primary = traces.length > 0 ? traces[traces.length - 1] : null;
   const observed: CalcObserved = {
     stated: null,
@@ -80,7 +82,7 @@ export function observeCalc(input: {
   const language = input.language ?? fallbackLanguage();
   try {
     if (!primary) {
-      const stated = locateStatedNumber(rawText, { aliases: input.aliases, excluded: [], anchor: rawText.length, language });
+      const stated = locateStatedNumber(rawText, { aliases: input.aliases, excluded: [], anchor: rawText.length, language, documentNames });
       return { ...observed, stated: stated ? decimalOf(stated.value) : null };
     }
     const result = resultOf(primary, input.aliases);
@@ -99,6 +101,7 @@ export function observeCalc(input: {
       anchor: primary.anchor_offset ?? rawText.length,
       language,
       resultLabel: resultLabelOf(primary.request),
+      documentNames,
     });
     return {
       ...observed,

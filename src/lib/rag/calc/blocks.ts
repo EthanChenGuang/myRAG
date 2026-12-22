@@ -12,6 +12,7 @@ interface BlockLike {
   text: string;
   isImage: boolean;
   chunkIds: readonly string[];
+  documentName?: string;
 }
 
 interface ChunkLike {
@@ -42,7 +43,7 @@ export function calcBlocksFromRetrieval(result: RetrievalLike | null | undefined
         break;
       }
     }
-    out.push({ alias: block.alias, text: block.text, language });
+    out.push({ alias: block.alias, text: block.text, language, ...(block.documentName ? { documentName: block.documentName } : {}) });
   }
   return out;
 }

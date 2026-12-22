@@ -9,7 +9,7 @@
  * 3. The stated number is the last number in the last sentence that cites one of the calculation's chunk aliases,
  *    skipping numbers equal to an operand or an intermediate step value (unless equal to the result); failing that, the
  *    candidate nearest to the trace's anchor (the removed block's position or the tool step's end; the text end when
- *    absent). None: `stated_not_found`.
+ *    absent). None: `stated_not_found`. A number in a citation marker or on a trailing source line is never the stated one.
  * 4. Within the declared rounding: when the result step rounds, the stated value equals that rounded value; otherwise
  *    it equals the recomputed value rounded half-even to the stated number's own decimal places (at most ten), at the
  *    scale of its magnitude word. Equal: `verified`; different: `corrected`.
@@ -22,6 +22,7 @@ import { numberFormatFor } from '../lang/registry-fields';
 import { splitAnswerSentences } from '../lang/sentences';
 import { evaluateCalc } from './evaluate';
 import { findNumbers, formatNumber, type NumberMatch } from './numbers';
+import { sourceLineSpans } from './source-lines';
 import { DISPLAY_PLACES, display, divide, equals, fromBigInt, multiply, parseDecimal, rational, roundTo, type Rational } from './rational';
 import { normalizeUnit } from './units';
 
@@ -40,6 +41,8 @@ export interface CheckInput {
   answerLanguage: string;
   /** WR-03: languages tried, after the answer language, for a block whose language is unknown (the enabled languages). */
   fallbackLanguages?: readonly string[];
+  /** The names of the turn's context documents; numbers on trailing source lines naming one are not the stated number. */
+  documentNames?: readonly string[];
 }
 
 export interface CalcCheckOutcome {
@@ -60,6 +63,8 @@ export interface StatedNumberOptions {
   language: string;
   /** The result step's label; a sentence naming it states the result even when its number equals an operand. */
   resultLabel?: string | null;
+  /** The names of the turn's context documents, to recognise trailing source lines. */
+  documentNames?: readonly string[];
 }
 
 /** The label the calculation gives its result step, or null. */
@@ -228,7 +233,9 @@ function afterLabel(unit: AnswerUnit, all: readonly NumberMatch[], excluded: rea
  * the candidate nearest to the anchor.
  */
 export function locateStatedNumber(rawText: string, options: StatedNumberOptions): NumberMatch | null {
-  const all = findNumbers(rawText, numberFormatFor(options.language));
+  const format = numberFormatFor(options.language);
+  const sourceLines = sourceLineSpans(rawText, options.documentNames ?? [], format);
+  const all = findNumbers(rawText, format).filter((m) => !sourceLines.some((s) => m.start >= s.start && m.end <= s.end));
   if (all.length === 0) return null;
   const numbers = all.filter((m) => !isExcluded(m, options.excluded));
   const label = labelPattern(options.resultLabel);
@@ -332,6 +339,7 @@ export function checkCalculation(input: CheckInput): CalcCheckOutcome {
     anchor: trace.anchor_offset ?? input.rawText.length,
     language: input.answerLanguage,
     resultLabel: resultLabelOf(trace.request),
+    documentNames: input.documentNames,
   });
   if (stated === null) return notVerified(withValue, 'stated_not_found');
   const statedText = display(stated.value).display;

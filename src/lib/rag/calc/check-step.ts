@@ -22,6 +22,8 @@ export interface CalcBlock {
   text: string;
   /** The block's language; the answer language is used when absent. */
   language?: string | null;
+  /** The name of the block's document, when known. */
+  documentName?: string;
 }
 
 export interface RunCalcChecksInput {
@@ -101,6 +103,7 @@ interface Classified {
 function checkTraces(input: RunCalcChecksInput): Classified[] {
   const blockByAlias = new Map<string, CalcBlock>();
   for (const block of input.blocks) blockByAlias.set(block.alias, block);
+  const documentNames = [...new Set(input.blocks.flatMap((b) => (b.documentName ? [b.documentName] : [])))];
   const out: Classified[] = [];
   for (const trace of input.traces) {
     try {
@@ -116,6 +119,7 @@ function checkTraces(input: RunCalcChecksInput): Classified[] {
           question: input.question,
           answerLanguage: input.answerLanguage,
           fallbackLanguages: input.fallbackLanguages,
+          documentNames,
         }),
       );
     } catch {
