@@ -96,7 +96,7 @@
         "total": 0.3122,
         "source": "OpenRouter key usage before and after each run"
       },
-      "d78_recommendation": "not recommended (stands, confounded): numeric correctness fell with the tool as recorded (0.533 to 0.400); a reader defect understates the tool-off arm (16 of its 21 misses are the reader reading a trailing 'Chunk N of M' line), so the true gap is larger. RAG_CALC_TOOL and RAG_CALC_CHECK stay off by default for Phase 7; the check also must not be switched on before the reader is fixed (it can mark correct answers as corrected).",
+      "d78_recommendation": "not recommended (re-measured 2026-12-22 with the fixed reader): numeric correctness 0.867 off, 0.400 on; 30 deciding slices drop beyond the band. RAG_CALC_TOOL and RAG_CALC_CHECK stay off by default for Phase 7; turning either on is a separate owner decision.",
       "follow_ups": [
         "Resolved as a measurement defect (see measurement_defect): the en 0.000 with the tool off is the stated-number reader taking the chunk number from the trailing 'Chunk N of M' source line; the en answers themselves state the expected values.",
         "calc_not_verified_rate 0.600 with the tool on: operands or results often not located in the context; review the locator on real answers",
@@ -109,6 +109,71 @@
         "effect_on_d78": "The direction stands and is stronger: the tool-off arm is understated by up to 16 items, the tool-on arm is not inflated by this pattern. The recorded figures are kept as measured; they are confounded by the reader defect and must not be quoted as the tool-off error rate.",
         "product_impact": "With RAG_CALC_CHECK on, the check can attach a calc_corrected notice with a wrong value to a correct answer (source-line or alias digits read as the stated number). The switch is off on every site; keep it off until the reader is fixed and re-measured under a new pre-registration.",
         "follow_up": "gap-closure plan: exclude citation markers and the trailing source-attribution line from stated-number candidates (language-neutral), pre-register the re-measurement, re-run calc-live off and on"
+      },
+      "rerun_2026_12_22": {
+        "registration": ".planning/quick/261222-csn-calc-stated-number/261222-csn-GATES.md (Amendment 1)",
+        "commit": "0b0a0ea8b55cf1e970d0b65a7969e3efc305d0db (contains reader fix 1f14cc6b)",
+        "approval": "owner, in the running session, 2026-12-22 (cap $1)",
+        "run_ids": {
+          "calc-live-tool-off": "4f959b0a-ca26-441a-a2b5-3835b62e3ca0",
+          "calc-live-tool-on": "384cb85e-a25e-4742-bb73-54a2c876a7a1"
+        },
+        "generator_model": "openai/gpt-4.1-mini",
+        "valid": "45 traces each, 0 answer errors, golden and corpus hashes equal to the registration",
+        "spend_usd": {
+          "tool_off": 0.0234,
+          "tool_on": 0.1271,
+          "total": 0.1505
+        },
+        "numeric_correctness_all_items": {
+          "off": {
+            "overall": 0.867,
+            "en": 0.733,
+            "it": 0.867,
+            "zh": 1.0
+          },
+          "on": {
+            "overall": 0.4,
+            "en": 0.4,
+            "it": 0.2,
+            "zh": 0.6
+          }
+        },
+        "paraphrase_consistency_all_items": {
+          "off": {
+            "overall": 0.8,
+            "en": 0.6,
+            "it": 0.8,
+            "zh": 1.0
+          },
+          "on": {
+            "overall": 0.067,
+            "en": 0.0,
+            "it": 0.0,
+            "zh": 0.2
+          }
+        },
+        "tool_on_rates": {
+          "calc_not_verified_rate": {
+            "overall": 0.533,
+            "en": 0.467,
+            "it": 0.4,
+            "zh": 0.733
+          },
+          "calc_review_rate": {
+            "overall": 0.578,
+            "en": 0.467,
+            "it": 0.533,
+            "zh": 0.733
+          },
+          "calc_used_rate": {
+            "overall": 0.489
+          }
+        },
+        "deciding_slices_blocking": 30,
+        "d78_verdict": "not recommended: numeric correctness falls with the tool (0.867 to 0.400) and 30 deciding slices drop beyond the 0.02 band; retrieval, truncation and evidence_in_context identical",
+        "reader_audit": "tool off: 0 reader misses (6 misses are no answer or a wrong value); tool on: 6 reader misses, all with the tool used, reader took a number near the trace anchor (40, 8, 2026, 0.125, 1, 2026); bracketed-result-after-file-name shape 0 in both arms; counting all 6 correct would give 0.533 on, verdict unchanged",
+        "report": ".planning/quick/261222-csn-calc-stated-number/261222-csn-REPORT.md; eval/reports/phase-05.2.1/live-calc-rerun/"
       }
     },
     {
