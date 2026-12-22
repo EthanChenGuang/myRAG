@@ -223,17 +223,27 @@ function afterLabel(unit: AnswerUnit, all: readonly NumberMatch[], excluded: rea
 }
 
 const GAP = '[ \\t\\u00A0\\u3000]*';
-const ALIAS_JOIN = '[ \\t\\u00A0\\u3000\\u200B_#-]?';
-/** A bracketed alias list, looser than the marker grammar: `(S 1)`, `[S1, 2]`, `[S1-2]`, `[S<zero-width space>1]`. */
+const ALIAS = 'S[ \\t\\u00A0\\u3000\\u200B_#-]?\\d{1,4}';
+/**
+ * A bracketed alias list, looser than the marker grammar: `(S 1)`, `[S1, 2]`, `[S1-2]`, `[S<zero-width space>1]`. A bare
+ * number continues a list only in square brackets, so `(S1; 105)` keeps its 105.
+ */
 const ALIAS_LIST_RE = new RegExp(
-  `[(（\\[［【]${GAP}S${ALIAS_JOIN}\\d{1,4}(?:${GAP}[,，、;；–-]${GAP}(?:S${ALIAS_JOIN})?\\d{1,4}){0,20}${GAP}[)）\\]］】]`,
+  `[(（]${GAP}${ALIAS}(?:${GAP}[,，、;；–-]${GAP}${ALIAS}){0,20}${GAP}[)）]` +
+    `|[\\[［【]${GAP}${ALIAS}(?:${GAP}(?:[,，、;；–-]${GAP}${ALIAS}|[,，、–-]${GAP}\\d{1,2})){0,20}${GAP}[\\]］】]`,
   'gu',
 );
-/** The position in the stored chunk prefix, `Chunk N of M`, which models copy into the source line. */
-const CHUNK_POSITION_RE = new RegExp(`(?<![\\p{L}\\p{N}])chunk${GAP}#?\\d{1,6}(?:${GAP}(?:of|/)${GAP}\\d{1,6})?`, 'giu');
-/** A source line in any language: a short label, a colon, then a file name that ends the line or is followed by a locator. */
+/** The position in the stored chunk prefix, `Chunk N of M`, which models copy into the source line; `Chunk N` only as a closed reference. */
+const CHUNK_POSITION_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}])chunk${GAP}#?\\d{1,6}(?:${GAP}(?:of|/)${GAP}\\d{1,6}|(?=${GAP}(?:$|[\\n:：;；()（）\\[\\]［］【】|*。，、]|[.,](?!\\d))))`,
+  'giu',
+);
+/**
+ * A labelled file name in any language, with the bracketed locator right after it. Nothing beyond the bracket is skipped:
+ * an unbracketed `page 3` cannot be told from `total 105` without per-language words, and hiding a result is worse.
+ */
 const SOURCE_LINE_RE =
-  /(?:^[ \t>*_-]*|\*\*)[^\d\n:：*]{1,40}(?:\*\*)?[:：][ \t*_`]*[^\s,，;；()（）]{1,200}\.(?:pdf|txt|docx?|md|html?|csv|xlsx?|pptx?|json|rtf|odt)[*_`]*[ \t]*(?:$|[,，;；(（[［【|–—-][^\n]*)/gimu;
+  /(?:^[ \t>*_-]*|\*\*)[^\d\n:：*]{1,40}(?:\*\*)?[:：][ \t*_`]*[^\s,，;；()（）]{1,200}\.(?:pdf|txt|docx?|md|html?|csv|xlsx?|pptx?|json|rtf|odt)(?![\p{L}\p{N}])[*_`]*(?:[ \t]*(?:\([^()\n]{1,40}\)|（[^（）\n]{1,40}）|\[[^[\]\n]{1,40}\]))?/gimu;
 
 /** The parts of an answer that number a source, not a result: alias lists, chunk positions and source lines. */
 function sourceSpans(text: string): { start: number; end: number }[] {
