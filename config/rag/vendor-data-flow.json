@@ -109,8 +109,8 @@
       "switch": null,
       "opt_in": true,
       "multi_tenant": "allowed",
-      "retention": "as OpenRouter: prompt logging off unless opted in; upstream provider policies apply (checked 2026-12-20)",
-      "training": "as OpenRouter: not trained by OpenRouter; upstream providers vary (checked 2026-12-20)",
+      "retention": "via openrouter.ai, as OpenRouter: prompt logging off unless opted in; request metadata kept; upstream provider policies apply (OpenRouter logging guide, checked 2026-12-20); via api.openai.com (RAG_EVAL_OPENAI_VIA=openai), as OpenAI: API data kept up to 30 days for abuse monitoring; zero data retention by approval (OpenAI API data controls, checked 2026-12-20)",
+      "training": "via openrouter.ai, as OpenRouter: OpenRouter does not train; upstream providers vary, filtered with data_collection deny (OpenRouter logging guide, checked 2026-12-20); via api.openai.com (RAG_EVAL_OPENAI_VIA=openai), as OpenAI: not used for training unless the organization opts in (OpenAI API data controls, checked 2026-12-20)",
       "providers": []
     },
     {
