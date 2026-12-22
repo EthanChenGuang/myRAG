@@ -3095,3 +3095,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-22 11:47Z owner: "现在按照你的建议执行任务，我离开一下。" Voyage opt-out confirmed by owner ("已关闭"); exec/07-33-vendor-terms @c3a1c5c2 -> 104x PR #280 head 23445e06. Started fix session session_01X342skYfB96Zhw48qHjLeL (05.2.1 calc-check stated-number parser fix + pre-registration, no live run).
 
 - 2026-12-22 11:48Z 04-52: NOT run (session recommendation): gate needs >=100 approved real items (production/human/historical); all site sets are claude_draft/unreviewed -> run would be void. Decision record pending_owner, 0 starts. 1034 already on all 4 DBs. exec/04-52-prep @560fec68df9b7242377d712e23ad7004ce8c9765 queued for train 104y.
+
+- 2026-12-22 11:55Z calc fix: fix/05.2.1-calc-stated-number @3810761d13e9dc8ed03c1abc79b3e68e9b69fc84 verified (4 files). Prereg 261222-csn-GATES.md (~$0.35, stop $1.00), not run. Review session session_01X342shjUDZgmffdis7TnKz started. Open follow-up: unsupportedNumber in check-step.ts (before RAG_CALC_CHECK on anywhere).
