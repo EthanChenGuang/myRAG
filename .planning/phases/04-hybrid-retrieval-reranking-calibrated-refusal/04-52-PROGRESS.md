@@ -21,3 +21,13 @@ Not a SUMMARY: the plan stops at Task 2 (owner start words). `04-52-SUMMARY.md` 
 No private golden file (`eval/golden/private/` absent), no `floor-status-before.json` (needs migration 1034 applied and the
 service role), no base URL or tenant key from the owner. Without them Task 3 writes
 `04-52 live run: not_possible_in_this_session` and the record stays `pending_owner`.
+
+## Update 2026-12-22: migration 1034 is already applied
+- Read-only catalog query on the four site databases (general, medical, legal, finance): `rag_similarity_floor_status` and
+  `embedding_profiles.floor_calibration` exist on all four. The owner step "apply 1034" is therefore closed; not re-applied here.
+- Recorded values: general has none (active profile `openai-3-small-1536`, built-in floor 0.65). Medical, legal and finance
+  were not read: the read-only role is refused on `rag_similarity_floor_status` (42501), and no other role was tried.
+  `npm run rag:embedding -- floor-status --json` (owner, service role) gives them.
+- These reads were made before the start words, after the owner's "按照你的推荐执行" in this session. No deployment was called,
+  no eval item was sent, nothing was written. The start phrase has not been typed; the fit has not been started.
+- Still open for the fit: the start phrase, the private golden file, `floor-status-before.json`, the base URL and tenant key.
