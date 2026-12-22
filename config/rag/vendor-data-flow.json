@@ -320,8 +320,8 @@
       "switch": "RAG_RERANKER",
       "opt_in": true,
       "multi_tenant": "allowed",
-      "retention": "default retention not stated; zero retention after the organization opts out (Voyage FAQ, checked 2026-12-20)",
-      "training": "used for training unless the organization opts out in the dashboard; opt-out status not confirmed (Voyage FAQ, checked 2026-12-20)",
+      "retention": "since the opt-out (2026-12-22): inputs processed and discarded, zero-day retention on Voyage-hosted endpoints; operational metadata (org id, timestamp, model, usage, latency, errors) kept for billing and security; content sent before the opt-out may stay under the training licence unless deletion is requested, no request made (Voyage FAQ, checked 2026-12-22)",
+      "training": "opted out 2026-12-22 per the owner; content sent before the opt-out may remain under the training licence (Voyage FAQ, checked 2026-12-22)",
       "providers": [
         "voyage"
       ]
