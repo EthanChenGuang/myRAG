@@ -3,6 +3,10 @@
 Committed and pushed before any run it governs. Status: registered, not run. Nothing below is changed after a result is
 seen; a change is an amendment with its own commit, pushed before the first run it covers.
 
+Amendment 1 (2026-12-22, before any run): the first version listed `paraphrase_consistency` and other rates as "never
+deciding". 05.2.1-25 has no such exclusion, so it is removed and the deciding slices are named. The reader fix commit is
+updated after review.
+
 Measurement: item `calc_live_error_rate` of `eval/decisions/05.2.1-live-verification.json` ("D1" in the orchestrator's
 request). Reason for the re-run: the stated-number reader took source numbering for the answer's number, so the recorded
 figures are confounded (`measurement_defect` in that record). Those figures stay as measured.
@@ -15,7 +19,8 @@ figures are confounded (`measurement_defect` in that record). Those figures stay
 | Corpus | `eval/fixtures/corpus`, sha256 in the report must be `16f10857169c282a15df7f9434a43e0452111ae83c9c5b77a330f12eb4709160` |
 | Arms | `calc-live-tool-off`, `calc-live-tool-on` (`eval/config/runs/`, unchanged; `RAG_CALC_CHECK=true` in both) |
 | Generator | the generator of the 05.2.1-25 runs: `generator_model` of `calc_live_error_rate` in the record |
-| Runs | one per arm, off first; code: the commit of this branch (or its merge) that contains the reader fix |
+| Code | both arms on the same commit, which must contain the final reader fix `1f14cc6b7bb103f8df2597ed8ece9bd62fab8618` (check: `git merge-base --is-ancestor 1f14cc6b7bb103f8df2597ed8ece9bd62fab8618 HEAD`) |
+| Runs | one per arm, off first |
 
 Only the reader changed (`locateStatedNumber` in `src/lib/rag/calc/check.ts`). Items, scorer, prompts, tolerance and
 thresholds did not.
@@ -23,14 +28,23 @@ thresholds did not.
 ## Metric and pass rule (unchanged)
 
 - Primary metric: `numeric_correctness`, population `all_items`, slice `overall`, tool on against tool off.
-- Rule D-78, as in the record: the switches are recommended for default-on only if numeric correctness rises with the tool
-  and no other slice drops beyond the noise band (`eval/config/noise.json`, `k` 3, `floor` 0.02); otherwise not
-  recommended, with the reason.
-- `noise.json` holds no calculation metric and there is one run per arm, so no measured band exists for the calculation
-  slices. A drop in one is reported with its size against the 0.02 floor and counts as a drop beyond the band. This
-  reading is the strict one and is fixed here, before the run.
-- Reported next to it, never deciding: `numeric_correctness` in `evidence_in_context`, `numeric_correctness_effective`,
-  `paraphrase_consistency`, `calc_used_rate`, `calc_not_verified_rate`, `calc_review_rate`, per language, generation latency.
+- Rule D-78, in the words of 05.2.1-25-PLAN: "the switches are recommended for default-on only if numeric correctness
+  rises and no other slice drops beyond the noise band". Its report instruction: "report numeric correctness and paraphrase
+  consistency per language for both, and whether any other slice dropped beyond the noise band".
+- 05.2.1-25 did not list its slices and excluded none. So every quality slice both reports carry decides, tool on against
+  tool off:
+
+| Deciding metric | Slices | Worse is |
+|---|---|---|
+| `numeric_correctness`, `numeric_correctness_effective`, `paraphrase_consistency`, `steps_listed_rate`, `evidence_in_context_rate` | overall, en, it, zh, category; both populations where reported | lower |
+| Recall@5, Recall@10, MRR, nDCG@k | every slice of the report tables | lower |
+| False refusal, `truncation_rate` | every slice of the report tables | higher |
+
+- `calc_used_rate`, `calc_not_verified_rate` and `calc_review_rate` are 0 with the tool off, because no calculation is
+  offered there, so they cannot drop. 05.2.1-25 gives them no direction. They are reported in full, as is latency.
+- Band: `eval/config/noise.json` (`k` 3, `floor` 0.02). It holds no calculation metric and there is one run per arm, so no
+  spread is measured: the band is the 0.02 floor, for every deciding slice. This is the strict reading, fixed before the
+  run. No minimum slice size is applied, because 05.2.1-25 registered none; each n is reported.
 - Validity: 45 traces per arm, both hashes above equal, 0 answer errors. A run that fails this is void and reported as void;
   it is not repeated without an amendment.
 - Reader audit (report-only): for every item scored wrong, whether the expected value is in the answer and what the reader

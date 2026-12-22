@@ -4,8 +4,9 @@ Source: follow-up 1 of `05.2.1-25-SUMMARY.md`.
 
 ## Change
 `locateStatedNumber` (`src/lib/rag/calc/check.ts`) drops numbers inside three kinds of source reference before it picks a
-candidate: bracketed alias lists looser than the marker grammar, the stored `Chunk N of M` position, and a source line in
-any language (label, colon, file name that ends the line or is followed by a locator). `findNumbers`, which also reads the
+candidate: bracketed alias lists looser than the marker grammar, the stored `Chunk N of M` position (`Chunk N` only as a
+closed reference), and a labelled file name in any language with the bracketed locator right after it. Text after that is
+never skipped. `findNumbers`, which also reads the
 source blocks, is unchanged. The reader is called only by the check and by the eval observation, so chat, embed and voice
 are unchanged while `RAG_CALC_CHECK` is off.
 
@@ -18,14 +19,20 @@ The 05.2.1-25 answers were not kept, so the cases were rebuilt from the recorded
   `neutralizeCitationMarkers` writes into context text.
 
 ## Limits
-- A source line whose file name has spaces and digits, or a locator joined by a word, is not recognised; its
-  `Chunk N of M` part still is.
+- Source numbering that is still read as the answer's number, as before the fix (not widened here): `[1]`, `[^1]`,
+  `(Source 1)`, `(Chunks 1 and 2)`, `(chunk 1-3)`, `(S1-2)`, `Source: x.md page 3`, `Source: x.md, page 3`, numbered source
+  lists, `来源：第 1 块，共 4 块` without a bracket after a file name, and a file name with spaces and digits. An unbracketed
+  `page 3` cannot be told from `total 105` without per-language words, and hiding a result is the worse error.
+- A result written in brackets right after a labelled file name, `Source: x.md (total 105)`, is taken for a locator.
 - `unsupportedNumber` (`check-step.ts`, reason `trace_missing`) reads answer numbers itself and was not changed: with the
   tool offered and no calculation made, a chunk number absent from the blocks can still raise `calc_not_verified`. It does
   not touch `numeric_correctness`.
 
 ## Tests
-`tests/rag/calc/stated-number-citations.test.ts`: 36 cases, 17 failing before the fix.
+`tests/rag/calc/stated-number-citations.test.ts`: 52 cases. Of the first 36, 17 failed before the
+fix; review added 16, of which 15 failed on the first version of the fix (it skipped the rest of a source line and could hide
+the result). Two first-version cases were changed to match the narrower rule: `, page 3` after a file name was dropped and
+the zh locator is now bracketed.
 
 ## Next
 The live re-run is registered in `261222-csn-GATES.md` and not started. `RAG_CALC_CHECK` stays off on every site.
