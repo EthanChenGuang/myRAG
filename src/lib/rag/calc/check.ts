@@ -222,13 +222,35 @@ function afterLabel(unit: AnswerUnit, all: readonly NumberMatch[], excluded: rea
   return candidates.length > 0 ? candidates[candidates.length - 1] : following[0];
 }
 
+const GAP = '[ \\t\\u00A0\\u3000]*';
+const ALIAS_JOIN = '[ \\t\\u00A0\\u3000\\u200B_#-]?';
+/** A bracketed alias list, looser than the marker grammar: `(S 1)`, `[S1, 2]`, `[S1-2]`, `[S<zero-width space>1]`. */
+const ALIAS_LIST_RE = new RegExp(
+  `[(（\\[［【]${GAP}S${ALIAS_JOIN}\\d{1,4}(?:${GAP}[,，、;；–-]${GAP}(?:S${ALIAS_JOIN})?\\d{1,4}){0,20}${GAP}[)）\\]］】]`,
+  'gu',
+);
+/** The position in the stored chunk prefix, `Chunk N of M`, which models copy into the source line. */
+const CHUNK_POSITION_RE = new RegExp(`(?<![\\p{L}\\p{N}])chunk${GAP}#?\\d{1,6}(?:${GAP}(?:of|/)${GAP}\\d{1,6})?`, 'giu');
+/** A source line in any language: a short label, a colon, then a file name that ends the line or is followed by a locator. */
+const SOURCE_LINE_RE =
+  /(?:^[ \t>*_-]*|\*\*)[^\d\n:：*]{1,40}(?:\*\*)?[:：][ \t*_`]*[^\s,，;；()（）]{1,200}\.(?:pdf|txt|docx?|md|html?|csv|xlsx?|pptx?|json|rtf|odt)[*_`]*[ \t]*(?:$|[,，;；(（[［【|–—-][^\n]*)/gimu;
+
+/** The parts of an answer that number a source, not a result: alias lists, chunk positions and source lines. */
+function sourceSpans(text: string): { start: number; end: number }[] {
+  return [ALIAS_LIST_RE, CHUNK_POSITION_RE, SOURCE_LINE_RE].flatMap((re) =>
+    [...text.matchAll(re)].map((m) => ({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length })),
+  );
+}
+
 /**
- * D-95: the stated number of a calculation in the answer text, or null. The last citing sentence decides (after the result
+ * D-95: the stated number of a calculation in the answer text, or null. Numbers that belong to a source reference
+ * (sourceSpans) are never candidates. The last citing sentence decides (after the result
  * step's label when it names it, else its last candidate); failing that, the last sentence naming the label; failing that,
  * the candidate nearest to the anchor.
  */
 export function locateStatedNumber(rawText: string, options: StatedNumberOptions): NumberMatch | null {
-  const all = findNumbers(rawText, numberFormatFor(options.language));
+  const sources = sourceSpans(rawText);
+  const all = findNumbers(rawText, numberFormatFor(options.language)).filter((m) => !sources.some((s) => m.start < s.end && m.end > s.start));
   if (all.length === 0) return null;
   const numbers = all.filter((m) => !isExcluded(m, options.excluded));
   const label = labelPattern(options.resultLabel);
