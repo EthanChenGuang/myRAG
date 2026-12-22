@@ -3099,3 +3099,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-22 11:55Z calc fix: fix/05.2.1-calc-stated-number @3810761d13e9dc8ed03c1abc79b3e68e9b69fc84 verified (4 files). Prereg 261222-csn-GATES.md (~$0.35, stop $1.00), not run. Review session session_01X342shjUDZgmffdis7TnKz started. Open follow-up: unsupportedNumber in check-step.ts (before RAG_CALC_CHECK on anywhere).
 
 - 2026-12-22 12:12Z calc fix review APPROVED (session_01X342shjUDZgmffdis7TnKz, archived) at a718c366; docs-only follow-up -> head 0b0a0ea8b55cf1e970d0b65a7969e3efc305d0db. Code pin 1f14cc6b (merge commit, no squash). Re-run (~$0.35) waits for owner. Queued for train 104y with exec/04-52-prep @560fec68.
+
+- 2026-12-22 12:13Z owner: "同意重跑计算检查，按你的建议执行". Relayed to 05.2-40 session session_01X342sjZvHa1GjtnSnaHNYt to run per 261222-csn-GATES.md on fix head 0b0a0ea8 (~$0.35, stop $1.00), output branch exec/05.2.1-calc-rerun. Vercel changes via orchestrator.
