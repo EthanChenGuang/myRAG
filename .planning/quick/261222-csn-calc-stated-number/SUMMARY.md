@@ -39,5 +39,14 @@ fix; review added 16, of which 15 failed on the first version of the fix (it ski
 the result). Two first-version cases were changed to match the narrower rule: `, page 3` after a file name was dropped and
 the zh locator is now bracketed.
 
-## Next
-The live re-run is registered in `261222-csn-GATES.md` and not started. `RAG_CALC_CHECK` stays off on every site.
+## Live re-run (2026-12-22)
+Run under `261222-csn-GATES.md` on `0b0a0ea8`, with owner approval in the running session; spend $0.15. Both runs valid.
+
+D-78 verdict: **not recommended**. `numeric_correctness` was 0.867 with the tool off and 0.400 with it on, and 30 deciding slices dropped by more than 0.02. With the tool on, `calc_not_verified_rate` was 0.533 and `calc_review_rate` 0.578.
+
+Reader audit:
+- Tool off: no reader misses.
+- Tool on: 6 reader misses, all on the tool path near the trace anchor (operands, dates).
+- Bracketed result after a file name: 0 in both arms.
+
+Full results: `261222-csn-REPORT.md`. `RAG_CALC_TOOL` and `RAG_CALC_CHECK` stay off on every site.
