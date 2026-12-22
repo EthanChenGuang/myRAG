@@ -3089,3 +3089,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-21 19:34Z 08.1-12 DONE (session_01X342skBZAe9wzR9jvSque7): head 51159aef7bff3a5a0f035072a88067ee81311d11 verified. Owner words in-session: Start 08.1-12; cap $3.00, actor = owner admin 955dcc1b; Add me as org admin (1 organization_members row, eval org). Dictionary 483 entries applied to workspace layer v1. V5 0.727 (=REF-B, >REF-A); L5 0.301 worse. Restore done, bypass revoked, lock released. Spend $0.86. Train 104w builder session_01X342sm8184gSWeZJ9AEFy2 started from main f663a9ca.
 
 - 2026-12-21 20:17Z train 104w merged: PR #279 head 44a61b859d356223162302bf936ebff323aebbcd (34/34 green) -> main 5afc68ea6c8c3459399b5c42bd6799dfbf45d678. Contains exec/08.1-12 @51159aef (incl. 387a140c). No exec branch ahead of main after this.
+
+- 2026-12-22 11:41Z 07-33 vendor terms: owner approved draft in-session ("同意条款草稿"). exec/07-33-vendor-terms @150118bbf442c10717f1c1a61f88c1a8331578ff verified (2 files). Voyage opt-out unconfirmed (owner step). Train 104x builder session_01X342sjB38Fz5tYv955K7jX started from main 5afc68ea. 07-33 T2 (test-connection, voice) still open.
