@@ -109,8 +109,8 @@
       "switch": null,
       "opt_in": true,
       "multi_tenant": "allowed",
-      "retention": "to_verify",
-      "training": "to_verify",
+      "retention": "as OpenRouter: prompt logging off unless opted in; upstream provider policies apply (checked 2026-12-20)",
+      "training": "as OpenRouter: not trained by OpenRouter; upstream providers vary (checked 2026-12-20)",
       "providers": []
     },
     {
@@ -162,8 +162,8 @@
       "switch": "LANGFUSE_ENABLED",
       "opt_in": true,
       "multi_tenant": "allowed",
-      "retention": "to_verify",
-      "training": "to_verify",
+      "retention": "no default deletion; retention configurable on Pro and Enterprise, minimum 3 days (Langfuse data retention docs, checked 2026-12-20)",
+      "training": "not used to train or fine-tune models (Langfuse privacy FAQ, checked 2026-12-20)",
       "providers": [
         "langfuse"
       ]
@@ -180,8 +180,8 @@
       "switch": "RAG_PARSER_ALLOW_CLOUD",
       "opt_in": false,
       "multi_tenant": "allowed",
-      "retention": "to_verify",
-      "training": "to_verify",
+      "retention": "uploaded files cached 48 hours then deleted; do_not_cache option (LlamaParse FAQ, checked 2026-12-20)",
+      "training": "not used for training (LlamaParse FAQ, checked 2026-12-20)",
       "providers": []
     },
     {
@@ -198,8 +198,8 @@
       "switch": "RAG_OPENAI_EMBEDDINGS_VIA",
       "opt_in": false,
       "multi_tenant": "allowed",
-      "retention": "to_verify",
-      "training": "to_verify",
+      "retention": "API data kept up to 30 days for abuse monitoring; zero data retention by approval (OpenAI API data controls, checked 2026-12-20)",
+      "training": "not used for training unless the organization opts in (OpenAI API data controls, checked 2026-12-20)",
       "providers": []
     },
     {
@@ -216,8 +216,8 @@
       "switch": null,
       "opt_in": false,
       "multi_tenant": "allowed",
-      "retention": "to_verify",
-      "training": "to_verify",
+      "retention": "prompt logging off unless opted in; request metadata kept; upstream provider policies apply (OpenRouter logging guide, checked 2026-12-20)",
+      "training": "OpenRouter does not train; upstream providers vary, filtered with data_collection deny (OpenRouter logging guide, checked 2026-12-20)",
       "providers": []
     },
     {
@@ -320,8 +320,8 @@
       "switch": "RAG_RERANKER",
       "opt_in": true,
       "multi_tenant": "allowed",
-      "retention": "to_verify",
-      "training": "to_verify",
+      "retention": "default retention not stated; zero retention after the organization opts out (Voyage FAQ, checked 2026-12-20)",
+      "training": "used for training unless the organization opts out in the dashboard; opt-out status not confirmed (Voyage FAQ, checked 2026-12-20)",
       "providers": [
         "voyage"
       ]
