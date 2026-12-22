@@ -3103,3 +3103,5 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-22 12:13Z owner: "同意重跑计算检查，按你的建议执行". Relayed to 05.2-40 session session_01X342sjZvHa1GjtnSnaHNYt to run per 261222-csn-GATES.md on fix head 0b0a0ea8 (~$0.35, stop $1.00), output branch exec/05.2.1-calc-rerun. Vercel changes via orchestrator.
 
 - 2026-12-22 12:23Z train 104x merged: PR #280 head 23445e06058228062852beeffd1e1387c32d0d5d (34/34) -> main cdef7c0e9ecfdf934589ee98cb553fa5054cbca1. Contains exec/07-33-vendor-terms @c3a1c5c2 (vendor terms, judge per-route, Voyage opt-out).
+
+- 2026-12-22 12:41Z calc re-run DONE (session_01X342sjZvHa1GjtnSnaHNYt; owner typed approval in-session): exec/05.2.1-calc-rerun @c59244a6fb140ed6395a55d3351d01120fa8a990. Verdict NOT RECOMMENDED: numeric_correctness 0.867->0.400, paraphrase_consistency 0.800->0.067; calc_not_verified 0.533, calc_review 0.578. Reader misses 6 (tool path), verdict unchanged if counted correct. Spend $0.1505. RAG_CALC_TOOL/CHECK stay off. Duplicate owner-started session session_01X342shdNc6LvU9CrEL2dqp (branch claude/eager-shannon-29hwdk) told owner not to approve; not merging it. Queue rerun for train 104z.
