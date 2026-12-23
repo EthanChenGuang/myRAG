@@ -4,6 +4,7 @@
   page-write    the page "写问题" (T2); refused when a passage sentence would stand in it
   intake        checks on the owner's questions (H4-3, H4-4, H4-6) (T4)
   site-requests the request file of the site leg (D3); it sends nothing: the live run waits for `start fzh site candidates`
+  site-convert  the finished site run's `traces.jsonl` as the input of `pool --site`; no database is read
   pool          local lexical leg, optional site candidates, seeded order (T4)
   page-confirm  the page "确认证据" (T5)
   freeze        items, H4 checks, ids and salts, H2 lines, private files and the counts-only record (T7)
@@ -35,9 +36,8 @@ import keys as corpus_keys  # noqa: E402
 
 SEED = 42
 HALVES = ('dev', 'test')
-# H2 registers 114 DEV and 26 TEST questions written, but its rows add up to 106 and 24: the no-answer items that are
-# "found" come out of questions written for an answer. The 8 and 2 places they need are Chinese ones, so D1 stays at 36.
-WRITTEN = {('zh', 'dev'): 60 + 8, ('zh', 'test'): 12 + 2, ('en', 'dev'): 30, ('en', 'test'): 6,
+# Amendment 1 (A1-1) of the gates file.
+WRITTEN = {('zh', 'dev'): 68, ('zh', 'test'): 14, ('en', 'dev'): 30, ('en', 'test'): 6,
            ('k1', 'dev'): 8, ('k1', 'test'): 3, ('k2', 'dev'): 8, ('k2', 'test'): 3}
 PER_PASSAGE = 2
 LEG_TOP, POOL_MAX, IT_TOP = 10, 12, 5
@@ -48,6 +48,8 @@ KIND_LABEL = {'annual_report': '年报', 'authority_report': '监管机构报告
               'standard_material': '会计准则材料', 'guideline': '监管指引'}
 LIMIT_LINE = ('A no-answer label means "the owner found no answer among the pooled candidates and by search in the Chinese '
               'and English text"; it is not a proof over the whole corpus.')
+ENGLISH_LIMIT = ('Known limits (Amendment 1): no-answer labels are weaker for English text, because no table and not every English paragraph '
+                 'could be searched; the local leg rarely finds English passages; 18 of the 33 Chinese files on the cards showed no heading.')
 
 
 def say(*parts):
@@ -424,6 +426,41 @@ def cmd_site_requests(args):
     say(f'site requests written: {len(items)}. Nothing was sent. The run needs the estimate shown to the owner and the word `start fzh site candidates`')
 
 
+def cmd_site_convert(args):
+    """The first ten candidates of each question as the site ranked them, before any refusal. A question without its trace
+    or with a failed stage stops the conversion, so a failed search is never read as "nothing found"."""
+    from rag_sidecar.contracts.eval_run import RagTrace
+    questions = {one['key']: one['question'] for one in read_json(args.intake)['questions']}
+    manifest = golden_draft.load_manifest(os.path.join(args.corpus, 'manifest.csv'))
+    names = {}
+    for row in manifest:
+        name = os.path.basename(row['md_path'])
+        names[name.casefold()] = names[os.path.splitext(name)[0].casefold()] = name
+    traces = {}
+    for line in golden_draft.read_jsonl(args.traces):
+        trace = RagTrace.model_validate(line)
+        key = (trace.item_id or '').removeprefix('fzh-req-')
+        if key not in questions or key in traces or trace.query != questions[key]:
+            refuse('a trace belongs to no question of this intake, or a question has two')
+        traces[key] = trace
+    missing = len(questions) - len(traces)
+    failed = sum(bool({'error', 'timeout', 'aborted'} & set(trace.stage_status.values())) for trace in traces.values())
+    if missing or failed:
+        refuse(f'{missing} questions have no trace and {failed} have a failed stage; run those again')
+    out, unknown = [], 0
+    for key in sorted(traces):
+        for hit in sorted(traces[key].candidates, key=lambda one: one.rank)[:LEG_TOP]:
+            document = names.get(os.path.basename(hit.document_name or '').casefold())
+            unknown += document is None
+            out.append({'key': key, 'rank': hit.rank, 'document': document, 'heading': '', 'text': hit.content})
+    if unknown:
+        refuse(f'{unknown} candidates name a document the manifest does not hold')
+    write_private(args.out, dump_lines(out))
+    empty = sum(not trace.candidates for trace in traces.values())
+    degraded = sum('degraded' in trace.stage_status.values() for trace in traces.values())
+    say(f'site candidates: {len(out)} for {len(traces)} questions; without a candidate {empty}, with a degraded stage {degraded}')
+
+
 def cmd_pool(args):
     intake = read_json(args.intake)
     if intake['returned']:
@@ -648,7 +685,7 @@ def cmd_freeze(args):
         '| kind | cell | DEV | TEST |', '|---|---|---|---|']
     table = collections.Counter((*one.id.split('-')[1:3], one.split) for one in items)
     record += [f"| {kind} | {cell} | {table[(kind, cell, 'dev')]} | {table[(kind, cell, 'test')]} |" for kind, cell in sorted({key[:2] for key in table})]
-    record += ['', '| drop reason | items |', '|---|---|', *(f'| {reason} | {n} |' for reason, n in sorted(collections.Counter(one['reason'] for one in dropped).items())), '', LIMIT_LINE, '']
+    record += ['', '| drop reason | items |', '|---|---|', *(f'| {reason} | {n} |' for reason, n in sorted(collections.Counter(one['reason'] for one in dropped).items())), '', LIMIT_LINE, '', ENGLISH_LIMIT, '']
     Path(args.record).write_text('\n'.join(record), encoding='utf-8')
     for one in lines:
         say(one)
@@ -661,6 +698,7 @@ def parser():
     commands = {
         'topics': (cmd_topics, ['corpus', 'out']), 'page-write': (cmd_page_write, ['topics', 'corpus', 'out']),
         'intake': (cmd_intake, ['questions', 'topics', 'golden-v1', 'out']), 'site-requests': (cmd_site_requests, ['intake', 'out']),
+        'site-convert': (cmd_site_convert, ['traces', 'intake', 'corpus', 'out']),
         'pool': (cmd_pool, ['intake', 'corpus', 'out']), 'page-confirm': (cmd_page_confirm, ['pool', 'corpus', 'out']),
         'freeze': (cmd_freeze, ['questions', 'intake', 'pool', 'decisions', 'corpus', 'out-dir', 'record', 'owner-minutes', 'spend'])}
     for name, (run, required) in commands.items():
@@ -671,7 +709,7 @@ def parser():
         if name == 'topics':
             cmd.add_argument('--english', choices=('yes', 'no'), required=True, help='decision D1')
         if name == 'pool':
-            cmd.add_argument('--site', default=None, help='decision D3: JSON Lines {key, rank, document, heading, text} of the started site leg')
+            cmd.add_argument('--site', default=None, help='decision D3: the output of site-convert')
         if name in ('intake', 'freeze'):
             cmd.add_argument('--final', action='store_true', help='the owner has rewritten once; drop what still fails the PII check')
     return p

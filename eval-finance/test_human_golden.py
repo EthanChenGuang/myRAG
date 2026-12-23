@@ -214,6 +214,31 @@ class Flow(Base):
         hit = next(c for c in line['candidates'] if c['language'] == 'en' and c['text'].startswith('Header'))
         self.assertEqual(passages[hit['pid']]['segments'][0], ['Header not in the file.', 0])
 
+    def test_site_run_converts_into_the_pool(self):
+        import rag_eval
+        base = json.loads((Path(rag_eval.__file__).parents[2] / 'tests/fixtures/tokenizer_runs/run-a/traces.jsonl').read_text(encoding='utf-8').splitlines()[0])
+        self.intake(self.questions())
+        manifest = golden_draft.load_manifest(self.corpus / 'manifest.csv')
+        english = next(os.path.basename(row['md_path']) for row in manifest if row['language'] == 'en')
+        hit = {'chunk_id': 'c', 'document_id': 'd', 'document_name': english, 'similarity': 0.5, 'has_image': False}
+        traces = [{**base, 'item_id': f"fzh-req-{one['key']}", 'query': one['question'], 'refused': True, 'kept': [], 'stage_status': {'search': 'ok'},
+                   'candidates': [{**hit, 'rank': rank, 'content': f'The kettle note {rank} is signed.'} for rank in range(12, 0, -1)]}
+                  for one in hg.read_json(self.p / 'intake.json')['questions']]
+
+        def convert(lines):
+            (self.p / 'traces.jsonl').write_text(hg.dump_lines(lines))
+            return run('site-convert', '--traces', self.p / 'traces.jsonl', '--intake', self.p / 'intake.json', '--corpus', self.corpus, '--out', self.p / 'converted.jsonl')
+        self.assertIn('1400 for 140 questions', convert(traces))
+        pool, _ = self.make_pool('--site', self.p / 'converted.jsonl')
+        self.assertTrue(all(len(line['legs']['site']) == 10 for line in pool))
+        self.assertTrue(all(any(c['language'] == 'en' for c in line['candidates']) for line in pool))
+        broken = [traces[1:], traces + traces[:1], [{**traces[0], 'stage_status': {'search': 'error'}}, *traces[1:]],
+                  [{**traces[0], 'query': '别的问题'}, *traces[1:]],
+                  [{**traces[0], 'candidates': [{**traces[0]['candidates'][0], 'document_name': 'other.md'}]}, *traces[1:]]]
+        for lines in broken:
+            with self.assertRaises(SystemExit):
+                convert(lines)
+
     def test_segments_join_and_keep_abbreviations(self):
         for text in ('第一句。第二句；\n\n第三句', 'The U.S. unit of Box Inc. sold 3.5 boxes. It closed.\n- next', '  前空。 '):
             parts = hg.segments_of(text)
@@ -242,6 +267,7 @@ class Flow(Base):
                 self.assertIn(span.quote, path.read_text(encoding='utf-8'))
         record = (self.tmp / 'record.md').read_text(encoding='utf-8')
         self.assertIn(hg.LIMIT_LINE, record)
+        self.assertIn(hg.ENGLISH_LIMIT, record)
         self.assertFalse(any(one.question in record or (one.expected_answer or '三月交。') in record for one in items))
 
     def test_freeze_drop_reasons_and_floor_line(self):
@@ -347,6 +373,17 @@ const fs = require('fs');
   await other.setInputFiles('#load', { name: 'd.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(out.decisions.data)) });
   await other.waitForFunction(() => document.getElementById('load-note').textContent !== '');
   out.loaded = (await save(other)).data;
+  const shell = write + '.frame.html';
+  for (const allow of ['allow-scripts', 'allow-scripts allow-same-origin']) {
+    fs.writeFileSync(shell, '<iframe sandbox="' + allow + '" style="width:900px;height:900px" src="file://' + write + '"></iframe>');
+    const framed = await (await browser.newContext()).newPage();
+    await framed.goto('file://' + shell);
+    const inner = framed.frameLocator('iframe');
+    await inner.locator('textarea[id^=c]').first().fill('框架里的木箱什么时候登记？');
+    await inner.locator('#copy').click();
+    await inner.locator('#export-note', { hasText: '复制' }).waitFor();
+    (out.framed = out.framed || []).push([await inner.locator('#export-text').inputValue(), await inner.locator('#nostore').isVisible()]);
+  }
   out.requests = requests; out.errors = errors;
   await browser.close();
   console.log(JSON.stringify(out));
@@ -371,6 +408,8 @@ class Browser(Base):
         self.assertEqual(out['kept'], '<b>木箱</b>什么时候登记？')
         self.assertEqual(out['questions']['name'], f"questions-{hg.sha_json(self.topics)[:8]}.json")
         self.assertEqual(out['questions']['data']['questions'][0]['question'], out['kept'])
+        self.assertEqual([len(json.loads(text)['questions']) for text, _ in out['framed']], [1, 1])
+        self.assertTrue(out['framed'][0][1])  # a frame without storage says that progress is not kept
         self.assertTrue(out['filled'])
         self.assertIn('第 2 题', out['second'])
         self.assertGreater(out['found'], 0)

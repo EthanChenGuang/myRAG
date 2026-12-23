@@ -2,7 +2,8 @@
 
 Built the way `rag_eval.golden_review.queue_page` builds its page: the data is inline (one JSON block that no browser
 executes), one meta Content-Security-Policy allows the page's own script and style by their SHA-256 and nothing else, so
-the page makes no network request. Every text is set with `textContent`. Progress is kept in local storage under the
+the page makes no network request. A private artifact runs in a frame that blocks downloads, so the export text and its
+copy button always stand beside the download. Every text is set with `textContent`. Progress is kept in local storage under the
 page hash; a page that cannot store says so, and an exported file can be loaded again to go on. The export functions are
 pure and stand between the markers `export:begin` and `export:end`, so a test runs them without a browser. The confirm
 page carries no score, rank, leg name, half or question kind.
@@ -79,7 +80,11 @@ function showExport(copy) {
   if (!copy) download(text);
   byId("export-text").value = text;
   byId("export-box").hidden = false;
-  if (copy && navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+  const say = function (note) { byId("export-note").textContent = note; };
+  const byHand = function () { byId("export-text").focus(); byId("export-text").select(); say("没有自动复制。下面的文字已选中，请手动复制。"); };
+  if (!copy) say("如果没有出现下载的文件，请点“复制导出内容”。");
+  else if (!navigator.clipboard) byHand();
+  else navigator.clipboard.writeText(text).then(function () { say("已复制。请粘贴到私下发给调度员的消息或文件里。"); }, byHand);
 }
 byId("export").addEventListener("click", function () { showExport(false); });
 byId("copy").addEventListener("click", function () { showExport(true); });
@@ -381,7 +386,7 @@ TOOLS = (
     '<div class="controls"><button type="button" id="export">导出</button><button type="button" id="copy">复制导出内容</button>'
     '<span><input class="hide" type="file" id="load" accept=".json,application/json"><label class="file" for="load">载入进度</label></span></div>'
     '<p id="load-note" role="status"></p>'
-    '<div id="export-box" hidden><label for="export-text">导出内容（下载没有开始时，复制这里的全部文字）</label>'
+    '<p id="export-note" role="status"></p><div id="export-box" hidden><label for="export-text">导出内容</label>'
     '<textarea id="export-text" readonly rows="4"></textarea></div>')
 WRITE_BODY = (
     '<div class="bar"><h1>写问题</h1><p id="status" role="status"></p>' + NOSTORE + '</div>'
@@ -389,7 +394,7 @@ WRITE_BODY = (
     '不要照抄标题里的字眼，不要写人名、电话、邮箱、账号。某张卡片想不出来，可以在同一组的别的卡片多写一个。</p>'
     '<div id="cards"></div>'
     '<h2 id="source-list">库里有哪些机构和文件</h2><p class="muted">写“库里没有的问题”时对照这份清单。</p><div id="sources"></div>'
-    '<h2>导出</h2><p>写完后点“导出”，把下载的文件私下发给调度员。没写完也可以先导出存一份。</p>' + TOOLS)
+    '<h2>导出</h2><p>写完后点“导出”，把下载的文件私下发给调度员；没有出现文件时，点“复制导出内容”再粘贴发送。没写完也可以先导出存一份。</p>' + TOOLS)
 CONFIRM_BODY = (
     '<div class="bar"><p id="status" role="status"></p>' + NOSTORE +
     '<h1 id="question" class="q" tabindex="-1"></h1>'
@@ -404,7 +409,7 @@ CONFIRM_BODY = (
     '<div class="controls" role="group" aria-label="决定"><button type="button" data-choice="evidence" aria-pressed="false">确认这个答案</button>'
     '<button type="button" data-choice="no_answer" aria-pressed="false">库里没有答案</button>'
     '<button type="button" data-choice="skip" aria-pressed="false">跳过</button></div>'
-    '<h2>导出</h2><p>全部做完后点“导出”，把下载的文件私下发给调度员。</p>' + TOOLS)
+    '<h2>导出</h2><p>全部做完后点“导出”，把下载的文件私下发给调度员；没有出现文件时，点“复制导出内容”再粘贴发送。</p>' + TOOLS)
 
 
 def _csp_hash(text):
@@ -422,20 +427,20 @@ def _inline_json(data):
     return text.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
 
 
-def _page(title, body, script, data):
+def _page(title, about, body, script, data):
     script = script.replace('COMMON_PART', COMMON)
     return ('<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8">'
             f'<meta http-equiv="Content-Security-Policy" content="{html.escape(content_security_policy(script), quote=True)}">'
             '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">'
-            f'<title>{title}</title><style>{STYLE}</style></head><body><main>{body}</main>'
+            f'<title>{title}</title><meta name="claude:search" content="{about}"><style>{STYLE}</style></head><body><main>{body}</main>'
             f'<script type="application/json" id="data">{_inline_json(data)}</script><script>{script}</script></body></html>\n')
 
 
 def write_page(data):
     """data: {sha256, blocks: [{id, title, hint}], cards: [{id, block, title, quota, docs}], sources: [{name, items}]}"""
-    return _page('写问题', WRITE_BODY, WRITE_SCRIPT, data)
+    return _page('写问题', '一个中文填写页。按文件名和章节标题分成卡片，每张卡片写几个问题，页面显示还需几个，最后导出或复制结果。', WRITE_BODY, WRITE_SCRIPT, data)
 
 
 def confirm_page(data):
     """data: {sha256, items: [{key, q, c: [pid]}], passages: {pid: {d, h, l, s: [[text, tappable 0 or 1]]}}}"""
-    return _page('确认证据', CONFIRM_BODY, CONFIRM_SCRIPT, data)
+    return _page('确认证据', '一个中文确认页。每屏一个问题，在段落里点一下能回答的句子，写简短答案，最后导出或复制结果。', CONFIRM_BODY, CONFIRM_SCRIPT, data)
