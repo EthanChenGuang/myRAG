@@ -125,3 +125,34 @@ shown to the owner.
 
 It registers how the set is made. It registers no measurement on it. The floor fit of 04-52, any ship check and any
 gate that reads `finance human v1` keep or get their own registration (PLAN.md, section "Afterwards").
+
+## Amendment 1 (2026-12-23)
+
+Written and pushed before the owner writes a question. No question, candidate, label or result exists. The text above
+is not edited; where it differs from this section, this section holds.
+
+Decisions of the owner (2026-12-23, "都按推荐", relayed by the orchestrator): D1 yes (36 questions may target English
+files), D2 answer mode A, D3 yes (the site leg still runs only after the word `start fzh site candidates`), D4 drop.
+
+**A1-1 Written counts (corrects the table of H2).** The rows of H2 add up to 130 places (106 DEV, 24 TEST), while its
+sum line registers 140 (114, 26): the "found" no-answer items come out of questions written for an answer and have no
+places of their own. The 10 missing places are Chinese questions on Chinese files. The sums 114, 26 and 140 stand.
+
+| Kind | DEV | TEST | Sum |
+|---|---|---|---|
+| zh question, zh evidence | 68 | 14 | 82 |
+| zh question, en evidence (D1) | 30 | 6 | 36 |
+| no answer, by construction (K1 and K2, half each) | 16 | 6 | 22 |
+| Written in all | 114 | 26 | 140 |
+
+At most 2 questions per passage stays the rule for the places the write page offers. The readings of H2 do not change.
+
+**A1-2 Known limits, printed in the record beside the limit of H3.**
+
+- "No answer" labels are weaker for English text than for Chinese text. The confirm page and the local leg hold text
+  passages only: no table, and 12% (DEV groups) and 23% (TEST groups) of the English text outside tables lies in no
+  passage. For Chinese text that share is below 1%.
+- The local leg matches character pairs, so a Chinese question rarely finds an English passage. In a trial with
+  placeholder questions none of the 36 English-file questions got an English candidate. English candidates therefore
+  come from the site leg (D3) and from the owner's search.
+- 18 of the 33 Chinese files on the cards have no section heading. The owner writes those questions from the file name.
