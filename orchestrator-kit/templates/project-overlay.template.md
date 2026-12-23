@@ -1,6 +1,6 @@
 # Orchestrator overlay: <PROJECT>
 
-Copy this file to `.claude/orchestrator-overlay.md` and fill in every `<…>`. Write "none" where something does not apply. Names of secrets are fine; values never are. No personal email addresses.
+Copy this file to `.claude/rules/orchestrator-overlay.md` and fill in every `<…>`. Write "none" where something does not apply. Names of secrets are fine; values never are. No personal email addresses.
 
 Last updated: <YYYY-MM-DD>
 

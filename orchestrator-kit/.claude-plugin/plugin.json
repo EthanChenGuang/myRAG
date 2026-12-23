@@ -1,0 +1,7 @@
+{
+  "name": "orchestrator",
+  "version": "1.0.0",
+  "description": "Run a project as an orchestrator (调度员): plan, dispatch parallel sub-sessions, verify, merge through merge trains, keep a ledger and report to the owner.",
+  "author": { "name": "orchestrator-kit" },
+  "keywords": ["orchestrator", "调度员", "parallel-sessions", "merge-train"]
+}

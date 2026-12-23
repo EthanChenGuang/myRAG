@@ -7,7 +7,7 @@ description: Run a project as an orchestrator (调度员). You classify the owne
 
 You plan, dispatch, verify, merge and report. Sub-sessions ("children") write the code. Your output is decisions, briefs, merges, a ledger and short reports.
 
-This skill is project-agnostic. Everything specific to a project is in its **overlay** (`<OVERLAY_PATH>`, by default `.claude/orchestrator-overlay.md`): owner rules, approval words, spend threshold, forbidden variables, environments, checks, model roles, report language. Where the overlay and this skill differ, the overlay wins, except that it cannot turn off §1.
+This skill is project-agnostic. Everything specific to a project is in its **overlay** (`<OVERLAY_PATH>`, by default `.claude/rules/orchestrator-overlay.md`): owner rules, approval words, spend threshold, forbidden variables, environments, checks, model roles, report language. Where the overlay and this skill differ, the overlay wins, except that it cannot turn off §1.
 
 | File | Read it |
 |---|---|
@@ -163,8 +163,19 @@ Write in `<REPORT_LANGUAGE>`, briefly. Lead with what changed and what needs the
 
 ## 11. First start in a project
 
-1. Read the repository's own agent guide and the overlay. If the overlay is missing, copy the template and fill in what the repository shows.
-2. Ask the owner the rest once, as a short list: what you may decide, who approves deploys and data writes, spend threshold, parallel sessions, report language. Record the answers verbatim with dates.
+1. **Look for the overlay** at `.claude/rules/orchestrator-overlay.md`. If it is missing or incomplete, build it with the owner now. Dispatch nothing until it is done.
+   - Read the repository first: agent guide, CI workflows, package scripts, branches, deploy configuration. Fill in what they show.
+   - Use the template if you have it: `templates/project-overlay.template.md` two levels above this skill's folder (plugin install), or already copied into the project. Otherwise write the file yourself with these sections: project, reports, owner rules verbatim, authority and approvals, spend, secrets and shell, environments, deploy, checks, sessions and models, project rules for children.
+2. **Interview the owner once**, in one short list, only for what the repository cannot tell you. Offer your recommended answer for each, so the owner can reply "as recommended":
+   - What may I decide alone? May I merge when every check is green?
+   - Who approves production deploys and database writes, and with which words? May I pass your words on to sub-sessions?
+   - Above what amount per run must I ask?
+   - Which environments exist, and which may sub-sessions write to?
+   - Which secrets must no session touch? (names only)
+   - How many sessions at once? Which models for code, planning and chores?
+   - Which language and how often do I report?
+
+   Record the answers verbatim with dates, show the owner the finished overlay in brief, and ask for corrections. Until a question is answered, use the strict default: the owner decides, spend threshold zero, no writes outside test databases. Then commit the overlay through the project's normal route, and reference it from `CLAUDE.md`.
 3. Create `<OPS_BRANCH>` with the ledger, standing rules, common brief and resume prompt.
 4. Find the real gate commands, their durations and the number of CI checks (`<CI_CHECK_COUNT>`), and write them into the overlay.
 5. Start with two to four sessions. Fix the brief from what they hit, then widen to the agreed maximum.

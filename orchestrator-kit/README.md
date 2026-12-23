@@ -2,7 +2,7 @@
 
 你只对一个会话说话，它就是调度员。它把你的要求拆成任务，同时开多个子会话去做，再核对、合并，最后向你简短汇报。它自己不写产品代码。
 
-这个工具包把这套方法从 myRAG 里抽了出来，可以放进任何代码仓库。
+这个仓库把这套方法做成了一个 Claude Code skill，可以放进任何代码仓库。
 
 ## 这套方法怎么运转
 
@@ -29,35 +29,63 @@
 | 密钥 | 只在安全表单或设置页填写 | 给你链接，从不在聊天里要 |
 | 签字、接受风险 | 亲自决定 | 列出事项和建议 |
 
-花钱的上限由你定。myRAG 用的是每次 3 美元。
+花钱的上限由你定，例如每次 3 美元。
 
 ## 装到新项目
 
-**最省事的办法：** 在新项目里开一个会话，把 `orchestrator-kit` 文件夹交给它，然后说："按 README 安装调度员，不清楚的一次问完我。"
+**最省事的办法：** 在新项目里开一个会话，发这一句话：
 
-自己动手的话，在新项目的根目录执行：
-
-```bash
-KIT=/path/to/orchestrator-kit   # 改成工具包的实际位置
-mkdir -p .claude/skills
-cp -r "$KIT/skill" .claude/skills/orchestrator
-cp "$KIT/project-overlay.template.md" .claude/orchestrator-overlay.md
+```
+安装 https://github.com/EthanChenGuang/orchestrator-kit 里的 orchestrator skill，按说明填好项目配置，然后当调度员。
 ```
 
-然后做三件事：
+这个仓库是私有的，所以新会话要有权限读取它。云端会话读不到时，把这个仓库也加进会话。
 
-1. **填写 `.claude/orchestrator-overlay.md`。** 这是项目说明，写你的规则原话、同意用语、花钱上限、禁用的密钥变量、环境、上线办法、检查清单、模型分工和汇报语言。写法可以参考 `myrag-overlay.md`。只写密钥的名字，不写内容。
-2. **在 `CLAUDE.md` 里加上这几行：**
+自己动手的话，有两种装法。
 
-   ```markdown
-   ## Orchestrator
-   When the owner asks you to act as orchestrator (调度员), use the `orchestrator` skill
-   and read `.claude/orchestrator-overlay.md` first. Child sessions follow their brief.
-   ```
+### 装法一：插件
 
-3. **提交并推送到主干。** 云端会话每次都重新拉取代码，没推送的内容它看不到。
+适合在自己电脑上用 Claude Code。依次输入：
 
-如果项目里已经有别的调度员 skill，只留一个，免得两个同时被触发。myRAG 目前用的是 `gsd-orchestrator`，这个工具包没有改动它。
+```
+/plugin marketplace add EthanChenGuang/orchestrator-kit
+/plugin install orchestrator@orchestrator-kit
+```
+
+### 装法二：复制文件
+
+适合云端会话，或者不想用插件的时候。在新项目的根目录执行：
+
+```bash
+KIT=/path/to/orchestrator-kit   # 改成本仓库的实际位置
+mkdir -p .claude/skills .claude/rules
+cp -r "$KIT/skills/orchestrator" .claude/skills/orchestrator
+cp "$KIT/templates/project-overlay.template.md" .claude/rules/orchestrator-overlay.md
+```
+
+然后提交并推送到主干。云端会话会重新拉取代码，没推送的内容它看不到。
+
+两种装法选一种就行。如果项目里已经有别的调度员 skill，只留一个，免得两个同时被触发。
+
+### 填写项目配置
+
+项目配置是 `.claude/rules/orchestrator-overlay.md`，写你的规则原话、同意用语、花钱上限、禁用的密钥变量、环境、上线办法、检查清单、模型分工和汇报语言。只写密钥的名字，不写内容。
+
+**你可以不自己填。** 第一次使用时，如果配置不存在或没填完，调度员会：
+
+1. 先读代码仓库，把能查到的填好。
+2. 把剩下的问题一次列给你，每个都附上建议答案。你可以直接回"按建议"。
+3. 写好配置，给你看一遍，再开始派任务。
+
+没回答的问题按最严格的办法处理：由你决定，不花钱，不写数据库。
+
+最后在 `CLAUDE.md` 里加上这几行（调度员也可以替你加）：
+
+```markdown
+## Orchestrator
+When the owner asks you to act as orchestrator (调度员), use the `orchestrator` skill
+and read `.claude/rules/orchestrator-overlay.md` first. Child sessions follow their brief.
+```
 
 ## 开始使用
 
@@ -65,7 +93,7 @@ cp "$KIT/project-overlay.template.md" .claude/orchestrator-overlay.md
 
 ```
 你当调度员，按 orchestrator skill 工作：只规划、派任务、核对、合并和汇报，不自己写产品代码。
-先读 .claude/orchestrator-overlay.md，缺的内容一次问完我。
+先读 .claude/rules/orchestrator-overlay.md，缺的内容一次问完我。
 这次的目标：<写你的目标>
 ```
 
@@ -93,12 +121,13 @@ cp "$KIT/project-overlay.template.md" .claude/orchestrator-overlay.md
 
 | 文件 | 用途 |
 |---|---|
-| `skill/SKILL.md` | 调度员的工作规则，任何项目通用 |
-| `skill/reference/prompt-templates.md` | 给各类子会话的任务说明模板 |
-| `skill/reference/ledger-format.md` | 账本格式和交接办法 |
-| `skill/reference/merge-train.md` | 合并列车的步骤 |
-| `skill/reference/owner-report.md` | 向你汇报和请你同意的格式 |
-| `project-overlay.template.md` | 每个项目要填写的空白模板 |
-| `myrag-overlay.md` | 填好的例子（myRAG） |
+| `skills/orchestrator/SKILL.md` | 调度员的工作规则，任何项目通用 |
+| `skills/orchestrator/reference/prompt-templates.md` | 给各类子会话的任务说明模板 |
+| `skills/orchestrator/reference/ledger-format.md` | 账本格式和交接办法 |
+| `skills/orchestrator/reference/merge-train.md` | 合并列车的步骤 |
+| `skills/orchestrator/reference/owner-report.md` | 向你汇报和请你同意的格式 |
+| `templates/project-overlay.template.md` | 每个项目要填写的空白模板 |
+| `examples/example-overlay.md` | 填好的例子（虚构项目） |
+| `.claude-plugin/` | 插件安装所需的信息 |
 
-除了这份说明，其他文件用英文写，方便各个项目共用。汇报用什么语言，由你在项目说明里定。
+除了这份说明，其他文件用英文写，方便各个项目共用。汇报用什么语言，由你在项目配置里定。
