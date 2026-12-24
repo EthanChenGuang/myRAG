@@ -1,6 +1,8 @@
+The orchestrator skill lives in https://github.com/EthanChenGuang/orchestrator-kit (private); this file is the myRAG project overlay for it.
+
 # Orchestrator overlay: myRAG (worked example)
 
-This is the kit's `templates/project-overlay.template.md` (`orchestrator-kit/`) filled in for myRAG. It shows how concrete the answers should be. It is an example, not the live record: the owner's current rules are in `handoff/standing-rules.md` on `ops/orchestrator-briefs`, and that file wins. In this repository the active skill is still `.claude/skills/gsd-orchestrator/`.
+This is the kit's `templates/project-overlay.template.md` filled in for myRAG. It shows how concrete the answers should be. It is an example, not the live record: the owner's current rules are in `handoff/standing-rules.md` on `ops/orchestrator-briefs`, and that file wins. In this repository the active skill is still `.claude/skills/gsd-orchestrator/`.
 
 Last updated: 2026-12-23. Compiled from `standing-rules.md` at `a912d2e687d2393fae9cc23c232febbd82ad801d` and `main` at `b83b0da8c8451b583042f5c447fa62d7952adab9`.
 
