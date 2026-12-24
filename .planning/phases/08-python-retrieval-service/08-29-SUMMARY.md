@@ -1,11 +1,11 @@
 ---
 phase: 08-python-retrieval-service
 plan: 29
-status: in_progress
+status: complete
 requirements: [PYR-05]
 ---
 
-# 08-29 Summary (in progress)
+# 08-29 Summary
 
 ## Task 1: runbook
 Done on main (`69c66040`, `68c8a271`).
@@ -20,7 +20,8 @@ Done on main (`69c66040`, `68c8a271`).
 - Start-up after idle, seen from the session: `/health` took 7.0 s on the first call after deploy and 4.0 s later, 0.7 s warm. Plan 08-30 needs warm-up calls before each window.
 - Contract check: `rag-fin` production runs `c6ca5041`, older than the image. Capability version is 1 on both sides and the retrieve contract differs only by one optional request field, so the two are compatible.
 
-## Task 3: Vercel variables on rag-fin
-Open. `RAG_RETRIEVAL_RUNTIME` stays unset (`ts`).
+## Task 3: Vercel variables on rag-fin (done, 2026-12-24)
+- `RAG_RETRIEVAL_RUNTIME` stays unset (`ts`).
 - 2026-12-24: the owner saved `RAG_SIDECAR_SECRET` and `RAG_RETRIEVE_TOKEN_SECRET` (production, sensitive).
-- Requested from the orchestrator: `RAG_SIDECAR_URL`, `RAG_RETRIEVAL_LOG=ids` (plan 08-30) and a redeploy of `c6ca5041`.
+- The orchestrator added `RAG_SIDECAR_URL` and `RAG_RETRIEVAL_LOG=ids` (plan 08-30) and, with the owner's consent, redeployed `c6ca5041`: `dpl_5v2DVfjGpjaZBfiw1X8uaocbiiUF`, READY 2026-12-24T20:29:41Z.
+- App check: the 36 chat rows of the TS window carry no `python_runtime` stage.
