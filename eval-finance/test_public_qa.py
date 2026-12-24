@@ -123,6 +123,16 @@ class Fetch(unittest.TestCase):
             self.assertEqual([url for url, _ in site.asked].count(H + '/list/3.htm'), 1)
             self.assertEqual(site.asked[-1][0], H + '/list/3.htm')
 
+    def test_redirects(self):
+        handler, request = net._SameHost(), net.urllib.request.Request(H + '/x')
+        with self.assertRaises(net.Missing):
+            handler.redirect_request(request, None, 302, '', {}, 'http://www.a.example/404.htm')
+        with self.assertRaises(net.HostBlocked):
+            handler.redirect_request(request, None, 302, '', {}, 'https://login.example/start')
+        self.assertEqual(handler.redirect_request(request, None, 302, '', {}, H + '/y').full_url, H + '/y')
+        with mock.patch.object(net.urllib.request, 'build_opener', return_value=mock.Mock(open=mock.Mock(side_effect=net.Missing()))):
+            self.assertEqual(net.transport(H + '/x'), (404, b''))
+
     def test_unreadable_robots_leaves_the_host_out(self):
         site = Site({**PAGES, H + '/robots.txt': (500, '')})
         self.assertIn('robots', crawl(site.reader(self.root), SOURCE, set())[1]['stopped'])

@@ -33,8 +33,17 @@ class LimitReached(Exception):
     pass
 
 
+class Missing(Exception):
+    pass
+
+
+ERROR_PAGE = re.compile(r'/(?:404|error)[^/]*$', re.I)
+
+
 class _SameHost(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if ERROR_PAGE.search(urllib.parse.urlsplit(newurl).path):
+            raise Missing('redirect to an error page')
         if urllib.parse.urlsplit(newurl).hostname != urllib.parse.urlsplit(req.full_url).hostname:
             raise HostBlocked('redirect to another host')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -46,6 +55,8 @@ def transport(url):
     try:
         with urllib.request.build_opener(_SameHost()).open(request, timeout=60) as reply:
             return reply.status, reply.read(MAX_BYTES + 1)[:MAX_BYTES]
+    except Missing:
+        return 404, b''
     except urllib.error.HTTPError as error:
         return error.code, error.read(65536)
 
