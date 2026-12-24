@@ -267,3 +267,67 @@ reads the pasted text against the queue hash. 不通过 drops the item; nothing 
 D5: one reader. Typed by the owner in the planning session ("按推荐，一个 reader"). Reader A only (A2-4); reader B does
 not run. Estimated sum $2.35; caps $1.00 (site leg) and $2.50 (reader A). The host allowances and the four start words
 are still to be given.
+
+## Amendment 3 (2026-12-24)
+
+Written and pushed before any registered step: no page has been fetched under `start fzh fetch`, no site request and
+no reader request has been sent, and the owner has seen no item. It is not written before any result. The executor
+ran a trial at $0 on pages that are already in the corpus (as reported by the orchestrator; tooling on
+`ops/orchestrator-briefs` at d2066441f1f6b2426a3ce71ce980bd44c61940b6): 13 press question-and-answer pages, each
+hidden from its own search, 80 pairs. The overlap rule of A2-2 passed 47 of the 80 as answerable, and by the reading
+of the executor most of those quotes did not answer the question; it found 0 no-answer pairs. Those pages cannot
+enter the set (leakage rule of A2-2), so no item of the set was seen. The rules below tighten A2-2 and A2-3 because of
+that trial. The text above is not edited; where it differs from this section, this section holds.
+
+### A3-1 Answerable candidate (replaces that bullet of A2-2)
+
+All of the following, by rules only:
+
+1. The overlap is measured against the answer as frozen: the published answer cut at sentence ends to at most 400
+   characters. Text after the cut counts for nothing. A pair whose first answer sentence is longer than 400 characters
+   is dropped (`answer_long`).
+2. The overlap limits of A2-2 stand (a shared run of at least 20 characters, or a sentence at 3-gram containment 0.6),
+   read on that cut answer. A sentence under 10 characters never counts, as a quote or for the containment.
+3. The quote, or the section path of its passage, shares a specific term with the question itself: a numbered rule
+   (an article, a document number), a name in title marks, a term of the private source list or terminology list, or
+   a common run of at least 4 characters that is not made of function words only. Overlap with the answer alone is
+   not enough (`no_question_term`).
+
+### A3-2 No-answer candidate (replaces that bullet of A2-2)
+
+The pair is below the answerable limits of A3-1 in both legs for every passage of every group, and the question names
+its subject (a rule, a standard, a document or an institution) and that subject is not in the private source list.
+Reader A confirms the label from the 4 best passages (A2-4); without that verdict the item is not shown. A pair below
+the answerable limits whose subject is in the source list, or that names no subject, is dropped (`between`); this is
+what "between the two limits" now means, and the half-overlap limit of A2-2 is no longer read.
+
+### A3-3 Page-dependent questions
+
+Dropped before any other rule (`page_dependent`): a question whose subject is only a pronoun or a deictic name ("this
+notice", "these measures" and their Chinese forms); a question that names a document only by its kind in title marks
+with no proper name; a stock question about the background, the main content or the next steps of the page's own
+document. The patterns live in the driver and are tested on synthetic strings.
+
+### A3-4 Source order (refines A2-2)
+
+Pages are listed and fetched in this order, and the 600-page limit is spent in it: technical implementation
+questions, interpretations and common-question pages first; press question-and-answer pages second. `www.nfra.gov.cn`
+stays only if its `robots.txt` and terms allow an automated read of its public data files; otherwise the host is left
+out and recorded (`host_not_allowed`). The orchestrator reports the network of the environment as unrestricted, so
+the host allowance of A2-2 is not a step for the owner; the executor still records what its environment allows.
+
+### A3-5 F1 (replaces the F1 paragraph of A2-3)
+
+- Count: candidates after A3-1 to A3-3, with at most 2 answerable candidates counted per evidence passage (rule A1-1).
+  The number of distinct evidence passages is printed beside it. Limits unchanged: DEV answerable at least 110, DEV
+  no-answer at least 30.
+- Calibration before the count is trusted, at $0: 20 answerable candidates drawn with seed 42 over the question
+  hashes (all of them if fewer than 20) are read by the executor session against their quote and passage. Recorded:
+  counts only (`calibration: <n> of 20 correct`). No paid call, and no text in any committed file. This is a read by
+  a model session, not by a person, and the record says so.
+- `calibration` below 14 of 20: stop, report, ask the owner. The rules are not tuned again after this read; a further
+  change is a new amendment.
+- `F1: FAIL (<counts>)` stops as in A2-3. The DEV part holds 95 Chinese text passages, so at most 190 candidates can
+  count and a pass needs at least 55 distinct passages with usable questions.
+
+A2-4 (spend), A2-5 (page) and A2-6 (D5) stand.
