@@ -4,6 +4,7 @@
  "note": "Page list, names and selection rules only. Written before any fetch, from the saved listings of the finance corpus and from web search results; no page of these hosts was opened. An address that answers 404 is recorded as missing and nothing is put in its place. index: a listing page. pages: a page of questions. index_links and page_links are matched against the path of a link, page_titles against its text; both must match for a question page; a link that matches page_links_any needs no title (a section that holds only questions). next: further pages of a listing, tried from 1 until one is missing. A question page whose address is a source address of the corpus manifest is not fetched.",
  "order": "All listings are read first. Then the technical pages of every host (page_links_any, or a title that matches technical_titles), then the press pages, until 600 requests are used.",
  "technical_titles": "实施问|问题解答|常见问题|监管规则适用指引|监管问答",
+ "added": "2026-12-24, after the first listing pass: further pages of two subsections of the technical section (pppkjclsswd, jrgjzzss).",
  "max_requests": 600,
  "spacing_s": 2.0,
  "hosts": [
@@ -16,6 +17,8 @@
     {"url": "https://kjs.mof.gov.cn/zt/kjzzss/sswd/srzzsswd/", "next": "index_{n}.htm", "max_next": 10},
     {"url": "https://kjs.mof.gov.cn/zt/kjzzss/sswd/zlzzsswd/", "next": "index_{n}.htm", "max_next": 10},
     {"url": "https://kjs.mof.gov.cn/zt/kjzzss/sswd/zfbzzzsswd/", "next": "index_{n}.htm", "max_next": 10},
+    {"url": "https://kjs.mof.gov.cn/zt/kjzzss/sswd/pppkjclsswd/", "next": "index_{n}.htm", "max_next": 5},
+    {"url": "https://kjs.mof.gov.cn/zt/kjzzss/sswd/jrgjzzss/", "next": "index_{n}.htm", "max_next": 5},
     {"url": "https://kjs.mof.gov.cn/zhengcejiedu/", "next": "index_{n}.htm", "max_next": 30}
    ],
    "index_links": "^/zt/kjzzss/sswd/[a-z0-9]+/(index\\.htm)?$",
