@@ -18,4 +18,4 @@ requirements: [PYR-05]
 - Open. Recommendation: `keep-optional-off` and tear the Lambda down. No default changed.
 
 ## Production state
-- `RAG_RETRIEVAL_RUNTIME` unset (`ts`) on every deployment; no retrieval sidecar deployed.
+- `RAG_RETRIEVAL_RUNTIME` unset (`ts`) on every deployment; the retrieval Lambda is deployed (08-29) and no app is configured to call it.
