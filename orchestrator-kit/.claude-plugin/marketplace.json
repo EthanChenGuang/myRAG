@@ -1,0 +1,12 @@
+{
+  "name": "orchestrator-kit",
+  "description": "Portable orchestrator (调度员) skill for any repository.",
+  "owner": { "name": "orchestrator-kit" },
+  "plugins": [
+    {
+      "name": "orchestrator",
+      "source": "./",
+      "description": "Plan, dispatch, verify, merge and report across parallel sub-sessions, with one overlay file per project."
+    }
+  ]
+}
