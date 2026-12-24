@@ -45,6 +45,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:.5rem 0;z-index:1}
 .bar p{margin:.25rem 0}
 .q{font-size:1.2rem;font-weight:600}
+mark{background:var(--mark);color:var(--mark-fg)}
+.dock{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:.75rem 0}
+.dock button{flex:1;min-height:56px;font-weight:600}
 .hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hide:focus-within+.file{outline:3px solid var(--accent)}
 [hidden]{display:none!important}

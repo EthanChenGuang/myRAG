@@ -549,12 +549,12 @@ def cmd_page_confirm(args):
 
 # ------------------------------------------------------------------ freeze
 
-def item_id(kind, cell, serial, half):
+def item_id(kind, cell, serial, half, prefix='fh1'):
     from rag_eval.split import assign_split
     salt = 0
-    while assign_split(f'fh1-{kind}-{cell}-h-{serial:04d}-{salt:x}') != half:
+    while assign_split(f'{prefix}-{kind}-{cell}-h-{serial:04d}-{salt:x}') != half:
         salt += 1
-    return f'fh1-{kind}-{cell}-h-{serial:04d}-{salt:x}'
+    return f'{prefix}-{kind}-{cell}-h-{serial:04d}-{salt:x}'
 
 
 def judge(line, decision, passages, files, rows):
