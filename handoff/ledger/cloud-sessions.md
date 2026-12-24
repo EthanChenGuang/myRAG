@@ -3109,3 +3109,11 @@ Signatures were NOT covered by this; they are asked for separately.
 - 2026-12-22 13:24Z train 104y merged: PR #281 head 96e801dacfa45eda41aa977c821bf243cd16e698 (34/34, merge commit) -> main 149f3c45bfee59490e8e1f72db27558d9a95f8a7. Contains exec/04-52-prep @560fec68, fix/05.2.1-calc-stated-number @0b0a0ea8 (1f14cc6b ancestor of main).
 
 - 2026-12-22 14:27Z train 104z merged: PR #282 head 805035f904251e3e376ffe7335611b2f034fa191 (34/34) -> main b83b0da8c8451b583042f5c447fa62d7952adab9. Contains exec/05.2.1-calc-rerun @c59244a6. Duplicate run in session_01X342skYfB96Zhw48qHjLeL stopped before any live arm ($0).
+
+- 2026-12-23/24 orchestrator-kit: portable orchestrator skill pushed to new private repo EthanChenGuang/orchestrator-kit main @22b0d838317bb2e08d00fbab10713b256e55624e (tree eb5cd84b, copied from claude/orchestrator-playbook @40f4f3c3). myRAG keeps only docs/orchestrator/myrag-overlay.md. Writer session session_01X342sjgyCy1m53LRwdWM8b archived.
+
+- 2026-12-24 261223-fzh finance zh golden set CLOSED, spend $0. Owner-written route judged too slow; public regulator Q&A route (Amendments 2-3, plan/finance-zh-human-golden @3755e34a) stopped at F1: calibration 2/20, DEV answerable 10/110 (supply: corpus lacks standard texts). Owner chose option 1: wait for production questions. Records: 261223-fzh-SUMMARY.md, eval-finance/public-qa-f1.md @acd4b116. Planner session_01X342smK6sBQeJixRjofQDM and executor session_01X342smQZmvbdEpGmaBkN8h archived; 04-52 session_01X342sj1oW1vaneBwNzjfw6 archived (already in main).
+
+- 2026-12-24 12:41Z train 105a merged: PR #283 head 1cf9d0572d7f0c556df31a3f5f319ac333fc1f47 (34/34, merge commit) -> main c10f402d29eb932fc1adb24d4838eb7c34a71840. Docs only. Builder session_01X342sjrwjGkARxXbyJNdN1 archived.
+
+- Open, owner steps: 07-33 T2 (session_01X342skbLQWGnhH2WAKRtbV), 08-29 AWS A-E (session_01X342sm26Rn6dzHLvPAdVFD), Vercel cleanup rag-fin/rag-med (bypasses need secret values, so owner dashboard only).
