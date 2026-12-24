@@ -22,3 +22,5 @@ Done on main (`69c66040`, `68c8a271`).
 
 ## Task 3: Vercel variables on rag-fin
 Open. `RAG_RETRIEVAL_RUNTIME` stays unset (`ts`).
+- 2026-12-24: the owner saved `RAG_SIDECAR_SECRET` and `RAG_RETRIEVE_TOKEN_SECRET` (production, sensitive).
+- Requested from the orchestrator: `RAG_SIDECAR_URL`, `RAG_RETRIEVAL_LOG=ids` (plan 08-30) and a redeploy of `c6ca5041`.
