@@ -150,3 +150,62 @@ Not unlocked: any reading for English or Italian questions, tables, calculations
 | Owner time over 3 hours | Set left unfinished | Progress is saved; DEV cards come first in both pages, so stopping early costs TEST and spare items first |
 | The owner's files hold question text | Leak into git or a public page | Private artifact or direct file only; private directory and private bucket; the record holds counts and hashes; the verifier greps the commit |
 | A set of Chinese questions used to decide a site-wide default | A floor or switch judged on zh only | The limit line above is shown before any start word |
+
+## Amendment 2 (2026-12-24): public questions as the source
+
+Registered in `261223-fzh-GATES.md`, "Amendment 2", before any step. It replaces tasks T2, T3, T5 and T6, the owner
+decisions D1, D2 and D4 (D3 stands) and the Chinese instructions above. Owner approval relayed by the orchestrator
+("同意，用公开问答当题源"). Planning only: no call, write or spend in this commit.
+
+### Tasks
+
+| # | Who | Task | Calls |
+|---|---|---|---|
+| U0 | owner | D5 below; allow the four hosts (A2-2) in the network settings of the session | none |
+| U1 | executor | Corpus restore and source list as T1; `public-qa-sources.json` pushed; driver `eval-finance/public_qa.py` with tests on synthetic strings (extraction, filters, leakage rule, overlap, split, salt, page makes no request, export text) | bucket reads |
+| U2 | executor | After `start fzh fetch`: robots and terms readings, fetch, extraction, filters, local leg, `F1` | page reads |
+| U3 | executor | If `F1` passes: estimate, then `start fzh site candidates`; build reader requests; estimate, then `start fzh read`; keep items every reader judged right | site leg, reader A |
+| U4 | executor | Build the page (A2-5) with the first 160 kept items by the counts of A2-3 | none |
+| U5 | owner | Tap 通过 or 不通过 on each item; 复制导出内容; paste it to the orchestrator | none |
+| U6 | executor | Freeze as T7 (H4, H5, record), then the bucket copy after `store fzh golden` | bucket write |
+
+### Owner decision
+
+| # | Decision | Recommendation |
+|---|---|---|
+| D5 | One reader (Anthropic, estimate $2.20) or two readers of different vendors (second price not in the repository; sum likely above $3)? | One reader. The overlap rule already ties each quote to the published answer; a second vendor is the stronger check if the owner accepts a higher figure |
+
+### 给老板的操作说明（中文，约 40 分钟）
+
+1. 回复 D5（"按推荐"即可），并在会话的网络设置里允许四个公开网站：`kjs.mof.gov.cn`、`www.csrc.gov.cn`、`www.pbc.gov.cn`、`www.nfra.gov.cn`。
+2. 回复 `start fzh fetch`：系统抓取这些网站公开的问答页面（免费，遵守各站 robots 规则，被拦截的网站直接跳过）。
+3. 系统先免费统计"库里能回答的问题够不够"。不够会停下来请您选择（补写一部分、少做一点，或停止），此时没有任何花费。
+4. 够的话，调度员给您看两次估价，您分别回复 `start fzh site candidates`（约 $0.15）和 `start fzh read`（约 $2.20）。
+5. 打开私有页面，每屏一题：上面是公开的问题和官方答复，下面是库里的原文，标黄的句子是证据。
+   - 问题通顺、标黄的句子确实在说官方答复里的那件事：点"通过"；
+   - 对不上、看不懂在问什么、或答复明显不是这段原文的内容：点"不通过"；
+   - "库里没有答案"的题：问题像是一个正常的金融问题就点"通过"。
+   拿不准就点"不通过"，不用查资料。约 160 题，每题 15 秒左右，合计 35 至 40 分钟，可以中途关闭再继续。
+6. 最后点"复制导出内容"，把内容粘贴给调度员（如果按钮无效，页面下方的文本框里是同样的内容，全选复制即可）。
+7. 看汇总后回复 `store fzh golden`。
+
+### Cost
+
+$2.35 estimated (site leg $0.15, reader A $2.20), caps $1.00 and $2.50; $0 up to and including `F1`.
+
+### Afterwards
+
+The table "Afterwards" holds with `finance historical v1` in place of `finance human v1`: `historical` is in the
+provenance list of both `eval/config/gate-population.json` and `eval/config/similarity-floor-gate.json`. The limit
+shown before any start word gains one line: the questions come from public regulator pages, not from the users of this
+site, and were approved by a one-tap check.
+
+### Risks added
+
+| Risk | Effect | Handling |
+|---|---|---|
+| Too few public questions that the small Chinese corpus answers outside the page they came from | DEV below 100 | `F1` stops before any spend; the three choices of A2-3 |
+| A host blocks automated reads or forbids them | Fewer questions, mostly no-answer ones | Recorded and skipped; never worked around; `F1` counts what is left |
+| Published answers quote the rule word for word | Lexical retrieval looks better than on real traffic | Stated in the record; the set is not called production traffic |
+| Evidence chosen by overlap and one model, approved by a quick tap | Wrong gold evidence or a wrong no-answer label stays in | Reader verdict required for every shown item; gap 4 of A2-1 printed with every reading; D5 offers the second vendor |
+| `historical` used for questions never asked to this site | A reader of a report takes them for user questions | Tag `source:public_qa` and the printed line of A2-1 gap 3 |
