@@ -261,3 +261,9 @@ that the library holds no answer), and two buttons, 通过 and 不通过; a tap 
 counts and a button 复制导出内容, which puts the decisions (ids, choices, times; no text) on the clipboard, and the
 same text in a read-only box for copying by hand when the frame blocks the clipboard. No download is used. The driver
 reads the pasted text against the queue hash. 不通过 drops the item; nothing is edited or shown again.
+
+### A2-6 Decision D5 (2026-12-24, before any step)
+
+D5: one reader. Typed by the owner in the planning session ("按推荐，一个 reader"). Reader A only (A2-4); reader B does
+not run. Estimated sum $2.35; caps $1.00 (site leg) and $2.50 (reader A). The host allowances and the four start words
+are still to be given.
