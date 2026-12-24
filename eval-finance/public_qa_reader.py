@@ -60,6 +60,7 @@ def cmd_site_input(args):
     candidates = golden_draft.read_jsonl(args.candidates)
     if not candidates:
         hg.refuse('no candidate')
+    candidates = qa.counted(candidates)
     if len(candidates) > SITE_MAX:
         candidates = selected(candidates, SITE_MAX, {True: 186, False: 54})
     hg.write_private(args.out, hg.dump({'schema_version': 1, 'questions': [{'key': short(one['key']), 'question': one['question']} for one in candidates], 'dropped': [], 'returned': []}))
@@ -92,12 +93,17 @@ def cmd_site_merge(args):
         if hit['document'] not in languages:
             hg.refuse('a site candidate names a document the manifest does not hold')
         site[hit['key']].append(hit)
-    out, empty = [], 0
+    out, empty, overlap = [], 0, 0
+    terms = qa.Terms(())
     for one in candidates:
         if short(one['key']) not in asked:
             continue
         hits = sorted(site[short(one['key'])], key=lambda hit: hit['rank'])[:hg.LEG_TOP]
         empty += not hits
+        near = [{'text': hit['text'], 'language': 'zh', 'split': 'dev', 'pid': '', 'md_path': '', 'heading': ''} for hit in hits]
+        if not one['answerable'] and near and qa.Evidence(near).judge(one['answer'], one['question'], terms)[0] != 'below':
+            overlap += 1  # A3-2: below the limits in both legs
+            continue
         legs = ([{'document': hit['document'], 'text': hit['text']} for hit in hits],
                 [{'document': os.path.basename(passages[number]['md_path']), 'text': passages[number]['text']} for number in local.top(one['question'], PASSAGES)])
         shown = {}
@@ -107,7 +113,7 @@ def cmd_site_merge(args):
                     shown.setdefault(hg.squash(leg[rank]['text']), leg[rank])
         out.append({**one, 'it_unread': any(languages[hit['document']] == 'it' for hit in hits[:hg.IT_TOP]), 'best': list(shown.values())[:PASSAGES]})
     hg.write_private(args.out, hg.dump_lines(out))
-    say(f"merged {len(out)} of {len(candidates)} candidates; without a site candidate {empty}; tagged it_unread {sum(one['it_unread'] for one in out)}")
+    say(f"merged {len(out)} of {len(candidates)} candidates; without a site candidate {empty}, dropped for overlap in the site leg {overlap}; tagged it_unread {sum(one['it_unread'] for one in out)}")
 
 
 # ------------------------------------------------------------------ requests and money
@@ -210,7 +216,7 @@ def plan(args):
     model = judge_model(args.config)
     price, run = load_price(args.prices, model), Run(args.run_dir)
     texts = {one['pid']: one for one in hg.all_passages(golden_draft.load_manifest(os.path.join(args.corpus, 'manifest.csv')), args.corpus)}
-    pending = [one for one in selected(candidates, READ_MAX, SHARE) if one['key'] not in run.done and one['key'] not in run.busy and run.tries[one['key']] < ATTEMPTS]
+    pending = [one for one in selected(qa.counted(candidates), READ_MAX, SHARE) if one['key'] not in run.done and one['key'] not in run.busy and run.tries[one['key']] < ATTEMPTS]
     pending = pending[:args.limit] if args.limit else pending
     entries, held = [], run.spent + run.open_usd
     left = {'requests': 0, 'dollars': 0}

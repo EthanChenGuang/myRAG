@@ -75,6 +75,11 @@ PAGES = {
     **{H + path: (200, '<p>问：木箱多大？</p><p>答：很大。</p>') for path in ('/one.htm', '/list/1.htm', '/list/3.htm', '/list/sub/4.htm')}}
 
 
+def crawl(reader, source, known):
+    host = net.crawl(reader, [source], known)[source['host']]
+    return host.pages, host.counts
+
+
 class Fetch(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
@@ -82,7 +87,7 @@ class Fetch(unittest.TestCase):
 
     def test_crawl_follows_the_list_only_and_keeps_its_distance(self):
         site = Site(PAGES)
-        pages, counts = net.crawl(site.reader(self.root), SOURCE, {H + '/list/5.htm'})
+        pages, counts = crawl(site.reader(self.root), SOURCE, {H + '/list/5.htm'})
         self.assertEqual({page['url'].removeprefix(H) for page in pages}, {'/one.htm', '/list/1.htm', '/list/3.htm', '/list/sub/4.htm'})
         self.assertEqual((counts['disallowed'], counts['in_corpus'], counts['stopped']), (1, 1, None))
         asked = [url for url, _ in site.asked]
@@ -103,7 +108,7 @@ class Fetch(unittest.TestCase):
 
     def test_limit_counts_every_request_of_all_runs(self):
         site = Site(PAGES)
-        _, counts = net.crawl(site.reader(self.root, limit=4), SOURCE, set())
+        _, counts = crawl(site.reader(self.root, limit=4), SOURCE, set())
         self.assertEqual((counts['stopped'], len(site.asked)), ('request limit', 4))
         with self.assertRaises(net.LimitReached):
             site.reader(self.root, limit=4).get(H + '/new')
@@ -112,7 +117,7 @@ class Fetch(unittest.TestCase):
         for answer in ((403, ''), (429, ''), (412, ''), (200, '<script>$_ts=1</script>'), (200, '<p>请输入验证码</p>'), net.HostBlocked('redirect to another host')):
             root = self.root / str(answer)[:12].replace('/', '_')
             site = Site({**PAGES, H + '/list/3.htm': answer})
-            pages, counts = net.crawl(site.reader(root), SOURCE, set())
+            pages, counts = crawl(site.reader(root), SOURCE, set())
             self.assertEqual(pages, [])
             self.assertTrue(counts['stopped'].startswith('host_blocked'))
             self.assertEqual([url for url, _ in site.asked].count(H + '/list/3.htm'), 1)
@@ -120,7 +125,7 @@ class Fetch(unittest.TestCase):
 
     def test_unreadable_robots_leaves_the_host_out(self):
         site = Site({**PAGES, H + '/robots.txt': (500, '')})
-        self.assertIn('robots', net.crawl(site.reader(self.root), SOURCE, set())[1]['stopped'])
+        self.assertIn('robots', crawl(site.reader(self.root), SOURCE, set())[1]['stopped'])
         self.assertEqual({url for url, _ in site.asked}, {H + '/robots.txt'})
 
     def test_a_long_page_that_names_a_code_is_no_challenge(self):
@@ -132,11 +137,33 @@ class Fetch(unittest.TestCase):
         self.assertEqual((found['robots'], found['terms_url'], found['blocked']), ('read', H + '/law.htm', None))
         self.assertTrue((self.root / 'pages' / found['terms_page']).exists())
 
+    def test_technical_pages_of_all_hosts_come_first(self):
+        other = 'https://b.example'
+        one = {**SOURCE, 'index_links': None, 'page_links_any': '^/list/qa/'}
+        two = {'host': 'b.example', 'publisher': '丙处', 'index': [{'url': other + '/'}], 'page_links': 'htm$', 'page_titles': '答记者问|常见问题'}
+        site = Site({H + '/robots.txt': (404, ''), other + '/robots.txt': (404, ''), H + '/list/': (200, '<a href="1.htm">木箱答记者问</a><a href="qa/2.htm">木箱多大</a>'),
+                     other + '/': (200, '<a href="3.htm">水壶答记者问</a><a href="4.htm">水壶常见问题</a>'),
+                     **{url: (200, '页') for url in (H + '/one.htm', H + '/list/1.htm', H + '/list/qa/2.htm', other + '/3.htm', other + '/4.htm')}})
+        net.crawl(site.reader(self.root), [one, two], set(), '常见问题')
+        self.assertEqual([url for url, _ in site.asked if url.endswith('htm') and 'index' not in url],
+                         [H + '/list/qa/2.htm', other + '/4.htm', H + '/one.htm', H + '/list/1.htm', other + '/3.htm'])
+
+    def test_a_host_that_needs_a_permission_is_left_out_without_it(self):
+        private = self.root / 'private'
+        corpus = private / 'corpus'
+        corpus.mkdir(parents=True)
+        base.build_corpus(corpus)
+        (private / 's.json').write_text(json.dumps({'max_requests': 600, 'spacing_s': 2.0, 'hosts': [{**SOURCE, 'needs_terms': 'allows'}]}))
+        (private / 'r.json').write_text(json.dumps({'a.example': {'terms': 'silent'}}))
+        with mock.patch.object(net, 'transport', side_effect=AssertionError('a request was sent')):
+            said = run('fetch', '--sources', private / 's.json', '--raw', private / 'raw', '--started', qa.FETCH_WORD, '--readings', private / 'r.json', '--corpus', corpus)
+        self.assertIn('host_not_allowed', said)
+
     def test_json_listing(self):
         source = {'host': 'a.example', 'publisher': '乙处', 'index': [{'url': H + '/i.json'}], 'json_page': H + '/d_{docId}.json', 'json_title': 't', 'json_body': 'b', 'page_titles': '答记者问'}
         site = Site({H + '/i.json': (200, json.dumps({'data': {'rows': [{'docId': 7, 't': '木箱答记者问'}, {'docId': 8, 't': '通知'}]}})),
                      H + '/d_7.json': (200, json.dumps({'data': {'b': '<p>问：木箱多大？</p><p>答：很大。</p>'}}))})
-        pages, _ = net.crawl(site.reader(self.root), source, set())
+        pages, _ = crawl(site.reader(self.root), source, set())
         self.assertEqual([page['url'] for page in pages], [H + '/d_7.json'])
         text = net.decode(site.reader(self.root).path(H + '/d_7.json').read_bytes())
         self.assertEqual(qa.pairs_of(qa.page_lines(text, 'b')), [('木箱多大？', '很大。')])
@@ -184,6 +211,31 @@ class Extract(unittest.TestCase):
         self.assertIsNone(qa.cut_answer('木' * 500 + '。'))
 
 
+class Rules(unittest.TestCase):
+    def test_page_dependent(self):
+        for text in ('《通知》的主要内容是什么？', '《暂行办法》适用于谁？', '本准则何时施行？', '这些规定怎么用？', '请介绍一下修订的背景。', '《蓝木箱登记办法》出台的背景是什么？',
+                     '下一步有哪些工作安排？', '为什么要制定《蓝木箱登记办法》？', '上述木箱怎么登记？', '如何做好贯彻落实工作？'):
+            self.assertTrue(qa.page_dependent(text), text)
+        for text in ('蓝木箱在三月登记吗？', '《蓝木箱登记办法》适用于木桶吗？', '按照第21号准则，该准则对木箱怎么规定？', '蓝木箱登记办法允许木桶吗？'):
+            self.assertFalse(qa.page_dependent(text), text)
+
+    def test_specific_terms(self):
+        terms = qa.Terms({'蓝木箱第7号——水壶', '木桶管理办法'})
+        for question, text in (('第21号规则怎么用？', '按照第21号的要求。'), ('《木桶管理办法》怎么用？', '依《木桶管理办法》办理。'), ('水壶放在哪里？', '水壶在北边。'), ('绿色陶罐放哪里？', '绿色陶罐在南边。')):
+            self.assertTrue(terms.shared(question, text), question)
+        for question, text in (('企业应当如何进行会计处理？', '企业应当进行会计处理。'), ('陶罐怎么放？', '木箱要登记。'), ('《办法》怎么用？', '依《办法》办理。'), ('第21号怎么用？', '第2号怎么办。')):
+            self.assertFalse(terms.shared(question, text), question)
+
+    def test_subjects(self):
+        terms = qa.Terms({'企业会计准则第7号——水壶', '木桶管理办法'}, {'中国证券监督管理委员会'})
+        self.assertEqual(terms.subjects('《陶罐登记办法（试行）》适用于谁？'), {'陶罐登记办法'})
+        self.assertEqual(terms.subjects('企业如何适用新水壶准则？'), {'水壶'})
+        self.assertIn('中国人民银行', terms.subjects('中国人民银行怎么发放木箱？'))
+        self.assertEqual(terms.subjects('木箱怎么放？'), set())
+        self.assertTrue(terms.listed('水壶') and terms.listed('木桶管理办法') and terms.listed('证监会'))
+        self.assertFalse(terms.listed('陶罐登记办法') or terms.listed('中国人民银行'))
+
+
 class Flow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -215,10 +267,10 @@ class Flow(unittest.TestCase):
         (cls.p / 'v1.jsonl').write_text(json.dumps({'id': 'old', 'question': '旧题里问过的红色门牌由谁来更换?'}, ensure_ascii=False) + '\n')
 
     def pair(self, question, answer, url='https://b.example/1', title='答记者问'):
-        return {'question': question, 'answer': answer, 'url': url, 'title': title, 'host': 'b.example', 'publisher': '乙处'}
+        return {'question': question, 'answer': answer, 'url': url, 'title': title, 'host': 'b.example', 'publisher': '乙处', 'technical': True}
 
     def answered(self, key, number):
-        return self.pair(f'{word(("q", number), 12)}要登记吗？', f'要的。{self.sentence[key]}，{word(("a", number), 30)}。')
+        return self.pair(f'{word(("q", number), 12)}和{self.sentence[key][:9]}要登记吗？', f'要的。{self.sentence[key]}，{word(("a", number), 30)}。')
 
     def candidates(self, pairs):
         (self.p / 'pairs.jsonl').write_text(hg.dump_lines(pairs))
@@ -234,7 +286,7 @@ class Flow(unittest.TestCase):
     def supply(self):
         keys = [key for key in self.sentence if key[0] != 'train']
         pairs = [self.answered(key, number) for number, key in enumerate(keys)]
-        return pairs + [self.pair(f'{word(("n", n), 12)}怎么申请？', f'{word(("na", n), 60)}。') for n in range(45)]
+        return pairs + [self.pair(f'《{word(("n", n), 12)}办法》允许申请吗？', f'{word(("na", n), 60)}。') for n in range(45)]
 
     def test_reasons(self):
         dev = ('dev', 0, 3)
@@ -243,34 +295,62 @@ class Flow(unittest.TestCase):
                 self.pair('联系 a@example.com 可以登记木箱吗？', '可以。'), self.pair('可以这样登记蓝色木箱吗？', '请写信给 a@example.com。'),
                 self.pair(text, '木箱。'), self.pair('这个问题来自库里的页面吗？', '是的。', url='https://a.example/3'),
                 self.pair('旧题里问过的红色门牌由谁来更换？', '某人。'), self.pair('答案第一句特别长怎么办呢？', '木' * 401),
-                self.pair('只有训练部分能回答的问题是什么？', self.sentence[('train', 8, 2)] + '。'),
-                self.pair('只有一半重合的问题怎么处理呢？', self.sentence[dev][:12] + word('z', 40) + '。'),
-                self.pair('已有规则页面上的问题怎么处理？', word('y', 60) + '。', title='就《蓝木箱登记办法2》答记者问'), self.pair('库里没有的正常问题是什么呢？', word('x', 60) + '。')]
+                self.pair(f'只有训练部分能回答{self.sentence[("train", 8, 2)][:9]}吗？', self.sentence[('train', 8, 2)] + '。'),
+                self.pair('没有共同词语的那种问题怎么办？', self.sentence[dev] + '。'),
+                self.pair('《通知》适用于哪些木箱的登记？', self.sentence[dev] + '。'),
+                self.pair('证据在四百字以后的问题怎么办？' + self.sentence[dev][:9], '木箱很大。' * 90 + self.sentence[dev] + '。'),
+                self.pair('《蓝木箱登记办法2》允许水桶登记吗？', word('y', 60) + '。'), self.pair('没有写出对象的问题怎么处理？', word('w', 60) + '。'),
+                self.pair('《绿陶罐看管办法》允许水桶登记吗？', word('x', 60) + '。')]
         said, code, kept = self.candidates(rows)
-        self.assertEqual(code, 10)
-        self.assertIn('F1: FAIL', said)
-        for part in ("'answer_length': 1", "'between': 2", "'duplicate': 2", "'known_rule': 1", "'language': 1", "'length': 1", "'pii': 2", "'source_in_corpus': 2"):
+        for part in ("'answer_long': 1", "'between': 3", "'duplicate': 2", "'language': 1", "'length': 1", "'no_question_term': 1", "'page_dependent': 1", "'pii': 2", "'source_in_corpus': 2", "'train_evidence': 1"):
             self.assertIn(part, said)
         self.assertEqual(sorted((one['answerable'], one['half']) for one in kept), [(False, 'dev'), (True, 'dev')])
         found = next(one for one in kept if one['answerable'])['evidence']
         self.assertEqual(found['md_path'], 'md/0.md')
         self.assertFalse(any(one['question'] in said for one in rows))
 
+    def f1(self, wrong=0):
+        out, code = io.StringIO(), 0
+        run('sample', '--candidates', self.p / 'candidates.jsonl', '--corpus', self.corpus, '--out', self.p / 'sample.jsonl')
+        sample = golden_draft.read_jsonl(self.p / 'sample.jsonl')
+        (self.p / 'marks.jsonl').write_text(hg.dump_lines([{'key': one['key'], 'correct': number >= wrong} for number, one in enumerate(sample)]))
+        with contextlib.redirect_stdout(out):
+            try:
+                qa.main(['f1', '--candidates', str(self.p / 'candidates.jsonl'), '--sample', str(self.p / 'sample.jsonl'), '--calibration', str(self.p / 'marks.jsonl')])
+            except SystemExit as stop:
+                code = stop.code
+        return out.getvalue(), code, sample
+
+    def test_f1(self):
+        _, _, kept = self.candidates(self.supply())
+        said, code, sample = self.f1(wrong=6)
+        self.assertEqual((code, len(sample)), (0, 20), said)
+        self.assertIn('calibration: 14 of 20 correct', said)
+        self.assertIn('F1: PASS', said)
+        self.assertEqual([one['key'] for one in self.f1()[2]], [one['key'] for one in sample])
+        said, code, _ = self.f1(wrong=7)
+        self.assertEqual((code, 'stop:' in said), (10, True))
+        one_passage = [{**one, 'evidence': {**one['evidence'], 'pid': 'same'}} if one['answerable'] else one for one in kept]
+        self.assertEqual(sum(one['answerable'] for one in qa.counted(one_passage)), 2)
+        (self.p / 'candidates.jsonl').write_text(hg.dump_lines([one for one in kept if one['answerable']]))
+        said, code, _ = self.f1()
+        self.assertEqual((code, 'F1: FAIL' in said), (10, True))
+
     def test_evidence_quotes_the_matching_sentence(self):
         manifest = golden_draft.load_manifest(self.corpus / 'manifest.csv')
         passages = hg.all_passages(manifest, self.corpus)
-        evidence = qa.Evidence(passages)
+        evidence, terms = qa.Evidence(passages), qa.Terms(())
         own = self.sentence[('test', 6, 4)]
-        kind, found = evidence.judge('前言。' + own[:20] + '另外的话。')  # a run of exactly 20
+        kind, found = evidence.judge('前言。' + own[:20] + '另外的话。', own[:6] + '吗？', terms)  # a run of exactly 20
         self.assertEqual((kind, found['half']), ('answerable', 'test'))
         parts = hg.segments_of(next(one for one in passages if one['pid'] == found['pid'])['text'])
         self.assertIn(own, ''.join(parts[index][0] for index in found['segments']))
-        self.assertEqual(evidence.judge('前言。' + own[:15] + '另外的话。')[0], 'between')
-        self.assertEqual(evidence.judge(own[:9])[0], 'no_answer')
+        self.assertEqual(evidence.judge('前言。' + own[:15] + '另外的话。', own[:6], terms)[0], 'below')
+        self.assertEqual(evidence.judge('前言。' + own[:20] + '另外的话。', '木桶呢？', terms)[0], 'no_question_term')
 
     def queue(self, wrong=()):
         said, code, kept = self.candidates(self.supply())
-        self.assertEqual((code, 'F1: PASS' in said), (0, True))
+        self.assertEqual(code, 0)
         (self.p / 'verdicts.jsonl').write_text(hg.dump_lines([{'key': one['key'], 'right': one['key'] not in wrong} for one in kept]))
         out = run('queue', '--candidates', self.p / 'candidates.jsonl', '--verdicts', self.p / 'verdicts.jsonl', '--corpus', self.corpus, '--out', self.p / 'queue.jsonl', '--page', self.p / 'review.html')
         return out, golden_draft.read_jsonl(self.p / 'queue.jsonl'), kept

@@ -3,11 +3,13 @@
   hosts       robots.txt and terms page of each host, stored for reading (needs --started "start fzh fetch")
   fetch       the question pages (needs the same word and the recorded reading of each host)
   extract     question and answer pairs, by rules only
-  candidates  filters, leakage rule, duplicates, the local evidence leg and the reading `F1 supply`
+  candidates  filters, leakage rule, duplicates and the local evidence leg
+  sample      20 answerable candidates for the calibration read of the executor session
+  f1          the reading `F1` with the recorded calibration
   queue       the items shown to the owner, from the candidates every reader judged right, and the page
   freeze      items, checks, ids, H2 lines, private files and the counts-only record
 
-Rules: `261223-fzh-GATES.md`, A2-2 to A2-6. Only `hosts` and `fetch` use the network, and only the hosts of
+Rules: `261223-fzh-GATES.md`, A2-1 to A2-6 as changed by A3-1 to A3-5. Only `hosts` and `fetch` use the network, and only the hosts of
 `public-qa-sources.json`. No step here calls a model. Texts go to `private` paths; printed lines carry counts and codes.
 
   uv run --with tiktoken --directory <checkout>/eval python <abs>/public_qa.py <command> ...
@@ -87,17 +89,21 @@ def cmd_fetch(args):
     sources = load_sources(args.sources)
     readings = hg.read_json(args.readings)
     known = {reader_module.address(row['source_url']) for row in golden_draft.load_manifest(os.path.join(args.corpus, 'manifest.csv'))}
-    reader, pages, summary = make_reader(args, sources), [], {}
+    reader, chosen, summary = make_reader(args, sources), [], {}
     for source in sources['hosts']:
         reading = readings.get(source['host'], {}).get('terms')
-        if reading not in ('allows', 'silent', 'none found'):
-            summary[source['host']] = {'pages': 0, 'stopped': 'terms not read' if reading is None else f'terms: {reading}'}
+        good = (source['needs_terms'],) if source.get('needs_terms') else ('allows', 'silent', 'none found')
+        if reading in good:
+            chosen.append(source)
         else:
-            found, summary[source['host']] = reader_module.crawl(reader, source, known)
-            pages += found
-        say(f"{source['host']}: {summary[source['host']]}")
+            summary[source['host']] = {'pages': 0, 'stopped': 'terms not read' if reading is None else 'host_not_allowed'}
+    hosts = reader_module.crawl(reader, chosen, known, sources.get('technical_titles'))
+    summary.update({name: host.counts for name, host in hosts.items()})
+    pages = [page for host in hosts.values() for page in host.pages]
+    for name, counts in summary.items():
+        say(f'{name}: {counts}')
     hg.write_private(Path(args.raw) / 'pages.json', hg.dump({'pages': pages, 'hosts': summary, 'requests': reader.count()}))
-    say(f'pages {len(pages)}; requests {reader.count()} of {sources["max_requests"]}')
+    say(f'pages {len(pages)} ({sum(page["technical"] for page in pages)} technical); requests {reader.count()} of {sources["max_requests"]}')
 
 
 # ------------------------------------------------------------------ extraction
@@ -197,7 +203,7 @@ def cmd_extract(args):
             hg.refuse('a page of the list is not stored')
         found = pairs_of(page_lines(reader_module.decode(stored.read_bytes()), page.get('body')))
         empty[page['host']] += not found
-        pairs += [{'question': q, 'answer': a, 'url': page['url'], 'title': page['title'], 'host': page['host'], 'publisher': page['publisher']} for q, a in found]
+        pairs += [{'question': q, 'answer': a, 'url': page['url'], 'title': page['title'], 'host': page['host'], 'publisher': page['publisher'], 'technical': page['technical']} for q, a in found]
     hg.write_private(args.out, hg.dump_lines(pairs))
     for host in dict.fromkeys(page['host'] for page in fetched['pages']):
         say(f"{host}: {sum(p['host'] == host for p in fetched['pages'])} pages, {sum(p['host'] == host for p in pairs)} pairs, {empty[host]} pages without a pair")
@@ -258,22 +264,25 @@ class Evidence:
             scores[self.sentences[sentence][0]][sentence] = shared / self.sentences[sentence][4]
         return {number: (runs.get(number, ''), max(scores[number].values(), default=0.0), scores[number]) for number in set(runs) | set(scores)}
 
-    def judge(self, answer):
-        """('answerable', evidence), ('no_answer', None) or ('between', None): some overlap, not enough to be evidence."""
+    def judge(self, answer, question, terms):
+        """(kind, evidence) of a cut answer. `answerable`: some passage outside TRAIN reaches a limit and its quote or
+        section shares a specific term with the question. `below`: no passage of any group reaches a limit."""
         found = self.overlap(answer)
-        if all(len(run) < RUN / 2 and best < CONTAINMENT / 2 for run, best, _ in found.values()):
-            return 'no_answer', None
-        able = [(len(run) >= RUN, best, len(run), -number) for number, (run, best, _) in found.items()
-                if (len(run) >= RUN or best >= CONTAINMENT) and self.passages[number]['split'] != 'train']
-        for _, _, _, negative in sorted(able, key=lambda one: (-max(one[1], one[0]), -one[2], -one[3])):
-            run, _, scores = found[-negative]
+        able = {number: one for number, one in found.items() if len(one[0]) >= RUN or one[1] >= CONTAINMENT}
+        if not able:
+            return 'below', None
+        usable = [number for number in able if self.passages[number]['split'] != 'train']
+        if not usable:
+            return 'train_evidence', None
+        for number in sorted(usable, key=lambda one: (-max(able[one][1], len(able[one][0]) >= RUN), -len(able[one][0]), one)):
+            run, _, scores = able[number]
             picked = [(score, sentence) for sentence, score in scores.items() if score >= CONTAINMENT or (len(run) >= RUN and self._touches(self.sentences[sentence][3], run))]
             picked = sorted(sorted(picked, key=lambda one: (-one[0], one[1]))[:MAX_SENTENCES], key=lambda one: one[1])
-            if picked:
-                one = self.passages[-negative]
+            one = self.passages[number]
+            if picked and terms.shared(question, ''.join(self.sentences[sentence][2] for _, sentence in picked) + '\n' + one['heading']):
                 return 'answerable', {'md_path': one['md_path'], 'heading': one['heading'], 'half': one['split'], 'pid': one['pid'],
                                       'segments': [self.sentences[sentence][1] for _, sentence in picked]}
-        return 'between', None
+        return 'no_question_term', None
 
     @staticmethod
     def _touches(sentence, run):
@@ -281,26 +290,89 @@ class Evidence:
         return run in sentence or sentence in run or any(run[:n] == sentence[-n:] or run[-n:] == sentence[:n] for n in range(10, min(len(run), len(sentence)) + 1))
 
 
-def source_titles(corpus):
-    """Normalised names of the rules and documents of the private source list."""
-    from rag_eval.matching import normalize_text
+# Words that make a shared run unspecific: function words, question words and the stock words of the whole field.
+PLAIN = ('如何|怎么|怎样|什么|哪些|哪个|是否|能否|可否|为何|为什么|应当|应该|应|可以|可|需要|需|必须|不得|不|进行|属于|作为|包括|其他|以及|或者|或|和|与|及|对于|对|关于|有关|相关|按照|按|根据|依据'
+         '|通过|由于|因此|如果|但|并|在|于|的|了|是|为|之|其|该|本|此|这|那|等|中|时|后|前|内|上|下|将|被|由|从|到|自|已|已经|以|所|个|年|月|日|请问|问|情况|规定|要求|处理|会计处理|会计准则|企业会计准则|企业会计|企业|公司'
+         '|会计|准则|财务报表|确认|计量|适用|执行|实施|问题|方面|工作|管理|办法|通知|主要|具体')
+PLAIN_RUN = re.compile(rf'(?:{"|".join(sorted(PLAIN.split("|"), key=len, reverse=True))})+')
+KIND = '准则|办法|规定|条例|制度|指引|规则|规范|解释|通知|意见|细则|标准|公告|方案|指南|决定|规划|法'
+MARKED = re.compile(r'《([^《》]+(?:〈[^〉]*〉[^《》]*)?)》')
+KIND_ONLY = re.compile(rf'(?:新|原|本|该|暂行|试行|管理|实施|修订|征求意见)*(?:{KIND})(?:稿)?(?:[（(][^）)]*[）)])?')
+NUMBERED_RULE = re.compile(r'第[一二三四五六七八九十百零〇\d]+[条号]|[〔\[﹝（(]\d{4}[〕\]﹞）)]\s*\d+\s*号')
+INSTITUTIONS = ('中国人民银行', '人民银行', '国家金融监督管理总局', '金融监管总局', '银保监会', '银监会', '保监会', '中国证监会', '证监会', '财政部', '国家外汇管理局', '外汇局', '国家税务总局',
+                '税务总局', '审计署', '国资委', '上海证券交易所', '深圳证券交易所', '北京证券交易所', '全国股转公司', '中国结算', '中国银行间市场交易商协会', '中国证券业协会', '中国证券投资基金业协会')
+SAME = {'证监会': '中国证券监督管理委员会', '中国证监会': '中国证券监督管理委员会', '财政部': '中国财政部会计司'}
+NAMED_RULE = re.compile(rf'([\u4e00-\u9fff]{{2,20}}?)(?:{KIND[:-2]})')
+
+
+class Terms:
+    """What the private source list names, and what a question names."""
+
+    def __init__(self, names, publishers=()):
+        from rag_eval.matching import normalize_text
+        self.norm = normalize_text
+        self.names = {normalize_text(re.sub(r'[（(]试行[）)]', '', one)) for one in names} | {normalize_text(one) for one in publishers}
+        self.names = {one for one in self.names if len(one) >= 4}
+        tails = {normalize_text(part) for one in names for part in re.split(r'——|—', one)[1:]}
+        self.words = {one for one in self.names | tails if len(one) >= 2 and not PLAIN_RUN.fullmatch(one)}
+
+    def shared(self, question, text):
+        """A3-1, rule 3: a numbered rule, a name in title marks, a term of the source list, or a common run of at least four
+        characters that still holds two characters in a row once the plain words are taken out."""
+        ours, theirs = self.norm(question), self.norm(text)
+        numbers = {self.norm(one) for one in NUMBERED_RULE.findall(question)}
+        if any(re.search(rf'{re.escape(one)}', theirs) for one in numbers):
+            return True
+        if any(self.norm(one) in theirs for one in MARKED.findall(question) if not KIND_ONLY.fullmatch(one.strip())):
+            return True
+        if any(one in ours and one in theirs for one in self.words):
+            return True
+        for start in range(len(ours) - 3):
+            length = 4
+            if ours[start:start + 4] not in theirs or (start and ours[start - 1:start + 4] in theirs):
+                continue  # no shared run, or one that began earlier
+            while start + length < len(ours) and ours[start:start + length + 1] in theirs:
+                length += 1
+            if any(len(piece) >= 2 for piece in PLAIN_RUN.sub(' ', ours[start:start + length]).split()):
+                return True
+        return False
+
+    def subjects(self, question):
+        """The rules, documents and institutions a question names, normalised."""
+        found = {one.strip() for one in MARKED.findall(question) if not KIND_ONLY.fullmatch(one.strip())}
+        bare = MARKED.sub(' ', question)
+        found |= {name for name in INSTITUTIONS if name in bare}
+        for match in NAMED_RULE.finditer(bare):
+            pieces = [piece for piece in PLAIN_RUN.sub(' ', match.group(1)).split() if len(piece) >= 2]
+            if pieces and match.group(1).endswith(pieces[-1]):
+                found.add(pieces[-1].removeprefix('新') if len(pieces[-1]) > 2 else pieces[-1])
+        return {self.norm(re.sub(r'[（(]试行[）)]', '', one)) for one in found}
+
+    def listed(self, subject):
+        subject = self.norm(SAME.get(subject, subject))
+        return any(subject in name or name in subject for name in self.names | self.words)
+
+
+def source_terms(corpus):
     manifest = golden_draft.load_manifest(os.path.join(corpus, 'manifest.csv'))
     meta, titles = hg.load_meta(corpus), hg.corpus_keys.load_titles(os.path.join(corpus, 'work'))
-    names = set()
-    for row in manifest:
-        title = hg.doc_title(row, meta.get(row['md_path'], {}), titles)
-        names |= {normalize_text(re.sub(r'[（(]试行[）)]', '', one)) for one in (re.findall(r'《([^》]+)》', title) or [title])}
-    return {name for name in names if len(name) >= 4}
+    names = {name for row in manifest for title in [hg.doc_title(row, meta.get(row['md_path'], {}), titles)] for name in (MARKED.findall(title) or [title])}
+    return Terms(names, {'中国证券监督管理委员会', '中国财政部会计司'})
 
 
-def about_known_rule(title, names):
-    from rag_eval.matching import normalize_text
-    about = {normalize_text(re.sub(r'[（(]试行[）)]', '', one)) for one in re.findall(r'《([^》]+)》', title)}
-    return any(one in name or name in one for one in about if len(one) >= 4 for name in names)
+DEICTIC = re.compile(rf'(?:本|该|此|上述|前述|这[一些个项份]?)(?:次|{KIND})|上述|前述|此次|本次|这次|这些|这一|这项|该[文件项]')
+STOCK = re.compile(r'背景|主要内容|主要(?:修订|修改|变化|考虑|思路|举措|措施|特点|亮点)|下一步|总体(?:思路|考虑|要求|框架)|基本原则|重[要大]意义|(?:起草|制定|修订|修改)(?:的)?(?:过程|原则|依据|思路|目的|意义)'
+                   r'|贯彻(?:落实|实施|执行)|(?:出台|制定|修订|起草|印发|发布)(?:了|的)?(?:目的|意义|初衷|原因)|为什么要?(?:出台|制定|修订|起草|印发|发布)|(?:征求意见|意见采纳)(?:的)?情况')
 
 
-# "the Measures", "this revision": a question that names no rule cannot be read away from its page
-NEEDS_PAGE = re.compile(r'《(?:办法|规定|通知|意见|准则|解释|指引|公告|方案|规则|条例|制度|规范|指南|决定)》|本次|此次|这次|上述|该(?:办法|规定|通知|准则)|(?:出台|制定|修订|起草|发布)的?(?:背景|过程|意义|目的)')
+def page_dependent(question):
+    """A3-3: a deictic or kind-only subject without a proper name, or a stock question about the page's own document."""
+    if STOCK.search(question):
+        return True
+    marked = MARKED.findall(question)
+    if any(not KIND_ONLY.fullmatch(one.strip()) for one in marked) or NUMBERED_RULE.search(question):
+        return False
+    return bool(marked) or bool(DEICTIC.search(question))
 
 
 def cmd_candidates(args):
@@ -321,7 +393,9 @@ def cmd_candidates(args):
     for pair in pairs:
         question, answer = pair['question'], pair['answer']
         flat = normalize_text(question)
-        if detect_language(question) != 'zh':
+        if page_dependent(question):
+            dropped['page_dependent'] += 1
+        elif detect_language(question) != 'zh':
             dropped['language'] += 1
         elif not QUESTION_MIN <= len(question) <= QUESTION_MAX:
             dropped['length'] += 1
@@ -330,40 +404,83 @@ def cmd_candidates(args):
         elif reader_module.address(pair['url']) in addresses or flat in corpus:
             dropped['source_in_corpus'] += 1
         elif cut_answer(answer) is None:
-            dropped['answer_length'] += 1
+            dropped['answer_long'] += 1
         else:
-            passed.append(pair)
+            passed.append({**pair, 'answer': cut_answer(answer)})
     twins = collections.defaultdict(list)
     for left, right, _ in near_duplicates([(('old', n), one['question']) for n, one in enumerate(old)] + [(('new', n), one['question']) for n, one in enumerate(passed)]):
         twins[right].append(left)
-    evidence, names = Evidence(hg.all_passages(manifest, args.corpus)), source_titles(args.corpus)
+    evidence, terms = Evidence(hg.all_passages(manifest, args.corpus)), source_terms(args.corpus)
     kept, out = set(), []
     for number, pair in enumerate(passed):
         if any(left[0] == 'old' or left in kept for left in twins[('new', number)]):
             dropped['duplicate'] += 1
             continue
         kept.add(('new', number))
-        kind, found = evidence.judge(pair['answer'])
-        if kind == 'no_answer' and about_known_rule(pair['title'], names):
-            kind = 'known_rule'
-        if kind in ('between', 'known_rule'):
+        kind, found = evidence.judge(pair['answer'], pair['question'], terms)
+        if kind == 'below':
+            subjects = terms.subjects(pair['question'])
+            kind = 'between' if not subjects or any(terms.listed(one) for one in subjects) else 'no_answer'
+        if kind not in ('answerable', 'no_answer'):
             dropped[kind] += 1
             continue
-        out.append({'key': key_of(pair['question']), 'question': pair['question'], 'answer': cut_answer(pair['answer']), 'url': pair['url'], 'host': pair['host'],
-                    'answerable': kind == 'answerable', 'evidence': found, 'half': found['half'] if found else None, 'it_unread': False,
-                    'needs_page': bool(NEEDS_PAGE.search(pair['question']))})
+        out.append({'key': key_of(pair['question']), 'question': pair['question'], 'answer': pair['answer'], 'url': pair['url'], 'host': pair['host'], 'technical': pair['technical'],
+                    'answerable': kind == 'answerable', 'evidence': found, 'half': found['half'] if found else None, 'it_unread': False})
     out = with_halves(out, F1[False])
     hg.write_private(args.out, hg.dump_lines(out))
     say(f'pairs {len(pairs)}; candidates {len(out)}; dropped {dict(sorted(dropped.items()))}')
-    count = collections.Counter((one['half'], one['answerable']) for one in out)
     for host in dict.fromkeys(pair['host'] for pair in pairs):
-        say(f"  {host}: answerable {sum(o['host'] == host and o['answerable'] for o in out)}, no answer {sum(o['host'] == host and not o['answerable'] for o in out)}")
-    say(f"questions that name no rule of their own (kept, not a registered filter): answerable {sum(o['needs_page'] and o['answerable'] for o in out)}, no answer {sum(o['needs_page'] and not o['answerable'] for o in out)}")
-    passages = {o['evidence']['pid'] for o in out if o['answerable'] and o['half'] == 'dev'}
-    said = f"DEV answerable {count[('dev', True)]} on {len(passages)} passages, DEV no answer {count[('dev', False)]}; TEST {count[('test', True)]} and {count[('test', False)]}"
-    ok = count[('dev', True)] >= F1[True] and count[('dev', False)] >= F1[False]
-    say(f"F1: {'PASS' if ok else 'FAIL'} ({said})")
-    if not ok:
+        for technical in (True, False):
+            mine = [one for one in out if one['host'] == host and one['technical'] == technical]
+            say(f"  {host} {'technical' if technical else 'press'}: pairs {sum(p['host'] == host and p['technical'] == technical for p in pairs)}, answerable {sum(o['answerable'] for o in mine)}, no answer {sum(not o['answerable'] for o in mine)}")
+
+
+def counted(candidates):
+    """Answerable candidates in the order of the question hash, at most two for one evidence passage; all no-answer ones."""
+    taken, out = collections.Counter(), []
+    for one in sorted(candidates, key=lambda one: one['key']):
+        if one['answerable']:
+            taken[one['evidence']['pid']] += 1
+            if taken[one['evidence']['pid']] > hg.PER_PASSAGE:
+                continue
+        out.append(one)
+    return out
+
+
+def cmd_sample(args):
+    """A3-5: 20 answerable candidates drawn with seed 42 over the question hashes, with quote and passage, to a private file."""
+    answerable = {one['key']: one for one in golden_draft.read_jsonl(args.candidates) if one['answerable']}
+    drawn = hg.random.Random(hg.SEED).sample(sorted(answerable), min(20, len(answerable)))
+    passages = {one['pid']: one for one in hg.all_passages(golden_draft.load_manifest(os.path.join(args.corpus, 'manifest.csv')), args.corpus)}
+    rows = []
+    for number, key in enumerate(drawn, 1):
+        one = answerable[key]
+        parts = hg.segments_of(passages[one['evidence']['pid']]['text'])
+        rows.append({'number': number, 'key': key, 'question': one['question'], 'answer': one['answer'], 'quotes': [parts[index][0] for index in one['evidence']['segments']],
+                     'document': one['evidence']['md_path'], 'passage': passages[one['evidence']['pid']]['text']})
+    hg.write_private(args.out, hg.dump_lines(rows))
+    say(f'calibration sample: {len(rows)} of {len(answerable)} answerable candidates')
+
+
+def cmd_f1(args):
+    """Calibration file: JSON Lines {key, correct: true or false}, one line per item of the sample."""
+    candidates = golden_draft.read_jsonl(args.candidates)
+    sample = [one['key'] for one in golden_draft.read_jsonl(args.sample)]
+    marks = {one['key']: one['correct'] for one in golden_draft.read_jsonl(args.calibration)}
+    if set(marks) != set(sample) or any(not isinstance(one, bool) for one in marks.values()):
+        hg.refuse('the calibration file does not hold one true or false for each item of the sample')
+    count = collections.Counter((one['half'], one['answerable']) for one in counted(candidates))
+    before = collections.Counter((one['half'], one['answerable']) for one in candidates)
+    passages = {half: len({one['evidence']['pid'] for one in candidates if one['answerable'] and one['half'] == half}) for half in hg.HALVES}
+    correct = sum(marks.values())
+    said = f"DEV answerable {count[('dev', True)]}, DEV no answer {count[('dev', False)]}; TEST {count[('test', True)]} and {count[('test', False)]}"
+    say(f'calibration: {correct} of {len(marks)} correct (read by a model session, not by a person)')
+    say(f"before the limit of two per passage: DEV answerable {before[('dev', True)]}, TEST {before[('test', True)]}; distinct evidence passages: DEV {passages['dev']}, TEST {passages['test']}")
+    supply = count[('dev', True)] >= F1[True] and count[('dev', False)] >= F1[False]
+    say(f"F1: {'PASS' if supply else 'FAIL'} ({said})")
+    if correct < 14:
+        say('stop: the calibration is below 14 of 20')
+    if not supply or correct < 14:
         sys.exit(10)
 
 
@@ -389,7 +506,7 @@ def cmd_queue(args):
         verdicts[one['key']] = one['right']
     right = with_halves([one for key, one in candidates.items() if verdicts.get(key)], SHOWN[('dev', False)])
     shown, taken = [], collections.Counter()
-    for one in right:
+    for one in counted(right):
         cell = (one['half'], one['answerable'])
         if taken[cell] < SHOWN[cell]:
             taken[cell] += 1
@@ -490,6 +607,7 @@ def parser():
     for name, (run, required) in {
             'hosts': (cmd_hosts, ['sources', 'raw', 'started']), 'fetch': (cmd_fetch, ['sources', 'raw', 'started', 'readings', 'corpus']),
             'extract': (cmd_extract, ['raw', 'out']), 'candidates': (cmd_candidates, ['pairs', 'corpus', 'golden-v1', 'out']),
+            'sample': (cmd_sample, ['candidates', 'corpus', 'out']), 'f1': (cmd_f1, ['candidates', 'sample', 'calibration']),
             'queue': (cmd_queue, ['candidates', 'verdicts', 'corpus', 'out', 'page']),
             'freeze': (cmd_freeze, ['queue', 'decisions', 'corpus', 'out-dir', 'record', 'owner-minutes', 'spend'])}.items():
         cmd = sub.add_parser(name)

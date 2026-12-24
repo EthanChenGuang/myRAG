@@ -204,66 +204,103 @@ def check_host(reader, source):
     return out
 
 
-def crawl(reader, source, known):
-    """(pages [{url, title}], counts) of one host. `known` holds the source addresses of the corpus, never fetched."""
-    host, cap = source['host'], source.get('max_requests')
-    counts = {'index': 0, 'missing': 0, 'disallowed': 0, 'in_corpus': 0, 'pages': 0, 'stopped': None}
-    pages, seen, titles = [], set(), re.compile(source['page_titles'])
-    index_links, page_links, any_links = (re.compile(source[key]) if source.get(key) else None for key in ('index_links', 'page_links', 'page_links_any'))
-    try:
-        parser, _ = robots(reader, host)
+class Host:
+    """One host of the page list: first its listings, then its question pages in the order the caller asks for."""
 
-        def read(url):
-            if not allowed(parser, url):
-                counts['disallowed'] += 1
-                return None
-            status, text = reader.get(url, cap)
-            if status != 200:
-                counts['missing'] += 1
-                return None
-            return text
+    def __init__(self, reader, source, known, technical=None):
+        self.reader, self.source, self.known = reader, source, known
+        self.host, self.cap = source['host'], source.get('max_requests')
+        self.technical = re.compile(technical) if technical else None
+        self.counts = {'index': 0, 'listed': 0, 'technical': 0, 'missing': 0, 'disallowed': 0, 'in_corpus': 0, 'pages': 0, 'stopped': None}
+        self.wanted, self.pages, self.parser = [], [], None
 
-        wanted = [(address(url), '') for url in source.get('pages', [])]
+    def _guard(self, step):
+        if self.counts['stopped']:
+            return
+        try:
+            step()
+        except HostBlocked as error:
+            self.counts['stopped'], self.pages, self.wanted = f'host_blocked: {error}', [], []
+        except LimitReached:
+            self.counts['stopped'] = 'request limit'
+        self.counts['pages'] = len(self.pages)
+
+    def _read(self, url):
+        if not allowed(self.parser, url):
+            self.counts['disallowed'] += 1
+            return None
+        status, text = self.reader.get(url, self.cap)
+        if status != 200:
+            self.counts['missing'] += 1
+            return None
+        return text
+
+    def list(self):
+        self._guard(self._list)
+
+    def _list(self):
+        source, titles = self.source, re.compile(self.source['page_titles'])
+        index_links, page_links, any_links = (re.compile(source[key]) if source.get(key) else None for key in ('index_links', 'page_links', 'page_links_any'))
+        self.parser, _ = robots(self.reader, self.host)
+        found = [(address(url), '', False) for url in source.get('pages', [])]
         queue = [dict(one, url=address(one['url'])) for one in source.get('index', [])]
         listed = {one['url'] for one in queue}
-        while queue:
-            one = queue.pop(0)
-            text = read(one['url'])
-            if text is None:
-                continue
-            counts['index'] += 1
-            if source.get('json_page'):
-                wanted += [(address(source['json_page'].format(docId=row['docId'])), str(row.get(source['json_title']) or '')) for row in json_rows(text, 'docId')
-                           if titles.search(str(row.get(source['json_title']) or ''))]
-                continue
-            for url, title in links(text, one['url']):
-                parts = urllib.parse.urlsplit(url)
-                if parts.hostname != host:
+        try:
+            while queue:
+                one = queue.pop(0)
+                text = self._read(one['url'])
+                if text is None:
                     continue
-                if (any_links and any_links.search(parts.path)) or (page_links and page_links.search(parts.path) and titles.search(title)):
-                    wanted.append((url, title))
-                elif index_links and index_links.search(parts.path) and url not in listed:
-                    listed.add(url)
-                    queue.append({'url': url})
-            number = one.get('number', 0) + 1
-            if one.get('next') and number <= one['max_next']:
-                first = one.get('first', one['url'])
-                queue.insert(0, {**one, 'first': first, 'number': number, 'url': address(urllib.parse.urljoin(first, one['next'].format(n=number)))})
-        for url, title in wanted:
-            if url in seen:
-                continue
-            seen.add(url)
-            if url in known:
-                counts['in_corpus'] += 1
-            elif read(url) is not None:
-                pages.append({'url': url, 'title': title, 'host': host, 'publisher': source['publisher'], 'body': source.get('json_body')})
-    except HostBlocked as error:
-        counts['stopped'] = f'host_blocked: {error}'
-        pages = []
-    except LimitReached:
-        counts['stopped'] = 'request limit'
-    counts['pages'] = len(pages)
-    return pages, counts
+                self.counts['index'] += 1
+                if source.get('json_page'):
+                    rows = [(row['docId'], str(row.get(source['json_title']) or '')) for row in json_rows(text, 'docId')]
+                    found += [(address(source['json_page'].format(docId=number)), title, False) for number, title in rows if titles.search(title)]
+                    continue
+                for url, title in links(text, one['url']):
+                    parts = urllib.parse.urlsplit(url)
+                    if parts.hostname != self.host:
+                        continue
+                    if any_links and any_links.search(parts.path):
+                        found.append((url, title, True))
+                    elif page_links and page_links.search(parts.path) and titles.search(title):
+                        found.append((url, title, False))
+                    elif index_links and index_links.search(parts.path) and url not in listed:
+                        listed.add(url)
+                        queue.append({'url': url})
+                number = one.get('number', 0) + 1
+                if one.get('next') and number <= one['max_next']:
+                    first = one.get('first', one['url'])
+                    queue.insert(0, {**one, 'first': first, 'number': number, 'url': address(urllib.parse.urljoin(first, one['next'].format(n=number)))})
+        finally:
+            seen = set()
+            for url, title, technical in found:
+                if url in seen:
+                    continue
+                seen.add(url)
+                if url in self.known:
+                    self.counts['in_corpus'] += 1
+                else:
+                    self.wanted.append((url, title, technical or bool(self.technical and self.technical.search(title))))
+            self.counts['listed'] = len(self.wanted)
+            self.counts['technical'] = sum(technical for _, _, technical in self.wanted)
+
+    def fetch(self, technical):
+        def step():
+            for url, title, kind in self.wanted:
+                if kind == technical and self._read(url) is not None:
+                    self.pages.append({'url': url, 'title': title, 'technical': kind, 'host': self.host, 'publisher': self.source['publisher'], 'body': self.source.get('json_body')})
+        self._guard(step)
+
+
+def crawl(reader, sources, known, technical=None):
+    """{host: Host} after the listings of all hosts, then all technical pages, then all press pages (A3-4)."""
+    hosts = [Host(reader, source, known, technical) for source in sources]
+    for host in hosts:
+        host.list()
+    for kind in (True, False):
+        for host in hosts:
+            host.fetch(kind)
+    return {host.host: host for host in hosts}
 
 
 def json_rows(text, field):

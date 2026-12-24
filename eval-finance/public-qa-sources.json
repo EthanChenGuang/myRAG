@@ -1,7 +1,9 @@
 {
  "version": 1,
- "plan": "261223-fzh Amendment 2 (A2-2)",
+ "plan": "261223-fzh Amendments 2 and 3 (A2-2, A3-4)",
  "note": "Page list, names and selection rules only. Written before any fetch, from the saved listings of the finance corpus and from web search results; no page of these hosts was opened. An address that answers 404 is recorded as missing and nothing is put in its place. index: a listing page. pages: a page of questions. index_links and page_links are matched against the path of a link, page_titles against its text; both must match for a question page; a link that matches page_links_any needs no title (a section that holds only questions). next: further pages of a listing, tried from 1 until one is missing. A question page whose address is a source address of the corpus manifest is not fetched.",
+ "order": "All listings are read first. Then the technical pages of every host (page_links_any, or a title that matches technical_titles), then the press pages, until 600 requests are used.",
+ "technical_titles": "实施问|问题解答|常见问题|监管规则适用指引|监管问答",
  "max_requests": 600,
  "spacing_s": 2.0,
  "hosts": [
@@ -54,9 +56,10 @@
   },
   {
    "host": "www.nfra.gov.cn",
+   "needs_terms": "allows",
    "publisher": "国家金融监督管理总局",
    "max_requests": 60,
-   "note": "The site's pages are filled in by script from its own public data files. The files are read directly under the same robots and terms readings; when they are missing or refused the host is left out.",
+   "note": "The site's pages are filled in by script from its own public data files. The files are read directly under the same robots and terms readings; the host stays only if its robots.txt and its terms allow an automated read, otherwise it is left out (host_not_allowed).",
    "index": [
     {"url": "https://www.nfra.gov.cn/cn/static/data/DocInfo/SelectDocByItemIdAndChild/data_itemId=917,pageIndex=1,pageSize=18.json"},
     {"url": "https://www.nfra.gov.cn/cn/static/data/DocInfo/SelectDocByItemIdAndChild/data_itemId=915,pageIndex=1,pageSize=18.json"}
