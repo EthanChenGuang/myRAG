@@ -1,15 +1,14 @@
-# 阶段 5 报告：部署、线上延迟和 ship check（草稿）
+# 阶段 5 报告：部署、线上延迟和 ship check
 
-日期：2026-12-21。状态：**草稿**。ship check 已跑完；线上延迟（计划 08-30）还没测，这一部分等测量窗口结束后补上；范围决定（08-31 任务 3）还没做。
+日期：2026-12-21。状态：ship check 和线上延迟都已完成（2026-12-25 更新）；范围决定（2026-12-25）：`keep-optional-off`，保留代码、保持关闭、拆掉 Lambda。
 
 ## 一、做了什么
 
-- **部署准备（计划 08-29）**：运行手册 `rag-sidecar/deploy/retrieval-service.md`、变量清单 `retrieval-service.env.example` 和 Lambda 镜像描述 `lambda.Dockerfile` 已在 main。主机是 AWS Lambda（eu-west-1，按需、Function URL），费用上限每月 1 美元（您 2026-12-14 批准）。本机冒烟检查：`/health` 200；没带密钥调用 `/v1/retrieve` 得 401（没配密钥时得 503）。**还没有部署**，没有创建任何 AWS 资源，也没有改任何 Vercel 变量。
-- **线上测量（计划 08-30）**：建议放在 `rag-fin` 上，先跑 TS 窗口、再跑 Python 窗口，每个窗口至少 30 条聊天检索记录。其他三个站点不合适：
+- **部署准备（计划 08-29）**：运行手册 `rag-sidecar/deploy/retrieval-service.md`、变量清单 `retrieval-service.env.example` 和 Lambda 镜像描述 `lambda.Dockerfile` 已在 main。主机是 AWS Lambda（eu-west-1，按需、Function URL），费用上限每月 1 美元（您 2026-12-14 批准）。本机冒烟检查：`/health` 200；没带密钥调用 `/v1/retrieve` 得 401（没配密钥时得 503）。2026-12-24 您在自己的电脑上完成部署并录入密钥；检查结果：`/health` 200、`/ready` 就绪、不带密钥 401。
+- **线上测量（计划 08-30）**：在 `rag-fin` 上先跑 TS 窗口（2026-12-24）、再跑 Python 窗口（2026-12-25），同样的 36 个问题各问一遍。其他三个站点不合适：
   - `rag-med` 的侧车地址已经指向 Railway 上的 Docling 侧车，改指向会切断医学站点的文档解析；
   - `rag-leg` 用半精度向量，Python 不支持，每个请求都会被 TS 接走，测不到 Python；
   - `myrag` 的拒答下限是 `legacy_rule`，只有检索那一步会交给 Python，排序仍在 TS。
-  **还没有执行。**
 - **ship check（计划 08-31）**：您选了“免费运行”（2026-12-21），用阶段 4 常设对比规格的现有报告（测试数据，571 题），对 9 组“TS 对 Python”配对运行了 `rag_eval.ship_check`，目标指标 `recall_at_10`。花费 0 美元。
 
 ## 二、评估结果
@@ -18,9 +17,18 @@
 
 11 组 Python 对 TS 配对加 1 组故障回退配对，每组 571 题，不同的题 0，分数完全相等（`eval/reports/phase-08/stage-4/comparison.md`，结果 PASS）。
 
-### 线上延迟（计划 08-30）
+### 线上延迟（计划 08-30，`eval/reports/phase-08/stage-5/latency.md`）
 
-**未测量。** 08-30 的测量窗口还没开始。测完后这里会放 `eval/reports/phase-08/stage-5/latency.md` 的表：按运行时分组的各阶段 p50、p95、条数，检索总时长，`python_runtime` 这一跳，各自对照 `eval/config/latency-budgets.json` 的预算，以及回退率和原因码。
+| 聊天，每组 36 条 | TS p50 / p95 | Python p50 / p95 | 预算 p50 / p95 |
+| --- | --- | --- | --- |
+| 检索总时长（Python 含网络这一跳） | 782 / 3663 ms | 717 / 2800 ms | 1000 / 2000 ms |
+| 其中检索（search） | 429 / 2645 ms | 273 / 1267 ms | p95 400 ms |
+| 其中 `python_runtime` 这一跳 | 无 | 98 / 176 ms | 无预算 |
+
+- **Python 服务了 36 条中的 36 条，回退率 0%。** 闲置一夜后的第一个请求，这一跳用了 3.75 秒，但仍由 Python 完成。
+- 两边的 p50 都在预算内，p95 都超预算。向量计算（embed）和检索在两边都超过各自的 p95 预算，这是 finance 站点本身的情况，和用哪种运行时无关。
+- **这些数字不能证明 Python 更快。** 同样的问题先用 TS、后用 Python 问，两轮相隔约 13 小时，每边只有 36 条、只有一个人在用；数据库缓存和负载都不同。能确认的是：Python 能稳定服务真实聊天，没有明显变慢。
+- 嵌入式聊天没有流量，没有测到。
 
 ### ship check（`eval/reports/phase-08/stage-5/ship-check.md`）
 
@@ -32,13 +40,20 @@
 
 - 本机的阶段 4 对比在 25 分钟上限前没跑完最后两组（`python-floor-translated`、`python-access-groups`），所以 ship check 只跑了 9 组；这两组在已提交的阶段 4 对比里都和 TS 相同。
 - 四个站点都用 `RAG_INGEST_PIPELINE=unified`，和旧交接里“测量项目用 legacy”的假设不同。在 `rag-fin` 上，窗口期间上传的文档会先发到您的 Lambda，Lambda 回答 503 `docling_unavailable`，再回退到下一个解析器。
-- 四个站点的检索日志都关着；测量前要在 `rag-fin` 打开 `RAG_RETRIEVAL_LOG=ids`。
+- 账号的并发额度太低，没能给 Lambda 预留 5 个并发；测量没有受影响。
 
-## 四、下一步
+## 四、下一步：范围决定（08-31 任务 3）
 
-1. 08-29：您在 AWS 部署 Lambda、录入四个密钥、建 1 美元预算；之后我跑部署检查。
-2. 08-29：在 Vercel `rag-fin` 加三个变量（`RAG_RETRIEVAL_RUNTIME` 仍为 `ts`）。
-3. 08-30：定测量方案、跑两个窗口（约 80 次聊天，预计不到 1 美元，上限 2 美元），然后切回 `ts`。
-4. 08-31 任务 3：决定范围。建议 `keep-optional-off`（保留为可选、全部关闭），并按运行手册拆掉 Lambda，费用回到 0。任何选项下默认值都不变。
+**已决定：`keep-optional-off`（2026-12-25）。** 当天已删除 `rag-fin` 上的五个变量并重新部署，Lambda、镜像仓库和角色也已删除，每月费用为 0。下表是当时的选项。
 
-当前生产状态：所有站点 `RAG_RETRIEVAL_RUNTIME` 都是 `ts`（未设置），没有运行中的检索侧车。
+默认值在任何选项下都保持 `ts`。
+
+| 选项 | 对用户 | 每月费用 |
+| --- | --- | --- |
+| `keep-optional-off`（建议） | 没有变化；代码和 CI 对比任务保留，删除 Lambda | 0 |
+| `keep-on-one-deployment` | 您点名的一个站点继续用 Python，出错时回退到 TS | 预计在免费额度内，上限 1 美元；多一个线上依赖 |
+| `widen-scope` | 暂无变化；另开一个阶段扩大 Python 支持的功能 | 另行估算 |
+
+建议第一项：结果和 TS 相同，速度没有证明更好，保留运行只会多一个要维护的线上服务和一份存有 service-role key 的地方。
+
+生产状态以 `08-31-SUMMARY.md` 为准。
