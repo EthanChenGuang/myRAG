@@ -155,7 +155,7 @@ Also give the child a parent-death guard: an idle or parent-PID watchdog in `eva
 
 ### WR-03: The seam's failure, timeout and abort paths do not reproduce TS stage semantics; parity is proven for the success path only
 
-**Fix status:** open (not in this fix run).
+**Fix status:** resolved by plan 08-25 for production (Task 1, `b2839c374` in `08-25-SUMMARY.md`): the hop is bounded below the search timeout, a failure leaves one `python_runtime` record with its reason, and TS v2 serves the request. The eval arm still fails the request on a delegate error, by design (08-01, 08-04).
 
 **File:** `src/lib/rag/v2/python-core.ts:435-437`, `eval/harness/python-retrieval.mts:194-205`, `rag-sidecar/src/rag_sidecar/retrieval/eval_app.py:31-66`
 
@@ -295,7 +295,7 @@ Separately, a string with a lone surrogate (valid JSON `"\ud800"`) makes Starlet
 |---------|--------|--------|
 | WR-01 | fixed | `9f073d3c` |
 | WR-02 | fixed | `5bc53aa5` |
-| WR-03 | open | - |
+| WR-03 | resolved by plan 08-25 (production path) | `b2839c374` |
 | WR-04 | fixed (tests only) | `5b75b5b4` |
 | IN-01 to IN-09 | open | - |
 
