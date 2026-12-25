@@ -1076,7 +1076,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
 | 6.2. Query Layer Additions (INSERTED) | 47/48 | In Progress — 1 without SUMMARY (06.2-33); 06.2-13 in train 60 | - |
 | 6.3. Source Deletion Sync & Purge (INSERTED) | 27/29 | In Progress — 2 without SUMMARY (06.3-25, 06.3-26); 06.3-24 closed by evidence 2026-11-28 (exec/close-done-live) | - |
 | 7. External Backends & Release Defaults | 53/56 | In Progress — 3 without SUMMARY (07-32, 33, 50); 07-22, 23, 26, 29 retired and 07-56 closed (quick/plan-reconcile, train 60) | - |
-| 8. Python Retrieval Service | 33/33 | Complete; decision keep-optional-off (`08-VERIFICATION.md`: no gaps, owner review of the prohibitions open) | 2026-12-25 |
+| 8. Python Retrieval Service | 33/33 | Complete; decision keep-optional-off (`08-VERIFICATION.md`: passed, accepted by the owner) | 2026-12-25 |
 
 ### Phase 8: Python Retrieval Service
 
@@ -1090,7 +1090,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 3.1 → 3.1.1 → 3.2 → 3.2
   4. Stage 4: with `RAG_RETRIEVAL_RUNTIME=python` chat and embedded chat retrieve through `/v1/retrieve` with results equal to TS v2 on the fixture comparison; a Python failure or timeout falls back to TS v2 and marks the trace degraded; with the switch at its default nothing changes (paired differences zero); voice, legacy, ingestion, generation and SQL are untouched.
   5. Stage 5: live per-stage latency is measured against `eval/config/latency-budgets.json` and `rag_eval.ship_check` has run; the owner decides whether to widen the scope. No default is flipped without the ship check and the owner's signature.
   6. Every production-affecting action (sidecar deploy, Vercel variables, turning the switch on) happened only after a blocking owner checkpoint; the sidecar host platform and region were chosen by the owner before stage 4.
-**Status:** Complete 2026-12-25, decision keep-optional-off (default `ts`, sidecar torn down). Verification: `08-VERIFICATION.md`, 6/6 criteria, no gaps, `human_needed` until the owner reviews the prohibitions.
+**Status:** Complete 2026-12-25, decision keep-optional-off (default `ts`, sidecar torn down). Verification: `08-VERIFICATION.md`, 6/6 criteria, no gaps, `passed`; accepted by the owner 2026-12-25.
 **Plans:** 33 plans
 
 Plans (stage 1 in full detail; stage 2 in full detail; stages 3 to 5 outlined, to be re-planned or detailed after the owner checkpoints):
