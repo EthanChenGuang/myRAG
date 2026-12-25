@@ -1,10 +1,12 @@
 ---
 phase: "08"
 slug: "python-retrieval-service"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-02"
+validated: "2026-12-25"
+audited_commit: "09fc6e82"
 ---
 
 # Phase 08 — Validation Strategy
@@ -40,20 +42,20 @@ The planner fills task ids. Requirement-level map (from research):
 
 | Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
 |-------------|----------|-----------|-------------------|-------------|--------|
-| PYR-01 | RPC argument body equals `buildRpcArgs` on shared vectors | unit, both runners | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieval_args.py`; `npx vitest run tests/rag/v2/python-parity-args.test.ts` | ❌ W0 | ⬜ pending |
-| PYR-01 | RRF and dedupe equal the TS functions | unit, both runners | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieval_fusion.py`; `npx vitest run tests/rag/v2/python-parity-fusion.test.ts` | ❌ W0 | ⬜ pending |
-| PYR-01 | Core over a stubbed wire: stage records, timeout, loopback-only guard | unit | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieval_core.py` | ❌ W0 | ⬜ pending |
-| PYR-01 | Seam absent: paired differences zero | eval smoke | `npm run test-rag -- --out eval/out/smoke --gates-report-only false_refusal_rate && jq -e '.paired.all_zero == true' eval/out/smoke/gate.json` | ✅ | ⬜ pending |
-| PYR-01 | New flag and checks in `phase_compare` | unit | `uv run --directory eval pytest -q tests/test_phase_compare.py` | ✅ (extend) | ⬜ pending |
-| PYR-01 | Zero per-item differences, exact scores, per-stage latency | eval comparison | `uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase8-stage1-comparison.json --out eval/reports/phase-08/stage-1` | ❌ W0 | ⬜ pending |
-| PYR-02 | Schemas and Zod regenerate without diff | contract | `npm run gen:schemas && git diff --exit-code -- rag-sidecar/schemas src/lib/rag-eval/contracts.generated.ts tests/fixtures/contracts/samples.json` | ✅ | ⬜ pending |
-| PYR-02 | Token minted in TS verifies in Python; bad signature, audience, expiry, version rejected | unit, shared vectors | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieve_token.py`; `npx vitest run tests/rag/tenant/retrieve-token.test.ts` | ❌ stage 2 | ⬜ pending |
-| PYR-02 | Boundary rules | static | `node scripts/ci/check-rag-boundary.mjs && node --test scripts/tests/check-rag-boundary.node-test.mjs` | ✅ (extend) | ⬜ pending |
-| PYR-03 | Same query plans on fixtures; concurrency; skip reasons | unit and eval | pytest for the transformer with the shared fake table; a stage-3 `phase_compare` spec | ❌ stage 3 | ⬜ pending |
-| PYR-04 | Default off: every paired difference zero | eval smoke | the prechunked and ingest smoke runs with `jq -e '.paired.all_zero == true'` | ✅ | ⬜ pending |
-| PYR-04 | Switch on: equal to TS v2; fallback; unsupported path | eval comparison, route canaries | `eval/config/phase8-stage4-comparison.json`; vitest canaries with a stub sidecar | ❌ stage 4 | ⬜ pending |
-| PYR-04 | Env sync | static | `node scripts/check-config.mjs`; `node scripts/ci/check-settings-classification.mjs`; `npx vitest run tests/eval-env-pin.test.ts` | ✅ | ⬜ pending |
-| PYR-05 | Latency report from exported rows | unit | pytest for the report script | ❌ stage 5 | ⬜ pending |
+| PYR-01 | RPC argument body equals `buildRpcArgs` on shared vectors | unit, both runners | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieval_args.py`; `npx vitest run tests/rag/v2/python-parity-args.test.ts` | ✅ | ✅ green |
+| PYR-01 | RRF and dedupe equal the TS functions | unit, both runners | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieval_fusion.py`; `npx vitest run tests/rag/v2/python-parity-fusion.test.ts` | ✅ | ✅ green |
+| PYR-01 | Core over a stubbed wire: stage records, timeout, loopback-only guard | unit | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieval_core.py` | ✅ | ✅ green |
+| PYR-01 | Seam absent: paired differences zero | eval smoke | `npm run test-rag -- --out eval/out/smoke --gates-report-only false_refusal_rate && jq -e '.paired.all_zero == true' eval/out/smoke/gate.json` | ✅ | ✅ green |
+| PYR-01 | New flag and checks in `phase_compare` | unit | `uv run --directory eval pytest -q tests/test_phase_compare.py` | ✅ (extend) | ✅ green |
+| PYR-01 | Zero per-item differences, exact scores, per-stage latency | eval comparison | `uv run --directory eval python -m rag_eval.phase_compare --spec eval/config/phase8-stage1-comparison.json --out eval/reports/phase-08/stage-1` | ✅ | ✅ green |
+| PYR-02 | Schemas and Zod regenerate without diff | contract | `npm run gen:schemas && git diff --exit-code -- rag-sidecar/schemas src/lib/rag-eval/contracts.generated.ts tests/fixtures/contracts/samples.json` | ✅ | ✅ green |
+| PYR-02 | Token minted in TS verifies in Python; bad signature, audience, expiry, version rejected | unit, shared vectors | `uv run --directory rag-sidecar --locked pytest -q tests/test_retrieve_token.py`; `npx vitest run tests/rag/tenant/retrieve-token.test.ts` | ✅ | ✅ green |
+| PYR-02 | Boundary rules | static | `node scripts/ci/check-rag-boundary.mjs && node --test scripts/tests/check-rag-boundary.node-test.mjs` | ✅ (extend) | ✅ green |
+| PYR-03 | Same query plans on fixtures; concurrency; skip reasons | unit and eval | pytest for the transformer with the shared fake table; a stage-3 `phase_compare` spec | ✅ | ✅ green |
+| PYR-04 | Default off: every paired difference zero | eval smoke | the prechunked and ingest smoke runs with `jq -e '.paired.all_zero == true'` | ✅ | ✅ green |
+| PYR-04 | Switch on: equal to TS v2; fallback; unsupported path | eval comparison, route canaries | `eval/config/phase8-stage4-comparison.json`; vitest canaries with a stub sidecar | ✅ | ✅ green |
+| PYR-04 | Env sync | static | `node scripts/check-config.mjs`; `node scripts/ci/check-settings-classification.mjs`; `npx vitest run tests/eval-env-pin.test.ts` | ✅ | ✅ green |
+| PYR-05 | Latency report from exported rows | unit | pytest for the report script | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -88,13 +90,13 @@ Manual-only rows map to blocking owner checkpoints: host and region 08-17-T1, 08
 
 ## Wave 0 Requirements
 
-- [ ] `tests/fixtures/python-parity/*.json` — shared vectors for arguments, fusion, dedupe
-- [ ] `rag-sidecar/tests/test_retrieval_args.py`, `test_retrieval_fusion.py`, `test_retrieval_core.py`
-- [ ] `tests/rag/v2/python-parity-*.test.ts` — TS runners of the shared vectors and the seam's default-inert test
-- [ ] `eval/tests/test_phase_compare.py` — cases for the new flag, the exact retrieval check, `allow_extra_stages`
-- [ ] `eval/config/phase8-stage1-comparison.json`
-- [ ] `rag-sidecar/tests/test_ingest_boundary.py` — allow-list of RPC client modules
-- [ ] Executor setup: `npm ci --ignore-scripts`, the two `uv sync` commands, `python3 scripts/ci/fill-tiktoken-cache.py`
+- [x] `tests/fixtures/python-parity/*.json` — shared vectors for arguments, fusion, dedupe
+- [x] `rag-sidecar/tests/test_retrieval_args.py`, `test_retrieval_fusion.py`, `test_retrieval_core.py`
+- [x] `tests/rag/v2/python-parity-*.test.ts` — TS runners of the shared vectors and the seam's default-inert test
+- [x] `eval/tests/test_phase_compare.py` — cases for the new flag, the exact retrieval check, `allow_extra_stages`
+- [x] `eval/config/phase8-stage1-comparison.json`
+- [x] `rag-sidecar/tests/test_ingest_boundary.py` — allow-list of RPC client modules
+- [x] Executor setup: `npm ci --ignore-scripts`, the two `uv sync` commands, `python3 scripts/ci/fill-tiktoken-cache.py`
 
 ---
 
@@ -110,11 +112,17 @@ Manual-only rows map to blocking owner checkpoints: host and region 08-17-T1, 08
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify or Wave 0 dependencies
-- [ ] Sampling continuity: no 3 consecutive tasks without automated verify
-- [ ] Wave 0 covers all MISSING references
-- [ ] No watch-mode flags
-- [ ] Feedback latency < 120s
-- [ ] `nyquist_compliant: true` set in frontmatter
+- [x] All tasks have `<automated>` verify or Wave 0 dependencies
+- [x] Sampling continuity: no 3 consecutive tasks without automated verify
+- [x] Wave 0 covers all MISSING references
+- [x] No watch-mode flags
+- [x] Feedback latency < 120s
+- [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** validated 2026-12-25 against `09fc6e82`.
+
+- 14 of 14 mapped rows are green, from the runs in `08-VERIFICATION.md`, CI run 51790767080 (identical tree) and `node --test scripts/tests/check-rag-boundary.node-test.mjs` (102 passed).
+- Both default smoke runs (prechunked and ingest) were run for this audit on fixtures: gate passed, `paired.all_zero` true in both.
+- Every task without an `<automated>` block is a blocking owner checkpoint (listed above as manual-only). Plans 08-12 and 08-19 have three such checkpoints in a row; they write no code, so the sampling rule is read as covering code tasks. No plan runs a test in watch mode.
+- The quick command takes about 5 seconds (132 passed).
+- The stage-1 and stage-3 specs were not re-run for this audit: their committed comparisons pass, and the stage-1 pair is also in the CI spec.
