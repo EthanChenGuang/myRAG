@@ -14,8 +14,8 @@ overrides:
     accepted_at: "2026-12-04"
 gaps: []
 human_verification:
-  - test: "Review the 73 judgment-tier prohibitions of the 33 plans (all `verification: judgment`, `status: resolved`). The table 'Prohibitions' groups them with a non-authoritative verdict."
-    expected: "No prohibition was broken in a way the owner did not authorise. The verifier found none broken; the rows marked 'record only' rest on the summaries and the owner's own reports."
+  - test: "Review the 73 judgment-tier prohibitions of the 33 plans (all `verification: judgment`, `status: resolved`). The section 'Owner review list' groups them. One needs a ruling: 08-12.1, the `regex` dependency declared by plan 08-26 without a recorded owner approval."
+    expected: "No prohibition was broken in a way the owner did not authorise. Apart from 08-12.1 the verifier found none broken; the items marked with an asterisk rest on summaries or owner reports only."
     why_human: "unverified-prohibition: human review recommended. Judgment-tier prohibitions have no wired enforcement test, so an autonomous verifier may only record a non-authoritative verdict (ADR-550 D4)."
 ---
 
@@ -24,7 +24,7 @@ human_verification:
 **Phase goal (ROADMAP):** The core of retrieval v2 can run in Python inside `rag-sidecar` as an optional retrieval service (`POST /v1/retrieve`), selected by a new switch whose default (`ts`) reproduces today's behaviour byte for byte. Next.js keeps tenant resolution, streaming chat, generation and citations. The phase proves, stage by stage, that the Python runtime returns the same results as TS v2 and stays within the latency budgets; it does not aim for higher scores. TS v2 is kept and both runtimes are held equal by eval.
 
 **Verified:** 2026-12-25, `main` at `09fc6e826704ae6412ed3831d618f0d73a318ed3`
-**Status:** human_needed. There is no gap. The only open item is the review of the judgment-tier prohibitions.
+**Status:** human_needed. There is no gap. The only open item is the owner review of the judgment-tier prohibitions, with one ruling to make (08-12.1).
 **Re-verification:** No, initial phase verification (`08-STAGE-1-VERIFICATION.md` covered stage 1 only).
 
 This verification cost 0 USD: no model call, no live run, no database or deployment access. Production facts (switch values, teardown, live latency) come from committed records and were not re-checked against Vercel, AWS or Supabase.
@@ -116,34 +116,48 @@ No TODO, FIXME, TBD or stub in the Phase 8 runtime files.
 5. **The ship check covered 9 of 11 pairs.** The local run stopped before `python-floor-translated` and `python-access-groups`; both are equal to TS in CI.
 6. **`transform/group.py` orchestration runs on no route** (stage-3 review IN-02). It is held only by its vectors and can drift from TS.
 
-## Bookkeeping to update
+## Bookkeeping
 
-These do not affect the status:
+Done on this branch after the verification, as documentation only:
 
-- `REQUIREMENTS.md` still lists PYR-01 to PYR-05 as Pending. `ROADMAP.md` leaves the phase and plans 08-01 to 08-28 unticked and does not list 08-22b and 08-22c.
-- `08-VALIDATION.md` is still `status: draft`, `nyquist_compliant: false`.
-- The stage-4 and stage-5 reports say "11 pairs plus 1 fallback pair"; the spec and the results hold 10 parity pairs plus 1 fallback pair, 11 in all.
-- `08-REVIEW.md` still shows stage-1 WR-03 (failure paths) as open. For production, plan 08-25 supplies the bounded hop, the failure marker and the TS fallback, all tested. The eval arm fails the request by design.
+- `REQUIREMENTS.md`: PYR-01 to PYR-05 marked complete.
+- `ROADMAP.md`: Phase 8 and its 33 plans ticked, 08-22b and 08-22c added, a progress row added.
+- `08-VALIDATION.md`: set to `validated`.
+- `08-REVIEW.md`: stage-1 WR-03 marked resolved by plan 08-25.
 
-## Prohibitions (judgment tier, non-authoritative verdicts)
+Not changed: the stage-4 and stage-5 reports say "11 pairs plus 1 fallback pair"; the spec and the results hold 10 parity pairs plus 1 fallback pair, 11 in all.
 
-| Group | Plans | Verdict | Basis |
-|---|---|---|---|
-| No tolerance, no hand-edited vector, no loosened or skipped comparison | 01, 02, 05, 06, 11, 16, 21, 24, 27 | holds | exact-equality specs and measures; both parity runners pass |
-| Tenant and access from the verified token only; no secret or payload in logs or replies | 03, 04, 08, 09, 13, 20, 21, 22b, 22c, 23 | holds | router, token and client code read; canaries and boundary tests pass |
-| No framework owning scheduling; no sequential transforms; no unapproved package | 03, 12, 14, 21 | holds | group tests pass; the package part is record only |
-| Boundary rules not widened without the owner; rerank client only after the owner's answer | 10, 22, 22b, 22c | holds | boundary check passes; dated owner line in 08-CONTEXT.md |
-| No silent or answer-changing fallback; no voice, media or legacy traffic; refusal not weakened | 01, 04, 15, 20, 22, 25 | holds | hand-off, canary and parity tests |
-| No default changed | 23, 27, 29, 31 | holds | `ts` in `env.ts`, `init-env.js`, `config-server.js` and the manifest |
-| Ship check not presented as passed; no private file committed | 31 | holds | the reports state FAIL; 0 tracked files under `eval/golden/private/` |
-| No paid or live call in fixtures and CI | 01, 13, 26 | holds | the CI job uses fixtures and fake endpoints only |
-| Owner checkpoints respected; no unapproved deploy, cost, live read or export; probes removed; secrets kept out of the session | 06, 07, 12, 17, 18, 19, 28, 29, 30, 31 | record only | summaries and the owner log. The final scope decision was relayed by the orchestrator session, not typed in the executor session (stated in 08-31-SUMMARY.md). |
+## Owner review list
+
+The 73 judgment-tier prohibitions of the 33 plans, one group per line. An ID is plan.position, so `22b.1` is the first prohibition of `08-22b-PLAN.md`. An asterisk marks one that rests on summaries or owner reports only: 29 of 73. The verdicts are the verifier's and are not authoritative (ADR-550 D4).
+
+| # | Theme | Count | Summaries only | Basis | IDs |
+|---|---|---|---|---|---|
+| 1 | Exact comparison, nothing loosened to pass | 11 | 4 | the specs and runners compare exactly and all pass; that nothing was loosened or declared early on the way is a summary claim | 01.1, 01.3, 02.1, 02.2, 05.1, 05.2, 06.1*, 08.2, 21.4*, 22c.3*, 24.1* |
+| 2 | Gate results reported as they were | 4 | 0 | committed comparisons pass; the ship check is reported as FAIL | 11.1, 16.1, 27.2, 31.1 |
+| 3 | Tenant and access only from the signed token | 4 | 0 | router, contract and token code; two-tenant canary | 08.1, 09.1, 20.1, 21.5 |
+| 4 | No content, token or secret logged, returned or committed | 10 | 1 | no logging in the Python package, one ids-only line in TS; no private file tracked; handling of the live secrets is a summary claim | 03.2, 04.2, 09.2, 13.2, 20.2, 22b.3, 22c.1, 23.2, 29.2*, 31.3 |
+| 5 | No framework, no unapproved package, no Python tokenizing | 5 | 0 | **12.1 needs a ruling**, see below; the other four hold in code and tests | 03.1, 12.1, 14.1, 14.2, 21.2 |
+| 6 | Python serves only what it may, and never changes the answer | 7 | 1 | hand-off, canary and parity tests; the stage-1 limit is historical | 04.1*, 15.1, 20.3, 22.1, 25.1, 25.2, 25.3 |
+| 7 | Boundary rules and file scope | 8 | 4 | boundary checks pass and the dated owner line exists; which plan edited which file is a summary claim | 09.3*, 10.1, 21.1, 21.3*, 22.2*, 22b.1, 22c.2, 23.3* |
+| 8 | Owner answers awaited, never assumed | 5 | 5 | decision log and summaries only | 06.2*, 07.1*, 12.2*, 19.1*, 22b.2* |
+| 9 | Live access, hosting and cost | 14 | 10 | fixture-only tests and CI job, region list and offline report tool are in the repository; the rest is summaries and owner reports | 01.2*, 13.1, 17.1*, 17.2*, 17.3, 18.1*, 18.2*, 18.3*, 26.1, 28.1*, 28.2, 29.1*, 30.2*, 30.3* |
+| 10 | Defaults and the live switch | 5 | 4 | the default `ts` is in the code; every live switch action is a summary claim | 23.1, 27.1*, 29.3*, 30.1*, 31.2* |
+
+**One needs a ruling: 12.1** ("MUST NOT install, pin or import `llama-index-core`, `regex`, `PyICU` or any other new package without the owner's approval of the exact version").
+
+- Commit `fb8ab9ab00` (plan 08-26) declared `regex>=2026.11.15,<2027` as a base dependency of the sidecar. No owner approval of it was found in the planning files.
+- The import came from quick 261206-dpp, whose language check the Python transforms use through `rag_sidecar/ingest/lang.py`. Without the declaration a plain install failed.
+- `regex` was already in both lockfiles through other packages, and the locked versions did not change. `llama-index-core` and `PyICU` were not added.
+- The owner can accept the range, or ask for an exact version.
+
+The verifier found no other prohibition broken.
 
 ## Human verification required
 
-**Review the 73 judgment-tier prohibitions** in the table above.
-**Expected:** none was broken without the owner's authorisation.
-**Why human:** this tier has no enforcing test, and the last row cannot be confirmed from the repository.
+**Review the "Owner review list"**, and rule on 12.1 (the `regex` dependency).
+**Expected:** no prohibition was broken without the owner's authorisation, or the owner accepts the deviation.
+**Why human:** this tier has no enforcing test, and the summary-only items cannot be confirmed from the repository.
 
 ## Conclusion
 
