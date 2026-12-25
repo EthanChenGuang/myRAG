@@ -17,8 +17,17 @@ requirements: [PYR-05]
 ## Task 2: windows
 - Redeploy with the 08-29 variables: `dpl_5v2DVfjGpjaZBfiw1X8uaocbiiUF`, commit `c6ca5041`, READY 2026-12-24T20:29:41Z.
 - TS window: 2026-12-24T20:29:41Z to 21:30:48Z, 36 chat rows, 0 embed rows, first row 21:19:07Z, last 21:30:31Z.
-- Python window: open (needs the owner's consent to the redeploy with `RAG_RETRIEVAL_RUNTIME=python`).
+- Python window: `dpl_14AENc3CdXqxQRRUb423XCCbGgK1`, commit `c6ca5041`, READY 2026-12-24T21:35:14Z; 36 chat rows, 0 embed rows, first row 2026-12-25T10:29:16Z, last 10:34:59Z. No early stop.
+- Switch back to `ts`: requested from the orchestrator, waiting for the owner's consent.
 - Order effect to state in the report: the same 36 questions run second under Python, so database caches may favour that window.
 
-## Task 3: export and report
-Open. The TS rows are exported to the git-ignored private directory.
+## Task 3: export and report (done)
+- `eval/reports/phase-08/stage-5/latency.json` and `latency.md`, written by `rag_eval.runtime_latency` from 72 rows (36 per group, minimum 30). The export (three columns) stays in the git-ignored private directory.
+- Python served 36 of 36 requests: fallback rate 0%, 0 unsupported.
+- Retrieval total p50 / p95: TS 782 / 3663 ms, Python 717 / 2800 ms (the Python total includes the hop). Budget 1000 / 2000 ms: both within at p50, both over at p95.
+- Search p50 / p95: TS 429 / 2645 ms, Python 273 / 1267 ms, plus the `python_runtime` hop 98 / 176 ms. The first request's hop took 3753 ms after an idle night and was still served by Python.
+- The embed profile had no traffic, so it was not measured.
+
+## Limits of the reading
+- The difference does not show that Python is faster: the same questions ran second under Python, 13 hours later, with one reader and 36 rows a side. Database caches and load differ between the windows.
+- One pass of each window, not repeated alternation.
