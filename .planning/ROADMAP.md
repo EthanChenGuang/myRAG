@@ -1120,6 +1120,6 @@ Plans (stage 1 in full detail; stage 2 in full detail; stages 3 to 5 outlined, t
 - [ ] 08-26-PLAN.md — Stage 4 (outlined): standing parity spec, CI job, documentation
 - [ ] 08-27-PLAN.md — Stage 4 gate and Chinese report
 - [ ] 08-28-PLAN.md — Stage 5 (outlined): runtime latency report tool
-- [ ] 08-29-PLAN.md — Stage 5 (outlined): deploy and configuration behind owner checkpoints
-- [ ] 08-30-PLAN.md — Stage 5 (outlined): live measurement window behind owner checkpoints
-- [ ] 08-31-PLAN.md — Stage 5: ship check, final Chinese report, owner decision on scope
+- [x] 08-29-PLAN.md — Stage 5 (outlined): deploy and configuration behind owner checkpoints
+- [x] 08-30-PLAN.md — Stage 5 (outlined): live measurement window behind owner checkpoints
+- [x] 08-31-PLAN.md — Stage 5: ship check, final Chinese report, owner decision on scope

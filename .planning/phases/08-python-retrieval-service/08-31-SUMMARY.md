@@ -1,11 +1,11 @@
 ---
 phase: 08-python-retrieval-service
 plan: 31
-status: in_progress
+status: complete
 requirements: [PYR-05]
 ---
 
-# 08-31 Summary (in progress)
+# 08-31 Summary
 
 ## Task 1: owner choice
 - 2026-12-21, owner's words: "08-31 no-cost run". Approved cost ceiling: 0 USD. No eval run on the private real set was started.
@@ -17,9 +17,9 @@ requirements: [PYR-05]
 ## Task 3: scope decision
 - Option: `keep-optional-off`, 2026-12-25. Owner's words, given in the orchestrator session (session_01X342shLsAZx6PYph2vA7hc) and relayed to the executor: "按你的建议，选先关着，继续自主进行". They were not typed in the executor session.
 - Meaning: the code and the parity job stay, the runtime stays off everywhere, the Lambda is torn down. No default changed.
-- Open: the owner deletes the five variables on `rag-fin`, `rag-fin` is redeployed with the owner's consent, then the owner runs the teardown.
+- Done 2026-12-25: the owner deleted the five variables on `rag-fin`; with the owner's consent the orchestrator redeployed `c6ca5041` as `dpl_4WBTarNWuiksDVTq3GurycGuS3JV`, READY 13:02:39Z; then the owner ran the teardown (functions 0, repositories 0, roles 0 left, on the owner's output). The former URL answers 403.
 
-## Production state (2026-12-25)
-- `rag-fin`: `RAG_RETRIEVAL_RUNTIME=ts`, `RAG_RETRIEVAL_LOG=off` since 10:44:17Z; the three sidecar variables are still set.
-- Every other deployment: `ts` (unset).
-- The Lambda is deployed and receives no chat traffic. While the sidecar URL stays set, a document uploaded on `rag-fin` is still sent to it before the parser falls back.
+## Production state (2026-12-25, final)
+- `RAG_RETRIEVAL_RUNTIME` is unset (`ts`) on every deployment; `rag-fin` answers 200.
+- No retrieval sidecar runs; the monthly cost is 0. The free 1 USD budget alert stays in the AWS account.
+- To deploy again: `rag-sidecar/deploy/retrieval-service.md`, with new secrets.
