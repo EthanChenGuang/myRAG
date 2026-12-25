@@ -18,5 +18,6 @@ requirements: [PYR-05]
 - Open. Recommendation: `keep-optional-off` and tear the Lambda down. No default changed.
 
 ## Production state (2026-12-25)
-- `rag-fin`: `RAG_RETRIEVAL_RUNTIME=python` and `RAG_RETRIEVAL_LOG=ids` still set after the measurement; the switch back to `ts` is requested and waits for the owner's consent.
-- Every other deployment: `ts` (unset). The Lambda is running.
+- `rag-fin`: `RAG_RETRIEVAL_RUNTIME=ts`, `RAG_RETRIEVAL_LOG=off` since 10:44:17Z; the three sidecar variables are still set.
+- Every other deployment: `ts` (unset).
+- The Lambda is deployed and receives no chat traffic. While the sidecar URL stays set, a document uploaded on `rag-fin` is still sent to it before the parser falls back.
